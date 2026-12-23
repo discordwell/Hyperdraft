@@ -1,6 +1,7 @@
 // What a container does as a blow meets it. One that holds is dented where it was struck, and the dent stays; one that does not buckles and comes apart in large pieces of its own sheet metal, which curl and turn over as they go (asked for so, 2026-12-23).
 
 import type { Spot } from "./arms-types.ts";
+import type { Stock } from "./metal.ts";
 
 /** Paints the thing itself round 0,0. */
 type Paint = (g: CanvasRenderingContext2D) => void;
@@ -76,6 +77,28 @@ export class Bends {
       pieces.push({ front: cut(c, "rgba(214,220,225,.6)"), back: cut(dark.c, "rgba(150,156,162,.5)"), w: (x1 - x0) * w, h: (y1 - y0) * h, from, way: { x: (out.x / long) * fast + way.x * h * 0.7, y: (out.y / long) * fast * 0.8 + way.y * h * 0.7 }, spins: (chance(seed, 30 + pieces.length) - 0.5) * 3.4, turns: (u < 0.5 ? -1 : 1) * (1.6 + 2.6 * chance(seed, 40 + pieces.length)), curl: (from.x < 0 ? -1 : 1) * (1.15 + 0.7 * u) });
     }
     this.bursts.push({ at, from: now, pieces });
+  }
+  /** Pieces of a ship's own plates come off where it is struck, there: `many` of them, cut from the metal it is made of, for a ship that fills a circle of `r`. They go on the way the blow went, and to both sides of it. */
+  sheds(metal: Stock, at: Spot, way: Spot, many: number, r: number, now: number): void {
+    const seed = now * 5 + at.x, to = Math.atan2(way.y, way.x), pieces = Array.from({ length: many }, (_, i): Piece => {
+      const u = chance(seed, i), v = chance(seed, i + 10), k = chance(seed, i + 20), w = r * (0.34 + 0.34 * u), h = w * (0.5 + 0.3 * v), face = this.plate(metal, i), W = w * FINE, H = h * FINE, torn = (q: number): number => 0.86 + 0.1 * Math.sin(q * 6 + 6 * k) + 0.04 * Math.sin(q * 17 + i);
+      const cut = (dark: number, rim: string): HTMLCanvasElement => {
+        const { c, g } = sheet(W, H); g.beginPath(); g.moveTo(0.03 * W, 0.04 * H); for (let n = 0; n <= 14; n++) g.lineTo(torn(n / 14) * W, (0.04 + (0.92 * n) / 14) * H); for (let n = 0; n <= 8; n++) g.lineTo((0.03 + 0.1 * v * Math.sin((n / 8) * Math.PI) + 0.12 * k * (1 - n / 8)) * W, (0.96 - (0.92 * n) / 8) * H); g.closePath(); g.clip();
+        g.drawImage(face, 0, 0, face.width * (0.6 + 0.4 * u), face.height * (0.6 + 0.4 * v), 0, 0, W, H);
+        // Out here the light falls full on it; in the hull it lay in the shade of the others.
+        const light = g.createLinearGradient(0, 0, W, H); light.addColorStop(0, `rgba(222,228,232,${0.5 - 0.5 * dark})`); light.addColorStop(1, `rgba(160,168,174,${0.2 - 0.2 * dark})`); g.fillStyle = light; g.fillRect(0, 0, W, H); g.fillStyle = `rgba(12,13,16,${dark})`; g.fillRect(0, 0, W, H);
+        // One seam of the hull runs on over it; its edge is bare metal.
+        g.fillStyle = "rgba(10,11,14,.4)"; g.fillRect((0.22 + 0.3 * k) * W, 0, 0.02 * W, H); g.lineWidth = 0.05 * H; g.strokeStyle = rim; g.stroke(); return c;
+      };
+      const turn = to + (i % 2 === 0 ? 1 : -1) * (0.25 + 1.35 * v), far = r * (1.5 + 2.6 * k);
+      return { front: cut(0, "rgba(226,232,238,.7)"), back: cut(0.45, "rgba(150,156,162,.5)"), w, h, from: { x: Math.cos(turn) * 0.2 * r, y: Math.sin(turn) * 0.2 * r }, way: { x: Math.cos(turn) * far, y: Math.sin(turn) * far }, spins: (u - 0.5) * 6, turns: (v < 0.5 ? -1 : 1) * (1.6 + 3 * u), curl: (u < 0.5 ? -1 : 1) * (0.9 + 0.7 * v) };
+    });
+    this.bursts.push({ at, from: now, pieces });
+  }
+  private readonly plates = new Map<Stock, readonly HTMLCanvasElement[]>();
+  private plate(metal: Stock, i: number): HTMLCanvasElement {
+    const all = this.plates.get(metal) ?? metal.sheets.map((d) => { const { c, g } = sheet(metal.side, metal.side), to = g.createImageData(metal.side, metal.side); to.data.set(d); g.putImageData(to, 0, 0); return c; }); this.plates.set(metal, all);
+    return all[i % all.length] as HTMLCanvasElement;
   }
   /** The pieces that are on their way: nothing holds them back out there, only the light on them goes. */
   pieces(g: CanvasRenderingContext2D, now: number): void {

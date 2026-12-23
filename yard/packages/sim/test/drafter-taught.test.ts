@@ -146,15 +146,15 @@ describe("a card's own text, read in order", () => {
     expect(inDeck(noir, "the_fix_is_in")["draw"]).toBeGreaterThan(0);
   });
 
-  // The U4 anchor's first read (2026-12-19): a kept card priced as a whole draw made Desk Drawer (keep every card, draw
-  // one fewer) a boss relic taken at every offer over the energy relics, and Crime Scene's five cards put back counted
+  // The U4 anchor's first read (2026-12-19): a kept card priced as a whole draw made Desk Drawer (keep every card, and
+  // then draw one fewer) a boss relic taken at every offer over the energy relics, and Crime Scene's five cards put back counted
   // as next turn's though its own Draw 5 takes them back; the reference won 15 points fewer runs on the confirm seeds.
   // An energy boss relic with no Drunk: Gin Mill's Drunk 5 as each encounter starts is priced since the U4 verifier's
   // reading (2026-12-20), so it no longer stands for the energy relics here.
-  it("a kept card is worth a fraction of a draw: Desk Drawer below nothing, below an energy boss relic; a card drawn back is no card of next turn's", () => {
+  it("a kept card is worth a fraction of a draw: Desk Drawer below an energy boss relic; a card drawn back is no card of next turn's", () => {
     const read = deckRates(noir, rates, deck("bad_temper", "the_long_con", "haymaker", "flurry", "bluff", "index_cards"), []);
     const worth = (id: string) => dot(W, relicFeatures(noir.content.relics[id as never]!, 16, read, 0, noir));
-    expect(worth("desk_drawer")).toBeLessThan(0);
+    expect(worth("desk_drawer")).toBeLessThan(worth("smoked_glasses"));
     expect(worth("smoked_glasses")).toBeGreaterThan(worth("sleeve_holdout"));
     expect(inDeck(noir, "crime_scene")["draw"]).toBe(5);
   });

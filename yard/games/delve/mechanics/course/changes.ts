@@ -2,7 +2,7 @@
 // run, and the change made. The events' choices (events.ts) and the places an event is dug at (digsite.ts) both pay by it.
 
 import type { CardInstance, Game, Json, RelicId, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTier, relicPool, rngKeys, rollBelow } from "../../../../packages/core/src/index.ts";
+import { createCard, drawFrom, foundTier, gainGold, gainPlace, giveRelic, healRun, offerTier, relicPool, rngKeys, rollBelow } from "../../../../packages/core/src/index.ts";
 import type { Change } from "../../content/events.ts";
 import type { CourseRun } from "../types.ts";
 import { oreOf, withFree } from "./forge.ts";
@@ -41,6 +41,15 @@ export const keepsakesLeft = (game: Game, run: RunState, c: Extract<Change, { re
 const article = (name: string): string => (/^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 const cardName = (game: Game, c: Extract<Change, { readonly k: "card" }>): string => game.content.cards[kindId(c.kind)]?.name ?? c.kind;
 
+/** Where a card is made: the stop, and how many cards were made there before it by the same act, for their rolls. */
+export type Made = { readonly stop: string; readonly k: { n: number } };
+
+/** The tier a card made at a stop comes at: an offer's of the act (core `offerTier`), by the run's seed, so its page says it before it is taken. */
+function madeTier(game: Game, run: RunState, c: Extract<Change, { readonly k: "card" }>, { stop, k }: Made): number {
+  const rarity = game.content.cards[kindId(c.kind)]?.rarity;
+  return offerTier(game, run, rarity === "uncommon" || rarity === "rare" ? rarity : "common", () => rollBelow(run.seed, rngKeys.event(run.act, stop, "tier"), k.n++, 10000));
+}
+
 /** The card it takes, where no run says which. */
 const PICKED = "your second best card, never one you started with";
 
@@ -62,8 +71,12 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
   }
 }
 
-/** One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a raise at the forge for nothing". */
-export function getWord(game: Game, run: RunState, c: Change): string {
+/**
+ * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a raise at the forge for nothing". A
+ * card made at a stop has its metal's name, where that is not the starter's: "a lake-iron Cairn" (the card shown is the
+ * card one gets; LN446).
+ */
+export function getWord(game: Game, run: RunState, c: Change, made?: Made): string {
   switch (c.k) {
     case "hp":
       return c.n < 0 ? `lose ${-c.n} health` : `${c.n} health back`;
@@ -73,8 +86,10 @@ export function getWord(game: Game, run: RunState, c: Change): string {
       return `${c.n} ${tierName(actMetal(game, run))} ore`;
     case "raise":
       return c.n === 1 ? "a raise at the forge for nothing" : `${numberWord(c.n)} raises at the forge for nothing`;
-    case "card":
-      return article(cardName(game, c));
+    case "card": {
+      const tier = made === undefined ? foundTier(game) : madeTier(game, run, c, made);
+      return article(tier === foundTier(game) ? cardName(game, c) : `${tierName(tier)} ${cardName(game, c)}`);
+    }
     case "picked":
       return `lose ${priceWord(game, run, c)}`;
     case "keepsake":
@@ -140,10 +155,7 @@ export function change(sim: Sim, r: Json | null, stop: string, c: Change, k: { n
       return withFree(r, c.n);
     case "card": {
       const id = kindId(c.kind);
-      const def = game.content.cards[id];
-      const rarity = def !== undefined && (def.rarity === "uncommon" || def.rarity === "rare") ? def.rarity : "common";
-      const roll = () => rollBelow(run.seed, rngKeys.event(run.act, stop, "tier"), k.n++, 10000);
-      const tier = offerTier(game, run, rarity, roll);
+      const tier = madeTier(game, run, c, { stop, k });
       const uid = createCard(run, id, tier, "run", gainPlace(sim.state));
       sim.log.emit({ e: "cardGained", card: uid, def: id, tier, lifetime: "run" });
       return r;

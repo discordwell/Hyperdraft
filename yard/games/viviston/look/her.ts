@@ -3,6 +3,7 @@ import type { Answers, Her, Part, Told, View } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { skin } from '../painted/page.ts';
+import { dims, drifts } from '../ship/dead.ts';
 import { clamp, hash, layer, picture } from './art.ts';
 import { FLANK as F, SITS } from './flank.ts';
 
@@ -15,7 +16,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cut = await picture('wound-small');
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
-  let blow = { t: -9, harm: 0 }, died = -9; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
+  let blow = { t: -9, harm: 0 }, /* since when she drifts off, and since when the page after it shows her where she belongs */ died = -99, lies = -99; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
   // What her skin is where an arm grows out of it, as she is lit.
   const dots = bright.getContext('2d')!.getImageData(0, 0, F.w, F.h).data;
@@ -62,21 +63,24 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   }
   /** Told twice in one breath, she is drawn once. */
   const anew = (): Promise<void> => (soon ??= Promise.resolve().then(paint));
-  /** Where the page has shifted her just now: a slow heave, and the swing of a blow. */
-  const shift = (): Spot => { if (still) return { x: 0, y: 0 }; const t = performance.now() / 1000, age = t - blow.t, hit = age < 1.4 ? Math.min(26, 5 + blow.harm) * Math.exp(-age * 4) * Math.sin(age * 15 + 0.4) : 0, sunk = dead === 'goes' || dead === 'lies' ? 118 * clamp((t - died) / 1.5) ** 2 : 0; return { x: hit * 0.3, y: hit + sunk + (view?.is === 'whole' ? 2.5 * Math.sin(t * 0.7) : 0) }; };
+  /** Where the page has shifted her just now: a slow heave, and the swing of a blow; dead, she drifts off from the eye (asked for so, 2026-12-23), smaller, and a little turned. */
+  const shift = (): Spot & { readonly s: number; readonly turn: number } => { if (still) return { x: 0, y: 0, s: 1, turn: 0 }; const t = performance.now() / 1000, age = t - blow.t, hit = age < 1.4 ? Math.min(26, 5 + blow.harm) * Math.exp(-age * 4) * Math.sin(age * 15 + 0.4) : 0, gone = dead === 'goes' || dead === 'lies' ? drifts(null, t - died, dead === 'lies' ? Math.exp(-5.5 * (t - lies)) : 1, false) : null, u = innerWidth / 1728; return { x: hit * 0.3 + (gone?.aside ?? 0) * u, y: hit + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(t * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0 }; };
+  /** Where a place of the window is that goes with her: she turns and shrinks about her middle. */
+  const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
+  const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
   const seen = (): boolean => view !== null && k > 0 && canvas.dataset['her'] === 'here';
-  if (!still) { let was = ''; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (now !== was) canvas.style.transform = was = now; }; move(); }
-  const place: Answers['place'] = (id, level = false) => { const s = seen() ? places.get(id) : undefined; if (s === undefined) return null; const o = level ? { x: 0, y: 0 } : shift(); return { x: ox + s.x * k + o.x, y: oy + s.y * k + o.y, r: s.r * k }; };
+  if (!still) { let was = ''; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1) canvas.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); canvas.style.transform = was = now; } }; move(); }
+  const place: Answers['place'] = (id, level = false) => { const s = seen() ? places.get(id) : undefined; if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; if (level) return { ...at, r: s.r * k }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s }; };
   return {
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
-    under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, Y] = back(t); return { x: ox + X * k + o.x, y: oy + (Y + 6) * k + o.y, nx: 0, ny: -1, tone: 0 }; },
+    under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, Y] = back(t); return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, far = Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.view !== undefined) view = what.view;
       if (what.parts !== undefined) parts = what.parts;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
-      if (what.dead !== undefined) { if (what.dead === 'goes' && dead !== 'goes') died = performance.now() / 1000; dead = what.dead; canvas.style.transition = 'filter 1.2s'; canvas.style.filter = dead === 'goes' ? 'brightness(.4) saturate(.6)' : dead === 'lies' ? 'brightness(.56) saturate(.8)' : ''; }
+      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') died = t; if (what.dead === 'lies') { lies = dead === 'goes' ? t : -99; if (dead !== 'goes') died = -99; } dead = what.dead; dims(canvas, dead, still); }
       if (what.struck !== undefined) { if (what.struck !== null) blow = { t: performance.now() / 1000, harm: what.struck.harm }; if (Object.keys(what).length === 1) return; }
       await anew();
     },

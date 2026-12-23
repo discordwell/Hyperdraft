@@ -5,10 +5,11 @@ import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { run, useMoves } from "./door.tsx";
-import type { Model } from "./shape.tsx";
+import type { BeastObs, Model } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import type { Stop } from "./stops.ts";
 import { STOPS, stopOf } from "./stops.ts";
+import { ease, leap } from "./skin/foe-pose.ts";
 import { pageObs } from "./table.tsx";
 
 /** A thing on the page by its middle and its size, in the page's own px from a corner. */
@@ -44,6 +45,9 @@ export const jumps = (u: number): string => (u <= 0 || u >= 1 ? "" : `scale(${1 
 /** What the step now told does at a stop, as the page that told it still stands; null at rest. */
 export const stopNow = (m: Pick<Model, "obs" | "shown">): Stop | null => stopOf(m.shown, m.obs);
 
+/** The room of the plan he is on his way to, as the page that told it still stands; null at rest. */
+export const walksTo = (m: Pick<Model, "obs" | "shown">): string | null => ((stop) => (stop?.on === "walks" ? stop.to : null))(stopNow(m));
+
 /** Calls `draw` on every frame of the replay with how far it is, in ms at Normal, until what it gives back is called. */
 function told({ clock, replayer }: ReturnType<typeof useStore>, draw: (t: number) => void): () => void {
   let on = true;
@@ -57,18 +61,56 @@ function told({ clock, replayer }: ReturnType<typeof useStore>, draw: (t: number
   return () => void (on = false);
 }
 
+/** Whether the replay is past `at`, in ms at Normal; false with nothing to wait for (null). */
+function usePast(at: number | null): boolean {
+  const store = useStore();
+  const [past, set] = useState(false);
+  useLayoutEffect(() => {
+    if (at === null) return;
+    const ends = told(store, (t) => set(t >= at));
+    return () => (ends(), set(false));
+  }, [store, at]);
+  return at !== null && past;
+}
+
 /** His prize money as the page says it: less by the price once his coin is in the slot. The shell counts it down (its ui/numbers.ts). Null off a run. */
 export function useMoney(m: Pick<Model, "obs" | "shown">): number | null {
-  const store = useStore();
   const stop = stopNow(m), was = pageObs(m)?.run.gold ?? null;
-  const pays = stop?.on === "buys" || stop?.on === "takesOut";
-  const [isIn, set] = useState(false);
-  useLayoutEffect(() => {
-    if (!pays) return;
-    const ends = told(store, (t) => set(t >= STOPS.pays.coin));
-    return () => (ends(), set(false));
-  }, [store, pays]);
-  return pays && isIn ? (m.obs?.run.gold ?? was) : was;
+  return usePast(stop?.on === "buys" || stop?.on === "takesOut" ? STOPS.pays.coin : null) ? (m.obs?.run.gold ?? was) : was;
+}
+
+/** The run as the bar's deck counts it, `o` off a stop: a card he takes or buys is in it as it lands there, before the page goes. */
+export function useDeckNow(m: Pick<Model, "obs" | "shown">, o: BeastObs): BeastObs {
+  const stop = stopNow(m);
+  const isIn = usePast(stop?.on === "keeps" ? STOPS.keeps.lands : stop?.on === "buys" ? STOPS.buys.lands : null);
+  return isIn && m.obs !== null ? { ...o, run: { ...o.run, deck: m.obs.run.deck } } : o;
+}
+
+/**
+ * The card he takes of those a fight gave comes up out of its row and flies to his deck in the bar, which jumps as it
+ * lands; the others sink back. `host` holds the row (`data-zone`), or is it. Regression (filmed for the coordinator,
+ * 2026-12-23): it went grey with the others, and all of them swung away with the page.
+ */
+export function useCardComes(host: RefObject<HTMLElement | null>, stop: Stop | null): void {
+  useStop(host, stop?.on === "keeps" ? `keeps ${stop.nth}` : null, (el, hands) => {
+    const { out, lands } = STOPS.keeps;
+    const row = el.matches("[data-zone]") ? el : el.querySelector<HTMLElement>("[data-zone]"), nth = stop?.on === "keeps" ? stop.nth : -1;
+    const cards = ([...(row?.children ?? [])] as HTMLElement[]).map(hands.takes), card = cards[nth];
+    const deck = document.querySelector<HTMLElement>(`[data-region="run-bar"] [data-value-of="${VALUE.deck}"]`)?.parentElement ?? null;
+    if (card === undefined) return () => undefined;
+    const from = hands.at(card), to = kept(hands, "deck");
+    card.style.position = "relative";
+    for (const x of [card, hands.takes(el), row === null || row === el ? null : hands.takes(row)]) if (x !== null) x.style.zIndex = "5";
+    if (deck !== null) hands.takes(deck);
+    return (t) => {
+      const sinks = ease(t, 0, 200), up = ease(t, 0, out), u = ease(t, out, lands);
+      for (const x of cards) if (x !== card) { x.style.opacity = String(1 - 0.7 * sinks); x.style.transform = `translateY(${10 * sinks}px) scale(${1 - 0.04 * sinks})`; }
+      const far = to === null ? { x: 0, y: -from.y - from.h } : { x: to.x - from.x, y: to.y - from.y };
+      card.style.visibility = t < lands ? "visible" : "hidden";
+      card.style.transform = `translate(${far.x * u}px, ${far.y * u - 14 * up * (1 - u) - leap(t, out, lands, 46)}px) scale(${(1 + 0.05 * up) * (1 - u) + (26 / from.h) * u}) rotate(${8 * Math.sin(Math.PI * u)}deg)`;
+      if (deck !== null) deck.style.transform = jumps((t - lands) / 110);
+    };
+  });
 }
 
 /**

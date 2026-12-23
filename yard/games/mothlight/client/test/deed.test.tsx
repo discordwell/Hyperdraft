@@ -121,7 +121,8 @@ describe.each(places)("%s", (id, act) => {
       expect(answers.map(a => a.key)).toContain(answer);
       const out = livesOf(picture(id, act as 1 | 2 | 3, true))!;
       expect(out.fires).toEqual([]);
-      expect(out.lamps).toHaveLength(1); // Pip's own.
+      // Pip's own burns on, and is with him (road/figure.ts).
+      expect(out.lamps).toEqual([]);
       expect(out.pip).toEqual(lives.pip);
       expect(out.stars).toEqual(lives.stars);
     }
@@ -130,5 +131,9 @@ describe.each(places)("%s", (id, act) => {
 
 it("lights nothing where the light went out", () => {
   expect(livesOf(picture("lost", 1))!.lamps).toEqual([]);
-  expect(livesOf(picture("won", 3))!.lamps.length).toBeGreaterThan(0);
+  // On a run won it is her lamp that burns, on the ferry's own layer: its place is told as the part of the picture she takes has it.
+  const { lamps, part } = livesOf(picture("ferryLamp", 3))!, [x, y, w, h] = part!;
+  expect(lamps).toHaveLength(1);
+  expect([lamps[0]!.x > x && lamps[0]!.x < x + w, lamps[0]!.y > y && lamps[0]!.y < y + h]).toEqual([true, true]);
+  expect(livesOf(picture("won", 3))!.part).toBeUndefined();
 });

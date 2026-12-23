@@ -1,4 +1,7 @@
 // What moves over the pages and from one to the next (`flights.ts`).
+
+import { TURN } from "./pace.ts";
+
 export const MOVE_CSS = `
 #hf-moves { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; font-family: var(--font-body); }
 #hf-moves > .hf-moving { position: absolute; left: 0; top: 0; translate: -50% -50%; will-change: transform, opacity; }
@@ -12,6 +15,8 @@ export const MOVE_CSS = `
 /* A page comes as the last one goes, and can be pressed from the first moment on. */
 .hf-main, .hf-foot { animation: hf-comes calc(.28s * var(--pace, 1)) cubic-bezier(.2, .7, .3, 1) backwards; } @keyframes hf-comes { from { opacity: 0; transform: translateY(9px); } }
 .hf:is([data-page="chart"], [data-page="fight"]) > .hf-main { animation-name: hf-in-water; } body[data-came="title"] :is(.hf-bar, .hf-undo) { animation: hf-in-water calc(.5s * var(--pace, 1)) backwards; }
+/* Two pages are never written over each other. A fight goes with its board and leaves no words. */
+body[data-came]:not([data-came="fight"]) :is(.hf-main, .hf-foot) { animation-delay: calc(${TURN.goes}ms * var(--pace, 1)); animation-duration: calc(${TURN.comes}ms * var(--pace, 1)); } body[data-came] .hf-title { animation: hf-in-water calc(${TURN.comes}ms * var(--pace, 1)) calc(${TURN.goes}ms * var(--pace, 1)) backwards; } body[data-came="chart"] .hf-collars { animation: hf-in-water calc(.4s * var(--pace, 1)) calc(${TURN.goes}ms * var(--pace, 1)) backwards; }
 /* The chart's own sheet goes with its page: its ground is still seen for a moment after that. */
 #hf-under .pl-ground, #hf-under .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* She comes to lie where the name of the stop is written. */

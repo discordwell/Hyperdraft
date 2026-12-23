@@ -119,7 +119,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 0 9px; background: none; box-shadow: none; color: var(--on); padding: 4px 14px 6px; }
 .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
-.hf .hf-undo:disabled { opacity: .84; }
+.hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .72; }
 .hf-undo small { grid-column: 1 / 3; font-family: var(--font-body); font-weight: 400; font-size: max(var(--least), 13.5px); line-height: 1.2; max-width: 7.4em; text-align: left; }
 .hf button:disabled.hf-go, .hf button:disabled.hf-plain { opacity: .5; box-shadow: none; }
 /* What cannot be pressed is of duller paper, and its words are still read, for they say why (asked for so by the lead, 2026-12-23). */
@@ -160,7 +160,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* Whose it was, and how rare it is. */
 .hf-kin { display: flex; align-items: center; gap: .5em; font-size: max(var(--least), 12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 12px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }
-.hf-kin > .hf-grain { gap: .25em; } .hf-kin > .hf-grain > i { width: min(12px, .74em); } .hf-grain[data-rarity="uncommon"] > i { background: var(--game-teal); } .hf-grain[data-rarity="rare"] > i { background: var(--game-wine); }
+.hf-kin > .hf-grain { gap: .25em; flex: 0 1 auto; min-width: 0; } .hf-kin > .hf-grain > i { width: min(12px, .74em); flex-shrink: 1; min-width: 5px; } .hf-grain[data-rarity="uncommon"] > i { background: var(--game-teal); } .hf-grain[data-rarity="rare"] > i { background: var(--game-wine); }
 .hf-wide > .hf-kin { position: absolute; left: .95em; bottom: .7em; flex-direction: column; align-items: flex-start; gap: .3em; line-height: 1; }
 /* On a picture that is dark to its edge the words are light, and so are the grains (2026-12-23). */
 .hf-wide[data-ground="true"] > .hf-kin { color: var(--game-chalk); text-shadow: 0 1px 2px #0b151a, 0 0 6px #0b151a; } .hf-wide[data-ground="true"] > .hf-kin > .hf-grain > i { background: var(--game-chalk); }
@@ -171,7 +171,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-further { position: absolute !important; z-index: 30; bottom: 12px; pointer-events: none; font-size: max(var(--least), 15px); animation: hf-in .16s; } .hf-further .hf-words { left: 62px; right: 22px; top: 9px; bottom: 7px; justify-content: center; } .hf-further .hf-words > b { font-size: 17px; } .hf-further .hf-words > b > small { font: 400 max(var(--least), 14px) var(--font-body); color: var(--game-faded); } .hf-further .hf-grip-of { left: 18px; top: 26px; }
 .hf:has(.hf-further) .hf-says { visibility: hidden; }
 .hf-swap { display: inline-flex; align-items: center; gap: 10px; pointer-events: auto; } .hf-swap[data-overboard="true"] { color: #ffd2c8; } .hf-swap[data-overboard="true"] .hf-box { animation: hf-tip 1.6s ease-in-out infinite; } @keyframes hf-tip { 0%, 55%, 100% { transform: none; } 78% { transform: translate(3px, 5px) rotate(13deg); } }
-.hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--bad); }
+.hf-deed-pic ~ .hf-words > b { font-size: 1.14em; } .hf-deed-pic ~ .hf-words { gap: .14em; } .hf-deed-pic ~ .hf-words .hf-lines { gap: .14em; } .hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--bad); }
 /* Somebody's face, small. */
 .hf-photo { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background-color: #a5ae98; } .hf-photo-back { display: grid; place-items: center; text-align: center; background: linear-gradient(168deg, #e4dac6, #d3c6ae); } .hf-photo-back b { max-width: 80%; font: italic 400 1em/1.15 var(--font-display); color: #55534f; }
 /* Two halves of one ship, out of line with each other. */
@@ -179,7 +179,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-piece { width: 100%; height: 100%; padding: 9%; box-sizing: border-box; }
 .hf-hands { display: inline-flex; align-items: center; gap: 1px; } .hf-hands b { font-family: var(--font-display); line-height: 1; }
 .hf-way { position: absolute; right: 6%; top: 5%; color: var(--game-teal); filter: drop-shadow(0 0 2px var(--game-chalk)) drop-shadow(0 0 2px var(--game-chalk)); } .hf-way[data-way="metal"] { color: #54687a; }
-.hf-words { position: absolute; left: 10.5%; right: 8%; bottom: 5%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }
+.hf-words { text-wrap: pretty; position: absolute; left: 10.5%; right: 8%; bottom: 5%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }
 .hf-words > b { font-family: var(--font-display); font-weight: 700; font-size: 1.3em; line-height: 1.04; } .hf-words[data-brief="true"] > b { font-size: 1.12em; }
 .hf-words em { font-weight: 700; color: var(--game-teal); }
 .hf-tile .hf-words { left: 7%; right: 5%; } .hf-tile .hf-words > b { font-size: 1em; text-align: center; }
@@ -261,7 +261,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 [data-region^="drawer-"] { background: linear-gradient(172deg, var(--game-chalk), var(--game-bone) 38%, #e0d7c8) !important; border-left: 1px solid var(--game-ash) !important; color: var(--game-ink) !important; font-family: var(--font-body); }
 [data-region^="drawer-"] :is(h2, legend, button) { text-transform: lowercase !important; letter-spacing: 0 !important; } [data-region^="drawer-"] :is(h2, legend, button)::first-letter { text-transform: uppercase; }
 [data-region^="drawer-"] h2 { font-family: var(--font-display); font-weight: 700; font-size: 28px; } [data-region^="drawer-"] legend { font-family: var(--font-display); font-weight: 700; font-size: 17px !important; color: var(--game-ink) !important; }
-[data-region^="drawer-"] button { display: inline-block; font-family: var(--font-body); font-weight: 700; font-size: max(var(--least), 15px); color: var(--game-ink); background: transparent; border: 1px solid ${T("ink", 30)}; border-radius: 10px 14px 8px 16px; box-shadow: none; outline: none; }
+[data-region^="drawer-"] .small { font-size: max(var(--least), 13px); } [data-region^="drawer-"] button { display: inline-block; font-family: var(--font-body); font-weight: 700; font-size: max(var(--least), 15px); color: var(--game-ink); background: transparent; border: 1px solid ${T("ink", 30)}; border-radius: 10px 14px 8px 16px; box-shadow: none; outline: none; }
 [data-scroll-more] { background: ${T("linen", 90)} !important; border-top: 1px solid var(--game-ash) !important; } [data-region^="drawer-"] button:hover { background: ${T("linen", 60)}; } [data-region^="drawer-"] button[aria-checked="true"] { color: var(--game-chalk); background: var(--game-wine); border-color: var(--game-wine); box-shadow: none; outline: none; } [data-region^="drawer-"] button:focus-visible { outline: 2px solid var(--game-teal); outline-offset: 2px; }
 
 /* A phone on its side. */
@@ -288,4 +288,5 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"][data-page="seam"] .hf-story { top: 9%; bottom: auto; width: 36%; } .hf[data-form="phone"][data-page="seam"]:has(.hf-story) .hf-foot { right: 0; }
 .hf[data-form="phone"] .hf-kin { font-size: 11px; }  .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .hf *, .hf, .hf-place, .hf-place * { animation: none !important; transition: none !important; } }
+body[data-still] .hf-sky, body[data-still] .hf-fog { animation: none; }
 `;

@@ -30,6 +30,7 @@ const MANNERS: Readonly<Record<string, Manner>> = {
   hale_1909: { goes: "glides", gives: 0.35 },
   drowned_miner: { goes: "glides", gives: 0, sinks: 0.84 },
   window_dummy: DUMMY,
+  dummy_in_the_door: DUMMY,
   window_dummy_1: DUMMY,
   window_dummy_2: DUMMY,
 };

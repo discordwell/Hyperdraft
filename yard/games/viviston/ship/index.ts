@@ -8,16 +8,18 @@ import type { Patch } from './mesh.ts';
 import { yard } from './yard.ts';
 import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
-import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
+import { ARMS, WOUNDS, WOUND_PHI, lipOf } from './body.ts';
 import { grains, grinding, noTiles, tiles } from './grain.ts';
-import { breath } from './slices.ts';
+import { cardFree } from './card.ts';
+import { inSlices } from './slices.ts';
+import { answered, nextFrame } from './waits.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
 import { STEPS } from './pace.ts';
 import { pace } from './watch.ts';
 import type { Dead } from './dead.ts';
-import { falls } from './dead.ts';
+import { drifts } from './dead.ts';
 import type { Sway } from './struck.ts';
 import { DENTS, Struck, gives, hop } from './struck.ts';
 export type { Origin, Part } from './part.ts';
@@ -57,6 +59,8 @@ export type Ship = {
   beat(): void;
   /** A hand has this container: so far out of its rack (0 to 1), and rolled so far about its long axis, in turns. */
   handle(box: string, out: number, roll: number): void;
+  /** She opens her mouth so far, 0 shut to 1. */
+  gape(to: number): void;
   dispose(): void;
   /** for the bench */
   readonly facts: { triangles: number; build: number; blocks: number; rebuilt: number; frame: number; crates: number };
@@ -74,7 +78,7 @@ export type Options = {
 };
 export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
 
-const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1], ALONG = new THREE.Vector3(1, 0, 0), NOWHERE = new THREE.Vector3(), NO_HOPS = [0, 0, 0, 0] as const;
+const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1], ALONG = new THREE.Vector3(1, 0, 0), UPWARD = new THREE.Vector3(0, 1, 0), NOWHERE = new THREE.Vector3(), NO_HOPS = [0, 0, 0, 0] as const;
 /** what hangs under her from the start: it folds away with her own arms, and is seen while it is pointed at */
 const REACH: ReadonlySet<string> = new Set(['greatArm', 'palm']);
 /** the kinds that hang and have hands: they fold away with her own arms */
@@ -82,6 +86,8 @@ const armed = (p: Part) => p.id.startsWith('arm:') || ((p.kind === 'arm' || p.ki
 
 /** A beat of her tail is over by then, in seconds; its shape is that of look.ts. */
 const BEAT = 2.4;
+/** How far her jaw goes down when her mouth is all open, in radians. */
+const GAPE = 0.3;
 const swell = (t: number, a: number, b: number): number => (t <= a || t >= b ? 0 : 0.5 - 0.5 * Math.cos((2 * Math.PI * (t - a)) / (b - a)));
 const stroke = (t: number): number => swell(t, 0.32, 1.1) - 0.3 * swell(t, 0, 0.55) - 0.26 * swell(t, 0.86, 1.75);
 
@@ -119,9 +125,10 @@ function join(patches: readonly Patch[], soup: Soup): { g: THREE.BufferGeometry;
 
 /** A canvas that the graphics card already has a hold of, for the next one of her. */
 let spare: HTMLCanvasElement | null = null;
-/** What can be made of her before she is asked for, piece by piece. */
-export function* preparing(): Generator<void, void> {
-  yield* grinding(); yield;
+/** Makes what can be made of her before she is asked for, piece by piece. */
+export async function prepare(): Promise<void> {
+  await inSlices(grinding());
+  await cardFree();
   if (spare !== null) return;
   // Asked for as three asks for it: it takes what is there.
   const canvas = document.createElement('canvas');
@@ -145,7 +152,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const states = table(), G = grains();
   const blank = noTiles();
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, beatT: { value: 99 }, dents: { value: Array.from({ length: DENTS }, () => new THREE.Vector4()) }, hops: { value: new THREE.Vector4() }, hopsAt: { value: 0 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
+    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, beatT: { value: 99 }, dents: { value: Array.from({ length: DENTS }, () => new THREE.Vector4()) }, jaw: { value: new THREE.Vector4() }, lips8: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) }, hops: { value: new THREE.Vector4() }, hopsAt: { value: 0 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
     keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 14 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -235,11 +242,11 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   // ---- what each part is doing
   type Life = { /** how long it has been growing, 1 when it has its shape, HEALED when it is no longer raw */ age: number; /** seconds to 1 */ long: number; /** it is made, not grown: it flies in, and she takes hold of it */ flies: boolean; seated: boolean; lit: number; litNow: number; hurt: number; flash: number; push: THREE.Vector3; /** how far a hand has rolled it, in radians */ roll: number; whole: number; /** where its hand is being held, and how shut it is */ hold: THREE.Vector3; shut: number };
   const lives = new Map<string, Life>();
-  let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, beatAt = -99, gone = false, dirty = true, shadowAge = 99;
+  let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, beatAt = -99, gapes = 0, jawAt = 0, gone = false, dirty = true, shadowAge = 99;
   /** The blows that are on her, and what they do to her in this picture. */
   const struck = new Struck(); let swayed: Sway | null = null;
-  /** Since when she does not breathe, and since when she goes down; how much of the way down is still seen. */
-  let dead: Dead | null = null, stopped = 0, went = 0, sank = 1;
+  /** Since when she does not breathe, and since when she drifts off; how much of that way is still seen. */
+  let dead: Dead | null = null, stopped = 0, went = 0, off = 1;
   let folded = 0, foldTo = 0, holds: { arm: number; x: number; y: number }[] = [];
   /** its age as the skin needs it: how far it has grown out, how raw it still is, how near the flying metal is */
   const stage = (l: Life | undefined) => { if (!l || l.age >= HEALED) return { grow: 1, age: HEALED, fly: 1 }; const wait = l.flies ? 0.2 : 0, a = Math.max(0, l.age - wait) / (1 - wait); return { grow: Math.min(1, a), age: a, fly: l.flies ? clamp((l.age * l.long) / 0.42) : 1 }; };
@@ -286,13 +293,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   }
   /** `sway`: a blow has moved all of her. It is the eye that goes the other way, so every place of hers that is asked for goes with her. */
   function point(e: Eye, aspect: number, c: THREE.PerspectiveCamera, sway: Sway | null = null): void {
-    const turn = new THREE.Quaternion().setFromAxisAngle(ALONG, -(sway?.roll ?? 0));
-    c.aspect = aspect; c.position.copy(e.dir).applyQuaternion(turn).multiplyScalar(e.dist).add(e.look); c.up.set(0, 1, 0).applyQuaternion(turn); c.lookAt(e.look); c.near = Math.max(0.2, e.dist - 16); c.far = e.dist + 22; c.updateProjectionMatrix();
+    const turn = new THREE.Quaternion().setFromAxisAngle(ALONG, -(sway?.roll ?? 0)).multiply(new THREE.Quaternion().setFromAxisAngle(UPWARD, -(sway?.yaw ?? 0))), far = e.dist * (1 + (sway?.far ?? 0));
+    c.aspect = aspect; c.position.copy(e.dir).applyQuaternion(turn).multiplyScalar(far).add(e.look); c.up.set(0, 1, 0).applyQuaternion(turn); c.lookAt(e.look); c.near = Math.max(0.2, far - 16); c.far = far + 22; c.updateProjectionMatrix();
     c.projectionMatrix.elements[8] = -2 * e.x; c.projectionMatrix.elements[9] = 2 * e.y;
     if (sway !== null) {
       // Tipped about her middle on the glass, and then down.
-      const k = Math.cos(sway.tilt), s = Math.sin(sway.tilt), x = 2 * e.x, y = -2 * e.y, down = (2 * sway.down * dot()) / Math.max(1, size.h);
-      c.projectionMatrix.premultiply(new THREE.Matrix4().set(k, s / aspect, 0, x - k * x - (s / aspect) * y, -s * aspect, k, 0, y + s * aspect * x - k * y - down, 0, 0, 1, 0, 0, 0, 0, 1));
+      const k = Math.cos(sway.tilt), s = Math.sin(sway.tilt), x = 2 * e.x, y = -2 * e.y, down = (2 * sway.down * dot()) / Math.max(1, size.h), aside = (2 * (sway.aside ?? 0) * dot()) / Math.max(1, size.w);
+      c.projectionMatrix.premultiply(new THREE.Matrix4().set(k, s / aspect, 0, x - k * x - (s / aspect) * y + aside, -s * aspect, k, 0, y + s * aspect * x - k * y - down, 0, 0, 1, 0, 0, 0, 0, 1));
     }
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
     const m = c.matrixWorld, X = new THREE.Vector3().setFromMatrixColumn(m, 0), Y = new THREE.Vector3().setFromMatrixColumn(m, 1), Z = new THREE.Vector3().setFromMatrixColumn(m, 2);
@@ -363,7 +370,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     // never less than one and a half dots to a point while she can: at one, the edges of her fins are steps
     const d = high ? Math.min(1.5, opts.still ? 1.5 : pace.finest) : Math.min(1, window.devicePixelRatio || 1);
     if (w === size.w && h === size.h && d === dots) return;
-    size.w = w; size.h = h; dots = d; renderer.setPixelRatio(d); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
+    size.w = w; size.h = h; dots = d; renderer.setDrawingBufferSize(Math.max(1, w), Math.max(1, h), d); dirty = true;
     if (hull) { want = aim(wanted, hull.plan, size.w / Math.max(1, size.h)); if (!eyeNow) eyeNow = want; }
   }
   function draw(show = true): void {
@@ -374,12 +381,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     if (!eyeNow) eyeNow = want ?? aim(wanted, hull.plan, size.w / Math.max(1, size.h));
     if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
     point(eyeNow, size.w / Math.max(1, size.h), calmly); swayed = struck.moves(now) ? struck.sway(now) : null;
-    if (dead === 'goes' || dead === 'lies') { if (dead === 'lies') sank *= Math.exp(-dt * 5.5); swayed = falls(swayed, opts.still ? 99 : now - went, opts.still && dead === 'lies' ? 0 : sank); }
+    if (dead === 'goes' || dead === 'lies') { if (dead === 'lies') off *= Math.exp(-dt * 5.5); swayed = drifts(swayed, opts.still ? 99 : now - went, opts.still && dead === 'lies' ? 0 : off, opts.still === true); }
     point(eyeNow, size.w / Math.max(1, size.h), cam, swayed);
     { const one = 1 / long(); (common['dents']!.value as THREE.Vector4[]).forEach((v, i) => { const d = swayed?.dents[i]; if (d === undefined) v.set(0, 0, 0, 0); else v.set(d.x, d.deep * one, 1 / d.wide, d.runs); }); (common['hops']!.value as THREE.Vector4).set(...(swayed?.hops ?? NO_HOPS)).multiplyScalar(one); common['hopsAt']!.value = swayed?.hopsAt ?? 0; }
     frame(now, dt);
     common['reads']!.value = fine().reads; common['grain']!.value = fine().grain ? 1 : 0;
     common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : dead === null ? 1 : Math.max(0, 1 - (now - stopped) / 0.4); common['blowT']!.value = now - blowAt; common['beatT']!.value = now - beatAt; if (now - beatAt < BEAT) shadowAge = 99;
+    jawAt += (gapes - jawAt) * (opts.still ? 1 : 1 - Math.exp(-dt * 9)); if (gapes === 0 && jawAt < 0.004) jawAt = 0; (common['jaw']!.value as THREE.Vector4).z = GAPE * jawAt;
     common['tone']!.value = (common['tone']!.value as number) + (hull.plan.tone - (common['tone']!.value as number)) * (opts.still ? 1 : Math.min(1, dt * 1.5));
     write(hull.plan, states, false);
     if (!show) return;
@@ -418,17 +426,16 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   async function put(next: Part[]): Promise<void> {
     if (gone) return;
     const s = shapeOf(next), before = new Map(parts.map((p) => [p.id, p]));
-    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next.find((o) => o.id === q.part.id); if (p) (q as { part: Part }).part = p; } feel(); return; }
+    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next.find((o) => o.id === q.part.id); if (p) (q as { part: Part }).part = p; } feel(); if (veiled && hull) veil(false); return; }
     const first = hull === null, bare = opts.bare ?? false, step = stepOf(toneOf(next));
     // one part more or less: the rest of her stays as she is, and what it changes in her bearing comes a little after
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
     // another run's body and not this one grown by a part or two: what stands there now is not her, and is not shown while hers is made
     const other = first || another(parts, next);
-    if (other) { veil(true); if (!first && !opts.still) await new Promise((r) => setTimeout(r, 34)); } // a frame or two for the page to hide her, before the planning holds it up
+    if (other) { veil(true); if (!first && !opts.still) { await nextFrame(); await nextFrame(); } } // a frame or two for the page to hide her, before the planning holds it up
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
     if (opts.still) await painted; else if (first) await ready(h);
     if (gone) { h.dispose(); return; }
-    shapeNow = s;
     parts = next;
     for (const id of [...lives.keys()]) if (!next.some((p) => p.id === id)) lives.delete(id);
     let wait = 0;
@@ -442,7 +449,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     }
     if (other) eyeNow = null;
     show(h, next);
-    if (other) veil(false);
+    shapeNow = s; // not before: whoever asks again for what could not be drawn would be told that it stands there
+    if (veiled) veil(false);
     if (small && h.plan.g !== step) {
       const mine = ++calm; // when nobody has asked for anything for a while
       setTimeout(() => { if (mine === calm && !gone) queue = queue.then(async () => { if (mine !== calm || gone) return; const k = await build(parts, cache, memory, bare, step); if (gone) k.dispose(); else show(k, parts); }).catch(() => undefined); }, 900);
@@ -453,21 +461,27 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   async function ready(h: Hull): Promise<void> {
     const lit = new THREE.Scene(), cast = new THREE.Scene();
     lit.add(h.group, sore, discs); cast.add(h.shade);
-    await Promise.all([renderer.compileAsync(lit, cam), renderer.compileAsync(cast, sun)]);
-    // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again (2026-12-23).
+    // three asks for them in a timer of its own, and where that fails nobody is told.
+    await Promise.all(([[lit, cam], [cast, sun]] as const).map(([scene, eye]) => answered((done) => void renderer.compileAsync(scene, eye).then(done, done))));
+    // Taken up once, each has to be whole on the card: it is made so there while the page goes on, and not when the page asks for it.
+    const gl = renderer.getContext(); for (const p of renderer.info.programs ?? []) gl.useProgram((p as unknown as { readonly program: WebGLProgram }).program); renderer.resetState(); gl.flush();
+    // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again. The sparks too: they were asked for first right behind her first large picture, and the page waited until that was drawn (2026-12-23).
     const tiny = new THREE.WebGLRenderTarget(4, 4), one = new THREE.Scene();
-    for (const [from, eye] of [[h.group, cam], [sore, cam], [h.shade, sun]] as const) for (const o of [...from.children]) {
-      await breath();
+    discs.count = 1; discs.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0));
+    for (const [from, eye] of [[h.group, cam], [sore, cam], [lit, cam], [h.shade, sun]] as const) for (const o of [...from.children]) {
+      if (o === h.group || o === sore) continue;
+      await cardFree();
       if (gone) break;
       one.add(o); renderer.setRenderTarget(tiny); renderer.render(one, eye); renderer.setRenderTarget(null); from.add(o);
     }
     tiny.dispose(); lit.clear(); cast.clear();
-    await breath();
+    await cardFree();
   }
   function show(h: Hull, next: Part[]): void {
     for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { age: HEALED, long: 1.6, flies: false, seated: true, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), roll: 0, whole: 0, hold: new THREE.Vector3(), shut: 0 });
     parts = next; feel();
     hull?.dispose(); hull = h; shadowAge = 99;
+    const lip = lipOf(h.plan.body, 1), corner = lip[7]!; lip.forEach((p, i) => (common['lips8']!.value as THREE.Vector2[])[i]!.set(p[0], p[1])); (common['jaw']!.value as THREE.Vector4).set(corner[0], corner[1], 0, 0);
     sites(h);
     want = aim(wanted, h.plan, size.w / Math.max(1, size.h));
     draw();
@@ -499,7 +513,6 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const mem2 = new Map<string, readonly [number, number]>(), cache2: Kept = new Map();
   async function still(list: Part[], v: View & { bare?: boolean; /** nothing of her but what holds the part, or nothing at all */ alone?: boolean | 'only' }, w: number, h: number): Promise<string> {
     const b = await build(list, cache2, mem2, v.bare ?? false);
-    await painted;
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value, beatT: common['beatT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
@@ -567,7 +580,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       // Another one sets out, and has no wounds.
       if (how === null) open.fill(0);
       // Who comes upon her later finds her as she lies.
-      if (how === 'goes') { went = now; sank = 1; } else if (how === 'lies' && dead !== 'goes') { went = now - 99; sank = 0; }
+      if (how === 'goes') { went = now; off = 1; } else if (how === 'lies' && dead !== 'goes') { went = now - 99; off = 0; }
       dead = how; dirty = true;
     },
     wound(rib, size) { if (rib >= 0 && rib < 5) open[rib] = clamp(size); dirty = true; },
@@ -575,6 +588,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     // Before she is seen nobody has to see them go.
     arms(shown) { foldTo = shown ? 0 : 1; if (veiled) folded = foldTo; dirty = true; },
     beat() { if (!opts.still && now - beatAt > BEAT) beatAt = now; },
+    gape(to) { gapes = clamp(to); if (opts.still) jawAt = gapes; dirty = true; },
     handle(id, out, roll) { const l = lives.get(id), p = placedOf(id); if (!l || !p || opts.still) return; l.push.set(0, 0, 0.45 * out * (p.root[2] < 0 ? -1 : 1)); l.roll = 2 * Math.PI * roll; shadowAge = Math.max(shadowAge, 2); },
     paint(id) { const p = placedOf(id), c = p && hull?.plan.crates.find((q) => q.part === p.index); return c ? paintOf(c) : null; },
     place(id, level = false) {
@@ -607,7 +621,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     },
     still(list, v, w, h) {
       const k = JSON.stringify([list, v, w, h]); let r = kept.get(k);
-      if (!r) { const j = queue.then(() => still(list.map((p) => ({ ...p })), v as View, w, h)); queue = j.then(() => undefined, () => undefined); r = j; kept.set(k, r); if (kept.size > 80) kept.delete(kept.keys().next().value!); }
+      if (!r) { const l = list.map((p) => ({ ...p })); r = painted.then(() => { const j = queue.then(() => still(l, v as View, w, h)); queue = j.then(() => undefined, () => undefined); return j; }); /* She does not wait in line behind a file that a picture of her waits for. */ kept.set(k, r); if (kept.size > 80) kept.delete(kept.keys().next().value!); }
       return r;
     },
     age(part, q) { const l = lives.get(part), p = placedOf(part); if (!l || !p) return; l.age = q; l.long = 1.6; l.flies = p.metal; l.seated = true; shadowAge = 99; dirty = true; },

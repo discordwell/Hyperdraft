@@ -35,9 +35,10 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
   const there = before !== null && journey.from === before ? journey.ms : 0;
   switch (e.e) {
     case "sailed": { const ms = (sails(e.days) + ARRIVED) * quick(); journey = { from: before, to: last, ms, until: performance.now() + ms + LATE }; }
-      // Her long breath would lie over the silence before a boss (asked for so, 2026-12-23).
+      // To a boss she goes without a sound: she holds her breath, and the days go out unheard (asked for so, 2026-12-23).
       return last !== null && awaited(last) ? [] : [{ sound: "breath" }];
     case "days": {
+      if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
       // At sea each light goes out with its day.
       const all = there > 0 ? sails(e.n) * quick() : 0, n = Math.min(MOST, e.lights, all > 0 ? Math.max(1, Math.floor(all / NEAREST)) : MOST);
       return Array.from({ length: n }, (_, i): Ask => ({ sound: "day", after: all > 0 ? ((i + 1) * all) / n : i * LIGHT }));
@@ -54,8 +55,8 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
-    // They come alongside, and one hears who it is; the last ship is met by its one tone. A boss is heard as it pushes in, and the board knows when (`fight/voice.ts`, "pushes").
-    case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }] : before?.act === 3 ? [{ sound: "absolute", after: there }] : [];
+    // They come alongside, and one hears who it is; a boss is heard as it comes, and the board knows when (`fight/voice.ts`, "pushes"). The last ship has a page of its own before that, with one tone (`her-page.tsx`).
+    case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }] : [];
     // Between two acts Mrs. Adeyemi is on the radio.
     case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];
@@ -67,4 +68,4 @@ export const heard = (e: PageEvent, before: Observation | null, last: Observatio
   return { beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) };
 });
 /** What the shell has to have drawn for it. */
-export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court", "absolute"] as const satisfies readonly Sound[];
+export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];

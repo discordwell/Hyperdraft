@@ -2,7 +2,7 @@
 import type { Answers, HerBody } from '../client/ship.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { dims } from './dead.ts';
-import { createShip, preparing } from './index.ts';
+import { createShip, prepare } from './index.ts';
 
 /** She takes this much of the window's width when she is seen whole at a zoom of 1. */
 const WHOLE = 0.86;
@@ -15,14 +15,14 @@ export const grown: HerBody = {
   // Late in a run her fins stand higher than her arms hang.
   rise: (far) => 0.05 * Math.min(1, Math.max(0, (far - 0.35) / 0.25)),
   arms: (host) => makeArms(host, () => (drawn?.isConnected === true ? drawn : null)),
-  preparing,
+  prepare,
   make(host, { still, quality }) {
     const ship = createShip(host, { bare: true, still, quality }), canvas = host.lastElementChild as HTMLCanvasElement; drawn = canvas;
     const place: Answers['place'] = (id, level) => { const at = ship.place(id, level); return at.r === 0 ? null : at; };
     return {
       place, under: ship.under, pick: ship.pick, paint: ship.paint,
       coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
-      async tell({ parts, wounds, hang, view, struck, beats, handled, dead }) {
+      async tell({ parts, wounds, hang, view, struck, beats, handled, gapes, dead }) {
         if (view !== undefined) {
           const x = view.at.x / innerWidth - 0.5, y = view.at.y / innerHeight - 0.5;
           ship.view(view.is === 'whole' ? { from: 'side', zoom: view.long / innerWidth / WHOLE, turn: 0, x, y } : { from: 'close', part: view.part, zoom: view.near, most: view.most, turn: 0, x, y });
@@ -31,6 +31,7 @@ export const grown: HerBody = {
         if (hang !== undefined) ship.arms(hang);
         if (beats === true) ship.beat();
         if (handled !== undefined) ship.handle(handled.box, handled.out, handled.roll);
+        if (gapes !== undefined) ship.gape(gapes);
         if (struck === null) ship.lies(); else if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
         if (dead !== undefined) { ship.dies(dead); dims(canvas, dead, still); }
         if (parts !== undefined) await ship.set([...parts]);

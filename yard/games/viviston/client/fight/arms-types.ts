@@ -42,6 +42,8 @@ export type Reach = {
   readonly fist?: boolean;
   /** Its palm is towards us and not its back. */
   readonly palmOut?: boolean;
+  /** Its hand is a picture that another lays over the end of it: only the arm is drawn, `palm` is its wrist, and this is the way that hand goes from there, in radians: 0 up, turning as a clock does. */
+  readonly wrist?: number;
 };
 
 export type Arms = {
