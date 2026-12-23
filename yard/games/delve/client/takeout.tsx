@@ -10,6 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
@@ -119,15 +120,17 @@ function OutStrip(props: { readonly going: Going; readonly selected: boolean; re
 /**
  * How many just like it the deck holds, at a card's edge over its picture, clear of every number under it (2026-12-23: on a
  * phone it lay over the last of Brace); a card there is one of says nothing. `hangs`: on a tag hung from its frame, over none
- * of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`) or over it (`DECK_LIST`).
+ * of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`) or over it (`DECK_LIST`); there it
+ * answers the pointer itself (2026-12-23, as asked), and over a card the card does.
  * `says`: what the count is of, where not of the deck.
  */
 export function Alike(props: { readonly n: number; readonly hangs?: "under" | "over"; readonly says?: string }) {
+  const tip = useTip({ title: `${props.n} copies in your deck`, line: "" }, { focusable: false });
   if (props.n < 2) return null;
   const tag: CSSProperties = { left: "50%", transform: "translateX(-50%)", boxSizing: "border-box", height: ALIKE_H - 1 };
   const at: CSSProperties = props.hangs === "under" ? { ...tag, top: "calc(100% - 1px)", padding: "3px 9px 1px", borderRadius: "0 0 9px 9px" } : props.hangs === "over" ? { ...tag, bottom: "calc(100% - 1px)", padding: "1px 9px 3px", borderRadius: "9px 9px 0 0" } : { right: -5, bottom: "44%", padding: "1px 7px", borderRadius: 999 };
   return (
-    <span className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
+    <span {...(props.hangs === undefined ? {} : tip)} className="display" data-alike={String(props.n)} aria-label={props.says ?? `${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, ...(props.hangs === undefined ? { pointerEvents: "none" } : {}) }}>
       ×{props.n}
     </span>
   );
