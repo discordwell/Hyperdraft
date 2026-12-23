@@ -58,11 +58,13 @@ const arm = async (foes: readonly string[], until?: number): Promise<void> => { 
 export const armsOpen = async (): Promise<void> => {
   try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
+/** As large as the page already: a canvas that grows makes the page wait for all that the card has still to do. */
+const fitted = (it: { size(w: number, h: number, dpr: number): void; draw(all: readonly never[], now: number, calm: boolean): void }): void => { it.size(innerWidth, innerHeight, Math.min(2, Math.max(1, devicePixelRatio))); it.draw([], 0, false); };
 /** Those that the new look still takes from here, the ships and the shields, one after the other: the card takes hold of a canvas in one piece, and as a fight opened the page stood still for that (measured 2026-12-23: a second and a half). So it is done while the chart is read, and what is left of it waits while a page opens: `stands` settles when it is there. */
 export const drawingsOpen = async (stands: () => Promise<void>): Promise<void> => {
   /* a worker that asks whether the card is free takes it longer than the shields do */
   const next = async (ms: number, does: () => void): Promise<void> => { await new Promise((done) => setTimeout(done, ms)); await stands(); does(); };
-  try { await inSlices(gritting()); await next(0, hulls.open); await next(120, hulls.have); await next(120, covers.open); await next(400, covers.have); } catch (e) { console.warn("nothing painted can be brought", e); }
+  try { await inSlices(gritting()); await next(0, hulls.open); await next(120, () => fitted(hulls.have().it)); await next(120, covers.open); await next(400, () => fitted(covers.have().it)); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
