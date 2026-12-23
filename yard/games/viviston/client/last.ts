@@ -5,7 +5,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
 import { her } from "./her-layer.tsx";
 
-const KEY = "yard.viviston.last", WIDE = 420;
+const KEY = "yard.look.viviston.last", WIDE = 420;
 export const lastLook = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
 /** When her picture is taken, in ms from the page's beginning: whoever goes on at once has the first, and the last is of her as she lies there for good. */

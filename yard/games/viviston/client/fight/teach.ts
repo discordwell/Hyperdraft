@@ -6,7 +6,7 @@ import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
 import { benched, caughtIn, foeOf, handsOn } from "./seam.ts";
 
-const KEY = "yard.viviston.fight.seen";
+const KEY = "yard.look.viviston.fight.seen";
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
 export const known = (what: string): boolean => seen.has(what);
 export function learnt(what: string): void {

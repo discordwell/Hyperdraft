@@ -29,7 +29,7 @@ const empty: Route = usual.map(() => []);
 
 type Laid = { readonly way: Route; readonly pins: readonly string[]; readonly means: Means };
 const FIRST: Laid = { way: usual, pins: [], means: { held: 1, containers: numbers.start.containers } };
-const KEPT = "viviston-wiki-way";
+const KEPT = "look-viviston-wiki-way";
 /** What was kept, as far as the game still has it. */
 function read(): Laid {
   try {

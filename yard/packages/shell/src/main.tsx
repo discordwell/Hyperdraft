@@ -93,7 +93,7 @@ const runlogUrl = ((): string | null => {
   const at = v === undefined ? "runlog" : v;
   return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
 })();
-const runlog = hooks && !params.has("record")
+const runlog = game.opensOn !== undefined || (hooks && !params.has("record"))
   ? null
   : new RunLogBox({
       ns: game.ns,
@@ -173,7 +173,7 @@ keepRun(store, {
 });
 
 // One of the game's starts by the page's address (`?start=<name>`): the page opens on it, and on the title for a name the game has none by.
-const start = params.get("start");
+const start = params.get("start") ?? game.opensOn ?? null;
 if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's

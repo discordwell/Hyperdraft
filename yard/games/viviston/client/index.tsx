@@ -110,6 +110,7 @@ export default defineGame<Shape>({
   hooks: null,
   forms: ["desk", "phone"],
   fillsWindow: true,
+  opensOn: "look",
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: {}, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
   stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },

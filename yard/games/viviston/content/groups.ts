@@ -9,6 +9,8 @@ const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "boss", foes });
 
 export const GROUPS: Readonly<Record<string, Group>> = {
+  // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
+  lookThree: fight(0, "picket", "picket", "picket"),
   // One fires while the other loads: the same hand can't sleep on either.
   lanesTurnAbout: soft(1, "picket", "picket"),
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
