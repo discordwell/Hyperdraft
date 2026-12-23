@@ -40,7 +40,7 @@ interface Hung {
 /** The held card on its way with the pointer, or a line from it when what it asks for is a target. */
 export function Held() {
   const play = usePlay();
-  const { hold, by, aim, sent, el, pointer, ways, carried, points, notes, table: { step, coming } } = play;
+  const { hold, by, aim, sent, el, pointer, ways, carried, points, notes, readAt, table: { step, coming } } = play;
   const box = useRef<HTMLDivElement>(null);
   const hung = useRef<Hung | null>(null);
   const told = useRef(notes);
@@ -69,7 +69,8 @@ export function Held() {
     }
     const lies = el(thing(source));
     if (!lies) return;
-    const copy = copyOf(lies), w = lies.offsetWidth, h = lies.offsetHeight, r = lies.getBoundingClientRect();
+    const copy = copyOf(lies), w = lies.offsetWidth, h = lies.offsetHeight, r = readAt.current?.id === source ? readAt.current.rect : lies.getBoundingClientRect(); // it was being read: large, over its place
+    readAt.current = null;
     copy.removeAttribute('style');
     copy.className = `${lies.className} t-held-card`;
     Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
