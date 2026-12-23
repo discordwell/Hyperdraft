@@ -186,7 +186,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
   let lastly = null, asked = false // the words of the last page while they are not there yet, and that somebody has pressed for them
-  function skip() { if (lastly) { lastly(); return true } if (sc.flying) { sc.voice.cut(); sc.lands(); return true } if (closing) { asked = true; closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
+  function skip() { if (lastly) { lastly(); return true } if (sc.flying) { sc.voice.cut(); sc.lands(); cardsOf.rest(); return true } if (closing) { asked = true; closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
     sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
@@ -465,8 +465,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** What is said of a ship lies neither on it nor on a great ship, where there is a place that does not. */
   const PLACES = ['', 'left', 'mid', 'low', 'left low', 'mid low'], bare = (e = info) => e.classList.remove('left', 'mid', 'low'); function aways(q, box = info) {
-    const pts = [...q.cells, ...q.cells, ...q.cells /* whose words they are is what one looks at: his bow, before all (a player on the phone, 2026-12-23) */, ...bodies(V).flatMap((b) => (['me', 'him'].includes(b.id) ? b.cells : [...b.cells, ...b.cells])) /* and nobody small lies under it: what comes at her least of all (the phone player, 2026-12-23) */].map((c) => sc.px(sc.flat(c), sc.UP)), set = (c) => { bare(box); if (c) box.classList.add(...c.split(' ')) }
-    const under = (c) => { set(c); const r = box.getBoundingClientRect(); return pts.filter(([x, y]) => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14).length }; set(PLACES.map((c) => [under(c), c]).sort((a, b) => a[0] - b[0])[0][1])
+    const pts = [...q.cells, ...q.cells, ...q.cells /* whose words they are is what one looks at: his bow, before all (a player on the phone, 2026-12-23) */, ...bodies(V).flatMap((b) => (['me', 'him'].includes(b.id) ? b.cells : [...b.cells, ...b.cells])) /* and nobody small lies under it: what comes at her least of all (the phone player, 2026-12-23) */].map((c) => sc.px(sc.flat(c), sc.UP)).concat(V.him ? [...sc.hull('me'), ...sc.hull('him'), ...sc.hull('him')] : []), set = (c) => { bare(box); if (c) box.classList.add(...c.split(' ')) }
+    const line = first.getBoundingClientRect(), under = (c) => { set(c); const r = box.getBoundingClientRect(); return pts.filter(([x, y]) => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14).length + (line.height && r.bottom > line.top && r.top < line.bottom && r.right > line.left && r.left < line.right ? 12 : 0) /* nor the line of the first fights under its foot */ }; set(PLACES.map((c) => [under(c), c]).sort((a, b) => a[0] - b[0])[0][1])
   }
   function about() {
     bare()
@@ -686,6 +686,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (words) { const mine = lastly = () => { lastly = null; root.classList.remove('leads'); words() }; root.classList.add('leads'); setTimeout(() => { if (lastly === mine) mine() }, asked ? 0 : 500); asked = false } else root.classList.add('flies')
     const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { if (words) return lastly?.(); root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
     last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
+  }
+  /** Whoever waits in this fight comes before her (entrance.js): his name stands under him, and the page and the hand come when the eye has come up to where the board has it. Any press is the end of it. last: he holds the end of an act, and takes longer. */
+  api.enters = (name, what, last) => {
+    const e = document.createElement('div'), pace = sc.enters(last, () => { e.remove(); root.classList.remove('flies'); for (const q of root.children) if (q.tagName !== 'CANVAS' && q !== e && !q.contains(hand)) q.animate([{ opacity: 0 }, {}], 350); cardsOf.deals(); dress(); draw() }); if (!pace) return false
+    e.className = 'tb-comes'; e.innerHTML = `<b>${esc(name)}</b><span>${esc(what)}</span>`; e.style.cssText = `--comes:${last ? 0.4 : 0.15}s;--gone:${pace.rises + 0.35}s`; root.append(e); root.classList.add('flies'); sc.voice.enters?.(choice.lineup, pace.seconds); return true
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
   api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }

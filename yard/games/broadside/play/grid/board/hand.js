@@ -15,6 +15,8 @@ export function dealer(hand, { sound, her }) {
   return {
     /** Another fight, or this one opened again: what lies in the hand lies there. */
     anew() { this.rest(); known.clear(); fresh = true; sunk = false; shown = null },
+    /** What lies in the hand is dealt before one's eyes, the next time it is written: where somebody has come before her first (entrance.js). */
+    deals() { this.anew(); fresh = 'dealt' },
     /** The turn is on its way: what is left goes down, once, however often it is asked. */
     sink() {
       if (sunk) return; sunk = true; const all = [...hand.querySelectorAll('.card[data-uid]:not(.boat)')], to = pile('spent'); if (!all.length) return; const n = shown?.spent ?? 0; sound('sink')
@@ -22,7 +24,7 @@ export function dealer(hand, { sound, her }) {
     },
     /** The row is written anew by `write`; what lay in it slides to its new place, what is new comes from where it was. piles: { draw, spent } as they are now */
     lay(piles, write) {
-      const key = (e) => e.dataset.uid ?? (e.classList.contains('piles') ? 'piles' : null), old = new Map([...hand.children].filter((e) => key(e) && !e.classList.contains('goes')).map((e) => [key(e), e.getBoundingClientRect().x])), was = shown, first = fresh
+      const key = (e) => e.dataset.uid ?? (e.classList.contains('piles') ? 'piles' : null), first = fresh === true, old = new Map((fresh ? [] : [...hand.children]).filter((e) => key(e) && !e.classList.contains('goes')).map((e) => [key(e), e.getBoundingClientRect().x])), was = shown
       this.rest(); write(); sunk = fresh = false; shown = piles ? { draw: piles.draw, spent: piles.spent } : null
       const all = [...hand.querySelectorAll('.card[data-uid]:not(.boat)')], come = first ? [] : all.filter((e) => !old.has(e.dataset.uid)), end = shown, sum = (q) => q.draw + q.spent
       // by its number: h came aboard, s was called out of a pile; one that was here before was taken back
