@@ -388,6 +388,25 @@ describe("the Great Digger on the page before Work", () => {
     }
   });
 
+  // As asked: "that hits do not reach him while he is under ... If a card is held whose blow would find nobody, that shows as it does anywhere else."
+  it("says of a card whose blow would find nobody while he is under that it does nothing, and not where another foe stands", () => {
+    const why = (more: readonly FoePut[]) => {
+      const s = laid([{ key: "delver2", move: "Break Ground" }, ...more], ["pick"], { len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+      return engine.observe(s).turn!.idle.map((x) => [x.at, x.why]);
+    };
+    expect([why([]), why([{ key: "hod" }])]).toEqual([[[0, "nothing"]], []]);
+  });
+
+  // Regression (2026-12-23, seen in The Low Gallery): "0" with a Guard mark was over the Hod-carrier's head where no Stair Watch stands for him to shore up.
+  it("has the Hod-carrier wear his stone, and no Guard of 0, where nobody is there to shore up, and the Guard where a Stair Watch is", () => {
+    const hod = (key: string) => {
+      const o = engine.observe(laid([{ key: "hod", move: "Shore Up" }, { key }], [null]));
+      if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+      return intentOf(o.inner.screen.enemies[0]!.intent, false)!.chips.map((c) => [c.glyph, c.n]);
+    };
+    expect([hod("delver2"), hod("watch")]).toEqual([[["boulder", null]], [["guard", 10]]]);
+  });
+
   it("shakes the ground of that block as a card is held over it, and of no other", () => {
     const s = under("delver2", ["pick", null, null, { stands: "cairn" }]), pick = s.uids[0]!;
     for (const box of ["desk", "phone"] as const) {

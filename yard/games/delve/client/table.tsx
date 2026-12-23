@@ -1068,8 +1068,9 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       if (!isBlow(p)) return [];
       if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
       return [p.flags?.includes("reach") === true ? { glyph: "reach", n: p.perHit, times: p.hits, line: `${hitLine(p)} ${p.hits > 1 ? "These hits pass" : "The hit passes"} your walls.` } : { glyph: "hit", n: p.perHit, times: p.hits, line: hitLine(p) }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
+    // Guard for a foe who does not stand here is no Guard, and no mark (`QUIET_DOES`).
     case "block":
-      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
+      return p.amount <= 0 && p.to === "named" ? [] : [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
     case "status": {
       // A status the foe puts on itself or on you says what it does where it is first met, its intent (T7 r2 fixer,
       // 2026-12-09, looker-first-timer F7: the run's first intent left Rise unexplained).
@@ -1232,8 +1233,15 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, 
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
   // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
   if ((i.nothing ?? null) !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+  const chips = i.parts.flatMap((p) => chipsOf(p, i)), does = QUIET_DOES[i.action];
+  return { chips: chips.length > 0 || does === undefined ? chips : [{ glyph: does.glyph, n: null, times: 1, tip: does.line }], unread: false };
 }
+
+/**
+ * What a foe does by its own rule in a move that reaches nobody: its one sign then. A Hod-carrier with no Stair Watch to shore
+ * up said Guard 0 over his head (2026-12-23), and he drops his stones all the same.
+ */
+const QUIET_DOES: Readonly<Record<string, { readonly glyph: GlyphName; readonly line: string } | undefined>> = { hod_1: { glyph: "boulder", line: "He drops a stone on every block you leave empty." } };
 
 /** Whether a move's hit runs the stretch of her row (types.ts HitFlag `stretch`). */
 const runsRow = (i: IntentView): boolean => i.parts.some((p) => p.part === "hit" && p.flags?.includes("stretch") === true);

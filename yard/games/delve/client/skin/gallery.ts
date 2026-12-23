@@ -42,8 +42,9 @@ function pillar(r: Raster, f: number, wide: number, high: number) {
 function kingsLamp(r: Raster, high: number) {
   const {x,z}=groundAt(r,r.w*LAMP,13,1), y=high-25;
   for (let k=y+14;k<high;k+=3) r.box(x+(k%2),k,z,2,2,1,I.basalt,"steel");
-  r.box(x-2,y+2,z-2,6,5,6,I.rootsMetal,"glass",1);
-  r.box(x-1,y+2,z-2.5,4,7,5,I.flame,"glass",1);
+  r.box(x-2,y+2,z-2,6,6,6,I.rootsMetal,"glass",-1);
+  r.box(x-1,y+8,z-1,3,2,3,I.rootsMetal,"glass",0);
+  r.box(x-1,y+2,z-3,3,3,2,I.amber,"glass",1);
   for (const [a, up, w] of [[-4,0,10],[-4,10,10],[-1,12,4]] as const) r.box(x+a,y+up,z+a,w,2,w,I.basalt,"steel",-3);
   for (const [a, b] of [[-4,-4],[5,-4],[5,5]] as const) r.box(x+a,y+2,z+b,1,8,1,I.basalt,"steel",-3);
   r.lives("lamp",x-2,y+2,z-2,6,7,6);
