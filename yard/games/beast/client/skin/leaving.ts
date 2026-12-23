@@ -1,7 +1,9 @@
 import type { Drawn, Others, Pt } from "../lines.ts";
 import { box, ellipse, flat, laid, n, poly, stroke, under } from "../lines.ts";
+import { fromTheBottom } from "./bottom.ts";
 import { HIM_SITTING, RUTH_READING, cutOut } from "./cut_out.ts";
 import { INK, doormanToUs } from "./after_you.ts";
+import { BAR, BAR_LIT, DARK, DOOR, DOOR_LIT, DOOR_SHADE, FLOOR_BACK, barred, block, bunkIn, cage, chalk, inked, line, shutDoor, tagged } from "./block.ts";
 import { greyMan } from "./shut_in.ts";
 
 // The story's pictures from the end of Act 2 to the last fight (2026-12-23), in the hand of the opening's paintings and
@@ -9,76 +11,13 @@ import { greyMan } from "./shut_in.ts";
 // block with every door shut, and SCP-3125 on every screen. Each says who, where and what has just happened with its
 // words covered (the coordinator, ADDENDUM-289).
 
-const line = (d: string, w = 5): string => stroke(d, INK, w);
-const inked = (d: string, fill: string, w = 5): string => flat(d, fill) + line(d, w);
-
-const PINK = "#e23aae", PINK_LIT = "#f8aade";
-const chalk = (d: string, w: number): string => stroke(d, PINK, w) + stroke(d, PINK_LIT, w * 0.28);
-
-// ---- his block, from its own floor ---------------------------------------------------------------------------------------
-
-const GREEN = "#b1d4b6", GREEN_LIT = "#c8e6ca", GREEN_HIGH = "#aed3b9", RAIL = "#f2ede1", TILE = "#71dcd9", TILE_JOINT = "#3f9fa0", TILE_LIT = "#a5f0ec";
-const FLOOR = "#5c839b", FLOOR_BACK = "#4b7695", FLOOR_LIT = "#7298ad";
-const DOOR = "#517b9e", DOOR_LIT = "#7ea3c0", DOOR_SHADE = "#3b5f80", DARK = "#01342e", BAR = "#a7b0b6", BAR_LIT = "#dfe3e2", BAR_SHADE = "#7f8b93";
-
-/** The wall of the block and its floor, whose foot is at `foot`: green gloss over tiles, and the lights on their rods. */
-function block(foot: number, lamps: readonly number[]): string {
-  let out = flat(box(0, 0, 1672, 941), GREEN) + flat(box(0, 0, 1672, 96), GREEN_HIGH) + flat(box(0, 96, 1672, 22), RAIL) + stroke("M0 96H1672M0 118H1672", INK, 3);
-  for (const [x, y, w] of [[60, 158, 210], [560, 180, 170], [1010, 150, 230], [1380, 190, 200]] as const) out += flat(`M${x} ${y}l${w} -10l-14 12l${-w} 12Z`, GREEN_LIT);
-  out += flat(box(0, 330, 1672, foot - 330), TILE);
-  for (let x = 30; x < 1672; x += 64) out += stroke(`M${x} 330V${foot}`, TILE_JOINT, 2.4) + stroke(`M${x + 3} 332V${foot}`, TILE_LIT, 1.6);
-  for (let y = 330 + 62; y < foot; y += 62) out += stroke(`M0 ${y}H1672`, TILE_JOINT, 2.4) + stroke(`M0 ${y + 3}H1672`, TILE_LIT, 1.6);
-  out += line("M0 330H1672", 4) + flat(box(0, foot - 26, 1672, 26), "#3f8f96") + line(`M0 ${foot - 26}H1672`, 3);
-  out += flat(box(0, foot, 1672, 941 - foot), FLOOR) + flat(box(0, foot, 1672, 26), FLOOR_BACK) + line(`M0 ${foot}H1672`, 5);
-  for (const [x, y, w] of [[90, 60, 300], [700, 120, 360], [1200, 50, 260], [420, 180, 240]] as const) out += flat(`M${x} ${foot + y}h${w}l-30 8h${-w}Z`, FLOOR_LIT);
-  for (const x of lamps) out += line(`M${x + 50} 0V40M${x + 250} 0V40`, 5) + inked(box(x, 38, 300, 30), "#fdfefd", 5) + inked(box(x - 4, 34, 26, 38), BAR_SHADE, 4.4) + inked(box(x + 278, 34, 26, 38), BAR_SHADE, 4.4);
-  return out;
-}
-
-/** A window of a cell's door, `see` behind its bars. */
-function barred(x: number, y: number, w: number, h: number, bars: number, see = ""): string {
-  let out = flat(box(x, y, w, h), DARK) + see;
-  for (let i = 1; i <= bars; i++) { const at = x + (w * i) / (bars + 1); out += inked(box(at - 5, y, 10, h), DOOR, 3.6) + flat(box(at - 3, y, 3, h), DOOR_LIT); }
-  return out + line(box(x, y, w, h), 5);
-}
-
-/** A cell's door shut in its frame, from (`x`, `y`) to the floor, his mark on it. */
-function shutDoor(x: number, y: number, w: number, foot: number, window: string, mark: string): string {
-  const h = foot - y;
-  let out = inked(box(x - 18, y - 18, w + 36, h + 18), DOOR, 6) + flat(box(x - 13, y - 13, w + 26, 6), DOOR_LIT) + flat(box(x + w + 4, y - 6, 9, h), DOOR_SHADE);
-  out += inked(box(x, y, w, h), DOOR, 5) + flat(box(x + 5, y + 5, 7, h - 8), DOOR_LIT) + flat(box(x + w - 14, y + 5, 10, h - 8), DOOR_SHADE);
-  for (const at of [y + h * 0.16, y + h * 0.78]) out += inked(box(x + w - 6, at, 24, 58), BAR_SHADE, 4.4) + line(`M${x + w - 6} ${n(at + 29)}h24`, 3);
-  out += inked(box(x + 16, y + h * 0.57, 34, 52), BAR_SHADE, 4.4) + inked(ellipse(x + 33, y + h * 0.57 + 20, 8, 8), BAR_LIT, 3.4);
-  return out + window + mark;
-}
-
-/** A cage with `inside` in it: its back bars, its floor, its posts, its roof, and his tag. `x`, `y` its top left corner; `inks` its back and its floor. */
-function cage(x: number, y: number, w: number, h: number, gaps: number, inside: string, tag: Pt, inks: readonly [string, string] = ["#2f6470", "#456f85"]): string {
-  const bar = (at: number, wide: number, top: number, foot: number, ink: string, lit: string): string => inked(box(at - wide / 2, top, wide, foot - top), ink, wide > 12 ? 5 : 3.6) + flat(box(at - wide * 0.26, top + 2, wide * 0.28, foot - top - 4), lit);
-  let out = flat(box(x, y + 12, w, h - 24), inks[0]) + flat(box(x, y + h * 0.88, w, h * 0.12 - 12), inks[1]) + stroke(`M${x} ${n(y + h * 0.88)}h${w}`, INK, 4);
-  for (let i = 0; i < gaps; i++) out += bar(x + 10 + ((i + 0.5) * (w - 20)) / gaps, 9, y + 20, y + h * 0.88, "#5d7d8b", "#7f9ca7");
-  out += inside + inked(box(x - 10, y + h - 30, w + 20, 34), BAR, 6) + flat(box(x - 5, y + h - 25, w + 10, 8), BAR_LIT);
-  for (let i = 0; i <= gaps; i++) out += bar(x + 10 + (i * (w - 20)) / gaps, 16, y + 20, y + h - 28, BAR, BAR_LIT);
-  return out + inked(box(x - 10, y, w + 20, 34), BAR, 6) + flat(box(x - 5, y + 5, w + 10, 8), BAR_LIT) + tagged(tag, 1);
-}
-
-/** His pink tag, hung by its string from (`x`, `y`). */
-function tagged([x, y]: Pt, k: number): string {
-  const string = "M0 0C-14 20 -6 34 2 40M0 0C14 16 10 34 2 40";
-  return `<g transform="translate(${x} ${y}) scale(${k})">${stroke(string, INK, 8) + stroke(string, RAIL, 3.4) + inked(poly([[-26, 50], [-10, 32], [16, 32], [32, 50], [32, 116], [-26, 116]]), PINK, 5) + flat(ellipse(3, 46, 5, 5), RAIL)}</g>`;
-}
-
-/** The edge of a cell's bunk, in its doorway. */
-const bunkIn = (x: number, y: number, w: number): string =>
-  inked(box(x, y, w, 26), "#e6e1d0", 5) + flat(box(x + 3, y + 14, w - 6, 10), "#a3aca1") + inked(box(x, y + 26, w, 20), DOOR, 5) + inked(box(x + w - 34, y + 46, 16, 86), DOOR, 5);
-
 // ---- O-5 ----------------------------------------------------------------------------------------------------------------
 
 const WOOL = "#2b2744", WOOL_LIT = "#4a4570", WOOL_SHADE = "#1b1930", DRESS = "#4b3f66", DRESS_SHADE = "#372e4d", CRIMSON = "#a02348", CRIMSON_SHADE = "#701a3a";
 const HAIR = "#8d92ab", HAIR_LIT = "#b9bfd1", HAIR_SHADE = "#666a86", SKIN = "#dba58f", SKIN_SHADE = "#b97f72", GOLD = "#e8ad3f", GOLD_LIT = "#f8d97c", GLOVE = "#f4efe2", GLOVE_SHADE = "#cdc6c0";
 
 /** A hand round a bar, its middle at (`x`, `y`). */
-const gripping = (x: number, y: number, left: boolean, ink = GLOVE, shade = GLOVE_SHADE): string =>
+export const gripping = (x: number, y: number, left: boolean, ink = GLOVE, shade = GLOVE_SHADE): string =>
   `<g transform="translate(${n(x)} ${n(y)})${left ? "" : " scale(-1 1)"}">${inked("M-24 -22C-20 -34 8 -36 20 -28C28 -22 26 -12 20 -8C28 -4 28 8 20 12C26 18 22 30 12 30C-4 34 -22 30 -26 18C-32 4 -30 -12 -24 -22Z", ink, 5)}${flat("M-24 16C-14 26 4 28 18 22C18 28 14 30 10 30C-4 33 -20 29 -24 16Z", shade)}${line("M20 -8C8 -10 -2 -8 -8 -4M20 12C8 10 -2 12 -8 14", 3.4)}</g>`;
 
 /** O-5 as the fight shows her (o5.ts), her feet at 0,0 and 500 tall; her hands on the bars either side of her when `held`, by her sides when not. */
@@ -183,12 +122,12 @@ export const everyoneLeaves: Drawn = (plate, size, him, others) => {
   // The road away over the hills, and the yard's ground before it.
   out += flat("M620 470C730 410 860 404 960 440C1080 392 1220 390 1330 432C1450 404 1580 410 1672 430V700H620Z", NIGHT) + flat("M1120 408C1160 420 1160 436 1110 452C1000 486 900 540 770 700H1250C1190 600 1150 540 1200 500C1240 466 1210 420 1150 404Z", ROAD);
   out += flat("M620 690H1672V941H620Z", "#566ab0") + flat("M740 690H1290L1420 941H420Z", "#6478ba") + stroke("M620 690H1672", NIGHT, 4);
-  // Those already on the road, the smallest furthest.
-  for (const [who, x, foot, tall] of [["beast_guard", 1146, 446, 34], ["kennel_dog", 1116, 470, 48], ["runner", 1060, 492, 36], ["beast_eyes", 1000, 528, 92], ["beast_guard", 1092, 552, 88], ["kennel_dog", 950, 600, 120], ["beast_eyes", 1080, 690, 210]] as const) out += others.as(who, "attack", x, foot, tall);
+  // Those already on the road, the smallest furthest off.
+  for (const [who, x, foot, tall] of [["beast_guard", 1146, 446, 34], ["kennel_dog", 1116, 470, 48], ["beast_eyes", 1000, 528, 92], ["beast_guard", 1092, 552, 88], ["kennel_dog", 950, 600, 120], ["beast_eyes", 1080, 690, 210]] as const) out += others.as(who, "attack", x, foot, tall);
   out += openLeaf(660, 512, 130, 700, 70, 800) + openLeaf(1330, 1540, 130, 700, 70, 830) + yardPost(620, 90, 700) + yardPost(1290, 90, 700);
   // Those at the gate and those still in the yard.
   out += others.as("beast_moth", "attack", 1010, 330, 200) + others.as("beast_moth", "attack", 800, 210, 130) + others.as("fence_walker", "attack", 850, 770, 440);
-  out += under(1130, 812, 150, "#46589c") + others.as("runner", "attack", 1130, 812, 200) + under(610, 866, 100, "#46589c") + others.as("beast_guard", "attack", 610, 862, 330) + under(930, 902, 120, "#46589c") + others.as("kennel_dog", "attack", 930, 900, 330);
+  out += under(1130, 812, 150, "#46589c") + `<g transform="translate(1130 812) scale(-1.04 1.04)">${fromTheBottom()}</g>` + under(610, 866, 100, "#46589c") + others.as("beast_guard", "attack", 610, 862, 330) + under(930, 902, 120, "#46589c") + others.as("kennel_dog", "attack", 930, 900, 330);
   out += under(1490, 872, 116, "#46589c") + `<g data-who="villain" transform="translate(${n(1490 - 480 * 0.78)} ${n(872 - 872 * 0.78)}) scale(.78)">${doormanToUs()}</g>`;
   return out + under(240, 900, 210) + him("host", 240, 896, 640);
 };

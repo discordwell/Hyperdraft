@@ -1,5 +1,6 @@
 import type { Pt } from "../lines.ts";
 import { box, ellipse, flat, n, poly, stroke } from "../lines.ts";
+import { fromTheBottom } from "./bottom.ts";
 
 // Act 1's close with The Grey Man in the cage (2026-12-22). The painting (`panel.act1_close`, 1672 by 941) was made when
 // the first boss was the Counting Man, a pale giant in ink-blue, and no picture can be painted now. So only what shows
@@ -88,6 +89,9 @@ export function greyMan(pen = 1): string {
 /** Him by himself, his feet in the middle of the box, 284 high. */
 export const GREY_MAN_DRAWN = { box: "-80 -280 160 284", body: greyMan() } as const;
 
+/** The stairwell's door past the Beast, inside its frame, down to the rail and the steps in front of what stands on them. */
+const STAIRWELL: readonly Pt[] = [[1424, 260], [1606, 273], [1606, 408], [1515, 518], [1513, 535], [1483, 536], [1483, 564], [1460, 564], [1460, 592], [1437, 592], [1437, 624], [1424, 624]];
+
 /** Where he stands on the cell's floor, in the painting's measure. */
 const AT = { x: 464, y: 692 } as const;
 
@@ -98,6 +102,8 @@ export function greyManShutIn(painting: string, { w, h }: { readonly w: number; 
     `<defs><clipPath id="between-bars"><path d="${OPENINGS.map(poly).join("")}"/></clipPath><clipPath id="hidden-bar"><path d="${box(x, y, across, down)}"/></clipPath></defs>` +
     `<image id="painting" href="${painting}" width="${w}" height="${h}"/>` +
     `<g clip-path="url(#between-bars)">${cellBehind()}${flat(ellipse(AT.x + 6, AT.y + 2, 58, 8), SHADE)}<g data-who="boss-1" transform="translate(${AT.x} ${AT.y})">${greyMan()}</g></g>` +
-    `<g clip-path="url(#hidden-bar)"><use href="#painting" y="${from}"/></g>`
+    `<g clip-path="url(#hidden-bar)"><use href="#painting" y="${from}"/></g>` +
+    // The Thing from the Bottom, looking down the stairs, as the fight shows it now.
+    `<defs><clipPath id="stairwell"><path d="${poly(STAIRWELL)}"/></clipPath></defs><g clip-path="url(#stairwell)">${flat(poly(STAIRWELL), "#01342e")}<g transform="translate(1540 560) scale(1.12)">${fromTheBottom()}</g></g>`
   );
 }
