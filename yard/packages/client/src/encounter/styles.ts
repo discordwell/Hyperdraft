@@ -348,6 +348,7 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 button.pennant .pennant-label[data-long="true"] {
   white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+[data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.64em; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

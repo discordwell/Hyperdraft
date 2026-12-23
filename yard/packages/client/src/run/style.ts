@@ -38,6 +38,17 @@ export const RUN_CSS = `
 .fight[data-under] ~ .run-screen > .run-room > * { visibility: hidden; }
 .fight[data-under] ~ .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
 @keyframes lamp-down { from { opacity: 0; } }
+/* What is left on its table goes off by the nearest edge, and what is his comes in by its own. */
+.fight[data-under] :is(.enc-case, [data-region="player-plate"]) { --off: 420px 0 0; }
+.fight[data-under] [data-region="his-health"] { --off: 0 0 0 -200px; }
+.fight[data-under] .fight-kept { --off: -80px 0 0; }
+.fight[data-under] :is(.enc-case, [data-region="player-plate"], [data-region="his-health"], .fight-kept) { animation: slides-off calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
+@keyframes slides-off { to { margin: var(--off); } }
+.fight[data-under] ~ .run-screen :is(.his-leaf, .his-block-at, .deck-strip) { animation: slides-on calc(160ms * var(--pace)) var(--ease-out) backwards; }
+.fight[data-under] ~ .run-screen .his-leaf { --from: 0 -110%; }
+.fight[data-under] ~ .run-screen .his-block-at { --from: -240px 0; }
+.fight[data-under] ~ .run-screen .deck-strip { --from: 0 120px; }
+@keyframes slides-on { from { translate: var(--from); } }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }
