@@ -122,7 +122,7 @@ function TermRow(props: { readonly term: Term; readonly side: "gives" | "takes";
   const sign = (s: Term["signs"][number], i: number): ReactNode =>
     typeof s === "string" ? <Glyph key={i} name={s} size={size} /> : "say" in s ? <span key={i}>{s.say}</span> : <CardSign key={i} kind={s.cards} size={size} />;
   return (
-    <span data-term={side} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: phone ? 2 : 5 }}>
+    <span data-side={side} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: phone ? 2 : 5 }}>
       <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, height: size + (phone ? 4 : 10), boxSizing: "border-box", padding: phone ? "0 7px" : "0 12px", borderRadius: size, border: `${phone ? 1.5 : 2}px solid ${PALETTE.ink}`, background: side === "takes" ? PALETTE.lemon : PALETTE.paper, fontSize: phone ? 14 : 22, lineHeight: 1, whiteSpace: "nowrap" }}>
         <span style={{ marginRight: phone ? 1 : 3 }}>{side === "gives" ? "+" : "−"}</span>
         {term.signs.map(sign)}
