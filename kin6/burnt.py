@@ -4,7 +4,7 @@ random.seed(11)
 xs=[0.0]
 while xs[-1]<100: xs.append(xs[-1]+random.choice([3.2,4.4,6.5,9.5,13]))
 xs[-1]=100.0
-pts=[(x, 125+random.uniform(-9,9)+6*((i%3)-1)) for i,x in enumerate(xs)]
+pts=[(x, 134+random.uniform(-9,9)+6*((i%3)-1)) for i,x in enumerate(xs)]
 d=f"{pts[0][0]:.1f} {pts[0][1]:.1f}"
 for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
     w=x1-x0

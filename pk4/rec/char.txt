@@ -1,0 +1,95 @@
+char 95 steps {"won":false,"cause":"prizes","turns":15,"broke":false}
+1 foe pick Go first draw7
+2 foe pick Puts a Pokémon face down 
+4 you pick Start with Ralts 
+-- turn 1 foe
+6 foe play Play Nest Ball 
+7 foe pick Put Fezandipiti ex on the Bench 
+8 foe energy Attach Fire Energy to Duskull (Active) 
+-- turn 2 you
+11 you energy Attach Psychic Energy to Ralts (Active) 
+12 you play Play Iono draw6
+14 you play Play Nest Ball 
+15 you pick Put Manaphy on the Bench 
+-- turn 3 foe
+17 foe play Play Buddy-Buddy Poffin 
+18 foe pick Put Charmander on the Bench 
+19 foe play Play Arven 
+20 foe pick Take Buddy-Buddy Poffin find1
+21 foe pick Take Technical Machine: Evolution find1
+22 foe play Play Buddy-Buddy Poffin 
+23 foe pick Put Charmander on the Bench 
+24 foe energy Attach Fire Energy to Charmander (Bench 2) 
+25 foe play Give Technical Machine: Evolution to Duskull (Active) 
+26 foe attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+-- turn 4 you
+27 foe pick Evolve Charmander (Bench 2) 
+28 you energy Attach Psychic Energy to Ralts (Active) 
+29 you play Play Arven 
+30 you pick Take Buddy-Buddy Poffin 
+31 you pick Take Bravery Charm 
+32 you play Give Bravery Charm to Ralts (Active) 
+33 you play Play Buddy-Buddy Poffin 
+34 you pick 2 Ralts 
+35 you play Give Bravery Charm to Ralts (Bench 1) 
+-- turn 5 foe
+36 you attack Psyshot: 30 damage to Duskull (60 → 30) strike30,damage30
+37 foe play Play Ultra Ball 
+38 foe pick Discard Chi-Yu discard2
+39 foe pick Take Charizard ex find1
+40 foe evolve Evolve Charmeleon (Bench 2) into Charizard ex strike0
+41 foe pick Fire Energy to Charizard ex (Bench 2) 
+42 foe pick Fire Energy to Charmander (Bench 3) 
+43 foe pick Fire Energy to Charmander (Bench 4) 
+44 foe retreat Retreat Duskull (Active), send in Charizard ex (Bench 2) for Fire Energy 
+45 foe attack Burning Darkness: 360 damage to Ralts (120 → 0) strike360,damage360,ko,prize1
+-- turn 6 you
+46 you promote Send in Ralts (Bench 1) 
+47 you play Play Iono draw5
+48 you evolve Evolve Ralts (Active) into Kirlia 
+49 you energy Attach Darkness Energy to Kirlia (Active) 
+50 you ability Use Refinement, Kirlia (Active) strike0
+51 you pick Discard Professor's Research 
+52 you play Play Ultra Ball 
+54 you pick Discard Iono 
+55 you pick Take Gardevoir ex 
+56 you play Play Ultra Ball 
+58 you pick Take Gardevoir ex 
+-- turn 7 foe
+60 foe play Play Arven 
+61 foe pick Take Rare Candy find1,nothing
+62 foe attack Burning Darkness: 180 damage to Kirlia (80 → 0) strike180,damage180,ko,prize1
+-- turn 8 you
+63 you promote Send in Drifloon (Bench 1) 
+64 you play Play Buddy-Buddy Poffin nothing
+-- turn 9 foe
+66 foe play Play Ultra Ball 
+67 foe pick Discard Chi-Yu discard2
+68 foe pick Take Charizard ex find1
+69 foe play Play Rare Candy: on Charmander (Bench 3) 
+70 foe pick Fire Energy to Charizard ex (Bench 3) 
+71 foe pick Fire Energy to Charmander (Bench 5) 
+72 foe attack Burning Darkness: 360 damage to Drifloon (70 → 0) strike360,damage360,ko,prize1
+-- turn 10 you
+73 you promote Send in Manaphy (Bench 1) 
+-- turn 11 foe
+76 foe attack Burning Darkness: 180 damage to Manaphy (70 → 0) strike180,damage180,ko,prize1
+-- turn 12 you
+77 you promote Send in Ralts (Bench 1) 
+78 you play Play Artazon 
+79 you stadium Use Artazon 
+80 you pick Put Scream Tail on the Bench 
+-- turn 13 foe
+82 foe play Play Arven 
+83 foe pick Take Night Stretcher find1,nothing
+84 foe play Play Night Stretcher 
+85 foe pick Take back Fire Energy recover1
+86 foe attack Burning Darkness: 360 damage to Ralts (70 → 0) strike360,damage360,ko,prize1
+-- turn 14 you
+87 you promote Send in Ralts (Bench 1) 
+88 you play Play Night Stretcher 
+89 you pick Take back Darkness Energy 
+90 you energy Attach Darkness Energy to Ralts (Active) 
+91 you stadium Use Artazon nothing
+-- turn 15 foe
+93 foe attack Burning Darkness: 360 damage to Ralts (70 → 0) strike360,damage360,ko,prize1

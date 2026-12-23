@@ -1,3 +1,0 @@
-#!/bin/bash
-# study.sh OUT N TRIES SEED DECKFILE only:...
-cd ~/lab/scp-even; ./L study $2 "$3,4%n3.net!fix:1" "$3,4%n3.net!fix:1" seed=$4 decks:$5 $6 > out/$1.txt 2>&1; echo done >> out/$1.txt

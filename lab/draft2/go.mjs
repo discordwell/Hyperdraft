@@ -13,6 +13,8 @@ const SCENES = {
   hurt: { d: S(['Healer\'s Hawk'], ['Serendib Efreet'], ['Swamp']), film: ['btn', '^End turn'], late: 0 },
   block: { d: S(['Attended Knight', 'Healer\'s Hawk', 'Thraben Inspector'], ['Vorstclaw', 'Reflector Mage', 'Serendib Efreet'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block']], film: ['drag', 'Attended Knight', 'first'] },
   duel: { d: S(['Attended Knight', 'Healer\'s Hawk', 'Thraben Inspector'], ['Vorstclaw', 'Reflector Mage', 'Serendib Efreet'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Attended Knight', 'first']], film: ['btn', '^Block'] },
+  simul: { d: S(['Solemn Simulacrum', 'Healer\'s Hawk', 'Thraben Inspector'], ['Vorstclaw', 'Reflector Mage'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Solemn Simulacrum', 'first']], film: ['btn', '^Block'] },
+  trade: { d: S(['Vorstclaw', 'Healer\'s Hawk', 'Thraben Inspector', 'Blade Splicer'], ['Vorstclaw', 'Kor Skyfisher', 'Serendib Efreet'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Vorstclaw', 'first']], film: ['btn', '^Block'] },
   swords: { d: S(['Attended Knight'], ['Grave Titan', 'Reflector Mage'], ['Swords to Plowshares', 'Swamp']), film: ['drag', 'Swords to Plowshares', 'Grave Titan'] },
   blade: { d: S(['Attended Knight'], ['Reflector Mage', 'Serendib Efreet'], ['Doom Blade', 'Swamp']), film: ['drag', 'Doom Blade', 'Reflector Mage'] },
   bolt: { d: S(['Attended Knight'], ['Reflector Mage', 'Serendib Efreet'], ['Lightning Bolt', 'Swamp'], { colours: 'BR' }), film: ['drag', 'Lightning Bolt', 'Reflector Mage'] },

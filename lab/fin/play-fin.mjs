@@ -9,7 +9,7 @@ const [, , game, size = 'desk', port = '8101', count = '60', seed = '7', deck, f
 const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port
 const { page, shot, problems, close } = await open({ size, delay: 60 })
 const touch = size === 'phone', wait = (ms) => new Promise((r) => setTimeout(r, ms)), said = new Map(), looks = []
-let reel = null; if (process.env.FILM) await listenIn(page)
+let reel = null; if (process.env.CALM) await page.emulateMedia({ reducedMotion: 'reduce' }); if (process.env.FILM) await listenIn(page)
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
 await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }); if (!(await page.locator('.t-start').count())) await page.locator('.t-door-ready .t-button').first().click(); await wait(500); await shot(`play-${game}-${size}-door`)
 for (const p of await problems()) if (!p.startsWith('off the side')) tell(`door: ${p}`) // its decks scroll sideways on a phone
@@ -99,7 +99,7 @@ for (; n < Number(count); n++) {
   if (m.source && from && to.includes(null)) { await tap(from); await wait(400); if (fresh) await shot(name + '-ways') // some places come up only once it is lifted
     if (!(await spots(m)).includes(null)) for (let i = 0; i < to.length; i++) { const g = (await spots(m))[i]; if (!g) break; await tap(g); await wait(420); if (touch && (await now()).last === s.last) await tap(g); await wait(200) }
     if ((await now()).last !== s.last) { await wait(120); continue }
-    const own = page.locator(`.t-choice-one[data-move="${q(m.id)}"]`), b = await own.count() ? own : page.locator('.t-choice-one').filter({ hasText: m.label }), any = page.locator('.t-choice-one'); const c = await b.count() ? b.first() : any.first(); if (await c.count()) { await c.click(); await wait(200); if ((await now()).last === s.last) await c.click().catch(() => {}) } }
+    const own = page.locator(`.t-choice-one[data-move="${q(m.id)}"]`), b = await own.count() ? own : page.locator('.t-choice-one').filter({ hasText: m.label }), any = page.locator('.t-choice-one'); const c = await b.count() ? b.first() : any.first(); if (await c.count()) { await (touch ? c.tap() : c.click()); await wait(200); if ((await now()).last === s.last) await (touch ? c.tap() : c.click()).catch(() => {}) } }
   else if (m.source && from) {
     const goals = to.length ? to : [await free()]; last = goals[0]
     if (m.kind === 'back under') { await tap(from); await wait(420); if (fresh) await shot(name + '-held'); const b = page.locator('.t-controls button').filter({ hasText: 'Put back' }).first(), r = await b.boundingBox().catch(() => null); if (r) await tap({ x: r.x + r.width / 2, y: r.y + r.height / 2 }) } // marked, then all marked ones by the button
@@ -126,7 +126,7 @@ for (; n < Number(count); n++) {
   await wait(120); if (n % 10 === 5) await shot(name + '-after')
   for (const p of await problems()) tell(p)
 }
-s = await now(); if (s.over) { reel?.mark('the end'); await wait(reel ? 5000 : 2600); await shot(`play-${game}-${size}-end`) }
+s = await now(); if (s.over) { reel?.mark('the end'); await wait(reel ? 10000 : 2600); await shot(`play-${game}-${size}-end`) }
 if (reel) console.log('film', JSON.stringify(await reel.end()))
 for (const p of await problems()) tell(p)
 looks.sort((a, b) => a - b)

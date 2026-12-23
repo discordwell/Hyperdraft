@@ -1,0 +1,125 @@
+drag 153 steps {"won":false,"cause":"prizes","turns":15,"broke":false}
+1 foe pick Go first draw7
+2 foe pick Puts a Pokémon face down 
+3 foe pick Puts a Pokémon face down 
+5 you pick Start with Squawkabilly ex 
+-- turn 1 foe
+7 foe play Play Nest Ball 
+8 foe pick Put Dreepy on the Bench 
+9 foe energy Attach Psychic Energy to Dreepy (Active) 
+10 foe play Play Buddy-Buddy Poffin 
+11 foe pick 2 Dreepy 
+-- turn 2 you
+13 you energy Attach Lightning Energy to Squawkabilly ex (Active) 
+14 you ability Use Squawk and Seize, Squawkabilly ex (Active) strike0
+15 you play Play Battle Cage 
+16 you play Play Professor's Research 
+18 you ability Use Tandem Unit, Miraidon ex (Bench 1) strike0
+20 you pick Put Iron Hands ex on the Bench 
+21 you play Give Bravery Charm to Squawkabilly ex (Active) 
+22 you play Play Electric Generator 
+23 you pick Lightning Energy to Miraidon ex (Bench 1) 
+24 you play Play Electric Generator 
+25 you pick Lightning Energy to Miraidon ex (Bench 1) 
+26 you attack Motivate: 20 damage to Dreepy (70 → 50) strike20,damage20
+27 you pick Attach to Miraidon ex (Bench 1) 
+-- turn 3 foe
+28 you pick 2 Lightning Energy 
+29 foe evolve Evolve Dreepy (Bench 2) into Drakloak 
+30 foe ability Use Recon Directive, Drakloak (Bench 2) strike0
+32 foe evolve Evolve Dreepy (Bench 3) into Drakloak 
+33 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+35 foe play Play Arven 
+36 foe pick Take Earthen Vessel find1
+37 foe pick Take Technical Machine: Evolution find1
+38 foe play Give Technical Machine: Evolution to Dreepy (Active) 
+39 foe attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+40 foe pick Evolve Dreepy (Bench 4) 
+-- turn 4 you
+41 foe pick Evolve Drakloak (Bench 2) 
+42 you energy Attach Lightning Energy to Squawkabilly ex (Active) 
+43 you ability Use Tandem Unit, Miraidon ex (Bench 1) strike0
+45 you pick Put Miraidon ex on the Bench 
+46 you play Play Boss's Orders: pull up their Bloodmoon Ursaluna ex (Bench 1) 
+-- turn 5 foe
+47 you attack Motivate: 20 damage to Bloodmoon Ursaluna ex (260 → 240) strike20,damage20
+48 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+50 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+52 foe play Play Ultra Ball 
+53 foe pick Discard Night Stretcher discard2
+54 foe pick Take Dragapult ex find1
+55 foe play Play Rare Candy: on Dreepy (Bench 1) 
+56 foe energy Attach Fire Energy to Dragapult ex (Bench 1) 
+57 foe play Play Crispin 
+58 foe pick Take Fire Energy find1
+59 foe pick Attach Psychic Energy 
+60 foe pick Attach Psychic Energy to Dragapult ex (Bench 2) 
+-- turn 6 you
+62 you play Play Arven 
+63 you pick Take Electric Generator 
+64 you pick Take Bravery Charm 
+65 you play Play Electric Generator 
+66 you pick Lightning Energy to Miraidon ex (Bench 1) 
+67 you play Give Bravery Charm to Miraidon ex (Bench 1) 
+-- turn 7 foe
+68 you attack Motivate: 20 damage to Bloodmoon Ursaluna ex (240 → 220) strike20,damage20
+69 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+71 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+73 foe energy Attach Fire Energy to Dragapult ex (Bench 2) 
+74 foe play Play Artazon 
+75 foe play Play Switch: send in Dragapult ex (Bench 1) 
+76 foe stadium Use Artazon nothing
+77 foe attack Phantom Dive: 200 damage to Squawkabilly ex (210 → 10) strike200,damage200
+-- turn 8 you
+83 foe pick Puts 6 damage counters: 6 on their Miraidon ex (Bench 1) counters60
+84 you play Play Arven 
+85 you pick Take Energy Switch nothing
+86 you play Play Energy Switch 
+87 you pick Move Lightning Energy from Squawkabilly ex (Active) 
+88 you pick Move it to Miraidon ex (Bench 1) 
+-- turn 9 foe
+89 you attack Motivate: 20 damage to Dragapult ex (300 → 280) strike20,damage20
+90 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+92 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+94 foe evolve Evolve Drakloak (Bench 3) into Dragapult ex 
+95 foe play Play Professor's Research discard3,draw7
+96 foe energy Attach Fire Energy to Dragapult ex (Bench 3) 
+97 foe attack Phantom Dive: 200 damage to Squawkabilly ex (10 → 0) strike200,damage200
+103 foe pick Puts 6 damage counters: 6 on their Miraidon ex (Bench 1) strike60,counters60,ko,prize2
+-- turn 10 you
+104 you promote Send in Miraidon ex (Bench 1) 
+105 you ability Use Tandem Unit, Miraidon ex (Active) strike0
+106 you pick Put Miraidon ex on the Bench 
+107 you play Play Arven 
+108 you pick Take Nest Ball nothing
+-- turn 11 foe
+109 you attack Photon Blaster: 220 damage to Dragapult ex (280 → 60) strike220,damage220
+110 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+112 foe energy Attach Psychic Energy to Dragapult ex (Bench 3) 
+113 foe play Play Crispin 
+114 foe pick Take Fire Energy find1
+115 foe pick Attach Psychic Energy 
+116 foe pick Attach Psychic Energy to Drakloak (Bench 4) 
+117 foe attack Phantom Dive: 200 damage to Miraidon ex (150 → 0) strike200,damage200
+123 foe pick Puts 6 damage counters: 4 on their Miraidon ex (Bench 4), 2 on their Miraidon ex (Bench 5) strike60,counters40,counters20,ko,prize2
+-- turn 12 you
+124 you promote Send in Iron Hands ex (Bench 1) 
+125 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+126 you ability Use Tandem Unit, Miraidon ex (Bench 3) strike0
+127 you pick Put Raikou on the Bench 
+128 you play Play Iono draw2
+-- turn 13 foe
+130 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+132 foe energy Attach Psychic Energy to Bloodmoon Ursaluna ex (Bench 1) 
+133 foe attack Phantom Dive: 200 damage to Iron Hands ex (230 → 30) strike200,damage200
+-- turn 14 you
+139 foe pick Puts 6 damage counters: 6 on their Raikou (Bench 5) counters60
+140 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+141 you play Play Professor's Research 
+142 you play Play Switch: send in Iron Hands ex (Bench 1) 
+-- turn 15 foe
+144 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+146 foe stadium Use Artazon 
+147 foe pick Put Manaphy on the Bench 
+148 foe attack Phantom Dive: 200 damage to Iron Hands ex (230 → 30) strike200,damage200
+151 foe pick Puts 3 damage counters: 3 on their Iron Hands ex (Bench 1) strike30,counters30,ko,prize2

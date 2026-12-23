@@ -1,0 +1,1 @@
+declare -A ID=([cats]=b5093f2a6c9a43fc [clankers]=af711da2aafc4c4c [depths]=7f703eb6fcd243cf [draft]=31f84b6efe1d4c2a [finance]=d2331fe4d9f3402c [hearthstone]=402f6fcbac6843d4 [kindling]=aee23db95f5f43cd [minecraft]=89a15c1c740a4b60 [mtg]=015194699623457d [pokemon]=83d36dc2e6e144a2 [scp]=c29b2b4f8caf461f [yugioh]=bf73867d927143cf)

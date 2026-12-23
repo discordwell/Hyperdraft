@@ -80,4 +80,11 @@ SCENES = {
     920020: lambda: scene(("stormchaser", (E, R), 0), ("fenwarden", (L, M), 2), bench=["bookdrop"], foe_bench=["mossling"], hand=["archive", "temper"], decks=("dawn", "storm")),
     920016: lambda: scene(None, ("stormchaser", (E, R), 0), bench=[], foe_bench=["sizzle"], hand=["emberchick", "musketeer", "downy"], decks=("dawn", "storm"), candles=(4, 3)),
     920032: lambda: scene(("stormchaser", (E, R), 0), ("fenwarden", (L, M), 2), bench=["bookdrop"], foe_bench=["mossling"], hand=["redtent", "temper"], foe_hand=["workshop"], decks=("dawn", "storm")),
+    920034: lambda: places(scene(("sizzle", (E,), 0), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper"], foe_hand=["workshop"], decks=("dawn", "storm"))),
+    920036: lambda: places(scene(("sizzle", (E,), 0), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper"], foe_hand=["relight"], foe_ghosts=["munch"], candles=(5, 3), decks=("dawn", "storm")), "relight"),
 }
+
+
+def places(st, card="workshop"):
+    st.sides[1].deck = [(f"d{i}", BOOK.cards[card]) for i in range(12)]
+    return st

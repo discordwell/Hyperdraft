@@ -1,0 +1,37 @@
+pressed End turn
+WIN 0-1000      46 pics  low quarter  17.2  half  20.3 ms
+WIN 1000-2800  108 pics  low quarter  11.2  half  12.0 ms
+WIN 2800-4400   96 pics  low quarter   5.3  half   9.3 ms
+WIN 4400-6000   93 pics  low quarter  13.0  half  14.4 ms
+    0   9 pics draw  17.2 pass   6.6 quads  94.8 raster   0.7 js   2.0 style   6 paint   3  
+  200  10 pics draw  18.5 pass   6.1 quads 135.6 raster   3.8 js   2.3 style   9 paint   7  .t-announce-card1 moving1 .ty-off3 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+  400   9 pics draw  20.0 pass   4.8 quads 192.1 raster   0.0 js   0.8 style   3 paint   5  
+  600   9 pics draw  21.4 pass   3.3 quads 178.0 raster   0.5 js   0.6 style   3 paint   7  
+  800   9 pics draw  21.9 pass   1.9 quads 135.4 raster   0.9 js   0.6 style   3 paint   7  
+ 1000  12 pics draw  11.8 pass   2.1 quads  98.0 raster   0.6 js   0.4 style   3 paint   6  
+ 1200  12 pics draw  12.8 pass   1.9 quads  81.8 raster   0.0 js   0.4 style   3 paint   6  
+ 1400  12 pics draw  12.3 pass   2.1 quads  82.2 raster   0.0 js   0.4 style   3 paint   6  
+ 1600  12 pics draw  13.5 pass   2.0 quads  82.0 raster   0.0 js   0.4 style   2 paint   6  
+ 1800  12 pics draw  12.3 pass   2.0 quads  82.0 raster   0.0 js   0.2 style   2 paint   5  
+ 2000  12 pics draw  12.7 pass   1.9 quads  81.8 raster   0.0 js   0.4 style   3 paint   6  
+ 2200  12 pics draw  13.8 pass   2.0 quads  80.9 raster   0.0 js   0.3 style   2 paint   6  
+ 2400  12 pics draw  11.6 pass   2.1 quads  83.3 raster   0.0 js   0.2 style   1 paint   4  
+ 2600  12 pics draw  11.7 pass   2.0 quads  82.0 raster   0.0 js   0.2 style   1 paint   5  
+ 2800  12 pics draw  13.5 pass   4.3 quads  92.8 raster   1.3 js   1.9 style   8 paint  10  moving1 .ty-off3 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree > moving2 .ty-off3 cvty-sheet ty-grou cvty-sheet ty-tree c
+ 3000  12 pics draw  13.0 pass   5.0 quads  96.8 raster   3.0 js   1.0 style   6 paint  12  
+ 3200  12 pics draw   8.0 pass   3.5 quads  73.9 raster   2.5 js   0.4 style   3 paint   8  
+ 3400  12 pics draw   6.2 pass   3.3 quads  54.6 raster   1.0 js   0.9 style   4 paint   4  moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+ 3600  12 pics draw   5.2 pass   4.8 quads  39.5 raster   0.3 js   0.8 style   3 paint   2  .t-announce-card1 moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+ 3800  12 pics draw   9.7 pass   6.0 quads  93.6 raster   0.3 js   0.4 style   2 paint   3  
+ 4000  12 pics draw  12.4 pass   8.0 quads 100.5 raster   1.1 js   1.6 style   7 paint   8  moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+ 4200  12 pics draw   6.0 pass   8.2 quads  53.2 raster   0.7 js   0.6 style   4 paint   3  
+ 4400  12 pics draw  12.7 pass   3.9 quads 127.0 raster   1.5 js   1.0 style   6 paint   5  moving3 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+ 4600  10 pics draw  18.1 pass   4.1 quads 188.7 raster   0.7 js   0.6 style   4 paint   4  moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+ 4800  11 pics draw  18.1 pass   3.9 quads 159.2 raster   0.9 js   0.7 style   5 paint   6  
+ 5000  12 pics draw  15.6 pass   4.0 quads 146.9 raster   0.9 js   0.3 style   2 paint   5  
+ 5200  12 pics draw  14.3 pass   4.1 quads 123.9 raster   0.6 js   0.2 style   1 paint   4  
+ 5400  12 pics draw  13.0 pass   4.0 quads 106.0 raster   0.0 js   0.2 style   1 paint   4  
+ 5600  12 pics draw  15.1 pass   4.0 quads 106.0 raster   0.0 js   0.3 style   2 paint   5  
+ 5800  12 pics draw  12.4 pass   4.0 quads  87.6 raster   0.0 js   0.2 style   2 paint   4  
+ 6000   1 pics draw  12.0 pass   6.0 quads  91.0 raster   0.0 js   0.3 style   0 paint   1  
+tcast desk: 344 pictures, 13.2 ms each []

@@ -1,0 +1,37 @@
+pressed End turn
+WIN 0-1000      33 pics  low quarter  25.0  half  28.1 ms
+WIN 1000-2800   96 pics  low quarter  14.2  half  16.5 ms
+WIN 2800-4400   85 pics  low quarter  11.9  half  14.9 ms
+WIN 4400-6000   62 pics  low quarter  20.0  half  24.1 ms
+    0   9 pics draw  22.2 pass   6.1 quads  94.9 raster   1.2 js   2.6 style   9 paint   4  
+  200   7 pics draw  26.8 pass   6.4 quads 117.6 raster   3.8 js   4.8 style  14 paint   6  .t-announce-card1 moving1 .ty-off3 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree
+  400   5 pics draw  33.7 pass   5.8 quads 202.0 raster   4.4 js   2.1 style   5 paint   6  
+  600   6 pics draw  36.0 pass   3.8 quads 155.5 raster   0.8 js   1.2 style   5 paint   7  
+  800   6 pics draw  27.8 pass   2.3 quads 182.8 raster   1.9 js   0.8 style   3 paint   6  
+ 1000   9 pics draw  19.6 pass   2.0 quads  96.8 raster   1.8 js   0.9 style   5 paint  10  
+ 1200   9 pics draw  19.7 pass   2.1 quads  82.4 raster   0.0 js   0.9 style   5 paint   7  
+ 1400  12 pics draw  16.2 pass   1.9 quads  76.3 raster   0.0 js   0.6 style   4 paint   9  
+ 1600  10 pics draw  18.5 pass   2.0 quads  80.8 raster   0.0 js   0.7 style   4 paint   7  
+ 1800  10 pics draw  17.7 pass   2.0 quads  86.6 raster   0.0 js   0.6 style   3 paint   8  
+ 2000  12 pics draw  16.4 pass   2.0 quads  75.7 raster   0.0 js   0.5 style   3 paint   7  
+ 2200   9 pics draw  19.2 pass   2.1 quads  88.3 raster   0.0 js   0.7 style   4 paint   8  
+ 2400  13 pics draw  14.2 pass   1.9 quads  77.4 raster   0.0 js   0.5 style   4 paint   8  
+ 2600  12 pics draw  14.9 pass   2.0 quads  80.1 raster   0.0 js   0.7 style   5 paint  10  
+ 2800  11 pics draw  13.7 pass   3.4 quads  90.9 raster   1.7 js   2.5 style   9 paint  11  moving1 .ty-off3 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree > moving2 .ty-off3 cvty-sheet ty-grou cvty-sheet ty-tree c
+ 3000  13 pics draw  14.5 pass   5.0 quads  91.8 raster   2.6 js   1.1 style   7 paint  13  
+ 3200  12 pics draw  12.6 pass   4.5 quads 104.8 raster   4.4 js   0.7 style   5 paint  11  
+ 3400  11 pics draw  11.5 pass   2.5 quads  51.4 raster   1.5 js   2.2 style   8 paint   8  moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-bits
+ 3600  12 pics draw  15.6 pass   3.8 quads 124.8 raster   0.3 js   1.4 style   7 paint   3  .t-announce-card1 moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-bits
+ 3800  10 pics draw  17.8 pass   6.7 quads 143.7 raster   0.5 js   1.0 style   5 paint   5  
+ 4000  10 pics draw  19.0 pass   5.4 quads 129.6 raster   1.4 js   4.1 style  16 paint   8  moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-bits
+ 4200   6 pics draw  28.9 pass  10.0 quads 135.2 raster   2.8 js   1.5 style   5 paint   6  
+ 4400  10 pics draw  19.2 pass   5.2 quads 118.8 raster   2.8 js   2.1 style  10 paint   5  moving3 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-bits
+ 4600   7 pics draw  25.0 pass   4.1 quads 195.0 raster   0.0 js   1.4 style   6 paint   6  
+ 4800   6 pics draw  31.6 pass   3.8 quads 166.2 raster   1.8 js   1.9 style   7 paint   7  moving2 .ty-off4 cvty-sheet ty-grou cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-sheet ty-tree cvty-bits
+ 5000   6 pics draw  32.7 pass   4.0 quads 162.0 raster   3.4 js   1.1 style   3 paint   7  
+ 5200   7 pics draw  25.7 pass   4.0 quads 141.7 raster   1.8 js   0.9 style   3 paint   6  
+ 5400   9 pics draw  22.6 pass   4.0 quads 108.8 raster   0.0 js   0.7 style   4 paint   9  
+ 5600   8 pics draw  22.9 pass   4.0 quads 113.8 raster   0.0 js   0.6 style   3 paint   5  
+ 5800   9 pics draw  22.8 pass   4.0 quads  98.6 raster   0.0 js   0.8 style   4 paint   6  
+ 6000   0 pics draw   0.0 pass   3.0 quads  81.0 raster   0.0 js   0.5 style   0 paint   1  
+tcast desk: 276 pictures, 19.7 ms each []

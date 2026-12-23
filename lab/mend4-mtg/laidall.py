@@ -22,6 +22,7 @@ class Wants(Passer):
         actions = [a for a in port.legal(game, d) if not a.disabled_reason]
         for want in self.wants[:1]:
             name, _, at = want.partition('>')
+            if d.kind in ('main', 'respond'): print(want, d.kind, [a.label for a in actions if name in a.label], flush=True)
             hits = [a for a in actions if name in a.label and (a.label.endswith(at[:-1]) if at.endswith('$') else at in a.label) and d.kind in ('main', 'respond')]
             if hits:
                 self.wants.remove(want)
