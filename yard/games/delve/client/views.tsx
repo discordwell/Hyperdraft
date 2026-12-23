@@ -618,15 +618,17 @@ const KIT_TAKEN_H = 56;
 const SKIP_H = 44;
 
 /**
- * Where the forge stands on the page after a fight, `room` tall under the bar: under the tallest that is offered there, a
+ * Where the lead row and the forge stand on the page after a fight, `room` tall under the bar: under the tallest that is offered there, a
  * keepsake with dig on over it and Skip under it, and as far down again as leaves three rows of tiles in the middle.
  * `over`: what stands over it on this page, which moves it only where that is taller still; `kit`: a keeper's thing is
  * shown, on each page of that fight. Regression (a fresh player, 2026-12-23): the page was a column in its middle, so the
  * forge stood at 605, 627 or 663 px by what was over it and how many rows it had, and a press where it had been did nothing.
+ * And "You won the fight." went 13 px down as the cards came after a keepsake (2026-12-23), so the lead keeps its place too.
  */
-export function forgeStart(room: number, over: number, kit: boolean): number {
+export function rewardPlaces(room: number, over: number, kit: boolean): { readonly lead: number; readonly forge: number } {
   const top = PAD + Math.max(over, DIG_ON_H + RELIC_H + SKIP_H + 3 * 16 + (kit ? KIT_TAKEN_H + 16 : 0));
-  return top + Math.max(0, Math.floor((room - top - PAD - FORGE_HEAD - 3 * (TILE.h + 10)) / 2));
+  const spare = Math.max(0, Math.floor((room - top - PAD - FORGE_HEAD - 3 * (TILE.h + 10)) / 2));
+  return { lead: PAD + Math.floor(spare / 2), forge: top + spare };
 }
 
 /**
@@ -996,7 +998,7 @@ function Reward(props: Props) {
   const wonH = o.face === undefined ? WON_H : DIG_ON_H;
   const over = [wonH, ...(next === null ? [] : [NEXT_H]), ...(o.kit === undefined ? [] : [KIT_TAKEN_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
   // After a fight the forge has its own place, and the rest of the page the room over it.
-  const top = kind === "fight" ? forgeStart(h - BAR, over, o.kit !== undefined) : null;
+  const places = kind === "fight" ? rewardPlaces(h - BAR, over, o.kit !== undefined) : null, top = places?.forge ?? null;
   const heading = rewardHeading(kind, o.inner);
   const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (top ?? PAD + over));
   const lead = (
@@ -1023,7 +1025,7 @@ function Reward(props: Props) {
     </>
   );
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", ...(top === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { paddingBottom: h - BAR - top + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
+    <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
       {kind === "opening" ? <Garden /> : <RewardRoom open={room} />}
       {kind === "fight" && <RoomOpens />}
