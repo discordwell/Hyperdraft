@@ -38,7 +38,7 @@ engineering. The Lishanist Court has looked for the trick for sixty years, and i
 People learned to grow bodies, and then stopped minding which one they had. You ask, and you are grown again: for work, for love,
 out of vanity, for a bet. The face mostly stays, because the others have to know who it is. Everything under it may be anything at all.
 Some of us went further and went in together. **She** is one of those: a freighter, four hundred and some people, one body, bone and
-tendon and skin, larger than anything of the same strength. Her heat leaves by flat panels on her frame. Anybody in her could step out tomorrow and be
+tendon and skin, larger than anything of the same strength. Anybody in her could step out tomorrow and be
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**: that is another game's.
 
@@ -112,20 +112,6 @@ All but one of them have gone down to the city, a few at a time, because they co
 where he is, one opens and the ram comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
 He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
 and why the light goes past the one we hold: he goes round our hand.)
-
-## Her body
-
-Asked for so, 2026-12-23.
-
-- **She** is a straight frame of living bone in equal bays. Containers are clamped on, muscle lies in clean bundles, organs in clear sacs. Arms stand on her like cranes and end in human
-  hands. In front is a docking ring, behind are the engines. She has no head, eye, tail, fin or ribcage.
-- **Heat** leaves her by flat panels that lie on the frame. No red sheets on spars, on anything.
-- **Every part plugs into one of her bays and stays in sight.** She starts clean and ends as a biomechanical horror. That is the arc of a run, and one must see it.
-- **Only what is ours is flesh.** The enemy is dark alloy and ceramic with saws, hammers and rams. The Bitaxi's plants stand behind glass.
-- **Shown and never said:** a container is the feed that bodies are grown from, so it is also money. A wound is a cut vessel that a hand pinches shut. Healing is tissue growing back with
-  everything switched off. A dock is a clinic. Whoever goes home is made a body out of the arm that leaves. The chart is her lanes, drawn as vessels.
-
-Every part, and what moves when it is used: `ship/GRAFTS.md` for those off ships, `ship/GROWN.md` for those she grows.
 
 ## The ships
 
@@ -213,3 +199,6 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
 Opaque gouache with clean planes and sure edges, about three values to a plane, and a thin light line along an edge turned to the sun (asked for so,
 2026-12-23). No gloss, no texture. Bone, pale rose, plum in the depths, slate for foreign machines, dull red heat. The containers, red, yellow, blue and
 olive, are the only strong colours. Space is nearly black, with a breath of plum. One hard sun, upper left.
+
+Her arms are cranes that end in human hands. A captured piece sits in a collar of cartilage, with muscle on its drives and filaments in its cables. A wound is
+a cut vessel that a hand pinches shut (asked for so, 2026-12-23).
