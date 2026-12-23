@@ -335,7 +335,7 @@ function rise(es: EncSim, s: Fight, apart = false): void {
   for (const [i, id] of ids.entries()) {
     const e = comeIn(es, id, undefined, apart ? ids.slice(0, i).filter((x) => x === id).length : 0);
     if (e === null) continue;
-    darken(es, e);
+    darken(es, e, apart ? ids.length : 1);
     const brace = heldBack(es, s) ? 0 : braceOf(es, id);
     if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
@@ -369,13 +369,14 @@ export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es,
 /**
  * The Flame a foe comes with while your lantern is dark. An ambush's own does not come on top: the greater of the two
  * counts. Together they struck for 44 at the least, on a first hand of 4 cards that could block 11 (a test player, 2026-12-22).
+ * `among`: so many come at once and share it.
  */
-function darken(es: EncSim, e: EnemyState): void {
+function darken(es: EncSim, e: EnemyState, among = 1): void {
   const { lit, waiting, dreads } = es.enc.mech?.[WICK] as unknown as { readonly lit: number; readonly waiting: readonly Waiting[]; readonly dreads: boolean };
   const dark = Math.max(0, (roomOf(es)?.dark ?? 0) - waiting.reduce((n, w) => n + (w.from === AMBUSH ? (w.foes?.flame ?? 0) : 0), 0));
   // Not at a beacon: the Harbour Master strikes eight times, and there the first act cost 24 health of 64 where it costs 8 (29 trial runs, 2026-12-23).
   const theirs = lightIsTaken(es.game) && es.game.content.cases[es.enc.caseId]?.tier !== "boss" ? THEIRS : 0;
-  const flame = (lit === 0 && dreads ? dark : 0) + theirs;
+  const flame = (lit === 0 && dreads ? Math.ceil(dark / among) : 0) + theirs;
   if (flame > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
 }
 
@@ -526,7 +527,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "returns":
         return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!, t.apart));
       case "swallows": {
-        const down = heldBy(es, e.uid), left = e.hp - Math.max(0, mine.n);
+        const down = heldBy(es, e.uid), left = Math.max(0, e.hp - Math.max(0, mine.n));
         return [...mark(t, left), ...(down.length === 0 ? [] : [{ id: "belly", title: "In its belly", n: down.length, says: `${down.map((c) => cardName(es, c)).join(", ")}. It hits ${t.hits * down.length} harder for them. They come up once it has lost ${left} more health.` }])];
       }
       case "caged": {

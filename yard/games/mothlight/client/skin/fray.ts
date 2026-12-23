@@ -75,11 +75,12 @@ const homeward: Gift = (c, ms) => {
   c.pen.put("orb", x, y, 0.36 * s, 0.4 * s, 0, C.gold, burns, 1, 0, 2.4);
   shine(c, [x, y], 2.4 * s, 0.9 * burns, C.warm);
 };
-/** `n` cards go down a throat, from the water at Pip's feet to where the one who takes them has its mouth; or come up out of it. */
-const MOUTH = [-0.86, 0.02] as const;
+/** Where a blow leaves the ones who are too wide for it to come from their middle, in heights of theirs from there: a mouth, a lamp. */
+const FROM: Readonly<Record<string, readonly [x: number, y: number]>> = { "enemy/moth_3_whale": [-0.86, 0.12], "enemy/moth_3_heart": [-0.42, 0.06] };
+/** `n` cards go down a throat, from the water at Pip's feet. */
 const swallowed = (n: number): Gift => (c, ms) => {
   for (let i = 0; i < Math.min(8, n); i++) {
-    const u = clamp((ms - 110 * i) / 560), [x, y] = c.from, a: readonly [number, number] = [c.pip.x + 0.2 - 0.34 * i, c.spots.ground - 0.35], b: readonly [number, number] = [x + MOUTH[0] * c.power, y + MOUTH[1] * c.power];
+    const u = clamp((ms - 110 * i) / 560), [x, y] = c.from, a: readonly [number, number] = [c.pip.x + 0.2 - 0.34 * i, c.spots.ground - 0.35], b: readonly [number, number] = [x, y];
     if (u <= 0 || u >= 1) continue;
     const v = u ** 1.9, [px, py] = over(a, b, v, 0.75 + 0.12 * i), s = 1 - 0.5 * v, turn = v * 5 + i;
     c.pen.put("pane", px, py, 0.4 * s * (0.35 + 0.65 * Math.abs(Math.cos(v * 6 + i))), 0.56 * s, turn * 0.3, C.gold, Math.min(1, u * 6), 0.4, 0, 2.5);
@@ -181,7 +182,7 @@ export function makeFray() {
         const [kind, id, n] = pose.pose.split(":");
         if (kind === "again") again(id!, Number(n), t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
         else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
-        else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: { ...NONE, power: stood.get(pose.who)?.size ?? 1 } }, t, 1100, pose.who, swallowed(Number(id))); }
+        else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: NONE }, t, 1100, pose.who, swallowed(Number(id))); }
         else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);
         else if (id === undefined) played(pose.pose, attack, t, dur, still);
         if (kind === "later" && acts[0]!.left > 0) come(acts[0]!, t, dur, acts[0]!.at[0]!, still);
@@ -212,8 +213,9 @@ export function makeFray() {
         if (x.t0 > t) continue;
         const to = stood.get(x.to), who = stood.get(x.who);
         if (to === undefined || who === undefined) continue;
+        const [dx, dy] = FROM[who.art] ?? [0, 0];
         const c: Cut = {
-          pen, sky, spots, pip, to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x, who.y],
+          pen, sky, spots, pip, to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x + dx * who.size, who.y + dy * who.size],
           power: x.blow.power, k: x.k, amount: x.amount, marks: x.blow.marks, act: x.act,
         };
         x.draw(c, t - x.t0);

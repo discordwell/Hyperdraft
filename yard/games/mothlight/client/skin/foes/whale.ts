@@ -30,8 +30,8 @@ export const whale: Build = (kit) => {
   const roll = dice(1851);
 
   // From the snout to the tail: its middle line, and how high and how deep it is there.
-  const line = curve([[-95, 33, 0], [-78, 34, 0], [-52, 32, 0], [-22, 22, 0], [8, 8, 0], [38, -4, 0], [66, -20, 0], [88, -40, 0]]);
-  const size = curve([[1.2, 2, 0], [6, 11, 0], [12, 20, 0], [24, 31, 0], [35, 37, 0], [36, 35, 0], [24, 23, 0], [9, 9, 0]]);
+  const line = curve([[-95, 33, 0], [-78, 34, 0], [-52, 32, 0], [-22, 22, 0], [8, 8, 0], [38, -4, 0], [68, -24, 0], [92, -72, 0]]);
+  const size = curve([[1.2, 2, 0], [6, 11, 0], [12, 20, 0], [24, 31, 0], [35, 37, 0], [36, 35, 0], [25, 23, 0], [12, 11, 0]]);
   const on = (t: number, a: number, out = 0): P3 => {
     const p = line(t), s = size(t), d = line(t + 0.02).sub(line(t - 0.02)).normalize();
     const high = (s.x + out) * cos(a);
@@ -139,18 +139,17 @@ export const whale: Build = (kit) => {
   fin.plume(fade(worn, hide, -40, 0), 0.24, [0, 6, 0, 5], [10, -4, 6, 8.4], [28, -12, 9, 7.4], [46, -13, 8, 4.6], [60, -7, 5, 0.4]);
   times(7, (i) => barnacle(fin, [14 + i * 6.4, 1.2 - i * 1.5, 8 + 0.4 * i], 0.9 + 0.5 * roll()));
   const tail = joint(body, 88, -44, -10), blade = joint(tail, 3, 66, 0);
-  tail.tube(fade(hide, worn, 0, 1), 16, 12, (t) => [6 * sin(t * PI * 0.9), t * 68, 0], (t) => mix(10, 3.4, t ** 0.7), 0.8, (_t, a) => 0.3 + 0.4 * sin(a));
+  tail.tube(fade(hide, worn, 0, 1), 20, 12, (t) => { const up = mix(-30, 68, t); return [6 * sin(clamp(up / 68) * PI * 0.9), up, 0]; }, (t) => mix(10, 3.4, clamp(1.44 * t - 0.44) ** 0.7), 0.8, (_t, a) => 0.3 + 0.4 * sin(a));
   for (const side of sides) blade.skin(fade(hide, worn, 0, 1), 14, 8, (u, v) => {
     const out = v * 36, wide = 11 * (1 - v ** 1.7) + 1.2 * sin(v * 20) * v * (1 - v), back = 13 * v ** 1.8;
     return [side * (out + 0.4), 3 + out * 0.42 - back * 0.55 + (u - 0.42) * wide * (1.4 - 0.3 * v), 2.2 * (1 - v) * sin(u * PI) + 3 * v * v];
   }, false, (u, v) => 0.2 + 0.6 * u * (1 - 0.4 * v));
 
   kit.moves(({ time, wind, strike, blow, hit, move, tell }) => {
-    const fallen = tell("fallen"), fed = tell("fed"), holds = tell("belly"), is = (n: number, x: number): number => (move === n ? x : 0);
+    const fallen = tell("fallen"), gulp = tell("gapes"), holds = tell("belly"), is = (n: number, x: number): number => (move === n ? x : 0);
     const breath = 0.5 + 0.5 * sin(time * 0.8);
-    // It gulps as it swallows: the mouth opens, shuts, and the light runs down.
-    const gulp = fed * (1 - ramp(fed, 0.75, 1) * 0.4), sing = is(2, wind + strike) * (0.6 + 0.4 * sin(time * 9));
-    const open = clamp(0.03 * breath + 0.85 * gulp * abs(sin(time * 2.6)) + is(3, wind * 1.1 + strike * 0.5) + 0.45 * sing + is(1, 0.5 * wind) + 0.5 * hit + 0.5 * fallen);
+    const sing = is(2, wind + strike) * (0.6 + 0.4 * sin(time * 9));
+    const open = clamp(0.03 * breath + 0.9 * gulp + is(3, wind * 1.1 + strike * 0.5) + 0.45 * sing + is(1, 0.5 * wind) + 0.5 * hit + 0.5 * fallen);
     jaw.rotation.z = 0.3 * open;
     jaw.scale.set(1 + 0.012 * breath, 1 + 0.02 * breath + 0.06 * gulp + 0.07 * is(3, strike), 1 + 0.03 * breath + 0.08 * gulp + 0.1 * is(3, strike));
     // Brighter with each it holds, and it beats a little as a flame does; it runs out of it as it falls.

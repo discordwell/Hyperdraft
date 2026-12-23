@@ -170,13 +170,13 @@ const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
   { is: "crust", n: 10 }, returns("When it falls the Keeper leaves the shell. When the Keeper falls, the light comes on.", [keeper], [lit])],
   ["Slam", hit(26)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
-const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(9)], ["Splinters", hit(3, 3)], ["Close up", block(9), hit(5)]);
-const heart = foe(3, "heart", "The Heart", "boss", 290, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
-  ["Beat", hit(7)], ["Flutter", on("shaken", 1), hit(3, 2)], ["Quicken", block(14), flame(1), hit(5)]);
+const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(3, 3)], ["Close up", block(10), hit(6)]);
+const heart = foe(3, "heart", "The Heart", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
+  ["Beat", hit(8)], ["Flutter", on("shaken", 1), hit(4, 2)], ["Quicken", block(14), flame(1), hit(6)]);
 const whale = foe(3, "whale", "The Whale", "boss", 440, [
   { is: "swallows", n: 2, every: 80, hits: 3 },
   { ...returns("When it falls it swallows you. Inside, its Heart lies behind 3 Ribs, and the cards it still holds cost you nothing.", [rib, rib, rib, heart]), apart: true }],
-  ["Fluke", hit(7, 3)], ["Come down", hit(24)], ["Old song", on("exposed"), hit(11)], ["Draw breath", block(18), flame(2), hit(11)]);
+  ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
 
 export const cast = {
   1: harbour,
