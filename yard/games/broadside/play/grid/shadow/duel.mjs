@@ -2,7 +2,7 @@
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
 import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, reloads, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
-import { along, bays, budge, fights, hurt, mayOut, mines, out, rails, rel, settled, shipIn } from './ships.mjs'
+import { along, bays, budge, fights, hurt, mayOut, mines, out, rails, rel, rounds, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
@@ -63,7 +63,7 @@ function comes(s) {
 const hunts = (s, his, hers, turn) => (s.captain.last && turn >= RULES.hunts ? Math.max(his, Math.min(PARTS.telegraph.fast, hers + 1)) : his)
 export function match(s, weigh) {
   both(s, () => { if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
-  for (let i = 0; i <= Math.max(s.again, s.him.again); i++) fights(s, i)
+  for (let i = 0, n = Math.max(rounds(s), rounds(s.him)); i <= n; i++) fights(s, i)
   both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (captainOf(s).lights <= 0 && judge(s)) return s // he is lost before his guns go off; she, lost by now, still goes and fires: all of a turn is at once
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); come(s)
