@@ -103,7 +103,7 @@ import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
-import { faceOf, forThisFight, pileCards } from "./table.tsx";
+import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SAID_TAB, TAP } from "./phone/rect.tsx";
@@ -1996,6 +1996,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const holds = cameTo(m) ? { holds: true as const } : {};
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
     },
+    // SHOOT IT AGAIN, from the blow that ends the run on (2026-12-23, as asked).
+    ahead: (m) => (fell(m) ? "again" : null),
     stage: stageScene,
     // The fight's keys (E presses), on the fight alone.
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
