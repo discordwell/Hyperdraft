@@ -199,14 +199,14 @@ export class Camera {
     if (this.view === "desk") await this.page.mouse.move(p.x, p.y);
     else if (this.hand.down) await this.cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] });
   }
-  async down(): Promise<void> {
+  async down(button: "left" | "right" = "left"): Promise<void> {
     this.hand.down = true;
-    if (this.view === "desk") await this.page.mouse.down();
+    if (this.view === "desk") await this.page.mouse.down({ button });
     else await this.cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: this.hand.x, y: this.hand.y }] });
   }
-  async up(): Promise<void> {
+  async up(button: "left" | "right" = "left"): Promise<void> {
     this.hand.down = false;
-    if (this.view === "desk") await this.page.mouse.up();
+    if (this.view === "desk") await this.page.mouse.up({ button });
     else await this.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
   key = (k: string): Promise<void> => this.page.keyboard.press(k);

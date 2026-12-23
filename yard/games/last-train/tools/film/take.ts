@@ -7,8 +7,8 @@ import { Camera, FRAME, TICK, VIEWS } from "./camera.ts";
 import type { Do, Moment, Place } from "./moments.ts";
 import type { Hand } from "./pictures.ts";
 
-/** A frame as it was taken. `at`: the page's ms since the film began. `did`: what the hand did since the one before. */
-export type Taken = { readonly at: number; readonly busy: boolean; readonly moving: boolean; readonly hand: Hand; readonly cursor: string; readonly did: string | null; readonly heard: readonly Heard[] };
+/** A frame as it was taken. `at`: the page's ms since the film began. `busy`: at work, by the page's own word; `easing`: a transition or an animation of its style runs on. `did`: what the hand did since the one before. */
+export type Taken = { readonly at: number; readonly busy: boolean; readonly easing: boolean; readonly hand: Hand; readonly cursor: string; readonly did: string | null; readonly heard: readonly Heard[] };
 export type Take = { readonly frames: readonly Taken[]; readonly errors: readonly string[]; readonly pcm: Buffer | null; readonly began: number; readonly waited: readonly string[]; /** Whether the page came to rest before the film's most was up. */ readonly rested: boolean };
 
 /** The page is at rest once it has been still this long. */
@@ -100,7 +100,7 @@ export async function take(browser: Browser, m: Moment, o: Setting, shots: Shots
       if (!filming) return;
       const png = await cam.picture();
       await shots.add(png);
-      frames.push({ at: n.now - began, busy: n.busy || n.easing > 0 || n.moving, moving: n.moving, hand: { ...cam.hand }, cursor: n.cursor, did, heard: [...heard, ...n.heard] });
+      frames.push({ at: n.now - began, busy: n.busy || n.moving, easing: n.easing > 0, hand: { ...cam.hand }, cursor: n.cursor, did, heard: [...heard, ...n.heard] });
       did = null;
     };
     const say = (what: string): void => void (did = did === null ? what : `${did}, ${what}`);
@@ -151,10 +151,10 @@ export async function take(browser: Browser, m: Moment, o: Setting, shots: Shots
         if (Math.hypot(to.x - cam.hand.x, to.y - cam.hand.y) > 1) await goTo(to, d.ms ?? 260);
         await lasts(d.after ?? 66);
         say(d.says ?? "presses");
-        await cam.down();
+        await cam.down(d.button);
         await pass();
         await pass();
-        await cam.up();
+        await cam.up(d.button);
         return pass();
       }
       const from = await where(cam, d.drag);

@@ -51,7 +51,7 @@ import { reach, sizeOf, take } from "./film/take.ts";
 
 /** A sound of a film: `db` null for one the page asked for that did not sound, for the reason `outcome` gives. `ms`: when it starts, `loudest`: how long after that it is loudest. */
 export type Sound = { readonly name: string; readonly outcome: string; readonly ms: number; readonly db: number | null; readonly loudest: number; readonly lasts: number };
-export type FilmFrame = Change & { readonly at: number; readonly busy: boolean; readonly did: string | null; readonly cursor: string; readonly hand: { readonly x: number; readonly y: number; readonly down: boolean }; readonly sounds: readonly Sound[] };
+export type FilmFrame = Change & { readonly at: number; readonly busy: boolean; readonly easing: boolean; readonly did: string | null; readonly cursor: string; readonly hand: { readonly x: number; readonly y: number; readonly down: boolean }; readonly sounds: readonly Sound[] };
 export type Film = {
   readonly id: string;
   readonly says: string;
@@ -160,8 +160,8 @@ function movesText(f: Film): string {
     `Dead stretches (nothing is seen for 300 ms and more while the page is at work): ${dead.length === 0 ? "none" : ""}`,
     ...dead,
     "",
-    "Each frame: its time; how much of the picture is not as it was; how much of that the moment did, what moves by itself left out; whether the page is at work.",
-    ...f.frames.map((x, i) => `${pad(i, 5)} ${pad(secs(x.at), 8)} ${pad(share(x.changed), 8)} ${pad(share(x.fresh), 8)}  ${x.busy ? "at work" : "at rest"}${x.did === null ? "" : `  the hand ${x.did}`}${x.jumps.length > 0 ? "  JUMP" : ""}${x.fresh < STILL && x.busy ? "  nothing seen" : ""}`),
+    "Each frame: its time; how much of the picture is not as it was; how much of that the moment did, what moves by itself left out; whether the page is at work by its own word, or only a transition or an animation of its style runs on (easing).",
+    ...f.frames.map((x, i) => `${pad(i, 5)} ${pad(secs(x.at), 8)} ${pad(share(x.changed), 8)} ${pad(share(x.fresh), 8)}  ${x.busy ? "at work" : x.easing ? "easing " : "at rest"}${x.did === null ? "" : `  the hand ${x.did}`}${x.jumps.length > 0 ? "  JUMP" : ""}${x.fresh < STILL && x.busy ? "  nothing seen" : ""}`),
     "",
   ].join("\n");
 }
@@ -220,7 +220,7 @@ async function film(browser: Browser, url: string, m: Moment, dir: string, crop:
     }
     await out.end();
     const [changes, sounds] = [reading.changes(), soundsOf(own.take)];
-    const frames = own.take.frames.map(({ at, busy, did, cursor, hand }, k): FilmFrame => ({ ...changes[k]!, at, busy, did, cursor, hand, sounds: sounds[k]! }));
+    const frames = own.take.frames.map(({ at, busy, easing, did, cursor, hand }, k): FilmFrame => ({ ...changes[k]!, at, busy, easing, did, cursor, hand, sounds: sounds[k]! }));
     const f: Film = { id: m.id, says: m.says, view, speed, frameMs: FRAME, w, h, scale, rested: own.take.rested, errors: [...own.take.errors, ...trouble], waited: own.take.waited, dead: deadStretches(frames), frames };
     said(dir, f);
     await lay(browser, f, dir, crop ?? nearOf(m, f.view));

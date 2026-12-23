@@ -12,8 +12,8 @@ export type Place = string | { readonly on: string; readonly at?: readonly [numb
 /** What the hand does. Every length is in the page's own ms. `says`: what the sheet writes under its frame. */
 export type Do =
   | { readonly move: Place; readonly ms?: number; readonly says?: string }
-  /** Goes there over `ms`, stands `after`, presses and lets go. */
-  | { readonly press: Place; readonly ms?: number; readonly after?: number; readonly says?: string }
+  /** Goes there over `ms`, stands `after`, presses and lets go; `button`: the mouse's other one. */
+  | { readonly press: Place; readonly ms?: number; readonly after?: number; readonly button?: "right"; readonly says?: string }
   /** Takes hold there and carries it to a place, or by way of several, each reached over `ms` and stood at for `stay`; `keep`: does not let go. */
   | { readonly drag: Place; readonly to: Place | readonly Place[]; readonly ms?: number; readonly stay?: number; readonly keep?: boolean }
   | { readonly key: string }
@@ -131,10 +131,10 @@ const AGAIN_AND_AGAIN: readonly Moment[] = [
   { id: "wreck", says: "The fitting of a Wreck is taken", from: { frame: "run-wreck" }, acts: [{ press: act("mech:train:road:loose") }] },
   { id: "shop-buys", says: "The pointer rests on a card of the shop, and it is bought", from: { frame: "shop" }, acts: [{ move: act("buyCard:", 1) }, { wait: 400 }, { press: act("buyCard:", 1) }] },
   { id: "shop-removes", says: "REMOVE A CARD is pressed at the shop, a card of the deck is picked, and it is taken", from: { frame: "shop" }, acts: [{ press: control("take-out-open") }, { rest: 3000 }, { press: { on: '[data-control^="pick-out"]', nth: 0 } }, { rest: 3000 }, { press: { on: '[data-region="take-out"] [data-action-key^="removeCard"]' } }] },
-  { id: "water-heals", says: "Heal is pressed at the Water", from: { frame: "run-offDuty" }, acts: [{ press: act("offDuty:rest") }] },
-  { id: "shed-upgrades", says: "Upgrade a card is pressed at the Water, and a card of the deck is upgraded", from: { frame: "run-offDuty" }, acts: [{ press: act("offDuty:study") }, { rest: 3000 }, { press: act("upgrade:", 4) }] },
+  { id: "water-heals", says: "WATER TOWER is pressed at the Water: she heals", from: { frame: "run-offDuty" }, acts: [{ press: act("offDuty:rest") }] },
+  { id: "shed-upgrades", says: "ENGINE SHED is pressed at the Water, and a card of the deck is upgraded", from: { frame: "run-offDuty" }, acts: [{ press: act("offDuty:study") }, { rest: 3000 }, { press: act("upgrade:", 4) }] },
   { id: "deck-opened", says: "The deck is opened from the bar, and shut", from: { frame: "run-travel" }, acts: [{ press: control("deck") }, { rest: 3000 }, { press: control("drawer-close") }] },
-  { id: "wiki-from-term", says: "The pointer rests on a word marked on a card of the hand, its tip comes, and the tip's WIKI is pressed", from: { state: dogs(["brace"]) }, acts: [{ move: '[data-zone="hand"] [data-term="block"]' }, { wait: 900 }, { press: "[data-tip-wiki]" }] },
+  { id: "wiki-from-term", says: "The pointer rests on a word marked on a card of the hand, its tip comes, a right-click keeps it, and its WIKI is pressed", from: { state: dogs(["brace"]) }, acts: [{ move: '[data-zone="hand"] [data-term="block"]' }, { wait: 600 }, { press: '[data-zone="hand"] [data-term="block"]', button: "right", says: "right-clicks" }, { wait: 400 }, { press: "[data-tip-wiki]" }] },
   { id: "settings", says: "The settings are opened in a fight, and shut", from: { state: dogs(["brace"]) }, acts: [{ press: control("settings") }, { rest: 3000 }, { press: control("drawer-close") }] },
 ];
 
