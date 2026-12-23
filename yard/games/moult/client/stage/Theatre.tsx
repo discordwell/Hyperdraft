@@ -152,7 +152,10 @@ function Stage(props: StageProps) {
     const unsubscribe = replay.subscribe((d) => {
       // Said too where the player has gone on before it played: it holds nothing up.
       if (d.beats.some((b) => b.beat === "card" && b.to === "hand")) quiet.falls(false);
-      for (const b of d.beats) if (b.beat === "own" && b.move.startsWith("did:")) did.tell(b.who, b.move.slice(4), d.replay, clock.now());
+      for (const b of d.beats) if (b.beat === "own" && b.move.startsWith("did:")) {
+        const [, ev, words] = /^did:([^:]*):(.*)$/s.exec(b.move)!;
+        did.tell(b.who, ev!, b.n, words!, d.replay, clock.now());
+      }
       if (d.snap) company.snap();
       else if (d.beats.length > 0) {
         const { t, dur } = time.of(d);

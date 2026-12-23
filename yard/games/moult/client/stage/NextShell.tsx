@@ -17,13 +17,14 @@ ${own} [data-hp-bar]::after { top: -5px; bottom: -5px; border-right: 3px solid v
   );
 }
 
+/** Its foot is the line's: what is written stands close under it. At 46 px it lay over the first word there (2026-12-23). */
 export function NextShell(props: { readonly figure: FigureId; readonly shell: string; readonly hp: number; readonly max: number; readonly keeps: number; readonly phone: boolean }) {
-  const own = `[data-plate-of="${props.figure}"]`, high = props.phone ? 30 : 46;
+  const own = `[data-plate-of="${props.figure}"]`, high = props.phone ? 24 : 32;
   return (
     <>
       <style>{`${own} { --hp-enemy: var(--hp-hero); }`}</style>
       <Kept figure={props.figure} max={props.max} keeps={props.keeps} />
-      <span style={{ flex: "none", width: high, height: high, margin: `${(24 - high) / 2}px 2px ${(24 - high) / 2}px 0`, display: "grid", placeItems: "center" }}>
+      <span style={{ flex: "none", width: high, height: high, margin: `${24 - high}px 2px 0 0`, display: "grid", placeItems: "center" }}>
         <img src={PICTURES[`foe/${props.shell.replace(/^loy_/, "").replaceAll("_", "-")}/empty`]?.url} alt="" draggable={false} style={{ maxWidth: "100%", maxHeight: "100%" }} />
       </span>
       <HpNumbers figure={props.figure} hp={props.hp} max={props.max} u={1} />

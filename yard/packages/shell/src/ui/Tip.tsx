@@ -480,12 +480,13 @@ export class Tips {
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
-    if (t?.closest("[data-tip-through]") != null) {
+    const anchor = t?.closest("[data-tip]") ?? null;
+    const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
+    // A finger's second tap on what a tap only explains ends there: it would open the same words anew.
+    if (t?.closest("[data-tip-through]") != null && (mouse || !again || actsOf(anchor))) {
       if (mouse && this.on.win !== null) swallowReleaseClick(this.on.win);
       return;
     }
-    const anchor = t?.closest("[data-tip]") ?? null;
-    const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
     e.preventDefault();
     e.stopPropagation();
@@ -1767,7 +1768,7 @@ function Explanation(props: {
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
         {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && line.trim() !== card.face.text.trim())} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
+        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && ![card.face.text.trim(), wordsOf(card.face)].includes(line.trim()))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
