@@ -1,18 +1,20 @@
 // What a deck can become, one plan a line: which cards and parts it wants, in hull points of a whole run. Guesses of a good player, and none of them is a rule.
 // That is what the plan adds to what the card is worth by itself (VALUES below); a card that no plan names is worth OTHER more. (At -1.5 they turned nearly every card down and never built anything: 13 cards at the end, and 13 of 80 runs won.) `sailor.mjs` chooses at the stops by it.
 export const PLANS = {
-  swarm: { cards: { fighters: 1.2, bombers: 1.6, drones: 1.4, lead: 2, guard: 1.2, scramble: 1, aboard: 1, again: 1.6, tender: 1 }, parts: { deck2: 5, bunkers: 4, catapult: 4 } },
-  escorts: { cards: { corvette: 1.2, frigate: 2.2, destroyer: 2.4, tender: 1.8, again: 1.8, grapple: 0.8, decoy: 1, boat: 0.8, tug: 0.6 }, parts: { deck2: 5, crew: 3 } },
-  torpedoes: { cards: { torpedo: 1.2, slow: 1.6, spread: 1.8, rerun: 1.8, mine: 1, layer: 1, grapple: 1, tug: 0.8, frigate: 0.8 }, parts: { magazine: 5, catapult: 3 } },
-  ram: { cards: { tug: 1.4, grapple: 1.8, ahead: 1.8, over: 1.8, frigate: 1.2, layer: 0.8, mine: 0.6 }, parts: { ram: 5, bowTugs: 5, telegraph: 5 } },
-  side: { cards: { gun: 1.2, long: 1.8, close: 1.2, grapple: 1, tug: 1, corvette: 0.5 }, parts: { telegraph: 4, bowTugs: 3 } },
+  swarm: { cards: { fighters: 1.2, bombers: 1.8, drones: 1.4, lead: 2, guard: 1, scramble: 1.2, aboard: 1.2, again: 1.6, tender: 1.2 }, parts: { deck2: 5, patrol: 4, rail: 4, catapult: 3, bunkers: 2 } },
+  escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, again: 1.8, decoy: 0.8, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
+  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, rerun: 1.8, mine: 0.8, layer: 0.8, grapple: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
+  ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6, layer: 0.6 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
+  side: { cards: { gun: 1.6, long: 2, close: 1.8, hold: 1.8, seal: 1, grapple: 0.8, tug: 0.6 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
 }
 export const OTHER = 0
 const of = (plan, id) => PLANS[plan].cards[id]
+/** What one plan is made of the others leave lying, however good it is: so it is seen what each plan does by itself. (The lead, 2026-12-23: every run that was won had a Destroyer.) */
+const HEART = 1.8, LEAVES = -4, hearts = (id) => Object.values(PLANS).some((p) => p.cards[id] >= HEART)
 /** The plan this deck is furthest on the way to. */
 export const suits = (deck) => Object.keys(PLANS).map((p) => ({ p, v: deck.reduce((n, id) => n + (of(p, id) ?? 0), 0) })).sort((a, b) => b.v - a.v)[0].p
 /** What one more card is worth to a plan; what a part is. */
-export const cardFor = (plan, id) => of(plan, id) ?? OTHER
+export const cardFor = (plan, id) => of(plan, id) ?? (hearts(id) ? LEAVES : OTHER)
 export const partFor = (plan, id) => PLANS[plan].parts[id] ?? null
 /** What one more of a card, or a part, was worth to her in a match, in sections of hull: `node grid/shadow/count.mjs values`. Measured and not guessed:
  *  some 3100 matches against all twenty-one captains on 23 December, decks and parts by lot, all weighed at once, 0.1 to 0.3 either way. What got another job that day (Ram, Gun Deck, Launch Rail, Repair Ship, Slow, Spread, Hold Fire, Close) is weighed by the last 658 alone. */
