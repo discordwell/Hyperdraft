@@ -7,6 +7,7 @@ export type Flank = {
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the middle of each opening at the height of a face, from the stern on, and that height; and how wide an opening is */ openings: { readonly x: readonly number[]; readonly y: number; readonly wide: number };
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
+  /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
 };
 /** Cut out of the picture of her whole body, her arms taken away. */
@@ -26,6 +27,7 @@ export const BARE: Flank = {
   hold: { x: 194, floor: 253, across: 6, up: 3, w: 154, h: 66 },
   openings: { x: [235, 322, 404, 489, 580, 674, 769, 865, 962, 1056], y: 126, wide: 65 },
   mouth: [[1047, 277], [1090, 267], [1147, 255], [1197, 241], [1263, 219], [1313, 205], [1380, 191], [1430, 184], [1490, 183]],
+  eye: [1188, 168],
   skin: [0.80, 0.64, 0.62],
 };
 /** THE ONE LINE TO CHANGE for another flank. */
@@ -33,6 +35,6 @@ export const FLANK: Flank = BARE;
 /** Which opening each of so many people looks out of: from the bow on, with an empty one between two of them while there are enough (asked for so, 2026-12-23). */
 export function looksOut(many: number): readonly number[] { const last = FLANK.openings.x.length - 1, step = many * 2 <= last ? 2 : 1; return Array.from({ length: Math.min(many, last + 1) }, (_, i) => last - (step === 2 ? 1 : 0) - i * step); }
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
-export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
+export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.062 };
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */
 export const onBox = (x: number, y: number): number => Math.max(Math.abs(x) / (FLANK.hold.w / 2), Math.abs(y) / (FLANK.hold.h / 2));

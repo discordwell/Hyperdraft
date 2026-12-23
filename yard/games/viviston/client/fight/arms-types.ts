@@ -62,6 +62,8 @@ export type Reach = {
   readonly loose?: boolean;
   /** One of many on the same ship: it may leave her close under it. */
   readonly crowd?: boolean;
+  /** It guards: it comes from under her, along her flank, and what it holds before a rib lies in its hand (asked for so, 2026-12-23). */
+  readonly below?: boolean;
   /** It lies flat on something that is over her, and pushes. */
   readonly pushes?: boolean;
   /** Its palm is towards us and not its back. */

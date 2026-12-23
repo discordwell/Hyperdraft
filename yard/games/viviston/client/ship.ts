@@ -44,6 +44,8 @@ export type Told = {
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
   /** These of her containers turn gold where they lie: 1 when the light has gone all over it, and it settles until 4. All that are not named are as they are painted. It stays as it was told last. */
   readonly golden?: Readonly<Record<string, number>>;
+  /** What her eye is on, a place in the window; null: nothing. It stays as it was told last. */
+  readonly sees?: Spot | null;
   /** Who looks out between her ribs, from her bow on. It stays as it was told last. */
   readonly aboard?: readonly Aboard[];
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
