@@ -24,8 +24,13 @@ const FACES: readonly (readonly [family: string, url: string, how: Cut])[] = [
   ["Pelagic Paper", heavy, STRONG],
 ];
 
-/** Has the page every face before its first layout. */
-export function loadType(fonts: FontFaceSet): Promise<void> {
-  for (const [family, url, how] of FACES) fonts.add(new FontFace(family, `url("${url}") format("woff2")`, how));
+/**
+ * Has the page every face before its first layout. The page that stands before the script is written as the game is built
+ * (SSR there): it carries the title's words in itself, 13 KB. Asked for as a file they came behind the script's parts,
+ * three seconds after the buttons they stand on (80 KB/s, 2026-12-23).
+ */
+export async function loadType(fonts: FontFaceSet): Promise<void> {
+  const first = import.meta.env.SSR ? (await import("./fonts/pelagic-plate.woff2?inline")).default : plate;
+  for (const [family, url, how] of FACES) fonts.add(new FontFace(family, `url("${url === plate ? first : url}") format("woff2")`, how));
   return loadFaces(fonts, FACES.map(([family, , how]) => `${how === WORDS ? 400 : 700} 16px "${family}"`));
 }
