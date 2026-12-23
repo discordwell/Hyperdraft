@@ -6,6 +6,7 @@ import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
 import { isGreat, shipOf, wreckage } from './ships.ts';
+import { splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
 export const whale: HerBody = {
@@ -23,7 +24,12 @@ export const whale: HerBody = {
       tell: async (what: Told) => { await (await made).tell(what); },
     };
   },
-  shard(g, n, long) { const im = splinters; if (im === null) { fetched ??= import('./art.ts').then(async (m) => { splinters = await m.picture('splinters'); }); return false; } const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true; },
+  shard(g, n, long, of) {
+    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, name = spars ? 'peregrine' : 'splinters', im = pieces.get(name);
+    if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
+    if (spars) { splinter(g, im, n, 1.6 * long); return true; }
+    const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
+  },
   arms(host) {
     const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
     // The shields are nobody's body: they are drawn as before, over the arms.
@@ -39,7 +45,8 @@ export const whale: HerBody = {
 };
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
 const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
-let splinters: HTMLImageElement | null = null, fetched: Promise<void> | null = null;
+/** The sheets that pieces are cut from, by name; null: on its way. */
+const pieces = new Map<string, HTMLImageElement | null>();
 /** One over the other wherever they are put: only the fight's own page lays its canvases so. */
 const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-look' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 
@@ -52,8 +59,8 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('the corvettes did not come', e));
   const now = (): Hulls => it ?? hulls;
   return {
-    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, outline: (kind) => now().outline?.(kind) ?? null, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
-    size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); hulls.dispose(); },
+    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, along: (id) => now().along?.(id) ?? [], slim: (kind, along) => now().slim?.(kind, along) ?? false, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
+    size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); now().dispose(); },
   };
 }
 

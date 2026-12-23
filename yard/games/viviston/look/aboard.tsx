@@ -25,8 +25,11 @@ import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import type { Shot } from "./people.ts";
 import { shotOf } from "./people.ts";
+import { PALM, SHUT } from "./holds.ts";
+import { url } from "./art.ts";
 import { Painting, dark, faded, over } from "./somebody.tsx";
 import { standsOf } from "./stand.ts";
+import { useThere } from "./there.ts";
 
 /** Into her, or left behind. */
 type Goal = "side" | "gone";
@@ -98,7 +101,7 @@ function useNod(touched: boolean): boolean {
   return is === "nods";
 }
 /** Whether she stands there, and can be told something. */
-function useThere(): boolean {
+function useStands(): boolean {
   const [there, set] = useState(false);
   useEffect(() => { if (there) return; const look = setInterval(() => { if (onHer() !== null) set(true); }, 120); return () => clearInterval(look); }, [there]);
   return there;
@@ -137,15 +140,17 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
     return () => point.leave();
   }, [looked, goal]);
   // One rib glows a little and says where they can go, without a word; more for whoever is pointed at, and all her side for whoever is held to it (asked for so, 2026-12-23).
-  const lit = goal === "side" ? 1 : goal === "gone" ? 0 : looked === null ? 0.34 : 0.62, there = useThere();
-  useEffect(() => { const on = onHer(); if (on !== null) void her()?.tell({ gapes: 0, lamps: taken !== null ? /* what light they bring stays where they went in */ [{ x: on.side.x, on: 1 }, { x: on.ribs.x, on: 0.4 }] : [{ x: on.ribs.x, on: lit }, { x: on.racks.x, on: goal === "side" ? 1 : 0 }] }); }, [lit, there, taken]);
+  const lit = goal === "side" ? 1 : goal === "gone" ? 0 : looked === null ? 0.34 : 0.62, stands = useStands();
+  useEffect(() => { const on = onHer(); if (on !== null) void her()?.tell({ gapes: 0, lamps: taken !== null ? /* what light they bring stays where they went in */ [{ x: on.side.x, on: 1 }, { x: on.ribs.x, on: 0.4 }] : [{ x: on.ribs.x, on: lit }, { x: on.racks.x, on: goal === "side" ? 1 : 0 }] }); }, [lit, stands, taken]);
   // The rib keeps the light of whoever came for as long as they are on their way into it.
   useEffect(() => () => { setTimeout(() => { void her()?.tell({ gapes: 0, lamps: [] }); }, took.current !== null && took.current !== "nobody" ? 520 * pace() : 0); }, []);
   // The others go down with the hands that have them.
   const leaves = (id: string): { readonly to: Spot | null } | null => (took.current === null || (took.current === id && pace() !== 0) ? null : { to: null });
   // Where nobody comes the hand that has them goes down behind her, and before that it leans over to that rib, once (asked for so, 2026-12-23).
   const moved = (id: string, t: Sized): Sized => (goal === "gone" && id === now ? { ...t, y: t.y + h * 0.1 } : nods ? { ...t, x: t.x + Math.max(-16, Math.min(16, w * 0.6 - t.x)), y: t.y + 9 } : t);
-  const things = who.map((id, i): InHand => ({ id, thing: moved(id, laid[i]!.thing), arm: i, whole: null, palm: true, size: laid[i]!.hand, before: holdsOn(ones[i]!), find: null, looks: <Whoever id={id} one={ones[i]!} />, ...(id === taken ? { shuts: where()?.side ?? { x: innerWidth / 2, y: innerHeight * 0.7 } } : {}), ...(ones[i]!.shot?.is === "place" ? { grasps: true as const, grows: id !== now ? 1 : goal === "side" ? 0.62 : 0.84 } : {}) }));
+  // A hand comes up with whoever is in it, never before them.
+  const pictureOf = (id: string, i: number): readonly string[] => { const { shot } = ones[i]!, src = shot === null ? seen(id).src : url(shot.file); return [PALM.src, SHUT.src, ...(src === null ? [] : [src])]; }, there = useThere(who.flatMap(pictureOf));
+  const things = who.map((id, i): InHand => ({ id, thing: moved(id, laid[i]!.thing), arm: i, whole: null, palm: true, size: laid[i]!.hand, before: holdsOn(ones[i]!), find: null, looks: <Whoever id={id} one={ones[i]!} />, ...(id === taken ? { shuts: where()?.side ?? { x: innerWidth / 2, y: innerHeight * 0.7 } } : {}), ...(ones[i]!.shot?.is === "place" ? { grasps: true as const, grows: id !== now ? 1 : goal === "side" ? 0.62 : 0.84 } : {}) })).filter(({ id }) => there(pictureOf(id, who.indexOf(id))));
   return (
     <Page {...props} at="aboard" stand={standsOf(box)} rest={h * 0.42} without="touch">
       <Hands things={things} arms={who.length} box={box} root={root} near={who.length > 1 && looked !== null ? looked : null} lifted={goal === "gone" ? null : now} at={at} leaves={leaves} />

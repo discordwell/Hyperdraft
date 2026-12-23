@@ -18,6 +18,8 @@ import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
 import { sound } from "./sound/mouth.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { HerPage as LookHerPage } from "../look/her-page.tsx";
+import { wanted } from "../look/wanted.ts";
 import { StoryPage } from "./story.tsx";
 import { CITY } from "../wiki/words.ts";
 import { BERTH, HER, PAIR, SEAM } from "./words.ts";
@@ -123,6 +125,6 @@ function LastMeeting(props: Props) {
 export function Over(props: Props) {
   const { local } = props.model;
   if (local.meeting) return <LastMeeting {...props} />;
-  if (local.look === "her") return <HerPage {...props} />;
+  if (local.look === "her") return wanted ? <LookHerPage {...props} /> : <HerPage {...props} />;
   return local.pair === null ? null : <div className="hf" data-form={props.box.form ?? "desk"} data-page="pair" style={{ width: props.box.size.w, height: props.box.size.h }}><Pair box={props.box} card={local.pair} send={props.send} /></div>;
 }

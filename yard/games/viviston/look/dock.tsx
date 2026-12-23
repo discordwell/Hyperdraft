@@ -18,17 +18,18 @@ import type { Will } from '../client/point.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { PORT, WHY } from '../client/words.ts';
-import { hash, url } from './art.ts';
+import { url } from './art.ts';
 import { along, clear } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import type { Skin } from './skins.tsx';
-import { SKINS } from './skins.tsx';
+import { SKINS, firstOf } from './skins.tsx';
 import type { Stand } from '../client/her-layer.tsx';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
 import { beside, roomFor } from './somebody.tsx';
+import { useDrawn } from './there.ts';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
 
 type Port = PageOf<'port'>;
@@ -68,12 +69,12 @@ function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip
 const Price = ({ n, have, racks }: { readonly n: number; readonly have: number; readonly racks: number }) => <>{Array.from({ length: n }, (_, i) => (i < have ? <img key={i} src={url(`box-${paintNumber(boxPaint(have - 1 - i, racks))}`)} alt="" draggable={false} /> : <i key={i} />))}</>;
 
 function Hangs({ o, obs, high, skin, place }: { readonly o: Offer; readonly obs: Observation; readonly high: number; readonly skin: Skin; readonly place: Place }) {
-  const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why;
+  const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why, hand = useRef<HTMLSpanElement>(null), up = useDrawn(hand) || gone;
   return (
-    <Choice {...o.over} k={o.key} className="lk-offer" control={o.control} can={o.can} quiet>
+    <Choice {...o.over} k={o.key} className={up ? 'lk-offer' : 'lk-offer lk-yet'} control={o.control} can={o.can} quiet>
       <span className="lk-unseen">{o.who}</span>
-      <span className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && o.grip}</span>
-      {gone ? <small className="lk-why" data-why="done">{o.done}</small> : <>
+      <span ref={hand} className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && up && o.grip}</span>
+      {gone ? <small className="lk-why" data-why="done">{o.done}</small> : up && <>
         <span className="lk-cost" data-n={o.price}>{o.price > 0 ? <Price n={o.price} have={obs.containers} racks={obs.racks.all} /> : <small>{PORT.home.wants(0)}</small>}</span>
         <span className="lk-name"><b>{o.name}</b>{o.way != null && <i>{o.way}</i>}</span>
         {/* That there are too few containers is seen: those she has not got are outlines. */}
@@ -218,11 +219,10 @@ export function DockPage(props: Props) {
   const room = phone ? null : desk(all, box), places = room === null ? rows.map((row) => placed(row, PHONE.high, box)) : [room.places];
   const stand = room?.stand ?? { x: w * 0.5, y: h * 0.80, w: w * 0.4 }, { layer, owed, lifted } = useCrew(props, page, stand);
   if (obs === null || page === null) return null;
-  // At every dock others stand first.
-  const people = Math.floor(hash(`${obs.act}:${obs.chart.at}`) * SKINS.length), high = room?.high ?? PHONE.high;
+  const people = firstOf(obs.act, obs.chart.at), high = room?.high ?? PHONE.high;
   const { letters, highs } = room === null ? byHand(rows, places) : { letters: DESK.letters, highs: [room.high] };
   return (
-    <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
+    <Page {...props} at="port" made="dock" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
       <div className="lk-dock" style={{ '--letters': `${letters}px`, '--name': `${room?.name ?? PHONE.name}px`, '--wrist': `${WRIST * 100}%` } as CSSProperties}>
         <Knife />{rows.map((row, r) => {

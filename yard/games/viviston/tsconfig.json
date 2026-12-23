@@ -15,6 +15,8 @@
   "exclude": [
     "test/ship.test.ts",
     "test/drag.test.ts",
+    "test/dock.test.ts",
+    "test/calls.test.ts",
     "test/pace.test.ts",
     "test/stage.test.ts",
     "test/foretell.test.ts",
@@ -26,6 +28,7 @@
     "test/voice.test.ts",
     "test/pages.test.ts",
     "test/lesson.test.ts",
+    "test/dock.test.ts",
     "players/retell.ts"
   ]
 }

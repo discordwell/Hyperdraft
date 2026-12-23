@@ -7,8 +7,8 @@ import { bowed, type Call, hung, placed, scrap } from './call.ts';
 const MISSILE = { w: 1006, h: 101, into: 232, hand: 640, tail: 984, k: 0.6, turn: -1.14 } as const, HALF = MISSILE.h / 2;
 export const ticking: Call = {
   pictures: () => ['missile'], wound: [0, 0.62],
-  desk: { mid: [1130, 590], unit: 1, answers: { pull: { at: [1372, 118, 276], thing: [1034, 296, 420, 84, -65] }, round: { at: [1372, 404, 276], thing: [1050, 520, 170, 150, 0] }, move: { at: [690, 286, 376], right: true } } },
-  phone: { mid: [540, 290], unit: 0.42, answers: { pull: { at: [640, 46, 190], thing: [480, 150, 190, 50, -65] }, round: { at: [640, 124, 196], thing: [500, 260, 80, 70, 0] }, move: { at: [330, 108, 190], right: true } } },
+  desk: { mid: [1130, 590], unit: 1, answers: { pull: { at: [1372, 104, 276], thing: [1034, 296, 420, 84, -65] }, round: { at: [1372, 412, 276], thing: [1050, 520, 170, 150, 0] }, move: { at: [690, 286, 376], right: true } } },
+  phone: { mid: [540, 290], unit: 0.42, answers: { pull: { at: [640, 46, 190], thing: [480, 150, 190, 50, -65] }, round: { at: [640, 192, 196], thing: [500, 260, 80, 70, 0] }, move: { at: [330, 108, 190], right: true } } },
   at({ mid, unit, now, of }, t, moved) {
     const sits = of('rib:0') ?? mid, k = MISSILE.k * unit, still = placed(sits, MISSILE.turn, k, [MISSILE.into, HALF]), held = still(MISSILE.hand, HALF), away = moved?.id === 'pull' || moved?.id === 'move' ? moved : null;
     // It only goes along its own line, in or out.
@@ -17,7 +17,7 @@ export const ticking: Call = {
     const beat = AT.ticks.reduce((a: number, at) => Math.max(a, t < at ? 0 : 1 - soft(at, at + 240, t)), 0), burns = soft(AT.flares, AT.flares + 160, t) * Math.max(beat, t > 1200 ? 0.5 + 0.3 * Math.sin(now * 2.6) ** 4 + 0.06 * Math.sin(now * 31) : 0.35);
     const grip = { r: HALF * k, ms: 620, rests: 200, heavy: 110, faces: MISSILE.turn + Math.PI / 2 } as const;
     return {
-      deeds: { pull: { takes: 'thing', from: held, to: out(240), ...grip, line: [-64 * unit, 320 * unit] }, move: { takes: 'thing', from: held, to: out(-64), ...grip }, round: { takes: 'hand', to: { x: sits.x - 46 * unit, y: sits.y - 26 * unit }, on: { x: sits.x, y: sits.y, r: 60 * unit, is: 'wound' }, by: 0, rests: 260 } },
+      deeds: { pull: { takes: 'thing', from: held, to: out(240), ...grip, heard: 'flesh', line: [-64 * unit, 320 * unit] }, move: { takes: 'thing', from: held, to: out(-64), ...grip, heard: 'flesh' }, round: { takes: 'hand', to: { x: sits.x - 46 * unit, y: sits.y - 26 * unit }, on: { x: sits.x, y: sits.y, r: 60 * unit, is: 'wound' }, by: 0, rests: 260 } },
       // A hand goes to it, and stops short of the light.
       hands: moved !== null ? [] : [{ near: tail.x - 420 * unit, does: (lies, rest) => {
         const go = soft(120, 620, t), start = 13 * unit * AT.ticks.reduce((a: number, at) => a + rings(at, 260, t, 0.5), 0), there = { x: tail.x - 150 * unit - start, y: tail.y + 70 * unit + 0.5 * start };

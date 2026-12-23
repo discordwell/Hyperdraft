@@ -6,8 +6,8 @@ import type { Spot } from "./arms-types.ts";
 const PLACES = [{ along: 0, aside: 0 }, { along: 0.70, aside: 0.72 }, { along: -0.70, aside: -0.72 }, { along: 0.34, aside: 0.12, under: true }, { along: -0.34, aside: -0.12, under: true }, { along: 0.95, aside: 1.2, under: true }, { along: -0.95, aside: -1.2, under: true }] as const;
 /** The breadth of a hand, from its thumb to its last finger, for half the breadth of its palm; and how much of a hull it may take. */
 const BROAD = 4.35, MOST = 0.46;
-/** Half as thick as a hull is, for half its length. */
-const THICK = 0.27;
+/** Half as thick as a hull is, for half its length; and a spar. */
+const THICK = 0.27, SPAR = 0.04;
 
 export type Grasp = {
   /** The place on the hull, from the middle of the ship. */ readonly at: Spot;
@@ -15,13 +15,14 @@ export type Grasp = {
   /** How far from that place its palm is, and its number, that stands on its wrist. */ readonly palm: number; readonly number: number;
   /** Half as thick as the hull is there. */ readonly thick: number;
   readonly under: boolean;
+  /** It is a spar there and no hull: her fingers close round it. */ readonly slim: boolean;
 };
 
 /** Half the breadth of a palm that would be `free` when it holds nothing. `bow`: from the middle of the ship to its bow. */
 export const sized = (free: number, bow: Spot): number => Math.min(free, (MOST * 2 * Math.hypot(bow.x, bow.y)) / BROAD);
 
-/** The i-th hand on a ship; `size`: half the breadth of its palm there; `px`: how large its number is. */
-export function grasp(i: number, bow: Spot, size: number, px: number): Grasp {
-  const half = Math.hypot(bow.x, bow.y), q = PLACES[Math.min(i, PLACES.length - 1)]!, under = "under" in q, thick = THICK * half, palm = thick + size * (under ? 0.9 : 0.35), side = bow.x < 0 ? 1 : -1;
-  return { at: { x: bow.x * q.along, y: bow.y * q.along }, turn: Math.PI / 2 + side * q.aside, palm, number: Math.max(palm + 1.1 * size, thick + 0.62 * px) + (under ? 0.95 * px : 0), thick, under };
+/** The i-th hand on a ship; `size`: half the breadth of its palm there; `px`: how large its number is; `spar`: whether it is thin there, by parts of the way from its middle to its bow. */
+export function grasp(i: number, bow: Spot, size: number, px: number, spar: (along: number) => boolean = () => false): Grasp {
+  const half = Math.hypot(bow.x, bow.y), q = PLACES[Math.min(i, PLACES.length - 1)]!, under = "under" in q, slim = !under && spar(q.along), thick = (slim ? SPAR : THICK) * half, palm = thick + size * (under ? 0.9 : slim ? 0.45 : 0.35), side = bow.x < 0 ? 1 : -1;
+  return { at: { x: bow.x * q.along, y: bow.y * q.along }, turn: Math.PI / 2 + side * q.aside, palm, number: Math.max(palm + 1.1 * size, thick + 0.62 * px) + (under ? 0.95 * px : 0), thick, under, slim };
 }
