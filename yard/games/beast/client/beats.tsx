@@ -632,7 +632,9 @@ function caughtFrom(list: readonly BeastEvent[], i: number): number | null {
  */
 function cellOf(cue: EventCue): { readonly caught: readonly number[]; readonly first: boolean; readonly locked: boolean } | null {
   const { list, i } = placeOf(cue);
-  const head = list[i]?.e === "defeated" ? caughtFrom(list, i) : null;
+  const own = list[i];
+  // One that runs off right after a cell shut is none of its things: it was told as one, so not at all.
+  const head = own?.e === "defeated" && own.caged === true ? caughtFrom(list, i) : null;
   if (head === null || i < head) return null;
   const locked = isCage(list.slice(0, head).findLast((e) => isCage(e, "shut", "locked"))!, "locked");
   const caught: number[] = [];
