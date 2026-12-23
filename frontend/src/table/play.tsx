@@ -46,6 +46,7 @@ const AWAY = { hand: 40, table: 20 };
 const AWAY_HIGH = 100;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
+const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
 const BESIDE = 'Choose what it goes for, or put it back';
 
 /** Where a finger came down in the hand, on which card, and its way from there. */
@@ -689,6 +690,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setMark(before.mark);
       });
     };
+    /** Read, and then pulled: the sheet closes and the card comes along. */
+    const along = (e: PointerEvent) => {
+      if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
+      const { press } = opened;
+      opened = null;
+      if (!usable(press.id)) return;
+      pressed.current = { ...press, pulled: true };
+      flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
+    };
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
@@ -780,6 +790,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (opened && Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) > SLACK) belated(e);
+      along(e);
       const s = live.current;
       pull(e.clientX, e.clientY);
       if (live.current.by !== null && !s.ways && !s.sent && (live.current.by === 'drag' || !touch)) {

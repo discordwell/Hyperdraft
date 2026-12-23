@@ -81,7 +81,7 @@ class Finance(TableGame):
         goes), ``bill`` (rate: it is about to be paid), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
         this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
         ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
-        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
+        order: card, at), ``dead`` (ids: they go at once; then each in turn with all it sets off), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]

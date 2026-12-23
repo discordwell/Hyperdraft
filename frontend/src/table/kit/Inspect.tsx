@@ -149,8 +149,12 @@ export function Inspect() {
     }
     // A card of the hand stands on the window's lower edge; but a finger does not lie on it.
     const slot = at.getBoundingClientRect(), edge = window.innerWidth >= PHONE && !touch;
-    const foot = edge ? window.innerHeight : Math.max(room.top + 280, Math.min(touch ? pointer.current.y - 44 : window.innerHeight - 8, slot.top + 24));
+    let foot = edge ? window.innerHeight : Math.max(room.top + 280, Math.min(touch ? pointer.current.y - 44 : window.innerHeight - 8, slot.top + 24));
     fitted(it, up, foot - room.top, room.width);
+    if (touch && pinned && it.style.getPropertyValue('--fit')) { // a hand that lies high ("Keep this hand?"): rather over it than small, a tap sends it away
+      fitted(it, up, room.height, room.width);
+      foot = Math.min(room.top + room.height, room.top + it.offsetHeight);
+    }
     const w = it.offsetWidth, hand = at.closest('[data-hand]')?.getBoundingClientRect(), off = parseFloat(at.style.getPropertyValue('--read-x'));
     const middle = edge && hand && !Number.isNaN(off) ? hand.left + hand.width / 2 + off : slot.left + slot.width / 2;
     const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = Math.max(room.top, foot - it.offsetHeight);

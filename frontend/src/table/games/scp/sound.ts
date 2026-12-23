@@ -134,6 +134,10 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 138, 0.12, 0.6);
     knock(s, 0, 900, 0.6, 0.02);
   }),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the desk under the lamp
+    paper(s, 0, 0.07, 2400, 1000, 0.7);
+    slap(s, 0.05, 165, 0.6);
+  }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
     thud(s, 0, 112, 0.2, 1.2);
@@ -157,6 +161,10 @@ const voices: Record<string, Voice> = {
   wades: v(620, -21, (s) => { // somebody shifts their feet in the water
     splash(s, 0, 0.36, 820, 360, 0.5, 1);
     splash(s, 0.24, 0.2, 640, 380, 0.25, 1);
+  }),
+  desk: v(340, -20, (s) => { // the guards' desk goes down, and comes up again
+    s.burst({ at: 0, dur: 0.28, type: 'lowpass', freq: 460, to: 210, q: 0.7, attack: 0.06, peak: 0.8 });
+    thud(s, 0.24, 98, 0.1, 0.5);
   }),
   confers: v(560, -21, (s) => { // cards that are gone through, behind a window
     for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
@@ -371,7 +379,7 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
 
 /** Somebody has looked behind a curtain, or had it drawn aside for good: what hangs there is known, and was not. */
 const bared = (before: Scp, after: Scp): Cue[] => {
-  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]);
+  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]) && (after.you.side === 'thieves' || !!cards[id].known); // the guards know it, and hear that the thieves do now
   return after.cells.some(({ card }, i) => card !== null && before.cells[i]?.card === card && seen(after, card) && !seen(before, card)) ? [{ voice: 'curtain' }] : [];
 };
 

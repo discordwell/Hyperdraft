@@ -115,7 +115,9 @@ export default defineGame<DuelBoard>({
     '--t-can': '#e0b04a', '--t-aim': '#b8202f', '--t-good': '#1c7a5e', '--t-bad': '#a81f33', '--t-radius': '3px', '--t-line': 'rgb(244 239 226 / .16)',
     '--t-display': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif", '--t-font': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif",
   },
+  drifts: 'heavy', // slabs of stone
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: Court,
   DeckFace: DeckStone,
