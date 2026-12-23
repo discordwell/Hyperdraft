@@ -301,7 +301,7 @@ function takes(s, b) {
   if (c.what === 'out') lost(s, c.card);
 }
 /** Whoever lies on a mine of the other side sets it off. Flights go over it. */
-export function mines(s) { for (const q of s.torps.filter((r) => r.kind === 'mine' && !r.mine)) { const p = s.ships.find((r) => !flight(r) && r.x === q.x && r.y === q.y); if (p) { sunk(s, q, 'spent'); hurt(s, p, q.n, sid(q)); if (CARDS[q.card].holds) p.held = Math.max(p.held ?? 0, CARDS[q.card].holds) } } }
+export function mines(s) { for (const q of s.torps.filter((r) => r.kind === 'mine' && !r.mine)) { const p = s.ships.find((r) => !flight(r) && r.x === q.x && r.y === q.y); if (p) { sunk(s, q, 'spent'); hurt(s, p, q.n, sid(q)); if (CARDS[q.card]?.holds) p.held = Math.max(p.held ?? 0, CARDS[q.card].holds) } } }
 /** A ship of the one in this chair that nobody launched: it comes from outside to x, y. */
 export function shipIn(s, id, [x, y]) {
   const at = near(grid(s), Math.max(1, Math.min(W - 2, x)), Math.max(1, Math.min(W - 2, y))); if (!at) return

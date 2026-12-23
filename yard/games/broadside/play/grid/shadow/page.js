@@ -5,7 +5,7 @@ import { refresher } from '../board/refresher.js'
 import { captaining } from '../players/captain.mjs'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
-import { CAPTAINS } from './captains.mjs'
+import { AGAIN, CAPTAINS } from './captains.mjs'
 import { CARDS } from './cards.mjs'
 import { NOTES, WORDS } from './words.mjs'
 import { burns, plan, track } from '../board/plan.js'
@@ -414,10 +414,10 @@ const name = (q) => kinds[q.kind]?.name ?? q.kind
 /** How long ago this turn began to be thought about, in ms, while the marks still fill; then null. */
 let begun = null; const refilled = (t) => { const now = performance.now(), key = `${t.choice.seed} ${t.road?.state?.at} ${t.seen.turn}`; if (begun?.key !== key) begun = { key, at: now }; const ms = Math.max(1, now - begun.at); return ms < 4200 ? ms : null }
 /** What the other great ship is, where it is pointed at: what he asks of whoever meets him, his armor side by side, and what he has bolted on. */
-const asks = new Map(CAPTAINS.flat().map((c) => [c.id, c.asks]))
+const asks = new Map([...CAPTAINS.flat(), ...AGAIN].map((c) => [c.id, c.asks])), askOf = (q) => asks.get(`${q.great}${q.form > 1 ? q.form : ''}`)
 function him(t) {
   const q = t.seen.him, n = q.armor, esc = t.esc
-  return `<h3>${esc(q.name || 'The captain')}<span>${q.hull} of ${q.hullMax}</span></h3>${asks.get(q.great) ? `<p class="does">${esc(asks.get(q.great))}</p>` : ''}${n ? `<p>Armor: bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor || 'none'}. It takes that much off what hits a side in one turn.</p>` : ''}${(q.parts ?? []).map((p) => { const w = WORDS.parts?.[p.id ?? p]; return w ? `<p><b>${esc(w.name)}.</b> ${esc(w.his ?? w.brief ?? w.text)}</p>` : '' }).join('')}`
+  return `<h3>${esc(q.name || 'The captain')}<span>${q.hull} of ${q.hullMax}</span></h3>${askOf(q) ? `<p class="does">${esc(askOf(q))}</p>` : ''}${n ? `<p>Armor: bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor || 'none'}. It takes that much off what hits a side in one turn.</p>` : ''}${(q.parts ?? []).map((p) => { const w = WORDS.parts?.[p.id ?? p]; return w ? `<p><b>${esc(w.name)}.</b> ${esc(w.his ?? w.brief ?? w.text)}</p>` : '' }).join('')}`
 }
 /** Who comes, and where. */
 function due(t, v, future) {
