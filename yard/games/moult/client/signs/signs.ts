@@ -23,6 +23,9 @@ export function inManner(glyphs: GlyphSet): GlyphSet {
 /** The painted one alone, for a picture made of it. */
 export const paintOf = (id: string): string => ALSO.get(id) ?? SIGNS[id] ?? SIGNS["act"]!;
 
+/** A sign that lies on a dark ground, or on a figure, has a thin edge of the vellum it is cut from. */
+export const CUT_OUT = ["1.2px 0", "-1.2px 0", "0 1.2px", "0 -1.2px"].map((by) => `drop-shadow(${by} 0 ${PAINTS.bone})`).join(" ");
+
 const at = (sizes: readonly number[], tail = ""): string => sizes.map((n) => `svg[data-glyph][width="${n}"]${tail}`).join(", ");
 const upto = (from: number, to: number): readonly number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const url = (id: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${SIGNS[id]}</svg>`)}") 50% / contain no-repeat`;

@@ -47,13 +47,14 @@ export function moreOf(e: EnemyDef): readonly { readonly name: string; readonly 
   return smells !== undefined && e.pattern.actions.some(drawsBack) ? [...more, { name: smells.name, says: STAYS_DRAWN }] : more;
 }
 
-/** What a hit of hers does to this foe now in place of any harm ("Knocks off a body."), for the card to say; null where it does harm. */
-export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
+/** What a hit of hers does to this foe now in place of any harm ("Knocks off a body."), and by which rule, for the card to say; null where it does harm. */
+export type Instead = { readonly rule: string; readonly says: string };
+export function insteadOf(es: EncSim, foe: EnemyUid): Instead | null {
   const e = enemyByUid(es, foe), s = es.enc.mech?.[MOULT] as unknown as S | undefined;
   if (e === null || s === undefined) return null;
   const a = seen(es, s, e);
-  for (const r of dataOf(es, e.enemy).rules) { const says = answers(r).instead?.(a, r) ?? null; if (says !== null) return says; }
-  return e.block === 0 && e.hp <= (floorOf(a) ?? 0) ? "Down to a quarter: it takes no more." : null;
+  for (const r of dataOf(es, e.enemy).rules) { const says = answers(r).instead?.(a, r) ?? null; if (says !== null) return { rule: r.is, says }; }
+  return e.block === 0 && e.hp <= (floorOf(a) ?? 0) ? { rule: "keeps", says: "Down to a quarter: it takes no more." } : null;
 }
 
 /** The beasts' operations: what their own moves do beside core's words. */
