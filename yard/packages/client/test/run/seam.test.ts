@@ -12,7 +12,9 @@ import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
 import { relicId } from "@yard/core";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Store } from "../../src/shared/app/store.ts";
+import type { Beat } from "../../src/shared/app/seam.ts";
 import { scenesOf } from "../../src/shared/app/seam.ts";
+import { HUB_CSS } from "../../src/run/hub/style.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
 import { Beats } from "../../src/run/Seam.tsx";
@@ -142,6 +144,16 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
     store.replayPrologue();
     store.advancePrologue(true);
     expect(again()).toEqual(first);
+  });
+
+  // Regression (the film of 2026-12-23): the pages lay over each other by z-index and over the bar too: the heal between
+  // two acts was not seen at all, only the act's last picture standing still.
+  it("lays the pages in a box of their own, so the heal's bar over them is seen", () => {
+    const beat: Beat = { at: "heal", from: 30, to: 70, max: 70, over: null };
+    const { store } = storeAt(bossReward());
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat, next: () => undefined })));
+    expect(markup).toMatch(/<div class="laid-pages"><div class="laid"[^>]*>.*<\/div><\/div><div class="heal-over">/);
+    expect(HUB_CSS).toMatch(/\.laid-pages \{[^}]*isolation: isolate;/);
   });
 
   it("shows the heal as the HP bar from what the boss left to all of it, and the act card with its number and no name", () => {

@@ -80,8 +80,12 @@ export function installFetchAhead(store: Store): void {
     // on screen has, and the rest of the deck waits.
     const place = here.encounter === null ? pictures.splice(0, 1).map((p) => ({ ...p, alone: true })) : [];
     ahead.want([...first, ...place, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures], here.encounter === null || here.prologue !== null ? [code("the opening", OPENING), ...far] : far, [...pictured, ...(here.encounter === null ? [] : [code("the run's screens", BETWEEN)]), ...filesOf(next.soon, here.act).map(pictureErrand)]);
-    // What he is offered next is a second away and holds the page up: it waits behind nothing.
-    if (typeof Image !== "undefined") for (const url of filesOf(here.offered, here.act)) void makeReady(url);
+    // What he is offered next is a second away and holds the page up: it waits behind nothing. Nor do the pictures between
+    // two acts, which come one after another.
+    if (typeof Image !== "undefined") {
+      for (const url of filesOf(here.offered, here.act)) void makeReady(url);
+      void filesOf(here.seam, here.act).reduce((before, url) => before.then(() => makeReady(url)), Promise.resolve());
+    }
     // Who stands in the scene goes with the stage that draws them, not after it; and after the fight's page, as the stage does.
     if (here.encounter !== null) {
       const errands = (keys: readonly string[]) => filesOf(keys, here.act).map(pictureErrand);
