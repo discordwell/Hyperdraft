@@ -9,8 +9,8 @@ The rules
 
 1. Each seat starts with CAPITAL and HAND cards; the second seat draws SECOND_MORE more. Before the first turn each seat may
    swap any of them, once: they go under its library and it draws as many. A seat at 0 Capital is out.
-2. Your turn: your Cash refills to its maximum, which grows by 1 a turn up to CASH_MOST, your Traders are ready again
-   and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
+2. Your turn: your Cash refills to its maximum, FIRST_CASH on your first turn and 1 more a turn up to CASH_MOST, your
+   Traders are ready again and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
    not spend is gone.
 3. **Borrow**: put Debt on a Trader of yours, up to its Credit, from the moment it comes. Each Debt is 1 Cash now, and
    +1 Attack for as long as it lies there.
@@ -39,6 +39,7 @@ CAPITAL = 40
 HAND = 5
 SECOND_MORE = 2         # cards the second seat draws beyond that: going first is worth so much
 HAND_MOST = 9
+FIRST_CASH = 2          # with 1, four first turns in ten had nothing in them to do for three of the six decks
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
 NEW_DEBT = "Taken this turn: you can pay it back from the next"
@@ -176,7 +177,7 @@ class Seat:
         if not new:                                    # a copy about to be filled
             return
         self.capital = CAPITAL
-        self.cash = self.cash_most = 0
+        self.cash, self.cash_most = 0, FIRST_CASH - 1  # it grows by 1 as a turn begins
         self.hand: list[tuple[str, Card]] = []
         self.library: list[tuple[str, Card]] = []      # the top is the end
         self.discard: list[tuple[str, Card]] = []
