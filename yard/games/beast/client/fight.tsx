@@ -1309,6 +1309,14 @@ export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.nam
   return asWho(name, standLine(stand, x));
 }
 
+/** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
+export function comingLine(cage: Pick<CageView, "coming"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
+  const told = cage?.coming?.find((c) => c.enemy === next.enemy);
+  if (told === undefined) return { line: figureLine("coming", null, next.name), hit: null };
+  const hits = told.hit > 0 ? ` It hits for ${told.hit} as that turn ends.` : "";
+  return { line: asWho(next.name, `Not in the fight yet. It comes in as your next turn starts, or once everything here is shut in.${hits}`), hit: told.hit > 0 ? told.hit : null };
+}
+
 function standLine(stand: ThingStand, x: CageThing | null): string {
   if (stand === "coming") return "Not in the fight yet. It comes in when everything here is shut in.";
   if (stand === "shut") return "Caught. It's shut in a cell for the rest of the fight.";
@@ -1395,15 +1403,19 @@ function RoomSpot(props: { readonly width: number; readonly words: TipWords }) {
 }
 
 /** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
-export function ComingSpot(props: { readonly figure: FigureId; readonly name: string; readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
+export function ComingSpot(props: { readonly figure: FigureId; readonly name: string; readonly says: ReturnType<typeof comingLine>; readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
   const arrived = useArrived(props.figure);
-  const tip = { title: `Next: ${props.name}`, line: figureLine("coming", null, props.name) };
+  const tip = { title: `Next: ${props.name}`, line: props.says.line };
   const words = useTip(tip, { focusable: false });
   return (
     <>
       <div {...words} data-coming={props.figure} aria-hidden="true" style={{ ...at(props.box), ...arrivedStyle(arrived) }} />
       <span style={{ position: "absolute", left: props.over.x, top: props.over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-        <Count glyph="waits" chip n={null} attrs={{ "data-coming-of": props.figure }} tip={tip} />
+        <span style={{ display: "inline-flex", gap: 2 }}>
+          <Count glyph="waits" chip n={null} attrs={{ "data-coming-of": props.figure }} tip={tip} />
+          {/* The hourglass, as over a thing that winds up: what it hits for next turn. */}
+          {props.says.hit !== null && <Count glyph="winds" chip n={props.says.hit} attrs={{ "data-coming-hit": props.figure }} tip={tip} />}
+        </span>
       </span>
     </>
   );
@@ -2274,7 +2286,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} held={lifted !== null} id={t.figure} {...pageOf(c.enemy)} title={c.name} line={figureLine("shut", null, c.name)} />;
         if (t.stand === "shut") return null;
         const next = coming.find((x) => x.uid === t.uid);
-        if (next !== undefined) return <ComingSpot key={`tip-${t.uid}`} figure={t.figure} name={next.name} box={figureBox(s, next.enemy, played)} over={s.intent} />;
+        if (next !== undefined) return <ComingSpot key={`tip-${t.uid}`} figure={t.figure} name={next.name} says={comingLine(cage, next)} box={figureBox(s, next.enemy, played)} over={s.intent} />;
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;

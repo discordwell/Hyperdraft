@@ -16,8 +16,8 @@ import { act, edit, flat, putIn } from "./helpers/cage-fixture.ts";
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
-const enter = (key: string, difficulty: Difficulty): GameState =>
-  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+const enter = (key: string, difficulty: Difficulty, hp = 70): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, 1);
 const view = (s: GameState): EncounterView => {
   const { screen } = observe(game, s);
   if (screen.view !== "encounter") throw new Error("the fight is over");
@@ -121,7 +121,8 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
   it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
     const first = enter("a3_watchtower", difficulty);
-    expect([first, endTurn(first)].map((s) => signs(s).map((x) => [x.name, x.hits, x.winds]))).toEqual([
+    // Who comes in on Hard stands behind these two (test/hard.test.ts).
+    expect([first, endTurn(first)].map((s) => signs(s).slice(0, 2).map((x) => [x.name, x.hits, x.winds]))).toEqual([
       [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
       [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
     ]);
@@ -219,11 +220,13 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
 describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
   it("hits with one on turn one and with both on turn two, the bigger blow said a turn ahead", () => {
     const hits: number[][] = [];
-    let s = enter("a3_fence", difficulty);
+    // Health for four turns with no Block, the guard at the door on Hard hitting too.
+    let s = enter("a3_fence", difficulty, 140);
     for (let t = 0; t < 4; t++) {
       const said = signs(s);
       const hp = s.run.hp;
-      hits.push(said.map((x) => x.hits));
+      // Who comes in on Hard stands behind the two walkers (test/hard.test.ts).
+      hits.push(said.slice(0, 2).map((x) => x.hits));
       s = endTurn(s);
       expect(hp - s.run.hp).toBe(said.reduce((n, x) => n + x.hits, 0));
       for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);
