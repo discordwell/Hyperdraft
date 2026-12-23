@@ -34,6 +34,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
 import { roadside } from "../skin/world.ts";
+import { CRUSHER, IN_MOUTH, OVER_STONES } from "../skin/stall.ts";
 import type { Place } from "../shape.tsx";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
@@ -682,7 +683,7 @@ describe("taking a card out for gold (LN539)", () => {
     expect(pageOf(storeOf(withGold(base, 40)))).not.toContain(`data-control="${TAKE_OUT.open}"`);
   });
 
-  it("takes out the card let go on the crusher or picked in the opened deck, for its price, and shows that card going down in it", () => {
+  it("takes out the card let go on the crusher or picked in the opened deck, for its price, and has it go down in it till nothing of it stands out", () => {
     const one = removeKeys(base)[0]!;
     for (const opened of [false, true]) {
       const store = storeOf(base);
@@ -693,10 +694,13 @@ describe("taking a card out for gold (LN539)", () => {
       const now = store.obs()!.inner.run;
       expect(now.gold).toBe(was.gold - fenceOf(base).removalPrice);
       expect(now.deck.map((c) => c.uid)).toEqual(was.deck.map((c) => c.uid).filter((u) => (u as unknown as number) !== uidIn(one)));
-      // The card that left goes down between its stones, and it takes no other.
+      // The card that left is under its stones, and it takes no other.
       const after = pageOf(store);
       expect(after).not.toContain('data-region="take-out"');
-      expect(after).toContain(`data-removed="${uidIn(one)}"`);
+      const card = new RegExp(`<span data-removed="${uidIn(one)}"[^>]*>`).exec(after)![0], px = (name: string): number => Number(new RegExp(`[";]${name}:(-?[\\d.]+)px`).exec(card)![1]);
+      const crusher = /<span data-removal="used"[^>]*>/.exec(after)![0], high = Number(/[";]height:([\d.]+)px/.exec(crusher)![1]), leans = (IN_MOUTH.leans * Math.PI) / 180;
+      const down = (Number(/translate:0 ([\d.]+)%/.exec(card)![1]) / 100) * px("height"), top = px("top") + down + px("height") / 2 - (px("height") * Math.cos(leans) + px("width") * Math.sin(leans)) / 2;
+      expect(top, "its upper corner, under the foot of the gap").toBeGreaterThanOrEqual(high * (1 - Math.min(...OVER_STONES.map(([, y]) => y)) / CRUSHER.h));
       expect(after).toContain(html(goneWords(engine.observe(base).inner.run.deck.find((c) => (c.uid as unknown as number) === uidIn(one))!.name).line));
       expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
       expect(after).not.toContain(`data-control="${TAKE_OUT.open}"`);

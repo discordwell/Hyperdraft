@@ -18,7 +18,7 @@ import type { DelveObs, PaidNow } from "./shape.tsx";
 import { CONTROL, CRUSHER_TURNS_ART, VALUE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { CartAt } from "./skin/stall.ts";
-import { CRUSHER, IN_MOUTH, SCRAPS, TURN, slotOf } from "./skin/stall.ts";
+import { CRUSHER, IN_MOUTH, SCRAPS, TURN, UNDER_STONES, slotOf } from "./skin/stall.ts";
 import { COINS, CRUSHED, GIVEN, coinsFor } from "./stall-times.ts";
 import { faceOf } from "./table.tsx";
 import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
@@ -137,7 +137,7 @@ export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: D
       // A phone's tab goes as the card it stands for.
       const w = was.gave.w > was.gave.h ? SMALL.w : was.gave.w;
       const taken = paid.crushed ? document.querySelector<HTMLElement>("[data-removed]") : null, mouth = taken === null ? null : middle(boxOf(taken));
-      if (!paid.crushed || mouth !== null) things.push({ key: String(card.uid), card, from: middle(was.gave), w, h: (w * CARD.h) / CARD.w, wait: 0, ...(mouth === null ? {} : { mouth: { x: mouth.x, y: mouth.y - RISES * taken!.offsetHeight, w: taken!.offsetWidth } }) });
+      if (!paid.crushed || mouth !== null) things.push({ key: String(card.uid), card, from: middle(was.gave), w, h: (w * CARD.h) / CARD.w, wait: 0, ...(mouth === null ? {} : { mouth: { x: mouth.x, y: mouth.y - (RISES + UNDER_STONES) * taken!.offsetHeight, w: taken!.offsetWidth } }) });
     }
     if (purse !== null) things.push(...Array.from({ length: coinsFor(gold) }, (_, i): Going => ({ key: `coin ${i}`, card: null, from: middle(boxOf(purse)), w: COIN, h: COIN, wait: i * COINS.apart })));
     set(things.length === 0 ? null : { things, slot, to: boxOf(slot) });
@@ -238,7 +238,7 @@ export function Crushing({ gone, size }: { readonly gone: CardView | null; reado
     run(still, [{ opacity: 0 }, { opacity: 0 }], goes + work);
     run(el.querySelector("[data-turns]"), [{ transform: "none" }, { transform: "translateX(-100%)" }], turn, { delay: goes, iterations: turns, easing: `steps(${TURN})`, fill: "backwards" });
     run(card, [{ opacity: 0 }, { opacity: 0 }], goes);
-    run(card, [{ translate: `0 ${-100 * RISES}%`, easing: draws }, { translate: `0 ${-50 * RISES}%`, offset: 0.5, easing: draws }, { translate: "0 0" }], work, { delay: goes, fill: "backwards" });
+    run(card, [{ translate: `0 ${-100 * RISES}%`, easing: draws }, { translate: `0 ${50 * (UNDER_STONES - RISES)}%`, offset: 0.5, easing: draws }, { translate: `0 ${100 * UNDER_STONES}%` }], work, { delay: goes, fill: "backwards" });
     for (const [i, scrap] of [...el.querySelectorAll("[data-scrap]")].entries())
       run(scrap, [{ opacity: 1, transform: `translate(${(FALLS[i]![0] - FALLS[i]![1]) * cell}px, ${(FALL.to - FALL.from) * cell}px)`, easing: "cubic-bezier(.5, 0, .9, .6)" }, { opacity: 1, transform: "none" }], FALL.ms, { delay: goes + FALLS[i]![2] * (work - FALL.ms) });
     return () => {
