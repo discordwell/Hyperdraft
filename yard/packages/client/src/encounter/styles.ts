@@ -14,6 +14,8 @@ export const ENCOUNTER_CSS = `
   background: linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 78%, transparent) 18%, color-mix(in srgb, var(--ink) 78%, transparent) 82%, transparent); }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
+[data-along] { translate: var(--walk, 0px); transition: opacity calc(90ms * var(--pace)); }
+[data-along][data-coming] { opacity: 0; }
 .enc-leaves { position: absolute; inset: 0; pointer-events: none; }
 :where(.enc-leaves > *) { pointer-events: auto; }
 .enc-leaves[data-by="left"] { --off: -420px 0; --after: 70ms; }
