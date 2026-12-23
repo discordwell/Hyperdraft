@@ -48,8 +48,6 @@ describe("a mark on a game's pages", () => {
       const [kind, thing] = [page.slice(0, 1), page.slice(2)];
       return things[kind] === undefined || thing in things[kind];
     };
-    // Pages whose script comes behind the title (app/later.ts) stand empty until it is here.
-    await client.art.part?.want();
     const { marks, drawn } = other.marksOf(client, 40);
     const held = new Set([...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id));
     expect(drawn).toBeGreaterThan(50);
