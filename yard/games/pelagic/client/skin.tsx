@@ -37,7 +37,7 @@ function cost(face: CardFace) {
   if (!words.length) return null;
   return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}`} style={{
     display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none",
-    background: p.ink, color: p.paper, borderRadius: 5, fontSize: 13, fontWeight: 800,
+    background: p.ink, color: p.paper, borderRadius: 5, fontSize: "var(--pg-cost, 13px)", fontWeight: 800,
     lineHeight: 1, padding: 1, gap: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
     {(generic > 0 || head.free) && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -64,7 +64,7 @@ function band(face: CardFace, small = false) {
   if (head?.body) {
     const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = head.body;
     const grown = powerIs === "more" || toughnessIs === "more";
-    if (small) return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: grown ? p.leaf : p.paper, borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums" }}>{power}/{toughness}</span>;
+    if (small) return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: grown ? p.leaf : p.paper, borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: "var(--pg-cost, 12px)", fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums" }}>{power}/{toughness}</span>;
     return <BodyNumbers n={{ power, toughness, powerIs, toughnessIs }} size={18} />;
   }
   // A source's picture is its colour already.

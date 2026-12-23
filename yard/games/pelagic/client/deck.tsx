@@ -32,6 +32,7 @@ import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { carriedBack } from "./carried.ts";
 import { Bank } from "./bank.tsx";
 import { byHerCards } from "./frame.ts";
+import { readable } from "./letters.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
 import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
 
@@ -441,7 +442,7 @@ function Mine(props: {
   // The face's words are whole on a desk; a phone's are too small to read, and a hold shows them.
   const tip = useTip({ title: says, line: phone ? c.face.text : k === null ? props.why : "" }, { page: THING.card(c.face.card) });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
-  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} />;
+  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone, lay.card.w)} />;
   return (
     <span
       data-deck-card={c.uid}
@@ -462,12 +463,12 @@ function Mine(props: {
         )}
       </span>
       {c.stands === "counts" && (
-        <span data-cast={c.cast} style={{ display: "block", height: lay.label, lineHeight: `${lay.label + 2}px`, fontSize: phone ? 11 : 13, textAlign: "center", whiteSpace: "nowrap", opacity: 0.9 }}>
+        <span data-cast={c.cast} style={{ display: "block", height: lay.label, lineHeight: `${lay.label + 2}px`, fontSize: phone ? 11 : 16, textAlign: "center", whiteSpace: "nowrap", opacity: 0.9 }}>
           {DECK_WORDS.cast(c.cast)}
         </span>
       )}
       {no !== null && (
-        <span role="status" className="ink" style={{ position: "absolute", left: 3, right: 3, top: lay.card.h / 2, transform: "translateY(-50%)", padding: phone ? "4px 3px" : "8px 6px", fontSize: phone ? 12 : 14, lineHeight: 1.25, textAlign: "center", textWrap: "balance", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: 1 }}>
+        <span role="status" className="ink" style={{ position: "absolute", left: 3, right: 3, top: lay.card.h / 2, transform: "translateY(-50%)", padding: phone ? "4px 3px" : "8px 6px", fontSize: phone ? 12 : 16, lineHeight: 1.25, textAlign: "center", textWrap: "balance", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: 1 }}>
           {no.why}
         </span>
       )}
