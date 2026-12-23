@@ -9,7 +9,7 @@ import { cardFor, partFor, PLANS, suits } from '../grid/players/plans.mjs'
 /** What a thing is worth, in sections of her hull. Guesses, and none of them is a rule of the game. */
 const WORTH = { own: 1.2, old: 0.4, other: -0.3, refitted: 0.5, jammed: -1.5, part: { small: 3, great: 4 }, steel: 0.05, harder: -1.5, low: 0.8 }
 /** What a stop costs and brings on the way there: hull, and the rest in the worth of hull. */
-const STOP = { fight: [-1, 1.7], hard: [-3, 4], signal: [0, 1], yard: [0, 1.5], wreck: [0, 2.5], quiet: [4, 0.5] }
+const STOP = { fight: [-1, 1.7], captain: [-2.5, 4], signal: [0, 1], yard: [0, 1.5], wreck: [0, 2.5], quiet: [4, 0.5] }
 const LAST = 8, SAFE = 5 // what the end of an act costs her, and what she wants to have left at any fight on the way
 
 export function sailor(R, toy, plan) {
