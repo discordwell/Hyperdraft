@@ -83,3 +83,6 @@ export function gives(x: number, y: number, dealt: number, t: Timing): { frames:
 
 /** When the hand last let go at the pump, where every stroke has been heard and seen already. */
 export const pumped = { at: -Infinity };
+
+/** What was let go last, and where its picture was: a card that is aimed at something stays in the hand, and goes from there. */
+export const letGo: { draw: string; from?: DOMRect } = { draw: '' };

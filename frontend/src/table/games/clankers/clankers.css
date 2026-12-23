@@ -366,8 +366,10 @@
   .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
   .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
-  .clk-core[data-side=foe] .clk-if { left: -1.3em; translate: none; }
-  .clk-core[data-side=you] .clk-if { left: 1.3em; translate: -100% 0; }
+  .clk-core[data-side=foe] .clk-if { left: -.2em; translate: none; }
+  .clk-core[data-side=you] .clk-if { left: .2em; translate: -100% 0; }
+  .clk-core .clk-will.t-then { transform: translate(1.28em, -1.3em) scale(.76); } /* whole, at the edge of the screen */
+  .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-1.28em, -1.3em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
   .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }

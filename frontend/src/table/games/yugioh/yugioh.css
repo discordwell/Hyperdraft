@@ -465,7 +465,7 @@
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
 .yg[data-phone] .yg-life:has(.yg-danger) { z-index: 3; }
-.yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
+.yg[data-phone] .yg-loss { left: 0; top: 96%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life:has(.yg-loss) { z-index: 15; }
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-pad { z-index: 5; }
