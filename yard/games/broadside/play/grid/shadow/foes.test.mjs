@@ -6,7 +6,7 @@ import { rel } from './ships.mjs'
 import { fallsOf, theyFire, tight } from './foes.mjs'
 import { DECKS } from './rules.mjs'
 
-const fight = (foes, seed = 1) => newFight(seed, foes, { deck: DECKS.first, lights: 99, place: {} })
+const fight = (foes, seed = 1) => newFight(seed, foes, { deck: DECKS.first, lights: 99, place: [] })
 /** Plays n turns; `each(before, events, after)`. Where `steer` says so the wheel goes over. */
 function sail(s, n, each, steer = () => 0) { for (let i = 0; i < n && !s.over; i++) { const by = s.helm ? 0 : steer(s); if (by) s.helm = { by, in: 2 }; const was = clone(s), seen = []; listen(seen); end(s); listen(null); each(was, seen, s) } }
 /** A ship of hers at x, y that is hit for one and gone, or whichever `card` it is. */

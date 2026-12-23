@@ -34,12 +34,7 @@
     "thrown": "What you do not play goes there at End turn.",
     "ridge": "Ridges stand here. No foe crosses one and no shot goes through it. She breaks them, and so does a full side.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
-    "leaveLast": "The last one has been alone for eight turns. After this turn it breaks off.",
-    "leaveSpent": "They have no ice left to throw, and for eight turns nobody has given way. After this turn they break off.",
-    "leaveDepot": "The Depot Ship has thrown all its ice, and nobody else big is left. After this turn they break off.",
-    "ferry": "A ferry brings its chain up across her way. No card stops it. Put the wheel over now, and she lies clear of it.",
-    "ice": "Loose ice comes down two turns from now, wherever she lies by then. No card stops it. Straight on or a swing: which costs you less?",
-    "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Put the wheel over now, and she lies clear of it.",
+    "leaveLast": "It is turn eight. After this turn they break off.",
     "fuel": "A flight has fuel for one more turn. Send it to an open bay now, or it is lost."
   },
   "cards": {
@@ -84,31 +79,17 @@
   "foes": {
     "flight": {"name": "Flight", "size": 1, "hits": 1, "text": "Goes for your nearest small ship and hits it for 1 every turn. With none out, it hits a bay."},
     "torpedoBoat": {"name": "Launcher", "size": 2, "hits": 4, "acts": "sends a torpedo", "text": "Keeps its distance on one side. Every second turn it sends a torpedo to where she will be, for 4."},
-    "gunboat": {"name": "Gunship", "size": 4, "hits": 4, "text": "Comes up beside her, where fewer guns are loaded. Every second turn it hits a bay for 4."},
-    "monitor": {"name": "Railgun", "size": 6, "hits": 6, "falls": "Its shot", "text": "Fires one shot for 6 down the line you see, told two turns before. The first thing in the line takes it. Moved, it moves its line."},
+    "gunboat": {"name": "Gunship", "size": 5, "hits": 2, "text": "Comes up beside her, where fewer guns are loaded. Every second turn it fires twice, for 2 each."},
+    "monitor": {"name": "Railgun", "size": 6, "hits": 6, "falls": "Its shot", "text": "One shot for 6 down the line you see, told two turns before. A ship in the line takes its own hull off it, and the rest goes on. Shove the Railgun and its line moves."},
     "minelayer": {"name": "Minelayer", "size": 3, "hits": 3, "acts": "leaves a mine", "text": "Runs ahead of her and leaves a mine where she will be in two turns. Each costs 3."},
     "screen": {"name": "Shield Ship", "size": 4, "hits": 0, "text": "Lies before the largest of them and takes what is meant for it. It never fires."},
     "carrier": {"name": "Carrier", "size": 10, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
-    "tollBoat": {"was": "Gadfly", "name": "Line Boat", "size": 1, "hits": 2, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters"},
-    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"},
-    "freighter": {"was": "Opportunist", "name": "Freighter", "size": 4, "hits": 4, "who": "A loaded grain ship. It means to push her back.", "text": "Comes at your emptier side. Hits for 4 every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer"},
-    "laden": {"was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "who": "Hauls cut ice for the harbor. If she goes, that work goes.", "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crushed, it gives three districts back.", "asks": "What is your best side?", "piece": "rammer"},
-    "icebreaker": {"was": "new", "name": "Icebreaker", "size": 6, "hits": 4, "who": "Cuts its way through ice, bow first. She would end its work.", "text": "She cannot crush it. It opens the ice where it lies, so it hits past any card, for 4, every other turn.", "asks": "Which side is full when it comes?", "piece": "corvette"},
-    "chainFerry": {"was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "falls": "Its chain", "who": "Pulls itself across the ice on a chain. Her lane would cut it.", "text": "Runs along its own line. Hits for 6, or knocks out a side. Lays its chain where she will be in two turns, for 6.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer"},
-    "depotShip": {"was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Throws ice where she will be in two turns, for 6, three times, and leaves. Crushed before that, it gives one back.", "asks": "How do you reach it?", "piece": "carrier"}
+    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"}
  },
   "things": {
-    "looseIce": {"was": "new", "name": "Loose Ice", "falls": "Loose ice", "who": "Pressed up by her own weight, and it does not hold.", "text": "Comes down where she would lie in two turns, one price straight on and one if she swings. No card stops it.", "piece": null},
     "theirMine": {"name": "Mine", "text": "One of theirs costs 3 when she goes over it."},
     "theirTorpedo": {"was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets, their own ships too.", "piece": "torpedo"}
   },
-  "lineups": [
-    {"id": "morning", "name": "One Freighter", "text": "A Line Boat, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?"},
-    {"id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter.", "asks": "A chain comes up across her way, and you see it two turns before. Where will she be by then?"},
-    {"id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser.", "asks": "It throws its ice to where she will be, three times, and then it leaves. Crushed before that, it gives one back. Can you keep clear, and still get on top of it?"},
-    {"id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, an Icebreaker.", "asks": "For a strong deck. She cannot crush the Icebreaker. When do you fill a side?"},
-    {"id": "last", "name": "The Last Depot", "text": "A Depot Ship, two Laden Freighters, an Icebreaker, a Chaser.", "asks": "For a strong deck. She cannot crush the Icebreaker. Which of them first?"}
-  ],
   "decks": [
     {"id": "first", "name": "First Watch", "text": "A little of everything."}
   ],
