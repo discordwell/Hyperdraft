@@ -18,7 +18,7 @@ type Vars = CSSProperties & Readonly<Record<`--${string}`, string | number>>;
 export type Afloat = { readonly uid: number; readonly lit: boolean };
 
 /** How far a card that cannot be paid for has sunk, in the design's px. */
-export const SINKS = { desk: 82, phone: 18 } as const;
+export const SINKS = { desk: 82, phone: 28 } as const;
 /** How far a phone's cards stand in the water. */
 export const WET = 10;
 /** From one card's going to the next's. */
@@ -66,8 +66,9 @@ export function NearWater({ cards, spots, row, top, line, lamp, page, reach, u =
     const els = [...(box.current?.parentElement?.querySelectorAll<HTMLElement>("[data-float]") ?? []), ...(box.current?.parentElement?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])];
     const turned = els.filter((el) => late.has(Number(el.dataset["float"] ?? el.dataset["handCard"])));
     for (const el of turned) el.style.setProperty("--late", `${late.get(Number(el.dataset["float"] ?? el.dataset["handCard"]))}ms`);
-    const over = setTimeout(() => turned.forEach((el) => el.style.removeProperty("--late")), 260 + APART * late.size);
-    return () => clearTimeout(over);
+    const done = (): void => turned.forEach((el) => el.style.removeProperty("--late"));
+    const over = setTimeout(done, 260 + APART * late.size);
+    return () => { clearTimeout(over); done(); };
   }, [cards.map((c) => `${c.uid}${c.lit}`).join()]);
   const lights = lampLight(lamp, top, page, u);
   return (
