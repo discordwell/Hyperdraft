@@ -110,7 +110,9 @@ button.enc-block { --tick: 1.05; }
 .enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
-@keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
+@keyframes enc-controls-out { from { clip-path: var(--shut); } to { clip-path: inset(-6px); } }
+.enc-controls { --shut: inset(0 0 0 100%); }
+.enc-controls[data-controls-by="left"] { --shut: inset(0 100% 0 0); }
 .enc-controls { animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-phone-controls > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }

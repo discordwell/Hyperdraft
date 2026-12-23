@@ -17,7 +17,7 @@ import { RAISED_K } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
-import { Card, overBand, wordsStand } from "../shared/ui/card/Card.tsx";
+import { Card, wordsStand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -64,26 +64,17 @@ const TURNS = 0.7;
 const underName = (w: number): number => (w < 136 ? 32 : 38);
 
 /**
- * Where a selected card's controls stand: on its top, under its name, when the press that selected it landed on its lower
- * half (the spend band, the text), over its symbols otherwise and for a key, so no control appears under the pointer.
+ * At which side of its picture a selected card's controls stand, one over the other: the one away from the press that
+ * selected it, so no control appears under the pointer; after a key, the right one. Its name, words and symbols stay to be
+ * read, and nothing lies on the card beside it. Regression (a reviewer's film, 2026-12-23): at the card's two sides they
+ * lay on its neighbours' pictures, and at the end of the row the first card's SPEND whole on the second's.
  */
-export function controlsAt(pressY: number | null, cardH: number): "top" | "foot" {
-  return pressY !== null && pressY > cardH / 2 ? "top" : "foot";
+export function controlsBy(pressX: number | null, cardW: number): "left" | "right" {
+  return pressX !== null && pressX > cardW / 2 ? "left" : "right";
 }
 
-/** How far a selected card's controls reach past its two sides: they stand half on it, so its words and symbols stay to be read. */
-const PAST = 66;
-
-/**
- * Across which stretch they stand. At an end of the row one side has no room for that: there they stay within the card's own
- * width. Regression (a reviewer's film, 2026-12-23): held inside the row, the first card's SPEND lay whole on the picture of
- * the card beside it, and read as that one's.
- */
-export function controlsAcross(card: Rect, row: { readonly x: number; readonly w: number }): { readonly x: number; readonly w: number } {
-  const x = card.x - PAST;
-  const w = card.w + 2 * PAST;
-  return x >= row.x && x + w <= row.x + row.w ? { x, w } : { x: card.x, w: card.w };
-}
+/** How far inside the card's edge they stand. */
+const CONTROLS_IN = 6;
 
 /** A staged card's place in the hand: an empty dashed outline; pressing it returns the card, its tooltip says so. */
 function StagedPlace(props: { readonly uid: CardUid; readonly name: string; readonly rect: Rect; readonly aside: number; readonly index: number }) {
@@ -130,7 +121,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
   // Where on the card, in its own pixels from its top, the last press that could select it landed; null for a key.
-  const pressY = useRef<number | null>(null);
+  const pressX = useRef<number | null>(null);
   // Taken back out of the clip, it comes home from there.
   const el = useRef<HTMLDivElement>(null);
   const inClip = useRef(slot.staged);
@@ -176,7 +167,6 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const middle = big.x + big.w / 2 - r.x;
   // How far under its place's foot it ends, once up.
   const below = big.y + big.h - r.y - r.h;
-  const ctl = controlsAcross(big, m.layout.hand);
   const ctlTop = big.y - r.y + underName(laid) * RAISED_K;
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
   // Rules 167, 168, 81: this turn's draw as the engine rolled it, on the card (ui-v2 D18).
@@ -185,11 +175,10 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
     m.live && face !== null && (face.miss !== null || face.deadSymbols.length > 0 || face.refused)
       ? { miss: face.miss, missPaid: m.enc.drinking.relief.missPaid, dead: face.deadSymbols, deadSpendsWild: m.enc.drinking.relief.deadSpendsWild, refused: face.refused }
       : undefined;
-  const controls = controlsAt(pressY.current, r.h);
-  const row = { position: "absolute", left: ctl.x - r.x, width: ctl.w, display: "flex", gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 } as const;
+  const side = controlsBy(pressX.current, laid);
   const reason =
     control.kind !== "none" ? null : (
-      <span className="paper small" data-cannot-play={uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
+      <span className="paper small" data-cannot-play={uid} style={{ alignSelf: "stretch", padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
         <Words text={cannotPlay(face)} />
       </span>
     );
@@ -214,34 +203,41 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       {selected && props.up && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
         // the hand since the stage shows the whole picture: the maintainer's ruling, 2026-12-03), and never where the
-        // press that selected it was: over its symbols after a press on its upper half or a key, over its picture after a
-        // press on its lower half, so the next click there cannot play it by accident. Regression (screen look 1,
-        // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Its name stays in
-        // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
-        <>
-          {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
-          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: (overBand(laid) + 2) * RAISED_K - below }) }}>
-            {(control.kind === "play" || control.kind === "playOn") && (
-              // At whom, the aim's line and ring show: his name here lay over the card's words, cut short (2026-12-23).
-              <span style={{ flex: 1, display: "flex" }}>
-                <ActionButton keyboardOnly actionKey={control.key}>{keyWord}PLAY ▲</ActionButton>
-              </span>
-            )}
-            {control.kind === "aim" && (
-              <span style={{ flex: 1, display: "flex" }}>
-                <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid), ...(marks?.card === uid && snap.aiming !== uid ? { guide: "aim" } : {}) }}>
-                  {snap.aiming === uid ? "PICK A TARGET" : "AIM ▲"}
-                </UiButton>
-              </span>
-            )}
-            {controls === "top" && reason}
-            {props.spendable && (
-              <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
-                SPEND ▸
-              </UiButton>
-            )}
-          </div>
-        </>
+        // press that selected it was, so the next click there cannot play it by accident. Regression (screen look 1,
+        // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Why it cannot be
+        // played is said over its picture too.
+        <div
+          className="enc-controls"
+          data-card-controls={uid}
+          data-words="prompt"
+          data-controls-by={side}
+          style={{
+            position: "absolute",
+            top: ctlTop,
+            ...(side === "left" ? { left: big.x - r.x + CONTROLS_IN } : { right: r.x + r.w - big.x - big.w + CONTROLS_IN }),
+            ...(reason === null ? { alignItems: "stretch" } : { width: big.w - 2 * CONTROLS_IN, alignItems: side === "left" ? "flex-start" : "flex-end" }),
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+            zIndex: 2,
+          }}
+        >
+          {reason}
+          {(control.kind === "play" || control.kind === "playOn") && (
+            // At whom, the aim's line and ring show: his name here lay over the card's words, cut short (2026-12-23).
+            <ActionButton keyboardOnly actionKey={control.key}>{keyWord}PLAY ▲</ActionButton>
+          )}
+          {control.kind === "aim" && (
+            <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid), ...(marks?.card === uid && snap.aiming !== uid ? { guide: "aim" } : {}) }}>
+              {snap.aiming === uid ? "PICK A TARGET" : "AIM ▲"}
+            </UiButton>
+          )}
+          {props.spendable && (
+            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
+              SPEND ▸
+            </UiButton>
+          )}
+        </div>
       )}
       {choosing && m.enc.pending !== null && m.enc.pending.choice !== "scryPlace" && (
         // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too.
@@ -260,7 +256,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         onPointerDown={(e) => {
           tip.onPointerDown(e);
           const box = e.currentTarget.getBoundingClientRect();
-          pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
+          pressX.current = ((e.clientX - box.left) * laid) / Math.max(1e-9, box.width);
           if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || choosing) return;
           startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, { ...r, w: m.layout.card.w }, big);
         }}
@@ -270,7 +266,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           else if (!choosing) store.select(uid as CardUid);
         }}
         onKeyDown={(e) => {
-          pressY.current = null;
+          pressX.current = null;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             e.stopPropagation();

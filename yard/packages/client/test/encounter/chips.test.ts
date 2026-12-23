@@ -168,12 +168,12 @@ describe("an intent's chips", () => {
   // Regression (a reviewer's film, 2026-12-23): it told the turn after while the men were still striking for this one.
   it("puts the heart tag away while the turn he ended plays itself out, and back with the new hand", async () => {
     await assets();
-    const { store } = s1("normal");
+    const { store } = s1();
+    store.setSettings({ speed: "normal" });
     const away = () => tagsWith(render(store), { class: "enc-heart" }).map((tag) => tag.includes('data-away="true"'));
-    expect(away()).toEqual([false]);
     store.press(store.endTurnKey()!);
     expect(store.getSnapshot().acting?.t).toBe("endTurn");
-    expect(away().includes(false)).toBe(false);
+    expect(away()).toEqual([true]);
     store.timeline.finish();
     expect(away()).toEqual([false]);
   });
