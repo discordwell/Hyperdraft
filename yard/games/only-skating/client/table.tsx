@@ -39,9 +39,12 @@ import { phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
+import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { Span } from "./spans.ts";
 import { SPANS } from "./spans.ts";
 import { figureId } from "./standins.tsx";
+
+export { MECH_GLYPH, MECH_NUMBERED, partyOf } from "./foe-signs.ts";
 
 // ---- sizes, in design px ------------------------------------------------------------------------------------------------
 
@@ -87,11 +90,6 @@ const LINE_H = 60;
 const UNDER = { line: 8, band: 8 } as const;
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
-
-/** A foe's party (content/keys.ts `FOES`), or null for a foe the pack does not key. */
-export function partyOf(enemy: string): PartyId | null {
-  return (FOES as Readonly<Record<string, { readonly party: PartyId }>>)[enemy]?.party ?? null;
-}
 
 /** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and the Receiver). */
 const kindOfFoe = (enemy: string): string | null => {
@@ -870,48 +868,6 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
 // ---- intents ------------------------------------------------------------------------------------------------------------
 
 /**
- * A hit's glyph by what the party hits with: the Levy's bayonet, a jaw, a broom, a bell; the Unbending's hammer; else a
- * burst. Each is titled "Hit" (glyphs.tsx): a chip's tooltip is headed by its glyph's title, and a plain
- * Rifle Butt headed "Takes coin", a Grab "Bite" (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 4). A loot's hit
- * has a coin under the blade: a sack with the number on it read as coin she would get.
- */
-const WANT: Readonly<Partial<Record<PartyId, GlyphName>>> = { conscripts: "bayonet", brutes: "jaw", keepers: "broom_hit", nuns: "bell_hit", knights: "hammer" };
-
-/**
- * A foe's word to the line or the debt (an intent's `mech` part) as its glyph: every word the modules let a foe say
- * (types.ts `LINE_FOE_EVS`, `DEBT_FOE_EVS`) has one. T7 r5 p1 (looker-rules 2): the Huntsman's Cast the Net, the pack's
- * `net`, drew the unknown glyph with no number, since `net` was keyed `mark`; the Bought's `mark` is the mark on her next
- * landing, the glyph her own chip wears.
- */
-export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
-  polish: "broom",
-  heave: "heave",
-  rope: "roped",
-  grab: "grabbed",
-  whistle: "whistle",
-  net: "net",
-  mark: "marked",
-  fee: "fee",
-  sand: "sand",
-  eat: "floor",
-  seize: "wheel",
-  penance: "bell",
-  load: "strongbox",
-  squeeze: "grabbed",
-  push: "debt",
-  sign: "sign",
-  // T7 r2 (looker-rules 3): the Pay Wagon's call, new at T5 r4, drew the unknown glyph between the arrival and the hit.
-  wages: "wages",
-  heckle: "heckled",
-  frame: "framed",
-  aim: "aim",
-  collect: "collect",
-  pocket: "hook",
-};
-/** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
-export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);
-
-/**
  * What a hit carries by the time it lands, which its number counts: the Ridden a ride would stamp on it (the pack's
  * forecast is of the turn ended now, so a riding line's Ridden is in the first hit that meets it, and none after a bail
  * clears it), or another status it will have by then. One trooper of three read 9 and the others 7 with no word why
@@ -960,7 +916,7 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", 
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
-      const glyph: GlyphName = flags.includes("cue") ? "cue" : flags.includes("loot") ? "bayonet_coin" : ((party === null ? undefined : WANT[party]) ?? "burst");
+      const glyph = hitGlyphOf(flags, party);
       return { glyph, n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
     }
     case "block":
