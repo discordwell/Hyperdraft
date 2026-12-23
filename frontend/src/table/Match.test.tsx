@@ -1015,6 +1015,21 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
   });
 
+  // It stood on for a second over a creature's number, when the card was long back in the hand (critic-6b, Magic, 2026-12-23).
+  it('that a card asks for its target is said only while it is held', async () => {
+    await sit();
+    const said = () => document.querySelector('.t-note')?.textContent, field = screen.getByLabelText('Your field');
+    screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 400, 600, 100);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 450);
+    under(field);
+    point('pointermove', window, 300, 200);
+    point('pointerup', window, 300, 200);
+    await waitFor(() => expect(said()).toBe('Choose what it goes for, or put it back'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined());
+    expect(said()).toBeUndefined();
+  });
+
   // The owner: "If I pick a card I should be able to drop it back in my hand unless I've moved it into the play area".
   describe('a click or a tap never spends a card', () => {
     const cards = { ...board().cards, cub: { name: 'Cub', health: 2 }, owl: { name: 'Owl' } };
