@@ -38,6 +38,8 @@ export function countedTo(now: string, rises: readonly Rise[], f: number): strin
 type Waiting = { readonly card: Element; readonly text: Text; readonly says: string; readonly rises: readonly Rise[]; lands: number | null; hopped: boolean };
 
 const CARDS = '[data-region="fight"] [data-card-zone="hand"][data-card-uid]';
+/** What draws the words of a card of the hand: on a phone its numbers stand over the face, whose own words are not in sight. */
+const drawnBy = (card: Element): Element => card.closest(".ph-slot")?.querySelector(".ph-rest") ?? card;
 /** The texts of a card that are in sight, and whether each is its cost. */
 function* textsOf(card: Element): Generator<readonly [Text, boolean]> {
   const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
@@ -117,13 +119,15 @@ function keep() {
       if (el.isConnected) requestAnimationFrame(count);
     };
     count();
-    glow.animate([{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, offset: 0.2 }, { opacity: 0, scale: 1.5 }], { duration: all * 1.4, easing: "ease-out", fill: "both" }).onfinish = () => glow.remove();
+    const wide = Math.min(1, w.card.getBoundingClientRect().width === 0 ? 1 : designRect(w.card).w / 124);
+    glow.animate([{ opacity: 0, scale: 0.4 * wide }, { opacity: 1, scale: wide, offset: 0.2 }, { opacity: 0, scale: 1.5 * wide }], { duration: all * 1.4, easing: "ease-out", fill: "both" }).onfinish = () => glow.remove();
     el.animate([{ translate: "0 0", scale: 1 }, { translate: "0 -8px", scale: 2, offset: 0.35, easing: "ease-in-out" }, { translate: "0 0", scale: 1.6, offset: 0.7 }, { translate: "0 0", scale: 1 }], { duration: all, fill: "both" }).onfinish = () => el.remove();
   }
 
   /** A light from where the card was let go of to the number, and its tail. */
   function light(w: Waiting, from: { readonly x: number; readonly y: number }, late: number, stand: Stand | undefined) {
-    const at = placeOf(w);
+    // A phone's cards are half as wide as the desk's, and the light with them.
+    const at = placeOf(w), large = Math.min(1, (stand?.at.w ?? 124) / 124);
     if (at === null || host === null) return;
     // The hand is closing up over the gap: the light goes to where the card will stand.
     const now = designRect(w.card), x = at.x + (stand === undefined ? 0 : stand.at.x + stand.at.w / 2 - now.x - now.w / 2) - from.x, y = at.y - from.y, up = -Math.min(120, 40 + 0.25 * Math.abs(x));
@@ -132,7 +136,7 @@ function keep() {
       el.className = "rise-light";
       Object.assign(el.style, { left: `${from.x}px`, top: `${from.y}px`, opacity: "0" });
       host.append(el);
-      const way = Array.from({ length: 9 }, (_, j): Keyframe => { const u = (j / 8) ** 1.35; return { translate: `${x * u}px ${y * u + up * 4 * u * (1 - u)}px`, scale: (1 - 0.1 * i) * (0.7 + 0.5 * u), opacity: (1 - 0.12 * i) * Math.min(1, j / 1.5) }; });
+      const way = Array.from({ length: 9 }, (_, j): Keyframe => { const u = (j / 8) ** 1.35; return { translate: `${x * u}px ${y * u + up * 4 * u * (1 - u)}px`, scale: large * (1 - 0.1 * i) * (0.7 + 0.5 * u), opacity: (1 - 0.12 * i) * Math.min(1, j / 1.5) }; });
       el.animate(way, { duration: RISES.flies * pace, delay: late + i * 9 * pace }).onfinish = () => el.remove();
     }
   }
@@ -151,7 +155,7 @@ function keep() {
       ({ pace, host } = now);
       note(watch?.takeRecords() ?? []);
       const seen = new Map<Text, string>(), scene = now.pace > 0 ? [...document.querySelectorAll(CARDS)] : [];
-      for (const card of scene) for (const [text, cost] of textsOf(card)) {
+      for (const card of scene) for (const [text, cost] of textsOf(drawnBy(card))) {
         const was = truth.get(text), says = was === undefined || wrote.has(text) ? text.data : was;
         seen.set(text, says);
         if (was === undefined || was === says) continue;
