@@ -260,7 +260,6 @@
 .cats-story p { margin: 8px 0 0; font-size: 16px; text-wrap: balance; }
 
 /* ---- pictures outside a match */
-.t-intro-picture:has(.cats-intro) { animation: none; } /* the next page is painted: it takes the place of the last at once */
 .cats-scene { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .cats-intro { --k: 1; background: #2f716c; border-radius: inherit; min-height: 160px; }
 @media (max-width: 699px) { .wiki-pictures .t-intro-picture:has(.cats-intro) { height: 288px; } }
