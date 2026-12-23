@@ -23,6 +23,8 @@ export const LOOK_DOCK_CSS = `
 .hf .lk-offer:active:not(:disabled) { scale: none; }
 /* What a part can grow into is read at the foot of the page, light on the dark: no paper. */
 [data-look="new"] .hf-further { color: #fbefe3; text-shadow: 0 0 3px #0d0310, 0 0 8px #0d0310, 0 0 14px #0d0310; --good: #a9e3d3; } [data-look="new"] .hf-further > .hf-hide { display: none; } [data-look="new"] .hf-further .hf-words > b > small { color: #d9bcb8; } [data-look="new"] .hf-further em { color: var(--good); } [data-look="new"] .hf-further .hf-grip-of { color: #fbefe3; } [data-look="new"] .hf-further .hf-grip-of[data-changed="true"] { color: var(--good); } [data-look="new"] .hf-further [data-word] { color: inherit; text-decoration-color: #a78a92; }
+/* A container of hers can be pulled up. */
+[data-pulls="can"] .hf { cursor: grab; } [data-pulls="has"] :is(.hf, .hf *) { cursor: grabbing !important; user-select: none; } .hf:has(.lk-dock) { touch-action: none; }
 /* Her arms, and what they carry, over the station. */
 .lk-crew { position: absolute; z-index: 3; left: 0; top: calc(-1 * var(--rest)); transform-origin: 0 0; overflow: hidden; pointer-events: none; } .lk-things { position: absolute; inset: 0; isolation: isolate; } .lk-things > .lk-thing { position: absolute; -webkit-mask: var(--round, none); mask: var(--round, none); }
 .lk-bay { position: absolute; overflow: hidden; } .lk-bay > .lk-held { left: 0; top: 0; bottom: auto; transform-origin: 0 0; transition: none; }

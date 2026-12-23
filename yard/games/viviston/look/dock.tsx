@@ -1,6 +1,6 @@
 // A dock in the new look: one long station over her, and out of its collars come hands that hold out what is for sale (asked for so, 2026-12-23).
 // It is paid with the containers behind her ribs, and her own arms do it. What can be had and what it does is the old page's (`client/dock-page.tsx`), word for word.
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
 import type { Observation } from '../rules/observe.ts';
@@ -9,7 +9,7 @@ import { nameOf } from '../client/engine.ts';
 import { faceOf, linesOf } from '../client/face.ts';
 import { rowsOf } from '../client/fit.ts';
 import { cardPart, personPart } from '../client/her.ts';
-import { calm, placeOf } from '../client/her-layer.tsx';
+import { calm, her, placeOf } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
@@ -89,6 +89,38 @@ function placeFor(key: string, was: Before, obs: Observation): string {
 }
 const image = (src: string): HTMLImageElement => Object.assign(new Image(), { src, draggable: false });
 
+/** A container of hers as her hand takes it. */
+const boxOf = (i: number, racks: number): Errand['loads'][number] => ({ id: `box:${i}`, from: placeOf(`box:${i}`), el: image(url(`box-${paintNumber(boxPaint(i, racks))}`)), wide: null });
+/** One of her containers can be pulled up to what it is to pay: the same press by another way (asked for so, 2026-12-23). Says which is out of its rack. */
+function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Port | null): string | null {
+  const [lifted, setLifted] = useState<string | null>(null), racks = obs?.racks.all ?? 0, on = obs !== null && page !== null;
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement; let holds: number | null = null, over: Element | null = null;
+    const boxAt = (e: PointerEvent): string | null => { const t = e.target; if (!(t instanceof Element) || t.closest('button, a, [data-solid], [role=dialog], .hf-bar') !== null) return null; const id = her()?.pick(e.clientX, e.clientY) ?? null; return id?.startsWith('box:') === true ? id : null; };
+    const payable = (e: PointerEvent): HTMLButtonElement | null => document.elementFromPoint(e.clientX, e.clientY)?.closest('.hf-choice')?.querySelector<HTMLButtonElement>('.lk-offer:not(:disabled):has(.lk-cost:not([data-n="0"]))') ?? null;
+    /* A finger says nowhere what it is over: a mouse would. */ const says = (what: 'pointerover' | 'pointerout', to: Element, other: Element | null): void => { to.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerType: 'mouse', relatedTarget: other })); };
+    const down = (e: PointerEvent): void => {
+      const id = e.button === 0 && holds === null ? boxAt(e) : null; if (id === null) return;
+      if (crew.current?.pulls(boxOf(Number(id.slice(4)), racks), { x: e.clientX, y: e.clientY }, (out) => setLifted(out ? id : null)) !== true) return;
+      holds = e.pointerId; root.dataset['pulls'] = 'has'; if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); e.preventDefault();
+    };
+    const move = (e: PointerEvent): void => {
+      if (holds === null) { if (e.pointerType === 'mouse') { if (boxAt(e) === null) delete root.dataset['pulls']; else root.dataset['pulls'] = 'can'; } return; }
+      if (e.pointerId !== holds) return; crew.current?.moves({ x: e.clientX, y: e.clientY });
+      if (e.pointerType !== 'mouse') { const now = payable(e); if (now !== over) { if (over !== null) says('pointerout', over, now); if (now !== null) says('pointerover', now, over); over = now; } }
+    };
+    const up = (e: PointerEvent): void => {
+      if (e.pointerId !== holds) return; holds = null; over = null; delete root.dataset['pulls'];
+      const to = e.type === 'pointerup' ? payable(e) : null; to?.click();
+      // Nothing was paid with it: it goes back.
+      setTimeout(() => crew.current?.drops(), to === null ? 0 : 400);
+    };
+    addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    return () => { removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); delete root.dataset['pulls']; };
+  }, [on, racks, crew]);
+  return lifted;
+}
 /** Her arms on this page, and the containers that are paid and that no hand has taken yet. */
 function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: ReturnType<typeof lies>) {
   const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
@@ -106,7 +138,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
       const stays = key !== 'home' ? undefined : was!.obs.deck.find((c) => !obs.deck.some((q) => q.uid === c.uid)), looks = stays === undefined ? null : pictureOf(stays);
       errands.push({
         id: key, held, wrist: { x: at.left + at.width * WRIST, y: at.bottom }, bay: { x: at.left, y: at.top, w: at.width, h: at.height }, scale: box.scale, glow: deal?.goods.kind === 'blood' ? 'blood' : 'skin', brings: deal !== undefined && deal.goods.kind !== 'surgery',
-        loads: [...(looks === null ? [] : [{ id: cardPart(stays!.uid), from: placeOf(cardPart(stays!.uid)) ?? placeOf('rib:3'), el: image(looks), wide: at.height * 0.42 }]), ...Array.from({ length: n }, (_, i) => ({ id: `box:${first + i}`, from: placeOf(`box:${first + i}`), el: image(url(`box-${paintNumber(boxPaint(first + i, obs.racks.all))}`)), wide: null }))],
+        loads: [...(looks === null ? [] : [{ id: cardPart(stays!.uid), from: placeOf(cardPart(stays!.uid)) ?? placeOf('rib:3'), el: image(looks), wide: at.height * 0.42 }]), ...Array.from({ length: n }, (_, i) => boxOf(first + i, obs.racks.all))],
         to: () => placeOf(part), taken: () => setOwed((x) => x - n),
       });
       if (n > 0) setOwed((x) => x + n);
@@ -115,9 +147,10 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
     if (errands.length > 0) queueMicrotask(() => { for (const e of errands) if (crew.current !== null) crew.current.sends(e); else e.taken(); });
     before = { dock, obs, page, held: new Map([...document.querySelectorAll<HTMLElement>('.lk-hand')].flatMap((el) => { const held = el.querySelector<HTMLElement>('.lk-held'); return held === null ? [] : [[el.dataset['of']!, held] as const]; })) };
   }, [obs, page]);
+  const lifted = usePull(crew, obs, page);
   // The page is drawn larger or smaller than the window: her arms are reckoned in the window's pixels.
   const layer = <div ref={host} className="lk-crew" style={{ width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale}) translate(${-box.offset.x}px, ${-box.offset.y}px)` }} />;
-  return { layer, owed };
+  return { layer, owed, lifted };
 }
 
 /** Where in its room the wrist of a hand is. */
@@ -137,7 +170,7 @@ export function DockPage(props: Props) {
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
   const phone = isPhone(box), { w, h } = box.size, { name, gap, side } = phone ? PHONE : DESK;
   // She lies a little lower than in a fight, so that the hands of the station have room; on a phone smaller too, between Undo and Undock (asked for so, 2026-12-23).
-  const fights = lies(box), stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : { ...fights, y: fights.y + DESK.lower }, { layer, owed } = useCrew(props, page, stand);
+  const fights = lies(box), stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : { ...fights, y: fights.y + DESK.lower }, { layer, owed, lifted } = useCrew(props, page, stand);
   const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) });
   if (obs === null || page === null) return null;
   const all = [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];
@@ -148,7 +181,7 @@ export function DockPage(props: Props) {
   const people = Math.floor(hash(`${obs.act}:${obs.chart.at}`) * SKINS.length);
   const { letters, highs } = phone ? beside(rows, wide) : { letters: DESK.letters, highs: [Math.round(Math.max(DESK.least, Math.min(DESK.most, DESK.arms - UNDER - Math.max(...all.map((o) => deep(o, wide, DESK.letters))))))] };
   return (
-    <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} foot={<Go k="leave">{PORT.leave}</Go>}>
+    <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
       <div className="lk-dock" style={{ '--gap': `${gap}px`, '--first': `${first}px`, '--letters': `${letters}px`, '--name': `${name}px`, '--wrist': `${WRIST * 100}%` } as CSSProperties}>
         <Knife />{rows.map((row, i) => {
