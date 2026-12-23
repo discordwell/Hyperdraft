@@ -256,6 +256,8 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   if (secs <= 0) {
     // The water holds its breath with the one that ends the hunt (scene.ts `felled`); then whoever struck it goes home.
     if (by?.side === "hers") s.after(0.03, () => on() && !by.gone && leaves(s, by, q, k, whole * 0.7, on));
+    const { limb } = now;
+    if (limb !== null) s.after(0.03, () => draws(s, limb));
     return;
   }
   // Hurried, it is there all the same.

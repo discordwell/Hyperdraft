@@ -4,6 +4,7 @@
 .tb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tb button{font:600 16px/1.2 Barlow,sans-serif;color:#e6ecf6;--plate:#1a2538e6;--lit:#6b7fa3;--seam:#33435f;--cut:7px;border:1px solid transparent;padding:9px 12px;cursor:pointer;text-align:left}
 .tb button:hover:not(:disabled){--plate:#2b3b57;--lit:#fff}.tb button:disabled{opacity:.42;cursor:default}.tb button.on,:is(.tb .box,.tb .rd-top) button.on:hover:not(:disabled){--plate:#e6ecf6;--lit:#fff;--seam:#a9b4c4;color:#111a29}
+.tb>:is(.tb-tags,.tb-left,.tb-right,.tb-hand,.tb-first){transition:opacity .2s}.tb.enters>:is(.tb-tags,.tb-left,.tb-right,.tb-hand,.tb-first){opacity:0;transition:none}
 .tb kbd{font:600 12px/1 Barlow,sans-serif;opacity:.6;margin-left:8px}.tb h2,.tb h3{margin:0;font-family:"Barlow Condensed";font-weight:700}.tb h3{font-size:19px;color:#b9c6dc}.tb [hidden]{display:none!important}
 .tb-top{position:absolute;left:20px;right:20px;top:0;height:62px;display:flex;align-items:center;gap:26px;pointer-events:none}.tb-top button{pointer-events:auto}
 /* her districts are a row of small houses, the same and at the same place as over the road's chart (road.css, .lamps): one that is lost goes dark */
