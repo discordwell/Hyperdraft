@@ -1200,7 +1200,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
     : h.boss ? <OwnRule own={h.own} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
     : <RuleSign h={h} sign={sign} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
-  const eatsBy = sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
+  const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
   const strong = over ? null : grownSign(eatsBy ? { ...h, eats: null, grown: { now: h.grown.now, then: h.grown.now } } : h);
   const grown = strong === null ? null : <Grown h={h} sign={strong} size={letter(u, 16, 11.5)} />;
   const second = v?.second ?? null;

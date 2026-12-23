@@ -257,7 +257,7 @@ export function termsOf(g: Game): GameTerms {
       `A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first${frenzyIsThrough(g) ? " until the hunter frenzies" : ""}.`,
       "Its Strike tires a kin, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
-    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless one of the hunter's kin blocks it. That tires it.", [
+    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin of the hunter's blocks it. That tires it.", [
       "Strikers strike in the order you sent them, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
@@ -330,7 +330,7 @@ export function termsOf(g: Game): GameTerms {
     ], "source source-again sources-follow"),
     row(TERM.stones, "Mana stones", "term", ["mana stones?", "stones?"], `Each gives you one mana a turn, of a colour you choose, from the start of every fight. You have ${numberWord(t.stones[1] ?? 0)} in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3.`, ["You choose the colours of your mana stones on turn 1, with your hand showing.", "No card sinks or moves a mana stone."], "stones"),
     row(TERM.mana, "Mana", "term", ["mana"], "What sources give and cards cost. What you do not spend is gone as your turn ends.", ["Mana of a colour pays that colour's part of a cost, and any mana pays the rest.", "Mana of any colour pays for every part of a cost.", "When a card of two colours gets so cheap that one of them falls away, any mana pays what is left."], "cost source mana-gone"),
-    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of light: many small followers. In the ink it Dazzles every foe: the hunter's kin do nothing this turn, and one of the hunter's strikes is halved.", ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
+    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of light: many small followers. In the ink it Dazzles every foe: the hunter's kin do nothing this turn, and a strike of the hunter's is halved.", ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
     row(TERM.drift, "Drift", "term", ["Drift"], `The colour of the dead and what eats them: food, and followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
     row(TERM.heat, "Heat", "term", ["Heat"], `The colour of the hot deep: damage that goes past the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
     row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards from your hand, and each does what its colour does: Glow stops the hunter's kin, Drift makes a guard, Heat burns them.", [
