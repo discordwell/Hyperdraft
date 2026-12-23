@@ -7,9 +7,11 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { comingAfter } from "../skin/heirs.ts";
 import { tellsOf } from "../skin/tells.ts";
-import { makeFoe } from "../skin/foes.ts";
+import { makeFoe, placeOf } from "../skin/foes.ts";
 import type { Tells } from "../skin/foes/kit.ts";
 import { SAG, join } from "../skin/foes/kit.ts";
+import { PASSAGE } from "../skin/places.ts";
+import { makePassage } from "../skin/theatre.tsx";
 import { poses, sheet } from "../sprites.ts";
 
 const keys = Object.keys(game.content.enemies);
@@ -38,7 +40,8 @@ it("gives every foe a body of its own that stands on the water, in its place, an
     const { min, max } = new THREE.Box3().setFromObject(still.root, true);
     // One who wades has the rest of it under the water, where nothing of it is seen.
     expect(min.y, key).toBeGreaterThan(foe.wades ? -0.8 : -0.62);
-    expect(max.y, key).toBeLessThan(0.8);
+    // The Heart hangs by cords that go up out of sight.
+    expect(max.y, key).toBeLessThan(key === "moth_3_heart" ? 2.2 : 0.8);
   }
   // The two harbour lamps are one shape in two colours.
   expect(shapes.size).toBe(keys.length - 1);
@@ -54,6 +57,7 @@ it("shows on a foe's body what its rule asks of you", () => {
     "3_angler": [{ flame: 0 }, { flame: 8 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
     "3_lamprey": [{ fed: 0 }, { fed: 1 }], "3_dial": [{ next0: 1 }, { next0: 0, next1: 1 }], "3_mourner": [{ flame: 0 }, { flame: 4 }], "3_nautilus": [{ learns: 1 }, { learns: 2 }],
     "3_last": [{ light: 0 }, { light: 2 }], "3_light": [{ crust: 10 }, { crust: 9 }], "3_keeper": [{ health: 1 }, { health: 0.4 }], "3_lit": [{ light: 0 }, { light: 3 }],
+    "3_whale": [{ belly: 0 }, { belly: 2 }], "3_rib": [{ health: 1 }, { health: 0.4 }], "3_heart": [{ caged: 3 }, { caged: 0 }],
   };
   for (const [name, [one, other]] of Object.entries(before)) {
     const key = `moth_${name}`;
@@ -105,6 +109,7 @@ it("tells a body the light you hold, its health, its own rule's number and the m
   expect(tells.light).toBe(2);
   expect(tells.health).toBeCloseTo(0.5);
   expect(tells.company).toBe(o.screen.enemies.length - 1);
+  expect(tells.belly).toBe(0);
   const move = Number(/_(\d+)$/.exec(e.intent?.action ?? "")?.[1] ?? -1);
   if (move >= 0) expect(tells[`next${move}`]).toBe(1);
 });
@@ -153,4 +158,21 @@ it("knows everyone who can still come into a fight before they come, so that the
   // The fights reached everyone who is never there from the start.
   const there = new Set(Object.values(game.content.cases).flatMap((c) => (c.enemies ?? []).map((e) => e.enemy as string)));
   expect(keys.filter((k) => !there.has(k) && !came.has(k))).toEqual([]);
+});
+
+it("goes inside the Whale with those who stand there, by way of the dark and back out by it, or at once where the page stands still", () => {
+  expect([["moth_3_whale"], ["moth_3_rib", "moth_3_heart"], ["moth_3_heart"], ["moth_3_light"], []].map(placeOf)).toEqual([null, "belly", "belly", null, null]);
+  const over = PASSAGE.wait + PASSAGE.ms, passage = makePassage(), ways = (from: number) => Array.from({ length: 40 }, (_, i) => Math.round(1000 * (passage.at(from + (i * over) / 39)?.way ?? 0)));
+  passage.go(1000, "belly");
+  const into = ways(1000);
+  expect([into[0], into.at(-1)]).toEqual([0, 2000]);
+  expect(into).toEqual([...into].sort((a, b) => a - b));
+  // All dark for a moment, in which the one place becomes the other.
+  expect(into.filter((way) => way === 1000).length).toBeGreaterThan(1);
+  expect([passage.moving(1000), passage.moving(1000 + over)]).toEqual([true, false]);
+  passage.go(9000, null);
+  expect(ways(9000)).toEqual(into.map((way) => 2000 - way));
+  expect(passage.at(9000 + over)).toBeNull();
+  passage.settle("belly", true);
+  expect([passage.at(9000), passage.moving(9000)]).toEqual([{ place: "belly", way: 2 }, false]);
 });

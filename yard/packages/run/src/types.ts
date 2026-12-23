@@ -2,8 +2,10 @@
 
 import type { Dice } from "./dice.ts";
 
-/** The form a state is saved in. A game counts it into its content's hash, so that a run saved in another form is refused and never misread. */
-export const FORM = "run 2";
+/** The form a state is saved in, for an engine's `schema`: a run saved in another is refused and never misread. */
+export const SCHEMA = 2;
+/** The same, for a game that counts it into its content's hash. */
+export const FORM = `run ${SCHEMA}`;
 
 // ---------------------------------------------------------------------------
 // What a game adds.

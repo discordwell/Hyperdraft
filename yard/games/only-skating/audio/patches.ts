@@ -1,0 +1,598 @@
+// Only Skating's own sounds, each a seeded patch of the strokes in strokes.ts. client/heard.ts says when each is asked for;
+// `node games/only-skating/audio/listen.ts --out <dir>` measures them and draws what they look like.
+//
+// One girl on a board among iron and stone: hers are wood, small wheels and cloth, close by and dry; theirs are boots,
+// iron and weight, in a stone room. What she lands on them is the only thing here that is wood, iron and stone at once.
+//
+// A phone plays nothing under about 200 Hz, so each is told from the others by what lies over that and has its weight
+// under it. A sound's name seeds its takes: renamed, it is another sound.
+
+import type { Patch } from "../../../packages/shell/src/audio/patches.ts";
+import { fx } from "../../../packages/shell/src/audio/patches.ts";
+import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
+import { BAR, DECK, at, band, boot, breath, chips, cloth, flesh, into, iron, knock, level, ply, pressed, push, room, stone, struck, truck, wheels } from "./strokes.ts";
+
+/** With nothing left of it over `hz`: what lasts is never bright. */
+function dark(s: Synth, hz: number): Synth {
+  const f = s.filter("lowpass", hz, 0.6);
+  f.connect(s.out);
+  return into(s, f);
+}
+
+// ---- the four kinds ----------------------------------------------------------------------------------------------------
+
+/** A turn of her body: air going round her, a swell for each time her shoulder comes by, each sooner than the last. */
+function whir(s0: Synth, from: number, turns: readonly number[], peak: number): void {
+  const s = dark(s0, 3600);
+  let t = from;
+  for (const [i, dur] of turns.entries()) {
+    const top = s.vary(760 + 170 * i, 0.05);
+    band(s, { at: t, dur: dur * 1.35, freq: [[t, top * 0.42], [t + dur * 0.62, top], [t + dur * 1.35, top * 0.36]], q: 2.6, loud: [[t, 0], [t + dur * 0.62, peak], [t + dur * 1.35, 0]] });
+    band(s, { at: t, dur: dur * 1.2, freq: [[t, 150], [t + dur * 0.6, 250], [t + dur * 1.2, 130]], q: 1.6, loud: [[t, 0], [t + dur * 0.6, peak * 0.9], [t + dur * 1.2, 0]] });
+    t += dur;
+  }
+}
+
+/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go. */
+function grinding(s: Synth, from: number, dur: number, peak: number): void {
+  const { ctx } = s, g = level(s, [[from, 0], [from + 0.018, peak], [from + dur * 0.7, peak * 0.8], [from + dur, 0]]);
+  g.connect(s.out);
+  // They catch and let go this often, and never evenly.
+  const stutter = ctx.createGain(), saw = ctx.createOscillator(), depth = ctx.createGain();
+  stutter.gain.value = 0.62;
+  depth.gain.value = 0.38;
+  saw.type = "sawtooth";
+  saw.frequency.value = s.vary(74, 0.05);
+  saw.connect(depth).connect(stutter.gain);
+  saw.start(from);
+  saw.stop(from + dur);
+  const wander = ctx.createGain();
+  wander.gain.value = 420;
+  s.noise(from, dur).connect(s.filter("lowpass", 26, 0.5)).connect(wander).connect(saw.frequency);
+  stutter.connect(g);
+  const on = into(s, stutter);
+  for (const [f, q, k] of [[610, 20, 6], [1130, 24, 5.4], [1840, 26, 3.8], [2710, 26, 2]] as const) {
+    const hz = s.vary(f, 0.02);
+    band(on, { at: from, dur, freq: [[from, hz], [from + dur, hz * 0.95]], q, loud: [[from, k], [from + dur, k]] });
+  }
+  band(on, { at: from, dur, freq: [[from, 240], [from + dur, 215]], q: 1.2, loud: [[from, 0.9], [from + dur, 0.9]] });
+}
+
+/** The board turning over under her: its edges beat the air and knock the soles, evenly, as a stick along a fence. */
+function turning(s: Synth, from: number, count: number, every: number, peak: number): void {
+  for (let i = 0; i < count; i++) {
+    const t = from + i * every, f = (i % 2 === 0 ? 560 : 690) * (1 + 0.025 * i), k = peak * (0.72 + 0.28 * (i / Math.max(1, count - 1)));
+    s.burst({ at: t, dur: 0.02, type: "bandpass", freq: s.vary(f * 2.2, 0.05), q: 1.6, attack: 0.0006, peak: k * 1.1 });
+    struck(s, { at: t, f: s.vary(f, 0.02), peak: k * 0.8, ring: 0.03, modes: DECK, dull: 1.3 });
+  }
+}
+
+/** A hand on the deck, the coat pulled tight, and the breath she takes to hold it. */
+function holding(s0: Synth, from: number, dur: number, peak: number): void {
+  const s = dark(s0, 3200);
+  s.burst({ at: from, dur: 0.05, type: "lowpass", freq: s.vary(520, 0.08), q: 0.9, attack: 0.0015, peak: peak * 1.5 });
+  push(s, from, 190, 120, 0.05, peak * 0.7);
+  cloth(s, from + 0.012, dur * 0.7, peak * 1.7, s.vary(880, 0.08));
+  breath(s, from + dur * 0.28, dur * 0.72, 430, 660, peak * 1.5);
+}
+
+// ---- the board ---------------------------------------------------------------------------------------------------------
+
+/** Both trucks coming down, the back pair and then the front, with the deck between them. */
+function wheelsDown(s: Synth, t: number, weight: number, apart = 0.026): void {
+  ply(s, t, s.vary(300, 0.04), 0.75 * weight);
+  truck(s, t, s.vary(655, 0.04), 0.07 + 0.05 * weight, 0.3 * weight);
+  stone(s, t, 0.8 * weight);
+  ply(s, t + apart, s.vary(345, 0.04), 0.6 * weight);
+  truck(s, t + apart, s.vary(745, 0.04), 0.06 + 0.04 * weight, 0.24 * weight);
+}
+
+// ---- the line, and what becomes of it ------------------------------------------------------------------------------------
+
+/** The line's note: a length of pipe struck with a knuckle, G4. heard.ts plays it up the scale the track is in as the line grows. */
+export const NOTE_HZ = 392;
+
+/**
+ * She comes down on them with the whole line under her, `w` of the biggest there is: the deck cracks, the trucks ring, the
+ * flagstone takes it, and what was loose comes down after. The bigger, the lower, the longer, and the more of the place
+ * that answers.
+ */
+function landed(s0: Synth, w: number, long: number): void {
+  const s = pressed(room(s0, { long, wet: 0.2 + 0.2 * w, bright: 2700, near: 0.012 + 0.012 * w }), 1.7 + 0.9 * w);
+  // The contact, over all the rest of it and gone at once.
+  s0.burst({ at: 0, dur: 0.014, type: "bandpass", freq: s.vary(2100, 0.06), q: 0.6, attack: 0.0004, peak: 3.4 + 1.4 * w });
+  s0.burst({ at: 0.0005, dur: 0.034, type: "bandpass", freq: s.vary(1150, 0.06), q: 0.8, attack: 0.0006, peak: 1.8 + 0.9 * w });
+  s.burst({ at: 0, dur: 0.05 + 0.05 * w, type: "bandpass", freq: s.vary(900 - 250 * w, 0.06), q: 0.8, attack: 0.0008, peak: 1.3 + 0.5 * w });
+  ply(s, 0, s.vary(330 - 90 * w, 0.03), 0.9);
+  truck(s, 0, s.vary(560 - 250 * w, 0.03), 0.11 + 0.6 * w, 0.24);
+  // The weight.
+  push(s, 0, 150 - 40 * w, 54 - 18 * w, 0.13 + 0.2 * w, 1.2);
+  s.burst({ at: 0, dur: 0.08 + 0.07 * w, type: "lowpass", freq: 520 - 160 * w, q: 0.8, attack: 0.001, peak: 1 });
+  // The front trucks, a moment behind.
+  const front = 0.026 + 0.012 * w;
+  ply(s, front, s.vary(390 - 90 * w, 0.03), 0.55);
+  truck(s, front, s.vary(690 - 260 * w, 0.03), 0.09 + 0.4 * w, 0.16);
+  stone(s, front, 0.5 + 0.2 * w, 128 - 30 * w, 52 - 14 * w);
+  chips(s, 0.05, 0.12 + 0.5 * w, Math.round(5 + 22 * w), [-24, -11 + 3 * w]);
+  if (w < 0.45) return;
+  // The slab gives.
+  const gives = 0.085;
+  s.burst({ at: gives, dur: 0.12, type: "bandpass", freq: s.vary(430, 0.08), q: 1.4, attack: 0.002, peak: 1.1 * w });
+  push(s, gives, 84, 38, 0.16 + 0.16 * w, 0.6 * w);
+  iron(s, 0, [287, 431, 668, 985, 1420], 0.5 + 0.8 * w, 0.09 * w);
+  if (w < 0.8) return;
+  // Pieces of it come down, and somewhere over the roofs it sets a bell going: D, as the track is.
+  for (const [t, k] of [[0.34, 0.5], [0.47, 0.34], [0.68, 0.26]] as const) stone(s, s.vary(t, 0.06), k, 150, 70);
+  chips(s, 0.4, 0.8, 16, [-26, -15], [700, 2600]);
+  const far = at(s, 0.5);
+  for (const [r, amp, decay] of [[0.5, 0.2, 1.9], [1, 0.3, 1.7], [1.19, 0.16, 1.2], [1.5, 0.1, 1.1], [2, 0.12, 0.9]] as const) far.tone({ type: "sine", freq: 146.8 * r, at: 0.03, dur: decay, peak: amp, attack: 0.05 });
+}
+
+/** The way up to it: the air goes out of the street, faster and higher, and stops: the breath held before she comes down. It ends as she lands. */
+function rising(s0: Synth, dur: number, w: number): void {
+  const s = dark(s0, 4200), hush = dur - 0.035;
+  band(s, { at: 0, dur, freq: [[0, 210], [hush * 0.6, 520], [hush, 1900 + 700 * w]], q: 1.5, loud: [[0, 0], [hush * 0.55, 0.3], [hush * 0.94, 1], [hush, 0.1], [dur, 0]] });
+  // The wheels spin up with it.
+  const hum = s.osc("sawtooth", 73.4, 0, dur, 293.7), loud = level(s, [[0, 0], [hush * 0.6, 0.1], [hush * 0.93, 0.3], [hush, 0], [dur, 0]]);
+  s.chain(hum, s.filter("lowpass", 760, 0.8), loud);
+}
+
+/** A trick of the line gone by again as she lands: its kind in a tenth of a second. */
+const again = (draw: (s: Synth) => void): Patch => fx(150, -17, draw);
+
+// ---- them ----------------------------------------------------------------------------------------------------------------
+
+/** A foe comes for her, `w` of him: two steps of his boots, the second the harder, and his kit. */
+function comes(s: Synth, w: number): void {
+  boot(s, 0, 0.35 + 0.5 * w);
+  boot(s, s.between(0.105, 0.125), 0.4 + 0.55 * w);
+  iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
+}
+
+/** How long before it lands each size of swing begins, ms: heard.ts asks for it so much before the blow. */
+export const SWINGS = { 1: 100, 2: 100, 3: 180, 4: 220 } as const;
+
+/** What he swings, `w` of him: it comes up to her, and the blow is its end. */
+function swings(s0: Synth, w: number, ms: number): void {
+  const s = dark(s0, 2600), lands = ms / 1000, low = 170 - 60 * w, high = 640 - 270 * w;
+  band(s, { at: 0, dur: lands + 0.05, freq: [[0, low], [lands, high], [lands + 0.05, low * 1.4]], q: 1.3, loud: [[0, 0], [lands * 0.5, 0.35], [lands - 0.012, 1.1 + 0.7 * w], [lands + 0.05, 0]] });
+}
+
+/** It gets through to her, `w` of it: iron, then her, and the wind goes out of her. */
+function hurts(s0: Synth, w: number): void {
+  const s = pressed(room(s0, { long: 0.25 + 0.35 * w, wet: 0.14 + 0.08 * w, bright: 1500 }), 2.2 + w);
+  // The contact, over all the rest of it and gone at once.
+  s0.burst({ at: 0, dur: 0.02, type: "bandpass", freq: s.vary(1500 - 350 * w, 0.08), q: 0.6, attack: 0.0004, peak: 2.4 + 1.6 * w });
+  flesh(s, 0, 0.65 + 0.35 * w);
+  struck(s, { at: 0, f: s.vary(410 - 150 * w, 0.05), peak: 0.4, ring: 0.06 + 0.07 * w, dull: 1.1 });
+  if (w > 0.3) push(s, 0.03, 88, 40, 0.1 + 0.14 * w, 0.5 * w);
+  // Bone.
+  if (w > 0.6) for (const t of [0.006, 0.017]) s.burst({ at: t, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.12), q: 2, attack: 0.0004, peak: 1.4 });
+  breath(at(s0, 0.5 + 0.4 * w), 0.035, 0.17 + 0.14 * w, 720, 390, 0.9);
+}
+
+/** It meets her Block, `w` of it: iron on iron and maple, and nothing under it gives. */
+function stopped(s0: Synth, w: number): void {
+  const s = pressed(room(s0, { long: 0.2 + 0.35 * w, wet: 0.14 + 0.1 * w, bright: 3400 }), 1.5);
+  knock(s, 0, 1900, 1.4, 0.01, 0.8);
+  ply(s, 0, s.vary(450 - 90 * w, 0.04), 0.7);
+  struck(s, { at: 0, f: s.vary(395 - 130 * w, 0.03), peak: 0.62, ring: 0.1 + 0.2 * w, dull: 0.75 });
+  iron(s, 0, [1080 - 240 * w, 1720 - 330 * w, 2600 - 420 * w], 0.1 + 0.26 * w, 0.24);
+  push(s, 0, 175, 104 - 24 * w, 0.045 + 0.05 * w, 0.8);
+}
+
+/** One of them goes down, `w` of him: his knees, then all of him with his kit on the stones. */
+function falls(s0: Synth, w: number, iron_: number): void {
+  const s = pressed(room(s0, { long: 0.4 + 0.5 * w, wet: 0.2, bright: 1700 }), 1.8);
+  stone(s, 0.1, 0.34 + 0.2 * w, 120, 62);
+  cloth(s, 0.04, 0.24, 0.5, 700);
+  const down = 0.245;
+  s0.burst({ at: down, dur: 0.022, type: "bandpass", freq: s.vary(1100 - 300 * w, 0.08), q: 0.7, attack: 0.0005, peak: 1.6 + 1.2 * w });
+  flesh(s, down, 0.6 + 0.4 * w);
+  stone(s, down, 0.55 + 0.45 * w, 112 - 26 * w, 48 - 12 * w);
+  // His kit goes on falling after him.
+  let t = down + 0.012, k = iron_;
+  for (let i = 0; k > 0.06 && i < 6; i++) {
+    struck(s, { at: t, f: s.between(330, 620) * (1.15 - 0.4 * w), peak: 0.42 * k, ring: 0.07 + 0.08 * w, dull: 1 });
+    knock(s, t, s.between(1300, 2100), 0.5 * k, 0.008);
+    t += s.between(0.05, 0.1) * (1 - 0.08 * i);
+    k *= 0.6;
+  }
+  chips(s, down + 0.03, 0.2, 7, [-28, -18]);
+}
+
+// ---- small things ----------------------------------------------------------------------------------------------------------
+
+/** A coin on others. */
+function coin(s: Synth, t: number, peak: number): void {
+  const f = s.between(2350, 2900);
+  s.modal(t, [{ f, decay: 0.09, amp: 0.5 * peak }, { f: f * 1.47, decay: 0.05, amp: 0.3 * peak }, { f: f * 0.41, decay: 0.03, amp: 0.35 * peak }]);
+  knock(s, t, 1700, 0.4 * peak, 0.004);
+}
+
+/** Paper against paper. */
+const paper = (s: Synth, t: number, dur: number, from: number, to: number, peak: number): void =>
+  band(dark(s, 4600), { at: t, dur, freq: [[t, from], [t + dur, to]], q: 0.8, loud: [[t, 0], [t + dur * 0.22, peak], [t + dur, 0]], shake: { hz: 70, depth: 0.6 } });
+
+/** When each of the three has landed off the cart, in seconds from the page's coming (client/end.tsx `COMES`). */
+const OFF_AT = [0.66, 0.827, 0.994] as const;
+
+export const PATCHES = {
+  // ---- The board under her.
+  // The tail struck on the stone.
+  "board.pop": fx(170, -8, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2300, 0.07), q: 0.8, attack: 0.0004, peak: 2.6 });
+    ply(s, 0, s.vary(505, 0.04), 1);
+    push(s, 0, 205, 96, 0.07, 0.7);
+    chips(s, 0.01, 0.07, 4, [-24, -16]);
+  }),
+  // The trucks down, and the deck between them.
+  "board.down": fx(260, -9, (s) => {
+    wheelsDown(s, 0, 1, s.between(0.021, 0.031));
+    chips(s, 0.03, 0.1, 5, [-26, -18]);
+  }),
+  // Hard wheels on flagstone: there while she rolls. It comes up under what set it going and dies away by itself.
+  "board.roll": fx(950, -19, (s) => {
+    wheels(s, [[0, 0], [0.09, 1], [0.35, 0.72], [0.95, 0]], [s.between(0.17, 0.23), s.between(0.46, 0.54)]);
+  }),
+  // Off down the road: a shove of the foot, and the wheels take it up.
+  "board.push": fx(1250, -14, (s) => {
+    band(s, { at: 0, dur: 0.17, freq: [[0, 420], [0.09, 900], [0.17, 520]], q: 0.9, loud: [[0, 0], [0.06, 1.1], [0.17, 0]], shake: { hz: 60, depth: 0.6 } });
+    push(s, 0.01, 120, 80, 0.07, 0.6);
+    wheels(s, [[0.05, 0], [0.26, 1.1], [0.6, 0.8], [1.25, 0]], [s.vary(0.33, 0.05), s.vary(0.56, 0.05), s.vary(0.85, 0.05)]);
+  }),
+
+  // ---- The four kinds, each a thing of its own: air going round, iron singing, cloth and a breath, wood turning over.
+  "trick.spin": fx(470, -13, (s) => whir(s, 0, [0.17, 0.13, 0.1], 1)),
+  "trick.grind": fx(460, -14, (s) => {
+    truck(s, 0, s.vary(585, 0.04), 0.16, 0.6);
+    knock(s, 0, 1500, 0.8);
+    grinding(s, 0.004, s.vary(0.42, 0.05), 0.9);
+  }),
+  "trick.hands": fx(400, -14, (s) => holding(s, 0, 0.38, 1)),
+  "trick.flip": fx(330, -11, (s) => {
+    turning(s, 0, 5, s.vary(0.047, 0.05), 1);
+    // Her feet find it again, one and then the other.
+    const feet = 0.247;
+    for (const [late, k] of [[0, 1], [s.between(0.014, 0.022), 0.75]] as const) {
+      ply(s, feet + late, s.vary(265, 0.05), 0.85 * k);
+      push(s, feet + late, 150, 95, 0.045, 0.6 * k);
+    }
+  }),
+
+  // ---- The line.
+  // A trick goes on it: one note, dry, warmer than it is bright, for it is heard more than anything else here.
+  "line.note": fx(430, -15, (s) => {
+    s.modal(0, [{ f: NOTE_HZ, decay: 0.36, amp: 1 }, { f: NOTE_HZ * 1.004, decay: 0.3, amp: 0.3 }, { f: NOTE_HZ * 0.5, decay: 0.17, amp: 0.34 }, { f: NOTE_HZ * BAR[1], decay: s.vary(0.085, 0.15), amp: s.vary(0.2, 0.25) }, { f: NOTE_HZ * BAR[2], decay: 0.03, amp: s.vary(0.07, 0.3) }]);
+    knock(s, 0, 1150, s.vary(0.32, 0.2), 0.007);
+  }),
+  // It loses something: the same pipe let sag, and the wood of it creaks.
+  "line.fall": fx(420, -16, (s) => {
+    for (const [r, k] of [[1, 0.9], [0.5, 0.45]] as const) s.tone({ type: "sine", freq: 293.7 * r, to: 233 * r, at: 0, dur: 0.38, peak: k, attack: 0.004 });
+    s.tone({ type: "sine", freq: 293.7 * BAR[1], to: 233 * BAR[1], at: 0, dur: 0.09, peak: 0.16, attack: 0.001 });
+    knock(s, 0, 800, 0.4, 0.01);
+    chips(s, 0.09, 0.2, 5, [-26, -18], [500, 1200]);
+  }, 2),
+  // She comes off: the board goes out from under her, she hits the stones, and it clatters away without her.
+  "line.bail": fx(1050, -5, (s0) => {
+    const s = pressed(room(s0, { long: 0.6, wet: 0.2, bright: 2000 }), 1.9);
+    band(s, { at: 0, dur: 0.15, freq: [[0, 1500], [0.15, 640]], q: 1.1, loud: [[0, 0.2], [0.03, 0.9], [0.15, 0]], shake: { hz: 80, depth: 0.7 } });
+    const hits = 0.135;
+    flesh(s, hits, 1);
+    stone(s, hits, 0.95, 118, 42);
+    cloth(s, hits, 0.2, 0.7, 800);
+    breath(at(s0, 0.8), hits + 0.03, 0.27, 700, 370, 1);
+    for (const [t, f, k] of [[0.27, 330, 0.62], [0.36, 410, 0.5], [0.425, 370, 0.38], [0.51, 440, 0.24], [0.56, 420, 0.15]] as const) {
+      ply(s, s.vary(t, 0.03), s.vary(f, 0.05), k);
+      truck(s, s.vary(t, 0.03) + 0.006, s.vary(720, 0.08), 0.07, 0.24 * k);
+    }
+    wheels(at(s, 0.5), [[0.5, 0], [0.6, 0.6], [1, 0]]);
+  }, 2),
+
+  // ---- The landing. The breath she takes for it; the line gone by again, each trick its note and a tenth of a second of
+  // what it was; the way up; and the blow, by the size of its number.
+  "land.breath": fx(360, -13, (s) => {
+    breath(dark(s, 3400), 0, 0.3, 360, 640, 1);
+    cloth(dark(s, 2400), 0.03, 0.2, 0.55, 620);
+    push(s, 0.05, 92, 70, 0.12, 0.35);
+  }, 2),
+  "again.spin": again((s) => whir(s, 0, [0.1], 1)),
+  "again.grind": again((s) => {
+    truck(s, 0, s.vary(620, 0.05), 0.05, 0.4);
+    grinding(s, 0, 0.13, 0.9);
+  }),
+  "again.hands": again((s) => {
+    s.burst({ at: 0, dur: 0.045, type: "lowpass", freq: s.vary(620, 0.08), q: 0.9, attack: 0.0015, peak: 1.6 });
+    cloth(dark(s, 3000), 0.008, 0.12, 1.4, 900);
+  }),
+  "again.flip": again((s) => {
+    turning(s, 0, 3, 0.034, 1);
+  }),
+  "land.rise.1": fx(290, -12, (s) => rising(s, 0.29, 0.2), 1),
+  "land.rise.2": fx(400, -10, (s) => rising(s, 0.4, 0.55), 1),
+  "land.rise.3": fx(510, -8, (s) => rising(s, 0.51, 1), 1),
+  "land.hit.1": fx(520, -7, (s) => landed(s, 0.08, 0.3)),
+  "land.hit.2": fx(900, -4, (s) => landed(s, 0.38, 0.65)),
+  "land.hit.3": fx(1500, -3, (s) => landed(s, 0.68, 1.2), 2),
+  "land.hit.4": fx(2500, -1, (s) => landed(s, 1, 2.1), 2),
+
+  // ---- A blow of hers that is no landing: the deck's edge into them.
+  "her.strike": fx(260, -8, (s0) => {
+    const s = pressed(room(s0, { long: 0.22, wet: 0.16, bright: 2200 }), 1.6);
+    ply(s, 0, s.vary(400, 0.05), 0.95);
+    knock(s, 0, 1800, 1, 0.01);
+    flesh(s, 0, 0.55);
+    truck(s, 0.003, s.vary(720, 0.04), 0.06, 0.2);
+  }),
+  // What it meets where they have Block.
+  "foe.block": fx(260, -9, (s) => stopped(s, 0.15)),
+
+  // ---- Them. One comes for her, by the size of him.
+  "foe.comes.1": fx(250, -9, (s) => comes(s, 0.15)),
+  "foe.comes.2": fx(280, -7, (s) => comes(s, 0.45)),
+  "foe.comes.3": fx(340, -6, (s) => comes(s, 0.8)),
+  "foe.comes.4": fx(400, -4, (s) => comes(s, 1), 2),
+  // And swings.
+  "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
+  "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),
+  "foe.swing.3": fx(250, -10, (s) => swings(s, 0.8, SWINGS[3])),
+  "foe.swing.4": fx(290, -8, (s) => swings(s, 1, SWINGS[4]), 2),
+  // A rifle: the bolt, and the shot, which the street gives back.
+  "foe.bolt": fx(120, -15, (s) => {
+    struck(s, { at: 0, f: 930, peak: 0.5, ring: 0.035, modes: BAR });
+    knock(s, 0, 2200, 0.7, 0.006);
+    struck(s, { at: 0.045, f: 720, peak: 0.6, ring: 0.05, modes: BAR });
+    knock(s, 0.045, 1700, 0.9, 0.008);
+  }),
+  "foe.shot": fx(900, -5, (s0) => {
+    const s = pressed(room(s0, { long: 0.8, wet: 0.3, bright: 2400, near: 0.03 }), 2.6);
+    s0.burst({ at: 0, dur: 0.03, type: "bandpass", freq: s.vary(1900, 0.06), q: 0.5, attack: 0.0003, peak: 5 });
+    s.burst({ at: 0.001, dur: 0.1, type: "lowpass", freq: s.vary(900, 0.06), q: 0.7, attack: 0.001, peak: 1.8 });
+    push(s, 0, 160, 48, 0.1, 0.7);
+  }),
+  // Teeth.
+  "foe.bite": fx(260, -8, (s0) => {
+    const s = pressed(s0, 1.8);
+    for (const [t, f] of [[0, 760], [0.016, 930], [0.05, 690]] as const) {
+      struck(s, { at: t, f: s.vary(f, 0.06), peak: 0.6, ring: 0.022, modes: DECK, dull: 1.1 });
+      knock(s, t, 1700, 0.9, 0.007, 1.4);
+    }
+    s.grains({ at: 0.05, span: 0.13, count: 12, dur: [0.006, 0.02], freq: [380, 1300], q: 2.6, db: [-12, -3], type: "bandpass" });
+    push(s, 0, 130, 60, 0.1, 0.8);
+  }),
+  // It gets through to her; and it does not.
+  "her.hurt.1": fx(320, -7, (s) => hurts(s, 0.1)),
+  "her.hurt.2": fx(480, -5, (s) => hurts(s, 0.5)),
+  "her.hurt.3": fx(760, -2, (s) => hurts(s, 1)),
+  "her.block.1": fx(260, -9, (s) => stopped(s, 0.1)),
+  "her.block.2": fx(420, -7, (s) => stopped(s, 0.5)),
+  "her.block.3": fx(640, -6, (s) => stopped(s, 1)),
+  // One goes down, by the size of him: something small, a man, one in plate.
+  "foe.falls.1": fx(760, -10, (s) => falls(s, 0.1, 0.25)),
+  "foe.falls.2": fx(1000, -8, (s) => falls(s, 0.45, 0.8)),
+  "foe.falls.3": fx(1400, -5, (s) => falls(s, 1, 1.3), 2),
+  // One runs for it: his boots, further off each time.
+  "foe.runs": fx(1050, -13, (s0) => {
+    const s = room(s0, { long: 0.5, wet: 0.25, bright: 1400 });
+    [0, 0.14, 0.27, 0.41, 0.54].forEach((t, i) => boot(at(dark(s, 2600 * 0.72 ** i), 0.8 ** i), s.vary(t, 0.05), 0.7));
+  }, 2),
+  // Their turn: a rank of them takes one step, nearer.
+  "foes.boots": fx(900, -13, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.24, bright: 2100, near: 0.02 });
+    for (const [t, k] of [[0, 0.8], [0.26, 1]] as const)
+      for (let i = 0; i < 4; i++) {
+        const late = t + (i === 0 ? 0 : s.between(0.004, 0.026)), heel = k * s.between(0.35, 0.7);
+        boot(s, late, heel);
+        // Nails on the stone, and the kit on his back.
+        knock(s, late, 1150, heel * 1.6, 0.014);
+        iron(s, late + 0.012, [930, 1480], 0.05, heel * 0.12);
+      }
+  }),
+  // A boss sets his foot down, and then the other.
+  "boss.step": fx(2100, -1, (s0) => {
+    const s = pressed(room(s0, { long: 1.5, wet: 0.32, bright: 1300, near: 0.03 }), 2.4);
+    for (const [t, k] of [[0, 0.8], [0.68, 1]] as const) {
+      s0.burst({ at: t, dur: 0.03, type: "bandpass", freq: s.vary(760, 0.05), q: 0.6, attack: 0.0006, peak: 3.6 * k });
+      stone(s, t, k, 96, 34);
+      push(s, t + 0.012, 66, 32, 0.34, 0.6 * k);
+      struck(s, { at: t + 0.01, f: s.vary(168, 0.03), peak: 0.32 * k, ring: 0.5, dull: 0.95 });
+      chips(s, t + 0.05, 0.4, 14, [-24, -14], [600, 2400]);
+    }
+  }, 1),
+  // And goes down: he stands a moment, his iron gives, his knees, and the whole of him; the bell is his.
+  "boss.falls": fx(3400, 0, (s0) => {
+    const s = pressed(room(s0, { long: 2.2, wet: 0.34, bright: 1500, near: 0.03 }), 2.4);
+    grinding(at(dark(s, 1500), 0.34), 0, 0.5, 1);
+    stone(s, 0.3, 0.7, 100, 40);
+    const down = 0.7;
+    stone(s, down, 1, 88, 27);
+    push(s, down + 0.015, 62, 30, 0.6, 0.75);
+    flesh(s, down, 1);
+    s0.burst({ at: down, dur: 0.05, type: "bandpass", freq: 820, q: 0.6, attack: 0.0006, peak: 3.4 });
+    s.burst({ at: down, dur: 0.2, type: "bandpass", freq: 420, q: 0.8, attack: 0.002, peak: 1.6 });
+    for (const [t, f, k] of [[0, 190, 1], [0.09, 262, 0.7], [0.21, 231, 0.5], [0.38, 318, 0.34], [0.6, 287, 0.2]] as const) struck(s, { at: down + t, f: s.vary(f, 0.03), peak: 0.42 * k, ring: 0.55, dull: 0.9 });
+    chips(s, down + 0.05, 1.1, 34, [-24, -12], [600, 2600]);
+    for (const [r, amp, decay] of [[0.5, 0.3, 2.4], [1, 0.4, 2.1], [1.19, 0.2, 1.6], [1.5, 0.12, 1.3], [2, 0.16, 1.1]] as const) s.tone({ type: "sine", freq: 146.8 * r, at: down + 0.12, dur: decay, peak: 0.55 * amp, attack: 0.03 });
+  }, 1),
+
+  // ---- What is put on somebody. A mark on her closes like a shackle; one on them is a dull tap; Grip is tape pulled tight.
+  "mark.her": fx(300, -13, (s) => {
+    struck(s, { at: 0, f: s.vary(392, 0.02), peak: 0.7, ring: 0.09, dull: 1 });
+    knock(s, 0, 1500, 0.8, 0.01);
+    struck(s, { at: 0.06, f: s.vary(311, 0.02), peak: 0.6, ring: 0.13, dull: 1.1 });
+    knock(s, 0.06, 1100, 0.8, 0.012);
+    push(s, 0.06, 128, 70, 0.08, 0.5);
+  }),
+  "mark.foe": fx(200, -16, (s) => {
+    ply(s, 0, s.vary(330, 0.05), 0.7);
+    push(s, 0, 140, 84, 0.06, 0.5);
+  }),
+  "mark.grip": fx(240, -15, (s) => {
+    band(dark(s, 3000), { at: 0, dur: 0.15, freq: [[0, 700], [0.15, 1250]], q: 2.4, loud: [[0, 0], [0.09, 1.6], [0.15, 0]], shake: { hz: 95, depth: 0.95 } });
+    s.burst({ at: 0.13, dur: 0.045, type: "lowpass", freq: 700, q: 0.9, attack: 0.001, peak: 1.1 });
+    push(s, 0.13, 170, 110, 0.04, 0.5);
+  }),
+  // Block put up: the board stood on its edge between her and them.
+  "block.up": fx(230, -12, (s) => {
+    ply(s, 0, s.vary(245, 0.04), 0.8);
+    truck(s, 0.012, s.vary(520, 0.04), 0.07, 0.3);
+    stone(s, 0, 0.45, 140, 78);
+  }),
+  // She gets her breath back.
+  "her.breath": fx(620, -15, (s) => {
+    breath(dark(s, 2600), 0, 0.3, 350, 540, 1);
+    breath(dark(s, 2000), 0.3, 0.3, 480, 330, 0.7);
+  }, 2),
+
+  // ---- How it ends. The street is hers: the pipe's D and A left to ring, and the wheels going on.
+  "fight.won": fx(1900, -10, (s0) => {
+    const s = room(s0, { long: 1.3, wet: 0.3, bright: 2200 });
+    for (const [t, f, k] of [[0, 146.8, 0.6], [0, 293.7, 0.8], [0.13, 440, 0.55], [0.26, 587.3, 0.4]] as const) s.modal(t, [{ f, decay: 1.3, amp: k }, { f: f * 1.003, decay: 1, amp: 0.3 * k }, { f: f * BAR[1], decay: 0.14, amp: 0.14 * k }]);
+    knock(s, 0, 1100, 0.3, 0.008);
+    wheels(at(s, 0.16), [[0.2, 0], [0.5, 1], [1.8, 0]], [0.62, 1.05]);
+  }, 1),
+  // The whole run is: the same, and every bell in the city with it.
+  "run.won": fx(3600, -5, (s0) => {
+    const s = room(s0, { long: 2.4, wet: 0.36, bright: 2400, near: 0.03 });
+    for (const [t, f, k] of [[0, 73.4, 0.6], [0, 146.8, 0.8], [0.16, 220, 0.6], [0.32, 293.7, 0.7], [0.48, 370, 0.5], [0.64, 440, 0.5], [0.9, 587.3, 0.5]] as const)
+      s.modal(t, [{ f, decay: 2.4, amp: k }, { f: f * 1.19, decay: 1.1, amp: 0.12 * k }, { f: f * 2, decay: 1.4, amp: 0.3 * k }, { f: f * 2.74, decay: 0.5, amp: 0.16 * k }]);
+    stone(s, 0, 0.7);
+  }, 1),
+  // She goes down and stays down. The board rolls off by itself, and stops.
+  "run.lost": fx(2900, -5, (s0) => {
+    const s = pressed(room(s0, { long: 1.2, wet: 0.28, bright: 1300, near: 0.02 }), 1.8);
+    stone(s, 0, 0.6, 110, 50);
+    flesh(s, 0.2, 1);
+    stone(s, 0.2, 1, 100, 34);
+    push(s, 0.21, 60, 28, 0.5, 0.8);
+    wheels(at(s, 0.42), [[0.3, 0], [0.5, 1], [1.2, 0.6], [2.5, 0]], [0.55, 0.86, 1.28, 1.85]);
+    ply(at(s, 0.4), 2.42, 300, 0.7);
+  }, 1),
+
+  // ---- Paper, coin and tools.
+  "card.draw": fx(130, -16, (s) => {
+    paper(s, 0, 0.09, 1900, 900, 1);
+    knock(s, 0.004, 1500, 0.25, 0.005);
+  }),
+  "card.play": fx(120, -12, (s) => {
+    knock(s, 0, 1650, 0.8, 0.008);
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: s.vary(620, 0.08), q: 1.1, attack: 0.0008, peak: 0.9 });
+    push(s, 0, 170, 120, 0.035, 0.4);
+  }),
+  // One picked up out of the hand, and put back in it.
+  "card.lift": fx(110, -21, (s) => {
+    paper(s, 0, 0.075, 1000, 2100, 0.8);
+    s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: s.vary(760, 0.08), q: 1, attack: 0.001, peak: 0.5 });
+  }),
+  "card.back": fx(130, -22, (s) => {
+    paper(s, 0, 0.08, 1700, 800, 0.8);
+    s.burst({ at: 0.07, dur: 0.02, type: "lowpass", freq: s.vary(780, 0.08), q: 0.8, attack: 0.001, peak: 0.6 });
+  }),
+  "card.slide": fx(170, -20, (s) => paper(s, 0, 0.14, 800, 1300, 1)),
+  "cards.shuffle": fx(420, -17, (s) => {
+    s.grains({ at: 0, span: 0.3, count: 17, dur: [0.006, 0.014], freq: [1100, 2100], q: 1.3, db: [-9, -2], accel: 0.8 });
+    paper(s, 0.29, 0.1, 1300, 700, 0.8);
+  }, 2),
+  // A control pressed: a thumb on wood; and one that will not go down.
+  "ui.press": fx(70, -22, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(980, 0.05), q: 1.1, attack: 0.0008, peak: 1 });
+    struck(s, { at: 0, f: s.vary(420, 0.03), peak: 0.4, ring: 0.022, modes: DECK, dull: 1.3 });
+  }),
+  "ui.no": fx(120, -20, (s) => {
+    for (const t of [0, 0.055]) s.burst({ at: t, dur: 0.026, type: "lowpass", freq: s.vary(620, 0.05), q: 0.9, attack: 0.001, peak: 1 });
+    push(s, 0, 150, 110, 0.05, 0.4);
+  }, 2),
+  // A page of the zine goes over.
+  "page.turn": fx(330, -18, (s) => {
+    paper(s, 0, 0.19, 700, 1700, 0.9);
+    paper(s, 0.15, 0.13, 1500, 600, 0.7);
+    s.burst({ at: 0.24, dur: 0.03, type: "lowpass", freq: 800, q: 0.7, attack: 0.002, peak: 0.6 });
+  }),
+  // A card goes in her pocket with the rest: slapped square, and the elastic round them.
+  "card.taken": fx(240, -13, (s) => {
+    paper(s, 0, 0.07, 1500, 900, 0.8);
+    s.burst({ at: 0.06, dur: 0.035, type: "lowpass", freq: s.vary(1500, 0.06), q: 0.8, attack: 0.0008, peak: 1.3 });
+    push(s, 0.06, 165, 105, 0.06, 0.8);
+    s.tone({ type: "triangle", freq: s.vary(236, 0.03), to: 196, at: 0.105, dur: 0.07, peak: 0.24, attack: 0.001 });
+  }),
+  // One gone from the deck: torn across.
+  "card.gone": fx(300, -15, (s) => {
+    band(dark(s, 4200), { at: 0, dur: 0.24, freq: [[0, 950], [0.24, 2100]], q: 0.9, loud: [[0, 0], [0.03, 0.8], [0.2, 1.1], [0.24, 0]], shake: { hz: 85, depth: 0.95 } });
+  }, 2),
+  // One made better: two strokes of the file, and a knock to try it.
+  "card.fixed": fx(480, -14, (s) => {
+    for (const t of [0, 0.16]) band(dark(s, 3800), { at: t, dur: 0.13, freq: [[t, 900], [t + 0.13, 1700]], q: 1.4, loud: [[t, 0], [t + 0.08, 1], [t + 0.13, 0]], shake: { hz: 120, depth: 0.8 } });
+    ply(s, 0.34, s.vary(480, 0.03), 0.8);
+    push(s, 0.34, 170, 110, 0.05, 0.5);
+  }, 2),
+  // A part bolted on: the ratchet, and the nut home.
+  "part.on": fx(560, -10, (s) => {
+    for (let i = 0; i < 5; i++) {
+      const t = i * 0.047;
+      struck(s, { at: t, f: s.vary(980, 0.03), peak: 0.32, ring: 0.02, modes: BAR });
+      knock(s, t, 2100, 0.4, 0.005);
+    }
+    const home = 0.285;
+    struck(s, { at: home, f: 372, peak: 0.7, ring: 0.17, dull: 0.9 });
+    knock(s, home, 1300, 0.9, 0.012);
+    ply(s, home, 300, 0.5);
+    push(s, home, 150, 78, 0.09, 0.7);
+  }, 2),
+  // Coin told into a palm: a few, and a purse.
+  "coin.few": fx(260, -15, (s) => {
+    for (const [t, k] of [[0, 1], [s.between(0.05, 0.07), 0.8], [s.between(0.11, 0.14), 0.6]] as const) coin(s, t, k);
+  }),
+  "coin.many": fx(520, -13, (s) => {
+    for (let i = 0; i < 9; i++) coin(s, 0.34 * (i / 8) ** 1.15 + (i === 0 ? 0 : s.between(0, 0.014)), 1 - 0.06 * i);
+    s.burst({ at: 0.33, dur: 0.06, type: "lowpass", freq: 900, q: 0.8, attack: 0.003, peak: 0.8 });
+    push(s, 0.33, 150, 95, 0.05, 0.5);
+  }),
+  "coin.spent": fx(220, -15, (s) => {
+    s.burst({ at: 0, dur: 0.04, type: "lowpass", freq: 850, q: 0.8, attack: 0.001, peak: 0.9 });
+    coin(s, 0.012, 0.7);
+    coin(s, s.between(0.05, 0.065), 0.45);
+  }),
+
+  // ---- Wheels and her three boards, and a Bailiff at the door.
+  // Her cart rolls in, and the three come off it one after the other, each a little smaller.
+  "boards.off": fx(1500, -8, (s) => {
+    wheels(at(s, 0.9), [[0, 0.1], [0.12, 1], [0.46, 0.6], [0.64, 0]], [0.09, 0.2, 0.36]);
+    OFF_AT.forEach((t, i) => {
+      ply(s, t, 300 + 55 * i, 1);
+      stone(s, t, 0.5, 140, 72);
+      // Its wheels, a moment behind the deck.
+      truck(s, t + 0.041, 690 + 60 * i, 0.09, 0.5);
+      ply(s, t + 0.041, 380 + 55 * i, 0.5);
+    });
+  }, 1),
+  // The one she took, dropped on the ground: back wheels and then front, a foot on it, and away.
+  "boards.dropped": fx(1700, -6, (s0) => {
+    const s = room(s0, { long: 0.5, wet: 0.2, bright: 2000 });
+    wheelsDown(s, 0, 1.1, 0.062);
+    chips(s, 0.07, 0.14, 7, [-24, -15]);
+    ply(s, 0.3, 280, 0.45);
+    wheels(s, [[0.3, 0], [0.5, 1], [0.95, 0.7], [1.65, 0]], [0.56, 0.83, 1.17]);
+  }, 1),
+  // He has come for what she owes: three knocks of a gauntlet on a door, each heavier than the one before.
+  "bailiff.knocks": fx(1250, -4, (s0) => {
+    const s = pressed(room(s0, { long: 0.7, wet: 0.26, bright: 1500, near: 0.018 }), 1.8);
+    [0, 0.23, 0.46].forEach((t, i) => {
+      const k = 0.6 + 0.2 * i;
+      s0.burst({ at: t, dur: 0.02, type: "bandpass", freq: s.vary(1350, 0.05), q: 0.7, attack: 0.0004, peak: 1.8 * k });
+      struck(s, { at: t, f: s.vary(196 - 8 * i, 0.01), peak: 0.8 * k, ring: 0.11, modes: DECK, dull: 0.7 });
+      s.burst({ at: t, dur: 0.05, type: "bandpass", freq: 440, q: 1, attack: 0.0008, peak: 1.5 * k });
+      push(s, t, 112, 58, 0.13, 0.7 * k);
+    });
+  }, 1),
+
+  // ---- Something heavy comes to rest on the stones. The cue table asks for it lower and higher (beats.tsx).
+  "case.floor": fx(760, -5, (s0) => {
+    const s = pressed(room(s0, { long: 0.6, wet: 0.24, bright: 1500 }), 1.9);
+    stone(s, 0, 1, 118, 42);
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(560, 0.06), q: 0.9, attack: 0.001, peak: 1 });
+    struck(s, { at: 0.004, f: s.vary(262, 0.03), peak: 0.34, ring: 0.22, dull: 1 });
+    chips(s, 0.04, 0.25, 9, [-24, -14]);
+  }, 2),
+} as const satisfies Readonly<Record<string, Patch>>;
+
+export type SkateSound = keyof typeof PATCHES;

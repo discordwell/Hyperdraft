@@ -78,7 +78,7 @@ const set: SpotSet = {
     }
     box(side, P.hide, -96, 268, 20, 190, 74, 110); box(side, GILT, -98, 306, 24, 200, 8, 116); for (let i = 0; i<4; i++) plate(side, GILT, round(-168+i*46, 266, 14, 6, .7), 78, 3, 0);
     drape(side, RED, -98, 498, 30, 196, 84, 4, 8, 14); box(side, GILT, -98, 502, 26, 204, 9, 90);
-    guest(side, -126, 312, 30, .92, { hat: 1, mask: 1, look: -1 }); guest(side, -60, 312, 24, .92, { hat: 5, mask: 0, look: -1, coat: P.purple });
+    guest(side, -176, 312, 30, .92, { hat: 1, mask: 1, look: -1 }); guest(side, -108, 312, 24, .92, { hat: 5, mask: 0, look: -1, coat: P.purple });
 
     // ---- his stars, gilt tin on strings, let down as the number grows ----
     const at = [[.318, .19], [.36, .15], [.405, .128], [.45, .15], [.492, .19]] as const;

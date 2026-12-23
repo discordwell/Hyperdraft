@@ -18,6 +18,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
+| A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |
 | Nine sounds and a track in a game with none of its own | `audio` | [sound.md](sound.md) |
 | A figure that makes a move of its own | `animate` and `plays` on the stage's cast | [moves.md](moves.md) |

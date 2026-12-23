@@ -77,14 +77,14 @@ const set: SpotSet = {
     for (const [u, q, s] of [[.42, 640, .3], [.08, 420, .16]] as const) { const m = shine(pane, q, 980, [across(u), 90, 0], [.66, .76, .8], `s=${s}*(1.-smoothstep(.25,1.,abs(q.x)))*smoothstep(.05,.75,st.y)*(.75+1.1*(texture2D(smog,st*vec2(.5,.13)+vec2(0.,time*.002)).r-.5));`, clock); m.rotation.z = -.2; }
 
     // ---- the one letter that is for somebody ----
-    const held = k.pin(.5, .26, 2.9), post = k.part(held); letter(post, 0, 0, 0, 58, 0, 0xe4dcc4, true);
+    const held = k.pin(.5, .26, 2.9), post = k.part(held); letter(post, 0, 0, 0, 84, 0, plain(0xe9dfc4), true);
     post.visible = false;
     return {
       play: {
         letter(t, where = { x: .87, y: floor }) {
-          // Out of its hole, down on the air from side to side, and into his hand.
+          // Out of its hole, across over their heads from side to side, and down into his hand.
           const e = t*t*(3-2*t), side = Math.sin(t*12)*(1-t);
-          post.visible = t>0 && t<1; k.move(held, { x: .47+(where.x-.02-.47)*e+.02*side, y: .2+(where.y-.27-.2)*e });
+          post.visible = t>0 && t<1; k.move(held, { x: .47+(where.x-.02-.47)*e+.02*side, y: .2+(where.y-.27-.2)*e**2.4 });
           post.rotation.set(.7*Math.sin(t*15)*(1-t), .5*side, .7*side);
         },
       },

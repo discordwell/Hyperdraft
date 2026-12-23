@@ -2,6 +2,7 @@
 // (packages/wiki/src/own.ts `OwnPart`). Every number is the pack's: its economy, its map and the fall's tuning.
 
 import type { Game } from "../../../packages/core/src/index.ts";
+import { bossesOf } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import type { FightKey } from "../content/foes.ts";
@@ -27,6 +28,7 @@ export function runParts(game: Game): readonly OwnPart[] {
         "There are three acts, The Blue, The Sparks and The Bottom, and each is a page of stops that you read from the top.",
         `A page has ${numberWord(rows)} rows of stops and then its boss. You take one stop in each row, along the lines between them, and you see what kind each stop is before you choose.`,
         "Every page begins with a Fight and has a Rest right before its boss.",
+        ...game.content.acts.filter((a) => bossesOf(a).length > 1).map((a) => `Act ${a.act} ends at ${bossesOf(a).map((b) => game.content.cases[b.fallback]!.name).join(" or ")}, whichever you met longer ago.`),
         ...Object.values(stopSaid(game)),
       ],
     },

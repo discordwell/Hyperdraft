@@ -20,6 +20,7 @@ import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
+import type { NextRun } from "./newest.ts";
 
 /** Why a press behind the run's introduction is refused. */
 export const INTRO_OPEN = "the introduction is drawn over the page";
@@ -93,6 +94,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
   readonly letGo?: EffectsOptions["letGo"];
+  /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
+  readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
 
 /**
@@ -568,7 +571,7 @@ export class Store<G extends GameShape> {
         // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
         // after it, as an action does, so no such press throws the ending away.
         if (input.again === true && this.screen === "game" && (this.replayer.busy() || this.isInert())) return "inert";
-        this.newRun(input.difficulty, { variant: input.variant, intro: input.again !== true });
+        this.beginRun({ difficulty: input.difficulty, variant: this.knownVariant(input.variant) ?? this.variantChoice, again: input.again === true });
         return null;
       case "start":
         return this.openStart(input.name) ? null : "no such start";
@@ -937,6 +940,17 @@ export class Store<G extends GameShape> {
     if (this.game.slice.kept !== undefined) this.session?.save();
   }
 
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  private takeBack: (() => void) | null = null;
+
+  /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
+  private beginRun(run: NextRun): void {
+    const here = () => this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    this.takeBack?.();
+    if (this.deps.newest === undefined) here();
+    else this.takeBack = this.deps.newest(run, here);
+  }
+
   /**
    * A new run under `opts.variant`, else the new-run page's choice. A run started under another variant than the
    * page's address names moves the address with it, so a reload loads it; a deal is one run's, and moves neither the
@@ -1096,6 +1110,7 @@ export class Store<G extends GameShape> {
   }
 
   private begin(session: Session<G>, local: LocalOf<G>, lesson: Lesson | null = null): void {
+    this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
     this.lesson = lesson;
     this.nameStart(null);
@@ -1117,6 +1132,7 @@ export class Store<G extends GameShape> {
   }
 
   toTitle(): void {
+    this.takeBack?.();
     this.lesson = null;
     if (this.replayer.busy()) this.replayer.finish();
     this.screen = "title";
@@ -1152,6 +1168,7 @@ export class Store<G extends GameShape> {
   }
 
   openNewRun(): void {
+    this.takeBack?.();
     // The new-run page is about the run in the slot from here, not the start he came from.
     if (this.started !== null) this.toTitle();
     this.screen = "newRun";

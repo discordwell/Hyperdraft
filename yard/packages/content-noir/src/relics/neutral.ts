@@ -14,15 +14,16 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     id: relicId("rabbits_foot"), name: "Rabbit's Foot", rarity: "common",
-    passives: { triggers: [{ on: "floor", when: null, effect: [block(5)] }], statics: [] },
+    passives: { triggers: [{ on: "symbolLost", when: null, effect: [block(2)] }], statics: [] },
   },
   {
     id: relicId("umbrella"), name: "Umbrella", rarity: "common",
     passives: { triggers: [{ on: "encounterStart", when: null, effect: [block(8)] }], statics: [] },
   },
   {
-    id: relicId("ashtray"), name: "Ashtray", rarity: "common",
-    passives: { triggers: [{ on: "turnStart", when: { cond: "compare", of: { count: "exhausted" }, atLeast: 3 }, effect: [gainEnergy(1)] }], statics: [] },
+    // Uncommon: it burns a card a turn, and a common may be handed over unasked (refusable.test.ts).
+    id: relicId("ashtray"), name: "Ashtray", rarity: "uncommon",
+    passives: { triggers: [{ on: "turnStart", when: { cond: "compare", of: { count: "exhausted" }, atLeast: 3 }, effect: [gainEnergy(1)] }], statics: [{ mod: "endOfTurnExhaust" }] },
   },
   {
     id: relicId("press_card"), name: "Press Card", rarity: "uncommon",
@@ -40,7 +41,7 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     id: relicId("dime_novel"), name: "Dime Novel", rarity: "uncommon",
-    passives: { triggers: [{ on: "playerStepFilled", optional: true, when: null, effect: [{ op: "heal", amount: 6 }] }], statics: [] },
+    passives: { triggers: [{ on: "playerStepFilled", optional: true, when: null, effect: [{ op: "heal", amount: 6 }] }, { on: "caseClosed", when: null, effect: [{ op: "heal", amount: 2 }] }], statics: [] },
   },
   {
     id: relicId("rubber_stamp"), name: "Rubber Stamp", rarity: "uncommon",
@@ -48,7 +49,7 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     id: relicId("getaway_car"), name: "Getaway Car", rarity: "uncommon",
-    passives: { triggers: [{ on: "playerStepFilled", optional: false, when: null, effect: [apply("shaken", 1, allEnemies)] }], statics: [] },
+    passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 3 }, effect: [apply("shaken", 3, allEnemies)] }, { on: "playerStepFilled", optional: false, when: null, effect: [apply("shaken", 1, allEnemies)] }], statics: [] },
   },
   {
     id: relicId("union_card"), name: "Union Card", rarity: "uncommon",
@@ -76,7 +77,7 @@ export const neutralRelics: readonly RelicDef[] = [
   {
     // Form F3 of the doubled pool: your Block, the number on screen, in a compare.
     id: relicId("sap_gloves"), name: "Sap Gloves", rarity: "uncommon",
-    passives: { triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "block" }, atLeast: 10 }, effect: [damage(5, { target: allEnemies })] }], statics: [] },
+    passives: { triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "block" }, atLeast: 5 }, effect: [damage(5, { target: allEnemies })] }], statics: [] },
   },
   {
     // 4 cards, not 5 (2026-12-19): the reference player plays 2.7 cards a turn.
