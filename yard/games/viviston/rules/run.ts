@@ -188,25 +188,24 @@ class Work {
       case "graft": {
         const w = this.wreck(a.wreck);
         const card = w.parts.find((c) => c.id === a.card) as CardOffer;
-        w.fate = "graft";
-        this.fated("graft");
+        this.fated(w, "graft", a.card);
         this.join(card, w.foe);
         return this.moment("grafted");
       }
-      case "eat":
-        this.wreck(a.wreck).fate = "eat";
+      case "eat": {
+        const w = this.wreck(a.wreck);
         this.heal(eatOf(book, s), "eaten");
         this.moment("eaten");
         if (rulesOf(book, s).feasts > 0) {
           this.containers(rulesOf(book, s).strip, "strip");
           this.moment("stripped");
         }
-        return this.fated("eat");
+        return this.fated(w, "eat");
+      }
       case "strip":
-        this.wreck(a.wreck).fate = "strip";
         this.containers(rulesOf(book, s).strip, "strip");
         this.moment("stripped");
-        return this.fated("strip");
+        return this.fated(this.wreck(a.wreck), "strip");
       case "arm":
         s.asks.shift();
         s.arms.push(a.kind);
@@ -324,6 +323,7 @@ class Work {
     s.at = (s.chart.stops[0] as { id: string }).id;
     s.been = [s.at];
     s.shown.groups = s.chart.stops.flatMap((x) => (x.group === null ? [] : [x.group]));
+    s.shown.left = {};
     s.place = { at: "chart" };
     // Ids of stops begin again with every chart.
     s.told = { ports: {}, graveyards: {}, lifeboats: {} };
@@ -440,10 +440,12 @@ class Work {
     return (this.s.asks[0] as AskOf<"wrecks">).wrecks[i] as Wreck;
   }
 
-  /** Counts what was done with a wreck, and moves on once each has its fate. */
-  fated(how: "graft" | "eat" | "strip"): void {
-    const { s } = this;
+  /** Says what was done with a wreck, counts it and the parts that were left on it, and moves on once each has its fate. */
+  fated(w: Wreck, how: "graft" | "eat" | "strip", took?: string): void {
+    const { s } = this, left = (s.shown.left ??= {});
+    w.fate = how;
     s.tally.fates[how]++;
+    for (const { id } of w.parts) if (id !== took) left[id] = (left[id] ?? 0) + 1;
     if ((s.asks[0] as AskOf<"wrecks">).wrecks.every((w) => w.fate !== null)) s.asks.shift();
   }
 
