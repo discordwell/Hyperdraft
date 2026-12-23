@@ -68,7 +68,7 @@ The fights of the road are places: three for a first stop, three for each plan, 
 
 On turn one a line under the board says which of the two is there. The seed turns port and starboard about and moves the whole place by a space.
 
-What each of the twelve ordinary fights costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 22 December):
+What each of the twelve ordinary fights costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 23 December):
 
 | Fight | Stands at | The answer | Costs | Turns |
 |---|---|---|---|---|
@@ -77,15 +77,15 @@ What each of the twelve ordinary fights costs of 12 districts, on Hard, for a pl
 | A Chaser (`tail`) | first stop | a swing in time leaves the Chaser at her side | 2.9 | 5.1 |
 | One Behind the Other (`row`) | a full side | one full side goes through two | 2.5 | 6.4 |
 | Behind a Ridge (`behind`) | a full side | only a full side goes through a ridge | 2.4 | 7.0 |
-| An Icebreaker (`breaker`) | a full side | a full side of 6, because she cannot crush it | 1.3 | 6.0 |
+| An Icebreaker (`breaker`) | a full side | a full side of 6, because she cannot crush it | 1.4 | 6.0 |
 | Open Water (`open`) | small ships | only Tugs hold, and in steam any card is one | 1.7 | 5.1 |
 | Five Line Boats (`boats`) | small ships | they go for small ships first | 2.2 | 4.9 |
-| Out of Reach (`reach`) | small ships | a Torpedo, Bombers or the wheel | 0.7 | 6.7 |
-| A Dead End (`pocket`) | under her | nobody gets out past her | 1.7 | 6.4 |
-| A Ferry Line (`ferry`) | under her | swing along its line while she lies across it | 1.1 | 4.5 |
+| Out of Reach (`reach`) | small ships | a Torpedo, Bombers or the wheel | 1.9 | 6.9 |
+| A Dead End (`pocket`) | under her | nobody gets out past her | 2.5 | 6.9 |
+| A Ferry Line (`ferry`) | under her | swing along its line while she lies across it | 1.9 | 4.9 |
 | Fast in the Ice (`frozen`) | under her | order the wheel a turn early, so that she comes down there | 1.6 | 8.0 |
 
-No fight was lost. Another 60 seeds moved single numbers by up to 1. PARK, which never touches the wheel, pays 4 to 11 for the same fights and loses 60 to 88 of 100 of Out of Reach and of all three under her.
+No fight was lost. Another 60 seeds moved single numbers by up to 1. Such a player pays nothing in a quarter to two thirds of these fights: 25 of 100 of A Chaser, 65 of An Icebreaker. Until 23 December A Dead End, Out of Reach and A Ferry Line cost nothing in 67 to 81 of 100. Each has a foe more now, or a heavier one, and so has An Icebreaker. PARK, which never touches the wheel, pays 4 to 11 for the same fights and loses 60 to 88 of 100 of Out of Reach and of all three under her.
 
 The three hard fights ask for about 4 and carry a part on their deck; the two before the wall ask for about 7. All five are places as well (120 fights each, `from=500` and `from=900`):
 
@@ -119,13 +119,20 @@ A Chaser that is there from the start costs 3 in every fight, whatever is done. 
 | This turn only | 8 | 27 | 3.7 |
 | PARK | 0 | 2 | |
 
-Those are the roads with the eight old cards. With the nine new ones in the offers, and a Chaser at each last fight, three turns ahead opens the wall on 86 of 100 (90 roads, 23 December): a full side 77, small ships 90, under her 90. She comes there with 4.6 districts, 14.7 cards, 1.6 of them drilled, and pays 1.6 in a fight, 4.2 in a hard one, 6.7 at the wall. On 60 other roads the full side won 92 with the old cards and 80 with old and new, so its new cards are the weaker choice.
+Those are the roads with the eight old cards. Counted again the same way with the nine new ones in the offers, a Chaser at each last fight and four of the ordinary fights harder (90 roads, 23 December):
+
+| Player | Opens the wall | Comes to the wall | Districts left there | Full side, small ships, under her |
+|---|---|---|---|---|
+| Three turns ahead | 83 | 92 | 4.7 | 77, 87, 87 |
+| Two turns ahead | 69 | 84 | 4.9 | 63, 73, 70 |
+
+She comes there with 14.7 cards, 1.6 of them drilled, and pays 1.8 in a fight, 4.0 in a hard one and 6.6 at the wall. On 60 other roads the full side won 92 with the old cards and 80 with old and new, so its new cards are the weaker choice. The points below are about the old eight.
 
 - **What it costs her.** Three turns ahead pays 1.8 in a fight, 3.7 in a hard one and 6.1 at the wall. A road has 3.4 fights, 1.4 hard ones and the last. She begins a fight with 9 to 11 districts all the way, because quiet water and the crew mend what a fight took.
 - **Where the others end.** Nearly all at the wall: 10 of 100 for three turns ahead and 24 for two. Whoever looks at this turn only is lost anywhere, 9 at the first stop already.
 - **The three plans.** A full side 93, small ships 80 to 87, under her 80 to 83.
 - **Do the cards matter?** On the same roads: with cards of one plan 86, with whatever lies there 82, without a card 70. Without one she comes to the wall as often and is lost there three times as often.
-- **Weak.** After some stops Fast in the Ice and A Ferry Line cost her less than 1. The sailor is a guess at a sensible person: it never looks twice into a wreck and never takes an order back. Three roads of 90 did not end for the player of this turn only: it lays card after card, never fires two full sides, and two Freighters shoot at a Shutter for ever. Whoever fires once ends that.
+- **Weak.** Late on a road One Behind the Other and Open Water cost her less than 1. The sailor is a guess at a sensible person: it never looks twice into a wreck and never takes an order back. Three roads of 90 did not end for the player of this turn only: it lays card after card, never fires two full sides, and two Freighters shoot at a Shutter for ever. Whoever fires once ends that.
 
 ## The drilled cards
 

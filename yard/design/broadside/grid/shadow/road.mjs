@@ -13,6 +13,7 @@ function read(map) {
 }
 const at = (name, about, map, comes = []) => { const { foes, place } = read(map); return { name, about, foes: [...foes, ...comes], place } }
 
+// 23 December: A Dead End, Out of Reach, An Icebreaker and A Ferry Line cost a player who looks ahead nothing in 63 to 81 of 100, and a player of another toy had "missed being afraid" in a Harbor like that. Each has a foe more now, or a heavier one.
 const plain = {
   // ------------------------------------------------ the first stop
   channel: at('Between Two Ridges', 'Whoever comes beside her here has no room to step aside. When do you swing?', `
@@ -75,7 +76,7 @@ const plain = {
     . . . @ . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . . t . . . . . . .`, [[2, 'toll', 6, -4, 2], [2, 'freighter', 8, 4, 2], [4, 'freighter', 8, -4, 2]]),
+    . . . . . . . . . . t . . . . . . .`, [[2, 'toll', 6, -4, 2], [2, 'freighter', 8, 4, 2], [3, 'chaser', -7, 2, 0], [3, 'toll', 6, 4, 2]]),
   // ------------------------------------------------ small ships
   open: at('Open Water', 'Open water on both sides: no card holds here, only a Tug. In steam any card can be one.', `
     ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
@@ -109,7 +110,7 @@ const plain = {
     . . . @ . . . . . . . . . . . .
     . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . .
-    . . . . . . . . . t . . . . . .`, [[1, 'chaser', -7, 2, 0], [1, 'toll', 6, 4, 2], [2, 'toll', 6, -4, 2]]),
+    . . . . . . . . . t . . . . . .`, [[1, 'chaser', -7, 2, 0], [1, 'toll', 6, 4, 2], [2, 'toll', 6, -4, 2], [3, 'freighter', 8, 3, 2]]),
   // ------------------------------------------------ under her
   pocket: at('A Dead End', 'Ridges on three sides. Whoever is in there when she comes cannot leave. Do you follow them in?', `
     . . . . . . . # # # # # # # # # . . .
@@ -120,7 +121,7 @@ const plain = {
     . . . . . . . . . . . . f . . # . . .
     . . . . . . . . . . . . . . . # . . .
     . . . . . . . . . . . . . . . # . . .
-    . . . . . . . # # # # # # # # # . . .`, [[1, 'chaser', -7, 2, 0], [2, 'freighter', -7, -4, 0], [3, 'freighter', -7, 3, 0]]),
+    . . . . . . . # # # # # # # # # . . .`, [[1, 'chaser', -7, 2, 0], [2, 'laden', -7, -4, 0], [3, 'freighter', -7, 3, 0]]),
   ferry: at('A Ferry Line', 'It runs on its line, and the line ends at two ridges. She lies across it soon. Which way does she swing then?', `
     . . . . . . . . . # # . . . . . . .
     . . . . . . . . . . . . . . . . . .
@@ -131,7 +132,7 @@ const plain = {
     . . . . . . . . . . . . . . . . . .
     . . . . . . . . . Y . . . . . . . .
     . . . . . . . . . . . . . . . . . .
-    . . . . . . . . . # # . . . . . . .`, [[1, 'chaser', -7, -2, 0], [1, 'freighter', 8, 4, 2], [3, 'freighter', 8, -4, 2]]),
+    . . . . . . . . . # # . . . . . . .`, [[1, 'chaser', -7, -2, 0], [1, 'laden', 8, 3, 2], [3, 'freighter', 8, -4, 2]]),
   frozen: at('Fast in the Ice', 'A Laden Freighter lies fast in the ice. She need only come down on it. When do you put the wheel over?', `
     . . . . . . . . . . . . . . . . . . . .
     . . . @ . . . . . . . . . . . . . . . .
