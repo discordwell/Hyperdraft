@@ -95,7 +95,8 @@ export function holdTime(o: { readonly epoch: number; readonly soundSeconds: num
       return stamps.get(this);
     },
   });
-  for (const t of ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mousemove", "mouseup", "click", "touchstart", "touchmove", "touchend", "keydown", "keyup", "wheel"]) addEventListener(t, (e) => void e.timeStamp, { capture: true, passive: true });
+  let events = 0;
+  for (const t of ["pointerover", "mouseover", "pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mousemove", "mouseup", "click", "touchstart", "touchmove", "touchend", "keydown", "keyup", "wheel"]) addEventListener(t, (e) => void [events++, e.timeStamp], { capture: true, passive: true });
   Object.defineProperty(AnimationTimeline.prototype, "currentTime", { configurable: true, get: () => now });
 
   // ---- chance
@@ -198,13 +199,15 @@ export function holdTime(o: { readonly epoch: number; readonly soundSeconds: num
     for (let calm = 0; ; ) {
       await turn();
       if (left().length === 0 && calm >= enough) return [];
+      const met = events;
       await drawn();
       await turn();
       const news = told.splice(0);
       for (const n of news) guarded(n.say);
       if (news.length > 0) await turn();
       const out = left();
-      calm = out.length === 0 && news.length === 0 ? calm + 1 : 0;
+      // A thing that comes to lie under a mouse that stands still is told of it a frame after it is drawn there.
+      calm = out.length === 0 && news.length === 0 && events === met ? calm + 1 : 0;
       if (out.length > 0 && real.now() - from > PATIENCE) return out;
     }
   };
@@ -377,7 +380,7 @@ export function holdTime(o: { readonly epoch: number; readonly soundSeconds: num
       // The stage draws at the end of the frame, behind what the page writes in it.
       await turn();
       unseen = false;
-      const waited = await quiet({ none: 0, page: 1, whole: 2 }[drawing]);
+      const waited = await quiet(drawing === "none" ? 0 : 2);
       const at = mouse === null ? null : document.elementFromPoint(mouse.x, mouse.y);
       return { now, easing: running().filter(ends).length, started: started.splice(0), cursor: at === null ? "auto" : getComputedStyle(at).cursor, waited };
     },

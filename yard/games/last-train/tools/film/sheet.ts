@@ -19,7 +19,7 @@ const text = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;
 export const secs = (ms: number): string => `${Math.round(ms)} ms`;
 
 /** Writes `sheet.png`, `sheet-2.png` and on into `dir`; returns their names. `box`: only this part of the page, in the page's own pixels. */
-export async function sheets(browser: Browser, film: Film, dir: string, box: Box | null, name = "sheet"): Promise<readonly string[]> {
+export async function sheets(browser: Browser, film: Film, dir: string, box: Box | null, name: string): Promise<readonly string[]> {
   const { frames, scale, w, h } = film;
   const cut = box === null ? null : { x: Math.round(box.x * scale), y: Math.round(box.y * scale), w: Math.round((box.w * scale) / 2) * 2, h: Math.round((box.h * scale) / 2) * 2 };
   const shape = (cut?.h ?? h) / (cut?.w ?? w);

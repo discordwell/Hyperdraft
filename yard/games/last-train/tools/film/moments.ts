@@ -4,6 +4,7 @@
 
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Point, View } from "./camera.ts";
+import type { Box } from "./reading.ts";
 import { atBoss, beforeBoss, bossPaid, fightAt } from "./states.ts";
 
 /** A place on the page: the middle of the first element drawn for a selector, or of its `nth`, or a share of the way across and down it; or a point. */
@@ -33,6 +34,8 @@ export type Moment = {
   readonly most?: number;
   /** Frames of the page as it stands before the hand does anything: 4 unless said. */
   readonly lead?: number;
+  /** The part of the page it is about, laid out closer by itself: in the page's own pixels. */
+  readonly near?: Box;
   readonly view?: View;
   readonly speed?: "normal" | "fast";
   /** The seed of a run begun from the title. */
@@ -51,6 +54,11 @@ const END = control("end-turn");
 const ON = control("scene-continue");
 /** Ground under the locomotive, where no card can be dropped but one that needs no foe. */
 const NOWHERE: Point = { x: 330, y: 560 };
+
+// ---- parts of the page
+const HAND: Box = { x: 350, y: 560, w: 980, h: 374 };
+const LEVER: Box = { x: 1420, y: 620, w: 308, h: 314 };
+const TRAIN: Box = { x: 160, y: 120, w: 1200, h: 330 };
 
 // ---- fights
 /** Two dogs beside the train, a plain hand. */
@@ -87,21 +95,22 @@ const FIGHT: readonly Moment[] = [
     id: "along-the-hand",
     says: "The pointer comes onto the first card of the hand, stands, goes along the hand to the last and off it",
     from: { state: dogs(["brace"]) },
+    near: HAND,
     acts: [{ move: card(0), says: "comes onto the first card" }, { wait: 500 }, { move: card(4), ms: 900, says: "goes along the hand" }, { wait: 300 }, { move: { x: 900, y: 600 }, says: "goes off it" }],
   },
-  { id: "card-let-go", says: "A Headbutt is dragged out over nothing and let go", from: { state: dogs(["brace"]) }, acts: [{ drag: card(0), to: NOWHERE, stay: 200 }] },
+  { id: "card-let-go", says: "A Headbutt is dragged out over nothing and let go", near: HAND, from: { state: dogs(["brace"]) }, acts: [{ drag: card(0), to: NOWHERE, stay: 200 }] },
   { id: "card-on-foe", says: "A Headbutt is dragged onto the nearer dog and hits it", from: { state: dogs(["brace"]) }, acts: [{ drag: card(0), to: foe(0), stay: 200 }] },
   { id: "block-gained", says: "A Brace is played: Daisy gains Block", from: { state: dogs(["brace"]) }, acts: [{ drag: card(2), to: { x: 640, y: 560 }, stay: 200 }] },
-  { id: "card-laid", says: "A Headbutt is laid on the first empty carriage", from: { state: dogs(["brace"]) }, acts: [{ drag: card(0), to: carriage(2), stay: 200 }] },
-  { id: "undo", says: "A card laid is taken back by UNDO", from: { state: dogs(["brace"]) }, first: [{ drag: card(0), to: carriage(2) }, { rest: 4000 }], acts: [{ press: control("undo") }] },
-  { id: "lever-in-hand", says: "The lever is taken by its handle, moved over HIGHBALL to WIDE OPEN and back out over the field, and let go: nothing is pulled", from: { state: dogs(["brace", "headbutt"]) }, acts: [{ drag: GRIP, to: [control("highball"), control("wide-open"), { x: 1180, y: 600 }], ms: 500, stay: 250 }] },
-  { id: "carriage-couples", says: "END TURN with a card laid on an empty train: it couples and activates, the foes act, the hand is dealt", from: { state: dogs([]) }, first: [{ drag: card(0), to: carriage(1) }, { rest: 4000 }], acts: [{ press: END }], most: 15000 },
+  { id: "card-laid", says: "A Headbutt is laid on the first empty carriage", near: TRAIN, from: { state: dogs(["brace"]) }, acts: [{ drag: card(0), to: carriage(2), stay: 200 }] },
+  { id: "undo", says: "A card laid is taken back by UNDO", near: TRAIN, from: { state: dogs(["brace"]) }, first: [{ drag: card(0), to: carriage(2) }, { rest: 4000 }], acts: [{ press: control("undo") }] },
+  { id: "lever-in-hand", says: "The lever is taken by its handle, moved over HIGHBALL to WIDE OPEN and back out over the field, and let go: nothing is pulled", near: LEVER, from: { state: dogs(["brace", "headbutt"]) }, acts: [{ drag: GRIP, to: [control("highball"), control("wide-open"), { x: 1180, y: 600 }], ms: 500, stay: 250 }] },
+  { id: "carriage-couples", says: "END TURN with a card laid on an empty train: it couples and activates, the foes act, the hand is dealt", near: TRAIN, from: { state: dogs([]) }, first: [{ drag: card(0), to: carriage(1) }, { rest: 4000 }], acts: [{ press: END }], most: 15000 },
   { id: "turn-ends-one", says: "END TURN with one carriage", from: { state: dogs(["headbutt"]) }, acts: [{ press: END }], most: 15000 },
-  { id: "turn-ends-three", says: "END TURN with three carriages", from: { state: dogs(["headbutt", "brace", "coal_shovel"]) }, acts: [{ press: END }], most: 15000 },
+  { id: "turn-ends-three", says: "END TURN with three carriages", near: TRAIN, from: { state: dogs(["headbutt", "brace", "coal_shovel"]) }, acts: [{ press: END }], most: 15000 },
   { id: "turn-ends-six", says: "END TURN with six carriages", from: { state: () => fightAt({ fight: "a2_gang", hand: ["headbutt", "brace", "brace"], cars: ["cowhand", "coal_shovel", "steam_hammer", "buckshot", "brace", "headbutt"], flatcars: 8 }) }, acts: [{ press: END }], most: 18000 },
-  { id: "highball", says: "HIGHBALL with three carriages: the train activates once more, then the foes act", from: { state: dogs(["headbutt", "brace", "coal_shovel"]) }, acts: [{ press: control("highball") }], most: 18000 },
-  { id: "wide-open", says: "WIDE OPEN with three carriages: the train is set alight and activates twice, then the foes act", from: { state: dogs(["headbutt", "brace", "coal_shovel"], { foes: [90, 90] }) }, acts: [{ press: control("wide-open") }], most: 20000 },
-  { id: "train-burns-up", says: "The turn after WIDE OPEN ends: the carriages alight activate twice more and burn up", from: { state: dogs(["headbutt", "brace", "coal_shovel"], { foes: [90, 90] }) }, first: [{ press: control("wide-open") }, { rest: 20000 }], acts: [{ press: END }], most: 20000 },
+  { id: "highball", says: "HIGHBALL with three carriages: the train activates once more, then the foes act", near: TRAIN, from: { state: dogs(["headbutt", "brace", "coal_shovel"]) }, acts: [{ press: control("highball") }], most: 18000 },
+  { id: "wide-open", says: "WIDE OPEN with three carriages: the train is set alight and activates twice, then the foes act", near: TRAIN, from: { state: dogs(["headbutt", "brace", "coal_shovel"], { foes: [90, 90] }) }, acts: [{ press: control("wide-open") }], most: 20000 },
+  { id: "train-burns-up", says: "The turn after WIDE OPEN ends: the carriages alight activate twice more and burn up", near: TRAIN, from: { state: dogs(["headbutt", "brace", "coal_shovel"], { foes: [90, 90] }) }, first: [{ press: control("wide-open") }, { rest: 20000 }], acts: [{ press: END }], most: 20000 },
   { id: "blow-on-her", says: "END TURN with no carriage and no Block: the Yard Bull hits Daisy", from: { state: bull() }, acts: [{ press: END }], most: 12000 },
   { id: "blow-on-block", says: "END TURN behind 20 Block: the Yard Bull's blow is held", from: { state: bull({ block: 20 }) }, acts: [{ press: END }], most: 12000 },
   { id: "blow-on-carriage", says: "END TURN as a dog means to bite the back carriage", from: { state: dogs(["brace", "headbutt"], { until: { foe: 0, means: "Nip the Heels" } }) }, acts: [{ press: END }], most: 15000 },

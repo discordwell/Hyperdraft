@@ -11,12 +11,13 @@
 //   moves.txt                    what jumps and where nothing moves, then a line for each frame: how much of the picture changed
 //   film.mp4                     the film with its sound, thirty pictures a second, as fast as a player sees it
 //   film.json                    all of that as data
+//   crop.png (crop-2.png ...)    the part of the page the moment is about, closer, where its row or --crop names one
 //
-// More: several moments by name, or `all`; --view phone; --speed fast; --crop x,y,w,h (the sheet of that part of the page, in
-// its pixels; film.mp4 stays whole); --build <folder> in place of --url (a built page's folder, served by this tool);
-// --twice (films it again and says whether the two look and sound the same); --only 3/1 (the second third of the
-// moments, for three machines); --sheet (no filming: a new sheet of a film there already, with --crop, as crop.png);
-// --still 12 (no filming: frame 12 as still-12.png); --look (what of the page can be named where the moment starts).
+// More: several moments by name, or `all`; --view phone; --speed fast; --crop x,y,w,h (that part of the page, in its pixels,
+// laid out by itself too, as crop.png); --build <folder> in place of --url (a built page's folder, served by this tool);
+// --twice (films it again and says whether the two look and sound the same); --only 3/1 (the second third of the moments,
+// for three machines); --sheet (no filming: a film there already laid out again, with --crop too); --still 12 (no filming:
+// frame 12 as still-12.jpg); --look (what of the page can be named where the moment starts).
 //
 // The page's time stands still and is moved 1/60 s at a time (film/held.ts), so a slow machine films what a fast one does.
 // Every moment is a row of film/moments.ts. Needs Chrome and ffmpeg. It draws without the machine's graphics card unless
@@ -107,18 +108,18 @@ class Counter {
   }
 }
 
-/** The sounds each frame starts: on the frame the screen shows as it is first heard. */
-function soundsOf(t: Take): readonly (readonly Sound[])[] {
-  const by: Sound[][] = t.frames.map(() => []);
-  t.frames.forEach((f, i) => {
-    for (const { sound: name, outcome, start } of f.heard) {
-      const ms = start === null ? f.at : start.at - t.began;
-      const on = start === null ? i : Math.max(0, Math.min(by.length - 1, Math.floor(ms / FRAME + 1e-6)));
-      by[on]!.push({ name, outcome, ms, db: start?.db ?? null, loudest: start?.loudest ?? 0, lasts: start?.ms ?? 0 });
-    }
-  });
+/** The sounds of a film by the frame each belongs to, the one nearest its beginning: what a press sets off is on the press's own frame. */
+function byFrame(sounds: readonly Sound[], frames: number): readonly (readonly Sound[])[] {
+  const by: Sound[][] = Array.from({ length: frames }, () => []);
+  for (const s of sounds) by[Math.max(0, Math.min(frames - 1, Math.round(s.ms / FRAME)))]!.push(s);
   return by;
 }
+
+const soundsOf = (t: Take): readonly (readonly Sound[])[] =>
+  byFrame(
+    t.frames.flatMap((f) => f.heard.map(({ sound: name, outcome, start }): Sound => ({ name, outcome, ms: start === null ? f.at : start.at - t.began, db: start?.db ?? null, loudest: start?.loudest ?? 0, lasts: start?.ms ?? 0 }))),
+    t.frames.length,
+  );
 
 /** Where two films do not look the same, of their first `n` frames. */
 async function apart(a: string, b: string, w: number, h: number, n = Infinity): Promise<readonly { readonly frame: number; readonly share: number }[]> {
@@ -165,6 +166,19 @@ function movesText(f: Film): string {
   ].join("\n");
 }
 
+/** Writes what a film says in words and as data. */
+function said(dir: string, f: Film): void {
+  writeFileSync(join(dir, "film.json"), JSON.stringify(f));
+  writeFileSync(join(dir, "sounds.txt"), soundsText(f));
+  writeFileSync(join(dir, "moves.txt"), movesText(f));
+}
+
+/** The part of the page a moment is about, on the page its row was written for. */
+const nearOf = (m: Moment, view: View): Box | null => (view === (m.view ?? "desk") ? (m.near ?? null) : null);
+
+/** Its sheets: of the whole page, and of a part of it. */
+const lay = async (browser: Browser, f: Film, dir: string, part: Box | null): Promise<readonly string[]> => [...(await sheets(browser, f, dir, null, "sheet")), ...(part === null ? [] : await sheets(browser, f, dir, part, "crop"))];
+
 async function film(browser: Browser, url: string, m: Moment, dir: string, crop: Box | null): Promise<Film> {
   const view = oneOf("view", o.view, ["desk", "phone"] as const) ?? m.view ?? "desk";
   const speed = oneOf("speed", o.speed, ["normal", "fast"] as const) ?? m.speed ?? "normal";
@@ -208,10 +222,8 @@ async function film(browser: Browser, url: string, m: Moment, dir: string, crop:
     const [changes, sounds] = [reading.changes(), soundsOf(own.take)];
     const frames = own.take.frames.map(({ at, busy, did, cursor, hand }, k): FilmFrame => ({ ...changes[k]!, at, busy, did, cursor, hand, sounds: sounds[k]! }));
     const f: Film = { id: m.id, says: m.says, view, speed, frameMs: FRAME, w, h, scale, rested: own.take.rested, errors: [...own.take.errors, ...trouble], waited: own.take.waited, dead: deadStretches(frames), frames };
-    writeFileSync(join(dir, "film.json"), JSON.stringify(f));
-    writeFileSync(join(dir, "sounds.txt"), soundsText(f));
-    writeFileSync(join(dir, "moves.txt"), movesText(f));
-    await sheets(browser, f, dir, crop);
+    said(dir, f);
+    await lay(browser, f, dir, crop ?? nearOf(m, f.view));
     if (o.twice) {
       const again = await shoot("again.mkv", () => undefined, null);
       const other = await apart(own.file, again.file, w, h);
@@ -242,9 +254,13 @@ const browser = await openBrowser(o.gpu);
 if (o.sheet || o.still !== undefined) {
   for (const m of todo) {
     const dir = join(o.out, m.id);
-    const f = JSON.parse(readFileSync(join(dir, "film.json"), "utf8")) as Film;
-    if (o.still === undefined) console.log(`${m.id}: ${(await sheets(browser, f, dir, crop, crop === null ? "sheet" : "crop")).join(", ")}`);
-    else {
+    const kept = JSON.parse(readFileSync(join(dir, "film.json"), "utf8")) as Film;
+    const sounds = byFrame(kept.frames.flatMap((x) => x.sounds), kept.frames.length);
+    const f: Film = { ...kept, frames: kept.frames.map((x, i) => ({ ...x, sounds: sounds[i]! })) };
+    if (o.still === undefined) {
+      said(dir, f);
+      console.log(`${m.id}: ${(await lay(browser, f, dir, crop ?? nearOf(m, f.view))).join(", ")}`);
+    } else {
       const tmp = mkdtempSync(join(tmpdir(), "film-still-"));
       const cut = crop === null ? null : { x: crop.x * f.scale, y: crop.y * f.scale, w: crop.w * f.scale, h: crop.h * f.scale };
       await stills(join(dir, "film.mp4"), [Number(o.still)], tmp, { box: cut, wide: cut?.w ?? f.w });
