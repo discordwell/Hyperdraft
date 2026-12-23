@@ -160,12 +160,6 @@ export function showIntents(es: EncSim, turn: number): void {
       showEnemyIntent(es, e.uid, turn + 1);
       continue;
     }
-    // One that came in late as the enemies' turn ended (content `EnemySlot.late`) has shown nothing yet: it stands this turn
-    // just in, with the move it makes a turn later.
-    if (e.justIn && e.intent === null) {
-      showEnemyIntent(es, e.uid, turn + 1);
-      continue;
-    }
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
