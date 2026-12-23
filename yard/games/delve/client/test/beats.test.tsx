@@ -17,7 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { COMES, CRACKS_OPEN, FELLED, KING_COMES, KING_NOTCH, ROLLS_INTO, gapesAfter } from "../foe-looks.ts";
+import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH } from "../foe-looks.ts";
 import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
@@ -75,7 +75,7 @@ type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonl
  */
 const FIGHT_SEED: Readonly<Record<string, number>> = { "": 2734, lode: 137948 };
 
-function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Work {
+function fight(extra: readonly KindKey[] = [], health?: number): (names: readonly string[]) => Work {
   const tier = game.content.tuning.starterTier ?? 0;
   const deck = extra.length === 0 ? {} : { deck: [...game.content.starterDeck, ...extra.map(kindId)].map((card) => ({ card, upgraded: false, tier })) };
   const at = FIGHT_SEED[extra.join("+")];
@@ -83,7 +83,8 @@ function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Wo
   const fresh: GameState = newRun(game, { seed: seed(at), difficulty: "regular", profile: NEW_PROFILE, ...deck });
   const g = gameForRun(game, fresh.run);
   // The run's first choice left (LN122): its first fight is the cold open.
-  let s: GameState = intoFirstFight(g, fresh);
+  const entered: GameState = intoFirstFight(g, fresh);
+  let s: GameState = health === undefined ? entered : { ...entered, run: { ...entered.run, hp: health } };
   return (names) => {
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("the fight is over");
@@ -106,6 +107,9 @@ function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Wo
 /** The first Work of a new run of the starter on Wolves at the Fold. */
 const firstWork = (names: readonly string[]): Work => fight()(names);
 
+/** The cues of a laid Work at which Wren goes down for good. */
+const wrenFallsIn = (laid: readonly LaidCue<Shape>[]) => laid.filter((c) => beatsOf(c, "own").some((b) => b.move === WREN_FALLS));
+
 /** The course's moments of a laid Work in order: a fire by its card and block (`fired 7@0`), any other by its name. */
 function courseMoments(laid: readonly LaidCue<Shape>[]): { readonly name: string; readonly c: LaidCue<Shape> }[] {
   return laid.flatMap((c) => {
@@ -122,6 +126,30 @@ describe("delve's cue table", () => {
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
     expect(beatsAt([rowBlock(lay)], lay, view, null)).toEqual([{ beat: "card", uid: 7, from: "hand", to: "block:2" }]);
     expect(beatsAt([rowBlock(lift)], lift, view, null)).toEqual([{ beat: "card", uid: 7, from: "block:2", to: "hand" }]);
+  });
+
+  // Regression (a film of a lost run, 2026-12-23): the blow that took her last health threw her as any blow does, she got up
+  // from it, walked home and stood there with no health until the page came.
+  it.each(["light", "lively"] as const)("throws her down with the blow that takes her last health, and turns the page after a beat of quiet (motion %s)", (level) => {
+    const w = fight([], 1)(["Brace", "Pick"]);
+    expect(w.after.screen).toMatchObject({ view: "over", result: "lost" });
+    const laid = layOut(w.from, w.shown, w.after, level), falls = wrenFallsIn(laid);
+    expect(falls).toHaveLength(1);
+    expect(falls[0]!.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: HERO }));
+    const turns = laid.find((c) => c.at >= falls[0]!.at && beatsOf(c, "cut").length > 0)!;
+    expect(turns.at - falls[0]!.at).toBeGreaterThanOrEqual(1500);
+    expect(turns.at - falls[0]!.at).toBeLessThanOrEqual(2600);
+    // Her plate says so as the blow lands.
+    expect(laid.filter((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player" && e.after === 0; }).map((c) => c.at)).toEqual([falls[0]!.at]);
+    // Her fall is the last thing heard before it.
+    const after = laid.filter((c) => c.at > falls[0]!.at && c.at < turns.at).flatMap((c) => beatsOf(c, "sound"));
+    expect(after).toEqual([]);
+  });
+
+  it("throws her down for no blow she lives through, and with motion off for none", () => {
+    const w = firstWork(["Brace", "Pick"]), lost = fight([], 1)(["Brace", "Pick"]);
+    expect(wrenFallsIn(layOut(w.from, w.shown, w.after))).toEqual([]);
+    expect(wrenFallsIn(layOut(lost.from, lost.shown, lost.after, "off"))).toEqual([]);
   });
 
   // The client template set an attack on its hit's own cue, so the stage struck at once and never wound up (the motion

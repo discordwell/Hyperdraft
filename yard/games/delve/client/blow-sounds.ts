@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES, COMES_UP, CRACKS_ON, CRACKS_OPEN, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_COMES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -22,7 +22,9 @@ import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
+import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
+import { LIES } from "./skin/struck.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -66,7 +68,7 @@ export function landsWith(card: string | null): Lands {
 const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
 
 /** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
-export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
+export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
 
 /** What the sounds of a cue are read from, beside its beats. */
 export type Heard = {
@@ -116,6 +118,19 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
 /** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `goesDown`): it is heard there, and not again at its fall. */
 const begun = (ms: number, sound: DelveSound, rate: number): readonly Ask[] => (ms > 0 ? [] : [ask(sound, { rate })]);
 
+/** From one armful of the Great Tor's rocks to the next (ms), as its second blow lands after its first. */
+const HAILS_AGAIN = 360;
+/**
+ * The Great Tor's fall, as skin/tor.ts draws it (`FALL`): the blow that ends it, the crack that runs down it and through,
+ * its halves grinding apart, all of it coming down, the last blocks, and then, quiet, the small one that rolls to her
+ * feet and goes out.
+ */
+const TOR_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.broke", { after: 60, rate: 1.4, gain: -7 }), ask("course.broke", { after: TOR_FALL.cracked - 40, rate: 1.1, gain: -3 }),
+  ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7 }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7 }),
+  ask("move.roll", { after: TOR_FALL.small - 520, rate: 0.85, gain: -5 }), ask("night.lamp", { after: TOR_FALL.out - 40 }),
+];
+
 /** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
 const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
@@ -144,12 +159,24 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_CALLS]: () => [ask("king.staff", { after: 60, rate: 1.1, gain: -3 })],
   // His breath, and the hall's three lamps going out one after another, each lower than the last (skin/king.ts `OUT`; 2026-12-23: they went out unheard).
   [KING_DARKENS]: (ms) => [ask("wind.breath", { rate: 0.7, gain: -2 }), ...[0.8, 0.68, 0.56].map((rate, n) => ask("swing.light", { after: Math.max(0, ms - 420) + 60 + n * 140, rate, gain: -4 }))],
-  [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 })],
+  // The plates come up before it, and then a boulder rolls in over the grass and knocks home on it (skin/tor.ts).
+  [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 }), ask("move.roll", { after: 300, rate: 0.9 }), ask("body.stone", { after: 740, rate: 0.7 })],
+  // Its shoulder ploughs the meadow from a third of its way up to her, and is there as its blow lands, 480 ms in.
+  [TOR_RAMS]: () => [ask("move.drag", { after: 160, rate: 1.15, gain: 2 })],
+  // Two armfuls of rocks: each up out of its hands, and down on the whole course as the blow lands on her.
+  [TOR_HAILS]: (ms) => [0, HAILS_AGAIN].flatMap((next) => [ask("swing.throw", { after: next + ms * HURLED, rate: 0.6 }), ask("course.broke", { after: next + ms + 20, rate: 1.15, gain: -5 })]),
+  // Up in three heaves, each heavier; its own sound comes with the last, whose knock is its weight on its feet (audio/patches.ts, 600 ms in).
+  [TOR_RISES]: (ms) => [
+    ask("move.dig", { rate: 0.6 }), ask("course.stood", { after: ms * HEAVES.second, rate: 0.6 }),
+    ask("foe.arrive.boss", { after: Math.max(0, ms * HEAVES.stands - 600) }), ask("blow.deep", { after: ms * HEAVES.stands, rate: 0.85 }),
+  ],
   [KING_SETS]: () => [ask("king.staff", { after: STAFF.sets * STAFF.down })],
   [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
   // He goes down in his own few seconds: the blow that ends him, then his weight.
   [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
+  // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).
+  [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };
 
 /** What a foe's own rule moves, takes or lays down on her course, by the sign's kind, where its act has no move of its own to be heard by. */
@@ -171,9 +198,9 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
 };
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
-function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard, boss: boolean): readonly Ask[] {
+function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard): readonly Ask[] {
   if (b.beat === "defeat" && b.how === "flee") return [ask("foe.flee")];
-  if (b.beat === "defeat" && !h.off && !boss) return [];
+  if (b.beat === "defeat" && !h.off) return [];
   const after = h.off ? 0 : b.beat === "own" ? Math.round(FALLS.ms * FALLS.down) : FALL_MS;
   return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
 }
@@ -182,9 +209,10 @@ function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard
 export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const out: Ask[] = [];
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
+  if (own?.move === BOSS_FALLS && !h.off && h.foe(own.who) === "delve_tor") return TOR_FALLS;
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
-    if (b.beat === "defeat" || (b.beat === "own" && b.move === FELLED)) out.push(...fallsAs(b, h, own?.move === BOSS_FALLS));
+    if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (h.off) continue;
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {

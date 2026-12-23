@@ -15,6 +15,7 @@ import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAV
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
+import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
 
@@ -419,12 +420,35 @@ describe("A boss's fall", () => {
   it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
+    // His fight's music ends with the blow that fells him, once, and not before.
+    const ends: boolean[] = [];
+    takeBeds({ sink() {}, end: () => void ends.push(down), again() {} });
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
-    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), first = seen.find(falls)!, over = seen[seen.findLastIndex(falls) + 1]!;
+    expect(ends).toEqual([false]);
+    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), over = seen[seen.findLastIndex(falls) + 1]!;
+    const fell = seen.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === BOSS_FALLS)), first = fell[0]!;
     expect(down).toBe(true);
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: BOSS_FALLS }));
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
+    expect(fell).toHaveLength(1);
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
+    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
+  });
+});
+
+// 2026-12-23, as asked of a lost run: "Let the music go down with the blow and nothing sound until the page."
+describe("The blow that takes her last health", () => {
+  it("ends the music as it lands, and one she lives through does not", () => {
+    const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), at = (hp: number): DelveState => ({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
+    let now = 0;
+    const ends: number[] = [];
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {} });
+    const works = (s: DelveState) => played(s, (_, t) => void (now = t)).seen;
+    works(at(70));
+    expect(ends).toEqual([]);
+    const lost = works(at(1)), blow = hits(lost, (who) => who.startsWith(HERO));
+    expect(ends).toHaveLength(1);
+    expect(Math.abs(ends[0]! - blow.at(-1)!)).toBeLessThanOrEqual(2 * STEP);
   });
 });

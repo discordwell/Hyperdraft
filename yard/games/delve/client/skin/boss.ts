@@ -100,6 +100,9 @@ export class Boss {
   /** He comes in himself, by a way of his own that takes so long, and whether he is still on it. */
   comesIn(_t: number, _ms: number) {}
   isComing(_who: string, _now: number): boolean { return false; }
+  /** He comes up out of the ground at `x`, from `t` for `ms`; and whether he is on his way up still. */
+  heaves(_t: number, _ms: number, _x: number) {}
+  rises(_now: number): boolean { return false; }
   /** One of his comes in. */
   enters(_who: FigureId, _t: number, _dur: number) {}
   /** He goes down from where he stands. */
@@ -108,8 +111,8 @@ export class Boss {
 
   /** His picture with what he has on him now. */
   art(art: string, _now: number): string { return art; }
-  /** How tall he is, and how far under the place the page has for his feet, `gone` px from his place. */
-  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number } { return { height, down: 0 }; }
+  /** How tall he is, how far under the place the page has for his feet, `gone` px from his place, and how much of him (0 to 1) is in the ground. */
+  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number; readonly under?: number } { return { height, down: 0 }; }
   /** How far (px) his head is over where the page has it by now. */
   over(_height: number, _now: number): number { return 0; }
   /** How many steps darker a figure stands in his room that wears no lamp of its own, and how much of the dark lies over the page's ground under it. */
