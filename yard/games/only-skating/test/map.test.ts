@@ -334,6 +334,8 @@ describe("the scenes by row (story 7)", () => {
       ["a4-rest", 4, 0],
     ]);
     expect(MAP.scenes).toBe(SCENES);
+    // Velvet is met before she has sold anything: her scene waits for the stash, not for the map after it.
+    expect(SCENES.filter((s) => s.at === "firstChoice").map((s) => s.id)).toEqual(["a1-home"]);
   });
 
   // T2 round 2 (LN494): the midpoints' zine notes went, since their pictures show the same thing; a way in that the

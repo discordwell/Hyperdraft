@@ -1515,6 +1515,11 @@ export type RowScene = {
   readonly act: ActNo;
   /** The row, counted from 0 as the spacing counts (`MapSpacing`); the map shows it as row + 1, the run's day. */
   readonly row: number;
+  /**
+   * It plays as the run's own first choice opens (`FirstChoice`) and not as a row's day starts, whatever its row: a scene
+   * that brings in whoever stands at that choice is seen before the player chooses.
+   */
+  readonly at?: "firstChoice";
   /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
   readonly panels: readonly EndingSlot[];
   /**

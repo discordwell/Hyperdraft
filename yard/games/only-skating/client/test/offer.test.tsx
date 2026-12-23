@@ -13,11 +13,12 @@ import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
+import { EACH_ONCE, debtPrice, priceWords } from "../../mechanics/debt/price.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { godName, godsLine, offerParts } from "../offer.tsx";
+import { DEAL_RULE, HELD_RULE, ONCE_RULE, dealLines, godName, godsLine, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
@@ -89,6 +90,21 @@ describe("the gods' offer", () => {
       const after = step(game, reward, o.legal.find((l) => l.key === h.key)!.action, { events: false });
       if (!after.ok) throw new Error("the take was refused");
       expect((client.engine.observe(after.state) as SkateObs).gods.owed.length - before.gods.owed.length).toBe(1);
+    }
+  });
+
+  // 2026-12-23, a fresh player who took every gift: three kinds in one line paid both prices they read, and paid one;
+  // four grinds with two in the deck read as two; and why the second Bailiff hit harder was said nowhere.
+  it("says before she takes one that a way to pay works once, and once she holds one why the next hits harder", () => {
+    const none = { places: [{ act: 1, blessing: null }], seen: [] } as unknown as Parameters<typeof dealLines>[0];
+    const one = { places: [{ act: 1, blessing: BLESSINGS[0] }, { act: 1, blessing: null }], seen: [] } as unknown as Parameters<typeof dealLines>[0];
+    expect(dealLines(none, 1)).toEqual([...DEAL_RULE, ONCE_RULE]);
+    expect(dealLines(one, 1)).toEqual([HELD_RULE, ONCE_RULE]);
+    expect(dealLines({ ...one, seen: ["hatTrick"] }, 1)).toEqual([HELD_RULE]);
+    expect(dealLines(one, 2)).toEqual([HELD_RULE]);
+    for (const k of KINDS) {
+      expect(priceWords(debtPrice(game, k, 1, 0, []))).toContain(EACH_ONCE);
+      for (const act of [2, 3]) expect(priceWords(debtPrice(game, k, act, 0, []))).not.toContain(EACH_ONCE);
     }
   });
 
