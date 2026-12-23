@@ -26,6 +26,9 @@ const openOn = (storage: ReturnType<typeof memoryStore>) => {
 };
 type Shell = ReturnType<typeof openOn>;
 
+/** The state in a save. */
+const stateIn = (storage: ReturnType<typeof memoryStore>) => (JSON.parse(storage.getItem(storageKey(client.ns, "save"))!) as { readonly state: Parameters<Shell["loadFixture"]>[0] }).state;
+
 /** What this player does next: any card it can, a moult now and then, else the first thing there is to do. */
 function next(store: Shell, i: number): ActionKey {
   const { legal } = store.getSnapshot();
@@ -69,10 +72,21 @@ describe("the last page", () => {
     expect(page(broken)).toContain(`<b>${tally.turns}</b>`);
     expect(page(broken)).toBe(page(through));
     // The state alone, as a tool opens it, with nothing that led to it.
-    const saved = JSON.parse(once.getItem(storageKey(client.ns, "save"))!) as { state: Parameters<Shell["loadFixture"]>[0] };
     const alone = openOn(memoryStore());
-    alone.loadFixture(saved.state);
+    alone.loadFixture(stateIn(once));
     expect(told(page(through))).not.toContain("nothing");
     expect(told(page(alone))).toEqual(told(page(through)));
+  });
+
+  it("goes on with a fight saved before the rules counted, and leaves out the numbers nobody has", () => {
+    const storage = memoryStore(), store = openOn(storage);
+    store.newRun("regular", { seed: 3, intro: false });
+    press(store, next(store, 0));
+    const old = JSON.parse(JSON.stringify(stateIn(storage), (key, x: unknown) => (key === "tally" ? undefined : x))) as ReturnType<typeof stateIn>;
+    const again = openOn(memoryStore());
+    again.loadFixture(old);
+    for (let i = 0; i < 3000 && !over(again); i++) press(again, next(again, i));
+    expect(over(again)).toBe(true);
+    expect(told(page(again))).toEqual([expect.stringMatching(/on turn \d/), "nothing"]);
   });
 });

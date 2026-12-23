@@ -30,7 +30,12 @@ const without = (x: Json | null): Json | null => {
 const harder = (a: Blow, b: Blow): Blow => (b.n > a.n ? b : a);
 
 export function withTally(inner: Mechanic): Mechanic {
-  const of = (s: Json): Fight & { tally: InFight } => s as unknown as Fight & { tally: InFight };
+  /** The fight, with its count; one saved before there was a count starts it here. */
+  const of = (s: Json): Fight & { tally: InFight } => {
+    const fight = s as unknown as Fight & { tally?: InFight };
+    fight.tally ??= { might: 0, blow: NO_BLOW };
+    return fight as Fight & { tally: InFight };
+  };
   /** The card a blow came from, or the one being played when it fell. */
   const cardOf = (es: EncSim, uid: number | null): Blow["card"] => {
     const c = uid === null ? undefined : es.run.deck[uid as never];
@@ -38,7 +43,7 @@ export function withTally(inner: Mechanic): Mechanic {
   };
   return {
     ...inner,
-    init: (es, run) => ({ ...(inner.init!(es, run) as object), tally: { might: 0, blow: NO_BLOW } }) as unknown as Json,
+    init: (es, run) => of(inner.init!(es, run)) as unknown as Json,
     // Two turns that leave the same fight are one to whoever searches it, whatever was counted on the way.
     position: (es, s, run) => inner.position?.(es, without(s)!, without(run)) ?? ([without(s), without(run)] as Json),
     hooks: {
