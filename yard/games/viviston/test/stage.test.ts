@@ -1469,9 +1469,8 @@ test("the arrow keys come to every goal of a hand, also where two lie at one pla
 test("a ship out of reach has a broken ring without a number, and says so and until when", async () => {
   // A player (2026-12-22) planned a turn on throwing at a Tagalong, which looked as if it could be had like all others.
   for (const phone of [false, true]) for (const [foes, on, far, why] of [
-    // It takes 6 to catch it here, for each of its missiles is written with a 5.
-    [["bailiff", { kind: "tagalong", pull: 6 }], {}, "f2", "Out of reach until the Snatcher is caught."],
-    [[{ kind: "bailiff", pull: 3 }, { kind: "tagalong", pull: 6 }], { a0: "f1" }, null, null],
+    [["bailiff", { kind: "tagalong", pull: 11 }], {}, "f2", "Out of reach until the Snatcher is caught."],
+    [[{ kind: "bailiff", pull: 3 }, "tagalong"], { a0: "f1" }, null, null],
     [["properDistance", "cable"], {}, "f1", "Out of reach until the Tether is hauled in."],
     [["blockship", "monitor"], {}, "f2", "No hand gets past the Barrier, but a throw does."],
   ] as const) {

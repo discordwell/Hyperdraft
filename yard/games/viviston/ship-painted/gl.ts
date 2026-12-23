@@ -77,12 +77,16 @@ let came = 0;
 export class Pictures {
   private readonly had = new Map<string, Promise<Pic | null>>();
   private readonly ready = new Map<string, Pic>();
-  private pack: Program | null = null;
+  /** Asked for as the canvas is made: asked for with the first picture, as the first fight opened, it held the page up until the card had done all it was told (measured 2026-12-23: over a second). */
+  private readonly soft: EXT_texture_filter_anisotropic | null; private readonly pack: Program;
   readonly blank: Pic;
   private readonly gl: GL; private readonly sheet: Grid; private readonly round: ((im: ImageBitmap) => Field) | null;
   /** `round` makes the shield of each. */
   constructor(gl: GL, sheet: Grid, round: ((im: ImageBitmap) => Field) | null = null) {
     this.gl = gl; this.sheet = sheet; this.round = round;
+    this.soft = gl.getExtension("EXT_texture_filter_anisotropic");
+    this.pack = program(gl, "in vec2 at;void main(){gl_Position=vec4(at*2.-1.,0.,1.);}",
+      "uniform sampler2D t;uniform ivec2 s;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=vec4(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(s.x,0),0).r,texelFetch(t,p+ivec2(0,s.y),0).r,texelFetch(t,p+s,0).r);}");
     const dot = (v: readonly number[]): WebGLTexture => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(v)); return t; };
     this.blank = { w: 1, h: 1, top: 0, skin: dot([0, 0, 0, 0]), relief: dot([128, 128, 0, 0]), mean: [0.2, 0.15, 0.15], field: null };
   }
@@ -100,10 +104,9 @@ export class Pictures {
     for (const [name, p] of [...this.ready].slice(0, Math.max(0, this.ready.size - most))) { this.gl.deleteTexture(p.skin); this.gl.deleteTexture(p.relief); this.ready.delete(name); this.had.delete(name); }
   }
   private async load(name: string): Promise<Pic | null> {
-    const { gl } = this, size = info[name], a = files[`../art/${name}.webp`], b = files[`../art/${name}.relief.webp`];
+    const { gl, soft } = this, size = info[name], a = files[`../art/${name}.webp`], b = files[`../art/${name}.relief.webp`];
     if (size === undefined || a === undefined || b === undefined) return null;
     const [skinPic, reliefPic] = await Promise.all([image(a), image(b)]);
-    const soft = gl.getExtension("EXT_texture_filter_anisotropic");
     const settle = (t: WebGLTexture): void => {
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -127,8 +130,6 @@ export class Pictures {
     const w = reliefPic.width >> 1, h = reliefPic.height >> 1, relief = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, relief);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    this.pack ??= program(gl, "in vec2 at;void main(){gl_Position=vec4(at*2.-1.,0.,1.);}",
-      "uniform sampler2D t;uniform ivec2 s;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=vec4(texelFetch(t,p,0).r,texelFetch(t,p+ivec2(s.x,0),0).r,texelFetch(t,p+ivec2(0,s.y),0).r,texelFetch(t,p+s,0).r);}");
     const f = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, relief, 0);

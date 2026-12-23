@@ -50,11 +50,11 @@ function Name() {
 /** She herself in the middle of the page and `y` high, whatever room she asks for round her (asked for so, 2026-12-23). */
 const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? view : { x: view.x - made.sits.x * view.w, y: y - made.sits.y * view.w, w: view.w, band: [view.band![0], 2 * y - view.band![0]] });
 
-/** On a desk she is the picture and the words stand in the black under her (asked for so, 2026-12-23): how high her cranes go and how low her belly is, in dots of the painting; how high all that is said is, with the way to the lower edge; and how broad she is at the most, for the page. */
-const WIDE = 1536, TOPS = 150, BELLY = 651, SAYS = 306, BROAD = 0.94, OVER = 22;
+/** She is the picture and the words stand in the black under her (asked for so, 2026-12-23): how high her cranes go and how low her belly is, in dots of the painting; how high all that is said is, with the way to the lower edge; and how broad she is at the most, for the page. */
+const WIDE = 1536, TOPS = 150, BELLY = 651, BROAD = 0.94, ROOM = { desk: { says: 306, over: 22 }, phone: { says: 142, over: 5 } } as const;
 /** Her place, and how far down her belly is there. What room is left goes over and under her. */
-function great({ size: { w, h } }: DesignBox): { readonly view: Stand; readonly foot: number } {
-  const k = Math.min((BROAD * w) / WIDE, (h - OVER - SAYS) / (BELLY - TOPS)), top = OVER + 0.42 * (h - OVER - SAYS - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
+function great(box: DesignBox): { readonly view: Stand; readonly foot: number } {
+  const { w, h } = box.size, { says, over } = ROOM[isPhone(box) ? "phone" : "desk"], k = Math.min((BROAD * w) / WIDE, (h - over - says) / (BELLY - TOPS)), top = over + 0.42 * (h - over - says - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
   const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
 }
 
@@ -84,7 +84,7 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const shown = wanted && !phone && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { leaves, go } = useLeaves(shown !== null);
   const start = (difficulty: Difficulty): void => go(() => send({ kind: "newRun", difficulty, variant: way }));
