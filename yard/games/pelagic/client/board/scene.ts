@@ -13,7 +13,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
-import { lands, newBlows, stepBlows, stillBlows, windsUp } from "./blows.ts";
+import { dashes, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
@@ -23,7 +23,7 @@ import type { Tip } from "./cast.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
-import { FORE, TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
+import { FORE, TAU, along, clamp, inZone, lerp, reachX, smooth, straight, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
@@ -792,20 +792,17 @@ export class Scene {
         // One that strikes again is not down yet, whatever becomes of it in the end.
         this.past.felled.delete(a.id);
         this.past.felled.delete(at.id);
-        a.play = { coil: 1, lie: 0, sleep: 0 };
-        this.glide(a, { x: a.x - 24, y: a.y }, secs * 0.42);
-        const M = { x: lerp(a.x, at.x, 0.6), y: lerp(a.y, at.y, 0.6) };
-        this.after(secs * 0.42, () => {
-          a.play = { strike: 1, coil: 0, lie: 0, sleep: 0 };
-          if (held) {
-            at.play = { strike: 1 };
-            this.glide(a, { x: M.x - 60, y: M.y }, secs * 0.56, quick);
-            this.glide(at, { x: M.x + 64, y: M.y }, secs * 0.56, quick);
-          } else {
-            const run = this.runEnd(id, at);
-            this.glide(a, { x: run.x - 48, y: run.y, rot: 0 }, secs * 0.56, quick);
-            this.clawed(id, a.x, run.x, secs * 0.56);
-          }
+        if (!held) {
+          rushes(this, a, () => this.runWay(a, at), secs, (go) => this.clawed(id, a.x, this.runEnd(id, at).x, go));
+          return;
+        }
+        // The kin that holds it comes to meet it.
+        const M = this.between(a, at);
+        if (!this.calm) at.play = { coil: 1, lie: 0, sleep: 0 };
+        rushes(this, a, () => straight(this.nose(a), M), secs, (go) => {
+          if (this.calm) return;
+          at.play = { strike: 1, coil: 0 };
+          this.glide(at, { x: M.x + at.w * 0.42, y: M.y }, go, quick);
         });
         return;
       }
@@ -818,44 +815,34 @@ export class Scene {
       case "land": {
         if (at === undefined) return;
         // What the kin it met gives back.
-        if (a.side === "hunt") {
-          this.drop(at.x - 26, at.y - at.h * 0.5 - 16, n, false);
-          return;
-        }
+        if (a.side === "hunt") return lands(this, at, undefined, { x: at.x + at.w * 0.4, y: at.y, dx: -1, dy: 0 }, n, secs);
         const id = ofFish(b.who)!;
         if (at.id !== this.board.hunter?.fig) {
           const kin = ofFoe(at.id)!;
           this.ropes.delete(kin);
           this.past.met.add(kin);
-          this.burst((a.x + at.x) / 2, (a.y + at.y) / 2, WATER.flash, 16, 320);
-          this.fizz((a.x + at.x) / 2, (a.y + at.y) / 2);
-          this.mood.quake = Math.max(this.mood.quake, 0.4);
-          if (n > 0) this.drop(at.x + 26, at.y - at.h * 0.5 - 16, n, true);
-          this.thrown(a, -1);
-          this.thrown(at, 1);
+          const M = this.calm ? this.between(a, at) : { x: at.x - at.w * 0.42, y: at.y };
           // One that dies of it goes no further than it was thrown: it hangs there until it sinks.
-          if (this.fish(id)?.dies === "end") this.past.felled.set(a.id, { x: a.x - 34, y: a.y, at: this.clock });
-          if (this.kin(kin)?.dies === "end") this.past.felled.set(at.id, { x: at.x + 34, y: at.y, at: this.clock });
-          // What the kin does not stop runs on past it.
-          if ((this.fish(id)?.past ?? 0) > 0) this.sent.set(id, { at: this.clock, secs: Math.max(0.05, secs) });
+          if (this.fish(id)?.dies === "end") this.past.felled.set(a.id, { x: a.x - 60, y: a.y, at: this.clock });
+          if (this.kin(kin)?.dies === "end") this.past.felled.set(at.id, { x: at.x + 60, y: at.y, at: this.clock });
+          // What the kin does not stop goes on past it, and the one that struck with that.
+          const past = (this.fish(id)?.past ?? 0) > 0;
+          if (past) this.sent.set(id, { at: this.clock, secs: Math.max(0.05, secs) });
+          const H = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
+          lands(this, at, a, { ...M, dx: 1, dy: 0 }, n, secs, past && H !== undefined ? (left) => dashes(this, a, this.runWay(a, H), left) : undefined);
         } else {
           this.past.met.add(-id);
-          const end = this.runEnd(id, at);
-          const there = Math.abs(a.x - end.x) < 160;
-          if (n > 0) this.wound(at, there ? a.x + 60 : end.x + 12, (there ? a.y : end.y) - 22, n, false);
-          else {
-            // Nothing of it got through: it glances off the shell, or the last of it went on a claw.
-            this.burst(end.x, end.y, WATER.flash, 12, 340);
-            if (curled(this.board.hunter)) {
-              at.swell = 0.07;
-              at.shake = this.calm ? 0 : 0.35;
-            }
-            this.thrown(a, -1);
-            return;
+          const end = { ...this.runEnd(id, at), dx: Math.cos(a.rot), dy: Math.sin(a.rot) };
+          if (n > 0) this.bleeds(at);
+          else if (curled(this.board.hunter)) {
+            // Nothing of it got through: it glances off the shell.
+            at.swell = 0.07;
+            at.shake = this.calm ? 0 : 0.35;
           }
           // One whose strike it answers is held there till its teeth have shut.
-          if (this.sparks.bites.has(id)) a.play = { strike: 0.6, x: there ? a.x : end.x - 48, y: there ? a.y : end.y, w: 40 };
-          else if (there) this.after(0.12, () => (a.play = null));
+          const caught = this.sparks.bites.has(id) && n > 0 ? { strike: 0.6, x: a.x, y: a.y, w: 40 } : null;
+          if (n > 0) lands(this, at, a, end, n, secs, caught === null ? undefined : () => (a.play = caught));
+          else glances(this, a, end, secs);
         }
         return;
       }
@@ -1710,7 +1697,7 @@ export class Scene {
       const p = along(run.way, q.s);
       const off = was - q.left;
       was = q.left;
-      this.after(this.calm ? 0 : secs * clamp((p.x - x) / Math.max(1, to - x)) * 0.8, () => {
+      this.after(this.calm ? 0 : secs * whenAt((p.x - x) / Math.max(1, to - x)), () => {
         const c = this.bottom.claws.get(q.kin);
         if (c !== undefined) c.hit = 1;
         const k = this.actor(FIG.foe(q.kin));
@@ -1803,6 +1790,20 @@ export class Scene {
     if (!this.calm) this.muds.push({ x, y, at: this.clock, big, seed: this.made++ });
   }
 
+  /** Where the nose of one of hers is. */
+  private nose(a: Actor): Pt {
+    return { x: a.x + a.w * 0.46 * Math.cos(a.rot), y: a.y + a.w * 0.46 * Math.sin(a.rot) };
+  }
+  /** Where two that go for one another meet. */
+  private between(a: Pt, b: Pt): Pt {
+    return { x: lerp(a.x, b.x, 0.56), y: lerp(a.y, b.y, 0.56) };
+  }
+  /** The way one of hers has still before it to the hunter. */
+  private runWay(a: Actor, hunter: Actor): Way {
+    const id = ofFish(a.id)!;
+    const run = this.runs.get(id);
+    return run?.way != null && run.from === null && run.stop === null ? run.way : straight(this.nose(a), this.runEnd(id, hunter));
+  }
   /** Where a fish's own strike comes to the hunter. */
   private runEnd(fish: number, hunter: Actor): Pt {
     return this.runs.get(fish)?.end ?? struckAt(this.board, this.m, hunter.w * 0.42);

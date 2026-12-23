@@ -5,9 +5,9 @@
 // only, as in scene.ts; how it looks is skin-blows.ts's.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { GOES, feltMs, force, holdMs, throughMs } from "../blow.ts";
+import { GOES, RUSHES, feltMs, force, holdMs, throughMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
-import type { Pt, Step } from "./measure.ts";
+import type { Pt, Step, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
 import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
@@ -17,9 +17,9 @@ import { animal } from "./stand.ts";
 /** A place, and which way is on from there. */
 type Heading = Pt & Pick<Step, "dx" | "dy">;
 /** A blow where it has landed: which way it went, how hard, and how long the water stood still for it. */
-export type Contact = Pt & { readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
-/** What it leaves on a body for a while: where, in the body's own widths and heights, how it lies there, and what made it. */
-export type Mark = Pt & { readonly rot: number; readonly at: number; readonly k: number; readonly by: Strikes };
+export type Contact = Pt & { readonly who: FigureId; readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
+/** What it leaves on a body for a while: where, in the body's own widths and heights, how it lies there, how large and how long, and what made it. */
+export type Mark = Pt & { readonly rot: number; readonly at: number; readonly k: number; readonly r: number; readonly secs: number; readonly by: Strikes };
 /** How a body strikes: it goes down its way itself, mouth first; it throws an arm or a thread down it; it goes down it and brings its tail over; or it has a way of its own, drawn elsewhere (a flock's bird, Holdfast's arms). */
 export type Strikes = "darts" | "throws" | "sweeps" | "own";
 /** What one throws, and how far down the way the end of it is. */
@@ -37,10 +37,16 @@ export type BlowsNow = {
   row: FigureId | null;
   /** Whom the blow that is about to land goes on to, past whoever it meets. */
   on: FigureId | null;
-  /** The strike that draws back or comes now. A press hurries the telling and not the water: what it has overtaken is let go. */
-  stroke: object | null;
+  /** What each that strikes is at now. A press hurries the telling and not the water: what it has overtaken is let go. */
+  readonly strokes: Map<FigureId, object>;
 };
-export const newBlows = (): BlowsNow => ({ contacts: [], marks: new Map(), limb: null, still: 0, give: { v: {}, x: 0, y: 0 }, row: null, on: null, stroke: null });
+export const newBlows = (): BlowsNow => ({ contacts: [], marks: new Map(), limb: null, still: 0, give: { v: {}, x: 0, y: 0 }, row: null, on: null, strokes: new Map() });
+/** `id` begins on something new: whether it is still at that. */
+const begins = (s: Scene, id: FigureId): (() => boolean) => {
+  const it = {};
+  s.blows.strokes.set(id, it);
+  return () => s.blows.strokes.get(id) === it;
+};
 
 /** Whoever is not named here darts: most of them are a mouth with a tail behind it. */
 const STRIKES: Readonly<Record<string, Strikes>> = {
@@ -52,7 +58,7 @@ export const strikesOf = (art: string): Strikes => STRIKES[animal(art)] ?? "dart
 
 /** How long a contact, and a mark, are seen. */
 const SEEN = 0.7;
-export const MARKED = 2.4;
+const MARKED = { hers: 2.4, theirs: 1.3 } as const;
 /** What there is, in ms, between a guard struck down and the blow that went on past it landing (beats.tsx `die`). */
 const SINKS = 90;
 /** Faster and faster, so that it is at its fastest as it lands. */
@@ -60,12 +66,12 @@ const FASTER = (t: number): number => t ** 1.8;
 /** How far one that strikes again draws back from what it struck. */
 const AGAIN = 400;
 
-/** The turn of a body that goes the way a step does, facing left. */
-const turnOf = (q: Pick<Step, "dx" | "dy">): number => Math.atan2(-q.dy, -q.dx);
+/** The turn of a body that goes the way a step does, facing the way its side does. */
+const turnOf = (q: Pick<Step, "dx" | "dy">, hers = false): number => (hers ? Math.atan2(q.dy, q.dx) : Math.atan2(-q.dy, -q.dx));
 type Stand = Pt & { readonly rot: number };
 /** Where a body's middle is while the point `at` of it (from its middle, facing left, in its own heights) is at `p`, turned by `rot`. */
 function bodyAt(a: Actor, at: Pt, p: Pt, rot: number): Stand {
-  const [x, y] = [at.x * a.h * (a.goal.f < 0 ? 1 : -1), at.y * a.h];
+  const [x, y] = [at.x * a.h * (a.side === "hers" ? -1 : 1), at.y * a.h];
   return { x: p.x - (x * Math.cos(rot) - y * Math.sin(rot)), y: p.y - (x * Math.sin(rot) + y * Math.cos(rot)), rot };
 }
 const between = (p: Stand, q: Stand, t: number): Stand => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), rot: lerp(p.rot, q.rot, t) });
@@ -74,10 +80,10 @@ const between = (p: Stand, q: Stand, t: number): Stand => ({ x: lerp(p.x, q.x, t
 const meets = (l: LaneNow, a: Actor): number => (a.id === FIG.hero ? l.way.way.len : clamp(reachX(l.way.way, a.x + a.w * 0.46), 40, l.way.way.len));
 
 /** The strike is so far down its way, and what lay there goes with it. */
-function runs(s: Scene, l: LaneNow, limb: Limb | null, from: number, to: number, secs: number): void {
-  const [t0, stroke] = [s.clock, s.blows.stroke];
+function runs(s: Scene, l: LaneNow, limb: Limb | null, from: number, to: number, secs: number, on: () => boolean): void {
+  const t0 = s.clock;
   const tick = (): void => {
-    if (s.blows.stroke !== stroke) return;
+    if (!on()) return;
     const u = clamp((s.clock - t0) / Math.max(0.01, secs));
     l.came = Math.max(1, lerp(from, to, FASTER(u)));
     l.surge = l.came;
@@ -90,8 +96,8 @@ function runs(s: Scene, l: LaneNow, limb: Limb | null, from: number, to: number,
 /** `a` draws back, and goes down its way so that it lands in `secs`. How long it draws back is what comes back. */
 export function windsUp(s: Scene, a: Actor, l: LaneNow | undefined, secs: number): number {
   const again = s.blows.row === a.id;
-  const stroke = {};
-  Object.assign(s.blows, { row: a.id, stroke });
+  s.blows.row = a.id;
+  const on = begins(s, a.id);
   if (s.calm || secs <= 0) {
     if (l !== undefined) l.came = Math.max(1, l.stop);
     return 0;
@@ -105,29 +111,29 @@ export function windsUp(s: Scene, a: Actor, l: LaneNow | undefined, secs: number
     const q = along(l!.way.way, from);
     s.glide(a, bodyAt(a, s.fore(a.art).at, { x: q.x - q.dx * 50, y: q.y - q.dy * 50 }, turnOf(q) + 0.1), back * 0.9, late);
     // What lies there draws together before it.
-    runs(s, l!, null, 0, from, back);
+    runs(s, l!, null, 0, from, back, on);
   } else {
     // One that rears up as it strikes goes down for it first, or its head would leave the water.
     const high = does === "darts" ? 24 - s.fore(a.art).at.y * a.h : 0;
     s.glide(a, { x: a.goal.x + 24, y: Math.max(a.goal.y - 5, high), rot: a.goal.rot + 0.12 }, back * 0.9, late);
   }
   s.after(back, () => {
-    if (s.blows.stroke !== stroke) return;
+    if (!on()) return;
     a.play = { strike: 1, coil: 0 };
     a.strike = Math.max(a.strike, 0.5);
     if (l === undefined || does === "own" || does === "throws") {
       s.glide(a, { x: a.goal.x - (does === "own" ? 44 : 84), y: a.goal.y + 16, rot: -0.06 }, go * 0.9, late);
       if (l === undefined) return;
       if (does === "throws") s.blows.limb = { who: a.id, l, tip: 0 };
-      return runs(s, l, s.blows.limb, 0, clamp(l.stop, 60, l.way.way.len), go);
+      return runs(s, l, s.blows.limb, 0, clamp(l.stop, 60, l.way.way.len), go, on);
     }
-    goes(s, a, l, from, clamp(l.stop, 60, l.way.way.len), go);
+    goes(s, a, l, from, clamp(l.stop, 60, l.way.way.len), go, on);
   });
   return back;
 }
 
 /** Its body goes from `from` to `to` of its way in `secs`, from wherever it is now. */
-function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: number): void {
+function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: number, on: () => boolean): void {
   const { way, lane } = l.way;
   const { at, tail } = s.fore(a.art);
   const here: Stand = { x: a.x, y: a.y, rot: a.rot };
@@ -143,43 +149,77 @@ function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: nu
     if (strikesOf(a.art) === "sweeps") p = between(p, bodyAt(a, tail, last, over), smooth(0.3, 1, e));
     return between(here, p, smooth(0, 0.3, e));
   };
-  runs(s, l, null, from, to, secs);
+  runs(s, l, null, from, to, secs, on);
   s.course(a, by, secs, FASTER);
   // It stays there until it is told to do something else.
   a.play = { ...a.play, ...by(1) };
 }
 
-/** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. */
-export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, secs: number): void {
+/** One of hers draws back and goes, down the way its strike was shown to take, so that it lands in `secs`. `way`: that, asked as it sets out; `off`: as it does, and how long it is under way. */
+export function rushes(s: Scene, a: Actor, way: () => Way, secs: number, off?: (go: number) => void): void {
+  const on = begins(s, a.id);
+  const go = secs * RUSHES;
+  if (s.calm || secs <= 0) return off?.(0);
+  a.play = { coil: 1, strike: 0, lie: 0, sleep: 0 };
+  s.glide(a, { x: a.x - 22 - a.w * 0.14, y: a.y + 5, rot: -0.12 }, (secs - go) * 0.92, late);
+  s.after(secs - go, () => {
+    if (!on()) return;
+    dashes(s, a, way(), go);
+    off?.(go);
+  });
+}
+
+/** One of hers is on its way, and at the end of it in `secs`, nose first. */
+export function dashes(s: Scene, a: Actor, way: Way, secs: number): void {
+  const here: Stand = { x: a.x, y: a.y, rot: a.rot };
+  const { at } = s.fore(a.art);
+  const by = (e: number): Stand => {
+    const q = along(way, way.len * e);
+    return between(here, bodyAt(a, at, q, turnOf(q, true)), smooth(0, 0.35, e));
+  };
+  s.course(a, by, secs, FASTER);
+  a.play = { strike: 1, coil: 0, lie: 0, sleep: 0, ...by(1) };
+}
+
+/** When one that goes faster and faster is a share `p` of its way along, as a share of its time. */
+export const whenAt = (p: number): number => clamp(p) ** (1 / 1.8);
+
+/** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. `then`: what `by` does after it, where that is not to draw back. */
+export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, secs: number, then?: (left: number) => void): void {
   const l = where !== undefined && "way" in where ? where : undefined;
   const now = s.blows;
   const hers = a.side === "hers";
   const her = a.id === FIG.hero;
   // One of hers is struck as hard as the strike comes, however little of it that one can take.
   const k = force(her ? n : Math.max(n, l?.way.lane.amount ?? 0));
-  const on = now.on;
+  const next = now.on === null || l === undefined ? undefined : s.actor(now.on);
   now.on = null;
   const reached = l === undefined ? null : meets(l, a);
   const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? "darts" : strikesOf(by.art);
   // What the blow before it took makes room for it.
-  if (n > 0) for (const d of s.drops) if (d.hard !== undefined && Math.abs(d.x - p.x) < 90 && Math.abs(d.y - p.y) < 46) d.y -= 40;
+  if (n > 0) for (const d of s.drops) if (d.hard !== undefined && Math.abs(d.x - p.x) < 110 && Math.abs(d.y - p.y) < 76) {
+    if (d.y > 96) d.y -= 40;
+    else d.x += q.dx * 76;
+    d.age += 0.3;
+  }
   if (n > 0) s.drops.push({ x: p.x + 10, y: p.y - 22, s: `−${n}`, good: !hers, age: 0, hard: k });
-  if (l !== undefined) Object.assign(l, on === null ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
-  const stroke = (now.stroke = {});
+  if (l !== undefined) Object.assign(l, next === undefined ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
+  const on = by === undefined ? () => false : begins(s, by.id);
   if (s.calm || secs <= 0) return;
   // Hurried, it is there all the same.
   if (by?.tween?.by !== undefined) Object.assign(by, by.tween.by(1), { tween: null });
-  const pace = secs / (on === null ? feltMs(n) : throughMs(n));
+  const pace = secs / (next === undefined ? feltMs(n) : throughMs(n));
   const hold = pace * holdMs(n);
-  now.contacts.push({ ...p, dx: q.dx, dy: q.dy, at: s.clock, k, hold, hers, seed: s.dice() });
   now.still = s.clock + hold;
-  a.flash = 1;
+  // One struck again and again is not lit up whole each time.
+  a.flash = her ? 1 : (0.45 + 0.55 * k) * (now.contacts.some((c) => c.who === a.id && s.clock - c.at < 0.4) ? 0.5 : 1);
+  now.contacts.push({ ...p, who: a.id, dx: q.dx, dy: q.dy, at: s.clock, k, hold, hers, seed: s.dice() });
   a.play = { ...(a.play ?? {}), hit: 1 };
   a.hit = Math.max(a.hit, 0.5);
   a.tween = null;
-  if (n > 0) marked(s, a, p, q, k, does);
+  if (n > 0) marked(s, a, p, q, k, by, does);
   const shove = (120 + 420 * k) * (her ? 1 : 0.6);
   Object.assign(now.give.v, { x: q.dx * shove, y: q.dy * shove + 60 * k });
   s.after(hold, () => {
@@ -189,24 +229,36 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
     a.shake = 0.5 + 0.6 * k;
     s.after(0.1 + 0.14 * k, () => (a.play = a.gone ? a.play : null));
     s.spray(p, q, k, hers);
-    if (by === undefined || by.gone || now.stroke !== stroke) return;
-    const next = on === null || l === undefined ? undefined : s.actor(on);
+    if (by === undefined || by.gone || !on()) return;
+    if (then !== undefined) return then(secs - hold);
     if (next !== undefined) {
       // Through: it goes on past whoever stood in its way, to whoever is next there, while that one begins to sink.
       const way = secs - hold + pace * SINKS;
-      if (does === "darts" || does === "sweeps") return goes(s, by, l!, reached!, meets(l!, next), way);
-      return runs(s, l!, now.limb, reached!, meets(l!, next), way);
+      if (does === "darts" || does === "sweeps") return goes(s, by, l!, reached!, meets(l!, next), way, on);
+      return runs(s, l!, now.limb, reached!, meets(l!, next), way, on);
     }
     // It tears itself off, and draws back.
-    if (does === "throws" || does === "own") {
+    if (by.side === "hunt" && (does === "throws" || does === "own")) {
       if (now.limb !== null) draws(s, now.limb);
       by.play = { strike: 0.2, coil: 0 };
       return;
     }
-    const to = { x: by.x - q.dx * (90 + 60 * k), y: by.y - q.dy * 90 - 14, rot: turnOf(q) + 0.06 };
+    const to = { x: by.x - q.dx * (90 + 60 * k), y: by.y - q.dy * 90 - 14, rot: turnOf(q, by.side === "hers") + 0.06 };
     by.play = { strike: 0.25, coil: 0, ...to };
     s.glide(by, to, (secs - hold) * 1.1, late);
+    // One of hers has done, and goes back to its place.
+    if (by.side === "hers") s.after((secs - hold) * 0.8, () => on() && !by.gone && (by.play = null));
   });
+}
+
+/** The strike of one of hers comes to nothing at `p`: a small knock, and it is thrown back off it. */
+export function glances(s: Scene, a: Actor, p: Heading, secs: number): void {
+  const on = begins(s, a.id);
+  if (s.calm || secs <= 0) return;
+  s.blows.contacts.push({ ...p, who: a.id, at: s.clock, k: 0.08, hold: 0.03, hers: true, seed: s.dice() });
+  a.play = { strike: 0, coil: 0.3, hit: 0.6 };
+  s.glide(a, { x: a.x - p.dx * 110, y: a.y - p.dy * 110 - 20, rot: -0.34 }, secs, late);
+  s.after(secs * 0.7, () => on() && !a.gone && (a.play = null));
 }
 
 /** What was thrown comes back to whoever threw it. */
@@ -223,12 +275,14 @@ function draws(s: Scene, limb: Limb): void {
 }
 
 /** A blow leaves its mark, on whoever it was, where it went in. */
-function marked(s: Scene, a: Actor, p: Pt, q: Pick<Step, "dx" | "dy">, k: number, by: Strikes): void {
+function marked(s: Scene, a: Actor, p: Pt, q: Pick<Step, "dx" | "dy">, k: number, who: Actor | undefined, by: Strikes): void {
   const into = a.id === FIG.hero ? 0.2 : 0.16;
   const [x, y] = [p.x + q.dx * a.w * into - a.x, p.y + q.dy * a.w * into - a.y];
   const [c, i] = [Math.cos(-a.rot), Math.sin(-a.rot)];
   const all = s.blows.marks.get(a.id) ?? [];
-  s.blows.marks.set(a.id, [...all.slice(-5), { x: clamp((x * c - y * i) / a.w, -0.4, 0.4) * a.f, y: clamp((x * i + y * c) / a.h, -0.36, 0.36), rot: Math.atan2(q.dy, q.dx), at: s.clock, k, by }]);
+  // No larger than the mouth that made it.
+  const r = Math.min((15 + 17 * k) * Math.min(1, a.h / 150 + 0.3), who === undefined ? 14 : 5 + who.h * 0.15);
+  s.blows.marks.set(a.id, [...all.slice(a.side === "hers" ? -5 : -2), { x: clamp((x * c - y * i) / a.w, -0.4, 0.4) * a.f, y: clamp((x * i + y * c) / a.h, -0.36, 0.36), rot: Math.atan2(q.dy, q.dx), at: s.clock, k, r, secs: MARKED[a.side === "hers" ? "hers" : "theirs"], by }]);
 }
 
 export function stepBlows(s: Scene, dt: number): void {
@@ -238,7 +292,7 @@ export function stepBlows(s: Scene, dt: number): void {
   follow(now.give, "y", 0, 30, dt, 0.42);
   now.contacts = now.contacts.filter((c) => s.clock < c.at + c.hold + SEEN);
   for (const [id, all] of now.marks) {
-    const left = all.filter((q) => s.clock < q.at + MARKED);
+    const left = all.filter((q) => s.clock < q.at + q.secs);
     if (left.length === 0) now.marks.delete(id);
     else if (left.length < all.length) now.marks.set(id, left);
   }
@@ -249,6 +303,7 @@ export function stillBlows(s: Scene): void {
   const now = s.blows;
   now.contacts = [];
   now.marks.clear();
-  Object.assign(now, { limb: null, still: 0, row: null, on: null, stroke: null });
+  now.strokes.clear();
+  Object.assign(now, { limb: null, still: 0, row: null, on: null });
   Object.assign(now.give, { v: {}, x: 0, y: 0 });
 }

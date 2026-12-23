@@ -22,9 +22,16 @@ export const holdMs = (n: number): number => feltMs(n) * (0.2 + 0.16 * force(n))
 /** What it takes where it meets one of `n` and goes on past it with what is left of it, to land on the next: it is hardly held up. */
 export const throughMs = (n: number): number => holdMs(n) + 190;
 
+/** One of hers draws back and gets there, in ms at Normal: a row of them goes `k` as long each (beats.tsx `pace`). */
+export const RUSH = 330;
+/** The part of that in which it is on its way. */
+export const RUSHES = 0.55;
+
 /** A strike of the hunt's as it draws back and comes: the first of a turn, and each that follows close on it. `ms`: how long each is as it was made. */
 const COMES = { first: { sound: "hunt.winds", ms: 460 }, next: { sound: "hunt.comes", ms: 280 } } as const satisfies Record<string, { readonly sound: One; readonly ms: number }>;
-/** What is heard of a strike of `n` that lands in `ms`: the harder, the louder, and over as it lands. */
+/** What is heard of one of hers of `n` that is there in `ms`. */
+export const heardGoing = (n: number, ms: number): SoundAsk => ({ sound: "strike.goes" satisfies One, rate: Math.round((RUSH / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 });
+/** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands. */
 export function heardComing(n: number, nth: number, ms: number): SoundAsk {
   const q = nth === 0 ? COMES.first : COMES.next;
   return { sound: q.sound, rate: Math.round((q.ms / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 };

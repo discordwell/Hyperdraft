@@ -4,7 +4,6 @@
 
 import { p as C } from "../../skin/palette.ts";
 import type { Contact, Mark } from "./blows.ts";
-import { MARKED } from "./blows.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -87,9 +86,9 @@ export function burst(g: G, c: Contact, clock: number): void {
 /** The mark a blow leaves, sore and gone again after a while: two rows of teeth that face each other, a row of round suckers, or one long weal. */
 export function mark(g: G, a: Actor, q: Mark, clock: number): void {
   const t = clock - q.at;
-  const on = clamp(t / 0.05) * (1 - smooth(MARKED * 0.6, MARKED, t)) * clamp(a.fade);
+  const on = clamp(t / 0.05) * (1 - smooth(q.secs * 0.6, q.secs, t)) * clamp(a.fade);
   if (on < 0.02) return;
-  const r = (15 + 17 * q.k) * Math.min(1, a.h / 150 + 0.3);
+  const { r } = q;
   const n = Math.round(3 + 3 * q.k);
   const at = (i: number): number => (i / (n - 1)) * 2 - 1;
   const c = Math.cos(a.rot);

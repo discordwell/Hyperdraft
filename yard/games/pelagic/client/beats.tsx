@@ -17,7 +17,7 @@ import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { isHunter, weightOf } from "./foes.ts";
-import { feltMs, heardComing, throughMs, windMs } from "./blow.ts";
+import { RUSH, feltMs, heardComing, heardGoing, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -41,8 +41,9 @@ const SWING: Swing = "blow";
 const MS = {
   // Her turn's end.
   eat: { on: 210, off: 160 },
-  lunge: { on: 320, off: 0 },
-  land: { on: 260, off: 300 },
+  lunge: { on: RUSH, off: 0 },
+  // Longer the harder it is (`weighs`); a middling one's.
+  land: { on: 250, off: 300 },
   // A strike of which nothing lands is told in one event: its way there and its end are one beat.
   spent: { on: 580, off: 300 },
   leave: { on: 340, off: 0 },
@@ -117,8 +118,8 @@ type Move = keyof typeof MS;
 /** Links of a chain that play in full; each after them takes a moment, and is counted (CLIENT.md 3.8). */
 export const FULL_LINKS = 5;
 /** Strikes, and mouthfuls, that come at their own pace; more than these close up, and never to less than this share of it. */
-const [EASY_STRIKES, EASY_BITES, CLOSEST] = [4, 3, 0.4] as const;
-const pace = (n: number, easy: number): number => (n <= easy ? 1 : Math.max(CLOSEST, easy / n));
+const EASY = { strikes: { most: 4, closest: 0.6 }, bites: { most: 3, closest: 0.4 } } as const;
+const pace = (n: number, of: keyof typeof EASY): number => Math.min(1, Math.max(EASY[of].closest, EASY[of].most / Math.max(1, n)));
 
 /** A strike of the hunt's draws back and comes down its way: the first of a turn from rest, each after it out of the one before (blow.ts). One of a pack that goes for its own has less far to go. */
 const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: number): readonly Beat[] => {
@@ -131,6 +132,8 @@ const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: n
   const ms = on === null ? feltMs(n) : throughMs(n);
   return [...(on === null ? [] : [own(level, "on", FIG.foe(foe), { to: on.who, n: on.n })]), own(level, "struck", who, { to: FIG.foe(foe), n }, ms / MS.struck.on)];
 };
+/** One of hers draws back and sets out. */
+const sets = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, k: number): readonly Beat[] => [own(level, "lunge", who, { to: FIG.foe(foe) }, k), ...(level === "off" ? [] : [{ beat: "sound", ...heardGoing(n, RUSH * k) } as const])];
 const own = (level: MotionLevel | undefined, move: Move, who: FigureId, more: { readonly to?: string; readonly n?: number } = {}, k = 1): Beat => ({ beat: "own", move, who, ms: Math.round(MS[move][level === "off" ? "off" : "on"] * k), ...more });
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? FIG.hero : FIG.foe(u.uid as number));
@@ -328,7 +331,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const m = mechOf(x);
     return m === null ? [] : (blowOf({ ev: m.ev, n: m.n, ...ownOf(m) }, i) ?? []);
   }));
-  const k = pace(strikes.length, EASY_STRIKES);
+  const k = pace(strikes.length, "strikes");
   /** Where a blow told at `i` lands: on the core's hit before it, or on itself where that is all there is of it. */
   const lands = (i: number, foe: number): number => {
     let first = i;
@@ -342,23 +345,35 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     told.add(i);
     return first;
   };
+  /** How long a blow of hers is felt, of a middling one's; with motion off each stands as long as any. */
+  const weighs = (n: number): number => (lv === "off" ? 1 : feltMs(n) / MS.land.on);
+  /** Where the last of her strikes lands. Each after it draws back and sets out as that one is felt, where nothing else is told between the two: many are a roll, and nobody waits for the one before. */
+  let felt: number | null = null;
   for (const c of strikes) {
     const who = FIG.follower(c.fish);
     const [first, ...rest] = c.blows.map((x) => ({ ...x, on: lands(x.i, x.foe) }));
+    const from = first!.on;
+    const early = felt !== null && kids.slice(felt + 1, from).every((_, j) => told.has(felt! + 1 + j)) ? felt : null;
     if (c.hunter !== null && c.kin === null && c.past === 0) {
-      put(first!.on, own(lv, "spent", who, { to: FIG.foe(c.hunter), n: 0 }, k));
+      if (early === null) put(from, own(lv, "spent", who, { to: FIG.foe(c.hunter), n: 0 }, k));
+      else {
+        put(early, ...sets(lv, who, first!.foe, 0, k));
+        put(from, own(lv, "land", who, { to: FIG.foe(c.hunter), n: 0 }, k * 0.8));
+      }
+      felt = from;
       continue;
     }
-    put(first!.on, own(lv, "lunge", who, { to: FIG.foe(first!.foe) }, k));
+    put(early ?? from, ...sets(lv, who, first!.foe, Math.max(c.dealt, c.past), k));
     const past = rest.find((x) => x.ev === "strike");
-    if (c.kin !== null) put(first!.on + 1, own(lv, "land", who, { to: FIG.foe(c.kin), n: c.dealt }, past === undefined ? k : k * 0.6), ...(c.back > 0 ? [own(lv, "land", FIG.foe(c.kin), { to: who, n: c.back }, 0)] : []));
-    if (c.hunter !== null) put((past ?? first!).on + (c.past === 0 ? 0 : 1), own(lv, "land", who, { to: FIG.foe(c.hunter), n: c.past }, k));
+    if (c.kin !== null) put(from + 1, own(lv, "land", who, { to: FIG.foe(c.kin), n: c.dealt }, past === undefined ? k * weighs(c.dealt) : k), ...(c.back > 0 ? [own(lv, "land", FIG.foe(c.kin), { to: who, n: c.back }, 0)] : []));
+    if (c.hunter !== null) put((past ?? first!).on + (c.past === 0 ? 0 : 1), own(lv, "land", who, { to: FIG.foe(c.hunter), n: c.past }, k * weighs(c.past)));
     if (c.cut !== null) put(rest.at(-1)!.on, own(lv, "hurt", who, { to: FIG.foe(c.hunter!), n: c.cut }, k));
+    felt = c.cut !== null ? null : c.hunter !== null ? (past ?? first!).on + (c.past === 0 ? 0 : 1) : from + 1;
   }
 
   const chain = links(kids, told);
   const bites = kids.filter((x) => isEv(x, FALL_EV.eat, FALL_EV.gulp)).length;
-  const bite = pace(bites, EASY_BITES);
+  const bite = pace(bites, "bites");
   /** Whose doing it is, as a figure: the creature that answers, or Maren, who holds the cards and the keepsakes. */
   const doer = (c: Cause | null): FigureId => (c?.by === "follower" && c.id !== undefined ? FIG.follower(c.id) : c?.by === "foe" && c.id !== undefined ? FIG.foe(c.id) : FIG.hero);
   /** The children of `i`'s link that are like it: what one cause does to several at once is one moment. */
