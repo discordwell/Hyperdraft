@@ -24,12 +24,12 @@ export const GREAT = 0.25;
 /** The other side's turn begins this long after what ended yours. */
 const THEN_THEY = 0.4;
 
-/** As a move begins: the turn is ended, a guard is set, or a card leaves a hand. */
+/** As a move begins: your turn is ended, a guard is set, or a card leaves a hand. */
 export function heardFirst(step: Step, before: Board): Cue[] {
   const { kind, source, board, by } = step;
   const one = (voice: string | false): Cue[] => (voice ? [{ voice }] : []);
   if (by === null) return [];
-  if (/^end/.test(kind) || (/^(pass|done)$/.test(kind) && board.turn !== before.turn)) return one('end');
+  if (/^end/.test(kind) || (/^(pass|done)$/.test(kind) && board.turn !== before.turn)) return one(!(by === 'foe' && board.active === 'you') && 'end'); // that yours begins is heard in the same moment
   if (GUARDS.test(kind)) return one('block');
   if (source === null) return one((changeAt(before, board, `${by}.hand_size`)?.by ?? 0) < 0 && 'play'); // laid face down
   const from = source in before.cards ? zonesOf(before).get(source) : 'hand'; // of theirs, nobody saw it before

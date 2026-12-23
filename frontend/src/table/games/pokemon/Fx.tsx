@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
 import { dust } from './Lands';
+import { layers, painted } from './pictures';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
@@ -244,6 +245,9 @@ function Fall({ beat }: { beat: PkBeat }) {
   return <div ref={box} className="pk-fell"><div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div></div>;
 }
 
+/** The face of a card that is shown for a moment; what has come of its picture is there at once. */
+const Seen = ({ art, name = '' }: { art: string; name?: string }) => <img src={pic(art, 200)} alt={name} style={{ backgroundImage: layers(painted(art, 200)) }} />;
+
 /** Cards that go from one place to another, their backs up unless they may be seen. With less motion a Prize card lies in the middle meanwhile. */
 function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: PkBeat; big?: boolean }) {
   const { el } = usePlay();
@@ -272,7 +276,7 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (still() && !big) return null; // the piles and the hand say it
-  return <div ref={box} className="pk-flying">{cards.map((art, i) => <div key={i}>{art ? <img src={pic(art, 200)} alt="" /> : <Back />}</div>)}</div>;
+  return <div ref={box} className="pk-flying">{cards.map((art, i) => <div key={i}>{art ? <Seen art={art} /> : <Back />}</div>)}</div>;
 }
 
 /** Cards the other side takes, shows or throws away: held up between the two for a moment. */
@@ -282,7 +286,7 @@ function Shown({ beat }: { beat: PkBeat }) {
   return (
     <div className="pk-shown" data-kind={beat.kind}>
       <small>{word}</small>
-      <div>{arts.length ? arts.map((a, i) => <img key={i} src={pic(a, 200)} alt={beat.names?.[i] ?? ''} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
+      <div>{arts.length ? arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
     </div>
   );
 }
