@@ -57,7 +57,7 @@ export const SEAMS = {
 
 /** Before the last fight. All of it is one man; nobody knows that yet. */
 export const LAST_MEETING: Scene = {
-  picture: "Absolute, lying across our berth, eight pale staves going out of sight both ways, and one shutter open with gold behind it.",
+  picture: "Absolute, lying across our berth, a wall going out of sight both ways, and one shutter open with gold behind it.",
   says: [
     "The first rank asks us to turn round. The second asks how many of us there are. The third asks us not to hurry.",
     "Every one of them is a little out of breath. It's the same breath.",
@@ -69,7 +69,7 @@ export const LAST_MEETING: Scene = {
 
 /** In the middle of the last fight, when the ship is half gone: the surprise. */
 export const INSIDE: Scene = {
-  picture: "Nine hundred places inside the staves, all of them empty, and one gold light going along them very fast.",
+  picture: "Nine hundred places inside the wall, all of them empty, and one gold light going along them very fast.",
   says: [
     "It's come open down one side. There are nine hundred places in there, and nobody's in them.",
     "There's one of them left. He goes the whole length of it.",
@@ -104,7 +104,7 @@ export const ENDINGS = {
     picture: "Forty escape pods close together, and everybody in them looking at their own legs.",
     says: [
       "We came apart at about four in the morning. It's very odd having knees again.",
-      "The Melk picked us up, one pod at a time, with grapnels. They were quite careful. They kept asking which of us had done the hitting.",
+      "The Melk picked us up, one pod at a time, with a magnet. They were quite careful. They kept asking which of us had done the hitting.",
     ],
   },
   lostInTheRing: {
@@ -144,7 +144,7 @@ export const ALSO: readonly Say[] = [
   { if: "usherAboard", says: "Low Fever was first off. He wanted to know if they do a warmer body." },
   { if: "maudAboard", says: "Maud's had another left arm fitted. We still don't know whose sister she is." },
   { if: "wilfHome", says: "There was a card from Wilf. It's the hill again." },
-  { if: "mostlyTaken", says: "We don't fit the berth. It's all guns down that side. They've let us have fifteen as well." },
+  { if: "mostlyTaken", says: "We don't fit the berth. It's all iron down that side. They've let us have fifteen as well." },
   { if: "mostlyGrown", says: "We don't fit the berth. It's all elbows down that side. They've let us have fifteen as well." },
   { if: "stillSmall", says: "We just about fit the berth, if we fold everything." },
   { if: "nobodyHome", says: "Nobody got off, the whole way. We did ask." },
