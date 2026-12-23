@@ -1,6 +1,6 @@
 // Every face of the pool in the hand, plain and practised, in a real browser: at 1728 by 934, or with --phone at 844 by 390,
 // in hands of one to twelve (each width a card has there once). By the browser's own boxes, the letters of a name touch
-// neither its numbers nor its cost nor its pearls, and are all inside the box they are drawn in; on a desk its words stand
+// neither its numbers nor its cost nor its pearls, its cost and its numbers stand apart, and the letters are all inside the box they are drawn in; on a desk its words stand
 // at 16 px wherever the hand keeps them so (client/table.tsx `wordsAt`). With --phone the card read over the hand is held to
 // the same. Regression (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in a hand of
 // seven. Then it says how large the words stand and what the pictures keep.
@@ -72,6 +72,8 @@ const read = (sel: string): Promise<readonly Seen[]> =>
           }
         }
       }
+      const [price, numbers] = [card.querySelector("[data-cost]")?.getBoundingClientRect(), card.querySelector("[data-body]")?.getBoundingClientRect()];
+      if (price !== undefined && numbers !== undefined && price.right > numbers.left - 1 && price.bottom > numbers.top && numbers.bottom > price.top) wrong.push(`its cost and its numbers ${Math.round(numbers.left - price.right)} px apart`);
       const text = card.querySelector<HTMLElement>("[data-fit-text]");
       const art = card.querySelector<HTMLElement>(".card-window");
       return { card: card.getAttribute("data-card") ?? "", w: card.offsetWidth, h: card.offsetHeight, px, step: name?.getAttribute("data-fit-name") ?? "", words: text === null ? 0 : Number.parseFloat(getComputedStyle(text).fontSize), art: Math.round((100 * (art?.offsetHeight ?? 0)) / card.offsetHeight), wrong };
@@ -119,10 +121,10 @@ for (const n of COUNTS) {
   for (const [where, seen] of [["in the hand", all], ["read over it", look]] as const) {
     if (seen.length === 0) continue;
     const bad = seen.filter((f) => f.wrong.length > 0);
-    console.log(`${n} ${where}: ${seen.length} faces ${seen[0]!.w} x ${seen[0]!.h}; names ${tally(seen.map((f) => f.px))}; names by step ${tally(seen.map((f) => f.step))}; words ${tally(seen.map((f) => f.words))}; picture under a third on ${seen.filter((f) => f.art < 33).length}; ${bad.length} names touch something`);
+    console.log(`${n} ${where}: ${seen.length} faces ${seen[0]!.w} x ${seen[0]!.h}; names ${tally(seen.map((f) => f.px))}; names by step ${tally(seen.map((f) => f.step))}; words ${tally(seen.map((f) => f.words))}; picture under a third on ${seen.filter((f) => f.art < 33).length}; ${bad.length} faces with something that touches`);
     for (const f of bad) fault(`${n} ${where}, ${f.id}: ${f.wrong.join(", ")} (${f.px} px, step ${f.step})`);
   }
 }
 await browser.close();
-console.log(faults === 0 ? "every name stands clear" : `\n${faults} to look at`);
+console.log(faults === 0 ? "every name, cost and number stands clear" : `\n${faults} to look at`);
 process.exit(faults === 0 ? 0 : 1);
