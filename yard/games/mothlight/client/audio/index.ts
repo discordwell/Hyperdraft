@@ -6,6 +6,7 @@ import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
 import { fails, wingsHeard } from "./hurt.ts";
+import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -38,7 +39,7 @@ const isControl = (id: string): boolean => /^[a-z][a-z0-9-]*$/.test(id) && id !=
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
   beds: BEDS,
-  mix: { crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  mix: { gain: GAIN, crossfadeMs: 2200, groundUnder: 5, ringOn: true },
   early: true,
   at: (obs) => {
     const part = keeperPart(obs);

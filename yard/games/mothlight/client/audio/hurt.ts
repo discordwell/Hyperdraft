@@ -9,6 +9,7 @@ import { AudioPlayer, browserWorld } from "../../../../packages/shell/src/audio/
 import type { Model, MothObs, Shape } from "../engine.tsx";
 import { wornBy } from "../skin/tells.ts";
 import { falters } from "../falter.ts";
+import { GAIN } from "./mix.ts";
 import { FAILING } from "./wings.ts";
 
 /** How long they wait to begin, in ms: "hurt.low" is the first time they give. */
@@ -24,7 +25,7 @@ export function wingsHeard(page: PageKind, obs: MothObs | null, view: Model["vie
 let player: AudioPlayer<Shape> | null = null, begins: ReturnType<typeof setTimeout> | null = null, failing = false;
 
 function open(settings: Settings): AudioPlayer<Shape> {
-  const audio: GameAudio<Shape> = { sounds: {}, beds: { wings: FAILING }, mix: { crossfadeMs: 80 }, bed: () => null };
+  const audio: GameAudio<Shape> = { sounds: {}, beds: { wings: FAILING }, mix: { gain: GAIN, crossfadeMs: 80 }, bed: () => null };
   const made = new AudioPlayer<Shape>(audio, browserWorld(), settings);
   pageShown((on) => made.shown(on));
   windowPresses(() => made.unlock());

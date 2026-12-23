@@ -37,6 +37,9 @@
 //   --regular          Regular difficulty (default Hard)
 //   --again FILE       the runs of rows made with --acts gone through again by their own actions: no player thinks, so
 //                      it takes a second a run, and a newer --acts reads them anew
+//   --again ROWS --given FILE   fights of those runs begun anew by the player, each as it came to be and with each thing of
+//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards". --tiers
+//                      elite,boss says which kinds of fight (the default), --each N how many of every act and kind (8)
 //   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
 //                      by the player and by the line that goes with it: whether it finds what is there to be done
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR
@@ -68,6 +71,8 @@ import { HELD, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { Position } from "../src/position.ts";
 import { asked } from "../src/position.ts";
+import type { Given } from "../src/given.ts";
+import { askedOf, fightsFor, thingsOf } from "../src/given.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
@@ -85,7 +90,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "again", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -179,8 +184,21 @@ function startsIn(dir: string, names: readonly string[], minActions: number): { 
   return { starts, left: say.flatMap(([n, why]) => (n === 0 ? [] : [`${n} ${why}`])) };
 }
 
+/** The kinds of fight, as a row has them. */
+const TIERS: readonly string[] = ["normal", "elite", "boss"];
+
+function thingsIn(file: string): Given[] {
+  if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${file}`);
+  try {
+    return thingsOf(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Say(`--given ${file}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]): Promise<Start[]> {
   const dir = text(a, "starts");
+  if (a["given"] !== undefined && a["again"] === undefined) throw new Say("--given needs --again ROWS: the runs whose fights they are");
   let base: Omit<Start, "salt">[];
   if (dir !== undefined) {
     const clash = ["seeds", "from", "runs", "regular"].find((k) => a[k] !== undefined);
@@ -199,7 +217,18 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     const again = rows.flatMap((r) => ((r as { acts?: { keys?: readonly string[] } }).acts?.keys === undefined ? [] : [{ seed: r.seed, difficulty: r.difficulty, salt: r.salt, again: (r as unknown as { acts: { keys: readonly string[] } }).acts.keys }]));
     if (again.length === 0) throw new Say(`${text(a, "again")} holds no run with its actions: rows made with --acts have them`);
     if (again.length < rows.length) console.error(`${rows.length - again.length} rows of ${rows.length} have no actions and are left out`);
-    return again;
+    const given = text(a, "given");
+    if (given === undefined) return again;
+    const things = thingsIn(given);
+    const its = new Map(again.map((s) => [`${s.seed} ${s.salt}`, s]));
+    if (its.size < again.length) throw new Say(`${text(a, "again")} holds more than one run of a seed: a fight is called by its run's seed, so give the rows of one player`);
+    const played = rows.filter((r) => its.has(`${r.seed} ${r.salt}`));
+    const tiers = (text(a, "tiers") ?? "elite,boss").split(",");
+    const strange = tiers.filter((t) => !TIERS.includes(t));
+    if (strange.length > 0) throw new Say(`--tiers takes ${TIERS.join(", ")}, with commas between, not ${strange.join(", ")}`);
+    const fights = fightsFor(played, tiers, count(a, "each", 8));
+    if (fights.length === 0) throw new Say(`the runs of ${text(a, "again")} have no ${tiers.join(" or ")} fight`);
+    return fights.flatMap((f) => askedOf(f, things).map((at) => ({ ...its.get(`${f.row.seed} ${f.row.salt}`)!, at })));
   } else {
     const pool = text(a, "seeds") ?? "dev";
     if (pool !== "dev" && pool !== "confirm") throw new Say("--seeds takes dev or confirm");
@@ -320,7 +349,7 @@ async function play(a: Args): Promise<void> {
   const held = holdFile(out);
   if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
-  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id });
+  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id ?? s.at?.id });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   // A line cut short by a killed command would take the next row with it.
   if (before !== "" && !before.endsWith("\n")) appendFileSync(out, "\n");
