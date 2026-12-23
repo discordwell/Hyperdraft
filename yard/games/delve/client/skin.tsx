@@ -15,7 +15,8 @@ export const INK = {
   work: "#FFD544", workDeep: "#987329", lamp: "#FFF6AC", moss: "#CDE857", rime: "#F2FAFF", unread: "#345875",
   wood: "#B39363", stone: "#94A7AB", bluesilver: "#76CFFF", lakeIron: "#1EC598", rootsMetal: "#F36745",
   uncommon: "#168BD6", rare: "#8543BE", azure: "#3396C7", roseLight: "#8BD4C2", gemLight: "#F0A74F", slateLight: "#C2D7DB",
-  skin: "#E7A36A", hair: "#593F42", coat: "#E7AE23", scarf: "#D64638", trouser: "#344867", pack: "#577F71",
+  // Hair and mouth accents (2026-12-23): near-black hair and a warm red-brown mouth survive the phone-sized raster.
+  skin: "#E7A36A", hair: "#593F42", braid: "#25232B", mouth: "#9B5146", coat: "#E7AE23", scarf: "#D64638", trouser: "#344867", pack: "#577F71",
   fur: "#92938A", furDeep: "#615251", furPale: "#EBE2CB", mane: "#443843", eye: "#FFF9DE",
   shell: "#CB5866", shellDeep: "#84435E", folk: "#729190", folkDeep: "#374357", mask: "#DDD1AD", litEye: "#FFDF69",
   mantle: "#396579", mantleDeep: "#225958", crown: "#F6B92E", beard: "#EFE1C4", dress: "#A73422", apron: "#278078",

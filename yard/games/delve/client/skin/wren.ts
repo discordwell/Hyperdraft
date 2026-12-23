@@ -141,15 +141,28 @@ export function wren(m: Model, p: Body, hands: Hands, only?: "arms") {
       b(I.peat, 0,12,-1, 10,2,9, "hide");
       b(I.crown, 3,12,-2, 3,2,1, "steel");
       for (const y of [15,18]) b(I.brass, 4,y,-1, 1,1,1, "steel");
-      b(I.scarf, -1,18,-1, 12,3,9, "weave");
+      // The neck cloth sits below the chin (2026-12-23): two cells lower leaves a face-shaped chin in the standing raster.
+      b(I.scarf, -1,16,-1, 12,3,9, "weave");
     }));
     if (only === undefined) {
       // The scarf flies in the plane of the stage whichever way she faces.
-      const knot = at(trunk, 4,9,2);
+      const knot = at(trunk, 4,7,2);
       const fall = (angle: number): V3 => [Math.sin(-angle*rad), -Math.cos(angle*rad), 0];
       const fold = plus(knot, fall(p.s1), 8), tip = plus(fold, fall(p.s2), 5);
       along(m, knot, fold, [0,0,1], n => b(I.scarf, -1.5,-n-1,-1.5, 3,n+1,3, "weave"));
       along(m, fold, tip, [0,0,1], n => b(I.scarf, -1,-n,-1.5, 2,n+1,3, "weave", -1));
+
+      // A side braid follows the scarf channels (2026-12-23): it hangs from the helmet, swings with the cloth, and stays off the face.
+      const braidFall = (angle: number): V3 => [Math.sin(-angle*rad), -Math.cos(angle*rad), 0];
+      const braidRoot = at(trunk, -5,10,-1);
+      const braidFold = plus(plus(braidRoot, braidFall((p.s1+84)*.45), 5), [0,0,-2]);
+      const braidTip = plus(plus(braidFold, braidFall((p.s2+12)*.55), 4), [0,0,-1]);
+      const braidAlong = (a: V3, z: V3, seed: number) => along(m, a, z, [0,0,1], n => {
+        // Three offset lengths give a braid silhouette without a separate drawing pass.
+        for (let i = 0; i < 3; i++) b(I.braid, -1.25+(i === 1 ? -.3 : .2), -n*(i+1)/3, -1.35, 2.5, n/3+.45, 2.7, "hide", seed+i);
+      });
+      braidAlong(braidRoot, braidFold, 0);
+      braidAlong(braidFold, braidTip, -1);
 
       // Head.
       m.turn({ o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) }, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5, p.lamp)));
@@ -185,11 +198,11 @@ export function wren(m: Model, p: Body, hands: Hands, only?: "arms") {
 /** Her head as her standing picture has it (cast.ts `miner`), its foot at y 0. */
 function face(m: Model, shut: boolean, lamp: number) {
   const b = m.add.bind(m);
-  b(I.hair, -1,0,0, 11,11,8, "hide");
+  b(I.braid, -1,0,0, 11,11,8, "hide");
   b(I.skin, 0,0,-1, 8,8,2, "hide");
-  b(I.hair, -1,7,-2, 5,2,2, "hide");
-  b(I.hair, 6,6,-2, 3,3,2, "hide");
-  b(I.hair, 8,1,-1, 2,6,3, "hide");
+  b(I.braid, -1,7,-2, 5,2,2, "hide");
+  b(I.braid, 6,6,-2, 3,3,2, "hide");
+  b(I.braid, 8,1,-1, 2,6,3, "hide");
   b(I.wood, -1,9,-1, 11,1,11, "grain");
   b(I.brass, 1,8,-2, 5,4,3, "steel");
   b(lamp > .75 ? I.slateDeep : lamp > .25 ? I.gold : I.lamp, 2,9,-3, 3,2,1, "glass", lamp > .25 && lamp <= .75 ? -4 : 0);
@@ -201,5 +214,5 @@ function face(m: Model, shut: boolean, lamp: number) {
       b(I.key, x,3,-3, 2,2,1);
     }
   }
-  b(I.furDeep, 2,1,-2, 2,1,1);
+  b(I.mouth, 3,1,-2, 2,1,1);
 }

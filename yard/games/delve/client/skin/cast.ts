@@ -12,7 +12,7 @@ type Creature = { family: Exclude<Family, "person">; hide: string; accent: strin
 const person = (coat: string, hood: string, face: string, item: Tool): Person => ({ family: "person", coat, hood, face, item });
 const animal = (family: Creature["family"], hide: string, accent: string): Creature => ({ family, hide, accent });
 const cast: Record<string, Person | Creature> = {
-  hero: person(I.coat, I.hair, I.skin, "pick"),
+  hero: person(I.coat, I.braid, I.skin, "pick"),
   wolf: animal("beast", I.fur, I.furPale),
   dam: animal("beast", I.furDeep, I.ash),
   gnawer: animal("beast", I.ash, I.furPale),
@@ -308,7 +308,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     }
   }
   const scarf = hero ? I.scarf : king ? I.brass : mask ? I.mantle : I.copper;
-  b(scarf, -1,neck-2,-1, size+2,3,9, "weave");
+  // The neck cloth sits below the chin (2026-12-23): only the hero's band drops two cells to leave her chin visible.
+  b(scarf, -1,neck-(hero ? 4 : 2),-1, size+2,3,9, "weave");
   if (hero) {
     b(I.scarf, 8,neck-1,4, 8,3,3, "weave");
     b(I.scarf, 15,neck-3,4, 2,3,3, "weave");
@@ -353,9 +354,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       else b(I.granite,-3,8,-2,16,5,12,"rock");
     }
     if (hero) {
-      b(I.hair, -1,7,-2, 5,2,2, "hide");
-      b(I.hair, 6,6,-2, 3,3,2, "hide");
-      b(I.hair, 8,1,-1, 2,6,3, "hide");
+      // A side braid (2026-12-23): three overlapping blocks make the hair read as hair beside the helmet at small scale.
+      b(I.braid, -1,7,-2, 5,2,2, "hide");
+      b(I.braid, 6,6,-2, 3,3,2, "hide");
+      b(I.braid, 8,1,-1, 2,6,3, "hide");
+      b(I.braid, -2,2,-2.5, 3,3,3, "hide");
+      b(I.braid, -2.5,-1,-3, 3,4,3, "hide");
+      b(I.braid, -2,-5,-3.5, 2.5,3,3, "hide");
       b(I.wood, -1,9,-1, 11,1,11, "grain");
       b(I.brass, 1,8,-2, 5,4,3, "steel");
       b(I.lamp, 2,9,-3, 3,2,1, "glass");
@@ -388,7 +393,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
         b(I.key, x,3,-3, 2,hero ? 2 : 3,1);
       }
     }
-    if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
+    if (hero) b(I.mouth, 3,1,-2, 2,1,1);
+    else if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
   if (s.doing.startsWith("laden")) {
     // What he carries off her course: the block, and on it the card, its face to her; or the one of them alone.
