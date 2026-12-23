@@ -2,10 +2,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
-import type { Move, Page } from '../../types';
+import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
 
@@ -64,4 +65,16 @@ it('a monster that a torch keeps out lights that torch, and no other', async () 
   for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
   await screen.findByText('Too bright');
   expect(lit()).toEqual(['torch2']);
+});
+
+it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
+  const after = (more: Partial<McBoard>): McBoard => ({ ...world, ...more });
+  const said = (board: McBoard, ...beats: Record<string, unknown>[]) => insideOf({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board, beats } as unknown as Step, before, minecraft as never, page).map((l) => l.says).join('\n');
+  const hand = after({ you: { ...world.you, hand: ['g'], hand_size: 1 }, cards: { ...world.cards, g: golem } });
+  expect(said(hand, { is: 'hurt', id: 'g', n: 2, left: 5 }, { is: 'home', id: 'g', side: 'you' })).not.toMatch(/gone/i);
+  const { t1: _, ...rest } = before.cards;
+  const bedless = after({ lanes: before.lanes, you: { ...world.you, bed: null, base: world.you.base.map((q) => ({ ...q, piece: null })) }, cards: rest });
+  expect(said(bedless, { is: 'die', id: 't1', name: 'Bed', side: 'you' })).toMatch(/gone: Bed/);
 });
