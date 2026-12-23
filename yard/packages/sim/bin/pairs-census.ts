@@ -348,7 +348,11 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const over = (g: (v: Read) => number): number => g(x) - Math.max(...both.map(g));
     return { pair, shown: Math.max(over((v) => v.start), over((v) => v.usual)), once: over((v) => v.once), late: over((v) => v.late), rate: (Math.min(...both.map((v) => v.rate)) - x.rate) / Math.max(0.01, none2.rate) };
   });
-  const pick = (by: (x: (typeof ranked)[number]) => number, least: number, share: number): (readonly string[])[] => [...ranked].sort((x, y) => by(y) - by(x)).filter((x) => by(x) >= least).slice(0, Math.round(sizes.third * share)).map((x) => x.pair);
+  // The first quarter of each goes on whatever its lead: five boards are few to send a pair away on.
+  const pick = (by: (x: (typeof ranked)[number]) => number, least: number, share: number): (readonly string[])[] => {
+    const n = Math.round(sizes.third * share);
+    return [...ranked].sort((x, y) => by(y) - by(x)).filter((x, i) => by(x) >= least || (i < n / 4 && by(x) > 0.05)).slice(0, n).map((x) => x.pair);
+  };
   // A board in three or more on which it did it and neither thing alone did, or three fifths of what is lost saved.
   const last = distinct([...pick((x) => (x.shown >= 0.3 ? x.shown : 0) + 0.3 * Math.max(0, x.rate), 0.18, 0.65), ...pick((x) => x.once, 0.19, 0.25), ...pick((x) => x.late, 0.15, 0.1)]);
   const strong = keys.filter((k) => Math.max(one2.get(k)!.start, one2.get(k)!.once) >= 0.6).sort((x, y) => strength(one2.get(y)!) - strength(one2.get(x)!)).slice(0, 12);
