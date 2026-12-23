@@ -91,8 +91,8 @@ function dresses(a: At): void {
     s.under = 0;
     s.cast = 0;
   }
-  if (cast > 0) becomes(a.es, e, into, cast);
-  else becomes(a.es, e, into, e.hp, maxOf(a, into));
+  if (cast > 0) becomes(a.es, e, into, cast, null);
+  else becomes(a.es, e, into, e.hp, null, maxOf(a, into));
   e.cursor.taken = 0;
   say(a.anew(e), "pullsOn", loy.at, cast > 0 ? "Loy gets into the shell you left." : "Loy is in the next one.");
 }
@@ -222,7 +222,7 @@ export const LOY_DEEDS = {
     does(a, now) {
       loseBlock(a.es, unit(a.e), a.e.block);
       say(a, "sheds", now, "Loy climbs out, the way you do.");
-      might(a.es, a.e, now);
+      might(a.es, a.e, now, "copies");
     },
   },
   runs: { says: () => "pulls on the next shell" },
