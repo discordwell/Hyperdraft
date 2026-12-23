@@ -57,7 +57,42 @@ then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counte
 | Lord Alabaster | 41, 5.2 turns, none of 5 lost; 5 of 6 with floors of 1,700 to 3,400 | 34 (30 in the middle), 5.5 turns, none of 8 lost |
 | the Last Park | 33 for those who won, 9.4 turns, 4 of 8 lost | 20, 8.2 turns, 2 of 6 lost |
 
-@@ACT3@@
+## In Act 3 whoever steps in does his own trick
+
+Act 3's ordinary rooms were a walk for a strong deck. It clears a room a turn, and whoever steps in sits that turn out,
+so in most rooms hardly a foe lived to do what it is there for. More health or harder hits would have ended the middling
+decks first. So the newcomer does the room's own thing as he comes in (`arrives` on the place's row,
+`mechanics/line/spots3.ts`; the rules are in `mechanics/line/arrives.ts`). NEXT IN shows it from the first turn and LAND
+says what this landing would bring, from the same function that does it. It takes cards, a kind of trick, Block, coin or
+a scoring trick more than health, and she can always answer it with how she lands.
+
+Counted with ten strong decks and twelve middling ones, one fight in each room, on Hard. Before and after are the same
+decks and the same player. Health, then turns:
+
+| | what whoever steps in does | strong, before | strong, now | middling, before | middling, now |
+|---|---|---|---|---|---|
+| The Attendants | hits (one Attendant fewer) | 8.3, 7.0 | 4.5, 4.1 | 12.5, 7.7 | 8.7, 6.0 |
+| The Play | hits harder for every two tricks | 10.4, 2.3 | 7.4, 3.4 | 9.3, 4.2 | 8.3, 4.9 |
+| The Plaza | ropes off the kind the line has most of | 7.3, 3.2 | 6.5, 3.4 | 10.3, 3.8 | 8.0, 4.4 |
+| More Attendants | two at once, behind the rope | 4.3, 3.4 | 4.9, 3.3 | 8.9, 4.6 | 10.6, 4.6 |
+| The Forewarned | the next turn's first trick scores nothing | 9.0, 3.6 | 7.3, 3.6 | 9.6, 5.4 | 9.9, 5.5 |
+| The Ditch | a landing stops at one | 5.2, 3.4 | 3.4, 5.7 | 6.5, 4.9 | 4.9, 5.8 |
+| First Night | cuts a card a star | 12.2, 2.2 | 2.7, 3.4 | 4.7, 2.9 | 1.8, 4.1 |
+| One for the Wall | hangs the landing's best trick | 2.5, 4.0 | 3.1, 3.9 | 7.6, 5.2 | 7.9, 5.3 |
+| Bad News | hits, and each landing costs less | 5.9, 2.0 | 7.9, 3.1 | 6.8, 2.2 | 8.1, 3.2 |
+| Next in Line | hits (one Mummer more) | 8.1, 2.5 | 10.5, 3.6 | 8.7, 3.2 | 9.6, 3.8 |
+| Two Bidders | takes the Block she has left | 4.2, 3.1 | 4.3, 3.2 | 3.3, 4.9 | 3.9, 5.2 |
+| The Bailiffs | a fourth, who counts spins | 1.3, 2.5 | 8.6, 6.4 | 10.7, 2.6 | 8.7, 5.2 |
+| The Play, Again | cuts a card for each two alike side by side | 12.1, 3.1 | 5.1, 3.4 | 17.0, 3.7 | 9.5, 3.8 |
+| A Long Way for a Bag | takes 10 coin each | 9.4, 2.6 | 0.3, 3.4 | 10.7, 2.7 | 5.4, 4.1 |
+| The Stairs of Old | next turn two alike in a row score nothing | 2.2, 3.5 | 2.2, 3.4 | 4.7, 3.9 | 5.3, 4.0 |
+| all, on average | something of its own in each | 6.8, 3.2 | 5.2, 3.8 | 8.8, 4.1 | 7.4, 4.7 |
+
+A strong deck now meets about three things foes do in a fight. It loses less health than before, not more, and pays the
+rest in cards, tricks, Block and coin. In eight of the fifteen rooms it still loses less than the 5 health asked for
+above. The Bailiffs and the Ditch run past five turns. No strong deck fell, before or now. Of the middling decks' 180
+fights 3 were lost before and 5 now, which one fight a room can't tell from chance.
+
 ## Tried and not kept
 
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
@@ -67,8 +102,15 @@ then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counte
 - *The Last Park with hits of 27, 30 and 35 on its first three turns.* A strong deck could fall on the third. It begins a
   third lighter and grows.
 - *Marks at 1, 2 and 3.* It asked most of whoever plays most, which is right, but it took about 10 more from a middling deck.
+- *More of the same in Act 3's ordinary rooms.* A third room behind the rope at More Attendants and a third at the
+  Ditch, both far past five turns, and a fifth Bailiff (more coin for her, nothing asked).
+- *A Framer and an Attendant stepping in together at More Attendants.* 13.8 health from a middling deck, dearer than
+  any of these rooms is now.
+- *A number that rises with each landing at the Stairs of Old.* The middling decks went from 4.7 health to 9.1 and the strong ones
+  didn't move.
+- *Whoever steps in sweeping up what stays of her line.* A strong deck keeps nothing in it.
+- *Both Critics cutting by the stars at First Night.* Two turns running with one card in hand.
 
-@@TRIED@@
 ## What a count can tell
 
 Thirty runs tell a wall from a door and nothing finer. If a player truly wins 40 of 100, thirty runs show anything from 7 to
