@@ -37,7 +37,7 @@ export class Many extends T.InstancedMesh {
   end() { this.visible = this.count > 0; this.instanceMatrix.needsUpdate = this.own.needsUpdate = true }
 }
 /** Ice and water that stand up for a moment, across the picture: put([x, y, z, half width], [height, how much, seed, age]) */
-const spray = (n) => new Quads(n, 'vec3 r = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])); vec4 w = vec4(aA.xyz + r*(v.x*aA.w + (aB.z - 0.5)*aB.x*0.35*(v.y*0.5 + 0.5)) + vec3(0.0, (v.y*0.5 + 0.5)*aB.x, 0.0), 1.0); gl_Position = projectionMatrix*viewMatrix*w;', `
+export const spray = (n) => new Quads(n, 'vec3 r = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])); vec4 w = vec4(aA.xyz + r*(v.x*aA.w + (aB.z - 0.5)*aB.x*0.35*(v.y*0.5 + 0.5)) + vec3(0.0, (v.y*0.5 + 0.5)*aB.x, 0.0), 1.0); gl_Position = projectionMatrix*viewMatrix*w;', `
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   void main(){ float x = v.x, y = v.y*0.5 + 0.5, S = vB.z*97.0, n = soft(vec2(x*1.6 + S, y*1.1 + vB.w*0.9)), fold = soft(vec2(x*5.0 + n*2.0 + S, y*1.6 + vB.w*1.7)), fine = soft(vec2(x*17.0 + S, y*5.0 + vB.w*3.0)), top = 0.45 + 0.75*soft(vec2(x*2.6 + S, 3.0)); float a = (1.0 - x*x)*smoothstep(top, top - 0.55, y)*smoothstep(0.0, 0.10, y)*vB.y*clamp(0.30 + 1.5*(fold - 0.30) + 0.5*(fine - 0.5), 0.0, 1.0); if(a < 0.005) discard;
     gl_FragColor = vec4((mix(vec3(0.34, 0.50, 0.82), vec3(0.90, 0.94, 1.0), smoothstep(0.25, 0.75, fold))*(0.75 + 0.35*y) + vC.rgb*(1.0 - y))*a, a*0.80); }`, 6)
