@@ -112,6 +112,7 @@ export class Piece extends THREE.Group {
  */
 export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.max(0, (hit - .82) / .18) : .79 * Math.max(0, (hit - .86) / .14));
 
+/** The cast's coat. What it shines by itself is `diffuse`'s too, the light it stands in (scene.tsx `dimmer`): one still to come stands dark. */
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
   const flinch = { value: 0 }, charge = { value: 0 };
@@ -124,8 +125,8 @@ export function gloss() {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.49 - polish.x * 0.45;')
       .replace('#include <opaque_fragment>', `
         float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
-        outgoingLight += vColor.rgb * polish.y * (1.0 + charge);
-        outgoingLight += vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
+        outgoingLight += diffuse * vColor.rgb * polish.y * (1.0 + charge);
+        outgoingLight += diffuse * vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
         outgoingLight = mix(outgoingLight, vec3(1.3,1.26,1.15), flinch);
         #include <opaque_fragment>`);
   };
