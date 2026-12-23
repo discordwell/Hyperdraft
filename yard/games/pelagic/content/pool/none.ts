@@ -196,14 +196,14 @@ export const NONE: Cards = {
 
   "nine-brains": trick({
     name: "Nine Brains", rarity: "uncommon", step: 3, builds: ["ink"],
-    cost: cost(2),
+    cost: cost(1),
     plain: {
-      text: "For the rest of the fight, when you draw a card, the hunter takes 1.",
-      rule: ["keep: draws: hit(hunter,1)"],
+      text: "For the rest of the fight, when you draw a card, the hunter takes 1. Draw a card.",
+      rule: ["keep: draws: hit(hunter,1)", "cast: draw(1)"],
     },
     practised: {
-      text: "For the rest of the fight, when you draw a card, the hunter takes 1 for each card you drew this turn.",
-      rule: ["keep: draws: hit(hunter,drawn)"],
+      text: "For the rest of the fight, when you draw a card, each foe takes 1. Draw a card.",
+      rule: ["keep: draws: hit(foes,1)", "cast: draw(1)"],
     },
     fact: "An octopus has one brain for itself and one for every arm.",
   }),

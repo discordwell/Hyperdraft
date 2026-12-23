@@ -2,6 +2,7 @@
 
 import { missile as iron } from "../../fight/blows.ts";
 import { picture } from "../../fight/foes.ts";
+import type { Metal } from "../../fight/metal.ts";
 import { metalOf } from "../../fight/metal.ts";
 import { printOf } from "../draw.ts";
 import { AT } from "../moments.ts";
@@ -31,12 +32,14 @@ function disagree(at: Place, t: number): readonly Palm[] {
 }
 
 /** It came from below and behind, and stands in her flank by a third of its length. The hand nearest to it goes there and does not touch it. */
-const LIES = Math.PI + 0.66, INTO = 0.3;
+const LIES = Math.PI + 0.66, INTO = 0.3, LONG = 236;
+/** The missile alone, its middle at 0, 0. */
+export const ticks = (g: G, now: number, m: Metal): void => iron(g, LONG, false, now, m);
 function missile(at: Place, t: number, before: G): readonly Palm[] {
   const { room, k } = at, rib = at.part("rib:2"), u = Math.min(k, (room.bottom - room.top) / 300);
   if (rib === null) return [];
   // She comes in small, and it with her.
-  const bow = at.part("rib:0"), stern = at.part("rib:4"), long = Math.min(236 * u, bow === null || stern === null ? Infinity : 0.92 * Math.hypot(bow.x - stern.x, bow.y - stern.y)), burns = soft(AT.flares - 60, AT.flares + 90, t), beats = AT.ticks.map((n) => rings(n, 210, t, 1.2)), beat = beats.reduce((a, b) => a + b, 0);
+  const bow = at.part("rib:0"), stern = at.part("rib:4"), long = Math.min(LONG * u, bow === null || stern === null ? Infinity : 0.92 * Math.hypot(bow.x - stern.x, bow.y - stern.y)), burns = soft(AT.flares - 60, AT.flares + 90, t), beats = AT.ticks.map((n) => rings(n, 210, t, 1.2)), beat = beats.reduce((a, b) => a + b, 0);
   const g = before, r = long * 0.21, tail = { x: Math.sin(LIES) * long * (1 - INTO), y: -Math.cos(LIES) * long * (1 - INTO) };
   g.save();
   g.translate(rib.x + 2.4 * u * beat, rib.y - 1.8 * u * beat); g.rotate(LIES);
@@ -48,10 +51,9 @@ function missile(at: Place, t: number, before: G): readonly Palm[] {
   g.fillStyle = "#16090c"; g.beginPath(); g.arc(0, 0, r * 1.08, 0, 7); g.fill();
   g.restore();
   g.save(); g.beginPath(); g.rect(-long, -long * 1.2, long * 2, long * 1.2); g.ellipse(0, 0, r * 1.02, r * 0.62, 0, 0, 7); g.clip();
-  g.translate(0, -long * (0.5 - INTO)); iron(g, long, false, at.now, metalOf("picket"));
+  g.translate(0, -long * (0.5 - INTO)); g.scale(long / LONG, long / LONG); ticks(g, at.now, metalOf("picket"));
   // The fuse: an ember in its seams, that runs up to her at every tick.
-  const z = long / 109;
-  g.scale(z, z); g.translate(0, 54);
+  g.scale(LONG / 109, LONG / 109); g.translate(0, 54);
   for (let i = 0; i < 8; i++) {
     const y = -27 - 7.83 * i, far = (7 - i) / 7, run = Math.max(...AT.ticks.map((n) => { const q = (t - n + 90) / 200 - far * 0.6; return q < 0 || q > 0.5 ? 0 : 1 - Math.abs(q - 0.2) / 0.3; }), 0);
     g.fillStyle = `rgba(222,84,44,${burns * (0.3 + 0.12 * Math.sin(at.now * 2.4)) + 0.62 * clamp(run)})`; g.fillRect(-21.4, y - 0.4, 42.8, 2.1);

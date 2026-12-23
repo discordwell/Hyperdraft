@@ -3,7 +3,7 @@
 
 import { findHits, formMatchers } from "../../../../packages/wiki/src/match.ts";
 import { WORDS } from "../../wiki/fight.ts";
-import { pieces } from "../../wiki/pages.ts";
+import { pieces, RULE_LIST } from "../../wiki/pages.ts";
 import type { Fight, Rules } from "../fight/seam.ts";
 import { handsOn } from "../fight/seam.ts";
 import { NOW } from "./words.ts";
@@ -11,9 +11,11 @@ import { NOW } from "./words.ts";
 /** The words that open wherever they stand on a card. "held" and "caught" were asked for so by the lead, 2026-12-23; the others carry a rule as they do. */
 export const OPENS = ["held", "caught", "pull", "squeeze", "slip", "let-go", "tire", "limp", "place", "drift", "spent", "wreck", "shell", "bleed"] as const;
 const opens: ReadonlySet<string> = new Set(OPENS);
+/** What the wiki says of a word, among those of the fight or of the whole way: a wreck is a thing of both. */
+const wordOf = (word: string): { readonly name: string; readonly short: string; readonly forms: readonly string[]; readonly inFight?: readonly string[] | undefined } | undefined => WORDS[word] ?? RULE_LIST.find((r) => r.id === word);
 
 export type Bit = { readonly text: string; /** Its id among the wiki's words; null: it says nothing by itself. */ readonly word: string | null };
-const terms = OPENS.flatMap((word) => { const it = WORDS[word]; return it === undefined ? [] : [{ word, matchers: formMatchers([...it.forms, ...(it.inFight ?? [])]) }]; });
+const terms = OPENS.flatMap((word) => { const it = wordOf(word); return it === undefined ? [] : [{ word, matchers: formMatchers([...it.forms, ...(it.inFight ?? [])]) }]; });
 /** "wreck, missile and caught ship" is one thing to the wiki, and has three words in it that open. */
 function* within(text: string, to: string | null): Generator<Bit> {
   if (to === null || !to.startsWith("t:")) return yield { text, word: null };
@@ -46,7 +48,7 @@ export type Meaning = { readonly name: string; readonly says: string; /** Its nu
 /** What the numbers of a word are now, for a card that lies in a fight. */
 export type Moment = (word: string) => readonly string[];
 export function meaning(word: string, now?: Moment): Meaning | null {
-  const it = WORDS[word];
+  const it = wordOf(word);
   return it === undefined ? null : { name: it.name, says: it.short, now: now?.(word) ?? [] };
 }
 

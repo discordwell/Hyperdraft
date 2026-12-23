@@ -25,7 +25,7 @@ export const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far",
 
 /**
  * Between two acts of one op: a card's line may break here, where the rest of an op's line is held whole (table.tsx
- * `held`). Regression (2026-12-22): Landslide's, held as one, was 98 px wide in the 86 of a card in Tansy's list at the
+ * `held`). Regression (2026-12-22): Landslide's, held as one, was 98 px wide in the 86 of a card in the trader's list at the
  * smallest type, and cut at both sides.
  */
 export const THEN = "\n";

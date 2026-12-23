@@ -13,7 +13,7 @@ export default defineConfig({
   resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
-    include: ["test/**/*.test.tsx"],
+    include: ["test/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**"],
     testTimeout: 300_000,
   },
