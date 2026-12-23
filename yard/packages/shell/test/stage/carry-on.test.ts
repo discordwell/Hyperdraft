@@ -144,7 +144,7 @@ describe("one who stays as a row closes up", () => {
   it("is what it is to be in one frame where a cut hides it, and at motion off", () => {
     const d = new Director(tableEnv());
     d.place(scene([{ id: "e1", x: 960, height: 300 }]), 0);
-    d.cutAt(1000);
+    d.beat({ beat: "cut" }, 1000, 0, []);
     d.place(scene([{ id: "e1", x: 840, height: 360, y: 610 }]), 1000);
     expect(d.whereIs("e1", 1100)).toEqual({ x: 960, y: 590, height: 300 });
     expect(d.whereIs("e1", 1100 + beat.dipHold)).toEqual({ x: 840, y: 610, height: 360 });
