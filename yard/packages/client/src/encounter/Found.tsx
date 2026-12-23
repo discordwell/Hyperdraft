@@ -1,52 +1,77 @@
-// What a filled step told him (story/found.ts): a slip of his notebook comes out from under the case band as the step is
-// stamped, in the empty strip beside it, and stands there until the next one takes its place. It holds nothing up and
-// takes no press. The ones before it are their tiles' words.
+// What a filled step told him (story/found.ts): once the stamp has landed on its tile, a slip of his notebook comes out
+// from under the case band, in the empty strip beside it (under the band where it runs across the page), and stands there
+// until the next one takes its place. It holds nothing up and takes no press. The ones before it are their tiles' words.
 
 import type { StepKey } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { sound } from "../audio/door.ts";
-import { paced } from "../shared/app/pace.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import type { Band } from "./band.ts";
+import { ease } from "./fx/fx.ts";
+import { chipBox } from "./LineBubble.tsx";
+import type { EncounterModel } from "./model.ts";
 
 export type Told = { readonly key: StepKey; readonly text: string };
 
-/** The newest answer among the band's tiles as they are drawn now; `order`, the steps in the order they filled. */
-export function lastFound(band: Band, order: readonly StepKey[]): Told | null {
-  const told = [...band.beats.flatMap((b) => b.tiles), ...(band.optional === null ? [] : [band.optional])].flatMap((t) => (t.found === null ? [] : [{ key: t.key, text: t.found }]));
-  return told.reduce<Told | null>((a, b) => (a === null || order.indexOf(b.key) >= order.indexOf(a.key) ? b : a), null);
+/** The answers of the band's tiles as they are drawn now, in the order he found them; `order`, the steps in the order they filled. */
+export function foundSoFar(band: Band, order: readonly StepKey[]): readonly Told[] {
+  const tiles = [...band.beats.flatMap((b) => b.tiles), ...(band.optional === null ? [] : [band.optional])];
+  return tiles.flatMap((t) => (t.found === null ? [] : [{ key: t.key, text: t.found }])).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
-/** Its letters, its widest and its margins, in parts of the screen's u. */
-const SLIP = { letters: 21, wide: 230, pad: 12, under: 12 } as const;
+/** Its letters, its widest and the least it needs beside the band, its one line where it hangs under it, its margins and how far it reaches under the band's edge, in parts of the screen's u. */
+const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12, under: 12 } as const;
+/** Of the stamp's time: when the slip before is gone, and when the new one starts out, the stamp having landed. */
+const GONE = 0.4, OUT = 0.5;
 
-export function FoundSlip(props: { readonly last: Told | null; readonly panel: RefObject<HTMLDivElement | null>; readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean }) {
-  const { last, panel, room, fit, u } = props;
-  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number } | null>(null);
-  useLayoutEffect(() => {
+export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `stampAt`. */ readonly stampAt: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean }) {
+  const { told, stampAt, panel, room, fit, u } = props;
+  // The right edge and height of what it comes out from under: the band, or the list of what the case pays where that hangs
+  // beside it (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
+  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number } | null>(null);
+  const measure = () => {
     const el = panel.current;
     if (el === null) return;
-    const x = room.x + el.offsetWidth * fit;
-    const h = el.offsetHeight * fit;
-    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5) setEdge({ x, h });
-  });
-  // The one that stood there when the page opened did not come just now.
-  const key = last?.key ?? null;
-  const stood = useRef(key);
-  const fresh = key !== null && key !== stood.current;
+    const pays = el.querySelector<HTMLElement>("[data-region=pays]");
+    const beside = pays !== null && pays.offsetLeft >= el.offsetWidth;
+    const x = room.x + (beside ? pays.offsetLeft + pays.offsetWidth : el.offsetWidth) * fit;
+    const h = (beside ? Math.min(el.offsetHeight, pays.offsetHeight) : el.offsetHeight) * fit;
+    const full = el.offsetHeight * fit;
+    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5) setEdge({ x, h, full });
+  };
+  useLayoutEffect(measure);
+  useEffect(measure);
+  const last = told.at(-1);
+  const stamping = last === undefined ? null : stampAt(last.key);
+  const starts = stamping !== null && stamping >= OUT;
   useEffect(() => {
-    if (fresh && paced(1) > 0) sound("fly", { inMs: paced(300) });
-  }, [key]);
-  if (last === null || edge === null) return null;
-  const size = Math.max(SLIP.letters * u, props.phone ? PHONE.text : 0);
-  const left = edge.x - SLIP.under * u;
+    if (starts) sound("fly");
+  }, [starts]);
+  if (last === undefined || edge === null) return null;
+  const out = (k: StepKey): number => {
+    const f = stampAt(k);
+    return f === null ? 1 : ease((f - OUT) / (1 - OUT));
+  };
+  const before = told.at(-2);
+  const leaving = stamping !== null && stamping < GONE && before !== undefined;
+  const slip = leaving ? before : last;
+  const shown = leaving ? Math.min(out(before.key), 1 - (stamping / GONE) ** 2) : out(last.key);
+  const beside = Math.min(SLIP.wide * u, room.x + room.w - (edge.x - SLIP.under * u));
+  const down = beside < SLIP.least * u;
+  const box = down
+    ? { left: room.x + SLIP.pad * u, top: room.y + edge.full - 2, width: SLIP.line * u, height: SLIP.tall * u }
+    : { left: edge.x - SLIP.under * u, top: room.y, width: beside, height: edge.h };
+  const paper = down ? { top: 0, height: "100%", padding: `0 ${SLIP.pad * u}px`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
-    <div style={{ position: "absolute", left, top: room.y, width: Math.min(SLIP.wide * u, room.x + room.w - left), height: edge.h, overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
-      <div key={last.key} className="enc-found" data-found-step={last.key} data-fresh={fresh ? "true" : undefined} role="status" style={{ left: 0, top: "8%", height: "84%", maxWidth: "100%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px`, fontSize: size }}>
-        {last.text}
-      </div>
+    <div style={{ position: "absolute", ...box, overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
+      {shown > 0 && (
+        <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: Math.max(SLIP.letters * u, props.phone ? PHONE.text : 0), transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
+          {slip.text}
+        </div>
+      )}
     </div>
   );
 }

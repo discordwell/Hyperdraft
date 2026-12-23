@@ -214,11 +214,17 @@ export class EncounterFx {
     return n;
   }
 
+  /** How far the stamp of a step's DONE is through its time, 0 to 1; null when it is not being stamped now. It lands at a half. */
+  stampAt(step: StepKey): number | null {
+    const t = this.now();
+    for (const it of this.items) if (it.kind === "stamp" && it.id === `done:${step}` && t < it.until) return Math.max(0, (t - it.from) / Math.max(1, it.until - it.from));
+    return null;
+  }
+
   /** The stamp scale of a step's DONE (or 1 when not stamping now). */
   stampOf(step: StepKey): number {
-    const t = this.now();
-    for (const it of this.items) if (it.kind === "stamp" && it.id === `done:${step}` && t >= it.from && t < it.until) return 1 + 0.9 * (1 - ease((t - it.from) / Math.max(1, (it.until - it.from) * 0.5)));
-    return 1;
+    const f = this.stampAt(step);
+    return f === null ? 1 : 1 + 0.9 * (1 - ease(f * 2));
   }
 
   private bump(): void {
