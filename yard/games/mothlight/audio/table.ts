@@ -65,6 +65,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   meterFull: "silent",
   favor: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
   answered: "silent",
 };

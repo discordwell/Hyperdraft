@@ -473,7 +473,14 @@ export class EncounterFx {
       case "pop": {
         const at = this.locate(req.target);
         if (at === null) return;
-        this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, 420), dir: req.dir });
+        this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, req.hold ?? 420), dir: req.dir });
+        return;
+      }
+      case "junk": {
+        const card = this.store.game.content.cards[req.card];
+        const at = card?.type === "junk" ? this.locate("[data-region=player-plate]") : null;
+        if (card === undefined || at === null) return;
+        this.items.push({ kind: "pop", id: this.id("pop"), text: `+ ${card.name.toUpperCase()}`, at: { x: at.x + at.w / 2, y: at.y + at.h * 0.3 }, from: t0, until: t0 + 1200, dir: "up" });
         return;
       }
       case "light": {

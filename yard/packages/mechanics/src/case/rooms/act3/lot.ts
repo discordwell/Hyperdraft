@@ -49,7 +49,7 @@ function answered(es: EncSim, s: Json, step: StepKey): void {
 
 export const lotRule: RoomRule = {
   id: "lot",
-  paid: answered,
+  bought: answered,
   symbolsOf: (es, _s, card, shows) => (lot(es) === undefined ? shows : Array.from({ length: pays(es, card) }, () => "wild" as const)),
   foes: {
     // With no money left in the room she does something else about you.

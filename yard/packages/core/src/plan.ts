@@ -39,7 +39,7 @@ import type { MechEvent } from "./mechanic.ts";
 import { payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
-import { arrivalOf, partsOf, zeroed } from "./parts.ts";
+import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
@@ -172,12 +172,12 @@ export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): 
 export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
-  const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
+  const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
   const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const answer = answerView(now, f);
   const second = secondView(now, f);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
 }
 
 const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
@@ -439,7 +439,9 @@ function patternView(es: EncSim, actor: IntentActor, pattern: PatternDef): Patte
   const move = (picked: ActionId): PatternMove => {
     const def = actionDef(pattern, effectiveAction(es, actor, picked), es.run.difficulty);
     const ctx = { source, target: null, subject: null, paired: false } as const;
-    return { action: def.id, name: def.name, text: `${actionText({ game, combat: null }, def, actor.actor)}${def.answer === undefined ? "" : ` (${answerSays(def.answer, wordsOf(game))})`}${insteadOf(game, es.enc.caseId, pattern, def, actor.actor)}`, parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
+    // A move still to come shows what it brings if its blow gets through: whether you will stop it is not yet known.
+    const { lands, stopped } = landingAndStopped({ es, ctx, how: def.how ?? null, now: es }, def.effect);
+    return { action: def.id, name: def.name, text: `${actionText({ game, combat: null }, def, actor.actor)}${def.answer === undefined ? "" : ` (${answerSays(def.answer, wordsOf(game))})`}${insteadOf(game, es.enc.caseId, pattern, def, actor.actor)}`, parts: [...lands, ...stopped] };
   };
   const then = pattern.then;
   return { opener: pattern.opener.map(move), then: then.kind === "cycle" ? { kind: "cycle", moves: then.order.map(move) } : { kind: "pick", moves: then.options.map((o) => move(o.action)) } };

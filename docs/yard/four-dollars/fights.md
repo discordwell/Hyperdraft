@@ -136,14 +136,14 @@ The trolley barn · a room of its own, `case/fingers_farrow`
 
 *He lifts the dearest card you leave lying about.*
 
-- **Says:** "As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit 2 harder."
-- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and lifts. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T4 his nephew, a Pickpocket. Junk is beneath him.
+- **Says:** "He shook your hand, and has your dearest card. Each turn he takes another, and each makes him hit 2 harder."
+- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and the dearest card of your first hand is gone before you play one; he takes another as each of your turns ends. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T4 his nephew, a Pickpocket. Junk is beneath him.
 - **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free, and stays there until you use it, and he has 2 Exposed. Beat him.
-- **Pays:** an elite's prize, and one of the five cards offered is already upgraded. It was somebody else's.
+- **Pays:** an elite's prize. His pockets turned out, one of the five cards offered is already upgraded: it was somebody else's. Knock him down first and there is none.
 - **Breaks:** leaving the big card for later.
 - **Best:** leave him a Duck. Or feed him three big ones, empty his pockets, and play all three for nothing. **Wrong:** stop one energy short of the two-cost card.
 - **Cost** 12 · Built
-- **Built** 2026-12-22. On Hard (15 a cell), days 2 to 3, 4 to 7 and 8 to 11: 9, 12 and 21 played blind, 3, 8 and 11 played carefully, in three to six turns; nobody lost. At 6 a blow and 1 more a card it cost a careless player no more than a careful one early. Gone: the last card dropped for 15 damage, one rule too many on one man. The cards that come back could not be "free this turn": the pockets are turned out as the turn ends.
+- **Built** 2026-12-22. On Hard (15 a cell), days 2 to 3, 4 to 7 and 8 to 11: 9, 12 and 21 played blind, 3, 8 and 11 played carefully, in three to six turns; nobody lost. At 6 a blow and 1 more a card it cost a careless player no more than a careful one early. Gone: the last card dropped for 15 damage, one rule too many on one man. The cards that come back could not be "free this turn": the pockets are turned out as the turn ends. Before the handshake took a card, a strong deck had him down on turn 2 with one card gone and nothing lost, paid in full.
 
 #### 6. The Dolan Brothers
 The cutting floor, Harrow Packing House · a room of its own, `case/the_dolan_brothers`
@@ -208,14 +208,14 @@ The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
 
 *Bring him down to 8 health without dropping him.*
 
-- **Says:** "He talks at 8 health or less. He can't talk at none."
-- **Who:** Skeets Marsh, getaway driver, 40. In turn 6 Block, then a knife, 9. A Goon on T2, a Mugger on T5.
-- **Asks:** Skeets at 1 to 8 health as your turn ends, or *Get him talking*, lips or book 8. Drop him and he has to be carried: *Carry him out of there*, boot or key 5.
+- **Says:** "He talks at 8 health or less, with no pal of his there to hear it. He can't talk at none."
+- **Who:** Skeets Marsh, getaway driver, 40. In turn 6 Block, then a knife, 9. A Goon on T2, a Mugger on T5 or as the room is down to him.
+- **Asks:** Skeets alone, at 1 to 8 health, as your turn ends, or *Get him talking*, lips or book 8. Drop him and he has to be carried: *Carry him out of there*, boot or key 5.
 - **Pays:** 12 to 20 gold and a card. At exactly 1 health, 20 gold more. Out cold, 12 to 20 gold and no card. The three stand in a list under the case.
 - **Breaks:** the biggest number wins.
-- **Best:** Haymaker, then Rough Up and a Jab, and stop: he is on 7. **Wrong:** one more hit, or Haymaker with 3 Grit.
+- **Best:** Haymaker, then Rough Up and a Jab, and stop: he is on 7, and his pal is in the doorway. The pal next, with nothing that hits them both. **Wrong:** one more hit, or Haymaker with 3 Grit.
 - **Cost** 6 · Comes as Walk-in, Crook's Errand · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 16/3/3, careful 5/1/1; the owner's habits, with the Mugger a turn sooner than he comes now, 8/6/2. Nobody lost, in three to five turns, always by its steps.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 16/3/3, careful 5/1/1; the owner's habits, with the Mugger a turn sooner than he comes now, 8/6/2. Nobody lost, in three to five turns, always by its steps. With his pal there to hear it (the 40 boards of the table in section 6): 7.8 blind, 3.6 careful, 2.8 the owner's cards; it was 5.5, 2.6 and 0.4, and five in eight were over on turn 2.
 
 #### 11. Four Pieces of a Letter
 The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
@@ -1307,15 +1307,15 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Mr. Pryce | White tie, ivory gavel, very tall and thin | "Do I hear a year?" |
 | Mrs. Van Alst and Mr. Thorne | A paddle and a lorgnette; a paddle and an ear plug | "I had one from the Flats before. It didn't last." |
 | The Conductor | Brass buttons, no eyes under the cap, a ticket punch | "Tickets, please. Yours is a single." |
-| Amos Crale and the Pallbearers | A tape measure round his neck, kindly; four men the same height | "Forty-two long. Thank you, Mr. Sloane." |
+| Amos Crale and the Pallbearers | A tape measure round his neck, kindly; men all one height, each with his head pushed over by a box that isn't there | "Forty-two long. Thank you, Mr. Sloane." |
 | Matron Edda Pruce | Starched, enormous, one squeaking shoe | "Shh." |
 | Valentine Orr | Croupier in white gloves, hair parted with a ruler | "The house thanks the gentleman." |
 | The Other Mr. Sloane | Augie, buttoned the other way, smiling | "I'd have read it first." |
 | Ezra Lott | Bowler, a string of tags round his neck | "Sign here, and I'm sorry about the stairs." |
-| The men of 1889 | Caps with candles, water running out of their sleeves | "Is it Friday?" |
+| The men of 1889 | A dead lamp on the cap, one empty hand held out, water running over the lip and out of the sleeves | "Is it Friday?" |
 | The Sabos | Her in an apron with the bread knife; him, twice | "Joe takes sugar." |
 | Guy Merrill | Dinner jacket, wet face, both hands on the stand | "And this one goes out to Mr. Harold Beck." |
-| The mannequins | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
+| The mannequins | Evening clothes with price tags, shut painted mouths, somebody's real shoes, stopped in the middle of a step | (nothing; one of them is nearer) |
 | Lt. Strand (he has a face; he needs a body) | Hat in one hand, cuffs in the other | "Make it easy on both of us, Augie." |
 | Caspar Lund | Evening clothes, very sunburned, one suitcase, empty | "I had a lovely time." |
 | The two in gray gloves | Tall, patient, the same coat | (they wait for him to finish his drink) |
@@ -1364,9 +1364,11 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Dips on the Trolley | *They're after your wallet.* | What you don't block costs 2 gold a point, and health only when the gold is gone. The number at your heart is then in gold. (Built, rule `the_wallet`. At 1 gold a point it cost a player 6 gold, and nobody would have looked up) |
 | The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |
 | The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer. The wagon cop starts with his club up, so that one of the two swings every turn. (Built: the Bull on the Take and the Wagon Cop) |
-| Rats in the Coal Cellar | *A rat a turn until you block the chute.* | That, a squatter from the start, and no timed arrivals. (Built) |
-| A Truck Off Pier Nine | *The water's rising.* | 6 on turn 2, 9, 12, on up, and Block stops it. (Built. At 4, 6, 8 it cost 1 health) |
-| Smoke Over Tar Street | *You can't beat a fire.* | Her door is the case: 6 every turn, 10 once it is open, until Lottie is out. Nobody's fall closes it, and no kind of lead brings a man into it. She calls from behind the door as he comes up the stairs. (Built 2026-12-22: a player had knocked out the one man there, been paid, and never opened the door) |
+| Rats in the Coal Cellar | *They bite for as many as they are.* | A rat bites for as many rats as there are: four of them for 16 a turn, two for 4. One more comes up the chute every turn until you block it, four at most, and a squatter has the warm corner from the start. (Built, rule `the_pack`. At 3 a bite the rats could be left alone and the squatter put down first, and nothing in it was told) |
+| A Truck Off Pier Nine | *There was rye under the bread.* | The water costs 8 on turn 2, 12, 16, on up, and Block stops it. Each symbol no step takes fishes a bottle out: 3 gold, eight in all. So on the turn you could be up the ladder you can stay in for more. (Built, rule `the_bottles`. The water alone, at 6, 9, 12, was a sum: nobody would have told it) |
+| Smoke Over Tar Street | *The smoke is on your draw until you let it out.* | You draw 4, then 3, then 2, until *The jammed door* goes; from then on all you ever did. The fire hits for 4, and 8 from the moment the door is open. The door asks 2. Her door is the case: nobody's fall closes it, and no kind of lead brings a man into it. She calls from behind the door as he comes up the stairs. (Built 2026-12-22, rule `the_smoke`. At 6 and 10 on the old draw it was a sum: Block, or don't) |
+| Coffee in the Jungle | *Pour a man a cup and he sits down.* | Three men and the new one, who has the coffee and won't share it. A lips card spent on a man you haven't hit sits him down for good, and the new man gains 3 Grit for each. One you have hit takes none, and swings 4 harder. *Ask Tuesday about him* asks 5. All three sitting, nobody stands by him, and he comes clean. He passes you his bottle on turn 1, and a Sneaky Pete is a lips. (Built, rule `the_coffee`) |
+| Chalk on the Water Tower | *He remembers better with a drink in him.* | 6 gold, once a turn, is 1 on *The chalk mark*, which asks 5; and he sings on it, and a yard man comes running, three standing at most. (Built, rule `he_sings`. At 1 Grit a song nobody minded; with a mark of 6 it cost 9) |
 | The Numbers Man | *He's full of nickels.* | He has 90 health and does you little harm: 4 gold falls out of him for each 10 damage, up to 40, and he is out of the door as T4 ends. His muscle, the lookout and the beat cop are what hurts. (Built, rule `nickels`) |
 | The Bag Man | *Three men, three bags, and one has the money.* | Drop the wrong man, and the right one shows himself and leaves at the end of next turn. *Find the right bag* shows you which, and brings a Bouncer. With the money it pays 34 to 44 gold, without it 6 to 10. (Built, rule `bags`) |
 | Coffee on the Picket Line | *Five cups in the pot.* | One a turn, and it stays in your hand until you use it: drink it (1 energy), or spend it (5 Block). A turn that hurts you spills one. Three left at the close is a hot tip. (Built, rule `pot`. While a cup healed 3, everybody left better off than he came) |
@@ -1383,22 +1385,22 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 |---|---|---|---|
 | Down in the Wine Cellar | 2.9 (4.1) | 3.4 (2.1) | 5.5 (4.8) |
 | The Ashworth Study | 3.1 (2.7) | 2.0 | 5.1 (0.7) |
-| Chalk on the Water Tower | 8.4 (5.9) | 6.9 | 4.6 |
+| Chalk on the Water Tower | 5.9 (6.5) | 3.7 (3.2) | 3.5 (3.0) |
 | The Packard on Pier Nine | 7.5 (2.1) | 3.3 | 6.3 |
 | No Name on the Tag | 5.1 (5.8) | 1.9 | 3.3 |
 | Night Court | 4.3 (2.3) | 2.2 | 0.9 |
 | The Shell Game | 4.6 (3.7) | 3.5 (2.8) | 2.9 (2.1) |
 | Rats in the Coal Cellar | 6.2 (6.4) | 3.7 (1.2) | 2.7 (1.4) |
-| A Truck Off Pier Nine | 4.0 (4.1) | 4.3 (3.9) | 2.1 (2.0) |
+| A Truck Off Pier Nine | 5.5 (3.4) | 5.7 (2.6) | 5.9 |
 | The Paddy Wagon | 8.8 and 7 gold (1.6) | 3.1 and 12 gold (1.1) | 2.5 and 11 gold (2.6) |
-| Coffee in the Jungle | 11.1 (5.7) | 5.7 | 3.7 (4.0) |
+| Coffee in the Jungle | 9.6 (7.2) | 1.2 (2.5) | 3.3 (2.7) |
 | Dips on the Trolley | 3.9 and 15 gold (12.2) | 0.1 and 10 gold | 0.1 and 9 gold (5.4) |
-| Smoke Over Tar Street | 6.2 | 4.3 | 4.7 |
+| Smoke Over Tar Street | 5.0 (5.0) | 4.0 (4.5) | 4.3 (4.0) |
 | Big Sal | 14.0 | 4.4 | 5.6 |
 | The Peacoat | 13.6 | 10.6 | 4.2 |
 | The Professor | 16.0, one in fourteen lost | 9.9 | 6.8 |
 
-The three elites were counted again, 14 fights a row, once a case ended with its man.
+The three elites were counted again, 14 fights a row, once a case ended with its man. The Water Tower, Coffee, the Truck and Tar Street are 40 fights a row on boards of days 2 to 11, before their new rules and after (Coffee costs its 5 careful and 9 blind on days 2 to 5, and a strong deck nothing); so is He Can't Talk (section 5).
 
 Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2's five cut cases are out of the deal too (2026-12-22): the beat with the board empty, and no other time. The three that stayed are in the act's pool. The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
 
@@ -1416,7 +1418,7 @@ Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2'
 | Benny Lusk | Taking what is free | None: the Bourbon does it |
 | Graves | Beating whoever comes out, and never breaking the mirror | None beyond rule 6 |
 | Honoria Vail | Leaving the small voices for last | None: they give everybody Grit |
-| The County Recorder | Living off the next draw | None: he puts a Chalked Palm on top of it |
+| The County Recorder | Living off the next draw | Block the book: a Chalked Palm goes on top of it only if that blow gets through |
 
 With the 13 new ones: swinging every turn (Ma Mulcahy), leaving the big card for later (Farrow), one man at a time (the Dolans), all the Block you can get (Victor), many small hits (Dace), hitting everybody (Pike), wide cards for a Hunch (Rooke), one symbol (Voss), clearing the room (Crale), playing every card (the Quiet House), scrying only to throw away (Orr), nothing but big attacks (the Other Mr. Sloane), leaning on relics (Lott). 22 elites, 22 habits.
 

@@ -422,7 +422,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "blow":
       return `if it is about to do ${n} ${more} damage to you`;
     case "tookFromYou":
-      return `if it took ${n} ${less} health`;
+      return atLeast && n === 1 ? `if it gets through your ${blockWord(wordsOf(tc.game))}` : `if it took ${n} ${less} health`;
     case "met":
       return `if you've met ${n} ${more} enemies this ${encounterWord(wordsOf(tc.game))}`;
     case "inHand":
