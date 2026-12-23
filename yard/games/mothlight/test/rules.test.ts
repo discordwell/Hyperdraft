@@ -483,7 +483,9 @@ describe("8. What is set for next turn", () => {
   });
 
   it("happens twice under High Water and is still one line; the Moon Dial does the first of each turn now as well", () => {
-    const s = play(fight(["highwater", "ripples", "low", ...FILL, ...FILL], { relics: ["table"] }), "play:1", "play:2");
+    const open = fight(["highwater", "ripples", "low", ...FILL, ...FILL], { relics: ["table"] });
+    enc(open).player.energy = 2;
+    const s = play(open, "play:1", "play:2");
     expect(page(s).nextTurn).toHaveLength(2);
     const next = play(quiet(s), "endTurn:");
     const [wave] = nums("ripples") as [number];
@@ -500,11 +502,11 @@ describe("8. What is set for next turn", () => {
     const s = play(fight(["vigil+", "fold", "fold", ...FILL, ...FILL], { relics: ["table", "wave"].slice(0, 1) }), "play:1", "play:2");
     enc(s).enemies[0]!.intent = null;
     const next = play(s, "endTurn:");
-    expect(page(next)).toMatchObject({ energy: 4 });
+    expect(page(next)).toMatchObject({ energy: 5 });
     expect(page(next).hand).toHaveLength(7);
     enc(next).player.energy = 1;
     const paid = page(play(next, "endTurn:"));
-    expect([paid.energy, paid.hand.length]).toEqual([4, 8]);
+    expect([paid.energy, paid.hand.length]).toEqual([5, 7]);
   });
 });
 

@@ -111,7 +111,6 @@ export type Fight = {
   cover: number;
   deck: number;
   brighter: number;
-  watched: number;
   /** Something has been set for next turn in this fight. */
   set: boolean;
   raft: number;
@@ -131,6 +130,8 @@ export type Fight = {
   caught: number;
   /** Flame of fallen foes that waits for the end of the card being played (`takeLight`). */
   taken?: number;
+  /** Stolen Light: the Flame of the foe that fell last, which the next fight starts with. */
+  theirs?: number;
   /** A dark lantern costs something in this fight (`darkCosts`). */
   dreads: boolean;
   free: number;
@@ -322,7 +323,6 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   twice: (_es, s, n) => void (s.twice += n),
   spring: (es) => runLines(es, es.enc.delayed),
   back: (_es, s) => void (s.play.back = true),
-  watch: (_es, s) => void (s.watched += 1),
   react: (es, s) => answer(es, s),
   again: (es, s, _n, ctx) => again(es, s, ctx),
   copy: (es, _s, _n, ctx) => ctx.source.src === "card" && copyPower(es, ctx.source.card),
@@ -388,7 +388,6 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   lines: (es) => es.enc.delayed.length,
   ashes: (_es, s) => s.ashes ?? 0,
   kept: (es, s) => s.kept ?? keptBy(es),
-  watched: (_es, s) => s.watched,
   hand: (es, _s, ctx) => es.enc.piles.hand.filter((h) => ctx.source.src !== "card" || h.uid !== ctx.source.card).length,
   pile: (es) => es.enc.piles.window.length + es.enc.piles.unseen.length,
   pileEmpty: (es) => (es.enc.piles.window.length + es.enc.piles.unseen.length === 0 ? 1 : 0),
@@ -514,7 +513,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   id: WICK, role: "defining", secondWay: false, writes: ["statuses"], tuning: {},
   rules: [{ id: "wick.spark", text: wickRule }, { id: "wick.carry", text: carryRule }, { id: "wick.dark", text: darkRule }, { id: "wick.beacon", text: beaconRule }, { id: "wick.unarmed", text: unarmedRule }], check: () => [],
   init: (es, run) => ({
-    lit: run?.lit ?? 0, waiting: waitingIn(es, run), cover: 0, deck: Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter").length, brighter: 0, watched: 0, set: false, raft: 0, hold: false, candled: false, wave: 0, twice: 0,
+    lit: run?.lit ?? 0, waiting: waitingIn(es, run), cover: 0, deck: Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter").length, brighter: 0, set: false, raft: 0, hold: false, candled: false, wave: 0, twice: 0,
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, dreads: darkCosts(es.game, es.run), free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
   hub, sees,
@@ -528,7 +527,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (gave > 0) raiseMostHealth(es, gave);
       if (heals > 0) healRun(es, heals);
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
-      return { lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0) };
+      return { lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, s.theirs) };
     },
     carried(game, run, fight) {
       const lit = fight?.s?.lit ?? run.lit;
@@ -611,7 +610,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   foeFell(es, s, foe) {
     s.play.owed = owed(es);
     if (lightIsTaken(es.game) && foe.hp <= 0) {
-      s.taken = (s.taken ?? 0) + foe.statuses.grit;
+      s.theirs = foe.statuses.grit;
+      s.taken = (s.taken ?? 0) + s.theirs;
       if (es.enc.piles.resolving === null) takeLight(es, s);
     }
     const [times] = rules(es, "gaff");

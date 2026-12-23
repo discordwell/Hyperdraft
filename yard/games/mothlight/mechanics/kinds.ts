@@ -33,8 +33,6 @@ export type Does =
   | "give" | "giveAll" | "spread" | "sting"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
-  /** Night Watch has paid once more. */
-  | "watch"
   /** The rules' own steps, which no card says. */
   | "react" | "burned" | "again" | "copy";
 
@@ -44,7 +42,7 @@ export type CountOf =
   /** 1 while a win now would light the lantern by its energy. */
   | "wins"
   | "caught" | "nth" | "spent" | "burnt" | "burnedBy3" | "out" | "dropped"
-  | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
+  | "lights" | "keeper" | "stayed" | "doubled" | "lines"
   /** The cards burned this turn; the Block you have left once the foes have moved. */
   | "ashes" | "kept"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */

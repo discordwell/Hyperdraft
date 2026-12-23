@@ -33,7 +33,7 @@ export const ashCards: CardDef[] = [
   card("kiln", "Salt Kiln", "uncommon", 1, (up) => [block(6), does("burnUpTo", up ? 99 : 2), grit(just(burned))],
     ["Gain $0. Burn up to #1 cards. Gain $2.",
     "Gain $0. Burn any number of cards. Gain $2."], { burns: true }),
-  card("cinders", "Flying Cinders", "uncommon", 2, (up) => [does("burn"), (up ? sweep : hit)(7, scale(own("ashes"), 1))],
+  card("cinders", "Flying Cinders", "uncommon", 2, (up) => [does("burn"), (up ? sweep : hit)(9, scale(own("ashes"), 1))],
     "Burn a card. Deal $1."),
   card("letters", "Letters Home", "uncommon", 0, () => [],
     ["When this burns, gain $b0 and draw $b1.",

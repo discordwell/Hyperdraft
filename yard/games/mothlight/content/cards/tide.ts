@@ -49,7 +49,7 @@ export const tideCards: CardDef[] = [
     "Draw $0. Everything set for next turn happens now, and again next turn.", {
     burns: true, stays: (up) => up === 1,
   }),
-  habit("highwater", "High Water", "rare", 2, () => [block(9), next(draw(1))], (up) => [rule("waves", 2 + up)],
+  habit("highwater", "High Water", "rare", 1, () => [block(6), next(draw(1))], (up) => [rule("waves", 2 + up)],
     ["Gain $0. @1, draw $1.0. Everything set for next turn happens twice.",
     "Gain $0. @1, draw $1.0. Everything set for next turn happens 3 times."]),
 ];
