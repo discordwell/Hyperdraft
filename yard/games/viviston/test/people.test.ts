@@ -172,10 +172,13 @@ describe("sixtieth", () => {
     expect(wounds(night(press(board(o), "drop:a0")))).toEqual([0, 5, 0, 0, 0]);
     expect(wounds(night(press(board(o), "move:a0:f2")))).toEqual([0, 5, 0, 0, 0]);
   });
-  it("does it once for each ship, so that nobody stands still for ever", () => {
+  // Every ship once until its number was made smaller (asked for so by the lead, 2026-12-23).
+  it("does it for the first two ships in a fight, each of them once", () => {
     const s = end(press(board(o), "drop:a0", "grab:a2:f2", "drop:a2"));
     expect(wounds(s)).toEqual([0, 0, 0, 0, 0]);
     expect(wounds(night(press(s, "drop:a1")))).toEqual([4, 5, 0, 0, 0]);
+    const three: Board = { hand: ["palm", "palm", "palm"], foes: [shoots(shot(0, 4)), shoots(shot(1, 5)), shoots(shot(3, 6))], on: { a0: "f1", a1: "f2", a2: "f3" }, people: ["sixtieth"] };
+    expect(wounds(night(press(board(three), "drop:a0", "drop:a1", "drop:a2")))).toEqual([0, 0, 0, 6, 0]);
   });
   it("means no throw and no slip, and on a Lap the first two times", () => {
     const flung = press(board({ ...o, foes: [{ ...shoots(shot(0, 4)), caught: true }, shoots(shot(1, 5))], hand: ["sling+metal"], on: { a0: "f1" } }), "throw:f1:f2");
@@ -189,10 +192,10 @@ describe("sixtieth", () => {
 
 describe("lunt", () => {
   const o: Board = { hand: ["palm", "palm"], foes: [POST, POST], people: ["lunt"] };
-  it("gives the first hand on each ship twice its grip there, for squeezing and for catching", () => {
-    expect(night(press(board(o), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 6 - 3);
-    expect(night(press(board(o), "grab:a0:f1", "grab:a1:f2")).foes.map((f) => f.hull)).toEqual([94, 94]);
-    const caught = press(board({ ...o, foes: [{ ...POST, pull: 6 }] }), "grab:a0:f1");
+  it("gives the first hand on each ship 2 more grip there, for squeezing and for catching", () => {
+    expect(night(press(board(o), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 5 - 3);
+    expect(night(press(board(o), "grab:a0:f1", "grab:a1:f2")).foes.map((f) => f.hull)).toEqual([95, 95]);
+    const caught = press(board({ ...o, foes: [{ ...POST, pull: 5 }] }), "grab:a0:f1");
     expect(ask(caught).caught(caught.foes[0] as Foe)).toBe(true);
   });
   it("leaves a ship at that: no other hand has it once the first has let go", () => {
@@ -203,8 +206,8 @@ describe("lunt", () => {
     const s = end(press(board(o), "grab:a0:f1"));
     expect([s.arms.find((a) => a.id === "a0")?.grip, ask(s).gripOn("f1")]).toEqual([2, 4]);
   });
-  it("on a Lap doubles it twice, and asks for nothing", () => {
-    expect(night(press(lap(o, "lunt"), "grab:a1:f1")).foes[0]?.hull).toBe(100 - 12);
+  it("on a Lap gives it twice, and asks for nothing", () => {
+    expect(night(press(lap(o, "lunt"), "grab:a1:f1")).foes[0]?.hull).toBe(100 - 7);
     expect(tongue.personAsks("lunt")).toBeNull();
   });
 });
@@ -542,13 +545,13 @@ describe("wilf", () => {
 
 describe("maud", () => {
   const o: Board = { hand: ["palm", "greatArm", "palm", "palm"], foes: [POST, { ...POST, hull: 50 }], crates: 2, on: { a3: "c1" }, people: ["maud"] };
-  it("has each empty hand hit the weakest for its grip, one that threw as well", () => {
+  it("has each empty hand hit the weakest for half its grip, one that threw as well", () => {
     // The Great Arm and the palm that did nothing, and the one that threw.
-    expect(night(press(board(o), "grab:a0:c0", "throw:c1:f1")).foes.map((f) => f.hull)).toEqual([93, 50 - 7 - 3 - 3]);
+    expect(night(press(board(o), "grab:a0:c0", "throw:c1:f1")).foes.map((f) => f.hull)).toEqual([93, 50 - 4 - 2 - 2]);
   });
   it("leaves the hands alone that hold, and hits twice on a Lap", () => {
     expect(night(board({ ...o, hand: ["palm"], on: { a0: "c0" } })).foes.map((f) => f.hull)).toEqual([100, 50]);
-    expect(night(lap({ ...o, hand: ["palm"], on: {} }, "maud")).foes.map((f) => f.hull)).toEqual([100, 44]);
+    expect(night(lap({ ...o, hand: ["palm"], on: {} }, "maud")).foes.map((f) => f.hull)).toEqual([100, 46]);
   });
 });
 

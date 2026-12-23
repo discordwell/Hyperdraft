@@ -184,6 +184,8 @@ export type State = {
   rest: boolean;
   /** Foes' shots, as a share of what their records say. */
   readonly hits: number;
+  /** Foes' hull, as a share of what their records say. A fight saved before 23 December 2026 has none: 1. */
+  readonly hulls?: number;
   readonly begins: readonly string[];
   now: Now;
   last: Now;

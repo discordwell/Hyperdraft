@@ -306,9 +306,10 @@ export const FLESH = {
   },
   /** She throws: the back, the shoulder, the wrist; and once it has left her hand there is nothing to hear. */
   tumble: {
-    bus: "effects", takes: 3, ms: 1200, level: -5,
+    bus: "effects", takes: 3, ms: 900, level: -5,
     draw: (b, take, out) => {
-      const go = [0.4, 0.36, 0.44][take]!;
+      // The last corner leaves the palm as it is seen to: the hit comes a good tenth of a second later (LETS in fight/flights.ts).
+      const go = [0.3, 0.28, 0.32][take]!;
       stretch(b, 0, go, [[0, 140], [go, 360]], [[0, 30], [go * 0.7, 120], [go, 150]], 0.55, out);
       gust(b, [[0, 0], [go * 0.9, 0.6], [go, 1], [go + 0.05, 0]], "bandpass", [[0, 110], [go, 420]], 0.9, out);
       thud(b, go * 0.45, 100, 56, 0.16, 0.4, out);
