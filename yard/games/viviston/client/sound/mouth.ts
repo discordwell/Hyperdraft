@@ -12,6 +12,7 @@ import type { Sound } from "./index.ts";
 import { SAID, SOUND, begin, hand, tell } from "./index.ts";
 import { mix } from "./kit.ts";
 import { blowOf } from "./strikes.ts";
+import { varied } from "./varied.ts";
 import type { People } from "../peoples.ts";
 import type { Takes, Weapon } from "../weapons.ts";
 
@@ -39,16 +40,18 @@ if (typeof window !== "undefined") {
   }, true);
 }
 
-/** When it starts, in ms from now, and how much louder or softer than drawn, in dB. */
-export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate">;
+/** When it starts, in ms from now, and how much louder or softer than drawn, in dB. `step`: it is one of several that climb, the first is 0: exactly so much higher than the one before. */
+export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate"> & { readonly step?: number };
 /** And whose ship it is that she feels (client/peoples.ts); the Melk when it is not said. */
 export type Whose = How & { readonly whose?: People };
-/** Says it. The music, which the shell plays, gives way by `dip`. */
-export function say(sound: Sound, { dip = 0, ...how }: How = {}): void {
+/** How much higher each of several is that climb: most of a semitone. */
+const STEP = 1.05;
+/** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
+export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {}): void {
   if (mouth === null || document.hidden) return;
   const set = settings();
   mouth.setSettings(set);
-  mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how }], 0);
+  mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
   if (dip > 0 && set.effects > 0) hand?.sink(dip, how.after);
 }
 
@@ -66,9 +69,9 @@ function beat(): void {
   if (share === null) return;
   // Full, it is every four seconds and hardly there. Nearly empty, it is all there is.
   const low = (1 - share) ** 1.6, far = away(beats++);
-  say("heart", { gain: mix(-11, 1, low) + far, rate: mix(0.94, 1.1, low) * between(0.97, 1.03) });
+  say("heart", { gain: mix(-11, 1, low) + far, rate: mix(0.94, 1.1, low) });
   // An open wound is a rush under every beat, until a hand is on it.
-  if (leaks > 0) say("rush", { after: 40, gain: mix(-9, 0, Math.min(1, leaks / 14)) + far, rate: between(0.92, 1.06) });
+  if (leaks > 0) say("rush", { after: 40, gain: mix(-9, 0, Math.min(1, leaks / 14)) + far });
   // It goes by her breath, and never like a clock.
   beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (1 + 0.09 * Math.sin(performance.now() / 2100)) * between(0.95, 1.05));
 }
@@ -86,12 +89,12 @@ function creep(): void {
   creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
 }
 
-/** Never twice the same; but the same within one moment, for the shell makes one sound of two that are alike. */
-const varied = (): number => 0.96 + 0.08 * ((Math.floor(performance.now() / 150) * 0.618) % 1);
-/** The Melk and the Bitaxi are varied; the Court is always the same. */
-function theirs(what: "comes" | "grip" | "squeeze" | "dent" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
-  say(`${what}.${whose}`, { ...how, rate: whose === "court" ? rate : rate * varied() });
+function theirs(what: "comes" | "grip" | "squeeze" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
+  say(`${what}.${whose}`, how);
 }
+/** Things that grow one after the other climb, for as long as the next comes within this; and those that grow at once are heard so far apart. ms */
+const CLIMBS = 1500, AFTER = 80;
+let grew = { at: -CLIMBS, step: 0 };
 const size = (n: number, some: number, much: number): 1 | 2 | 3 => (n >= much ? 3 : n >= some ? 2 : 1);
 
 /** One name for each thing that can be heard. Each takes `How` last: `sound.day({ after: 400 })`. */
@@ -119,13 +122,21 @@ export const sound = {
   groan: (how?: How): void => say("groan", how),
   // Her hands.
   arm: (how?: How): void => say("arm", how),
+  /** One finger of hers, or the pointer, lies on something: hardly there. `hand`: it is a hand of hers that it lies on. */
+  feels: (hand = false): void => say("take", hand ? { gain: -10, rate: 0.84 } : { gain: -14 }),
+  /** A new hand comes out of her, the `i`th of those that come now: its joint goes home a little higher than the one before. */
+  out: (i: number, how?: How): void => say("out", { step: i, ...how }),
   /** It closes on a ship, or on what is left of one. */
   grip: (how: Whose = {}): void => theirs("grip", how),
   /** `harm`: what it took off the hull. */
   squeeze: (harm = 6, how: Whose = {}): void => theirs("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
   letGo: (how?: How): void => say("letGo", how),
+  /** Her wrist is struck aside with something flat and heavy: whoever does it means her to wait. */
+  knocks: (how?: How): void => say("knocks", how),
   // Her wounds. `harm`: the blood it cost.
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
+  /** A blow has driven all of her down: she rings with it for two seconds. */
+  deep: (harm = 17, how: How = {}): void => say("deep", { gain: harm >= 24 ? 2 : 0, dip: 5, ...how }),
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
   /** She holds her breath: somebody is about to strike. */
@@ -137,11 +148,20 @@ export const sound = {
   /** She throws. */
   tumble: (how?: How): void => say("tumble", how),
   burst: (harm = 12, how: How = {}): void => say("burst", { gain: [-5, -2, 0][size(harm, 8, 18) - 1]!, dip: 5, ...how }),
+  /** What is in a hand of hers is more than it was; several that grow one after the other climb. Or it is less. */
+  more(n: number, how?: How): void {
+    if (n <= 0) return say("more", { rate: 0.8, gain: -3, ...how });
+    const now = performance.now(), at = Math.max(now, grew.at + AFTER);
+    grew = { at, step: at - grew.at < CLIMBS ? Math.min(12, grew.step + 2) : 0 };
+    say("more", { step: grew.step, after: at - now, ...how });
+  },
   // What she becomes.
   eat: (how: How = {}): void => say("eat", { dip: 4, ...how }),
   grow: (how: How = {}): void => say("grow", { dip: 3, ...how }),
   aboard: (how: How = {}): void => say("aboard", { dip: 5, ...how }),
   home: (how: How = {}): void => say("home", { dip: 6, ...how }),
+  /** Her voices close on one chord. */
+  chord: (how: How = {}): void => say("chord", how),
   // Shields.
   /** Something fast stops dead at one. */
   stops: (how?: How): void => say("stops", how),
@@ -157,7 +177,7 @@ export const sound = {
   /** A weapon of theirs in one of her ribs: the heavier the blow, the lower and the slower. */
   blow(weapon: Weapon, harm = 8, { whose = "melk", rate = 1, ...how }: Whose = {}): void {
     const k = size(harm, 7, 15) - 1;
-    say(blowOf(weapon, whose), { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: rate * [1.1, 1, 0.92][k]! * (whose === "court" ? 1 : varied()) });
+    say(blowOf(weapon, whose), { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: rate * [1.1, 1, 0.92][k]! });
   },
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),

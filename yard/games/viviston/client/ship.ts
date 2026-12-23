@@ -25,16 +25,16 @@ export type Told = {
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
   readonly view?: View;
-  /** Something struck her there just now, this hard: 0 to 1.4. */
-  readonly struck?: { readonly at: Spot; readonly how: number };
+  /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. */
+  readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number };
 };
 
 /** What she answers. She moves, so it is asked again for every picture. */
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens. null: she has none, or is not seen yet. */
-  place(id: string): Mark | null;
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
+  place(id: string, level?: boolean): Mark | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
   under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
