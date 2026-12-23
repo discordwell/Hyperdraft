@@ -55,7 +55,7 @@ export const SIGNALS = {
     says: ["Low Fever, an officer of the Court, was put off his ship because he runs one degree too warm.", "He has the hammer of a Melk ship in tow."],
     choices: [
       { id: "tow", label: "Tow him back to his ship", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
-      { id: "tea", label: "Warm him a day; ask about The Harrow", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "tea", label: "Warm him a day; ask about the ship at the way out", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
       { id: "gun", label: "Take the hammer; it falls on our hand", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }] },
     ],
   },
@@ -131,7 +131,7 @@ export const SIGNALS = {
     picture: "Our hand with a letter, and a ship with one small window lit.",
     says: ["A Bitaxi captain writes that she would rather talk to us than fight."],
     choices: [
-      { id: "pudding", label: "Talk a day about The Winter Garden", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "pudding", label: "Talk a day about the ship at the way out", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
       { id: "silver", label: "Steal her blade; she warns the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }] },
       { id: "now", label: "Fight her for her cargo", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "containers", n: 3 }] },
     ],
