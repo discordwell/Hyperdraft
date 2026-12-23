@@ -307,6 +307,12 @@ export function road(toy) {
   return { start, legal, step, see, over, stands, opens, lineup, isCard, drilled, plain, stopAt, HARBOR: H }
 }
 
+/** What a run that is over leaves to the next one: the people aboard, the most stoves lit, and of a lost one the last card. */
+export function leaves(past, s) {
+  const stoves = s.end === 'won' ? s.goodwill * WALL.stoves : 0
+  return { ...past, before: past.stoves, stoves: Math.max(past.stoves, stoves), people: s.people, captains: past.captains + (s.end === 'lost'), drawer: s.end === 'lost' ? s.learned : past.drawer }
+}
+
 /** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. */
 export function fresh(was, is) {
   const a = was.split(' '), b = is.split(' '), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0))

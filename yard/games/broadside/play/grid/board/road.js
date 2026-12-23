@@ -2,13 +2,14 @@
 // The sheet lies over the whole table while she is not fighting. Above is the chart, from her quay on the left to the wall on the right: the water and she herself are chart.js, on the board's own stage, and the marks lie over it here.
 // Below, where the cards of a fight lie, is what this stop has, and where End turn stands is the one button that goes on.
 // Every number and every price is read from the rules; what is said here is only words. Saved at every step, in the browser.
-import { fresh, road } from '../../run/road.mjs'
+// table.host: who holds the run when this page stands in the shell (../../../client/play.tsx). Then it is asked for every step and no run is written down here.
+import { fresh, leaves as left, road } from '../../run/road.mjs'
 import { choice, FIGHT, HARD, LEFT, PROMISES, QUIET, REGULAR, STOPS, TAKEN_BACK, told, WALL, WORKS, WRECK } from '../../run/table.mjs'
 import { PLACES, WHO, WORDS as SAID, YOU } from '../../run/words.mjs'
 import { CHAIN, chart as water } from './chart.js'
 import { mark } from './marks.js'
 import { along, heard, meets, met, says as tells, unread } from './voices.mjs'
-import CSS from './road.css'
+import CSS from './road.css?inline'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
@@ -17,6 +18,7 @@ const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ')
 
 /** table: what mountTable gives. toy, words: the toy's. begin(fight): the table plays it. */
 export function makeRoad(table, toy, words) {
+  const { host } = table
   const R = road(toy), T = toy.ROAD, KEY = `broadside.road.${words.title ?? ''}`, { root } = table, phone = root.classList.contains('phone')
   document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
   const sheet = document.createElement('div'); sheet.className = 'road'; sheet.hidden = true; root.append(sheet)
@@ -24,8 +26,10 @@ export function makeRoad(table, toy, words) {
   let past = { people: 0, drawer: null, captains: 0, stoves: 0 /* the most goodwill that a road has left at the wall */, told: {} /* how far the lines said under way have come */ }
 
   // ------------------------------------------------ kept in the browser
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ s, past, on, met: [...met], heard: [...heard] })) } catch {} }
-  try { const was = JSON.parse(localStorage.getItem(KEY)); if (was) { past = { ...past, ...was.past }; for (const [m, q] of [[met, was.met], [heard, was.heard]]) for (const [k, v] of q ?? []) m.set(k, v); if (was.s) { const why = R.opens(was.s); if (why) told1 = { rules: 'its rules have changed', cards: 'a card in it is gone', parts: 'a part in it is gone', fights: 'a fight in it is gone' }[why]; else { s = was.s; on = !!was.on && !s.end } } } } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...(host ? {} : { s, on }), past, met: [...met], heard: [...heard] })) } catch {} }
+  try { const was = JSON.parse(localStorage.getItem(KEY)); if (was) { past = { ...past, ...was.past }; for (const [m, q] of [[met, was.met], [heard, was.heard]]) for (const [k, v] of q ?? []) m.set(k, v); if (was.s && !host) { const why = R.opens(was.s); if (why) told1 = { rules: 'its rules have changed', cards: 'a card in it is gone', parts: 'a part in it is gone', fights: 'a fight in it is gone' }[why]; else { s = was.s; on = !!was.on && !s.end } } } } catch {}
+
+  const held = () => { s = host.run(); past = { ...past, ...host.past() }; on = true; draws = s.at === 0 && !Object.keys(s.want).length }; if (host) held()
 
   // ------------------------------------------------ words
   const card = (id) => words.cards?.[id] ?? { name: id, text: '' }, part = (id) => words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }, fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about } }
@@ -216,21 +220,20 @@ export function makeRoad(table, toy, words) {
     if (what === 'view') { view = arg || null; return draw() }
     if (what === 'side') { side = arg; return draw() }
     if (!R.legal(s).some((k) => k.key === key)) return
-    const then = R.step(s, key).state; if (key === 'sail') return sails(then)
+    const then = host ? host.step(key) : R.step(s, key).state; if (!then) return; if (key === 'sail') return sails(then)
     s = then; keep(); draw()
   }
   /** The road is over: the wall and what she has become, or where she stopped. */
   async function ends() {
     hide(); const s1 = s, last = s.log.at(-1), list = `<div class="sailed"><h3>What she sailed with</h3>${deck({ then: s }).match(/<ul[\s\S]*<\/ul>/)[0]}</div>`
-    const fights = s.log.filter((q) => q.left > 0).length, buttons = '<div class="row last"><button data-road="new" class="go">New road</button><button data-road="same">The same road again</button><button data-do="menu">Menu</button></div>'
+    const fights = s.log.filter((q) => q.left > 0).length, buttons = '<div class="row last"><button data-road="new" class="go">New road</button>' + (host ? '' : '<button data-road="same">The same road again</button>') + '<button data-do="menu">Menu</button></div>'
     if (s.end === 'won') { const before = past.before; await table.dawn?.(); if (s !== s1) return; const w = s.here.won; const { place, says } = SAID.chain.won; return table.open(`<h2>The first wall is open</h2><p class="place">${esc(place)}</p>${spoken(says)}<p>${many(fights, 'fight')} won, ${thousands(s.people)} people picked up. She came to it with ${many(w.left, 'district')} at work. ${w.mended ? `${w.mended} ${w.mended === 1 ? 'is' : 'are'} back, and` : 'She has'} ${w.more} more than she ever had: ${s.districts} of ${s.of}.</p><p>${s.goodwill ? `<b>${s.goodwill} goodwill is left, and it goes to the Harbormaster:</b> ${many(s.goodwill * WALL.stoves, 'stove')} ashore ${s.goodwill === 1 ? 'is' : 'are'} lit again tonight.` : 'No goodwill is left for the stoves ashore.'}${before ? ` The most so far: ${before}.` : ''}</p><p><b>Here the road ends for now.</b> Beyond the wall are the Cracks, and that road is not built yet.</p>${buttons}${list}`, 'voyage ends') }
     table.open(`<h2>She has stopped</h2><p>${esc(where())}. ${last ? `She came into that fight with ${many(last.before, 'district')} at work. ` : ''}${fights ? `${many(fights, 'fight')} won before it. ` : ''}Those who fought her bring her home, and it takes all of them.</p><p>${past.drawer ? `The last card you learned, ${esc(card(past.drawer).name)}, stays in the drawer for the next captain.` : ''}</p>${buttons}${list}`, 'voyage ends')
   }
   const where = () => { const q = R.stopAt(s); return `In the Harbor, at ${s.at > R.HARBOR.rows ? 'the Chain' : `stop ${s.at} of ${R.HARBOR.rows}`}: ${fight(s.fighting).name}` }
   /** hard: as the menu has it. seed: null for a new one. */
-  function start(hard, seed = null) { met.clear(); heard.clear(); past.told = { ...past.told, road: (past.told.road ?? -1) + 1 }; s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, { drawer: past.drawer, people: past.people }); told1 = ''; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
-  /** What every road leaves behind: the people, and of a lost one the last card. */
-  function leaves() { const stoves = s.end === 'won' ? s.goodwill * WALL.stoves : 0; past = { ...past, before: past.stoves, stoves: Math.max(past.stoves, stoves), people: s.people, captains: past.captains + (s.end === 'lost'), drawer: s.end === 'lost' ? s.learned : past.drawer } }
+  function start(hard, seed = null) { if (host) return host.again(); met.clear(); heard.clear(); past.told = { ...past.told, road: (past.told.road ?? -1) + 1 }; s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, { drawer: past.drawer, people: past.people }); told1 = ''; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
+  const leaves = () => { past = left(past, s) }
 
   root.addEventListener('click', (e) => {
     if (sailing) { e.stopPropagation(); e.preventDefault(); return }
@@ -259,12 +262,17 @@ export function makeRoad(table, toy, words) {
     /** The table begins a fight: true if it is the road's. Any other one leaves the road as it stands. */
     begins: () => { const mine = begins; begins = false; if (!mine) { hide(); if (on) { on = false; keep() } } return mine },
     /** After every order. */
+    plays: (key) => { if (host && on && s.place === 'fight') host.step(key) },
+    /** Whether an order may be taken back: who holds the run takes it back first. */
+    undoes: () => !host || !on || s.place !== 'fight' || host.undo(),
+    /** The run as its holder has it now: another one was begun, or the lesson is over. */
+    back: () => { if (!host) return false; met.clear(); held(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone && s.at === 0) table.scene.home(); enter(); return true },
     keep: (fight) => { if (on && s.place === 'fight') { s = R.stands(s, fight); keep() } },
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
     pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
     title: () => (on && s.place === 'fight' ? `${s.at > R.HARBOR.rows ? 'The Chain' : `Stop ${s.at} of ${R.HARBOR.rows}`}, turn` : null),
     /** The end of a fight has been seen. */
-    landed: () => { if (!on || s.place !== 'fight') return false; overheard = unread(); s = R.stands(s, table.state, true); if (s.end) leaves(); keep(); enter(); return true },
+    landed: () => { if (!on || s.place !== 'fight') return false; overheard = unread(); if (host) { s = host.run(); past = { ...past, ...host.past() } } else { s = R.stands(s, table.state, true); if (s.end) leaves() } keep(); enter(); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (!on) return; if (s.place === 'fight' && toy.over(s.fight)) { s = R.stands(s, s.fight, true); if (s.end) leaves(); keep() } enter() },
     get state() { return s }, set state(q) { met.clear(); s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,
