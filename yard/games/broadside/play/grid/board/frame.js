@@ -21,7 +21,7 @@ export function outline(geo) {
 }
 
 const px = (v) => +v.toFixed(1), rnd = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s) }
-/** She cut open, w by h: so many rooms, the hindmost first. is(i): the classes of the room that stands for the mark i + 1. tall: how wide one unit of the shape is. skin: how thick her hull is. lines: over the wall before the room of a mark, [[mark, class], ...]. */
+/** She cut open, w by h: so many rooms, the hindmost first. is(i): the classes of the room that stands for the mark i + 1. tall: how wide one unit of the shape is. skin: how thick her hull is. lines: over the wall before the room of a mark, [[mark, class, words], ...]; `half` is a wall of its own, as high as she is there, and the rooms behind it are `kept`. */
 function cutaway(shape, n, { w, h, tall, skin, is = () => 'on', lines = [] }) {
   tall = Math.min(tall, h / (shape.top - shape.foot)); const top = (x) => { const u = Math.max(0, Math.min(COLUMNS - 1, x / w * COLUMNS - 0.5)), i = Math.floor(u), j = Math.min(COLUMNS - 1, i + 1); return [h - (shape.high[i] + (shape.high[j] - shape.high[i]) * (u - i) - shape.foot) * tall, h - (shape.low[i] + (shape.low[j] - shape.low[i]) * (u - i) - shape.foot) * tall] }
   const aft = AFT * w, long = w * (1 - AFT - FORE) / n, walk = (a, b) => { const l = [a]; for (let i = Math.ceil(a / w * COLUMNS - 0.5); (i + 0.5) / COLUMNS * w < b; i++) if ((i + 0.5) / COLUMNS * w > a) l.push((i + 0.5) / COLUMNS * w); return [...l, b] }
@@ -35,7 +35,7 @@ function cutaway(shape, n, { w, h, tall, skin, is = () => 'on', lines = [] }) {
     return `<i class="${is(i)}" style="left:${px(a)}px;width:${px(long)}px;--in:polygon(${poly(room, a)});--hull:polygon(${poly(hull, a)});--torn:polygon(${poly(torn, a)})"></i>`
   }).join('')
   const ridge = walk(0, w).map((x) => [x, top(x)[0]])
-  return `<span class="rooms" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}"><path class="end" d="${path(band(0, aft))}"/><path class="end" d="${path(band(w - FORE * w, w))}"/><path class="lit" d="M${ridge.filter(([x]) => x > w - FORE * w || x < aft).map(([x, y], k, l) => `${k && l[k - 1][0] < aft && x > aft ? 'M' : k ? 'L' : ''}${px(x)} ${px(y)}`).join('')}"/></svg>${rooms}${lines.map(([k, name]) => `<s class="${name}" style="left:${px(aft + k * long)}px"></s>`).join('')}</span>`
+  return `<span class="rooms" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}"><path class="end" d="${path(band(0, aft))}"/><path class="end" d="${path(band(w - FORE * w, w))}"/><path class="lit" d="M${ridge.filter(([x]) => x > w - FORE * w || x < aft).map(([x, y], k, l) => `${k && l[k - 1][0] < aft && x > aft ? 'M' : k ? 'L' : ''}${px(x)} ${px(y)}`).join('')}"/></svg>${rooms}${lines.map(([k, name, says]) => { const x = aft + k * long, [a, b] = top(x); return `<s class="${name}" style="left:${px(x)}px;--top:${px(a)}px;--foot:${px(h - b)}px">${says ? `<q style="left:${px(-x)}px">${says}</q>` : ''}</s>` }).join('')}</span>`
 }
 
 /** What of her length are engines, and what is the wedge of her bow: no room lies there. */

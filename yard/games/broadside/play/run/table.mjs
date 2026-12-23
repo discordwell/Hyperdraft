@@ -83,7 +83,7 @@ export const SIGNALS = {
 }
 
 export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
-const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `The next fight begins with ${NEXT[how]}` }
+const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `Puts ${n} Jammed ${n === 1 ? 'card' : 'cards'} in the deck`, next: (how) => `The next fight begins with ${NEXT[how]}` }
 const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'Takes one card out of the deck, for good' }
 /** One sentence, or two: what can be counted stands behind the verb, and the rest is a sentence already. (A player who won act 1, 2026-12-23: "Costs the next fight begins with one more of them", "Gives one card out of the deck".) */
 const said = (verb, words, what, trades) => { const all = Object.entries(what).map(([v, x]) => words[v](x, trades)), whole = all.filter((l) => /^[A-Z]/.test(l)), rest = all.filter((l) => !whole.includes(l)); return [...(rest.length || !all.length ? [`${verb} ${rest.join(', ') || 'nothing'}`] : []), ...whole].join('. ') }

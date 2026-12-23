@@ -4,7 +4,7 @@ const SINK = 240, APART = 40, COME = 320, STEP = 95, LID = 110 // milliseconds: 
 const EASE = { down: 'cubic-bezier(.5,0,.85,.5)', up: 'cubic-bezier(.16,.8,.3,1)', slide: 'cubic-bezier(.3,.7,.3,1)' }
 const DOWN = { translate: '0 calc(100% + 60px)' }, UP = { translate: '0 0' } // so far down is below deck, and with what stands on it
 
-/** hand: the row. below: where the piles are counted. voice: rises, sinks and clears of ../her/voice.js. her(): where she lies on the glass. over: where what flies is drawn */
+/** hand: the row. below: where the piles are counted. voice: rises, sinks, clears and rests of ../her/voice.js. her(): where she lies on the glass. over: where what flies is drawn */
 export function dealer(hand, { voice, her, below, over: glass }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), known = new Set(); let fresh = true, shown = null, sunk = false, under = [], wait = null, laid = null, due = []
   /** What is heard of it, in so many milliseconds; whoever presses hears no more of it. one: of a row, and where the page stood still meanwhile it is left out, for a row heard at once is a bang. */
@@ -60,7 +60,7 @@ export function dealer(hand, { voice, her, below, over: glass }) {
       if (!news.length) return; let k = 0; come(news, (i) => home[i], (i) => { const nth = home[i] ? 0 : ++k; return nth && left && (() => left(nth)) })
     },
     /** All of it is over now. */
-    rest() { for (const t of due) clearTimeout(t); due = []; if (wait) { const { over } = wait; wait = null; for (const e of cards()) { e.style.visibility = ''; e.parentElement.classList.remove('waits') } over() } const all = under; under = []; for (const a of all) { a.onfinish = null; a.finish(); a.after?.(); a.cancel() } },
+    rest() { for (const t of due) clearTimeout(t); due = []; if (under.length) voice.rests(); if (wait) { const { over } = wait; wait = null; for (const e of cards()) { e.style.visibility = ''; e.parentElement.classList.remove('waits') } over() } const all = under; under = []; for (const a of all) { a.onfinish = null; a.finish(); a.after?.(); a.cancel() } },
     get moves() { return under.length > 0 || !!wait },
   }
 }

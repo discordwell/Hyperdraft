@@ -2,6 +2,7 @@
 // What nobody can hear at a desk, measured: every sound of hers played on a loudspeaker that is only a row of numbers, its levels in a table, and whether they lie in the order they should, on a good loudspeaker and on a phone.
 //   node _bench/sound.mjs                            the table; it ends with an error when something is louder than what should be above it, or clips, or is lost on a phone
 //   node _bench/sound.mjs --only 'one gun,the ram'    only these, and no word on the order
+//   node _bench/sound.mjs --order [ships]             the order alone, from the bed up to his end, each the mean of so many ships (20)
 //   node _bench/sound.mjs --wav <folder>             and each of them as a file to hear
 //   node _bench/sound.mjs --turn <state.json> <out.wav>   one End turn from that state on the built page (grid/shadow/index.html): what the page asks for, second by second, as one file. Where the clock of the page is stepped by hand, however slow the machine is
 //   node _bench/sound.mjs --sings [folder]            the music alone, place by place: how high it lies, what beats in it, how bright it is, and whether a cut of five seconds says where one is. With a folder, five such cuts as files
@@ -20,7 +21,7 @@ const SOUNDS = {
   'the bed, going': [6, [0.1, 'is', 1, 0, 0]], 'the bed': [7, [0, 'is', 0, 0, 0]], 'the bed in the dense ring': [14, [0, 'world', 1]], 'the bed at the inner edge': [14, [0, 'world', 2]], 'a quarter gone': [6, [0, 'world', 0], [0, 'is', 0, 0, 0.3]], 'half gone': [6, [0, 'is', 0, 0, 0.55]], 'three quarters gone': [7, [0, 'is', 0, 0, 0.8]], 'the bed stops': [8, [0, 'is', 0, 0, 1]],
   'one of them goes': [1, [0, 'far', 0, 'goes']], 'one turns': [0.6, [0, 'far', 0, 'turns']], 'one shoots': [0.6, [0, 'far', 0, 'shot']], 'one is hit': [0.6, [0, 'far', 0, 'hit']], 'one breaks': [1.6, [0, 'far', 0, 'breaks']], 'the first blow on one': [0.8, [0, 'counts', 1]], 'the sixth': [0.8, [0, 'counts', 6]], 'six blows and it breaks': [3, ...[1, 2, 3, 4, 5, 6].map((k, i) => [0.18 * i, 'counts', k]), [1.2, 'far', 0, 'breaks']], 'a gun and it breaks': [2, [0, 'counts', 1], [0.3, 'far', 0, 'breaks']], 'a flight sweeps': [1, [0, 'far', 0, 'sweeps']], 'a flight runs dry': [3, [0, 'far', 0, 'dries']], 'his torpedo runs': [1.2, [0, 'runs', 0.2, 0.5, true]], 'his is stopped': [2, [0, 'stops', 0.2, true]], 'hers is stopped': [2, [0, 'stops', 0.2, false]], 'hers is thrown off': [1.5, [0, 'far', 0, 'blunt']], 'hers is in him': [2.5, [0, 'far', 0, 'blown']],
   'his gun': [0.8, [0, 'far', 0, 'gun']], 'his armor holds': [0.8, [0, 'far', 0, 'stopped']], 'his bay holds': [1, [0, 'far', 0, 'held']], 'he is hit': [1.5, [0, 'far', 0, 'in']], 'his bay is lost': [1.5, [0, 'far', 0, 'lost']],
-  'a press': [0.8, [0, 'pressed']], 'pointed at': [0.5, [0, 'tick']], 'pointed along a row': [1, ...[0, 1, 2, 3, 4, 5].map((i) => [0.11 * i, 'tick'])], 'a card taken up': [0.8, [0, 'lifted']], 'a card drawn': [0.8, [0, 'drawn', 1]], 'five cards drawn': [1.5, [0, 'drawn', 5]], 'a card spent': [0.8, [0, 'spent']], 'an order laid': [1.5, [0, 'laid']], 'taken back': [1.5, [0, 'taken']], 'refused': [1, [0, 'dead']], 'End turn': [2.5, [0, 'turn']],
+  'a press': [0.8, [0, 'pressed']], 'pointed at': [0.5, [0, 'tick']], 'pointed along a row': [1, ...[0, 1, 2, 3, 4, 5].map((i) => [0.11 * i, 'tick'])], 'a card taken up': [0.8, [0, 'lifted']], 'a card drawn': [0.8, [0, 'drawn']], 'a card spent': [0.8, [0, 'spent']], 'an order laid': [1.5, [0, 'laid']], 'taken back': [1.5, [0, 'taken']], 'refused': [1, [0, 'dead']], 'End turn': [2.5, [0, 'turn']],
   'a gun loaded': [2.5, [0, 'lies', 'gun', 0.4]], 'an empty gun loaded': [1.5, [0, 'lies', 'again', 0.4]], 'a torpedo laid in': [1.8, [0, 'lies', 'torpedo', 0.4]], 'a small ship laid in': [1.8, [0, 'lies', 'corvette', 0.4]], 'a bay shuts': [3, [0, 'lid', 1, 0.4]], 'a bay opens': [2.5, [0, 'lid', 0, 0.4]], 'a flight leaves': [2, [0, 'leaves', 'flight', 0.4]], 'a ship leaves': [2.5, [0, 'leaves', 'ship', 0.4]], 'four leave at once': [2.5, [0, 'leaves', 'flight', 0.4], [0.12, 'leaves', 'flight', 0], [0.24, 'leaves', 'ship', -0.4], [0.36, 'leaves', 'flight', 0]], 'three marks mended': [1.6, [0, 'mends', 3]], 'a torpedo leaves': [3, [0, 'leaves', 'torpedo', 0.4]], 'one comes home': [2, [0, 'home', 0.4]],
   'her guns are run out': [1.2, [0, 'aims', [0.4, 0, -0.4], 0.65]],
   'one gun': [3.5, [0, 'gun', 0.3, 0, 1, false], [0.06, 'gun', 0.3, 0, 1, true]], 'two guns': [3.5, [0, 'gun', 0.3, 0, 2, false], [0.06, 'gun', 0.3, 0, 2, true], [0.5, 'gun', 0, 1, 2, false], [0.56, 'gun', 0, 1, 2, true]],
@@ -91,8 +92,16 @@ function traits(x) {
 const row = (name, l) => `${name.padEnd(22)}${['loud', 'small', 'peak', 'low', 'mid', 'high'].map((k) => l[k].toFixed(1).padStart(8)).join('')}${l.lasts.toFixed(2).padStart(8)}`, HEAD = `${''.padEnd(22)}${['loud', 'small', 'peak', 'low', 'mid', 'high', 'lasts'].map((s) => s.padStart(8)).join('')}`
 
 let wrong = []
+/** Never twice the same means that one throw says little: each step of the order is the mean of so many ships. */
+async function order(ships) {
+  const says = [], at = {}, all = {}; let t = 0; for (const name of ORDER) { const [sec, ...what] = SOUNDS[name]; at[name] = [t, t + sec]; for (const [s, ...q] of what) says.push([t + s, ...q]); t += sec + 0.05; if (name !== 'the bed') says.push([t - 0.05, 'cut']) }
+  for (let dice = 1; dice <= ships; dice++) { const h = await hear(says, t, null, dice * 7919); for (const name of ORDER) (all[name] ??= []).push(levels(await h.cut(...at[name]))); await h.close() }
+  const mean = (name, on) => all[name].reduce((a, l) => a + l[on], 0) / ships; console.log(`\n${''.padEnd(22)}    loud   small   (${ships} ships)`)
+  ORDER.forEach((name, i) => { const next = ORDER[i + 1], l = all[name].map((q) => q.loud); console.log(name.padEnd(22) + ['loud', 'small'].map((on) => mean(name, on).toFixed(1).padStart(8)).join('') + `   ${Math.min(...l).toFixed(1)} to ${Math.max(...l).toFixed(1)}`); for (const [on, gap] of [['loud', 0.6], ['small', 0.3]] /* a session at -19 leaves less between them than one at -33 did (the lead, 2026-12-23) */) if (next && mean(name, on) > mean(next, on) - gap) wrong.push(`${name} (${on} ${mean(name, on).toFixed(1)}) is not under ${next} (${mean(next, on).toFixed(1)})`); if (mean(name, 'small') < mean(name, 'loud') - 14) wrong.push(`${name} is lost on a phone: ${mean(name, 'small').toFixed(1)} of ${mean(name, 'loud').toFixed(1)}`) })
+}
 try {
-  if (args.includes('--turn')) {
+  if (args.includes('--order')) { await order(+arg('--order') || 20); console.log(wrong.join('\n') || `in order: ${ORDER.join(' < ')}`)
+  } else if (args.includes('--turn')) {
     const [state, out] = args.slice(args.indexOf('--turn') + 1), page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = []; page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 400)))
     await page.goto(`${pathToFileURL(join(here, '../grid/shadow/index.html')).href}#fight`); await page.waitForFunction(() => window.table?.scene)
     const says = await page.evaluate(async (state) => {
@@ -122,6 +131,7 @@ try {
     const h = await hear(says, t), all = {}, dir = arg('--wav')
     if (!only) { const q = await hear([[0, 'is', 1, 1, 0], [0.5, 'nears', 0.5], [1, 'ram', true], [2, 'cut'], [8, 'is', 0, 0, 0]], 11, [1, 0]), l = levels(await q.cut(7, 11)); await q.close(); if (l.loud > -70) wrong.push(`her engines are switched off and come back after a ram (${l.loud.toFixed(1)})`) } // found 2026-12-23
     if (!only) { const q = await hear([[0, 'is', 1, 0, 0.9], [0, 'plays', 'captain', 0.6, 'Headlong', 0, 0.9], [4, 'stalls', 0.4], [4, 'is', 1, 0, 1]], 9), l = levels(await q.cut(6, 8.5)); await q.close(); if (l.loud > -45) wrong.push(`her engines are out, and there is still something (${l.loud.toFixed(1)})`) }
+    if (!only) { const q = await hear([[0, 'clears', 5], [0.1, 'rests']], 2, [1, 0]), l = levels(await q.cut(0.2, 1.2)); await q.close(); if (l.loud > -60) wrong.push(`a press ends the lifts, and one still hears them (${l.loud.toFixed(1)})`) }
     // a ship or a page that asks for something her voice does not have would stop in the middle of a turn, and what nobody asks for any more was lost on the way (a merge took a plate's sound out, 2026-12-23)
     const asked = new Set()
     for (const at of ['her', 'board', 'pieces', 'shadow']) for (const f of readdirSync(join(here, '../grid', at)).filter((f) => f.endsWith('.js'))) for (const [, word, ifAny] of readFileSync(join(here, '../grid', at, f), 'utf8').matchAll(/\bvoice\.([a-zA-Z]+)(\?\.)?\(/g)) if (asked.add(word) && !ifAny && !h.took.words.includes(word)) wrong.push(`${at}/${f} asks for voice.${word}, and there is none`)
@@ -129,13 +139,7 @@ try {
     for (const word of h.took.words) if (!asked.has(word)) wrong.push(`nobody asks for voice.${word}`)
      if (dir) mkdirSync(dir, { recursive: true }); console.log(HEAD)
     for (const [name, [from, to]] of Object.entries(at)) { const x = await h.cut(from, to), l = all[name] = levels(x); if (dir) wav(join(dir, `${name.replace(/[^a-z]+/gi, '-').toLowerCase()}.wav`), x); console.log(row(name, l)); if (l.peak > -0.3) wrong.push(`${name} clips: ${l.peak.toFixed(1)}`) }
-    // never twice the same means that one throw says little: each step of the order is the middle of five ships
-    if (!only) {
-      const says = [], at = {}, five = {}; let t = 0; for (const name of ORDER) { const [sec, ...what] = SOUNDS[name]; at[name] = [t, t + sec]; for (const [s, ...q] of what) says.push([t + s, ...q]); t += sec + 0.05; if (name !== 'the bed') says.push([t - 0.05, 'cut']) }
-      for (const dice of [1, 2, 3, 4, 5]) { const h = await hear(says, t, null, dice * 7919); for (const name of ORDER) (five[name] ??= []).push(levels(await h.cut(...at[name]))); await h.close() }
-      const mean = (name, on) => five[name].reduce((a, l) => a + l[on], 0) / 5; console.log(`\n${''.padEnd(22)}    loud   small   (five ships)`)
-      ORDER.forEach((name, i) => { const next = ORDER[i + 1]; console.log(name.padEnd(22) + ['loud', 'small'].map((on) => mean(name, on).toFixed(1).padStart(8)).join('')); for (const [on, gap] of [['loud', 0.6], ['small', 0.3]] /* a session at -19 leaves less between them than one at -33 did (the lead, 2026-12-23) */) if (next && mean(name, on) > mean(next, on) - gap) wrong.push(`${name} (${on} ${mean(name, on).toFixed(1)}) is not under ${next} (${mean(next, on).toFixed(1)})`); if (mean(name, 'small') < mean(name, 'loud') - 14) wrong.push(`${name} is lost on a phone: ${mean(name, 'small').toFixed(1)} of ${mean(name, 'loud').toFixed(1)}`) })
-    }
+    if (!only) await order(5)
     if (!only && all['four leave at once'].loud > all['one gun'].loud - 2) wrong.push(`four that leave at once are one loud blow: ${all['four leave at once'].loud.toFixed(1)}`)
     console.log(`\nmade in ${h.took.made.toFixed(0)} ms, all of it said in ${h.took.said.toFixed(0)} ms, ${t.toFixed(0)} s played in ${(h.took.drawn / 1000).toFixed(1)} s\n${wrong.length ? wrong.join('\n') : `in order: ${ORDER.join(' < ')}`}`)
   }
