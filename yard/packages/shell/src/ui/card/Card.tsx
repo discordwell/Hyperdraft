@@ -675,9 +675,9 @@ type Worded = { readonly px: number; readonly first: number; readonly broken: bo
 type WordedFit = Omit<Worded, "tall"> & { readonly high: number; /** How many of its sentences are drawn: all, but on a small face (`CardProps.short`). */ readonly lines: number };
 
 /** What a card asks of the level its row's words begin on: how tall its words stand at the size they are read at, and the room under its name and the most of that its picture takes. */
-type Asks = { readonly need: number; readonly room: number; readonly most: number };
+export type Asks = { readonly need: number; readonly room: number; readonly most: number };
 /** How tall words stand under a picture, so that every card's begin on one level: as the longest needs, and no lower than the tallest picture leaves them. */
-const levelOf = (all: readonly Asks[]): number => (all.length === 0 ? 0 : Math.max(...all.map((a) => a.need), Math.max(...all.map((a) => a.room)) - Math.min(...all.map((a) => a.most))));
+export const levelOf = (all: readonly Asks[]): number => (all.length === 0 ? 0 : Math.max(...all.map((a) => a.need), Math.max(...all.map((a) => a.room)) - Math.min(...all.map((a) => a.most))));
 
 /** The cards of one row, and the level their words begin on. */
 type Level = { readonly set: (card: number, asks: Asks | null) => void; readonly get: () => number; readonly subscribe: (tell: () => void) => () => void };
@@ -734,39 +734,53 @@ function wordsAt(text: HTMLElement, px: number): Worded | null {
   return null;
 }
 
+/** The tallest picture a face of words has. */
+export const pictureMost = (w: number, h: number): number => Math.round(Math.min(h * WORDED.share, (w - 2 * padOf(w)) * WORDED.tall));
+
+/** A face's words as they can be set: how many sentences there are, whether they open on a first thing, and the first `lines` of them at a size, null where they are wider than the face. The page measures them; a test may reckon them. */
+export type Settable = { readonly lines: number; readonly opens: boolean; readonly at: (px: number, lines: number) => Worded | null };
+
 /** How a face `h` tall shares its `room` under its name: what it asks of its row (null for one that keeps no picture), and once the row's `level` is known, its words' size and its picture's height. */
-function fitWorded(text: HTMLElement, h: number, room: number, most: number, least: number, short: boolean, level: (own: Asks | null) => number): WordedFit {
-  const parts = [...text.querySelectorAll<HTMLElement>("[data-card-line]")], hid = parts.map((p) => p.hidden);
-  const say = (lines: number): void => parts.forEach((p, i) => (p.hidden = i >= lines));
+export function shareFace(words: Settable, h: number, room: number, most: number, least: number, short: boolean, level: (own: Asks | null) => number): WordedFit {
   // The first thing always, and with none the first sentence.
-  const fewest = !short ? parts.length : text.querySelector(".card-first") === null ? Math.min(1, parts.length) : 0;
-  const was = { px: text.style.fontSize, first: text.style.getPropertyValue("--first"), broken: text.hasAttribute("data-broken") };
+  const fewest = !short ? words.lines : words.opens ? 0 : Math.min(1, words.lines);
   const top = Math.max(least, Math.round(h / WORDED.perPx)), sizes = [...new Set([...WORDED.sizes, least])].filter((n) => n <= top).sort((x, y) => y - x), lowest = Math.min(WORDED.picture, Math.round(h * WORDED.low));
-  const read = sizes.filter((n) => n >= least), within = (tall: number, of: readonly number[]): Worded | null => {
+  const read = sizes.filter((n) => n >= least), within = (tall: number, of: readonly number[], lines: number): Worded | null => {
     for (const px of of) {
-      const at = wordsAt(text, px);
+      const at = words.at(px, lines);
       if (at !== null && at.tall <= tall) return at;
     }
     return null;
   };
+  const free = room - WORDED.gap;
+  for (let lines = words.lines; lines >= fewest; lines--) {
+    const need = words.at(read.at(-1) ?? least, lines)?.tall ?? Infinity;
+    if (free - need < lowest) continue;
+    const tall = Math.min(Math.max(level({ need, room: free, most }), need, free - most), free - lowest), at = within(tall, read, lines);
+    if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: free - tall, lines };
+  }
+  level(null);
+  for (let lines = words.lines; lines > fewest; lines--) {
+    const at = within(room, read, lines);
+    if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: 0, lines };
+  }
+  const at = within(room, sizes, fewest) ?? words.at(sizes.at(-1)!, fewest);
+  return { px: at?.px ?? sizes.at(-1)!, first: at?.first ?? sizes.at(-1)!, broken: at?.broken ?? true, high: 0, lines: fewest };
+}
+
+/** A share worked out by the page's own measure of the words in `text`, which are left as they stood. */
+function measured(text: HTMLElement, share: (words: Settable) => WordedFit): WordedFit {
+  const parts = [...text.querySelectorAll<HTMLElement>("[data-card-line]")], hid = parts.map((p) => p.hidden);
+  const was = { px: text.style.fontSize, first: text.style.getPropertyValue("--first"), broken: text.hasAttribute("data-broken") };
   try {
-    const free = room - WORDED.gap;
-    for (let lines = parts.length; lines >= fewest; lines--) {
-      say(lines);
-      const need = wordsAt(text, read.at(-1) ?? least)?.tall ?? Infinity;
-      if (free - need < lowest) continue;
-      const tall = Math.min(Math.max(level({ need, room: free, most }), need, free - most), free - lowest), at = within(tall, read);
-      if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: free - tall, lines };
-    }
-    level(null);
-    for (let lines = parts.length; lines > fewest; lines--) {
-      say(lines);
-      const at = within(room, read);
-      if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: 0, lines };
-    }
-    say(fewest);
-    const at = within(room, sizes) ?? wordsAt(text, sizes.at(-1)!);
-    return { px: at?.px ?? sizes.at(-1)!, first: at?.first ?? sizes.at(-1)!, broken: at?.broken ?? true, high: 0, lines: fewest };
+    return share({
+      lines: parts.length,
+      opens: text.querySelector(".card-first") !== null,
+      at: (px, lines) => {
+        parts.forEach((p, i) => (p.hidden = i >= lines));
+        return wordsAt(text, px);
+      },
+    });
   } finally {
     parts.forEach((p, i) => (p.hidden = hid[i]!));
     text.style.fontSize = was.px;
@@ -813,7 +827,7 @@ function RestSaid(props: { readonly first: string; readonly rest: string; readon
 }
 
 /** What a face keeps round its parts. */
-const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
+export const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
 
 /** How tall the picture's window of a face `w` by `h` is, uncut: what a game that lays marks of its own under it reckons with (`CardProps.windowMost`). */
 export const windowWhole = (w: number, h: number): number => windowHeight(w - 2 * padOf(w), h, padOf(w), 0);
@@ -993,11 +1007,11 @@ export function Card(props: CardProps) {
       const column = text.parentElement!, bar = column.firstElementChild as HTMLElement;
       // A name still stepping down gives the words other room, and asks nothing of the row yet.
       if (next === now) {
-        const across = w - 2 * pad, most = Math.round(Math.min(h * WORDED.share, across * WORDED.tall));
-        const words = fitWorded(text, h, column.clientHeight - bar.offsetHeight - 2 * (narrow ? 2 : 3), most, wordsLeast, props.short === true, (own) => {
+        const room = column.clientHeight - bar.offsetHeight - 2 * (narrow ? 2 : 3), level = (own: Asks | null): number => {
           row?.set(me.current, own);
           return row?.get() ?? 0;
-        });
+        };
+        const words = measured(text, (of) => shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short === true, level));
         const had = now.words;
         if (had === undefined || had.px !== words.px || had.first !== words.first || had.broken !== words.broken || had.high !== words.high || had.lines !== words.lines) next = { ...next, words };
       }

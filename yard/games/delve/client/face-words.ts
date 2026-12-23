@@ -24,16 +24,25 @@ export type Stands = {
 
 export function wordsNow(c: Stands): FaceWords {
   const data = c.rise === 0 ? c.data : { ...c.data, ops: c.data.ops.map((op) => withRise(op, c.rise)) };
-  const said = faceWords(data, c.tier, c.t, c.own, c.counted === undefined ? undefined : { ...c.counted, rise: c.rise }), { first } = said;
-  // None of the kind it names is there (Ambush with nobody new, Dazzle in the dark).
-  if (data.ops.map(kindNamed).some((kind) => kind !== null && c.counted?.[kind] === 0)) return { ...said, first: first.replace(/\d+/, "0") };
-  if (c.dealt !== undefined && c.dealt.length > 0 && (first === "" || first.startsWith("Hit "))) return turned(said, `Hit ${hits(c.dealt, said)}`);
+  const said = standing(data, c), { first } = said;
+  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Pay Dirt with too little ore). A digger on the face digs instead, and keeps its words.
+  if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) return c.dealt.length > 0 ? turned(said, `Hit ${hits(c.dealt, said)}`) : data.digs === undefined ? turned(said, "Hit 0") : said;
+  // None of the kind its first thing names is there (Ambush with nobody new, Dazzle in the dark).
+  const kind = data.ops[0] === undefined ? null : kindNamed(data.ops[0]);
+  if (kind !== null && c.counted?.[kind] === 0) return { ...said, first: first.replace(/\d+/, "0") };
   const guard = c.guards?.reduce((a, b) => a + b, 0) ?? 0;
   return first.startsWith("Guard ") && guard > 0 ? turned(said, `Guard ${guard}`) : said;
 }
 
-/** What goes on from a printed number to say how it comes to more ("6 more if the next card digs", "then 5 per Cairn"). */
-const MORE = /^(?:then|plus|for each|\d+ more)\b/;
+/** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number (Light the Room under three lights). */
+function standing(data: CourseCardData, { tier, t, own, counted, rise }: Stands): FaceWords {
+  const printed = faceWords(data, tier, t, own);
+  const now = counted === undefined ? printed : faceWords(data, tier, t, own, { ...counted, rise });
+  return now.first === printed.first || (printed.first === "" && /\b0\b/.test(now.first)) ? printed : now;
+}
+
+/** What goes on from a printed number to say what it comes to ("6 more if the next card digs", "per foe"). */
+const MORE = /^(?:then|plus|per|for each|\d+ more)\b/;
 
 /** A face whose first thing comes to another number than is printed: a rule that goes on from the printed one keeps it, "Guard 12" over "6, 6 more if the next card digs". */
 function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
