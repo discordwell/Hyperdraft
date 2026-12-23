@@ -1,6 +1,7 @@
 // The wiki: every thing in the game has a page, no page leads nowhere or gives away what comes later, its odds are what
 // the rules deal, and the answers it gives are what the rules do.
 
+import type { State } from "../fight/types.ts";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,6 +38,9 @@ import { K, ask, board, end, night, press, allowed } from "./board.ts";
 
 const at = (id: string) => entryAt(id)!;
 const START = run.newRun({ seed: 1, difficulty: "hard" });
+
+/** What blows have done to her from the one to the other: blood taken at once, and wounds that are open. */
+const harm = (was: State, is: State): number => { const open = (s: State): number => s.wounds.reduce((n, w) => n + w.n, 0); return was.blood - is.blood + open(is) - open(was); };
 
 describe("the wiki", () => {
   it("has a page for every part, person, arm, ship, stop and signal, and says of each what the game says", () => {
@@ -172,7 +176,7 @@ describe("the wiki", () => {
       let s = board({ hand: [], foes: [id], blood: 9999, hits: hitsIn(book, homeOf(id), "hard") }), turn = 1;
       while ((s.foes[0]?.acts[0]?.in ?? 0) > 0) { s = end(s); turn++; }
       const n = s.foes[0]?.acts[0]?.n ?? 0;
-      expect(Math.max(...end(s).wounds.map((w) => w.n)), id).toBe(n);
+      expect(harm(s, end(s)), id).toBe(n);
       expect([sheetOf(id).fires?.least, sheetOf(id).fires?.most], id).toEqual([n, n]);
       expect(sheetOf(id).rounds[0]?.moves[0]?.words.hard, id).toContain(`for ${n} at the end of the ${["", "first", "second", "third", "fourth"][turn]} turn`);
     }
@@ -740,7 +744,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const mid = press(board({ hand: ["palm:4", "palm:4", "palm:4", "palm:20", "palm:4"], foes: ["usualChannels"], crates: 2, turn: 3 }), "grab:a0:c0", "grab:a1:f1", "grab:a3:f1", "grab:a4:c1");
     expect([ask(mid).caught(mid.foes[0]!), ...["a0", "a4"].map((id) => of(mid, id)?.waits ?? null)]).toEqual([true, "grab:a0:c0", null]);
     // Half gone: out of the hand, and nothing comes that turn; held again, the ram does not come either.
-    const held = board({ hand: ["palm:12", "palm:12", "palm:12", "palm:12"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: 9 }] }], on: { a0: "f1" }, crates: 2, turn: 3 }), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) }), sum = (t: typeof torn) => t.wounds.reduce((n, w) => n + w.n, 0);
+    const held = board({ hand: ["palm:12", "palm:12", "palm:12", "palm:12"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: 9 }] }], on: { a0: "f1" }, crates: 2, turn: 3 }), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) }), sum = (t: typeof torn) => harm(held, t);
     expect([of(torn, "a0")?.on, sum(torn), shotsOf(torn)[0]?.n]).toEqual([null, 0, numberOf("usualChannels", "ram")]);
     const [p, q, r] = freeHands(torn), stopped = end(press(torn, `grab:${p}:c0`, `grab:${q}:c1`, `grab:${r}:f1`));
     expect([sum(end(torn)) > 0, sum(stopped)]).toEqual([true, 0]);
@@ -760,7 +764,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([hand?.on, allowed(back, `grab:${hand?.id}:f2`)]).toEqual([null, true]);
   },
   ram: () => {
-    const t = board({ hand: ["palm:40"], deck: DECK, foes: ["ram"] }), hurt = (s: typeof t): number => s.wounds.reduce((n, w) => n + w.n, 0), turns = numberOf("ram", "turns");
+    const t = board({ hand: ["palm:40"], deck: DECK, foes: ["ram"] }), hurt = (s: typeof t): number => harm(t, s), turns = numberOf("ram", "turns");
     expect([typeof shotsOf(t)[0]?.rib, hurt(end(t, turns)), hurt(end(press(end(t, turns - 1), `grab:${freeHands(end(t, turns - 1))[0]}:f1`, ...freeHands(end(t, turns - 1)).slice(1, 3).map((a) => `grab:${a}:f1`))))]).toEqual(["number", numberOf("ram", "hit"), 0]);
     const early = end(press(t, "grab:a0:f1"));
     expect(shotsOf(early)[0]?.in).toBe(shotsOf(end(t))[0]?.in);
@@ -780,12 +784,8 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([mended({}), mended({ a0: "w1" })]).toEqual([5, 0]);
   },
   wrecker: () => {
-    const [hard, regular] = (["hard", "regular"] as const).map((d) => hitsIn(book, homeOf("wrecker"), d)) as [number, number];
-    const fires = (hits: number, wreck: boolean): number => ask(end(board({ hand: [], foes: ["wrecker"], blood: 9999, lights: 40, turn: 2, hits, things: wreck ? [{ kind: "wreck", n: 4 }] : [] }))).s.foes[0]?.acts[0]?.n ?? 0;
-    const larger = (hits: number): number => fires(hits, true) - fires(hits, false);
-    expect(exactOf("wrecker")[0]).toContain(`${larger(hard)} larger is Hard's number`);
-    expect(larger(regular) / larger(hard), "less than half").toBeLessThan(0.51);
-    expect(regular / hard, "less than half").toBeLessThan(0.5);
+    const bays = (wrecks: number): number[] => { const s = board({ hand: [], foes: ["wrecker"], blood: 9999, turn: 2 }), f = { ...s.foes[0]!, has: Array.from({ length: wrecks }, (_, i) => ({ id: `s9${i}`, kind: "wreck", n: 4, rib: null, in: null, bag: [], of: null, card: null, home: null, land: null, out: null, memo: {} })) as never }; return end({ ...s, foes: [f] }).foes[0]!.acts.map((a) => a.rib as number); };
+    expect([0, 1, 2, 3].map((n) => [bays(n).length, new Set(bays(n)).size])).toEqual([[3, 3], [4, 4], [5, 5], [5, 5]]);
   },
   boom: () => {
     const left = (hand: string[], foes: string[], on: Record<string, string>): number[] => end(board({ hand, foes, on })).foes.map((f) => f.hull), hull = KINDS["boom"]?.hull ?? 0;
