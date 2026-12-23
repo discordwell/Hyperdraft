@@ -271,16 +271,16 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
-    turns: [[grow(1)], [light(6), light(2)], [eat(2), heavy(11), light(2)], [light(6), light(3)], [heavy(12), light(2)]],
-    frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
+    turns: [[grow(1)], [light(7), light(3)], [eat(2), heavy(12), light(4)], [light(8), light(4)], [heavy(13, "through"), light(3)]],
+    frenzy: [[light(7), heavy(11), light(3)]], grows: 2 },
   // One big hit, not many small ones.
   "a3-first-shells": { name: "Giant Isopod", health: 82,
-    turns: [[grow(1)], [heavy(10), light(2)], [light(6), light(2)], [heavy(12), light(2)], [light(6), heavy(6), light(2)]],
-    frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
+    turns: [[grow(1)], [heavy(11), light(3)], [light(7), light(4)], [heavy(13), light(3)], [light(7), heavy(7), light(3)]],
+    frenzy: [[light(7), heavy(9), light(3)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 80, how: "reach",
-    turns: [[grow(1)], [light(6), light(2)], [heavy(12), light(2)], [light(6), heavy(6)], [heavy(12), light(2)]],
-    frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
+    turns: [[grow(1)], [light(7), light(3)], [heavy(13), light(4)], [light(7), heavy(8), light(2)], [heavy(13), light(4)]],
+    frenzy: [[light(7), heavy(11), light(3)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", health: 88,
     own: { word: "smells", says: "Its strikes are 1 stronger for each food in the fall." },
@@ -290,8 +290,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 60,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
-    turns: [[grow(1)], [light(7), light(3)], [heavy(12), light(5)], [light(9), light(6), light(3)], [heavy(13), light(7)]],
-    frenzy: [[light(9), light(6), heavy(12)]], grows: 2 },
+    turns: [[grow(1)], [light(8), light(4)], [heavy(13), light(6)], [light(10), light(7), light(4)], [heavy(14), light(8)]],
+    frenzy: [[light(10), light(7), heavy(13)]], grows: 2 },
   // The kin first, and at once, while a small guard can still bite them.
   "a3-wavers": { name: "Hairy Crab", health: 84,
     own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
@@ -300,8 +300,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 84,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
-    turns: [[grow(1)], [heavy(11), light(3)], [light(8), light(4)], [heavy(13), light(3)], [light(9), heavy(9)]],
-    frenzy: [[light(7), heavy(11), light(3)]], grows: 2 },
+    turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(4)], [heavy(12), light(3)], [light(8), heavy(9)]],
+    frenzy: [[light(6), heavy(9), light(2)]], grows: 2 },
   // Food left lying is a guard for once, and dear: what it eats is in each of its strikes from then on. Hungry early, fed late.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 108,
     own: { word: "hungry", at: 3, says: "Leave it 3 food, and it eats instead of its heavy strike." },
@@ -311,8 +311,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Many guards, or thick ones.
   "a3-spider": { name: "Long Legs", health: 102, how: "reach",
     own: { word: "watch", says: "An Isopod that strikes cannot block in your next turn." },
-    turns: [[grow(1)], [light(5), light(3), light(2)], [heavy(12), light(2)], [light(5), light(4), light(2)], [heavy(12, "through"), light(3)], [light(5), light(4), light(3)]],
-    frenzy: [[light(5), light(4), heavy(7), light(2)]], grows: 2 },
+    turns: [[grow(1)], [light(6), light(4), light(2)], [heavy(13), light(4)], [light(7), light(5), light(3)], [heavy(13, "through"), light(5)], [light(7), light(6), light(4)]],
+    frenzy: [[light(7), light(5), heavy(9), light(3)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 80, how: "reach",
     own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },
