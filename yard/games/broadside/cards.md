@@ -71,6 +71,6 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
 | Standing Escort | A Frigate is out beside her when a fight begins (a Corvette until 23 December: taken 1 of 8 times) | Nothing | 1 |
 | Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |
-| Bulkheads | One turn costs her at most 3 hull (5 until 23 December: taken 0 of 5 times), whatever strikes: shots, torpedoes, mines or a ram. Dead Stop has it (the lead, 23 December) | Nothing | 1 |
+| Bulkheads | One turn costs her at most 4 hull, whatever strikes (5 at first: taken 0 of 5 times; 3 for a day: the strongest part in any deck, 2.5 hull a match with guns): shots, torpedoes, mines or a ram. Dead Stop has it (the lead, 23 December) | Nothing | 1 |
 
 Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Everything else from act 1.

@@ -477,7 +477,7 @@ test('what a part has ready when a fight begins is there, for him as for her, an
   const p = has(['patrol']), c = has(['escort']); assert.deepEqual(p.ships.map((q) => [q.kind, q.fuel]), [['fighters', CARDS.fighters.fuel + 1]]); assert.deepEqual(c.ships.map((q) => q.kind), ['frigate']); assert.deepEqual(all(p), all(bare))
   const his = Object.keys(rules.CAPTAIN_OF).find((id) => rules.CAPTAIN_OF[id].parts.includes('patrol')); assert.deepEqual(has([], his).him.ships.map((q) => q.kind), ['fighters'])
 })
-test('Bulkheads: no turn takes more than 3 hull, by whatever comes in it, his as hers, and the page says so', () => {
+test('Bulkheads: no turn takes more than so much hull, by whatever comes in it, his as hers, and the page says so', () => {
   const most = PARTS.bulkheads.most, end = (parts, his, bow = false) => {
     const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'], parts })); Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [], bays: Array(6).fill(null) }); Object.assign(s.him, { hand: [], ships: [], parts: his, lights: 16, lightsMax: 16, fire: 0, bays: Array(6).fill(null) }); [s.him.x, s.him.y] = cell(s, bow ? 0 : 1, 9); s.him.face = s.face
     const torp = (o, n, mine) => { const [x, y] = cell(s, 0, o); return { id: s.next++, kind: 'torpedo', x, y, face: (s.face + (mine ? 1 : 3)) % 4, run: 3, n, mine } }
