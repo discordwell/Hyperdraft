@@ -61,6 +61,7 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
+import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -605,9 +606,15 @@ function pastHer(box: Box, wide: number): CSSProperties {
 }
 
 type Box = Pick<DesignBox, "size" | "form">;
-/** The room the forge keeps at the run page's right with the rock's edge there, and the most its cards stand tall under its line before they scroll, so its slab never leaves the page. */
-export function runForge(box: Box): { readonly clear: number; readonly maxH: number } {
-  return { clear: box.size.w - besideHer(box).to + FORGE_W + 4 + 2 * RUN_SLAB + PAD, maxH: overBelt(box.size, "desk").h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
+/** The narrowest the act's map is drawn between her and the forge, and the narrowest a card of the forge has its words beside its picture. */
+const MAP_LEAST = 480, BESIDE_LEAST = 260;
+/**
+ * The forge at the run page's right: how its cards lie, narrower where the map would have less than its least, and the most
+ * they stand tall under its line before they scroll, so its slab never leaves the page; and the room it keeps, with the rock's edge there.
+ */
+export function runForge(box: Box): { readonly clear: number; readonly lay: ForgeLay } {
+  const { from, to } = besideHer(box), round = 4 + 2 * RUN_SLAB + PAD, w = Math.min(FORGE_W, to - from - MAP_LEAST - round);
+  return { clear: box.size.w - to + w + round, lay: { cols: 1, w, maxH: overBelt(box.size, "desk").h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD, ...(w < BESIDE_LEAST ? { narrow: true } : {}) } };
 }
 
 /** The padding of the slabs the run page's words and forge stand on over the rock. */
@@ -648,7 +655,7 @@ function Run(props: Props) {
       <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} />
       {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, ...ON_SLAB }}>
-        <Forge tiles={tiles} raised={props.model.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: runForge(props.box).maxH }} pane="left" short={forgeShort(o)} />
+        <Forge tiles={tiles} raised={props.model.raised} o={o} lay={runForge(props.box).lay} pane="left" short={forgeShort(o)} />
       </div>
       {rest.length > 0 && (
         <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD }}>

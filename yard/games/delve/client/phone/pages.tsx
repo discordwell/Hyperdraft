@@ -116,6 +116,8 @@ export const TILE = { w: 140, h: 52 } as const;
 export const ROW_TILE = 60;
 /** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
 const BESIDE = 124;
+/** The most a won fight gives, one mark each: health, gold and three ores. */
+const GAINS_MOST = 5;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
@@ -449,7 +451,7 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   // What the fight gave and her side of the page can't hold stands on past her plate, and the tiles after that; keepsakes
   // have that room, and there it stands in the column.
   const down = Math.floor((plate.y - 2 - c.y) / GAIN.h), more = need.cards === 0 || need.cards > 2 ? Math.max(0, need.gains - down) : 0, inColumn = more > 0 && need.relics > 0, past = NARROW + GAP + (inColumn ? 0 : more) * (GAIN.w + 3);
-  const beside = need.tiles > 0 && !ledge && need.leftover === 0, most = foot - col.y - (beside ? row + GAP : 0) - (need.leftover + (inColumn ? 1 : 0)) * (TAP + GAP) - TAP - GAP;
+  const beside = need.tiles > 0 && !ledge && need.leftover === 0, low = TILE.h + 4, most = foot - col.y - (beside ? low + GAP : 0) - (need.leftover + (inColumn ? 1 : 0)) * (TAP + GAP) - TAP - GAP;
   if (need.digOn === true) {
     const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, most));
     parts.push(part("dig on", "control", { x: col.x, y: foot - h, w: col.w, h }, { px: 14 }));
@@ -466,7 +468,8 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   }
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
-    const h = Math.max(row, Math.min(BESIDE, foot - col.y - TAP - GAP));
+    // It stands as high whatever the fight gave: over it is room for the way out, and for what may stand in the column.
+    const h = Math.max(low, Math.min(BESIDE, foot - col.y - (down < GAINS_MOST ? 2 : 1) * (TAP + GAP)));
     forge = { x: col.x, y: foot - h, w: col.w, h };
     foot -= h + GAP;
   }
@@ -491,12 +494,12 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   } else if (n > 0) {
     const wide = (h: number): number => Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(Math.min(READ_FACE_MOST.h, h) / 1.4), Math.floor((open.w - (n - 1) * GAP) / n)));
     // A row that reaches back over her plate, or what stands past it, ends over them.
-    const hers = plate.x + plate.w + more * (GAIN.w + 3), over = open.x + open.w - n * wide(room.h) - (n - 1) * GAP < hers, w = wide(over ? plate.y - GAP - room.y : room.h);
+    const hers = plate.x + plate.w + more * (GAIN.w + 3), over = open.x + open.w - n * wide(room.h) - (n - 1) * GAP < hers, clear = Math.min(room.h, plate.y - GAP - room.y), w = wide(over ? clear : room.h);
     face = { w, h: Math.round(w * 1.4) };
     const span = n * w + (n - 1) * GAP;
     cardsScroll = span > open.w + 0.5;
     left = cardsScroll ? open.x : open.x + open.w - span;
-    const high = Math.max(face.h, left < hers ? Math.min(room.h, plate.y - GAP - room.y) : room.h);
+    const high = Math.max(face.h, left < hers ? clear : room.h);
     parts.push(part("offer", "area", { x: left, y: room.y, w: room.x + room.w - left, h: high }));
     for (let i = 0; i < n; i++) {
       const r = { x: left + i * (w + GAP), y: room.y, w, h: face.h };
