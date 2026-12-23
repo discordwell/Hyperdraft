@@ -23,5 +23,5 @@ ${of('.hb-views [aria-pressed="true"], .hb-sift [aria-pressed="true"]')} { backg
 /* A stop has the room its picture takes. The ways between them are cords of hers, on the black: no frame, and no plate under a stop. */
 ${of('svg:has(> image)')} { margin-inline: var(--over, 0px); } ${of('.hb-legend button')} { grid-template-columns: 70px 1fr; } ${of('.hb-from-stop')} { grid-template-columns: 62px 1fr; } ${of('.hb-from-stop > svg')} { justify-self: center; }
 ${of('.hb-chart')} { background: none; box-shadow: none; } ${of('.hb-chart > svg path')} { stroke: #a8737f; stroke-width: 2.4; } ${of("button.hb-at, .hb-at")} { background: none !important; }
-${of('.hb-stops > section')} { border-top: 1.5px solid var(--rule); }
+${of('.hb-chart circle')} { fill: var(--disc); } ${of('.hb-stops > section')} { border-top: 1.5px solid var(--rule); }
 `;
