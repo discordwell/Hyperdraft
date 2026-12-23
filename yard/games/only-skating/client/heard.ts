@@ -394,8 +394,12 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
     // A page that shows a thing on its way to her holds for it: it is heard as it is there.
     case "relic":
       return [{ sound: "part.on", after: Math.max(0, heldFor(beats) - 285) }];
-    case "cardGained":
-      return fight ? [] : [{ sound: "card.taken", after: heldFor(beats) }];
+    case "cardGained": {
+      if (fight) return [];
+      const way = heldFor(beats);
+      // While hers is on its way the two she did not take drop off the page.
+      return [{ sound: "card.taken", after: way }, ...(way === 0 ? [] : [0, 1].map((i): Ask => ({ sound: "card.slide", after: 35 * i, rate: 0.84 - 0.05 * i, gain: -4 })))];
+    }
     case "day": {
       const way = heldFor(beats);
       if (way < MAP_RIDE) return [];
@@ -428,16 +432,18 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
   }
 }
 
-/** Which of the cards on their way to the hand together this one is, from 0. */
-function dealtAt(cue: EventCue): number {
-  const dealt = cue.within.at(-1)?.children.filter((e) => "e" in e && e.e === "cardMoved" && e.to === "hand") ?? [];
-  return Math.max(0, dealt.indexOf(cue.event));
+/** Which of the cards that come to the hand, or leave it, together this one is, from 0. */
+function rowAt(cue: Cue<GameEvent>, way: "from" | "to"): number {
+  if (cue.t !== "event") return 0;
+  const row = cue.within.at(-1)?.children.filter((e) => "e" in e && e.e === "cardMoved" && e[way] === "hand") ?? [];
+  return Math.min(7, Math.max(0, row.indexOf(cue.event)));
 }
 
-/** A card's flight: drawn, each of a hand a little higher than the one before; played; or put away. */
+/** A card's flight: drawn, each of a hand a little higher than the one before; played; or put away, each a little lower. */
 function cardAsk(b: BeatOf<"card">, cue: Cue<GameEvent>): Ask {
-  if (b.to === ZONE.hand) return { sound: "card.draw", rate: 1 + 0.035 * Math.min(7, cue.t === "event" ? dealtAt(cue) : 0) };
-  return { sound: b.to === ZONE.line ? "card.play" : b.to === ZONE.exhausted ? "card.gone" : "card.slide" };
+  if (b.to === ZONE.hand) return { sound: "card.draw", rate: 1 + 0.035 * rowAt(cue, "to") };
+  if (b.to === ZONE.line) return { sound: "card.play" };
+  return b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") };
 }
 
 /** How long a card is on its way to the line. */
