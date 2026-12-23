@@ -720,7 +720,7 @@ describe("what the second touch player left open (delve-merge)", () => {
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
           // Every sign it counts is in its column.
-          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+(\d+)/.exec(innerDiv(markup, markup.indexOf(line)));
+          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*><span[^>]*>\+(\d+)/.exec(innerDiv(markup, markup.indexOf(line)));
           if (folded === null) continue;
           more++;
           const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);

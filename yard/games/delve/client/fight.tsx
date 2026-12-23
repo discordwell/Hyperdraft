@@ -435,7 +435,7 @@ const isOf = (x: LineSign, glyph: string): boolean => ("sign" in x ? "sign" : "c
 export const READ_SCALE = 0.65;
 
 /** The width of the "+2" that stands for the signs a line leaves out: how many there are (2026-12-23, as asked, in place of dots). */
-const foldItem = (n: number): LineItem => (u, least = 0) => 4 * u + 0.62 * (1 + digitsOf(n)) * Math.max(18 * u, least);
+const foldItem = (n: number): LineItem => (u, least = 0) => 6 + 0.62 * (1 + digitsOf(n)) * Math.max(18 * u, least);
 
 /** A foe's line as its plate holds it: the signs drawn, those counted in its "+2", what the row laid leaves of it, and the scale. */
 export type HeldLine = { readonly shown: readonly LineSign[]; readonly folded: readonly LineSign[]; readonly after: After | null; readonly u: number };
@@ -494,13 +494,13 @@ const foldedRows = (folded: readonly LineSign[], names: Names): readonly Listed[
   ...chipsListed(null, folded.flatMap((x) => ("chip" in x ? [x.chip] : [])), folded.flatMap((x) => ("mark" in x ? [x.mark] : []))),
 ];
 
-/** How many signs a foe's line leaves out, "+2": its hover lists them. A status among them is on it by a chip's own attributes, so the page's checks read it there. */
+/** How many signs a foe's line leaves out, "+2", in the strip's dashed frame: beside a sign's own number it read as a sum, "6 +3". Its hover lists them. A status among them is on it by a chip's own attributes, so the page's checks read it there. */
 function FoldedSigns(props: { readonly figure: FigureId; readonly folded: readonly LineSign[]; readonly rows: readonly Listed[]; readonly u: number }) {
   const { u } = props, phone = useForm() === "phone";
   const tip = useTip(listedWords({ title: "Also", line: "" }, props.rows));
   return (
-    <span {...tip} {...listsAttrs(props.rows)} data-folded role="img" aria-label={props.rows.map((x) => `${x.title}. ${x.line}`).join(" ")} className="display" style={{ display: "inline-flex", alignItems: "center", minHeight: 26 * u, padding: `0 ${2 * u}px`, lineHeight: 1, fontSize: Math.max(18 * u, phone ? 0 : READ), color: "var(--on-plate)" }}>
-      {`+${props.folded.length}`}
+    <span {...tip} {...listsAttrs(props.rows)} data-folded role="img" aria-label={props.rows.map((x) => `${x.title}. ${x.line}`).join(" ")} className="display" style={{ display: "inline-flex", alignItems: "center", minHeight: 26 * u, lineHeight: 1, fontSize: Math.max(18 * u, phone ? 0 : READ), color: "var(--on-plate)" }}>
+      <span style={{ padding: "0 3px", borderRadius: 4, outline: "var(--stroke-hair) dashed color-mix(in srgb, currentColor 60%, transparent)" }}>{`+${props.folded.length}`}</span>
       <span className="sr-only">{props.folded.map((x) => ("chip" in x ? <span key={x.chip.glyph} data-status-of={props.figure} data-status={x.chip.glyph}>{x.chip.n}</span> : null))}</span>
     </span>
   );
