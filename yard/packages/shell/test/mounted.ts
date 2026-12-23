@@ -106,6 +106,8 @@ export async function mounted(node: ReactNode) {
     click: () => fire("click", under, null),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
+    /** The style of the first element with this attribute, as it stands now. */
+    styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */

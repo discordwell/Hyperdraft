@@ -210,7 +210,7 @@ export function makeStage(style:Cinema) {
     });
     const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>facts.figures.find((f)=>f.id===who) ?? null});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
