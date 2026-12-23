@@ -18,7 +18,7 @@ Airknight Parshath pierces and draws. When he has hit, or is about to fall, Meta
 
 Magician of Faith takes back Metamorphosis or Graceful Charity.
 
-Sinister Serpent comes back every turn: it is the card to discard, to Tribe-Infecting Virus above all.
+At the start of each of your turns you may take Sinister Serpent back from the graveyard: it is the card to discard, to Tribe-Infecting Virus above all.
 
 ## Traps
 

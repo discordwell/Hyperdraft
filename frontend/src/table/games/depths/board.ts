@@ -51,6 +51,8 @@ export interface Card {
   flagship?: boolean;
   left?: number;
   fresh?: boolean;
+  /** Launched this turn: its torpedo lies ready, and may not be fired before its side's next turn. Of a card: so it would be. */
+  waits?: boolean;
   moved?: boolean;
   aims?: Record<string, Aim>;
   /** What diving costs one of my boats. */
@@ -124,6 +126,9 @@ export const sideOf = (board: DepthsBoard, id: string): Who | null =>
 /** How a boat stands before the eye: its painting, its own shadow (it is known, and dark), or a shape nobody can read. */
 export type Seen = 'hull' | 'shade' | 'dark';
 export const howSeen = (card: Card, mine: boolean): Seen => (mine || card.seen ? 'hull' : card.known ? 'shade' : 'dark');
+
+/** One of my boats that can fire now, at something it reaches. */
+export const canFire = (card: Card): boolean => Object.keys(card.aims ?? {}).length > 0;
 
 /** It is in the water, and not in a hand. */
 export const isBoat = (card: Card): boolean => typeof card.depth === 'number';
