@@ -12,6 +12,7 @@ import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { FULL_LINKS, LANDS_MS, cues } from "../beats.tsx";
+import { HEAVY } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import { frames, proposedKey } from "../facts.tsx";
 import { isHunter } from "../foes.ts";
@@ -183,6 +184,21 @@ describe("a turn's end", () => {
       expect(moves.filter((q) => q.b.move === "wind" && q.b.to !== undefined).map((q) => q.b.to), st.key).toEqual(refs.filter((x, i) => refs.indexOf(x) === i));
     }
     expect(guards + reached).toBeGreaterThan(20);
+  });
+
+  // Regression (2026-12-23): 2 and 8 on a guard were one sound, the same take at the same pitch and strength.
+  it("tells a blow on a guard by what it takes, and no two of a turn after one another the same", () => {
+    let heavy = 0;
+    for (const st of ends) {
+      const heard = st.laid.flatMap((c) => (c.cue.t === "event" && c.cue.event.e === "mech" && c.cue.event.ev === "guard" ? c.beats.flatMap((b) => (b.beat === "sound" ? [{ n: (c.cue as { event: { n: number } }).event.n, b }] : [])) : []));
+      for (const [i, { n, b }] of heard.entries()) {
+        expect(b.instead).toBe(true);
+        expect(b.sound, `${st.key}: ${n}`).toBe(n >= HEAVY ? "guard.heavy" : "guard.holds");
+        if (n >= HEAVY) heavy++;
+        if (i > 0) expect([b.sound, b.rate], st.key).not.toEqual([heard[i - 1]!.b.sound, heard[i - 1]!.b.rate]);
+      }
+    }
+    expect(heavy).toBeGreaterThan(0);
   });
 
   it("raises the health of one that feeds on hers as it has each of them down, and not before", () => {
