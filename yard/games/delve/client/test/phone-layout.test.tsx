@@ -245,7 +245,8 @@ describe("the small card of a card picked up", () => {
   it("stands over Wren, every card with its foot in the same place, whole on the page and clear of the foes, the plates and the blocks", () => {
     expect(SAID.length).toBeGreaterThan(300);
     const wider: string[] = [];
-    for (const s of PHONE_SIZES)
+    // The lowest page it was looked at on besides: its foot lay on her plate there.
+    for (const s of [...PHONE_SIZES, { w: 712, h: 300 }])
       for (const n of [1, 2, 3, 4]) {
         const l = phoneFightLayout({ size: s }, Array.from({ length: n }, (_, i) => i + 1), 0, 8, 0);
         const hero = l.figures.find((f) => f.id === HERO)!, foes = Math.min(...l.figures.filter((f) => f.id !== HERO).map((f) => f.plate.x)), plates = Math.min(...l.figures.map((f) => f.plate.y));
@@ -257,8 +258,8 @@ describe("the small card of a card picked up", () => {
           if (r.w > hero.plate.w) wider.push(`${c.title} ${at(s)}`);
         }
       }
-    // Only on the lowest phone is a card so long that it is wider than her plate.
-    expect([...new Set(wider)].filter((x) => !x.endsWith("750x340"))).toEqual([]);
+    // Only on the lowest pages is a card so long that it is wider than her plate.
+    expect([...new Set(wider)].filter((x) => !x.endsWith("750x340") && !x.endsWith("712x300"))).toEqual([]);
   });
 
   it("has every word of every name whole, at 12 px or more, there and over a finger", () => {

@@ -64,8 +64,8 @@ export function pickedAt(l: Pick<FightLayout, "course" | "figures">, face: Said,
   const foot = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y)) - 4, most = Math.max(plate.w, foes - GAP - plate.x);
   let w = plate.w;
   while (w < most && smallTall(face, w) > foot - PICKED_TOP) w = Math.min(most, w + 4);
-  const h = smallTall(face, w);
-  return { x: plate.x, y: Math.max(PICKED_TOP, foot - h), w, h };
+  const h = Math.min(smallTall(face, w), foot - PICKED_TOP);
+  return { x: plate.x, y: foot - h, w, h };
 }
 /** The room kept over it. */
 export const PICKED_TOP = 4;
