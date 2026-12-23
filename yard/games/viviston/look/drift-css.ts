@@ -6,7 +6,7 @@ export const LOOK_DRIFT_CSS = `
 @keyframes lk-by { from { transform: translateX(1.4%); } to { transform: translateX(-1.4%); } } @keyframes lk-back { from { transform: translateX(-5%); } to { transform: translateX(5%); } } @media (prefers-reduced-motion: reduce) { .lk-dust { animation: none !important; } }
 /* Whole, as it is painted, with nothing over it. */ .lk-home { position: absolute; z-index: 1; max-width: none; pointer-events: none; }
 .lk-laid { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; opacity: 0; }
-.hf .lk-rise .hf-part { cursor: grab; } .lk-rise [data-is="pulled"] .hf-part { cursor: grabbing; } .hf .lk-rise .hf-part:disabled { cursor: default; } .hf .lk-rise .hf-part:active { scale: none; translate: none; transform: none; }
+.hf .lk-rise .hf-part { cursor: pointer; } .lk-rise [data-is="pulled"] .hf-part { cursor: grabbing; } .hf .lk-rise .hf-part:disabled { cursor: default; } .hf .lk-rise .hf-part:active { scale: none; translate: none; transform: none; }
 /* The dark behind the words is the dark of the page: the old one was seen on it as a green stain. */
 .lk-rise .hf-hold-told { top: auto; text-wrap: balance; text-shadow: 0 0 3px #0d0310, 0 1px 7px #0d0310, 0 0 18px rgb(13 3 16 / .8); } .lk-rise .hf-hold-told::before { background: radial-gradient(closest-side, rgb(13 3 16 / .58), rgb(13 3 16 / .4) 55%, transparent); } .lk-rise .hf-hold-told small { display: block; font-size: 1em; line-height: 1.2; } .lk-rise .lk-why { color: var(--bad); } .lk-rise [data-is] .hf-hold-told { color: var(--game-white); }
 .lk-good { display: inline-flex; align-items: center; gap: 5px; color: var(--good); font-weight: 700; }
@@ -15,8 +15,8 @@ export const LOOK_DRIFT_CSS = `
 /* They go dark when it is done; while it is only lifted they flicker. */
 [data-is="done"] .lk-days > i { background: #2c3a3c; box-shadow: none; } [data-is="lifted"] .lk-days > i { animation: lk-flickers .7s ease-in-out infinite alternate; } @keyframes lk-flickers { to { opacity: .35; } }
 .lk-grip { position: absolute; } .lk-grip[data-by] { position: static; display: inline-block; margin-right: .4em; vertical-align: -.06em; } .lk-grip .hf-grip-of { position: static; color: #f6f1e8; } .lk-grip b { text-shadow: 0 0 .1em #0d0310, 0 0 .2em #0d0310, 0 0 .34em #0d0310; } .lk-grip .hf-grip-of > span { filter: drop-shadow(0 0 2px #0d0310); }
-/* It stands under the rack that will be used, on her. */
-.lk-rack { position: absolute; left: 0; top: 0; margin: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .18s; color: #ffe2b0; text-shadow: 0 0 3px #0d0310, 0 1px 7px #0d0310, 0 0 14px #0d0310; } .lk-rack[data-on="true"] { opacity: 1; } .lk-rack > span { position: absolute; top: 2.2em; translate: -50% 0; white-space: nowrap; }
+/* It stands on her strip, in two lines where that is high enough. */
+.lk-rack { position: absolute; left: 0; top: 0; margin: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .18s; color: #ffe2b0; text-shadow: 0 0 3px #0d0310, 0 1px 7px #0d0310, 0 0 14px #0d0310; } .lk-rack[data-on="true"] { opacity: 1; } .lk-rack > span { position: absolute; left: 0; top: 0; translate: 0 -50%; white-space: nowrap; line-height: 1.2; } .hf[data-form="desk"] .lk-rack > span > span { display: block; }
 /* What is asked stands at the upper left as a signal's title does. */
 .lk-asking { position: absolute; left: 54px; top: 6px; width: 440px; pointer-events: none; text-shadow: 0 0 3px #0d0310, 0 1px 7px #0d0310; } .lk-asking h1 { margin: 0 0 4px; font: 700 28px/1.08 var(--font-display); text-wrap: balance; } .lk-asking p { margin: 0; font-size: 18px; line-height: 1.28; text-wrap: pretty; }
 .lk-asking[data-line] { display: flex; align-items: baseline; gap: 18px; width: auto; white-space: nowrap; }
