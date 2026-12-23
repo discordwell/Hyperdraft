@@ -56,7 +56,7 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Captain | His first three turns | Turn one against him | straight, toward, away |
 |---|---|---|---|
 | Headlong | Far off, bow toward her, nothing between; swings into her way on turn three | Straight on. Swing toward him on turn three, when he has ordered his, or hit his bow: it has two plates | 4.3, 3.1, 3.2; in turn three 4.6, 2.3, 4.8 |
-| Long Fuse | Before her to one side, going her way, slow torpedoes first | Swing away: they come where she would have been | 3.6, 3.4, 2.4 |
+| Long Fuse | Before her to one side, going her way, slow torpedoes first | Flights at home for them; with the Magazine each turns toward her once, so swinging away alone does not do it any more | 3.6, 3.4, 2.4 |
 | Full Side | Beside her from the start, going her way; loads that side and comes closer | Straight on, and be before him or behind him when three guns lie there | 2.3, 4.3, 4.1 |
 | Interceptor | Far off, bow toward her, one patrol out and all else at home | Swing away and lay guns; send nothing out alone | 8.1, 6.9, 5.4 |
 | Held Fire | Goes slowly across her way with a full side | Swing, either way: never come past that side | 2.5, 1.9, 0.9 (he keeps 1.9, 4.9, 8.1 of 10) |
@@ -101,14 +101,14 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Spearhead | 8 | 34 (28) | 2.8 (2.1) | 0 (4) | 4.7 |
 | The Salvo | 14 | 66 (53) | 3.5 (2.9) | 12 (4) | 7.6 |
 | Twice Over | 11 | 28 (17) | 1.8 (1.8) | 0 (6) | 7.7 |
-| Dead Stop | 16 | 27 (16) | 4.1 (2.7) | 11 (0) | 8.2 |
+| Dead Stop (13 since Bulkheads let 3 through) | 16 | 27 (16) | 4.1 (2.7) | 11 (0) | 8.2 |
 | Blind Side | 16 | 28 (29) | 2.0 (3.4) | 0 (10) | 6.8 |
 | Second Pass | 16 | 22 (27) | 1.5 (2.1) | 0 (4) | 7.5 |
 | Closing In | 16 | 25 (18) | 2.8 (2.2) | 0 (0) | 8.4 |
 | The Other One | 16 | 55 (46) | 5.9 (3.5) | 18 (7) | 7.4 |
 
 **Read that table with care** (23 December). In 80 runs a captain of act 3 is met 16 to 30 times, give or take 1 hull: Blind Side cost 3.4 and then 2.0, The Other One 3.5 and then 5.9, and nobody had touched them. A replay of single matches is no surer: 48 openings gave Twice Over 4.4 with two sets of decks, 56 others 2.6. Other decks on the same seeds are no second sample. Compare two versions of a captain on the same decks and seeds; believe a cost by itself only after 100 matches or more.
-**It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
+**It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Since a Magazine lets torpedoes turn he cost 4.9 there; with 10 hull for 12 it is 3.6, 6 of 100 lost. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
 
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes.
 **The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
@@ -148,7 +148,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Decoy | 0 | denies: a turn of his fire goes into it | 0.9 | no hits |
 | Minelayer | 1 | saves: a mine every turn it is sent on | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
 | Torpedo, Slow Torpedo | 1 | denies when it meets a loaded bay | 1.2 | 3.3 (2.2), 4.1 (2.6), 0.3 bays |
-| Spread | 1 | gives: up to three shots for one order | 0.9 | 1.1 (0.6) |
+| Spread | 1 | gives: three torpedoes side by side for one order; with a Magazine each brings 4 and turns | two of them against two blanks in a mixed deck, hull margin a match: +1.4, +3.4, +1.7 in acts 1, 2, 3; in the finished torpedo deck with a Magazine, act 3, 6.9 for −1.4 (48 to 56 matches, 23 December) | |
 | Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
 | Close Gun | 1 | saves: it stays loaded, needs no Fire, and keeps three spaces of a side | 1.1 | 1.1 (0.9) with a reach of one; 1.3 hull a match more with three, nothing more with two (the players hand, 23 December) |
@@ -163,18 +163,18 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 
 | Part | Does | Worth a match, in hull |
 |---|---|---|
-| Second Hangar | saves: two more ships work | 0.8 |
+| Second Hangar | saves: two more ships work | 0.8 with 1 more hull on every ship, which went on 23 December; not counted since |
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
 | Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
-| Repair Crew | returns a bay | 0.3 |
+| Repair Crew | returns a bay, and gives the order that sends a ship out again | 0.3 for the bay alone |
 | Mine Rack | gives a mine every third turn | 0.3 |
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
-| Bulkheads | denies: whatever a turn brings past 5 hull | 0 (88 pairs, 0.5 either way) |
-| Long Tanks | saves the way home | 0.2 |
-| Bow Thrusters, Throttle | give a move for orders | not counted |
+| Bulkheads | denies: whatever a turn brings past 3 hull | 0 with 5 hull (88 pairs, 0.5 either way); 3 since 23 December |
+| Long Tanks | saves the way there and the way home: two spaces a turn | 0.2 with one space |
+| Bow Thrusters, Throttle | give a move, once a fight for an order and once a turn for none | not counted |
 
 What it says:
 

@@ -20,7 +20,7 @@ const along = (from, every, f) => { const out = []; for (let at = from, i = 0; a
 /** The lowest part: each tone begins before the one under it is over, so there is never nothing */
 const ground = (highs, k, low, o = {}) => { const high = lot(highs); return along(0, [8.5, 10.5], (at) => tone(at, 15.5 + 3 * r(), high(), k * (0.8 + 0.4 * r()), low, { deep: true, up: 5, down: 6, ...o })) }
 /** Her pumps: a stroke, and a second later, as evenly as a machine, the valve that lets it back, a short hiss. (The lead, 2026-12-23: "no heartbeat anywhere".) */
-const pump = (at, k, o = {}) => [{ what: 'pump', at: at + sway(0.02), k, high: 1, beats: true, ...o }, { what: 'pump', at: at + 1 + sway(0.02), k: k * 0.6, high: 2.7, low: 4000, beats: true, ...o }]
+const pump = (at, k, o = {}) => [{ what: 'pump', at: at + sway(0.02), k, high: 1.6, beats: true, ...o }, { what: 'pump', at: at + 1 + sway(0.02), k: k * 0.6, high: 2.7, low: 4000, beats: true, ...o }]
 /** His own strokes, how many, how far apart and how deep as in voice.comes */
 const strokes = (his, at, k, o = {}) => rows(his.n, (j) => ({ what: 'stroke', at: at + j * his.gap + sway(0.015), k: k * (0.75 + 0.25 * j / his.n), high: his.rate, comes: true, p: 0.25, ...o }))
 const torch = (at, p) => ({ what: 'torch', at, k: 0.42 + 0.12 * r(), high: 0.9 + 0.2 * r(), low: 5200, p }), arc = (at, p, k = 1) => ({ what: 'arc', at, k: k * (0.18 + 0.1 * r()), high: 0.85 + 0.25 * r(), low: 5600, p }), lowered = (at, p) => [{ what: 'lowered', at, k: 0.5, high: 0.85 + 0.2 * r(), low: 1500, p }]
@@ -48,10 +48,10 @@ const SCORES = {
     () => { const high = lot([3, 4, 4.5, 2.6667]), low = lot([1.5, 2, 2.25]); return [...ground([1.5, 1, 2], 0.2, 700), ...along(1, [12, 16], (at) => [tone(at, 9, high(), 0.55, 2200, { p: -0.95 }), tone(at + 5.5, 10, low(), 0.9, 1700, { p: 0.95 })])] },
     () => { const high = lot([1.5, 2, 2.25, 3, 2.6667, 1.6875]); return [...ground([1.5, 1.3333, 1], 0.2, 700), ...along(0.5, [8, 12], (at) => { const h = high(), p = sway(0.8); return [tone(at, 9 + 3 * r(), h, 0.95, 1900, { p }), tone(at + 0.8, 8, h * 2.004, 0.2, 2100, { p: -p })] })] },
   ],
-  /** Her pumps, and under them short low tones, a narrow step up or down. Evenly, with one pair left out now and then; in bouts; or every fourth heavier and the one after it missing */
+  /** Her pumps, small and quick beside a captain's strokes, and all that is drawn lies a good deal higher than with him: what is low belongs to him. Evenly, with one pair left out now and then; in bouts; or every fourth heavier and the one after it missing */
   fight: [
     (at, i, skips) => pump(at, i % 8 === skips ? 0.25 : 1), (at, i, skips) => (i % (skips + 7) < skips + 6 ? pump(at, i % (skips + 7) ? 0.9 : 1.2) : []), (at, i) => (i % 4 === 1 ? [] : pump(at, i % 4 ? 0.85 : 1.2)),
-  ].map((beat) => () => { const high = lot([1, 1.2, 1.3333, 1.5, 1.7778, 0.8889]), skips = Math.floor(4 * r()); return [...ground([1, 1.5, 1.3333, 1.7778], 0.3, 700), ...along(0, [2, 2], (at, i) => beat(at, i, skips)), ...along(2 + 4 * r(), [9, 15], (at) => tone(at, 6 + 3 * r(), high(), 0.6, 900, { up: 2 })), ...tight(2), ...wide()] }),
+  ].map((beat) => () => { const high = lot([2, 2.4, 2.6667, 3, 1.7778]), skips = Math.floor(4 * r()); return [...ground([1.5, 2, 1.7778, 2.25], 0.3, 700), ...along(0, [2, 2], (at, i) => beat(at, i, skips)), ...along(2 + 4 * r(), [9, 15], (at) => tone(at, 6 + 3 * r(), high(), 0.6, 900, { up: 2 })), ...tight(2), ...wide()] }),
   /** His strokes, and more of them as he comes; what is drawn is drawn out of him. Her pumps are not heard here: they are what a fight without him sounds like */
   captain: his.map((lies) => (h) => { const high = lot([1, 1.0667, 0.9375, 1.125, 0.8889, 1.2]); return [...ground([1, 1.4142, 1.3333, 1.6818, 1.1892], 0.2, 700), ...lies(h, 1), ...along(2 * r(), [6.5, 9.5], (at) => tone(at, 7 + 2 * r(), 2 * high(), 1.2, 1800, { what: 'his', up: 4, down: 2, p: 0.3, comes: true })), ...tight(2), ...wide()] }),
   /** As with any captain, only that above it all his swarm is out, and never still */
@@ -67,7 +67,7 @@ const ENDS = {
   lost: [tone(0, 7, 1, 0.9, 480, { up: 0.5, down: 6, sinks: 0.5 }), tone(0.8, 6, 1.0667, 0.4, 420, { up: 0.8, down: 5, sinks: 0.42 })],
 }
 /** How loud each of them is beside the others, so that none is louder than the next one */
-const EVEN = { title: 1.2, map: 1.75, fight: 1, captain: 1, carrier: 1.3, yard: 0.82 }
+const EVEN = { title: 1.2, map: 1.75, fight: 1.25, captain: 1, carrier: 1.3, yard: 0.82 }
 /** What is drawn by acts, as her bed is another one in each: her own walls; the same with grit under the bow, a little lower; and at the Inner Edge few walls, hollow, lower still. lift: where the ceiling lies beside that */
 const STEEL = [{ what: 'bowed', high: 1, lift: 1 }, { what: 'grated', high: 0.9439, lift: 1.3 }, { what: 'hollow', high: 0.8409, lift: 0.85 }]
 const LOOPS = new Set(['bowed', 'grated', 'hollow', 'his', 'whirr'])
@@ -82,7 +82,7 @@ export function singer({ A, made, out, lowest, now, ahead }) {
   /** gone: so much of it is over already, when one comes back into the middle of a tone */
   function note(n, t, gone, to) {
     const { what, high, lift } = n.what === 'drawn' ? STEEL[act] : { what: n.what, high: 1, lift: 1 }, all = made[what]; if (!all) return
-    const loop = LOOPS.has(what), s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, n.deep ? to.deep : to.full), q = A.createStereoPanner(), close = n.comes ? near : 1, k = n.k * (0.4 + 0.6 * close) * (n.beats ? 0.55 + 0.45 * Math.min(1, 2 * hot) : 1) * (0.92 + 0.16 * r()), low = (n.low ?? { stroke: 1700 }[what] ?? 1500) * lift * (0.3 + 0.7 * close)
+    const loop = LOOPS.has(what), s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, n.deep ? to.deep : to.full), q = A.createStereoPanner(), close = n.comes ? near : 1, k = n.k * (0.4 + 0.6 * close) * (n.beats ? 0.55 + 0.45 * Math.min(1, 2 * hot) : 1) * (0.92 + 0.16 * r()), low = (n.low ?? { stroke: 1700 }[what] ?? 1500) * lift * (what === 'stroke' ? 0.6 + 0.4 * close /* one hears from far off whose they are */ : 0.3 + 0.7 * close)
     s.buffer = all[Math.floor(r() * all.length)]; s.loop = loop; f.type = 'lowpass'; f.Q.value = 0.5; const rate = n.high * (loop && what !== 'whirr' ? high * lowest / DRAWN : 1 + sway(0.03)); s.playbackRate.value = rate; q.pan.value = n.p ?? 0; s.connect(f); f.connect(q); q.connect(g)
     if (loop) { const over = (u) => Math.max(0, Math.min(1, u / n.up, (n.sec - u) / n.down)), marks = [gone, n.up, n.sec - n.down, n.sec].filter((u, i) => !i || u > gone); g.gain.setValueAtTime(k * over(gone), t); f.frequency.setValueAtTime(low * (0.35 + 0.65 * over(gone)), t); for (const u of marks.slice(1)) { g.gain.linearRampToValueAtTime(k * over(u), t + u - gone); f.frequency.linearRampToValueAtTime(low * (0.35 + 0.65 * over(u)), t + u - gone) }
       if (n.to !== undefined) q.pan.linearRampToValueAtTime(n.to, t + n.sec - gone); if (n.sinks) s.playbackRate.exponentialRampToValueAtTime(rate * n.sinks, t + n.sec - gone); s.start(t, r() * s.buffer.duration); s.stop(t + n.sec - gone + 0.05)

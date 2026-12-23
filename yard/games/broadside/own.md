@@ -64,7 +64,7 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 - **A boarded bay is shut for the rest of the match**, with what lay in it. It takes two turns at the same bay.
 - **What stays with a ship of his goes where that one goes, if it can fly.** The others are left behind.
 - **Small ships under the other's bow are crushed.** Flights and whoever is beside him get out of the way.
-- **Guns aim, so a Decoy draws them**: every gun that bears on its side, for as long as it lies as near to him as she does. It is the answer to a full side, and it is gone after that.
+- **Guns aim, and a Decoy drew them**: every gun that bore on its side, for as long as it lay as near to him as she did. It is in no pool any more (cards.md, 23 December): one turn of his fire was not worth a card.
 - **Bow against bow is no trade.** Both have rammed, each pays 1, both lie still. At 3 each, 12 hull won it against every lighter captain.
 - A stern without room keeps a swing from happening.
 - More than 26 spaces apart, or after turn 12, he is away: nothing lost, nothing won. Who holds the end of an act does not get away.
