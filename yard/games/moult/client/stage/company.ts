@@ -395,6 +395,8 @@ export class Company {
   private dried = false;
   /** How far up her Shell would go with the card that is pointed at, or 0. */
   would = 0;
+  /** How much of her is painted as she wakes, all of it hard, while the page shows her so; null else. */
+  wakes: number | null = null;
   private hardness(t: number): readonly [number, number] {
     const { from, to, t: at } = this.hard, up = (a: number, b: number): number => from + (to - from) * ease.both(part(t, at + a, at + b));
     return [up(0, HARDENS.blue), up(HARDENS.gold, HARDENS.ms)];
@@ -1849,7 +1851,8 @@ export class Company {
       const { t: came, since, from, to } = a.doing, on = part(t, came, came + LINES_MS + 500), left = (from + (to - from) * part(t, since, since + 260)) * part(on, 0.35, 1);
       return { hard: [1, 1], would: 0, done: left, drawn: left, scraped: 2 * (1 - part(on, 0, 0.35)), lag: [x, y], cracked: false, numb: false, leaking: false, dice: a.seed % 97 };
     }
-    return { hard: hers ? this.hardness(t) : [1, 1], would: hers && !sheds ? this.would : 0, done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
+    const wakes = hers && !sheds ? this.wakes : null;
+    return { hard: hers && wakes === null ? this.hardness(t) : [1, 1], would: hers && !sheds && wakes === null ? this.would : 0, done: wakes ?? (hers ? has : 1), drawn: wakes ?? (hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1), scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
 
   private look(a: Actor, t: number): Look {
