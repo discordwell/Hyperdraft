@@ -129,6 +129,6 @@ export const HERD_CARDS = {
       [{ do: "on", hears: "foeHits", then: [{ do: "hit", n: 5, to: "heard" }, { do: "cows", who: "self", n: 1 }] }],
       [{ do: "on", hears: "foeHits", then: [{ do: "hit", n: 8, to: "heard" }, { do: "cows", who: "self", n: 1 }] }],
     ],
-    own: { coupled: "Whenever a foe hits, blocked or not, deal {hit} damage back, and a cow climbs aboard this carriage." },
+    own: { coupled: "Whenever a foe hits, blocked or not, this carriage deals {hit} back and gains {cows|cows}." },
   },
 } satisfies CardRows;

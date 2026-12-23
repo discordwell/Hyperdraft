@@ -6,19 +6,19 @@ import { SCALE_COUNTS } from "../../mechanics/types.ts";
 import type { After } from "../helpers/card-fights.ts";
 import { companyOf, end, playCard, ride } from "../helpers/card-fights.ts";
 import { theCards } from "../helpers/cards.ts";
-import { read, trainIn } from "../helpers/train-fixture.ts";
+import { read } from "../helpers/train-fixture.ts";
 
 describe("the Firebox's cards", () => {
   theCards(FIREBOX_CARDS, {
     coal_shovel: { says: "Play: Generate # Heat. Couple: Generate # Heat." },
-    steam_hammer: { says: "Play: Deal # damage, and # more for each Heat you spend, up to #. Couple: Spend # Heat to deal # damage.", grows: [SCALE_COUNTS.heat] },
+    steam_hammer: { says: "Play: Spend your Heat, up to #. Deal # damage, plus # for each. Couple: Spend # Heat to deal # damage.", grows: [SCALE_COUNTS.heat] },
     bellows: {
-      says: "Play: Generate # Heat, and as much as your train generated in the last pass. Couple: Generate # Heat, and # more if the carriage ahead generated Heat this pass.",
-      plus: "Play: Generate # Heat, and twice as much as your train generated in the last pass. Couple: Generate # Heat, and # more if the carriage ahead generated Heat this pass.",
+      says: "Play: Generate # Heat, plus what your train generated in the last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
+      plus: "Play: Generate # Heat, plus twice what your train generated in the last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
       grows: [SCALE_COUNTS.heatAhead, SCALE_COUNTS.heatMade],
     },
-    hot_box: { says: "Play: Generate # Heat and gain # Block. Couple: Generate # Heat. Gain # Block for each carriage that has generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
-    scalding_jet: { says: "Play: Spend # Heat to deal # damage to every foe; without it, deal #. Couple: Spend # Heat to deal # damage to every foe." },
+    hot_box: { says: "Play: Generate # Heat and gain # Block. Couple: Generate # Heat. Gain # Block for each carriage that generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
+    scalding_jet: { says: "Play: Spend # Heat to deal # damage to every foe; without it, deal them #. Couple: Spend # Heat to deal # damage to every foe." },
     pressure_valve: { says: "Play: Spend # Heat to draw # cards and gain # energy. Couple for #: Spend # Heat to draw a card and gain # energy." },
     well_done: {
       says: "Play: Deal # damage. If the foe falls, gain # energy and draw a card. Couple: If you have # Heat or more, spend it all and deal # damage for each.",
@@ -34,7 +34,7 @@ describe("the Firebox's cards", () => {
       plus: "Play or couple: Triple your Heat. Take # damage for every # Heat remaining at end of turn.",
       grows: [SCALE_COUNTS.heat],
     },
-    handful_of_coal: { says: "Play: Generate # Heat. Draw # more card next turn. Couple for #: Generate # Heat for every other carriage that has generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
+    handful_of_coal: { says: "Play: Generate # Heat. Draw # more card next turn. Couple for #: Generate # Heat for every other carriage that generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
     branding_iron: { says: "Play: Deal # damage and generate # Heat. Couple: Each time the carriage ahead hits a foe, generate # Heat.", grows: [SCALE_COUNTS.hits] },
     steam_curtain: { says: "Play: Gain # Block; # if you've spent Heat this turn. Couple: Whenever you spend Heat, gain # Block.", grows: [SCALE_COUNTS.spent] },
     condenser: {
@@ -42,12 +42,12 @@ describe("the Firebox's cards", () => {
       plus: "Play: Gain back twice the Heat you've spent this turn. Couple for #: Whenever you spend Heat, two thirds of it comes back, rounded up.",
       grows: [SCALE_COUNTS.spent],
     },
-    slow_roast: { says: "Play: Deal # damage for each Heat generated this turn. Couple: Deal # damage for each Heat your train has generated this pass.", grows: [SCALE_COUNTS.heatMade] },
+    slow_roast: { says: "Play: Deal # damage for each Heat generated this turn. Couple: Deal # damage for each Heat your train generated this pass.", grows: [SCALE_COUNTS.heatMade] },
     steam_whistle: {
       says: "Play: Spend # Heat to Rattle every foe for # turns and draw # cards; without it, Rattle them for # turn. Couple: Spend # Heat to Rattle every foe for # turn.",
     },
     meltdown: {
-      says: "Play: Spend all your Heat. Each deals # damage to every foe. Set your train alight. Couple: When this carriage is destroyed, spend all your Heat. Each deals # damage to every foe.",
+      says: "Play: Spend all your Heat. Each deals # damage to every foe. Couple: When it's destroyed, spend all your Heat. Each deals # damage to every foe.",
       grows: [SCALE_COUNTS.heat],
     },
   });
@@ -110,11 +110,10 @@ describe("the Firebox's cards", () => {
     expect([rattled(pass("steam_whistle+", 1)), pass("steam_whistle+", 1).heat]).toEqual([[1, 1], 0]);
   });
 
-  it("Meltdown: every Heat a hit on every foe, and the train alight; coupled, the same as it is destroyed", () => {
+  it("Meltdown: every Heat a hit on every foe; coupled, the same as it is destroyed", () => {
     const melted = (card: "meltdown" | "meltdown+") => playCard(ride({ hand: [card], cars: ["headbutt", "brace"], heat: 10, foes: 2 }), 0);
-    expect(melted("meltdown")).toMatchObject({ each: [30, 30], heat: 0 });
-    expect(melted("meltdown+").each).toEqual([40, 40]);
-    expect(Object.values(trainIn(melted("meltdown").s).alight)).toEqual([2, 2]);
+    expect(melted("meltdown")).toMatchObject({ each: [40, 40], heat: 0 });
+    expect(melted("meltdown+").each).toEqual([60, 60]);
     // It burns up as the turn ends: 3 to every foe, as any carriage that does.
     const burnt = (card: "meltdown" | "meltdown+") => end(ride({ cars: ["brace", card], alight: { 2: 1 }, heat: 10, foes: 2 }));
     expect(burnt("meltdown")).toMatchObject({ each: [43, 43], heat: 0 });

@@ -231,6 +231,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         lost.couples(at, () => inPlace(who), high, t, k);
         return true;
       }
+      case "hollow":
+        ride.kick(who, place(who) ?? 0, 9);
+        thud(marks, t, () => inPlace(who), 2, k);
+        return true;
       case "torn":
       case "hooked":
         if (at === null) return true;
