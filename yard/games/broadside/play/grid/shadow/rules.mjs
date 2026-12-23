@@ -206,7 +206,7 @@ const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) 
 const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.rubble.length ? NOTES.rubble : undefined)
 const holds = (s, a, c, b, his) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
-  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
+  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
 }
 /** What reaches each side of a great ship this turn as things stand, and what of it comes past the armor. */
 function armorOf(s, a, id) {
@@ -282,7 +282,7 @@ export function losses(from, far = 3) {
   for (let i = 0; i < far && !over(s); i++) {
     const kind = new Map([...s.chains.map((c) => [`f${c.by}`, c.kind]), ...s.foes.map((f) => [fid(f), f.kind]), ...(s.him?.ships ?? []).map((p) => [sid(p), p.kind])]), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map()
     const named = new Set(); let r = step(s, 'end'); const lost = r.state.over === 'lost'; if (lost) r = step(afloat(s), 'end')
-    for (const e of r.events) if (e.t === 'ram' && (e.to !== 'him' || e.cost)) { const n = e.to === 'him' ? e.cost : e.dmg, side = e.to === 'him' ? 'bow' : e.side, q = sides.get(side) ?? { side, n: 0, by: [], out: [], bays: [] }; sides.set(side, q); q.n += n; q.by.push('ram') }
+    for (const e of r.events) if (e.t === 'ram' && (e.to === 'him' ? e.cost : e.dmg)) { const n = e.to === 'him' ? e.cost : e.dmg, side = e.to === 'him' ? 'bow' : e.side, q = sides.get(side) ?? { side, n: 0, by: [], out: [], bays: [] }; sides.set(side, q); q.n += n; q.by.push('ram') }
     else if (e.t === 'hit' && e.to === 'me') {
       const side = e.past === 'falls' ? `falls.${kind.get(e.by)}` : e.bay >= 0 ? (e.bay < 3 ? 'port' : 'starboard') : (e.cell[0] - me[0]) * dx + (e.cell[1] - me[1]) * dy > 0 ? 'bow' : 'stern'
       const q = sides.get(side) ?? { side, n: 0, by: [], out: [], bays: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg && !named.has(side + e.by)) { named.add(side + e.by); q.by.push(kind.get(e.by) ?? (CARDS[e.by]?.gun ? 'gun' : e.by === 'rubble' ? 'rubble' : 'torpedo')) } /* a Gunship fires twice and is one Gunship */ if (e.lost) q.out.push(e.card)
