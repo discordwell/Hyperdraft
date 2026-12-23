@@ -84,7 +84,7 @@ export * from "./run/deal.ts";
 export * from "./run/jobs.ts";
 export * from "./run/callers.ts";
 export * from "./run/door.ts";
-export { nobodyComes } from "./run/worn.ts";
+export { nobodyComes, runStatics } from "./run/worn.ts";
 export * from "./run/difficulty.ts";
 export * from "./run/rewards.ts";
 export * from "./run/fence.ts";
