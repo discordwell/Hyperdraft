@@ -147,7 +147,8 @@ const WAYS: Readonly<Record<string, Way>> = {
     ms: PASSES.unrolls,
     run({ el, home, after, pace }) {
       const ms = PASSES.unrolls * pace, wide = el.offsetWidth, easing = "cubic-bezier(0.35, 0.1, 0.35, 1)", roll = layer("pass-roll", home);
-      roll.style.zIndex = "3";
+      // Under what is taken along from the page left.
+      roll.style.zIndex = "2";
       // By the same measure as the chart's edge: moved for itself, it ran a frame ahead of that (filmed 2026-12-23).
       const rolls = passes(roll, -42, wide + 158, ms, after, easing);
       gone(roll, rolls);
