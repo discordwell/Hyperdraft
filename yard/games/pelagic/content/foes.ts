@@ -284,7 +284,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(5)], [eat(2), heavy(14), light(7), light(4)], [light(9), light(8), light(5)], [heavy(14, "through"), light(7), light(5)]],
     frenzy: [[light(8), heavy(13), light(6)]], grows: 2 },
   // No small strikes: all of them in one turn, and the next one all on guard or at the food. Vents and tricks go on.
-  "a3-first-shells": { name: "Giant Isopod", health: 90,
+  "a3-first-shells": { name: "Giant Isopod", health: 84,
     own: { word: "curls", says: "Strike it, and nothing hurts it in your next turn." },
     turns: [[grow(1)], [heavy(9), light(7), light(5)], [heavy(12), light(8), light(6)], [heavy(11), light(8), light(6), light(4)], [heavy(14), light(9), light(7)]],
     frenzy: [[heavy(12), light(8), light(6), light(4)]], grows: 2 },
