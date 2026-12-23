@@ -1322,6 +1322,20 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
   }
 }
 
+/** Remembers the first explanation the mouse holds, as it is held (`TipLayer`, for its life). A store that refuses is remembered for this page alone. */
+export function rememberHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } }): () => void {
+  return tips.subscribe(() => {
+    const first = tips.chain()[0];
+    if (heldHere || first?.pinned !== true || first.by !== "mouse") return;
+    heldHere = true;
+    try {
+      store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
+    } catch {
+      // Kept for this page only.
+    }
+  });
+}
+
 type FaceSize = { readonly w: number; readonly h: number };
 type FaceSizes = readonly [FaceSize, ...FaceSize[]];
 /** The sizes an upgrade's face is drawn at in an explanation, the least first: it takes the first its words stand in at 12 px or more (`PHONE.rules`). */
@@ -1659,16 +1673,7 @@ export function TipLayer() {
     setGameTerms(store?.game.words.terms, store?.game.words.title);
     return store === null ? undefined : followActs(store);
   }, [store]);
-  const heldByMouse = chain[0]?.pinned === true && chain[0].by === "mouse";
-  useEffect(() => {
-    if (!heldByMouse || store === null) return;
-    heldHere = true;
-    try {
-      store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
-    } catch {
-      // A store that refuses keeps it for this page only.
-    }
-  }, [heldByMouse, store]);
+  useEffect(() => (store === null ? undefined : rememberHeld(store)), [store]);
   const terms = useTerms();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
