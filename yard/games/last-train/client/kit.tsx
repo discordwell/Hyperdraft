@@ -68,10 +68,10 @@ export function CutTitle(props: { readonly children: ReactNode; readonly px: num
   const cut = `lt-cut-${Math.round(props.px * 10)}`;
   return (
     <>
-      <CutEdge id={cut} px={props.px} />
       <As data-cut={props.own === true ? "own" : ""} className="display" style={{ fontSize: props.px, textShadow: "none", filter: `url(#${cut})`, ...props.style }}>
         {props.children}
       </As>
+      <CutEdge id={cut} px={props.px} />
     </>
   );
 }
