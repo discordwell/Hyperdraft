@@ -52,6 +52,8 @@ const CELLS = 13;
 /** After the head's first flap, each row's sets out this much later than the one over it, and runs through its letters in so long. */
 const ROW_AFTER = 14;
 const ROW_RUNS = 170;
+/** How long it takes the board to come up on its posts: whole, and read, from its first frame. */
+const COMES_MS = 140;
 
 /** What the board says now, the last page opened on it last: the next one turns its flaps from there. */
 const says: string[] = [];
@@ -78,6 +80,8 @@ function Board(props: { readonly box: DesignBox; readonly name: string; readonly
   const { x, y, w, h, s } = boardAt(box);
   const rate = useRate();
   const before = useBefore(name);
+  // Up from its posts where none stood yet, and not again as the player sets how much moves.
+  const [comes] = useState(before === "" && rate !== null ? COMES_MS * rate : null);
   const unit = UNIT[box.form ?? "desk"];
   const post = (share: number) => <span aria-hidden="true" className="lt-post" style={{ left: x + w * share, top: y + h - 4, height: box.size.h - y - h + 4 }} />;
   return (
@@ -86,7 +90,7 @@ function Board(props: { readonly box: DesignBox; readonly name: string; readonly
       <style>{ROWS_CSS}</style>
       {post(0.1)}
       {post(0.87)}
-      <div {...props.dialog} className="lt-rows" data-turns={rate === null ? undefined : ""} style={{ ...boardStyle(unit.rim), left: x, top: y, width: w, height: h, ["--s" as string]: s }}>
+      <div {...props.dialog} className="lt-rows" data-turns={rate === null ? undefined : ""} style={{ ...boardStyle(unit.rim), left: x, top: y, width: w, height: h, ["--s" as string]: s, animation: comes === null ? undefined : `lt-comes ${comes}ms cubic-bezier(.2, .8, .3, 1)` }}>
         <header>
           {props.lead}
           <h2>
@@ -170,7 +174,7 @@ function Volume(props: { readonly row: SettingRow; readonly slides: NonNullable<
       {Array.from({ length: STEPS }, (_, i) => (
         <i key={i} data-on={i < lit} />
       ))}
-      <b aria-hidden="true" style={{ left: `${slides.at * 100}%` }} />
+      <b aria-hidden="true" className="lt-grip" style={{ left: `${slides.at * 100}%` }} />
       <Slider name={row.id} title={row.title} slides={{ ...slides, to }} className="lt-slider" />
     </div>
   );
