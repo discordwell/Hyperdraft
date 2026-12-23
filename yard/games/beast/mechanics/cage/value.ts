@@ -39,6 +39,7 @@ import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
 import { madeFace, madeSeen } from "./made.ts";
+import { plainWorth } from "./plain.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
@@ -291,8 +292,9 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
   if (found === undefined) return 0;
   // A3 r1: a trophy a family builds is worth what its family says (ops/family.ts `trophies`), the dare's cage side's too.
   const built = trophyRule(found);
-  if (built !== undefined) return Math.round(built.worth(game) * 10) / 10;
-  if (DARE_TROPHIES.includes(found) || !(BUILT_TROPHY_KEYS as readonly string[]).includes(found)) return 0;
+  const plain = plainWorth(game, found);
+  if (built !== undefined) return Math.round((built.worth(game) + plain) * 10) / 10;
+  if (DARE_TROPHIES.includes(found) || !(BUILT_TROPHY_KEYS as readonly string[]).includes(found)) return Math.round(plain * 10) / 10;
   const key = found as CageTrophyKey;
   const t = cageTuning(game);
   const f = A_FIGHT;
@@ -312,7 +314,7 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
     // A held door at the key's price a bar short in place of the door's.
     spare_key: (t.doorPrice - t.spareKey) * f.short * f.holds,
     // A door of two or more readies its Fright for each head past the first on every loose thing (the fixer's F1).
-    chalk: t.chalk * FOE_HP * f.loose * f.doors * f.doorsOfTwo,
+    chalk: t.chalk * FOE_HP * f.loose * f.doors * (1 + f.doorsOfTwo) * 0.5,
     // A card drawn for each big card a hand holds (A3 r1, B8: every one), at the starter's Surprise! (T5 r8).
     popper: bigCards(game, t.popperLoud) * f.card * FOE_HP * f.turns,
     // Hype, at the best reader's rate, where a deck holds a reader and draws it.
@@ -324,7 +326,7 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
     // classes, at the game's card price.
     mixed_bag: 4 * f.doorsOfTwo * moneyWorth(game),
   };
-  return Math.round(worth[key] * 10) / 10;
+  return Math.round((worth[key] + plain) * 10) / 10;
 }
 
 /** Basis points of a whole. */

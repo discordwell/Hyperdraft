@@ -9,7 +9,7 @@ import type { LessonBoard } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { Settings } from "../src/ui/Settings.tsx";
-import { guideKey } from "../src/wiki/Tutorial.tsx";
+import { guideKey } from "../src/wiki/taught.ts";
 import { newRun } from "./fixture/engine.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";

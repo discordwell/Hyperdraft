@@ -7,6 +7,7 @@ import type { CardUid, GameState } from "../../../../packages/core/src/index.ts"
 import { hesitate, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
+import { PLAIN } from "../../content/relics.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { boxed, usedUp } from "../../mechanics/cage/box.ts";
@@ -340,7 +341,7 @@ describe("Cardboard Box: a card saved for its moment", () => {
       const f = fightOf("eyes", ["cardboard_box", "duck", "duck", "duck", "duck"], { trophies });
       return blockOf(choose(cast(f, "cardboard_box"), inHand(f, "duck")[0]!));
     };
-    expect(blockWith(["gift_bag"])).toBe(blockWith([]));
+    expect(blockWith(["gift_bag"])).toBe(PLAIN.gift_bag.block + blockWith([]));
   });
 
   it("a save in the middle of the choice, and one with a card in the box, play on alike", () => {

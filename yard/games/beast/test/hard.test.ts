@@ -40,6 +40,12 @@ describe("one more at the door on Hard", () => {
     expect(ACT_ONE_PIECES.filter((p) => game.content.cases[pieceCaseId(p)]!.hardWaves !== undefined)).toEqual([]);
   });
 
+  it("never stands in the room Act 2 opens with, so an act is seen before the door is", () => {
+    const opens = ACT_TWO_PIECES.filter((p) => p.kind === "open");
+    expect(opens).not.toEqual([]);
+    expect(opens.filter((p) => doors.includes(p))).toEqual([]);
+  });
+
   it.each(doors.map((p) => p.key))("%s: is told from turn one with what it then hits for, and changes nothing on turn one", (key) => {
     const [regular, hard] = [enter(key, "regular"), enter(key, "hard")];
     expect(cage(regular).coming).toBeUndefined();

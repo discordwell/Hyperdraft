@@ -53,8 +53,8 @@ import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
 import { ownSign, wornBy } from "../plate-signs.ts";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
-import type { HandCard, comingOf } from "../table.tsx";
-import { atTheDoor, encounterOf, enemyShown, faceOf, fallenOf, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken } from "../table.tsx";
+import type { HandCard, comersOf, comingOf } from "../table.tsx";
+import { atTheDoor, cageOf, encounterOf, enemyShown, faceOf, fallenOf, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { BAND_RULES_PX, BAND_TITLE_PX, TAB_IN, bandHolds, captionHolds, phoneFallenSpot, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
@@ -80,6 +80,7 @@ import { Leaving, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-h
 import type { RoomNow } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
+import { ScriptOver } from "../script-stage.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { DeckItem } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
@@ -141,6 +142,8 @@ export type PhoneFightBits = {
   readonly barObs: BeastObs;
   /** The things still to come (table.tsx `comingOf`), and every thing of the fight, those among them. */
   readonly coming: ReturnType<typeof comingOf>;
+  /** The same with whoever steps in at the side door as the step plays (table.tsx `comersOf`). */
+  readonly comers: ReturnType<typeof comersOf>;
   readonly total: number;
   readonly played: Game;
   readonly theatre: boolean;
@@ -328,16 +331,17 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           </div>
         );
       })}
-      {b.dealt && b.coming.map((next) => {
-        const ir = l.phone.intents.get(next.uid);
-        return ir === undefined ? null : (
-          <div key={`next-${next.uid}`} data-read-by-column="" style={{ ...box(ir), display: "flex", justifyContent: "center", alignItems: "flex-end", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-            <ComingSigns figure={thingFigure(next.uid)} name={next.name} says={comingLine(b.cage, next)} size={15} />
-          </div>
-        );
-      })}
+      {b.dealt && (
+        <div data-read-by-column="" style={{ pointerEvents: "none" }}>
+          {b.comers.map((c) => {
+            const ir = l.phone.intents.get(c.into ?? c.uid);
+            return ir === undefined ? null : <ComingSigns key={`next-${c.uid}`} comer={c} says={comingLine(cageOf(o), c)} over={{ x: ir.x + ir.w / 2, y: ir.y + ir.h }} size={15} />;
+          })}
+        </div>
+      )}
       {b.dealt && b.machines.map((t) => <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial ?? null} ends={b.shownTurn?.signs ?? []} small={b.small} made={m.told?.made?.foe === t.x.uid ? m.told.made : undefined} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} still={levelOf(m.shell.settings.motion) === "off"} stage={l.stage} u={0.62} />)}
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
+      <ScriptOver m={m} l={l} things={b.things} room={{ x: 0, y: l.phone.caption.y, w: l.stage.x + l.stage.w, h: l.stage.y + l.stage.h - l.phone.caption.y }} phone />
       {dress?.timeline !== undefined && (
         <div aria-hidden="true" style={{ ...box(l.phone.timeline), pointerEvents: "none", zIndex: 1 }}>
           <div style={{ position: "absolute", left: 0, top: l.phone.timeline.h / 2, width: l.phone.timeline.w, transform: "scaleY(0.5)" }}>{dress.timeline((b.cage?.caged ?? b.caged.length) / Math.max(1, b.total), l.phone.timeline.w, b.inCage / Math.max(1, b.total), b.total, b.coming.length)}</div>
