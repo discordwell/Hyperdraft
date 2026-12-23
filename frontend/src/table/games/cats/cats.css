@@ -311,6 +311,8 @@
 @keyframes cats-bump { 30% { transform: scale(1.16); } }
 @keyframes cats-shake { 0%, 100% { transform: none; } 20% { transform: rotate(-5deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
 /* The light goes out in the house that lost: over theirs, or everywhere but in the window. */
+.cats-veil { position: absolute; inset: 0; z-index: 60; background: var(--t-ground); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease-out, visibility 0s .35s; }
+.cats-veil[data-veils] { opacity: 1; visibility: visible; transition: none; }
 .cats-out { position: absolute; pointer-events: none; animation: cats-came .8s .7s ease-in both; background: rgb(24 16 58 / .56); }
 .cats-out[data-who=you] { background: none; box-shadow: 0 0 0 3000px rgb(24 16 58 / .5); }
 @keyframes cats-sick-word { 0% { transform: scale(.3); opacity: 0; } 18% { transform: scale(1.2); opacity: 1; } 30%, 80% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }

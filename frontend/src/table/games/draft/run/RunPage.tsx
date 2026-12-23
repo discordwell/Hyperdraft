@@ -1,6 +1,7 @@
 /** One draft from its first pack to its last match. The server's page says where it stands; this shows that part of it. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useTurning } from '../../../../turning';
 import { DRAFT, doorOf, playOf } from '../../../../routes';
 import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
 import { codeOf } from '../../../memory';
@@ -28,7 +29,7 @@ const LOOK_MS = 2000;
 const stepsOf = (run: Run): number => run.picks.made + (run.phase === 'pick' ? 0 : run.matches.length);
 
 export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
-  const go = useNavigate();
+  const go = useTurning();
   const [run, setRun] = useState(() => handed(id));
   const first = useRef(run);
   const [coming, setComing] = useState<Run | null>(null);

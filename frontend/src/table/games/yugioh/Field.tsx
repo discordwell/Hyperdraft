@@ -169,7 +169,7 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
     const weight = heavy(card), foot = footOf(own.current?.parentElement);
     say(weight > 0.75 ? 'settles' : weight > 0.2 ? 'land' : 'lay', { after: after / 1000, gain: weight > 0.75 ? (weight - 1) * 8 : weight > 0.2 ? (weight - 0.6) * 9 : 0, pan: foot ? panOf(court, foot.x) : 0, theirs });
     if (!still()) setTimeout(() => {
-      dust(footOf(own.current?.parentElement), weight);
+      dust(foot, weight);
       if (weight > 0.42) jolt([0, 1], (weight - 0.3) * 8);
     }, after);
   };
