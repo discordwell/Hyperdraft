@@ -193,20 +193,16 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return set === null ? line : `${line}. ${set}`;
     }
     case "foldMend": {
-      // Raise the Fold (2026-12-22): what a card laid next to a wall gives it, by the other walls standing (standing.ts
-      // `foldGives`), times its own M: the first number holds until the wall its count pays from (`from`: the second, or the
-      // first under Mason's Plumb). The Fold is not one of the walls it counts (T5 r10 looker-first-timer F3), and the count
-      // has no top, so the words go on. A second Fold is rule course.fold-strike's.
-      const m = sizeAt(t, { m: 1, plus: 0 }, tier);
-      const gives = (w: number) => {
-        const s = standingWith(op.count, w);
-        return foldGives(op, s.c, s.data, t) * m;
-      };
-      const others = op.from === 1 ? "other" : "others";
-      const out = [
-        `each card laid beside a wall gives it ${gives(op.from - 1)}, ${gives(op.from)} with ${numberWord(op.from)} ${others}, ${gives(op.from + 1)} with ${numberWord(op.from + 1)}, and more after`,
-        ...(op.who === null ? [] : [`Walls ${op.who === "front" ? "hit" : `hit ${WHO_WORDS[op.who]}`} for what cards give`]),
-      ];
+      // Raise the Fold: times its own M, by the other walls standing (standing.ts `foldGives`). The Fold is not one of the
+      // walls it counts (T5 r10 looker-first-timer F3). A second Fold is rule course.fold-strike's.
+      // 2026-12-23: the coordinator gave this sentence and its length: "Each card you lay to the left of a wall mends it 8; to
+      // the right, that wall hits for 8." It says "just" for "to the", which in this game is every block that side (rule
+      // course.next). Few of the 40 words a card holds are left, so they say when it gives more (`from`), and its face says
+      // how much (client/table.tsx `opLine`: 5/15/30).
+      const s = standingWith(op.count, 0);
+      const least = foldGives(op, s.c, s.data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
+      const blow = op.who === null ? "" : `; just right, that wall ${op.who === "front" ? "hits" : `hits ${WHO_WORDS[op.who]}`} for ${least}`;
+      const out = [`each card you lay just left of a wall mends it ${least}${blow}`, `More with ${numberWord(op.from)} ${op.from === 1 ? "other" : "others"}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
