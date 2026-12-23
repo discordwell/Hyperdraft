@@ -115,7 +115,7 @@ describe("the store", () => {
     expect(keys(store.getSnapshot().offered)).toContain("first");
   });
 
-  // Regression (Last Train's reward, 2026-12-23): it comes as the last foe falls, and its cards took no press until the cut.
+  // Regression (a game's reward, 2026-12-23): it comes as the last foe falls, and its cards took no press until the cut.
   it("offers all of a page that the game has turned to before the picture's cut", () => {
     let turned = false;
     const { store } = testStore({ speed: "normal", game: { ...tiny, slice: { ...tiny.slice, turned: () => turned } } });
