@@ -160,18 +160,29 @@ function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; re
 }
 
 const TROPHY_PX = [15, 14, 13, 12, 11] as const;
+/** A trophy's name where its face is too small for it at its size, largest first; and the least height of its picture. */
+const TROPHY_NAME = [13, 12, 11] as const;
+const TROPHY_PIC = 28;
 
 /**
  * How a trophy's face is laid at `w` by `h`: its name's size, its words' largest that leave its picture two fifths of the
- * face, and the picture's height. Neither its name nor its words go under `least`: its picture gives them the room.
+ * face, and the picture's height. Neither its name nor its words go under `least`, for which its picture gives them the
+ * room, but on a face that cannot hold them so. There the name goes a step down and the words to the largest that hold;
+ * where none do, `text` is null, and the face is its name over its picture, its words under the pointer. Regression (seen
+ * 2026-12-23): in a window of 1024 by 768 the names of the Shop's trophies lay over their own words.
  */
-export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: number; readonly text: number; readonly pic: number } {
+export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: number; readonly text: number | null; readonly pic: number } {
   const inner = w - 20;
+  const under = (name: number): number => h - 22 - wrap(t.name, name, inner, "display").lines * lineH(name);
+  const tall = (text: number | null): number => (text === null ? 0 : wrap(t.text, text, inner).lines * lineH(text));
+  // As it is drawn: its lines at 1.15 and 1.3, its margins and the gaps between its three parts.
+  const holds = (name: number, text: number): boolean => wrap(t.name, name, inner, "display").lines * name * 1.15 + TROPHY_PIC + wrap(t.text, text, inner).lines * text * 1.3 <= h - 24;
+  const laid = (name: number, text: number | null) => ({ name, text, pic: Math.max(TROPHY_PIC, Math.min(Math.round(w * 0.62), Math.floor(under(name) - tall(text)))) });
   const name = wrap(t.name, 17, inner, "display").lines === 1 ? 17 : Math.max(15, least);
-  const room = h - 22 - wrap(t.name, name, inner, "display").lines * lineH(name);
-  const tall = (px: number): number => wrap(t.text, px, inner).lines * lineH(px);
-  const text = Math.max(least, TROPHY_PX.find((px) => tall(px) <= room * 0.6) ?? 11);
-  return { name, text, pic: Math.max(28, Math.min(Math.round(w * 0.62), Math.floor(room - tall(text)))) };
+  const text = Math.max(least, TROPHY_PX.find((px) => tall(px) <= under(name) * 0.6) ?? 11);
+  if (holds(name, text)) return laid(name, text);
+  const small = TROPHY_NAME.find((px) => wrap(t.name, px, inner, "display").fits) ?? 11;
+  return laid(small, TROPHY_PX.find((px) => holds(small, px)) ?? null);
 }
 
 /** A trophy drawn as large as the card beside it: its name, its picture, what it does. `short`: why he cannot buy it now. */
@@ -187,11 +198,13 @@ export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on
       <span className="card-window" style={{ position: "relative", height: s.pic, flex: "none", borderRadius: 2, overflow: "hidden", display: "grid", placeItems: "center" }}>
         <TrophyPicture relic={t.relic} side={s.pic} />
       </span>
-      <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
-        <span>
-          <RulesText text={t.text} size={s.text} tips />
+      {s.text !== null && (
+        <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
+          <span>
+            <RulesText text={t.text} size={s.text} tips />
+          </span>
         </span>
-      </span>
+      )}
     </span>
   );
 }

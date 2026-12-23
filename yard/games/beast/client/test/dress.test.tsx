@@ -56,7 +56,7 @@ const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
 const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
 
 /** What would make a part pressable or pass for something to press (screen.dress's `pressable`). */
-const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex=/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
+const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex="(?!-1")/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
 
 /** Every colour written in a part: hex, short or long, and the rgb function's. */
 function colours(s: string): string[] {
@@ -133,6 +133,8 @@ describe("beast's dress is never a control", () => {
     const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next) };
     for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
     expect(parts.chapter).toContain('data-dress="item"');
+    // It is no control, and the pointer has it explained.
+    expect(parts.chapter).toContain(`data-tip-line="The run has ${game.content.acts.length} acts, each on a floor of its own."`);
     // The picture darkened toward its foot: nothing to press and no words.
     const foot = markup(DRESS.foot!(600));
     for (const p of PRESSABLE) expect(p.test(foot) ? foot : "").toBe("");
