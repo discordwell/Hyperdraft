@@ -33,7 +33,7 @@ const LOOKS = 0.8, QUIET = [2, 3] as const;
 /** Each part of the way, from when to when: the hand goes over it, comes down, closes; it goes up, over, down; the hand opens, goes up, and home. Two of them overlap, so that no corner is sharp. */
 const TAKE = { over: [0, 1.2], down: [0.9, 2.1], shut: 2.45, up: [2.45, 3.6] } as const, SET = { over: [0, 1.4], down: [1.2, 2.3], free: 2.65, up: [2.65, 3.6], home: [3.2, 4.2] } as const;
 /** From its first part to its second one, when one hand does both; and from its own last part to its place at rest. */
-const ON = 3.4, RESTS = [3.3, 4.5] as const;
+const ON = 3.4, RESTS = [3.6, 4.8] as const, /* one that waited between two posts comes up first */ RISES = 0.5;
 
 const eased = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * u * (10 - 15 * u + 6 * u * u); };
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -91,7 +91,7 @@ export class Works {
   private way({ crane, from, to }: Turn, t: number): Spot {
     const home = this.rests(crane), over = this.clear(crane), a = from === null ? null : this.cell(from), b = to === null ? null : this.cell(to), late = from === null ? 0 : ON, x: Goes[number][] = [], y: Goes[number][] = [], start = HANGS[crane]!;
     if (a !== null) { x.push([...TAKE.over, a.x]); y.push([0, 0.9, Math.min(start.y, a.y - 60)], [...TAKE.down, a.y], [...TAKE.up, over]); }
-    if (b !== null) { x.push([late + SET.over[0], late + SET.over[1], b.x], [late + SET.home[0], late + SET.home[1], start.x]); if (a === null) y.push([0, 0.9, over]); y.push([late + SET.down[0], late + SET.down[1], b.y], [late + SET.up[0], late + SET.home[1], start.y]); }
+    if (b !== null) { x.push([a === null ? RISES : late + SET.over[0], late + SET.over[1], b.x], [late + SET.home[0], late + SET.home[1], start.x]); if (a === null) y.push([0, 0.9, over]); y.push([late + SET.down[0], late + SET.down[1], b.y], [late + SET.up[0], late + SET.home[1], start.y]); }
     else { x.push([...RESTS, home.x]); y.push([...RESTS, home.y]); }
     const begins = a === null ? home : start; return { x: at(begins.x, x, t), y: at(begins.y, y, t) };
   }
