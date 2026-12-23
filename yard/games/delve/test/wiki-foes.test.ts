@@ -89,7 +89,7 @@ describe("the page of a foe that asks something of its own in one room", () => {
     for (const { c, id, as } of rooms) {
       const parts = wikiData.own!.enemyParts!(id);
       expect(parts.find((p) => p.title === `In ${c.name}`)?.lines).toEqual(ruleOf(as));
-      expect(parts.find((p) => p.title === "On the course")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
+      expect(parts.find((p) => p.title === "On the blocks")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
     }
   });
 });
@@ -102,7 +102,7 @@ describe("The King's page", () => {
     const met = [...pattern.opener, ...pattern.then.order];
     expect(text.split(KIT_FLAGS.find((f) => f.id === KIT.dew)!.meaning.replace(/^You/, "you"))).toHaveLength(2);
     expect(turns!.lines).toHaveLength(met.length + 4);
-    expect(turns!.lines[1]).toContain("block his staff has cracked");
+    expect(turns!.lines[1]).toContain("block his staff has broken open");
     expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
     for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
     // His rule says it in the fight, so the page would have it a second time.

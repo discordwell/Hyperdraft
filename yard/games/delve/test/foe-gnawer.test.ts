@@ -100,7 +100,7 @@ describe("the Root Gnawer", () => {
 
   it("says so", () => {
     expect(turn(["wall"]).said).toEqual(["Root Gnawer brings down Drystone Wall."]);
-    expect(saysOf("delve_gnawer", false)).toBe("It brings down what has stood longest on your course; with nothing there, it bites you.");
+    expect(saysOf("delve_gnawer", false)).toBe("It brings down what has stood longest on your blocks; with nothing there, it bites you.");
     expect(ruleOf("delve_gnawer")).toHaveLength(5);
   });
 });

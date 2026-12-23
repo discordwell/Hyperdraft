@@ -76,9 +76,9 @@ describe("the Great Digger", () => {
   });
 
   it("says so", () => {
-    expect(up([]).said).toEqual(["Great Digger goes under, and block 2 cracks."]);
+    expect(up([]).said).toEqual(["Great Digger goes under. Next turn block 2 breaks open, and it comes up there."]);
     expect(under([]).said).toEqual(["Great Digger comes up through block 2.", "Great Digger leaves a stone on block 2."]);
-    expect(saysOf("delve_delver", false)).toBe("Every second turn it is underground, out of reach, and comes up through the cracked block.");
+    expect(saysOf("delve_delver", false)).toBe("Every second turn it is under the ground, out of reach. On its next move it comes up through a block.");
     expect(ruleOf("delve_delver")).toHaveLength(5);
   });
 });

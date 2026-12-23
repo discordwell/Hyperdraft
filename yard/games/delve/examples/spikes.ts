@@ -326,7 +326,7 @@ const TEMPER_FORECAST: ModuleExample = {
 const LIGHT_ROOM: ModuleExample = {
   id: "light-room",
   // The integrator (2026-12-12; LN167 R2, P-lamplight's measure): Light the Room leaves its block after its Work.
-  title: "Light the Room keeps its block for the Work it is laid, then stands beside the course still lit and rings at every Work; it is a light, and alone, one light lit, it lifts nothing",
+  title: "Light the Room keeps its block for the Work it is laid, then stands beside the blocks still lit and rings at every Work; it is a light, and alone, one light lit, it lifts nothing",
   teaches: [],
   setup: {
     ...base,
@@ -511,7 +511,7 @@ const RAVENOUS: ModuleExample = {
 // first lays his pick every other turn, so the light shows his own move as well.
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
-  title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",
+  title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the blocks",
   teaches: [],
   setup: {
     ...base,
