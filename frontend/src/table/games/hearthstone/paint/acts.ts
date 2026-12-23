@@ -280,7 +280,7 @@ export function molten(from: Spot, bed: Spot, picture: Picture | null, size: rea
 export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Picture | null, size: readonly [number, number], t0: number, ms: number): Act {
   const start = { x: from.x + from.w / 2, y: from.y + from.h / 2 }, high = Math.max(size[1], from.h * 0.12);
   const trail = Array.from({ length: 40 }, () => ({ at: rnd(0.16, 0.96), x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(0.03, 0.07) }));
-  const way = (t: number) => clamp((t - 0.12) / 0.88) ** 2.1, wide = (t: number) => { const s = out(clamp(t / 0.95)); return [from.w + (size[0] - from.w) * s, from.h + (size[1] - from.h) * s] as const; };
+  const way = (t: number) => clamp((t - 0.12) / 0.88) ** 2.1, wide = (t: number) => { const s = out(clamp(t / 0.66)), big = 1.9 - 0.9 * clamp((t - 0.55) / 0.45) ** 2; return [from.w + (size[0] * big - from.w) * s, from.h + (size[1] * big - from.h) * s] as const; };
   return {
     t0, ms, draw(x, t) {
       x.save(); // blue, or it is lost before the bright window
@@ -295,7 +295,7 @@ export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Pictur
         x.fill();
       }
       x.restore();
-      const p = bow(start, bed, high, way(t)), [w, h] = wide(t), cut = 0.5 - 0.25 * clamp(t / 0.45), turns = clamp((t - 0.3) / 0.35), hot = Math.sin(Math.PI * clamp(t * 1.15)) ** 0.7;
+      const p = bow(start, bed, high, way(t)), [w, h] = wide(t), cut = 0.5 - 0.25 * clamp(t / 0.45), turns = clamp((t - 0.3) / 0.35), hot = clamp(t / 0.16) * (1 - 0.8 * clamp((t - 0.3) / 0.35));
       x.translate(p.x, p.y);
       const deep = x.createRadialGradient(0, 0, 0, 0, 0, Math.max(w, h) * 0.95);
       deep.addColorStop(0, `rgba(36,102,208,${0.85 * hot})`);
@@ -306,8 +306,13 @@ export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Pictur
       x.beginPath(); // its corners run in to the edges of the stone
       for (const [a, b] of [[0, -0.5], [cut, -cut], [0.5, 0], [cut, cut], [0, 0.5], [-cut, cut], [-0.5, 0], [-cut, -cut]]) x.lineTo(a * w, b * h);
       x.closePath();
+      x.lineWidth = Math.max(2, w * 0.05); // its lead
+      x.strokeStyle = '#1d2747';
+      x.globalAlpha = turns;
+      x.stroke();
+      x.globalAlpha = 1;
       x.clip();
-      if (pane) { x.globalAlpha = 1 - turns; x.drawImage(pane, -w / 2, -h / 2, w, h); }
+      if (pane) { x.globalAlpha = stone ? 1 - turns : 1; x.drawImage(pane, -w / 2, -h / 2, w, h); }
       if (stone) { x.globalAlpha = turns; x.drawImage(stone, -w / 2, -h / 2, w, h); }
       x.globalCompositeOperation = 'lighter';
       x.globalAlpha = 0.85 * hot;

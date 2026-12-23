@@ -118,12 +118,15 @@ export function Blows({ l }: { l: Layout }) {
     if (!shows) return;
     say('held', { theirs: true, pan: 0.25 });
   }, [shows]);
-  // The glass of what they will hold up is cut while they are still at what comes before it.
+  // The glass of what they will hold up is cut while they are still at what comes before it, and with it what it becomes.
   const told = steps.length;
   useEffect(() => {
     for (const s of steps.slice((step?.n ?? 0) + 1)) {
       const card = s.by === 'foe' && s.source !== null && s.kind !== 'attack' ? s.board.cards[s.source] : undefined;
-      if (known(card) && card.kind !== 'hero') void bake(upJob(card), true);
+      if (!known(card) || card.kind === 'hero') continue;
+      void bake(upJob(card), true);
+      if (s.kind === 'burn') void bake(jobOf(card.art, 'stone', 'cool', k, l.trough.foe.bed), true);
+      else if (card.kind === 'minion') void bake(jobOf(card.art, 'pane', 'cool', k, l.pane), true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [told]);
