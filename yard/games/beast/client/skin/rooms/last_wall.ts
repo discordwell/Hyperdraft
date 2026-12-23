@@ -115,7 +115,8 @@ export const last_wall: Room = {
       // What the cloth left of it: thin lines of paint along each stroke, fewer the further it went.
       let y = -6;
       PASSES.forEach(([x, h], k) => {
-        for (const [at, long] of [[0.24, 210], [0.5, 120], [0.78, 300]] as const) b.stroke(b.across(x + 20, x + 60 + long, "#f2c062a0", "#f2c06200"), 5, [x + 34 + 14 * (k % 3), y + 14 + h * at], [x + 60 + long, y + 8 + h * at]);
+        // Short from his palm's height down: there the card stands on it, and nothing bright is behind that.
+        for (const [at, long] of [[0.24, 210], [0.5, 120], [0.78, 300]] as const) { const from = x + 34 + 14 * (k % 3), to = k < 3 ? x + 60 + long : Math.min(x + 60 + long, 150); if (to > from + 20) b.stroke(b.across(x + 20, to, "#f2c062a0", "#f2c06200"), 5, [from, y + 14 + h * at], [to, y + 8 + h * at]); }
         y += h;
       });
     });
