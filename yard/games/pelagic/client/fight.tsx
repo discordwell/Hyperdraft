@@ -63,10 +63,12 @@ import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderCho
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
+import type { PileKind } from "./pile-mark.tsx";
+import { PILES, PileMark } from "./pile-mark.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, raisedSize, sizesOf, slotsOf, wordsAt } from "./table.tsx";
-import { ROW_WORDS, raisedLook } from "./raised.tsx";
+import { ROW_SHEET, raisedLook } from "./raised.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -83,45 +85,6 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 }
 
 // ---- small parts ---------------------------------------------------------------------------------------------------------
-
-/** Which pile a pile is: the cards still to draw, the cards played and spent, the cards laid on the floor (`out`). */
-type PileKind = "unseen" | "spent" | "out";
-const PILES: readonly PileKind[] = ["unseen", "spent", "out"];
-
-/**
- * Each pile's own mark (LN617, LN2088, L74; the slice's fixer, 2026-12-20: the three drew one card back, told apart by
- * their tooltips alone): the unseen pile a stack of backs, the spent pile two faces thrown down askew, the cards out of
- * the fight a card struck through.
- */
-export function PileMark(props: { readonly kind: PileKind; readonly size: number }) {
-  const card = (x: number, y: number, turn: number, fill: string, stroke: string, dash?: string) => (
-    <rect x={x} y={y} width={11} height={15} rx={2} transform={`rotate(${turn} ${x + 5.5} ${y + 7.5})`} style={{ fill, stroke, strokeWidth: 1.4, ...(dash === undefined ? {} : { strokeDasharray: dash }) }} />
-  );
-  return (
-    <svg data-pile-mark={props.kind} aria-hidden="true" width={props.size} height={props.size} viewBox="0 0 24 24" style={{ flex: "none", overflow: "visible" }}>
-      {props.kind === "unseen" && (
-        <>
-          {card(8, 6, 0, "var(--chip-frame)", "var(--line)")}
-          {card(5, 3, 0, "var(--chip)", "var(--line)")}
-          <circle cx={10.5} cy={10.5} r={3} style={{ fill: "none", stroke: "var(--line)", strokeWidth: 1.2 }} />
-        </>
-      )}
-      {props.kind === "spent" && (
-        <>
-          {card(4, 5, -16, "var(--paper)", "var(--line)")}
-          {card(9, 4, 12, "var(--paper)", "var(--line)")}
-        </>
-      )}
-      {props.kind === "out" && (
-        <>
-          {/* A card laid on the floor's line, never struck through: these cards stand in the fight. */}
-          {card(6.5, 2, 0, "var(--paper)", "var(--line)")}
-          <path d="M2 21 H22" style={{ stroke: "var(--hot)", strokeWidth: 2.4, strokeLinecap: "round" }} />
-        </>
-      )}
-    </svg>
-  );
-}
 
 /**
  * How each pile says its count, as a person says it: "7 cards still to draw" (the cold read: "Still to draw 7" was said
@@ -547,7 +510,7 @@ function Hunt(props: Props) {
       {phone && hands.hand.length >= fall.handLimit - 1 && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
-      {!phone && <style>{ROW_WORDS}</style>}
+      {!phone && <style>{ROW_SHEET}</style>}
       {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <Names w={laid[0]?.w ?? 0} least={wordsAt(laid[0])} />}
       {/* No card of words lies over a card of the hand where there is any other place for it. */}
       {laid.slice(0, cards.length).map((s, i) => <span key={cards[i]!.uid} {...SPARED} aria-hidden="true" style={{ ...at({ ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - outs[i]! }), pointerEvents: "none" }} />)}

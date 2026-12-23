@@ -46,7 +46,10 @@ function useNumbersGiveWay(): void {
  * tells of no leaving one that is gone, so the box of a card left long ago opened over the next (2026-12-23, seen by
  * explains.browser.ts). Those of the card that is up answer in their place.
  */
-export const ROW_WORDS = "[data-hand-card] [data-aside] [data-keyword] { pointer-events: none; }";
+const ROW_WORDS = "[data-hand-card] [data-aside] [data-keyword] { pointer-events: none; }";
+/** What stands on the page as long as the hand does. The grains' run is here and not with the card that comes up: keyframes that come or go have all that moves on the page styled anew. */
+export const ROW_SHEET = `${ROW_WORDS}
+@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`;
 
 /** `rect`: where it stands on the page; `row`: where the hand does. Drawn with a key of its card, in the yard's own box for it. */
 function Raised(props: { readonly card: OneCard; readonly on: CardState; readonly rect: Rect; readonly row: Rect; readonly backdrop: string; readonly pace: number }) {
@@ -68,7 +71,6 @@ function Raised(props: { readonly card: OneCard; readonly on: CardState; readonl
       {clear({ x: rect.x, y: 0, w: rect.w, h: rect.y })}
       {pace > 0 && (
         <div data-grains="" style={{ position: "absolute", left: 0, top: rect.h - 5, width: rect.w, height: 0, pointerEvents: "none" }}>
-          <style>{`@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`}</style>
           {grainsOf(card.uid).map((g, i) => (
             <i key={i} style={{ position: "absolute", left: `${g.x * 100}%`, top: 0, width: g.r, height: g.r * 0.8, borderRadius: "50%", background: g.lit ? lit : heap, "--gx": `${g.dx}px`, "--gy": `${g.dy}px`, opacity: 0, animation: `pg-grain ${g.ms * pace}ms ${g.late * pace}ms cubic-bezier(.4, 0, .9, .7)` } as CSSProperties} />
           ))}

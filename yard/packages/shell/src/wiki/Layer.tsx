@@ -78,6 +78,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
         aria-label={name}
         className="ink"
         data-sheet={phone ? "" : undefined}
+        data-wiki-from={stack[0] === null ? "index" : "page"}
         style={{ ...at, display: "flex", flexDirection: "column", gap: 8, boxShadow: "-8px 0 24px var(--shadow)", textTransform: "none" }}
       >
         <div className="row" style={{ alignItems: "center", gap: 8, flex: "none", flexWrap: "nowrap" }}>
