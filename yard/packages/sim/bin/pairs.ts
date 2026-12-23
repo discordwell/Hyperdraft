@@ -3,6 +3,7 @@
 // is looked for and how). Two lists come out: the pairs that play themselves, and those that are absurd and fun.
 //
 //   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --out FILE.jsonl [--page FILE.md]
+//   node packages/sim/bin/pairs.ts --tell FILE.jsonl [--show "card:ID + relic:ID"]
 //   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --show "card:ID + relic:ID" --case ID [--base start|N] [--who quick|patient|eager]
 //
 //   --game ID        the game, by its manifest's id
@@ -15,6 +16,8 @@
 //   --rows FILE,...  rows of bin/play-build.ts on the game: the health a run comes to a hard fight with is read from them
 //                    (without: four fifths of it)
 //   --workers W      processes at once (default: the machine's worker slots)
+//   --tell FILE      the fights an ended census watched, turn by turn: two of each pair it found, and its things alone
+//                    on the same boards
 //   --show A + B     one fight of a pair, turn by turn, and the same fight without it
 //
 // A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
@@ -42,7 +45,7 @@ const HOSTED = "origin/main";
 
 class Say extends Error {}
 
-const TAKES = ["game", "commit", "out", "page", "shuffles", "beside", "rows", "workers", "show", "case", "base", "who", "turns", "long"];
+const TAKES = ["game", "commit", "out", "page", "shuffles", "beside", "rows", "workers", "tell", "show", "case", "base", "who", "turns", "long"];
 type Args = Readonly<Record<string, string>>;
 
 function argsOf(argv: readonly string[]): Args {
@@ -102,7 +105,7 @@ function healthOf(files: readonly string[]): Record<number, number> {
 
 type Row =
   | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number }
-  | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; readonly fights: readonly Fight[] }
+  | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; /** Where each was fought and by whom; the first round's are all alike and are left out. */ readonly jobs?: readonly FightJob[]; readonly fights: readonly Fight[] }
   | { readonly v: 1; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
 
 /** The results of the ended censuses of `--beside`. */
@@ -164,8 +167,8 @@ async function run(a: Args): Promise<void> {
       await pool.play(todo.map((t) => t.u), (i, fights) => {
         const { key, u } = todo[i]!;
         played.set(key, fights);
-        const bare = fights.map(({ log: _, ...f }) => f);
-        appendFileSync(out, `${JSON.stringify({ v: 1, row: "unit", round, key, pair: u.pair, fights: round === "watch" ? fights : bare } satisfies Row)}\n`);
+        const jobs = round === "every" ? {} : { jobs: u.jobs.map(({ rote: _, ...j }) => j) };
+        appendFileSync(out, `${JSON.stringify({ v: 1, row: "unit", round, key, pair: u.pair, ...jobs, fights } satisfies Row)}\n`);
         if (++n % 2000 === 0) say(`${round}: ${n} of ${todo.length}`);
       });
       say(`${round}: ${units.length} played, ${Math.round(units.reduce((s, _, i) => s + played.get(keys[i]!)!.reduce((x, f) => x + f.seconds, 0), 0))} s of one processor`);
@@ -181,6 +184,36 @@ async function run(a: Args): Promise<void> {
     say("done");
   } finally {
     pool.close();
+  }
+}
+
+/** One fight, turn by turn where it was watched and by the health at each turn's end where not. */
+function told(job: FightJob, f: Fight, where: string): string {
+  const { board } = job;
+  const base = board.base === "start" ? "the starting deck" : `usual deck ${board.base}`;
+  return [
+    `\n${job.things.join(" + ")} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`,
+    ...(f.log === undefined ? [`  health by turn: ${f.hp.join(" ")}`, `  damage by turn: ${f.dealt.join(" ")}`] : f.log.map((t, n) => `  ${n + 1}. ${t.did.join(", ")} | ${t.foes} | health ${t.hp}, foe ${t.left} (${t.good} of ${t.ways} ways as good)`)),
+  ].join("\n");
+}
+
+/** The fights an ended census watched: each pair's of its lists (or of the one `--show` names), two of them, and its things alone on the same boards. */
+function tell(a: Args): void {
+  const rows = readFileSync(a["tell"]!, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Row);
+  const last = rows.at(-1)!;
+  if (last.row !== "done") throw new Say(`${a["tell"]} has not ended`);
+  const of = (round: string, pair: readonly string[]): { readonly job: FightJob; readonly f: Fight }[] =>
+    rows.flatMap((r) => (r.row === "unit" && r.round === round && r.pair.join() === pair.join() ? r.fights.map((f, i) => ({ job: r.jobs![i]!, f })) : []));
+  const same = (x: FightJob, y: FightJob): boolean => JSON.stringify(x.board) === JSON.stringify(y.board) && x.who === y.who;
+  const named = a["show"]?.split("+ ").map((s) => s.trim()).sort().join();
+  for (const found of [...last.result.alone, ...last.result.found].filter((x) => named === undefined || [...x.pair].sort().join() === named)) {
+    console.log(`\n==== ${found.pair.join(" + ")}: ${found.kind}`);
+    const watched = of("watch", found.pair).filter((x) => x.f.log !== undefined);
+    const two = [watched.find((x) => x.job.board.base === "start"), watched.find((x) => x.job.board.base !== "start")].filter((x) => x !== undefined);
+    for (const { job, f } of two) {
+      console.log(told(job, f, job.board.case));
+      for (const alone of of("without", found.pair).filter((x) => same(x.job, job))) console.log(told(alone.job, alone.f, alone.job.board.case));
+    }
   }
 }
 
@@ -201,10 +234,7 @@ async function show(a: Args): Promise<void> {
     const who = (a["who"] ?? "quick") as Who;
     const jobs = [pair, ...new Set(pair)].map((p): FightJob => ({ things: typeof p === "string" ? [p] : p, board, who, watch: true }));
     await pool.play([{ pair, jobs }], (_, fights) => {
-      fights.forEach((f, i) => {
-        console.log(`\n${jobs[i]!.things.join(" + ")} at ${c.name}, foe ${f.foe} health times ${board.long}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`);
-        for (const [n, t] of f.log!.entries()) console.log(`  ${n + 1}. ${t.did.join(", ")} | ${t.foes} | health ${t.hp}, foe ${t.left} (${t.good} of ${t.ways} ways as good)`);
-      });
+      fights.forEach((f, i) => console.log(told(jobs[i]!, f, c.name)));
     });
   } finally {
     pool.close();
@@ -213,7 +243,8 @@ async function show(a: Args): Promise<void> {
 
 try {
   const a = argsOf(process.argv.slice(2));
-  if (a["help"] !== undefined) console.log(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
+  if (a["tell"] !== undefined) tell(a);
+  else if (a["help"] !== undefined) console.log(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
   else if (a["show"] !== undefined) await show(a);
   else await run(a);
 } catch (e) {
