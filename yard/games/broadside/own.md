@@ -1,6 +1,8 @@
 # PONDEROUS: what the game is
 
-Four sentences of the owner. Everything is built from them, and where a page of ours says something else, they are right:
+Five sentences of the owner. Everything is built from them, and where a page of ours says something else, they are right:
+
+> I do want the ponderous battleship [...] roguelike; I know it might be hard to do like a proper roguelike for this b/c [that] is a pvp game but we're going to test harness tek and my playing abilities
 
 > I'm kind of going for a grand spaceship theme
 
@@ -9,6 +11,8 @@ Four sentences of the owner. Everything is built from them, and where a page of 
 > Eventually you can gain more mobility options but you start ponderous
 
 > the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos
+
+So most fights are matches against a captain who plays by the same rules and as well as you do: `duel.md`. It may be hard to make and hard to beat. (Left out in brackets: the name of a table game. Its kind of rules is a model; no name, look or sentence of it comes in here.)
 
 What every thing is called is in `names.md`. She is a ship in space, and nothing on the page is at sea.
 
