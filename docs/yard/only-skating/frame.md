@@ -239,7 +239,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
     wide, the sign has three rows and his number is a size smaller. On a phone the stone is one tap high: LAND takes the bar's place beside the
     number, and his marks and those words stand at his feet, left and right of his boots. With so many foes that LAND has no 64 px there (five on a
     phone), it stays at their feet. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
-    a landing pressed by mistake can't be taken back.
+    a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
   - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
