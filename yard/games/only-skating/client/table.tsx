@@ -19,9 +19,6 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import { SOFT_HYPHEN, syllables } from "../../../packages/shell/src/ui/card/name.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
@@ -48,6 +45,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { figureId } from "./standins.tsx";
+import type { HandRules } from "./hand-row.ts";
 import { kerbFalls } from "./kerb.tsx";
 
 export { MECH_GLYPH, MECH_NUMBERED, partyOf } from "./foe-signs.ts";
@@ -65,7 +63,7 @@ export const END_W = 246;
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /**
- * The most a slot grows to where the row has the room (the shell's ui/hand.ts `roomyRow`): the owner's window, 1728 by 934,
+ * The most a slot grows to where the row has the room (hand-row.ts): the owner's window, 1728 by 934,
  * stands a hand of seven at it. As tall in every hand: a full one is narrower, and its words need the height. The tops of
  * the cards stand a little over the band, a dear one's (stickers.ts `tallBy`) up to the line.
  */
@@ -198,7 +196,7 @@ export const crestOf = (enemy: string): number => whoseBody(look.figureArt(enemy
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
-export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
+export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
   const span = spanOf(look.figureArt(f.enemy));
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
@@ -489,56 +487,8 @@ const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: under their row. */
 export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y: r.y + IN_PLAY_H + GAP });
 
-/**
- * The hand's slots for a hand of `n`, inside the layout's `hand` (at least SLOTS, so the hand stands the same each turn):
- * side by side while they fit, as large as the row has room for, else fanned, each card but the last drawn by its spine
- * (the shell's ui/hand.ts).
- */
-export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => roomyRow(n, l.hand.w, { w: SLOT.w, h: SLOT_MOST.h }, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
-
-/**
- * A hand card's least width side by side: the widest word of a card's name in the pool ("Boardslide", 61.4 px at the
- * 11 px title floor) beside the spine's cost and glyph down its left edge (41 px of a 72 px card). Narrower, the row fans.
- * Regressions: T7 r5 (the verifier's finding 1) on a phone; T7 r5 p1 (looker-screen 3) on the desk, where a nine-card
- * hand at 1024 by 768 stood side by side at the shell's 80 px least and "Handplant" read "HANDPLAI", 9 to 16 px cut.
- */
-export const CARD_W_LEAST = 106;
-
-/**
- * How much of a hand card's spine the shell may keep its name across (the shell's Card `inSight`): its whole width in sight
- * where it is a card's least width, or where its name fits what is in sight; else none, so a fanned spine shows its cost
- * and glyph and a press or the pointer shows its face. A spine narrower than its name cut it: on a phone (T7 r5, the
- * verifier's finding 1), and on the desk once a nine-card hand fanned ("Handplant" in a 74 px spine at 1024 by 768, T7 r5
- * p1). A short name keeps a narrow spine ("540", "360", "900" were bare spin glyphs at 750 by 340; looker-screen 12).
- */
-export function nameInSight(slot: { readonly spine: boolean; readonly inSight: number }, name = "", form: NameForm = "phone"): number {
-  if (!slot.spine || slot.inSight >= CARD_W_LEAST) return slot.inSight;
-  return nameNeeds(name, form) <= slot.inSight + NAME_SLACK ? slot.inSight : 0;
-}
-
-/** Where a hand card's name is fitted: the phone's title floor is 11 px, the desk's 9 px; on both a long word breaks at a syllable. */
-export type NameForm = "desk" | "phone";
-
-/**
- * The width a card's name needs across its spine: the spine's cost and glyph down its left edge, and the name's longest
- * piece that cannot break at its smallest step (a name breaks between its words, at a hyphen, and a long word at a
- * syllable, the shell's name.ts `syllables`). `CARD_W_LEAST` is the phone's for the
- * pool's widest, "Boardslide". The desk's figures are read off the fanned nine-card hand at 1024 by 768: "Kickflip" kept
- * its 74 px spine whole and "Handplant" was cut.
- */
-export function nameNeeds(name: string, form: NameForm = "phone"): number {
-  if (name === "") return Number.POSITIVE_INFINITY;
-  const f = NAME_FIT[form];
-  // Both forms break a long word at a syllable: the phone's name steps end on whole words broken at syllables at its 11 px
-  // floor too (the shell's name.ts `phoneNameSteps`). T7 r6 (looker-screen 8): at 750 by 340 "Boneless" showed no name
-  // beside four named Ollies, and could not be told from a Brace, both wearing the shield.
-  const pieces = name.split(/[\s-]+/).flatMap((w) => syllables(w).split(SOFT_HYPHEN).map((p, i, all) => p + (i < all.length - 1 ? "-" : "")));
-  return f.marks + Math.max(...pieces.map((p) => p.length)) * f.char;
-}
-/** The spine's cost and glyph, and a letter of a name at the smallest step (the phone's 11 px: 61.4 px for "Boardslide"'s ten). */
-const NAME_FIT: Readonly<Record<NameForm, { readonly marks: number; readonly char: number }>> = { phone: { marks: 44, char: 6.15 }, desk: { marks: 31, char: 5.02 } };
-/** A pixel's slack each side. */
-const NAME_SLACK = 2;
+/** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn. */
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, gap: SLOT.gap, lap: 24, grows: 1.2, large: 172, least: SLOTS };
 
 // ---- what the fight shows now -------------------------------------------------------------------------------------------
 
@@ -737,8 +687,9 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
 
 /**
  * What a card gives as icons, for a face too small for its words (the shell's `CardFace.marks`; mechanics/line/glance.ts):
- * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its cards and
- * its energy, and "…" where there is more to it than these say. Its points are the ones its words say.
+ * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its
+ * cards and its energy. What more there is to it is read on the card looked at: no dots stand for it (2026-12-23, the owner's
+ * hand of cards). Its points are the ones its words say.
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
@@ -759,10 +710,7 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   const line = [...icons, ...(g.line !== null && points > 0 ? [{ text: `+${points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
   const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
-  if (!g.more) return rows;
-  // The "…" stands on the last number, where there is one: a row of its own took the picture's room.
-  const last = rows.at(-1)?.at(-1);
-  return last?.text === undefined ? [...rows, [{ text: "…" }]] : [...rows.slice(0, -1), [...rows.at(-1)!.slice(0, -1), { ...last, text: `${last.text}…` }]];
+  return rows;
 }
 
 /** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"). */
