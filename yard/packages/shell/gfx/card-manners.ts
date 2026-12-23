@@ -115,6 +115,8 @@ type Face = Box & {
   readonly uid: string;
   readonly name: string;
   readonly zone: string;
+  /** Which of the page's piles or lists it lies in. */
+  readonly among: number;
   /** Where it answers the pointer, in a hand: its place in the row. */
   readonly place: Box | null;
   /** What scrollers and the window leave of it. */
@@ -127,7 +129,7 @@ type Face = Box & {
   readonly dots: string | null;
   /** Words that stand past the edge that cuts them. */
   readonly out: string | null;
-  /** How far its name and its cost reach, from its left edge. */
+  /** How far the words of its name and its cost reach, from its left edge. */
   readonly named: number;
   readonly costed: number;
   readonly action: string | null;
@@ -175,6 +177,15 @@ export function cardsOnPage(): CardsNow {
     }
     return at;
   };
+  /** Where an element's own words stand, whatever room it takes. */
+  const wordsAt = (e: Element | null): Box | null => {
+    if (e === null) return null;
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const at = box(range.getBoundingClientRect());
+    return at.w < 1 ? null : at;
+  };
+  const zones = [...document.querySelectorAll("[data-zone]")];
   const faces: Face[] = [];
   for (const el of document.querySelectorAll<HTMLElement>("[data-card-uid]")) {
     if (el.parentElement?.closest("[data-card-uid]") != null || el.closest("[data-fx], [data-drag-ghost], [data-drag-back]") !== null || !seen(el)) continue;
@@ -206,13 +217,14 @@ export function cardsOnPage(): CardsNow {
       if (out === null && own !== all && (at.x + at.w > own.x + own.w + 3 || at.y + at.h > own.y + own.h + 0.4 * at.h) && own.w > 0 && own.w < innerWidth) out = said.slice(0, 40);
     }
     const place = el.closest<HTMLElement>("[data-hand-card]");
-    const nameAt = nameEl === null ? null : nameEl.getBoundingClientRect(), costAt = el.querySelector(".card-cost")?.getBoundingClientRect();
+    const nameAt = wordsAt(nameEl), costAt = el.querySelector(".card-cost")?.getBoundingClientRect();
     const up = el.closest<HTMLElement>("[data-raised], [data-peek]");
     faces.push({
       ...r,
       uid: up === null ? (el.dataset["cardUid"] ?? "") : up.dataset["raised"] || up.dataset["peekOf"] || (el.dataset["cardUid"] ?? ""),
       name: title,
       zone: el.dataset["cardZone"] ?? "",
+      among: zones.indexOf(el.closest("[data-zone]")!),
       place: place === null ? null : box(place.getBoundingClientRect()),
       shown: meet(r, cutBy(el, null)),
       words,
@@ -221,7 +233,7 @@ export function cardsOnPage(): CardsNow {
       least,
       dots,
       out,
-      named: nameAt === null || nameAt.width < 1 ? 0 : nameAt.right - r.x,
+      named: nameAt === null ? 0 : nameAt.x + nameAt.w - r.x,
       costed: costAt === undefined || costAt.width < 1 ? 0 : costAt.right - r.x,
       action: (el.closest("[data-action-key]") ?? el.querySelector("[data-action-key]"))?.getAttribute("data-action-key") ?? null,
       peek: up !== null,
@@ -312,7 +324,9 @@ async function handOf(page: Page, fight: Frame, n: number, o: MannersOpts, say: 
     await open(page, save);
     return true;
   };
-  if (o.touch !== true) await away(page, null);
+  // What the last hand had up goes back first: which card is up is the page's, and not the save's.
+  if (o.touch === true) await page.keyboard.press("Escape");
+  else await away(page, null);
   if (!(await lay(n))) return false;
   const rest = await atRest(page), row = rowOf(rest);
   if (row.length < Math.min(n, 2)) return false;
@@ -503,7 +517,8 @@ async function listRead(page: Page, list: Listed, o: MannersOpts, say: (m: Manne
   if (!list.own) return shoot(page, o, where, null);
 
   const kinds = new Map<string, number>();
-  for (const f of list.cards) kinds.set(`${f.name}|${f.words}`, (kinds.get(`${f.name}|${f.words}`) ?? 0) + 1);
+  // Two piles in one drawer may each hold one.
+  for (const f of list.cards) kinds.set(`${f.name}|${f.words}|${f.among}`, (kinds.get(`${f.name}|${f.words}|${f.among}`) ?? 0) + 1);
   const twice = [...kinds].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
   if (twice.length > 0) say({ kind: "twice", where, what: `${twice[0]![0].split("|")[0]} stands there ${twice[0]![1]} times${twice.length > 1 ? `, and ${many(twice.length - 1, "other")} more than once` : ""}`, much: twice[0]![1] });
   if (o.touch === true || whole.length < 2) return shoot(page, o, where, null);
@@ -637,8 +652,8 @@ async function lists(page: Page, frames: readonly Frame[], o: MannersOpts, say: 
 async function shoot(page: Page, o: MannersOpts, name: string, row: readonly Box[] | null): Promise<void> {
   if (o.pictures === undefined) return;
   const w = page.viewportSize()!;
-  // A hand's picture is what stands over it as well: from well over its top to the window's foot.
-  const top = row === null || row.length === 0 ? 0 : Math.max(0, Math.min(...row.map((f) => f.y)) - 0.28 * w.height);
+  // A hand's picture is what stands over it as well: from well over its top to the window's foot, and all of a phone's.
+  const top = row === null || row.length === 0 || o.touch === true ? 0 : Math.max(0, Math.min(...row.map((f) => f.y)) - 0.28 * w.height);
   const png = await page.screenshot({ clip: { x: 0, y: top, width: w.width, height: w.height - top }, animations: "allow" }).catch(() => null);
   if (png !== null) o.pictures({ name, png });
 }
