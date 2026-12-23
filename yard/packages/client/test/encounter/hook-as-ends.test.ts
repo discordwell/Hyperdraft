@@ -2,12 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView } from "@yard/core";
-import { buildExampleState, cardId, caseId, endTurnPlan, observe, spendPayload } from "@yard/core";
+import { endTurnPlan, observe, spendPayload } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
+import { start } from "../../../content-noir/test/verify/helpers.ts";
 import { hookAsEnds } from "../../src/encounter/plan.ts";
 
-const fresh = buildExampleState(noir, { case: caseId("crates_off_the_molly_b"), act: 2, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: cardId("jab"), upgraded: false })) } as never);
+const fresh = start(noir, { case: "crates_off_the_molly_b", deck: Array<string>(12).fill("jab") });
 const s = structuredClone(fresh);
 if (s.screen.screen !== "encounter") throw new Error("no fight");
 const first = s.screen.enc.progress.beats[0]!.steps[0]!;
@@ -26,6 +27,6 @@ describe("the hook, with your pitch as it is", () => {
     const [, second] = v.enemies;
     expect(marked(v)).not.toEqual([second!.uid]);
     expect(marked(e)).toEqual([second!.uid]);
-    expect([saysOf(e).sign.who, saysOf(e).short]).toEqual([second!.uid, `The hook is over ${second!.name}`]);
+    expect([saysOf(e).sign.who, saysOf(e).short]).toEqual([second!.uid, `The hook is over ${second!.cast ?? second!.name}`]);
   });
 });
