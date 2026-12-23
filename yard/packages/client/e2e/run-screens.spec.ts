@@ -34,7 +34,7 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   await page.reload();
   await hooks(page, (y) => y.ready());
   await expect(page.locator("[data-control=continue]")).toContainText("THE LAST RUN");
-  await expect(page.locator("[data-control=new-run]")).toHaveClass(/spot-fill/);
+  await expect(page.locator("[data-control=new-run]")).toHaveAttribute("data-first", "");
   await page.locator("[data-control=continue]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   // The page is there again, and AGAIN begins the next at once, on Hard (regression, 2026-12-03: after a Hard loss it
