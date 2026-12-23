@@ -199,4 +199,6 @@ class Mind:
                 if move[0] == "fight" or C.turns_up(g, move):
                     return moves               # something will be shown: think again then
                 C.apply(g, move)
+        if moves and not self.level.tries:
+            return moves                               # it looks a few steps ahead: from there it looks again
         return moves + ([("end",)] if best.floor.winner is None else [])
