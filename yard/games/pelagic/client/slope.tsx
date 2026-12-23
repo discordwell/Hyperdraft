@@ -73,7 +73,7 @@ const DRESS = `
 [data-ended="alive"] [data-lives-how="taken"] { animation: slope-stop ${STOP_MS}ms var(--lit) cubic-bezier(.3,1.5,.5,1) backwards; }
 [data-ended="alive"] [data-road] { stroke-dasharray: 1; animation: slope-road ${ROAD_MS}ms ${ROAD_AT}ms cubic-bezier(.3,0,.6,1) backwards; }
 @keyframes slope-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-[data-ended-by="boss"] [data-part="foot"] { display: none; }
+[data-ended-by="boss"] [data-part="foot"], [data-ended-by="boss"]:not([data-ended-act="3"]) [data-part="whale"] { display: none; }
 [data-ended=""][data-ended-by="boss"] [data-art] * { animation: none !important; }
 `;
 
@@ -242,7 +242,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
       </div>
     </>
   );
-  const attrs = { "data-region": "slope", "data-slope": alive ? "alive" : "", ...(ended === undefined ? {} : { "data-ended": alive ? "alive" : "", ...(boss ? { "data-ended-by": "boss" } : {}) }), ...(coming ? { "data-comes": how.how } : {}), ...(wakes ? { "data-slope-wakes": "" } : {}), onPointerOver: point, onClickCapture: pressing, onPointerLeave: () => setPointed(null), onFocus: point, onBlur: () => setPointed(null) };
+  const attrs = { "data-region": "slope", "data-slope": alive ? "alive" : "", ...(ended === undefined ? {} : { "data-ended": alive ? "alive" : "", ...(boss ? { "data-ended-by": "boss", "data-ended-act": act } : {}) }), ...(coming ? { "data-comes": how.how } : {}), ...(wakes ? { "data-slope-wakes": "" } : {}), onPointerOver: point, onClickCapture: pressing, onPointerLeave: () => setPointed(null), onFocus: point, onBlur: () => setPointed(null) };
   return scrolls ? (
     <div ref={box} data-scrolls="down" {...attrs} style={{ ...at(rect), overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>
       {page}
