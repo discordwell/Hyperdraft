@@ -90,7 +90,7 @@ function over(k, { as = k, more = "" } = {}) {
   const card = k.startsWith("card/"), piece = k === "card/grit_in" || k === "page/lost" || old.prompt.includes("The woman herself is not in the picture");
   // hero/out has both of her: the finished shell and the unfinished woman.
   const face = !she ? "" : piece ? "Every blue thing in the picture is a piece of that woman's shell, ultramarine with ochre edges, as on her own sheet. The woman herself is not in the picture: no face, no figure." : card ? `If her face is to be seen at all, it is the one on the model sheet and no other. ${FACE.split(": ")[1].replace(/^./, (c) => `She is ${c}`)}` : FACE;
-  const who = [face, she && !isSoft(k) && !soft && !card ? SHELL : "", card && she && !piece && !soft ? "Whatever is seen of her shell is ultramarine with ochre edges, the great claw on her right arm, the small slender one on her left." : "", soft ? BARE : "", loy ? LOYS : ""].join(" ");
+  const who = [face, she && !isSoft(k) && !soft && !card && !piece ? SHELL : "", card && she && !piece && !soft ? "Whatever is seen of her shell is ultramarine with ochre edges, the great claw on her right arm, the small slender one on her left." : "", soft ? BARE : "", loy ? LOYS : ""].join(" ");
   const again = painted.has(as);
   const model = again ? [`../in/${as}.png`] : (old.refs ?? []).map((r) => r.replace("../in/", "../book/").replace("hero/soft-a", "hero/soft"));
   const sheets = [...(she ? [...(piece ? [] : ["../book/hero/head.png"]), ...(k === "hero/idle" || soft ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
