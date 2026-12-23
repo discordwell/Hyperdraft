@@ -3,10 +3,11 @@
  * weight. The frame slides a thing from where it was to where it stands (`kit/motion.tsx`); this is the end of that way.
  */
 import { useLayoutEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, energyCame, monCame, type Came } from './arrive';
+import { BEAD_MS, DOWN_MS, comesDown, energyCame, handCame, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -54,25 +55,65 @@ function ring(layer: HTMLElement, at: { x: number; y: number }, wide: number, co
   goes.oncancel = () => light.remove();
 }
 
-/** It comes down: the card gives, dust goes out to both sides, and what it stands on answers. */
-function comeDown(layer: HTMLElement, mon: HTMLElement, type: Type) {
-  const r = mon.getBoundingClientRect(), stand = mon.querySelector<HTMLElement>('.pk-stand');
-  if (!r.width || !stand || typeof stand.animate !== 'function') return;
-  stand.animate([{ scale: '1' }, { scale: '1.05 .93', translate: '0 3%', offset: 0.3 }, { scale: '.985 1.025', offset: 0.62 }, { scale: '1' }], { duration: 300, delay: DOWN_MS, easing: 'ease-out' });
+/** It comes down: dust goes out to both sides, and what it stands on answers. One the frame does not lay down gives by itself. */
+function comeDown(layer: HTMLElement, mon: HTMLElement, type: Type, gives: boolean) {
+  const r = mon.getBoundingClientRect();
+  if (!r.width || typeof mon.animate !== 'function') return;
+  if (gives) mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ scale: '1' }, { scale: '1.05 .93', translate: '0 3%', offset: 0.3 }, { scale: '.985 1.025', offset: 0.62 }, { scale: '1' }], { duration: 300, easing: 'ease-out' });
   const foot = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.02 };
-  ring(layer, foot, r.width * 1.7, COLOURS[type], DOWN_MS, 0.3);
+  ring(layer, foot, r.width * 1.7, COLOURS[type], 0, 0.3);
+  dust(layer, foot, r.width, 0);
+}
+
+/** At the moment it is down: the frame says so of what is played out of a hand; anything else has slid there by then. */
+function whenDown(mon: HTMLElement, then: (gives: boolean) => void) {
+  const laid = (e: Event) => { if (e.target === mon) done(false); };
+  const slid = setTimeout(() => done(true), DOWN_MS);
+  const done = (gives: boolean) => {
+    clearTimeout(slid);
+    mon.removeEventListener('t-lands', laid);
+    if (mon.isConnected) then(gives);
+  };
+  mon.addEventListener('t-lands', laid);
+}
+
+/** Dust from under something as wide as `w` that comes down on the court at `foot`. */
+export function dust(layer: HTMLElement, foot: { x: number; y: number }, w: number, after: number) {
+  if (typeof layer.animate !== 'function') return;
   for (let i = 0; i < 8; i++) {
     const puff = document.createElement('i'), way = i % 2 ? 1 : -1, far = 0.35 + (i % 4) * 0.13;
     puff.className = 'pk-dust';
-    Object.assign(puff.style, { left: `${foot.x + way * r.width * 0.3}px`, top: `${foot.y}px`, width: `${r.width * (0.13 + (i % 3) * 0.05)}px` });
+    Object.assign(puff.style, { left: `${foot.x + way * w * 0.3}px`, top: `${foot.y}px`, width: `${w * (0.13 + (i % 3) * 0.05)}px` });
     layer.append(puff);
     const goes = puff.animate(
-      [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0.85 }, { transform: `translate(-50%, -50%) translate(${way * r.width * far}px, ${-r.height * 0.05 * (i % 3)}px) scale(1.25)`, opacity: 0 }],
-      { duration: 420 + (i % 3) * 70, delay: DOWN_MS, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' },
+      [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0.85 }, { transform: `translate(-50%, -50%) translate(${way * w * far}px, ${-w * 0.07 * (i % 3)}px) scale(1.25)`, opacity: 0 }],
+      { duration: 420 + (i % 3) * 70, delay: after, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' },
     );
     goes.onfinish = () => puff.remove();
     goes.oncancel = () => puff.remove();
   }
+}
+
+/** An attack that harms nobody: the Pokémon draws itself up, and its light goes out from it. */
+function gathers(layer: HTMLElement, mon: HTMLElement, type: Type) {
+  const r = mon.getBoundingClientRect();
+  if (!r.width || typeof mon.animate !== 'function') return;
+  mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ scale: '1' }, { scale: '.97 .96', offset: 0.25 }, { scale: '1.05', offset: 0.55 }, { scale: '1' }], { duration: 520, easing: 'ease-in-out' });
+  for (const [i, wide] of [1.5, 2.1].entries()) ring(layer, mid(r), r.width * wide, COLOURS[type], 150 + i * 110);
+}
+
+/** A Prize card has been flown to the middle of the hand and goes to its place there; a card taken back comes out of the discard pile. */
+function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number) {
+  const card = play.el(`thing:${id}`), source = play.el(from === 'discard' ? 'zone:you.discard' : 'pk:hand:you')?.getBoundingClientRect();
+  const face = card?.firstElementChild, to = card?.getBoundingClientRect();
+  if (!source || !to?.width || !(face instanceof HTMLElement) || typeof face.animate !== 'function') return;
+  const a = mid(source), b = mid(to);
+  face.animate([
+    { transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(.55)`, opacity: from === 'discard' ? 1 : 0 },
+    { opacity: 1, offset: 0.3 },
+    { transform: 'translate(0, -9px) scale(1.03)', offset: 0.75 },
+    { transform: 'none' },
+  ], { duration: 340, delay: nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
 }
 
 export function Lands() {
@@ -84,14 +125,21 @@ export function Lands() {
   useLayoutEffect(() => {
     const prev = was.current;
     was.current = { board, step, back: lookingBack };
-    if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current || still()) return;
+    if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
-    const held = play.landed.current;
-    energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
-    for (const id of monCame(prev.board, board)) {
-      const mon = play.el(`thing:${id}`);
-      if (mon) comeDown(layer.current, mon, board.cards[id]?.type ?? 'Colorless');
-    }
+    const moves = !still(), held = play.landed.current;
+    if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
+    if (moves) handCame(prev.board, board, step).forEach((c, i) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i); });
+    const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
+    if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
+    comesDown(prev.board, board).forEach((id, i) => {
+      const mon = play.el(`thing:${id}`), card = board.cards[id];
+      if (!mon) return;
+      whenDown(mon, (gives) => {
+        if (moves && layer.current) comeDown(layer.current, mon, card?.type ?? 'Colorless', gives);
+        if (!i) say('lands', { gain: card?.place === 'active' ? 0 : -4, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
+      });
+    });
   });
   return <div ref={layer} className="pk-lands" aria-hidden />;
 }

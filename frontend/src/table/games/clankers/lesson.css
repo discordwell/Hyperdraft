@@ -9,4 +9,7 @@
     linear-gradient(#ffd35c, #eda92a);
 }
 @media (min-width: 701px) { .t-table[data-game=clankers] .t-lesson > p { padding: 10px 38px 17px; } }
-@media (max-width: 700px) { .t-table[data-game=clankers] .t-lesson > p { padding: 13px 22px 8px 24px; } .t-table[data-game=clankers] .t-lesson-steps { left: 30px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=clankers] .t-lesson > p { padding: 12px 22px 6px 26px; font-size: 16px; line-height: 1.06; background-size: 14px 14px, 14px 14px, auto, 100% 4px, auto; }
+  .t-table[data-game=clankers] .t-lesson-steps { left: 32px; top: 5px; }
+}

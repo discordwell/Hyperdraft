@@ -1,8 +1,10 @@
 /** The board: a wall with three windows, two hearths, a table before it with your hand on it, and the kiln. */
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { BoardProps } from '../../module';
+import { say } from '../../audio';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
+import { bake } from './bake';
 import { Blows } from './Blows';
 import { Now, useDoing } from './doing';
 import { Held } from './Face';
@@ -12,7 +14,7 @@ import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
 import { Effects, Mark } from './signs';
-import { disc, field, scaleOf } from './stage';
+import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { known, type Answer, type Hearthstone } from './types';
 
@@ -34,15 +36,25 @@ function HandCard({ id }: { id: string }) {
   );
 }
 
+/** How long a card of the opening is let down until it touches (`hs-lowered`). */
+const DOWN_MS = 410;
+
 /** Before the first turn: your cards large, with their words. One tap puts a card aside, another takes it back. */
 function Opening({ board }: { board: Hearthstone }) {
-  const { zone, card } = usePlay<Hearthstone>();
+  const { zone, card } = usePlay<Hearthstone>(), [late, setLate] = useState(false);
+  useEffect(() => { const timer = setTimeout(setLate, 1000, true); return () => clearTimeout(timer); }, []);
   return (
-    <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties}>
-      {zone('you.hand').map(({ id }) => {
+    <div
+      className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties} data-late={late ? '' : undefined}
+      onAnimationStart={({ animationName, target }) => {
+        const box = animationName.startsWith('hs-lowered') && (target as HTMLElement).getBoundingClientRect();
+        if (box) say('dealt', { after: DOWN_MS / 1000, pan: ((box.left + box.width / 2) / innerWidth - 0.5) * 0.9 });
+      }}
+    >
+      {zone('you.hand').map(({ id }, i) => {
         const c = card(id);
         return known(c) && (
-          <Thing key={id} id={id} className="hs-dealt" data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
+          <Thing key={id} id={id} className="hs-dealt" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
             <Held id={id} card={c} />
             <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
           </Thing>
@@ -98,6 +110,11 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
+const MOTES = [[6, 18, 4, 260, 120, 23, 3], [17, 62, 3, 180, -90, 31, 17], [28, 34, 5, 300, 70, 27, 9], [39, 78, 3, 210, -120, 35, 26], [52, 22, 4, 240, 130, 29, 13], [63, 70, 5, 190, -60, 25, 21], [74, 40, 3, 260, 90, 33, 6], [86, 58, 4, 120, -110, 28, 15]] as const;
+const Motes = () => MOTES.map(([x, y, r, dx, dy, s, from]) => (
+  <i key={x} className="hs-mote" style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r, '--dx': dx, '--dy': dy, '--ms': `${s}s`, '--from': `-${from}s` } as CSSProperties} aria-hidden />
+));
+
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
@@ -111,10 +128,10 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
       <Place name="table" exact asks className="hs-window" style={at(w)} label="The window">
-        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />
+        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />{board.active === 'foe' && <Motes />}
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
-        <div className="hs-half" data-who="you" style={inner('you')}><Lit className="hs-field" job={field(l, 'you', k)} />
+        <div className="hs-half" data-who="you" style={inner('you')}><Lit className="hs-field" job={field(l, 'you', k)} />{board.active === 'you' && <Motes />}
           <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
@@ -144,7 +161,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
 export function Table({ board, table }: BoardProps<Hearthstone>) {
   const { hold, aim } = usePlay<Hearthstone>();
   const own = useRef<HTMLDivElement>(null);
-  const [l, setLayout] = useState<Layout | null>(null);
+  const [l, setLayout] = useState<Layout | null>(null), [stands, setStands] = useState(false);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box) return;
@@ -164,8 +181,17 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     const table = own.current?.closest<HTMLElement>('.t-table');
     if (l) for (const [name, value] of [['--u', `${l.u}px`], ['--t-card-w', `${l.card[0] * l.u}px`], ['--pane-w', String(l.pane[0])]]) table?.style.setProperty(name, value);
   }, [l]);
+  // Until the wall, the window, the hearths and the two stand there, nothing is let down before them, and the page waits.
+  useEffect(() => {
+    if (!l || stands) return;
+    let live = true;
+    const art = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
+    void Promise.all(standing(l, { you: art('you'), foe: art('foe') }).map((job) => bake(job))).then(() => live && setStands(true));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l]);
   return (
-    <div ref={own} className="hs" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
+    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
       {l && <Stage board={board} table={table} l={l} />}
     </div>
   );

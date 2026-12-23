@@ -1,7 +1,8 @@
 /** `/play/<match>`: a board with the frame around it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { DRAFT, doorOf } from '../routes';
+import { useTurning } from '../turning';
 import { table as server, type TableError } from './api';
 import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
@@ -41,7 +42,7 @@ function Match({ id }: { id: string }) {
   const [game, setGame] = useState<GameModule | null>(null);
   const table = useTable(id, PACES[pace], game);
   const loaded = useGameModule(table.page?.game ?? null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (loaded.state === 'ready') setGame(loaded.game);
   }, [loaded]);
   const { page, step, gone } = table;
@@ -93,11 +94,11 @@ function Gone({ why, id, door }: { why: TableError; id: string; door: string | u
 type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 
 function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
-  const go = useNavigate();
+  const go = useTurning();
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
-  const [ended, setEnded] = useState<'no' | 'told' | 'aside'>('no');
+  const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
   const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
 
@@ -155,9 +156,9 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
           {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
           {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} onLesson={teach} />}
-          {ended === 'told' && over && (
+          {(ended === 'told' || ended === 'again') && over && (
             <End
-              table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
+              seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
               onLookBack={(n) => {
                 setEnded('aside');
                 if (n === undefined) setPanel('log');
@@ -174,7 +175,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
             onEnd={ended === 'aside' ? () => {
               table.revisit(null);
               setPanel(null);
-              setEnded('told');
+              setEnded('again');
             } : undefined}
           />
           {lesson && <LessonSlip lesson={lesson} onOver={endOfLesson} />}
@@ -269,7 +270,7 @@ function SoundSwitch({ game }: { game: string }) {
     <>
       <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>
       {on && hasRooms(game) && (
-        <button type="button" className="t-icon t-place" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
+        <button type="button" className="t-icon t-air" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
       )}
     </>
   );
@@ -338,7 +339,7 @@ function PlaceInMenu({ game }: { game: string }) {
     setLoud(next);
   };
   return (
-    <div className="t-menu-pace t-menu-place" role="group" aria-label="The sound of the place">
+    <div className="t-menu-pace t-menu-air" role="group" aria-label="The sound of the place">
       <span>The place</span>
       {LOUDS.map((l) => <button key={l} type="button" className="t-button" aria-pressed={l === loud} onClick={() => choose(l)}>{l === 'made' ? 'As made' : l === 'quiet' ? 'Quiet' : 'Off'}</button>)}
     </div>
