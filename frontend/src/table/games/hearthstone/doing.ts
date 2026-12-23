@@ -20,8 +20,8 @@ export const burnsIn = (step: Pick<Step, 'kind' | 'placement'>): boolean => step
 export const setsIn = (by: 'you' | 'foe') => (by === 'you' ? SET : THEIRS_SET);
 /** One that dies into its hearth stands so long, struck, before it burns. */
 export const BURNS = 90;
-/** A weapon is in its hero's hand. */
-export const ARMED = 190;
+/** A weapon is in its hero's hand: theirs comes from where it was held up. */
+const ARMED = 190, THEIRS_ARMED = 290;
 /** Gold runs up the leads of one that grows; when it closes at the top, the new numbers are there. */
 export const GROWS = 240;
 /** One after another, where a deed strikes several. */
@@ -130,6 +130,14 @@ function risen(before: Hearthstone, board: Hearthstone, called: readonly string[
   return out;
 }
 
+/** When the weapon that is new in a hero's hand is there, and how long it has come by then; null where none is new. */
+export function armedAt(d: Pick<Doing, 'before' | 'board' | 'leaves' | 'source' | 'kind'>, who: 'you' | 'foe'): { at: number; comes: number } | null {
+  const { weapon } = d.board[who];
+  if (!weapon || weapon === d.before[who].weapon) return null;
+  const comes = who === 'foe' && weapon === d.source ? THEIRS_ARMED : ARMED;
+  return { at: (d.kind === 'power' || cardIn(d, d.source)?.kind === 'spell' ? 100 : 0) + comes, comes };
+}
+
 /** Pure: what is to be seen of a step, or of one beat in it. */
 export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'> & Partial<Pick<Step<Hearthstone>, 'board'>>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
   const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), grown = new Map<string, Growth>(), late = new Map<string, number>();
@@ -166,6 +174,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   }
   if (!thrown && !rest && source !== null) out.melts = land;
   for (const who of ['you', 'foe'] as const) if (who !== by && out.melts && meltedOf(out, who).length) late.set(`${who}.mana`, out.melts).set(`${who}.mana_next_turn`, out.melts);
+  for (const who of ['you', 'foe'] as const) { const armed = armedAt(out, who); if (armed) late.set(`${board[who].hero}.attack`, armed.at); }
   if (kind === 'attack' && source) late.set(`lit:${source}`, (BLOW.back + BLOW.drive + BLOW.held + BLOW.home) * slow);
   if (born) late.set(`${by}.mana`, (by === 'you' ? BORN : THEIRS_BORN) * slow).set(`${by}.mana_next_turn`, (by === 'you' ? BORN : THEIRS_BORN) * slow);
   return out;

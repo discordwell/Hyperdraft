@@ -6,6 +6,7 @@ import type { Who } from '../../types';
 import { Asked } from './Asked';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
+import { keepsTheWall } from './keeps';
 import { Kin } from './Kin';
 import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
@@ -56,18 +57,17 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   );
 }
 
-/** Whose shadows are on a side's part of the wall: of the one that is held, fed or pointed at, or of the one in front. */
+/** Whose shadows are on a side's part of the wall: of the one that is held, fed or pointed at; of the one that was fed last; or of the one in front. */
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
-  // Not of one that is only laid, struck or healed: the wall would blink at everything that happens.
-  const doing = /^(feed|eat|light|unlight|dye|grow|shrink)$/.test(table.beat?.kind ?? '') ? (table.beat as { to?: string; id?: string }) : null;
-  const told = doing?.to ?? doing?.id ?? (table.coming?.placement?.startsWith('mouth_') ? table.coming.placement.slice('mouth_'.length) : null);
   const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
+  const kept = keepsTheWall(table);
   const pick = (who: Who): string | null => {
     const side = board[who];
     const mine = (id: string | null | undefined): id is string => !!id && (side.front === id || side.bench.includes(id));
-    return [fed, taking, hold?.source, told, pointed].find(mine) ?? side.front;
+    // While something is told the pointer may lie anywhere: then it does not turn the wall.
+    return [fed, taking, hold?.source, ...(table.yours ? [pointed, kept[who]] : [kept[who], pointed])].find(mine) ?? side.front;
   };
   return { you: pick('you'), foe: pick('foe') };
 }
