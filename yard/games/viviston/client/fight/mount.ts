@@ -9,6 +9,7 @@ import { lastBy } from "../steps/by.ts";
 import { during, means, wordsOn } from "../steps/open.ts";
 import { Shelf } from "../steps/put.ts";
 import type { Spot } from "./arms-types.ts";
+import type { Line } from "../../look/note.ts";
 import type { Told } from "./seam.ts";
 import type { Options, Shown } from "./stage.ts";
 import { Stage } from "./stage.ts";
@@ -22,7 +23,7 @@ const LEAVES = 50;
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
   if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
-  const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" });
+  const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" }), thread = document.createElement("i");
   touch.dataset["solid"] = "";
   layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);
   let phone = false, said: Told | null = null, moment: Moment | null = null, by = lastBy(), left: { readonly at: number; readonly far: number } | null = null, pointer = { x: -1, y: -1 };
@@ -74,18 +75,18 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let read = false;
   /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
   let stood: (Lay & { readonly says: string; readonly acts: number }) | null = null;
-  /** The widths a note may have, the best one first: two lines, one, or more. */
-  const WIDE = [400, 640, 320, 230] as const;
-  let shapes: { readonly says: string; readonly all: readonly { readonly w: number; readonly h: number }[] } | null = null, shape = 0;
+  /** The widths a note may have, the best one first: there is so much room beside her. */
+  const WIDE = [250, 196] as const;
+  let shapes: { readonly says: string; readonly all: readonly { readonly w: number; readonly h: number }[] } | null = null, shape = 0, leads: Line | null = null;
   /** Where it lies on nothing, in the shape that has room there. None: it waits. */
   const clear = (at: Parameters<Stage["notes"]>[0], had: Spot | null): (Spot & { readonly clear: boolean }) | null => {
     const says = `${innerWidth} ${innerHeight} ${note.textContent}`; if (shapes?.says !== says) shapes = { says, all: WIDE.map((w) => { note.style.maxWidth = `${w}px`; return { w: note.offsetWidth, h: note.offsetHeight }; }) };
-    const p = stage.notes(at, shapes.all, had === null ? null : { x: had.x, y: had.y, nth: shape }); if (p === null) return null; shape = p.nth; note.style.maxWidth = `${WIDE[shape]}px`; return { x: p.x, y: p.y, clear: true };
+    const p = stage.notes(at, shapes.all, had === null ? null : { x: had.x, y: had.y, nth: shape, line: leads }); leads = p?.line ?? null; if (p === null) return null; shape = p.nth; note.style.maxWidth = `${WIDE[shape]}px`; return { x: p.x, y: p.y, clear: true };
   };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
-    if (note.textContent !== what.text) note.textContent = what.text;
+    if (note.textContent !== what.text) note.replaceChildren(what.text, thread);
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
       const p = what.shy && what.moving ? null : (stage.clears ? clear(what.at, had) : null) ?? (stage.clears && what.shy ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, stage.readable, had));
@@ -93,6 +94,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
       stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };
       note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
+      thread.hidden = !stage.clears || leads === null; if (leads !== null) { const { from, to } = leads, x = to.x - from.x, y = to.y - from.y; thread.style.width = `${Math.hypot(x, y)}px`; thread.style.transform = `translate(${from.x - p.x}px, ${from.y - p.y}px) rotate(${Math.atan2(y, x)}rad)`; }
     }
     // The first line of a fight comes with what is written on the ships, and as softly.
     if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }

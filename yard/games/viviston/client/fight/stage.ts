@@ -1606,29 +1606,28 @@ export class Stage {
     }
     return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, close);
   }
-  /** All that a note may not lie on, each as it was drawn last: every word and number, the ships, the row of what blocks, her and the room under her where the hands hang, her arms and hands, the ways of the blows, and what stands at the foot of the page (asked for so, 2026-12-23). */
+  /** All that a note may not lie on, each as it was drawn last: every word and number, the ships, her arms and hands, the ways of the blows, what stands at the foot of the page, and wherever she is all from the bar to the foot. There the words of what is pointed at stand, the row of what blocks, she herself, and under her the hands that hang and go to and fro (asked for so, 2026-12-23). */
   private taken(v: Fight): Taken {
-    const { z, w, h } = this, rounds: Mark[] = [...this.readable, ...this.figures(v), ...this.titles(v.foes), ...this.corners(v), ...this.callMarks(), ...this.discs], boxes = [{ x: 0, y: h - 226 * z, w: 200 * z, h: 226 * z }, { x: w - 250 * z, y: h - 180 * z, w: 250 * z, h: 180 * z }];
-    const strew = (a: Spot, b: Spot, r: number): void => { const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(8, r))); for (let i = 0; i <= n; i++) rounds.push({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n, r }); };
-    for (const [a, b] of this.ways) strew(a, b, 4 * z);
-    for (const f of v.foes) if (!this.felled.has(f.id)) { const p = this.p(f.id), r = this.radius(f.id), b = this.bow(f); rounds.push({ ...p, r }); strew({ x: p.x + b.x, y: p.y + b.y }, { x: p.x - 1.15 * b.x, y: p.y - 1.15 * b.y }, 0.34 * r); }
+    const { z, w, h } = this, read: Mark[] = [...this.readable, ...this.figures(v), ...this.titles(v.foes), ...this.corners(v), ...this.callMarks(), ...this.discs], rounds: Mark[] = [], boxes = [{ x: 0, y: h - 226 * z, w: 200 * z, h: 226 * z }, { x: w - 250 * z, y: h - 180 * z, w: 250 * z, h: 180 * z }];
+    const strew = (all: Mark[], a: Spot, b: Spot, r: number): void => { const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(8, r))); for (let i = 0; i <= n; i++) all.push({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n, r }); };
+    for (const [a, b] of this.ways) strew(rounds, a, b, 4 * z);
+    for (const f of v.foes) if (!this.felled.has(f.id)) { const p = this.p(f.id), r = this.radius(f.id), b = this.bow(f); rounds.push({ ...p, r }); strew(rounds, { x: p.x + b.x, y: p.y + b.y }, { x: p.x - 1.15 * b.x, y: p.y - 1.15 * b.y }, 0.34 * r); }
     for (const q of v.things) if (q.home === null) rounds.push({ ...this.p(q.id), r: 52 * z });
     for (const a of v.arms) {
       // From its fingers up to where it leaves her.
-      const p = this.p(a.id), s = this.palm(a.id), wrist = this.arms.along?.(a.id, 0) ?? p, far = Math.hypot(p.x - wrist.x, p.y - wrist.y) || 1, tips = { x: p.x + ((p.x - wrist.x) / far) * 2.4 * s, y: p.y + ((p.y - wrist.y) / far) * 2.4 * s }; strew(wrist, tips, 1.1 * s);
+      const p = this.p(a.id), s = this.palm(a.id), wrist = this.arms.along?.(a.id, 0) ?? p, far = Math.hypot(p.x - wrist.x, p.y - wrist.y) || 1; strew(read, wrist, { x: p.x + ((p.x - wrist.x) / far) * 2.4 * s, y: p.y + ((p.y - wrist.y) / far) * 2.4 * s }, 1.1 * s);
       for (let on = 0, was = wrist; on < 40; on++) { const next = this.arms.along?.(a.id, (on + 1) * 20 * z) ?? was; if (Math.hypot(next.x - was.x, next.y - was.y) < 1) break; rounds.push({ ...next, r: 0.6 * s }); was = next; }
     }
-    // Wherever she is, all from the row, or from her back where that is higher, down to the foot of the page: under her the hands hang and go to and fro.
-    const row = rowIn({ w, h }).top; for (let x = 0; x < w; x += 8) { const back = herBack.at(x); if (back !== null) { const y = Math.min(back, row); boxes.push({ x, y, w: 8, h: h - y }); } }
-    return { rounds, boxes };
+    for (let x = 0; x < w; x += 8) if (herBack.at(x) !== null) boxes.push({ x, y: 0, w: 8, h });
+    return { read, rounds, boxes };
   }
   /** Whether notes stand where nothing else is (`look/note.ts`). */
   get clears(): boolean { return this.trial; }
-  /** Where a note about this stands, in one of these shapes: beside the way of the blow, where it speaks of a bay that is struck, else beside the thing itself, or in the upper left. */
+  /** Where a note about this stands, in one of these shapes: its line leads to the way of the blow, where it speaks of a bay that is struck, else to the thing itself. */
   notes(about: Mark & { readonly rib?: number }, sizes: readonly Size[], had: Place | null): Place | null {
     const v = this.view; /* before they are there nobody knows what they will take, and there is nothing yet to speak of */ if (v === null || this.arms.there?.() === false || this.o.her.coming() || (this.arms.along !== undefined && v.arms.length > 0 && v.arms.every((a) => this.arms.along!(a.id, 0) === null))) return null;
-    const { w, h } = this, ways = this.struckBy.filter(({ rib }) => rib === about.rib);
-    return noteAt(sizes, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }))), this.taken(v), { w, h, top: this.bar }, had);
+    const { w, h, z } = this, ways = this.struckBy.filter(({ rib }) => rib === about.rib);
+    return noteAt(sizes, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => [0.25, 0.35, 0.45, 0.55, 0.65].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v), { w, h, top: this.bar }, had);
   }
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? fx : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
