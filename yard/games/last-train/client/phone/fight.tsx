@@ -520,7 +520,10 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   // Foes ahead crowded on the rail by a long train: what one means to do over another's head is as good as unplaced.
   const [ahead1, ...more] = l.foes.filter((f) => f.place.at === "ahead");
   const crossed = more.length === 0 ? 0 : [ahead1!, ...more].filter((f, _i, all) => besideFigure(f.box, f.intent.x) > BESIDE || all.some((o) => o !== f && besideFigure(o.box, f.intent.x) < besideFigure(f.box, f.intent.x))).length;
-  return { l, unplaced: unplacedNow + crossed };
+  // So is what one beside the train means to do where it stands off its picture and its plate, at the other end of the ground.
+  // Regression (2026-12-23): on the lowest phone the Hook Car's stood 400 px from it, under the engine.
+  const astray = l.foes.filter((f) => f.place.at === "alongside" && besideFigure(f.box, f.intent.x) > (f.intent.w ?? INTENT.w) / 2 && besideFigure(f.plate, f.intent.x) > (f.intent.w ?? INTENT.w) / 2).length;
+  return { l, unplaced: unplacedNow + crossed + astray };
 }
 
 /**

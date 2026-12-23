@@ -103,6 +103,8 @@ describe("the fight on a phone", () => {
         for (const v of [l.engine, l.caboose, ...l.cars, l.hero, ...l.foes]) if (!inside(v.box, size)) faults.push(`${at}: ${v.id} leaves the box ${JSON.stringify(v.box)}`);
         for (const f of l.foes) if (f.box.y < BAR_H - EPS) faults.push(`${at}: ${f.id} stands under the bar`);
         for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.box.y + v.box.h - l.rail) > EPS) faults.push(`${at}: ${v.id}'s wheels are off the rail`);
+        // What the Hangman and his Hook Car mean to do stands at each one's picture or plate, not across the ground.
+        if (name.startsWith("a1_hangman")) for (const f of l.foes) if (Math.min(...[f.box, f.plate].map((r) => Math.max(r.x - f.intent.x, f.intent.x - r.x - r.w))) > TAP) faults.push(`${at}: ${f.id}'s intent stands ${Math.round(f.intent.x - f.feet.x)} px from him`);
         // A foe alongside's intent never stands over the train (layout.tsx: it read as the train's).
         for (const f of l.foes) if (f.place.at === "alongside") for (const v of [l.engine, l.caboose, ...l.cars]) if (meets(intentPress(f.intent), v.box)) faults.push(`${at}: ${f.id}'s intent stands over ${v.id}`);
       }
