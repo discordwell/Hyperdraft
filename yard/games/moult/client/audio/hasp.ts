@@ -220,7 +220,8 @@ async function victualler(d: Desk): Promise<void> {
     await d.rest();
   }
   const ladle = d.thing(0.3, (t) => t.strike(0.002, plate(680, 0.09), 0.7, 0.001, 0.3));
-  for (const at of [26, 26.5, 53, 53.5, 54.5]) d.play(ladle, pot, at * BEAT, 0.24);
+  // He knocks on the pot, and they dance.
+  for (const at of [0, 0.5, 26, 26.5, 53, 53.5, 54.5]) d.play(ladle, pot, at * BEAT, at === 0 ? 0.36 : 0.24);
 }
 
 const over = (id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => Promise<void>, passes = 1): Drawn => loop(id, beats, tail, rate, gain, lay, "house", "house", passes);
