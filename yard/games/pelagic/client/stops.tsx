@@ -79,6 +79,7 @@ export const STOP_WORDS = {
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
+  oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
 } as const;
 
@@ -437,7 +438,7 @@ export function Treasure(props: Props) {
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------
 
 /** One of an Unknown's ways: its key, its name, what it costs and what it gives, in the module's words. */
-export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined };
+export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined; /** The cards it gives one of. */ readonly cards: readonly CardFaceView[] };
 /** A step after a way that asks a card: the card's face, and the key that picks it. */
 export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; readonly uid: number; readonly name: string };
 
@@ -460,7 +461,7 @@ const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.
  * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
  * piece names the story's scene (bible/story.ts), whose title is the page's. Null where the hub lists neither.
  */
-export function unknownNow(o: Observation): UnknownNow | null {
+export function unknownNow(o: PgObs): UnknownNow | null {
   if (o.screen.view !== "board") return null;
   const hub: readonly HubView[] = o.screen.hub ?? [];
   const ways: Way[] = [];
@@ -475,7 +476,9 @@ export function unknownNow(o: Observation): UnknownNow | null {
     const [verb, a, b] = p.split(":");
     if (verb === "way" && a !== undefined && b !== undefined) {
       piece ??= a;
-      ways.push({ key, name: h.name, price: h.price, gives: h.gives });
+      // The three of a "one of three" are named on the button, and their faces are in its words (`WayButton`).
+      const faces = (o.ways[p] ?? []).flatMap((c) => printedView(c) ?? []);
+      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), cards: faces });
     } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
       const c = o.run.deck.find((x) => x.uid === Number(a));
       if (c === undefined) continue;
@@ -548,7 +551,8 @@ export function Unknown(props: Props) {
 /** A way's button: its name, then what it costs and what it gives, said on it (LN2045), all of it seen without a pointer. */
 function WayButton(props: { readonly w: Way; readonly tap: number; readonly phone: boolean }) {
   const w = props.w;
-  const tip = useTip(STOP_WORDS.wayTip(w.name, w.price, w.gives));
+  const faces = w.cards.length === 0 ? undefined : { key: w.cards.map((c) => c.card).join(), wide: 3 * SMALL_TIP.w + 40, node: <WayFaces cards={w.cards} /> };
+  const tip = useTip({ ...STOP_WORDS.wayTip(w.name, w.price, w.gives), extra: faces });
   return (
     <ActionButton actionKey={w.key} tip={tip} control="way" style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
@@ -567,6 +571,18 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
     </ActionButton>
   );
 }
+
+/** The cards a way gives one of, whole, in its words: what she pays for is read before she pays. */
+function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
+  return (
+    <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+      {props.cards.map((c, i) => (
+        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} />
+      ))}
+    </div>
+  );
+}
+const SMALL_TIP: Size = sized(196);
 
 /** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
 export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {

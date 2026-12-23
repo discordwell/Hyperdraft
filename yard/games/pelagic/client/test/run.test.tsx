@@ -40,7 +40,7 @@ const views = viewsOf(null);
 function modelOf(s: GameState): Model {
   const o = observe(game, s);
   return {
-    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, won: null },
+    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, ways: {}, won: null },
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
