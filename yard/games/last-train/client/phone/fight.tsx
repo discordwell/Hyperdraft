@@ -23,7 +23,7 @@
 import type { CardMark, DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
+import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
@@ -85,7 +85,6 @@ const AHEAD_MOST = 0.36;
 const ALONG_FROM = 0.42;
 const ALONG_SEEN = 0.8;
 /** Daisy on the engine's footplate (layout.tsx `DECK`, `COW`). */
-const DECK = { left: 0.51, right: 0.745, floor: 0.6 } as const;
 const COW = 0.31;
 /**
  * An intent's room over a head: its drawn chips stand `INTENT.gap` over the head, and their press room reaches as far
@@ -292,7 +291,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
 
   // ---- Daisy, whole on the footplate at the train's scale
   const heroH = Math.max(COW * Eh, HERO_LEAST_PX);
-  const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
+  const heroFeet = { x: x0 + DECK.at * El, y: rail - Eh + DECK.floor * Eh };
   const standing = (feet: Point, w: number, h: number): Rect => ({ x: feet.x - w / 2, y: feet.y - h, w, h });
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 

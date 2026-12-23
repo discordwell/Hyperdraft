@@ -61,7 +61,7 @@ export const RIDER = 1.4;
  * A hound stands this many times the one height. Regression (filmed, 2026-12-23): three of one height with a man stood in one
  * another's legs, the forelegs of each in the hind legs of the one before it, and all of them running.
  */
-export const HOUND = 0.85;
+export const HOUND = 0.87;
 /** How much of the rider's picture, a share of its width, stands empty before his horse's nose while it runs. */
 const RIDER_CLEAR = 0.14;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
@@ -92,8 +92,12 @@ export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, le
 /** The most carriages a train runs: eight bought, the Old Flatcar's one and Long Siding+'s two. */
 export const FLATCARS_MOST = 11;
 
-/** Daisy on the engine's open footplate (style/night-line/compose/train.json, read off the engine's final): the deck's left and right and the row of its floor, as shares of the engine's box; her height as a share of the engine's. */
-const DECK = { left: 0.51, right: 0.745, floor: 0.6 } as const;
+/**
+ * Daisy on the engine's open footplate (style/night-line/compose/train.json, read off the engine's final): her middle and
+ * the row of the floor, as shares of the engine's box; her height as a share of the engine's. Regression (filmed,
+ * 2026-12-23): in the middle of the deck the cab's foremost post stood over her muzzle; here all of her head is in its window.
+ */
+export const DECK = { at: 0.657, floor: 0.6 } as const;
 const COW = 0.31;
 /**
  * The least Daisy stands, as a share of the height, however long the train: past it she stands taller than the train's
@@ -290,7 +294,7 @@ export function bareTrain(t: { readonly cars: readonly string[]; readonly rail: 
   const engine = vehicleAt(FIG.engine, ART.engine, t.x, El, t.rail, aspect);
   const Eh = engine.height;
   const heroH = COW * Eh;
-  const feet = { x: t.x + ((DECK.left + DECK.right) / 2) * El, y: t.rail - Eh + DECK.floor * Eh };
+  const feet = { x: t.x + DECK.at * El, y: t.rail - Eh + DECK.floor * Eh };
   return {
     engine,
     cars: t.cars.map((art, i) => vehicleAt(FIG.car(i + 1), deskArt(art), starts[i]!, lens[i]! * El, t.rail, aspect)),
@@ -416,7 +420,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
 
   // ---- Daisy, whole on the footplate at the train's scale
   const heroH = Math.max(COW * Eh, HERO_LEAST * H);
-  const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
+  const heroFeet = { x: x0 + DECK.at * El, y: rail - Eh + DECK.floor * Eh };
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 
   // ---- a car's chip: a small face of its card, as wide as a share of the car's length
@@ -441,7 +445,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   /** Daisy's plate for an engine `len` long from `x`. */
   const heroWishAt = (x: number, len: number): { readonly centre: number; readonly w: number } => {
     const hero = plateWish(x + len / 2, len * 0.8);
-    const feet = x + ((DECK.left + DECK.right) / 2) * len;
+    const feet = x + DECK.at * len;
     if (ahead !== null) return { ...hero, centre: Math.max(hero.centre, ahead.heroFrom + hero.w / 2) };
     return crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(LO + hero.w / 2, feet + HERO_HOLD - hero.w / 2)) } : hero;
   };
