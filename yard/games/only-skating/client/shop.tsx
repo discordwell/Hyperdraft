@@ -18,6 +18,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { ThingPicture } from "./placed.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
@@ -177,8 +178,8 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
   if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
   const claim = can ? saysAttrs({ what: "costs", of: VALUE.gold, n: t.price, on: t.keys.map((k) => k as string) }) : {};
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 6 : 12, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
-      <Glyph name="junk" size={props.size.w < 100 ? 26 : 40} />
+    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 3 : 8, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
+      <ThingPicture art="thing/hide_remove" px={Math.round(Math.min(props.size.w - 14, props.size.h * 0.56))} />
       <span className="display" style={{ fontSize: props.size.w < 100 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.15 }}>
         Take a card out
       </span>{" "}

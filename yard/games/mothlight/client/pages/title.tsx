@@ -117,8 +117,9 @@ export function NewRun(props: Props) {
     { v: "regular", name: "Regular", line: "Easier fights. Good for a first run." },
     { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
   ];
-  // Won on Hard, three deals lie under the choice of Hard: a press on one sets out with it, and the button with none.
-  const hard = difficulty === "hard", laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
+  // Won on Hard, three deals lie under the ways: in the dark until Hard is chosen, so that nothing on the page moves for
+  // them. A press on one sets out with it, and the button with none.
+  const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
   const notes: ReactNode[] = [];
   if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
@@ -142,7 +143,7 @@ export function NewRun(props: Props) {
         </>
       }
     >
-      <div className="setting-out" data-deals={laid ? "" : undefined}>
+      <div className="setting-out" data-deals={deals ? (laid ? "lit" : "dark") : undefined}>
         {!sea && (
           <div className="pip" aria-hidden="true">
             <OnTheQuay />
@@ -162,10 +163,14 @@ export function NewRun(props: Props) {
             </div>
           )}
           <StreakLine difficulty={difficulty} style={{ marginTop: "0.9em", textAlign: "center", fontSize: "1.15em" }} />
-          {!laid && <div className="ways-wall"><DealWall shown={hard} /></div>}
+          {!deals && <div className="ways-wall"><DealWall shown={hard} /></div>}
           {notes.length > 0 && <div className="ways-notes">{notes}</div>}
         </div>
-        {laid && <DealOffer<Shape> send={props.send} none={false} style={{ alignSelf: "stretch", flex: "none", height: props.box.form === "phone" ? 176 : 330 * unitOf(props.box) }} />}
+        {deals && (
+          <div className="setting-deals" inert={!laid}>
+            <DealOffer<Shape> send={props.send} none={false} style={{ height: props.box.form === "phone" ? 188 : 330 * unitOf(props.box) }} />
+          </div>
+        )}
       </div>
     </Shore>
   );
