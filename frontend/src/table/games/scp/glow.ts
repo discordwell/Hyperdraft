@@ -38,6 +38,9 @@ export interface Lit {
   spill?: number[];
   /** Light carried in the hand, in units. */
   flame?: { x: number; y: number } | null;
+  /** The strip lights, by their place in `lamps`: they start when the picture is first seen, and stutter when `shift` changes. */
+  strips?: number[];
+  shift?: string;
 }
 
 const VERTEX = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}';
@@ -159,6 +162,12 @@ export class Glow {
   private rest = 0;
   private on = true;
   private drawn = false;
+  /** When the strip lights last started or stuttered, and how bright each was before its turn came. */
+  private blinks = -1e9;
+  private dark = 0;
+  /** The flame's light: it flares when it is struck and dies down where it was. */
+  private burns = 0;
+  private flameAt = { x: 0, y: 0 };
   ready = false;
 
   constructor(private canvas: HTMLCanvasElement, private baked: Baked, private plan: Plan, private fittings?: Fittings) {
@@ -279,11 +288,31 @@ export class Glow {
   }
 
   set(lit: Lit) {
+    const { flame, shift } = this.lit ?? {};
+    if (lit.flame && !this.slow) {
+      if (!flame) this.burns = calm() ? 1 : 2.1; // it is struck
+      this.flameAt = lit.flame;
+    }
+    if (shift !== undefined && lit.shift !== shift) this.stutter();
     this.lit = this.slow ? { ...lit, flame: null } : lit; // a glow of the style sheet's stands for the flame
     const was = this.goal;
     this.goal = [...lit.lamps.flat(), ...(lit.doors ?? []).flat(), ...(lit.curtains ?? []).flat(), ...(lit.spill ?? [])];
     if (!this.now || this.slow || !this.on || calm()) this.now = [...this.goal];
-    if (this.lit.flame || was.length !== this.goal.length || was.some((v, i) => v !== this.goal[i])) this.wake();
+    if (this.lit.flame || flame || was.length !== this.goal.length || was.some((v, i) => v !== this.goal[i])) this.wake();
+  }
+
+  /** The strip lights go out for a blink and come back, as they do when somebody throws a switch elsewhere in the house. */
+  private stutter() {
+    if (!this.on || !this.drawn || this.slow || calm()) return;
+    this.blinks = performance.now();
+    this.dark = 1;
+    this.wake();
+  }
+
+  /** How much light a strip gives now: all of it, unless it is starting or stuttering. */
+  private strip(ms: number, i: number): number {
+    const t = ms - this.blinks - i * 34;
+    return t >= 470 ? 1 : t < 0 ? this.dark : t < 55 ? 0.3 : t < 120 ? 0.92 : t < 205 ? 0.42 : t < 250 ? 1.12 : t < 300 ? 0.8 : 1;
   }
 
   /** Whether anybody sees it. What nobody sees is drawn once, to be there, and then no more. */
@@ -312,12 +341,15 @@ export class Glow {
 
   private tick = (ms: number) => {
     if (this.gone || !this.now) return;
-    const { goal } = this, moving = !!this.lit.flame || this.now.some((v, i) => v !== goal[i]);
+    if (!this.drawn && this.on && !calm()) this.blinks = ms; // the lights come on
+    const { goal } = this, blinking = ms - this.blinks < 700, moving = !!this.lit.flame || this.burns > 0 || blinking || this.now.some((v, i) => v !== goal[i]);
     const again = this.on && (moving || (this.tired < 4 && !calm()));
     // Water and cloth move a little when nothing else does, unless this machine finds it hard.
     if (this.last && ms - this.last < (moving ? 0 : 60)) return void (this.frame = requestAnimationFrame(this.tick));
     const dt = this.last ? Math.min(200, ms - this.last) : 16, k = 1 - Math.exp(-dt / 110);
     this.now = this.now.map((v, i) => (near(v, goal[i]) ? goal[i] : v + (goal[i] - v) * k));
+    const burn = this.lit.flame ? 1 : 0;
+    this.burns = near(this.burns, burn) ? burn : this.burns + (burn - this.burns) * (1 - Math.exp(-dt / 75));
     this.tired = dt > 140 ? this.tired + 1 : Math.max(0, this.tired - 0.25);
     this.last = again ? ms : 0;
     this.sharp(moving && this.tired > 2 ? 0.4 : 1);
@@ -332,8 +364,13 @@ export class Glow {
     const v: Colour = [view.x * dpr, view.y * dpr, view.u * dpr];
     let at = 0;
     const take = (n: number) => now!.slice(at, at += n);
-    const lamps = take(lit.lamps.length * 3), doors = f ? take(f.slots.length * 2) : [], cloths = f ? take(f.places.length * 4) : [], spill = f ? take(f.places.length) : [];
-    const flicker = 1 + 0.07 * Math.sin(t * 21) + 0.05 * Math.sin(t * 37 + 1), flame: Colour = lit.flame ? [lit.flame.x, lit.flame.y, flicker] : [0, 0, 0];
+    const lamps = take(lit.lamps.length * 3);
+    lit.strips?.forEach((lamp, i) => {
+      const k = this.strip(ms || performance.now(), i);
+      for (let c = 0; c < 3; c++) lamps[lamp * 3 + c] *= k;
+    });
+    const doors = f ? take(f.slots.length * 2) : [], cloths = f ? take(f.places.length * 4) : [], spill = f ? take(f.places.length) : [];
+    const flicker = 1 + 0.07 * Math.sin(t * 21) + 0.05 * Math.sin(t * 37 + 1), burns = this.slow ? 0 : this.burns, flame: Colour = burns > 0 ? [this.flameAt.x, this.flameAt.y, flicker * burns] : [0, 0, 0];
     const hot = spill.flatMap((n, i) => (n > 0.01 ? [i] : []));
     const common = (p: Program) => {
       g.uniform2f(p.u('Z'), canvas.width, canvas.height);
@@ -342,7 +379,7 @@ export class Glow {
       g.uniform1f(p.u('t'), t);
     };
     const wall = (door: boolean) => {
-      const p = this.walls(door, !!lit.flame);
+      const p = this.walls(door, burns > 0);
       common(p);
       g.uniform3fv(p.u('T'), lamps);
       if (!f) return p;

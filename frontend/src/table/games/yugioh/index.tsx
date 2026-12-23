@@ -4,6 +4,7 @@ import { ASKS } from './Asked';
 import { beat } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
+import { heavy } from './Field';
 import { AnswerScreen, Court, DeckStone, StrengthScreen } from './intro';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
@@ -121,6 +122,7 @@ export default defineGame<DuelBoard>({
   modeName,
   pickWord,
   ends,
+  heavy,
   Story,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
