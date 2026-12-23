@@ -297,3 +297,13 @@ def test_a_full_board_is_judged_without_working_out_every_fight(monkeypatch):
     theirs = [combat.Unit(f"b{i}", "B", 1 + i * 2 % 9, 1 + i * 7 % 9, 0, frozenset(), False, True, 1.0 + i * 3 % 7) for i in range(8)]
     combat.plan_attack(combat.Snapshot("A", "B", tuple(mine + theirs), (("A", 25), ("B", 25)), ()), SCORE, 400)
     assert len(fights) < 15_000     # 62,603 before
+
+
+def test_it_refills_a_library_that_is_nearly_empty_and_no_other():
+    """Doomsday Excruciator leaves six cards, and a Restless Reef takes four of them in one attack."""
+    you = {"board": ["Island"] * 6 + ["Elixir"], "hand": ["Quantum Riddler"], "graveyard": ["No More Lies"] * 9}
+    foe = {"board": ["Swamp"] * 4 + ["Restless Reef"], "library": ["Swamp"] * 6}
+    _, _, did = _plays({**you, "library": ["Island"] * 5}, foe)
+    assert did and "Elixir" in did[0]
+    _, _, did = _plays({**you, "library": ["Island"] * 40}, foe)
+    assert did and "Quantum Riddler" in did[0]
