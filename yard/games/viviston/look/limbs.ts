@@ -1,4 +1,5 @@
 // Her arms once she is dead, in one movement from the last blow to the last page (asked for so, 2026-12-23): the hands lose their hold on her back, rise off it and drift out, each with what it has; none is taken away and put back.
+// Where she has arrived they rise off it in the same way and are held up, in the light.
 // The fight still draws them as they let go, along the same way (`at`), and goes dark; by then they are drawn here, behind her, and stay as the page changes under them. Where the last page is opened anew they float there already.
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { letsGo } from '../client/fight/ends.ts';
@@ -14,8 +15,8 @@ export type Float = { readonly src: string; readonly hand: Painted; readonly gro
 /** How high the picture of a hand is, in her lengths, for one of 620 dots; from the middle of its palm to that of the thing; and how far its wrist gives way against the arm, in radians. */
 export const HAND = 0.158;
 const PALM = 0.03, SLACK = 0.55;
-/** ms until a hand floats where it comes to be; how far behind its hand an arm grows out of her back at rest (`rests.ts`), and the last place for that by her engines; and so long they are kept when no last page comes for them. */
-const LOOSENS = 3400, BACK = 0.1245, STERN = -0.36, KEPT = 12_000;
+/** ms until a hand floats where it comes to be, and until it is held up there; how far behind its hand an arm grows out of her back at rest (`rests.ts`), and the last place for that by her engines; and so long they are kept when no last page comes for them. */
+const LOOSENS = 3400, RISES = 1700, BACK = 0.1245, STERN = -0.36, KEPT = 12_000;
 export const ease = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -46,22 +47,22 @@ export type Limbs = {
   /** Where the thing in the hand of this one of `tell` is now. */ thing(i: number): Spot | null;
   dispose(): void;
 };
-/** Those of her who dies now, until the last page asks for them. */
+/** Those of her whose run ends now, until the last page asks for them. */
 let going: Made | null = null;
 type Made = Limbs & { /** What her hands have kept, from her stern on. */ readonly keeps: readonly (string | null)[] | null; lies(): void };
 /** What the hands have that are on their way to the last page; null: none are. */
 export const keptBy = (): Made['keeps'] => going?.keeps ?? null;
-export function dying(makeArms: (host: HTMLElement) => Arms, floats: (keeps: Made['keeps']) => readonly Float[]): Limbs {
-  going?.dispose(); const it = (going = made(makeArms, floats)); it.tell(floats(null)); setTimeout(() => { if (going === it) { going = null; it.dispose(); } }, KEPT); return it;
+export function leaving(makeArms: (host: HTMLElement) => Arms, won: boolean, floats: (keeps: Made['keeps']) => readonly Float[]): Limbs {
+  going?.dispose(); const it = (going = made(makeArms, won, floats)); it.tell(floats(null)); setTimeout(() => { if (going === it) { going = null; it.dispose(); } }, KEPT); return it;
 }
 /** On the last page. */
-export function limbsNow(makeArms: (host: HTMLElement) => Arms): Limbs { const it = going ?? made(makeArms, null); going = null; it.lies(); return it; }
+export function limbsNow(makeArms: (host: HTMLElement) => Arms, won: boolean): Limbs { const it = going ?? made(makeArms, won, null); going = null; it.lies(); return it; }
 
-function made(makeArms: (host: HTMLElement) => Arms, dies: Parameters<typeof dying>[1] | null): Made {
-  const still = calm(), host = Object.assign(document.createElement('div'), { className: 'lk-limbs' }); if (dies !== null) host.dataset['dies'] = 'true'; under().hold.append(host);
-  const arms = makeArms(host), [palms, q] = layer(host), hands = new Map<string, HTMLImageElement>(), things = new Map<number, Spot>(), all = LOOSENS * pace();
-  let floats: readonly Float[] = [], keeps: Made['keeps'] = null, from: readonly Spot[] = [], since: number | null = null, dark: HTMLCanvasElement | null = null, frame = 0, size = '', drawn = '', over = false;
-  void picture(F.picture).then((own) => { if (!over) dark = darkOf(own); });
+function made(makeArms: (host: HTMLElement) => Arms, won: boolean, ends: Parameters<typeof leaving>[2] | null): Made {
+  const still = calm(), host = Object.assign(document.createElement('div'), { className: 'lk-limbs' }); if (won) host.dataset['won'] = 'true'; if (ends !== null) host.dataset['ends'] = 'true'; under().hold.append(host);
+  const arms = makeArms(host), [palms, q] = layer(host), hands = new Map<string, HTMLImageElement>(), things = new Map<number, Spot>(), all = (won ? RISES : LOOSENS) * pace(), slack = won ? 0.3 : SLACK;
+  let floats: readonly Float[] = [], keeps: Made['keeps'] = null, from: readonly Spot[] = [], since: number | null = null, dark: HTMLCanvasElement | 'none' | null = won ? 'none' : null, frame = 0, size = '', drawn = '', over = false;
+  if (!won) void picture(F.picture).then((own) => { if (!over) dark = darkOf(own); });
   const handOf = (src: string): HTMLImageElement => { let im = hands.get(src); if (im === undefined) { im = new Image(); im.src = src; hands.set(src, im); } return im; };
   /** Which of the hands that leave her this one is: the nearest to her stern comes to be the nearest to her stern. */
   const rank = (i: number): number => floats.filter((f, j) => f.at.x < floats[i]!.at.x || (f.at.x === floats[i]!.at.x && j < i)).length;
@@ -86,17 +87,17 @@ function made(makeArms: (host: HTMLElement) => Arms, dies: Parameters<typeof dyi
       const out = Math.atan2(palm.x - grows, -(palm.y + 0.09)), way = turned(out, f.way, ease(1.25 * u)), turn = on.turn + way + slow(15, 0.06), pose: Pose = { hand, at: { x: mid.x + PALM * long * Math.sin(turn), y: mid.y - PALM * long * Math.cos(turn) }, turn, size, other };
       things.set(i, pose.at); const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), l = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), half = [cuff.begins.half * size, cuff.whole.half * size] as const, x = (ends.x - begins.x) / l, y = (ends.y - begins.y) / l, wrist = { x: begins.x - 1.8 * half[0] * x, y: begins.y - 1.8 * half[0] * y };
       // The forearm comes to the wrist a little from the side, for nobody holds the hand up; and the arm leaves her as it grew, out of her back or her belly.
-      const gap = Math.hypot(wrist.x - root.x, wrist.y - root.y), s = SLACK * (i % 2 === 0 ? 1 : 0.7) * Math.sin(-way) * (below ? -1 : 1), [fx, fy] = [x * Math.cos(s) - y * Math.sin(s), x * Math.sin(s) + y * Math.cos(s)];
+      const gap = Math.hypot(wrist.x - root.x, wrist.y - root.y), s = slack * (i % 2 === 0 ? 1 : 0.7) * Math.sin(-way) * (below ? -1 : 1), [fx, fy] = [x * Math.cos(s) - y * Math.sin(s), x * Math.sin(s) + y * Math.cos(s)];
       const elbow = { x: mix(root.x + 0.1 * side * gap, wrist.x - 0.56 * gap * fx, 0.62), y: mix(root.y + (below ? mix(-0.62, 0.62, u) : -0.62) * gap, wrist.y - 0.56 * gap * fy, 0.62) };
       const shade: Cuff['shade'] = { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) };
       reaches.push({ id: `loose${i}`, looks: 'plain', metal: false, root, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole: ends, half, elbow, shade, past: false, dim: 0, round: 9 } });
       q.save(); q.translate(pose.at.x, pose.at.y); q.rotate(pose.turn); q.scale(other ? -size : size, size); q.drawImage(im, -hand.pinch.x, -hand.pinch.y); q.restore();
     });
-    if (dark !== null) { const o = on.at(0, 0.05 * F.h); q.save(); q.translate(o.x, o.y); q.rotate(on.turn); q.scale(on.k * 2, on.k * 2); q.drawImage(dark, -DARK, -DARK); q.restore(); }
+    if (dark !== null && dark !== 'none') { const o = on.at(0, 0.05 * F.h); q.save(); q.translate(o.x, o.y); q.rotate(on.turn); q.scale(on.k * 2, on.k * 2); q.drawImage(dark, -DARK, -DARK); q.restore(); }
     arms.draw(reaches, sec, still); return whole && dark !== null && arms.there?.() !== false;
   }
   const draw = (now: number): void => {
-    frame = requestAnimationFrame(draw); if (floats.length === 0 || (dies !== null && since === null)) return; const on = laid(); if (on === null || her()?.coming() === true) return;
+    frame = requestAnimationFrame(draw); if (floats.length === 0 || (ends !== null && since === null)) return; const on = laid(); if (on === null || her()?.coming() === true) return;
     const as = `${innerWidth}x${innerHeight}`; if (as !== size) { size = as; const d = Math.min(2, Math.max(1, devicePixelRatio)); arms.size(innerWidth, innerHeight, d); palms.width = Math.round(innerWidth * d); palms.height = Math.round(innerHeight * d); drawn = ''; }
     // Where nothing moves one picture is enough.
     const key = still ? JSON.stringify([size, on.k, on.at(0, 0), floats]) : ''; if (still && key === drawn) return; const there = draws(now, on); drawn = there ? key : ''; if (there) host.dataset['stands'] = 'true';
@@ -105,7 +106,7 @@ function made(makeArms: (host: HTMLElement) => Arms, dies: Parameters<typeof dyi
   return {
     get keeps() { return keeps; },
     tell(what) { floats = what; for (const f of what) handOf(f.src); },
-    goes(at) { const on = laid(); keeps = at.map((a) => a.part); if (dies !== null) this.tell(dies(keeps)); if (on === null || still) return; from = at.map(on.on); since = performance.now(); host.dataset['goes'] = 'true'; },
+    goes(at) { const on = laid(); keeps = at.map((a) => a.part); if (ends !== null) this.tell(ends(keeps)); if (on === null || still) return; from = at.map(on.on); since = performance.now(); host.dataset['goes'] = 'true'; },
     at(n) { if (since === null || from[n] === undefined) return null; const f = floats.find((_, j) => rank(j) === n), on = laid(); return f === undefined || on === null ? null : seen(on, palmOf(f, n, come(n, performance.now()))); },
     thing: (i) => things.get(i) ?? null,
     lies() { host.dataset['lies'] = 'true'; },

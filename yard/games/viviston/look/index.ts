@@ -32,8 +32,8 @@ export const whale: HerBody = {
     if (spars) { splinter(g, im, n, 1.6 * long); return true; }
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },
-  loosens(of, phone) {
-    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ dying }, { floating }]) => (it = dying(whale.arms, (keeps) => floating(of, phone, keeps).map((a) => a.float))));
+  loosens(of, phone, won) {
+    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(whale.arms, won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));
     return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null };
   },
   arms(host) {

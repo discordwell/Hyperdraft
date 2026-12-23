@@ -30,6 +30,9 @@ const SIDES: readonly { readonly out: P3; readonly from: P3; readonly along: P3;
   { out: [1, 0, 0], from: [X, -Y, Z], along: [0, 0, -2 * Z], down: [0, 2 * Y, 0], doors: true }, { out: [-1, 0, 0], from: [-X, -Y, -Z], along: [0, 0, 2 * Z], down: [0, 2 * Y, 0], doors: true },
   { out: [0, -1, 0], from: [-X, -Y, -Z], along: [2 * X, 0, 0], down: [0, 0, 2 * Z], doors: false }, { out: [0, 1, 0], from: [-X, Y, Z], along: [2 * X, 0, 0], down: [0, 0, -2 * Z], doors: false },
 ];
+/** How one stands that has been set down, seen a little from above and from its doors on; and from its middle to that of the next one behind it and of the one on top of it, in its lengths. */
+export const STANDS: Turned = { yaw: 0.4, pitch: -0.17, roll: 0 };
+export const [NEXT, UPON] = ([[1.03 * SIDE.w, 0, 0], [0, -1.01 * SIDE.h, 0]] as const).map((p) => { const [x, y] = spun(STANDS)(p); return { x: x / SIDE.w, y: y / SIDE.w }; }) as [{ readonly x: number; readonly y: number }, { readonly x: number; readonly y: number }];
 /** Its middle at `x`, `y`, `long` from end to end when it lies across. `lit`: 0 as it is painted, 1 by the light. `dark`: how much of its light is gone. */
 export function paintCrate(g: CanvasRenderingContext2D, crate: Crate, x: number, y: number, long: number, turned: Turned, lit = 1, dark = 0): void {
   const by = spun(turned), k = long / SIDE.w;

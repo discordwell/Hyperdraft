@@ -88,8 +88,8 @@ export type HerBody = {
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
   readonly rests?: boolean;
-  /** She has begun to die, of this run: her hands will leave her back and float (asked for so, 2026-12-23). */
-  readonly loosens?: (of: Observation, phone: boolean) => Loosens;
+  /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
+  readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */
   readonly tool?: (part: string) => { readonly long: number; readonly past: boolean } | null;
   /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */
