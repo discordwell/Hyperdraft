@@ -12,13 +12,13 @@
 // With the motion off, at Instant and on a page that stands still for a picture nothing moves and every number is there.
 
 import type { RefObject } from "react";
-import { useLayoutEffect, useMemo, useReducer } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, ShellState } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { lastPress } from "../../../packages/shell/src/ui/click.ts";
+import { lastPress, swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { fellAt } from "./land.tsx";
 import { stopOf } from "./stop.tsx";
@@ -474,9 +474,11 @@ function drawnOf(el: Element): readonly Element[] {
 
 /**
  * What a page offers comes in: each thing under `page` marked `data-comes`, one close behind another, a card up from the
- * page's foot, a carriage ("along") run in on its own rails. `key`: another offer on the same page comes in as well.
+ * page's foot, a carriage ("along") run in on its own rails. `key`: another offer on the same page comes in as well. A drag
+ * over it takes none of it.
  */
 export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: string): void {
+  useEffect(() => (page.current === null ? undefined : dragsTakeNothing(page.current)), []);
   useLayoutEffect(() => {
     const el = page.current;
     const pace = paceOf(m.shell);
@@ -487,6 +489,30 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
       for (const part of drawnOf(x)) part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration: (along ? GOES.runs : GOES.rises) * pace, delay: (after + GOES.apart * i) * pace, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
     });
   }, [key]);
+}
+
+/** How far a press goes before it is a drag, in px. */
+const DRAGS = 40;
+
+/**
+ * A press on an offer that ends far from where it began takes nothing. Regression (played, 2026-12-23): a card of the
+ * hand taken hold of just as the last foe fell was one of the cards the fight paid, there in its place, and dragging it
+ * took it.
+ */
+export function dragsTakeNothing(offer: EventTarget, on: EventTarget = window): () => void {
+  let from: MouseEvent | null = null;
+  const down = (e: Event): void => void (from = e as MouseEvent);
+  const up = (e: Event): void => {
+    const to = e as MouseEvent;
+    if (from !== null && Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) > DRAGS) swallowReleaseClick(on);
+    from = null;
+  };
+  offer.addEventListener("pointerdown", down);
+  on.addEventListener("pointerup", up);
+  return () => {
+    offer.removeEventListener("pointerdown", down);
+    on.removeEventListener("pointerup", up);
+  };
 }
 
 /**

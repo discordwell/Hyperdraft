@@ -10,7 +10,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, countAt, gaveBy } from "../going.ts";
+import { GOES, countAt, dragsTakeNothing, gaveBy } from "../going.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx";
@@ -121,6 +121,22 @@ describe("what is taken", () => {
     const local = slice.onStep!(step, slice.init());
     const page = slice.model({ obs: step.after, shown: step.before, view: null, legal: step.after.legal, local, profile: engine.profiles.fresh, shell: SHELL });
     expect(pageObs(page)).toBe(step.after);
+  });
+});
+
+describe("a card still being dragged as the last foe falls", () => {
+  // Regression: it was let go over the first of the cards the fight paid, and took it.
+  const at = (type: string, x: number, y: number): Event => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y });
+  it("takes none of the cards the fight paid, and the press after it takes one", () => {
+    const page = new EventTarget();
+    dragsTakeNothing(page, page);
+    const press = (from: [number, number], to: [number, number]): boolean => {
+      page.dispatchEvent(at("pointerdown", ...from));
+      page.dispatchEvent(at("pointerup", ...to));
+      return page.dispatchEvent(at("click", ...to));
+    };
+    expect(press([450, 822], [620, 540])).toBe(false);
+    expect(press([620, 540], [622, 543])).toBe(true);
   });
 });
 
