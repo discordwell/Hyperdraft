@@ -55,7 +55,7 @@ interface Live {
   /** Its player has won: since when it jumps for joy. */
   cheers?: number;
 }
-interface Act { how: 'strike' | 'work'; at: number; lasts: number; to?: P3; from?: { at: P3; size: number }; blow?: Blow | 'answer'; hits: number }
+interface Act { how: 'strike' | 'work'; at: number; lasts: number; to?: P3; from?: { at: P3; size: number }; blow?: Blow | 'answer'; hits: number; /** Where it goes up when the board has it gone. */ boom?: P3 }
 
 /** A blow draws back, goes, and meets the other just as the board says what it did: the beat it has decides when. */
 const WIND = 0.42; // so much of the way there is drawing back, and no more than:
@@ -63,6 +63,7 @@ const WIND_MS = 170;
 const ANSWERS = 110; // who strikes back goes at the other so long before the two meet
 const HOLD = 65; // the picture of the contact stands still
 const BACK = 270;
+const FUSE = 1500; // who blows itself up waits swollen for the board to say so, at most
 const LAST_HOLD = 170; // the last blow of all stands longer
 const MEETS = [170, 460] as const; // ms from the start, whatever the beat
 const BRIGHT = (much: number) => [1.6, 1.6, 1.6, much]; // what is made shines when it is hit
@@ -288,7 +289,8 @@ export class Stage {
     }
     for (const [id, l] of this.live) {
       if (ids.has(id) || l.gone) continue;
-      if (l.a.fade === 0.55 || calm() || l.act?.blow === 'blast') this.live.delete(id); // it went up in its own blast
+      if (l.act?.boom) { this.boom(l.act.boom, t); this.wake(1300); }
+      if (l.a.fade === 0.55 || calm() || l.act?.boom) this.live.delete(id); // it goes up in its own blast, however late the board says so
       else {
         l.gone = t;
         if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1);
@@ -385,7 +387,7 @@ export class Stage {
       if (blow === 'fire') for (const k of [0, 1, 2]) fly('fire', { born: t + leaves + k * 25, arc: 0.25 + k * 0.2, size: 1.1 - k * 0.25, spin: 500, glow: [1, 0.5, 0.15] });
       if (blow === 'snow') fly('snow', { arc: 0.9, size: 1.4, spin: 400 });
       if (blow === 'beam') for (let k = 0; k <= 12; k++) this.flashes.push({ at: mix(from, to, k / 12), born: t + hits - 50, lasts: 240, r: 0.26 + force * 0.2, col: [0.55, 0.95, 1], a: 0.9 });
-      if (blow === 'blast') this.boom(to, t + hits);
+      if (blow === 'blast') by.act!.boom = to;
       else {
         this.flashes.push({ at: to, born: t + hits - 12, lasts: HOLD + 100, r: 0.5 + force * 0.75, col: [1, 0.95, 0.8], a: 0.65 + force * 0.35 });
         this.sparks(to, t + hits, force);
@@ -398,8 +400,8 @@ export class Stage {
         this.flashes.push({ at: mix(from, to, 0.55), born: t + hits, lasts: HOLD + 90, r: 0.3 + forceOf(back) * 0.6, col: [1, 0.8, 0.62], a: 0.4 + forceOf(back) * 0.4 });
       }
     }
-    if (by && !met && blow === 'blast') this.boom([by.a.at[0], by.a.at[1] + 0.5, by.a.at[2] + 0.1], t + hits);
-    this.wake(t - now() + hits + HOLD + BACK + 700);
+    if (by && !met && blow === 'blast') by.act!.boom = [by.a.at[0], by.a.at[1] + 0.5, by.a.at[2] + 0.1];
+    this.wake(t - now() + hits + HOLD + BACK + (blow === 'blast' ? FUSE : 700));
   }
 
   /** The board says what a blow did. Where it is still on its way it is there now; where it has been seen it is not seen twice. */
@@ -425,6 +427,17 @@ export class Stage {
     if (!l) return;
     this.boom([l.a.at[0], l.a.at[1] + 0.4, l.a.at[2] + 0.1], now());
     this.wake(1300);
+  }
+
+  /** What somebody does to all around as it comes goes out from its feet, along the ground. */
+  wave(id: string) {
+    const l = this.live.get(id);
+    if (!l || l.a.as === 'thing') return;
+    const [x, y, z] = l.a.at;
+    this.jolts.push({ t: now(), by: 0.8 });
+    this.flashes.push({ at: [x, y + 0.5, z + 0.1], born: now(), lasts: 340, r: 2.4, col: [0.45, 0.9, 1], a: 0.8 });
+    this.dust(l.a.at, now(), 2.2);
+    this.wake(900);
   }
 
   private boom(at: P3, t: number) {
@@ -688,7 +701,7 @@ export class Stage {
       if (l.act) {
         const { act } = l;
         const gone = Math.max(0, t - act.at);
-        const over = act.how === 'work' ? act.lasts : act.hits + HOLD + BACK;
+        const over = act.how === 'work' ? act.lasts : act.hits + HOLD + (act.boom ? FUSE : BACK);
         if (gone >= over) l.act = undefined;
         else {
           how = act.how;
@@ -731,17 +744,16 @@ export class Stage {
                 lean(9);
                 break;
               }
-              case 'blast': { go(0.12, 1.5); const q = g > 0.6 ? 1 + (g - 0.6) * 0.8 : 1; squash[0] *= q; squash[1] *= q; squash[2] *= q; if (met) fade = 0; break; }
+              case 'blast': { at = mix(drawn(0.12), stop, g ** 1.5); const q = g > 0.6 ? 1 + (g - 0.6) * 0.8 : 1; squash[0] *= q; squash[1] *= q; squash[2] *= q; break; }
               default: go(0.24); lean(12); up += met ? Math.sin(back * Math.PI) * 0.12 : Math.sin(g * Math.PI) * 0.16; press(squash, coil * 0.11); if (g > 0 && g < 0.5) how = 'walk';
             }
           } else if (act.blow === 'blast') { // it stands where it is, and swells
             for (const i of [0, 1, 2]) squash[i] *= 1 + g * 0.34;
-            if (met) fade = 0;
           } else up += Math.abs(Math.sin((gone / over) * Math.PI * 2)) * 0.1;
         }
       }
       const since = t - l.hurt;
-      const swells = l.act?.blow === 'blast' && Math.floor((t - l.act.at) / 60) % 2;
+      const swells = l.act?.blow === 'blast' && (t - l.act.at >= l.act.hits || Math.floor((t - l.act.at) / 60) % 2);
       const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : 240);
       const flash = swells ? BRIGHT(0.6) : since < 0 || sore <= 0 ? undefined : a.as === 'thing' ? BRIGHT(0.32 * sore) : SORE((0.5 + l.force * 0.35) * sore);
       if (since >= 0 && since < HOLD + GIVES && !quiet) { // the picture stands for a moment, and then it gives way
