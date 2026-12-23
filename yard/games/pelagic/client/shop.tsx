@@ -16,12 +16,14 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { PHONE_STRIP } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
+import type { StopLayout } from "./stops.tsx";
 import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
 
 type Props = ViewProps<Shape>;
@@ -90,6 +92,13 @@ type Page = Props & { readonly f: FenceView; readonly removes: readonly Removal[
 
 /** What stands under the cleaners' cards on a desk: the shrimp's line, a row of keepsakes and the clean-out. */
 const REST = 240;
+/** What stands under each card, its price. */
+const PRICED = 28;
+/**
+ * A card for sale on a phone, where the title stands in the foot: a row stands whole with its prices over the strip that
+ * says there is more below, wherever its words still have the room, and narrow, so the eyes and the mouth are seen round it.
+ */
+const shelfOf = (l: StopLayout): Size => ({ w: 132, h: Math.min(l.card.h, Math.max(176, l.body.h - PHONE_STRIP - l.pad - PRICED)) });
 
 /** The stock: the cards and keepsakes for sale, each with its price, the clean-out, and LEAVE. */
 function Stock(props: Page) {
@@ -106,14 +115,18 @@ function Stock(props: Page) {
   // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
   // fixer, 2026-12-20: at 96 by 134 names and words were cut on a phone and on the clean-out); the body scrolls where a
   // row runs past it.
-  const size: Size = facesFor(props.box, l, f.cards.length, { under: REST, each: 28 });
-  const foot = leave === null && others.length === 0 ? null : (
+  const phone = props.box.form === "phone";
+  const size: Size = phone ? shelfOf(l) : facesFor(props.box, l, f.cards.length, { under: REST, each: PRICED });
+  const title = <Title glyph="stop-shop" word={SHOP_WORDS.title} thing={THING.term(TERM.cleaners)} box={props.box} />;
+  const footed = leave !== null || others.length > 0;
+  const foot = !footed ? null : (
     <Foot box={props.box} others={others}>
-      {leave !== null && <Leave k={leave} box={props.box} />}
+      {phone && <span className="plate" style={{ padding: "0 14px" }}>{title}</span>}
+      {leave !== null && <Leave k={leave} box={props.box} last={[...drawn].every((k) => k === leave)} />}
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={<Title glyph="stop-shop" word={SHOP_WORDS.title} thing={THING.term(TERM.cleaners)} box={props.box} />}>
+    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
       <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
@@ -127,12 +140,12 @@ function Stock(props: Page) {
   );
 }
 
-/** LEAVE: on down the slope, nothing more bought. */
-function Leave(props: { readonly k: ActionKey; readonly box: DesignBox }) {
+/** LEAVE: on down the slope, nothing more bought. `last`: she can pay for nothing here, and it is lit. */
+function Leave(props: { readonly k: ActionKey; readonly box: DesignBox; readonly last: boolean }) {
   const tip = useTip(SHOP_WORDS.leaveTip);
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
   return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn="leave" style={{ minHeight: tap, minWidth: 2 * tap }}>
+    <ActionButton actionKey={props.k} tip={tip} moveOn="leave" style={{ minHeight: tap, minWidth: 2 * tap, ...(props.last ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) }}>
       {SHOP_WORDS.leave}
     </ActionButton>
   );
