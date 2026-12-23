@@ -95,6 +95,8 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
     const pay = sides ? [[250,.8],[286,.756],[268,.708]] as const : [[236,.842],[272,.826],[270,.8]] as const
     // It breathes with its mouth open: the lower jaw goes down as the water comes in, and what hangs in the water comes and goes with it.
     const breath: Way = { ms: 6100, ease: 'ease-in-out', about: [m,0], steps: [{},{ at: .42, tall: 1.011, size: 1.0015 },{ at: .54, tall: 1.011, size: 1.0015 },{}] }
+    // One of them has pinched it (Codex's idea, 2026-12-23).
+    const winces: Way = { ms: 29300, from: 12700, ease: 'ease-in-out', about: [m,y(.55)], steps: [{},{ at: .62 },{ at: .632, x: -2, y: 1, turn: -.3 },{ at: .646, x: 2, y: -2, turn: .34 },{ at: .662, turn: -.1 },{ at: .69 },{}] }
     const drawnIn = (side: 1 | -1): Way => ({ ...breath, steps: [{},{ at: .46, x: 30*side, y: 6 },{ at: .56, x: 30*side, y: 6 },{}] })
     const clip = `<clipPath id="in"><path d="${rim}"/></clipPath>`
     /** Where the water shows between its teeth and what is for sale. */
@@ -107,8 +109,8 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
           path(beside(edge,() => 24),'url(#maw)') + `<g clip-path="url(#in)">${folds}</g>`),
       ...gaps.flatMap((box,i) => together(c.drifts(box,i),drawnIn(i ? -1 : 1))),
       // Its tongue lies still but for a swallow now and then, when a feeler has tickled it.
-      moves(`${clip}<g clip-path="url(#in)">${tongue}</g>`,[m-480,y(.8),960,h-y(.8)],breath,{ ms: 19000, from: 12500, ease: 'ease-in-out', about: [m,h], steps: [{},{ at: .7 },{ at: .725, tall: 1.16, size: .985 },{ at: .75, tall: .95 },{ at: .775, tall: 1.09 },{ at: .82 },{}] }),
-      moves(`${clip}<g clip-path="url(#in)">${path(rim,'none',c.gum,44)}${teeth}</g>` + lip,undefined,breath),
+      moves(`${clip}<g clip-path="url(#in)">${tongue}</g>`,[m-480,y(.8),960,h-y(.8)],winces,breath,{ ms: 19000, from: 12500, ease: 'ease-in-out', about: [m,h], steps: [{},{ at: .7 },{ at: .725, tall: 1.16, size: .985 },{ at: .75, tall: .95 },{ at: .775, tall: 1.09 },{ at: .82 },{}] }),
+      moves(`${clip}<g clip-path="url(#in)">${path(rim,'none',c.gum,44)}${teeth}</g>` + lip,undefined,winces,breath),
       ...eye(118,1), ...eye(w-118,-1),
       ...(sides ? [tuft(262,y(.225),66,-30,3100), tuft(332,y(.9),74,18,3700), tuft(612,y(.905),58,-14,2900)] : []),
       ...(sides ? [
