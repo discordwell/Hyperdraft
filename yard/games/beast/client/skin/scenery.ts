@@ -106,6 +106,45 @@ const BUILDS = {
     for (let k = -1; k <= 1; k++) { p.cord(plum, 6.4, [-14, k * 13, -6], [-9, k * 13, 7], [12, k * 13 - 1, 7]); p.ball(chalk, 13, k * 13 - 1, 7, 6.8); }
     p.ball(plum, -18, 0, -10, 14, 24, 10);
   },
+  /** A box with its lid thrown open and the spring that came out of it, its top at y 60. */
+  spring_box: (p) => {
+    board(p, chalk, 0, -34, 24, 62, 46, 3); board(p, chalk, 0, -34, -24, 62, 46, 3);
+    for (const k of [-1, 1]) { board(p, chalk, k * 30, -34, 0, 3, 46, 48); p.box(sheet, k * 44, -4, 0, 30, 4, 46, k * -.6); }
+    board(p, paper, 0, -34, 25.8, 11, 46, 1);
+    for (let k = 0; k < 7; k++) p.ring(steel, 0, -14 + k * 12, 0, 15, 2.6, PI / 2 - .22);
+  },
+  /** A telephone held up, its screen a hole that we look through, and his fingers round it. */
+  phone_up: (p) => {
+    const wide = 104, high = 66, rim = 9;
+    for (const k of [-1, 1]) { p.box(ink, k * (wide + rim) / 2, 0, 0, rim, high + 2 * rim, 6); p.box(ink, 0, k * (high + rim) / 2, 0, wide + 2 * rim, rim, 6); }
+    p.ball(red, wide / 2 - 7, high / 2 - 8, 1, 3.6, 3.6, 1.4);
+    for (let k = 0; k < 3; k++) { p.cord(plum, 6.6, [-80, -26 + k * 14, -8], [-72, -26 + k * 14, 8], [-56, -25 + k * 14, 8]); p.ball(chalk, -55, -25 + k * 14, 8.4, 6.9); }
+    p.ball(grape, -86, -14, -8, 16, 30, 13); p.cord(plum, 15, [-88, -24, -8], [-108, -50, -8], [-130, -90, -8]);
+  },
+  /** The inside of a box of his, seen from its floor: four walls that lean away, and the light over them. */
+  gift_walls: (p) => {
+    for (const k of [-1, 1]) { board(p, 0xa0266f, k * 62, 0, 40, 3, 90, 100); board(p, k > 0 ? 0xc23488 : 0x7c1a56, 0, k * 40, 40, 127, 3, 100); p.box(chalk, k * 64, 0, -10, 9, 90, 7); p.box(chalk, 0, k * 42, -10, 136, 9, 7); }
+  },
+  /** A stool, low, for one. */
+  stool: (p) => { p.box(wood, 0, 0, 0, 46, 8, 34); for (const x of [-1, 1]) post(p, wood, x * 17, -18, 0, 3.4, 34); },
+  /** His open hand, its palm to us, waving; the arm goes down out of the picture. */
+  wave: (p) => {
+    p.ball(plum, 0, 0, 0, 24, 24, 10); p.ball(lilac, 0, -1, 6, 18, 18, 6);
+    for (const [x, y, a] of [[-19, 16, .42], [-7, 23, .12], [7, 23, -.14], [19, 16, -.44]] as const) { const out = [x - Math.sin(a) * 30, y + Math.cos(a) * 30, 2] as [number, number, number]; p.cord(plum, 7.6, [x * .7, y * .6, 0], [(x + out[0]) / 2, (y + out[1]) / 2, 1], out); p.ball(chalk, ...out, 8.2); }
+    p.cord(plum, 7.8, [20, -8, 2], [32, -4, 5], [40, 7, 6]); p.ball(chalk, 40, 7, 6, 8.2);
+    p.cord(plum, 16, [0, -18, -4], [-4, -56, -8], [-12, -110, -12]);
+    for (let k = 0; k < 8; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 16 - 2 - k * .6, -30 - k * 9, -8, 6, 20, PI + side * -.4);
+  },
+  /** Both his hands side by side, held up open like a bowl. */
+  cupped: (p) => {
+    for (const side of [-1, 1]) {
+      p.ball(plum, side * 26, -4, 0, 30, 15, 26, side * .3); p.ball(lilac, side * 23, 2, 3, 24, 11, 21, side * .3);
+      for (let k = 0; k < 3; k++) { p.cord(plum, 6.8, [side * (10 + k * 13), -7 + k * 2, 18], [side * (11 + k * 14), -4 + k * 3, 32], [side * (10 + k * 14), 7 + k * 4, 37]); p.ball(chalk, side * (10 + k * 14), 8 + k * 4, 37, 7.2); }
+      p.cord(plum, 7, [side * 50, 0, 4], [side * 60, 10, 10], [side * 57, 23, 12]); p.ball(chalk, side * 57, 23, 12, 7.6);
+      p.cord(plum, 15, [side * 44, -10, -6], [side * 66, -34, -10], [side * 86, -84, -14]);
+      for (let k = 0; k < 5; k++) p.tuft(k % 2 === 0 ? plum : 0x934387, side * (66 + k * 5), -22 - k * 11, -10, 6, 20, PI + side * -.5);
+    }
+  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;

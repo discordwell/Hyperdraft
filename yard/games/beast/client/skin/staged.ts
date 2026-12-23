@@ -171,4 +171,80 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0, 0.13, -0.31], stance: { yaw: 0, eyes: 1.4 } },
     things: [{ name: "rules", at: [0, -0.12, 0.4], size: 0.85 }, { name: "clasp", at: [-0.62, 0, 0.42], size: 0.9 }, { name: "clasp", at: [0.62, 0, 0.42], size: 0.9, turn: [0, 0, Math.PI] }],
   },
+  // His hand is nearly on the glass, waving, and he is a long way behind it.
+  hello: {
+    kind: "scare", tone: 1, eye: { from: [0.05, 0.12, 1.6], to: [0.02, 0.12, 0], sees: 42 }, middle: [0.5, 0.45], burst: [0.64, 0.45],
+    him: { at: [0.32, 0, -0.5], stance: { yaw: -0.1, jaw: 0.9, tilt: 0.1, near: [40, -10, 16], far: [-30, -8, 10] } },
+    things: [{ name: "wave", at: [-0.24, 0.05, 0.4], size: 0.92, turn: [0, 0, 0.16] }],
+  },
+  // Out of his own box on a spring, all arms.
+  jump_scare: {
+    kind: "scare", tone: 2, eye: { from: [0, -0.1, 3], to: [0, 0.1, 0], sees: 25 }, middle: [0.5, 0.45], burst: [0.5, 0.4],
+    him: { at: [0, 0.32, -0.07], size: 0.76, turn: [0, 0.1, -0.2], stance: { jaw: 1, eyes: 1.4, near: [46, 34, 14], far: [-46, 30, 14], stepNear: 1, stepFar: 0.8, wide: 1, curl: -0.2 } },
+    things: [{ name: "spring_box", at: [0, -0.28, -0.05], size: 0.9 }],
+    moths: [{ at: [-0.62, 0.05, -0.3], tall: 0.44, turn: [0.6, 0, 0.6], gasps: true, thrown: 0.8 }],
+  },
+  // From above: he is all under his shield, but for what sticks out of it.
+  take_cover: {
+    kind: "block", eye: { from: [0, 2.6, 0.5], to: [0, 0, 0.12], sees: 21 }, middle: [0.5, 0.5],
+    him: { at: [0, -0.3, 0], stance: { bow: 0.9, crouch: 0.6, wide: 1, near: [52, 4, 22], far: [-52, 4, 22], stepNear: 0.9, stepFar: 0.9 } },
+    things: [{ name: "shield", at: [-0.08, 0.28, 0.2], size: 1.08, turn: [0, -1.35] }],
+  },
+  // From the side: his back against the bars, one foot before the other, and the thing in there behind him.
+  lean_on_it: {
+    kind: "bars", tone: 0, eye: { from: [0, 0, 3], to: [0.1, -0.02, 0], sees: 22 }, middle: [0.5, 0.5], floor: 0.9,
+    him: { at: [-0.04, 0.01, -0.28], turn: [-1.0, 0, -0.2], stance: { near: [6, 2, 30], far: [-8, -6, 30], stepNear: 0.1, stepFar: 0.35, turn: 0.7, jaw: 0.3, curl: 1 } },
+    things: [{ name: "bar", at: [0.36, 0, -0.1] }, { name: "bar", at: [0.52, 0, -0.1] }, { name: "bar", at: [0.68, 0, -0.1] }, { name: "bar", at: [0.84, 0, -0.1] }],
+    moths: [{ at: [0.6, 0.05, -0.5], tall: 0.6, turn: [-0.2] }],
+  },
+  // His two hands, held together, and the thing asleep in them.
+  hold_still: {
+    kind: "calm", eye: { from: [0, 0.5, 1.7], to: [0, 0.02, 0], sees: 26 }, middle: [0.5, 0.5],
+    things: [{ name: "cupped", at: [0, -0.12, 0] }],
+    moths: [{ at: [0, 0.06, 0.04], tall: 0.5, turn: [0.28, -0.35, 0.22], sleeps: true, thrown: 0.1 }],
+  },
+  // What his telephone sees: the two of them in its screen, and his hand round it.
+  selfie: {
+    kind: "scare", tone: 1, eye: { from: [0, 0.1, 2.4], to: [0, 0.1, 0], sees: 27 }, middle: [0.52, 0.5],
+    him: { at: [-0.05, 0.02, -0.09], size: 0.8, stance: { jaw: 0.8, tilt: 0.25, near: [40, 26, 20], far: [-20, 10, 10] } },
+    moths: [{ at: [-0.27, 0.08, 0.1], tall: 0.5, turn: [0.4, 0, 0.1], gasps: true }],
+    things: [{ name: "phone_up", at: [0, 0.1, 1], size: 0.62 }],
+  },
+  // From the floor among them: he comes down out of the dark like a house, feet first.
+  bump: {
+    kind: "scare", tone: 3, eye: { from: [0, -0.46, 0.95], to: [0.02, -0.1, 0], sees: 54 }, middle: [0.5, 0.5],
+    him: { at: [0, 0, -0.11], stance: { wide: 0.8, jaw: 0.8, nod: 0.5, near: [44, 10, 14], far: [-44, 10, 14], stepNear: 0.7, liftNear: 14 } },
+    moths: [{ at: [-0.6, -0.34, 0.1], tall: 0.26, turn: [0.8, 0, 0.4], gasps: true, thrown: 1 }, { at: [0.62, -0.36, 0.05], tall: 0.26, turn: [-0.3, 0, -0.4], gasps: true, thrown: 1 }],
+  },
+  // The mask at arm's length, as big as we are, and what is behind it looks past its edge.
+  creepy_mask: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.15, 1.7], to: [0, 0.14, 0], sees: 36 }, middle: [0.45, 0.45],
+    him: { at: [0.04, 0.04, -0.11], looks: -0.3, stance: { yaw: 0, jaw: 0.4, tilt: -0.4, near: [40, -10, 20], far: [-18, 14, 46], curl: 1 } },
+    things: [{ name: "mask", at: [-0.22, 0.14, 0.45], size: 1.1, turn: [0.15, 0, 0.14] }],
+  },
+  // From the bottom of the box: its four walls, and who has just taken the lid off.
+  prize: {
+    kind: "gift", eye: { from: [0, 0, 1.6], to: [0, 0, 0], sees: 36 }, middle: [0.5, 0.5],
+    him: { at: [-0.04, -0.18, -0.41], turn: [0], stance: { yaw: 0, bow: 0.4, jaw: 1, eyes: 1.3, near: [40, 26, 30], far: [-40, 26, 30], curl: 1 } },
+    things: [{ name: "gift_walls", at: [0, 0, 0.3], size: 0.95 }],
+  },
+  // The watch, his thumb on it, and nothing else.
+  wait_for_it: {
+    kind: "crowd", eye: { from: [0, 0.1, 1.5], to: [0, 0.08, 0], sees: 40 }, middle: [0.5, 0.45],
+    things: [{ name: "stopwatch", at: [0.06, 0.02, 0], size: 2.4, turn: [0, 0, 0.12] }, { name: "grip", at: [-0.02, -0.28, 0.1], size: 1 }],
+  },
+  // From the wings: he bows to the ground, and the curtain is next to us.
+  encore: {
+    kind: "crowd", eye: { from: [0, 0, 3], to: [0, 0, 0], sees: 24 }, middle: [0.5, 0.5],
+    him: { at: [-0.13, -0.02, 0.21], turn: [1.25], stance: { bow: 1.1, nod: 0.2, near: [30, -10, -24], far: [-20, -20, 40], jaw: 0.4 } },
+    things: [{ name: "curtain", at: [-0.72, 0.1, 0.8], size: 1.5 }],
+    marks: [["notes", 0.74, 0.3, 0.6]],
+  },
+  // From behind: the two of them sit it out side by side, one broad back and one small one.
+  last_to_leave: {
+    kind: "bars", tone: 3, eye: { from: [0, 0.05, 3], to: [0, -0.02, 0], sees: 25 }, middle: [0.5, 0.5], floor: 0.8,
+    him: { at: [-0.04, -0.08, 0.11], turn: [Math.PI], stance: { stepNear: 1.4, stepFar: 1.4, near: [30, -20, 10], far: [-30, -20, 10], tilt: 0.12 } },
+    moths: [{ at: [0.48, -0.12, 0.3], tall: 0.5, turn: [Math.PI + 0.28, 0, 0.1] }],
+    things: [{ name: "stool", at: [-0.3, -0.42, 0], size: 1.3 }, { name: "stool", at: [0.5, -0.42, 0], size: 0.8 }],
+  },
 };
