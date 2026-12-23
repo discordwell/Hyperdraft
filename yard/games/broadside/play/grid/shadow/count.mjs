@@ -17,7 +17,7 @@ import { G } from '../players/game.mjs'
 import { player } from '../players/who.mjs'
 import { answers, pool } from '../players/pool.mjs'
 import { census } from '../players/pairs.mjs'
-import { answer, captain } from '../players/captain.mjs'
+import { answer, captain, looking } from '../players/captain.mjs'
 
 const LONG = 25 // turns after which a fight has stalled
 const { CARDS, FOES } = G, base = (id) => CARDS[id]?.of ?? id
@@ -63,7 +63,7 @@ const JOBS = {
   match({ lineup, seed, deck, parts = [], she, he, far }) {
     let s = R.start(seed, lineup, 'hard', { deck, parts }); const acts = [], fool = {}, ms = [], had = s.lights
     while (!R.over(s) && s.turn < LONG) {
-      const seat = R.veiled(R.turned(s)), t0 = performance.now(), his = captain(seat, he ?? R.see(s).him.temper, far && +far); ms.push(performance.now() - t0); s = R.step(s, `his:${his.join(';')}`).state
+      const seat = R.veiled(R.turned(s)), t0 = performance.now(), his = captain(seat, he ?? R.see(s).him.temper, far ? looking(+far) : undefined); ms.push(performance.now() - t0); s = R.step(s, `his:${his.join(';')}`).state
       const hers = answer(R.veiled(s), she); acts.push([doing(seat, his), doing(s, hers)]); for (const k of [...hers, 'end']) if (!R.over(s)) s = R.step(s, k).state
     }
     const v = R.see(s); return { end: R.over(s) ?? 'stalled', turns: s.turn - 1, cost: had - Math.max(0, v.me.hull), his: v.him.hullMax - Math.max(0, v.him.hull), acts, fool, ms: mean(ms), longest: Math.max(...ms) }
