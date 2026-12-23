@@ -1141,7 +1141,7 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
-   * face too small to be read there (2026-12-23, as asked for Delve!: "nothing one has to read stands under 16 px at 1728
+   * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
    * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes.
    */
   readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
@@ -1261,7 +1261,7 @@ export type ShellTokens = {
   readonly button: Fill & { readonly frame: string };
   readonly tip: Fill;
   readonly chip: Fill & { readonly frame: string };
-  readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield. */ readonly least?: number };
+  readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield; absent, the shell's (theme/css.ts `deskSize`). */ readonly least?: number };
   readonly card: Fill & { readonly frame: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
   readonly stage: {
     /** The line round every figure, or null for none. */
