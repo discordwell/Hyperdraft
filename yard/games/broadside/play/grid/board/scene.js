@@ -143,17 +143,19 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   /** Where the middle of the free part of the page looks at, on an open board. */
   const lens = () => { cam.near = eye.far * 0.12; cam.far = eye.far * 6 + 3000; cam.setViewOffset(W, H, W / 2 - (eye.mx ?? (box[0] + box[2]) / 2), H / 2 - (eye.my ?? (box[1] + box[3]) / 2), W, H); cam.updateProjectionMatrix() } // mx, my: where on the page the middle of the picture is
+  /** How far up a thing of so many pixels at this place across the page has to stay for the lifts of her hand (box[4]: [left, their top, right]). Only what one has to see does (clear): the empty spaces round her may lie behind them. */
+  const laps = (X, { pad, clear }) => { const lap = clear && box[4], x = (box[0] + box[2]) / 2 + X; return lap && x + pad[2] > lap[0] && x - pad[0] < lap[2] ? Math.max(0, box[3] - lap[1]) : 0 }
   /** The nearest the camera can come, looking down as steeply as it does, so that everything wanted lies in the free part of the page: { far, u, v }. */
   const frustum = () => ({ k: H / 2 / Math.tan((cam.fov * Math.PI) / 360), n: Math.sin(pitch), c: Math.cos(pitch), wide: box[2] - box[0], deep: box[3] - box[1] })
   /** Does the picture as it stands hold everything that is wanted? */
-  function holds({ far, u, v }) { const { k, n, c, wide, deep } = frustum(); return wants.every(({ x, z, y, pad }) => { const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; return X - pad[0] >= -wide / 2 - 2 && X + pad[2] <= wide / 2 + 2 && Y - pad[1] >= -deep / 2 - 2 && Y + pad[3] <= deep / 2 + 2 }) }
+  function holds({ far, u, v }) { const { k, n, c, wide, deep } = frustum(); return wants.every((w) => { const { x, z, y, pad } = w; const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; return X - pad[0] >= -wide / 2 - 2 && X + pad[2] <= wide / 2 + 2 && Y - pad[1] >= -deep / 2 - 2 && Y + pad[3] + laps(X, w) <= deep / 2 + 2 }) }
   function nearest() {
     const { k, n, c, wide, deep } = frustum()
     const at = (far) => { // the middle for this distance, and whether all of it has room
       let u = 0, v = 0, fits = false
       for (let i = 0; i < 8; i++) {
         let a = Infinity, b = Infinity, e = -Infinity, f = -Infinity
-        for (const { x, z, y, pad } of wants) { const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; a = Math.min(a, X - pad[0]); e = Math.max(e, X + pad[2]); b = Math.min(b, Y - pad[1]); f = Math.max(f, Y + pad[3]) }
+        for (const w of wants) { const { x, z, y, pad } = w, q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; a = Math.min(a, X - pad[0]); e = Math.max(e, X + pad[2]); b = Math.min(b, Y - pad[1]); f = Math.max(f, Y + pad[3] + laps(X, w)) }
         fits = e - a <= wide && f - b <= deep
         u += ((a + e) / 2 * far) / k; v += ((b + f) / 2 * far) / k / n
       }
@@ -167,7 +169,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), to = face(her.face), c = Math.cos(heads(to)), n = Math.sin(heads(to)), i = Math.cos(to - heads(to)), j = Math.sin(to - heads(to))
-    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad } })]
+    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad, clear }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad, clear } })]
     if (guest) return; const now = goes?.to ?? eye; if (calm && holds(now) && now.far < nearest().far * 1.3) return
     airy = calm ? 1.05 : 1; nears(s)
   }
