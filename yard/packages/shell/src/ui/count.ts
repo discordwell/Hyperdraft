@@ -12,12 +12,16 @@ export const COUNTS: Counts = { each: 45, most: 300 };
 /** What a page draws this soon after a step of the game, in ms, that step changed. */
 const STEP_MS = 100;
 
-/** A game's counts (`GameClient.counts`) at the player's settings and by the replay that runs; null where a number stands at once. */
-export function countsOf(own: false | Partial<Counts> | undefined, settings: Pick<Settings, "motion" | "speed">, now: { readonly replay: Pick<ReplayProgress, "factor" | "rate"> | null; readonly sinceStep: number }): Counts | null {
+/**
+ * A game's counts (`GameClient.counts`) at the player's settings and by the replay that runs; null where a number stands at
+ * once, as on a page that draws no two frames of the longest count (`tooSlow`, stage/clock.ts `tooSlowFor`).
+ */
+export function countsOf(own: false | Partial<Counts> | undefined, settings: Pick<Settings, "motion" | "speed">, now: { readonly replay: Pick<ReplayProgress, "factor" | "rate"> | null; readonly sinceStep: number; readonly tooSlow: (ms: number) => boolean }): Counts | null {
   const k = speedFactor[settings.speed];
   if (own === false || k === 0 || levelOf(settings.motion) === "off" || (now.replay === null && now.sinceStep > STEP_MS)) return null;
   const by = now.replay === null ? k : now.replay.factor / (now.replay.rate ?? 1);
   const c = { ...COUNTS, ...own };
+  if (now.tooSlow(c.most * by)) return null;
   return { each: c.each * by, most: c.most * by };
 }
 
