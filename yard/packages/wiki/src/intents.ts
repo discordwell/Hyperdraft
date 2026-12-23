@@ -98,7 +98,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         out.push({ part: { part: "junk" }, family: "board", n: "", note: content.cards[op.card]?.name ?? "" });
         break;
       case "addCard":
-        out.push({ part: { part: "card" }, family: "board", n: "", note: content.cards[op.card]?.name ?? "" });
+        out.push({ part: { part: "card" }, family: "board", n: "", note: `${content.cards[op.card]?.name ?? ""}${op.upgraded ? "+" : ""}` });
         break;
       case "addDrunk":
         out.push({ part: { part: "drinks" }, family: "harm", n: String(op.n), note: "" });

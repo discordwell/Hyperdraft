@@ -144,9 +144,10 @@ describe("Benny's envelope", () => {
   for (const [move, gives] of [["have_a_drink_augie", "bourbon"], ["pays_you_to_go_slow", null]] as const) it(`${move}: taken, he hits harder for good; refused, it costs a card and one of the turn's pitches, and he has nothing`, () => {
     const { s, told, taken, refused, grit } = both(move);
     const drinks = (x: GameState) => enc(x).piles.hand.filter((h) => x.run.deck[h.uid]?.card === "bourbon").length;
-    const said = Number(/hits ([0-9]+) harder/.exec((shipped.content.cases["bennys_envelope" as never]!.mech!["case"] as unknown as { says: { short: string } }).says.short)![1]);
+    const said = Number(/hits ([0-9]+) harder/.exec((shipped.content.cases["bennys_envelope" as never]!.mech!["case"] as unknown as { says: { line: string } }).says.line)![1]);
     expect([grit(taken) - grit(s), grit(refused) - grit(s)]).toEqual([said, 0]);
     expect(drinks(taken) - drinks(refused)).toBe(gives === null ? 0 : 1);
+    if (gives !== null) expect(board(s).enemies.find((e) => e.enemy === "benny_lusk")!.intent!.parts.find((p) => p.part === "card"), "what the page says he pours is the good one").toMatchObject({ name: "Bourbon+" });
     expect([enc(told).piles.hand.length - enc(s).piles.hand.length, board(told).spendLimit - board(s).spendLimit]).toEqual([-1, -1]);
     // Next he whips you, and it lands for that much more.
     expect(him(taken, "benny_lusk").intent!.action).toBe("pistol_whip");

@@ -293,8 +293,8 @@ export const pourNight: CaseDef = {
 // ---------------------------------------------------------------------------
 // A2-7. Benny's Envelope (elite, Hard; hint key)
 
-/** The line says what the slow turn is, and what stays by END TURN what lasts. */
-const goSlow = (grit: number): CaseRules => ({ says: { line: "Take what Benny gives you, and next turn you have 1 less energy and spend only 1 card.", short: `Take it: he hits ${grit} harder` }, rule: { id: "bought" } });
+/** Nothing stays by END TURN: his chips are the gift, the one card of your next turn and his Grit, each with its number. */
+const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: he hits ${grit} harder for good, and next turn you have 1 less energy and spend only 1 card.`, short: "" }, rule: { id: "bought" } });
 
 /** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon). The Bell's floor again. */
 export const bennysEnvelope: CaseDef = {

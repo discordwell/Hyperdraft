@@ -278,7 +278,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "addJunk":
       return { part: "junk", card: op.card, name: cardDef(es.game.content, op.card).name, to: op.to };
     case "addCard":
-      return { part: "card", card: op.card, name: cardDef(es.game.content, op.card).name };
+      return { part: "card", card: op.card, name: `${cardDef(es.game.content, op.card).name}${op.upgraded ? "+" : ""}` };
     case "addDrunk": {
       const cap = es.game.content.tuning.drunkCap;
       const drunk = es.enc.player.drunk;
