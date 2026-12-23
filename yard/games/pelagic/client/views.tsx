@@ -26,7 +26,7 @@ import { DRESS } from "./dress.tsx";
 import { Ended } from "./ended.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
-import { Fight, fightKeys, sceneOf } from "./later.tsx";
+import { Fight, SettingsPage, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
@@ -210,6 +210,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     services: { [SERVICE.fence]: PAGES.shop, [SERVICE.unknown]: PAGES.unknown, [SERVICE.treasure]: PAGES.treasure },
     ending: Ended,
     drawers: { [GANG_DRAWER]: GangDrawer, [MAP_DRAWER]: MapDrawer, [KEEPSAKE_DRAWER]: KeepsakesDrawer },
+    settings: SettingsPage,
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).
     over: (m) => {

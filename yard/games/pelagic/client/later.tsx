@@ -3,10 +3,12 @@
 // until it is here. Nothing else of the client may import what deep.ts does, or the title waits for it again
 // (packages/shell/test/first-script.test.ts).
 
+import { useState } from "react";
 import type { Drawn, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Settings } from "../../../packages/shell/src/ui/Settings.tsx";
 import type { Shape } from "./shape.tsx";
 
 export const DEEP = later(() => import("./deep.ts"));
@@ -25,6 +27,12 @@ export function Fight(props: ViewProps<Shape>) {
       <UiButton onClick={() => void DEEP.want()}>TRY AGAIN</UiButton>
     </div>
   );
+}
+
+/** The settings, a patch of sea floor (bed.tsx). Opened before the drawings are here they are the shell's own page, till they are shut. */
+export function SettingsPage(props: ViewProps<Shape>) {
+  const [deep] = useState(DEEP.now);
+  return deep.it === null ? <Settings /> : <deep.it.SeaBed {...props} />;
 }
 
 export const fightKeys: NonNullable<Views<Shape>["keys"]> = (e, m, send) => DEEP.now().it?.fightKeys(e, m, send) ?? false;
