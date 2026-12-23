@@ -163,7 +163,7 @@ export const KING: Table<KingRule> = {
       const next = a.order(1), { n, times } = a.hitsNext();
       return [
         ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
-        { id: "next", name: "Next turn", says: next === r.on ? "It stops to look." : `Runs you down ${n}, ${times} times.` },
+        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : { id: "next", name: "Runs next turn", says: `Runs you down ${n}, ${times} times.` },
       ];
     },
   },
