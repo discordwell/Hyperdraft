@@ -3162,7 +3162,8 @@ export class Director {
         this.rigs.delete(who);
         continue;
       }
-      for (const c of channels(r)) c.prune(t);
+      // How far its blow has carried it is asked for as long as that is on it (`carriedIn`).
+      for (const c of channels(r)) c.prune(c === r.lunge && r.swung !== null ? Math.min(t, r.swung.goes) : t);
       r.pose.prune(t);
       r.ink.prune(t);
       r.stone.prune(t);

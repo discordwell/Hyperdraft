@@ -449,7 +449,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
     const u = at * 2 - 1, sinks = blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
     const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, up = THREE.MathUtils.clamp(rises * AIMS, -MOST_UP, MOST_UP);
-    const lays = weapon === null ? 0 : up * (blow.tips ?? 0), raised = up - lays, holds = lands.holds + deg(Math.asin(THREE.MathUtils.clamp((lays * tall) / (weapon?.end.length() ?? tall), -0.7, 0.7)));
+    const lays = weapon === null ? 0 : up * (blow.tips ?? 0), raised = blow.ends === "foot" ? 0 : up - lays, holds = lands.holds + deg(Math.asin(THREE.MathUtils.clamp((lays * tall) / (weapon?.end.length() ?? tall), -0.7, 0.7)));
     const to = stays({ ...lands, hand: { ...lands.hand, up: raised }, other: { ...lands.other, up: raised }, holds, front: { ...lands.front, up: lands.front.up + (blow.ends === "foot" ? up / 2 : 0) } });
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
