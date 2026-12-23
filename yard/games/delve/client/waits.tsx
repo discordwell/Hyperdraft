@@ -179,7 +179,7 @@ export function useGrowing(grew: AtBoss["grew"], who: ArrivalView): Growing {
   if (step === 0) return { who: was, runs: grew.by, gained: null };
   if (was === null) return { who, runs: null, gained: null };
   const up = (from: number, to: number): number => Math.round(from + ((to - from) * step) / RUNS.steps);
-  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
+  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise), hit: up(was.hit, who.hit) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
 }
 
 const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:scale(1.25)}100%{transform:none}}@keyframes delve-wait-gained{0%{opacity:0;translate:0 10px}100%{opacity:1;translate:0 0}}`;
