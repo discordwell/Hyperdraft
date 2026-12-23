@@ -23,7 +23,7 @@ const came = just(own("came"));
 export const WEDGE = relicId("wedge");
 
 export const relics: readonly RelicDef[] = [
-  relic("wedge", "Iron Wedge", "starter", "The first time each fight you end your turn Soft, foes do half damage until your next turn.", [rule("wedge")]),
+  relic("wedge", "Iron Wedge", "starter", "The first time each fight you end your turn Soft, foes deal half damage until your next turn.", [rule("wedge")]),
 
   // ---- common ----------------------------------------------------------------------------------------------------------
   relic("stone", "Stomach Stone", "common", "When you moult, gain 8 Shell straight after.", [on("moulted", [shell(8)])]),
@@ -41,11 +41,11 @@ export const relics: readonly RelicDef[] = [
   // ---- uncommon --------------------------------------------------------------------------------------------------------
   relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy.", [on("regrown", [energy(1)])]),
   relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn.", [thing("moss", 1)]),
-  relic("couple", "Two Collars", "uncommon", "Damage past what a foe had left lands on another.", [thing("couple")]),
+  relic("couple", "Two Collars", "uncommon", "What is left after a kill goes into another foe.", [thing("couple")]),
   relic("blanket", "Drover's Blanket", "uncommon", "A hit that misses you lands on the foe that threw it.", [on("missed", [strike(came)])]),
   relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft.", [thing("shoehorn")]),
   relic("apron", "Butcher's Apron", "uncommon", "Health a hit takes from you counts as Shell shed in your next moult.", [on("hurt", [thingDoes("apron", came)]), on("moulted", [thingDoes("apronPays")])]),
-  relic("cover", "Oilcloth Cover", "uncommon", "Shell you had left after a fight is on you in the next one, on top of the 15 you always walk in with.", [thing("cover")]),
+  relic("cover", "Oilcloth Cover", "uncommon", "You walk into each fight with the Shell you had left from the last, on top of the usual 15.", [thing("cover")]),
   relic("sinkers", "Lead Sinkers", "uncommon", "While you wear 12 Shell or more, your hits deal 4 more damage.", [thing("sinkers", 4)]),
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })]),
   relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])]),
@@ -54,14 +54,14 @@ export const relics: readonly RelicDef[] = [
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
   relic("ticket", "Weighbridge Ticket", "fence", "When you take none of the cards after a fight, gain 15 gold.", [thing("ticket", 15)]),
-  relic("creel", "Creel", "fence", "There is a jar in every fight you win.", [thing("creel")]),
+  relic("creel", "Creel", "fence", "Every fight you win leaves a jar.", [thing("creel")]),
   relic("funnel", "Tin Funnel", "fence", "Whatever is in a jar works twice.", [thing("funnel")]),
 
   // ---- rare ------------------------------------------------------------------------------------------------------------
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")]),
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the next hit on you misses.", [on("dusk", [when(isSoft, does("slip", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. Half of what fights pay you goes to its owner.", [thing("full"), change("goldTimes", { set: 0.5 })]),
-  relic("kettle", "Fish Kettle", "rare", "A cast still lying there when your turn ends is boiled: 1 energy and 1 card next turn for every 6 Shell in it.", [on("dusk", [thingDoes("kettle", 6)])]),
+  relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn gain 1 energy and draw a card for every 6 Shell in it.", [on("dusk", [thingDoes("kettle", 6)])]),
   relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it.", [on("moulted", [thingDoes("broom", 20)])]),
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 
@@ -70,11 +70,11 @@ export const relics: readonly RelicDef[] = [
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")]),
   relic("trap", "Gin Trap", "boss", "As your turn starts, gain 1 energy for each limb you have lost. One is in the trap, and no moult grows it back.", [turnStart([energy(just(own("limbsLost")))]), thing("trap")]),
   relic("belt", "Long Belt", "boss", "Your hand stays when your turn ends.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }]),
-  relic("contract", "Dealer's Contract", "boss", "Hard fights leave a second relic. What you meet in them has a quarter more health.", [thing("contract")]),
+  relic("contract", "Dealer's Contract", "boss", "Hard fights leave a second relic. The foes in them have a quarter more health.", [thing("contract")]),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], "a1_stag"),
   relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. Cards give you no Shell.", [thing("rasp", 2)], "a1_wallfish"),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight 2 limbs short.", [more(1), thing("jaws", 2)], "a1_hornet"),
   relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn.", [thing("hinge")], "a2_nine"),
   relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no gold.", [thing("thumb"), change("noFightGold", { set: 1 })], "a2_robber"),
-  relic("fare", "Bill of Fare", "boss", "1 more energy each turn. While you are Soft, every hit on you does 4 more.", [more(1), rule("softHurt", 4)], "a2_victualler"),
+  relic("fare", "Bill of Fare", "boss", "1 more energy each turn. While you are Soft, every hit on you deals 4 more.", [more(1), rule("softHurt", 4)], "a2_victualler"),
 ];

@@ -99,7 +99,7 @@ const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, su
 const SMELLED = { src: "case" } as const;
 
 /** What the jars cost, how often a fight has one in it, and how many a shop has out. */
-export const JARS = { odds: { normal: 3000, elite: 6000, boss: 10000 }, shelf: 2, price: { common: 35, uncommon: 50, rare: 70 } };
+export const JARS = { odds: { normal: 3000, elite: 6000, boss: 10000 }, weight: { common: 3, uncommon: 2, rare: 1 }, shelf: 2, price: { common: 35, uncommon: 50, rare: 70 } };
 export type JarRarity = keyof typeof JARS.price;
 export type Jar = { readonly id: FavorId; readonly name: string; readonly rarity: JarRarity };
 
@@ -220,7 +220,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     const left = [...wears.jars];
     const out: { jar: Jar; payload: string; price: number }[] = [];
     for (let k = 0; k < JARS.shelf && left.length > 0; k++) {
-      const jar = drawFrom(mapSeed(run), rngKeys.event(run.act, stop.id, "jars"), k, left, (j) => j.id)!;
+      const { jar } = drawFrom(mapSeed(run), rngKeys.event(run.act, stop.id, "jars"), k, lots(left), (x) => x.lot)!;
       left.splice(left.indexOf(jar), 1);
       const payload = `jar:${at}:${jar.id}`;
       if (carried(r).sold?.includes(payload) !== true) out.push({ jar, payload, price: JARS.price[jar.rarity] });
@@ -440,14 +440,16 @@ function mapSeed(run: RunState): Seed {
   return seed(h);
 }
 
-/** The jar lying in this fight's litter, or null: by the run's own seed, so looking ahead does not change it. */
+/** What a jar is drawn from: a common one lies in it three times, a rare one once. */
+const lots = (jars: readonly Jar[]): readonly { readonly jar: Jar; readonly lot: string }[] => jars.flatMap((jar) => Array.from({ length: JARS.weight[jar.rarity] }, (_, i) => ({ jar, lot: `${jar.id}${i}` })));
+
+/** The jar lying in this fight's litter, or null: by the run's own seed, so looking ahead does not change it. Never one she still carries. */
 function jarIn(es: EncSim, jars: readonly Jar[]): Jar | null {
   const { tier } = caseDef(es.game.content, es.enc.caseId);
   const key = rngKeys.bonus(es.enc.key, 90);
   const lot = Array.from({ length: 100 }, (_, i) => i);
   const roll = drawFrom(es.run.seed, key, 0, lot, String) ?? 0;
   if (roll * 100 >= JARS.odds[tier] && !has(es, "creel")) return null;
-  const weight: Record<JarRarity, number> = { common: 3, uncommon: 2, rare: 1 };
-  const many = jars.flatMap((j) => Array.from({ length: weight[j.rarity] }, (_, i) => ({ j, k: `${j.id}${i}` })));
-  return drawFrom(es.run.seed, key, 1, many, (x) => x.k)?.j ?? null;
+  const held = favorsOf(es.run);
+  return drawFrom(es.run.seed, key, 1, lots(jars.filter((j) => !held.includes(j.id))), (x) => x.lot)?.jar ?? null;
 }
