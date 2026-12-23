@@ -641,20 +641,6 @@ const KIT_TAKEN_H = 56;
 const SKIP_H = 44;
 
 /**
- * Where the lead row and the forge stand on the page after a fight, `room` tall under the bar: under the tallest that is offered there, a
- * keepsake with dig on over it and Skip under it, and as far down again as leaves three rows of tiles in the middle.
- * `over`: what stands over it on this page, which moves it only where that is taller still; `kit`: a keeper's thing is
- * shown, on each page of that fight. Regression (a fresh player, 2026-12-23): the page was a column in its middle, so the
- * forge stood at 605, 627 or 663 px by what was over it and how many rows it had, and a press where it had been did nothing.
- * And "You won the fight." went 13 px down as the cards came after a keepsake (2026-12-23), so the lead keeps its place too.
- */
-export function rewardPlaces(room: number, over: number, kit: boolean): { readonly lead: number; readonly forge: number } {
-  const top = PAD + Math.max(over, DIG_ON_H + RELIC_H + SKIP_H + 3 * 16 + (kit ? KIT_TAKEN_H + 16 : 0));
-  const spare = Math.max(0, Math.floor((room - top - PAD - FORGE_HEAD - 3 * (TILE.h + 10)) / 2));
-  return { lead: PAD + Math.floor(spare / 2), forge: top + spare };
-}
-
-/**
  * The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it: the
  * rule with its number (2026-12-22, a first player: +4, then +12, then +5, and nothing said why). `n`: what she got back
  * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds. Where another act
@@ -745,12 +731,6 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
     </span>
   );
 }
-
-/**
- * The reward's line over the cards offered. T7 r11 fixer (2026-12-11, looker-screen 3): "Take a card for your deck." held
- * three words the page shows (the cards, and Skip beside them) on every reward, the reward over its 30 at rest.
- */
-export const TAKE_LINE = "Take a card.";
 
 /**
  * The run's first page teaches the rule before the first choice (the owner's lines, 2026-12-13, through Codex; G4.wire:
@@ -966,7 +946,6 @@ export function DarkHere(props: { readonly o: Observation; readonly px: number }
   );
 }
 
-/** The reward: a card for the deck (or none), and the forge, which leaves the card's choice open. */
 /**
  * What a reward page offers: the run's own first choice (core `RewardView.opening`, LN122, LN123), or a fight's reward.
  * Only a fight's says it was won. A4 r3 (2026-12-19; LN469): Keld's bench, a prize stop's choice, is an event's page now.
@@ -978,13 +957,12 @@ export function rewardKind(o: Observation): RewardKind {
   return o.screen.view === "reward" && o.screen.opening === true ? "opening" : "fight";
 }
 
-/** The heading of a reward page: the fight won, or the run's own first choice in the game's words. */
-export function rewardHeading(kind: RewardKind, o: Observation): string | null {
+/** The heading of the run's own first choice, in the game's words; a won fight's end is a place and has none (slabs.tsx). */
+export function rewardHeading(o: Observation): string {
   // A title the words end on a colon, which brings on the text game's list of cards, ends on a full stop on the page,
   // where the cards stand under it (G2 r2, looker-rules 7: "TAKE ONE BEFORE THEY REACH YOUR DOOR:" introduced nothing;
   // ask G2-opening-colon).
-  if (kind === "opening") return (o.words?.opening ?? "Take one.").replace(/:\s*$/, ".");
-  return "You won the fight.";
+  return (o.words?.opening ?? "Take one.").replace(/:\s*$/, ".");
 }
 
 /**
@@ -1024,10 +1002,13 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const next = o.next ?? null, healed = m.healed ?? 0, paid = o.paid ?? null, gained = m.gained ?? null, dug = dugOre(gained, paid), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
   const raises = forge.length > 0 || m.raised !== null, cols = Math.floor((w - 2 * PAD + 10) / (TILE.w + 10));
-  const { pit } = places, marks = { x: pit === null ? places.from * places.unit : pit.x + pit.w + 24, y: places.lies.y + 5 * places.unit };
+  // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
+  const { pit } = places, clear = places.lies.y + 5 * places.unit + (pit?.h ?? 0) + 8, opened = raises ? forgeGrid(o, tiles, m.raised, cols, h - BAR - clear - 16) : null;
+  const ledge = opened === null ? places.ledge : Math.min(places.ledge, h - BAR - (opened.h - opened.grew) - 16), grid = opened === null ? null : { ...opened, h: Math.min(opened.h, h - BAR - ledge - 16) };
+  const marks = { x: pit === null ? places.from * places.unit : pit.x + pit.w + 24, y: places.lies.y + 5 * places.unit };
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate", display: "block", padding: 0 }}>
-      <WonPlace model={m} size={size} bar={BAR} places={places} face={o.face} strikes={strikes} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} />
+      <WonPlace model={m} size={size} bar={BAR} places={ledge === places.ledge ? places : { ...places, ledge }} face={o.face} strikes={strikes} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} />
       <RoomOpens stays />
       <Taken model={m} />
       {/* What the fight gave lies on the ground by the one who fell. */}
@@ -1059,7 +1040,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         )}
       </div>
       {o.face !== undefined && pit !== null && (
-        <div data-tip-clear="" style={{ ...at(pit), display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div data-pit="" data-tip-clear="" style={{ ...at(pit), display: "flex", alignItems: "center", justifyContent: "center" }}>
           <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room />
         </div>
       )}
@@ -1092,95 +1073,51 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         </span>
       )}
       {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} />}
-      {raises && (
-        <div style={{ position: "absolute", left: 0, right: 0, top: places.ledge + 8, display: "flex", justifyContent: "center" }}>
-          <Forge grid={forgeGrid(o, tiles, m.raised, cols, h - BAR - places.ledge - 16)} bare o={o} stone={wonStone(places, BAR)} />
-        </div>
-      )}
+      {grid !== null && <Forge grid={grid} bare o={o} top={ledge + 8} stone={wonStone(places, BAR)} />}
     </Page>
   );
 }
 
+/** The run's own first choice, on the first morning, over the garden: nothing was won yet. */
 function OpeningReward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(props.model);
+  const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(props.model);
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
-  const room = useOpenRoom(o?.face, { w: props.box.size.w, h: props.box.size.h - BAR }, forgeWidth(FORGE_COLS.reward));
-  const raising = raisingIn(props.model), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
-  useStone(room !== null);
-  useWayOut(room === null ? null : wayThrough(room.room, props.box.size.h, BAR));
+  useWayOut(null);
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w);
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
-  // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
-  // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
-  const kind = rewardKind(o.inner);
-  const healed = kind === "fight" ? (props.model.healed ?? 0) : 0;
-  const paid = kind === "fight" ? (o.paid ?? null) : null;
-  // The gold and the ore the fight put in the run, a plain fight's pay drawn on its own mark (`paid`).
-  const gained = kind === "fight" ? (props.model.gained ?? null) : null;
-  const dug = dugOre(gained, paid);
-  // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
-  const forged = kind !== "opening" || forge.length > 0;
-  const wonH = o.face === undefined ? WON_H : DIG_ON_H;
-  const over = [wonH, ...(next === null ? [] : [NEXT_H]), ...(o.kit === undefined ? [] : [KIT_TAKEN_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
-  // After a fight the forge has its own place, and the rest of the page the room over it.
-  const places = kind === "fight" ? rewardPlaces(h - BAR, over, o.kit !== undefined) : null, top = places?.forge ?? null;
-  const heading = rewardHeading(kind, o.inner);
-  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (top ?? PAD + over));
-  const lead = (
-    <>
-      {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
-      {/* Every tooltip stands clear of it. Regression (a fresh player, 2026-12-22): "Take Bag of Wedges" lay over the gold, the ore and half of Dig on. */}
-      <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
-        {heading !== null && (
-          <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
-            {heading}
-          </h2>
-        )}
-        {/* What the fight gave, as marks beside the words that it was won: the health got back, and the ore the fight paid. */}
-        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
-        {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
-        {dug.map((x) => (
-          <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
-        ))}
-        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
-        {/* 2026-12-22 (dig on): the face still open, with who waits for it; past a boss's fight, only who waits. */}
-        {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
-      </span>
-      {next !== null && <NextFight next={next} />}
-    </>
-  );
+  // Before the first fight, with nothing to raise, the forge says nothing.
+  const forged = forge.length > 0;
+  // What the forge's rows may take: the page under the bar, less the heading, the cards or the relics, the skip, the
+  // forge's mark and the gaps.
+  const over = [WON_H, ...(next === null ? [] : [NEXT_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
+  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (PAD + over));
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
+    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0), justifyContent: "flex-start" }}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
-      {kind === "opening" ? <Garden /> : <RewardRoom open={room} strikes={strikes} />}
-      {kind === "fight" && <RoomOpens />}
+      <Garden />
       <Taken model={props.model} />
-      {kind === "fight" && lead}
-      {o.kit !== undefined && <KitTaken flag={o.kit} />}
       {/* On a slab: the morning sky behind them is too light to read them on. */}
-      {kind === "opening" && (
-        <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
-          {lead}
-          <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            <span data-words="story">{OPENING_STORY}</span>
-            <br />
-            <span data-words="rules">
-              <Words text={OPENING_RULE} />
-            </span>
-          </div>
-        </div>
-      )}
-      {cards.length > 0 && kind === "fight" && (
-        <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-          {TAKE_LINE}
+      <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
+        <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
+          <h2 data-reward-of="opening" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
+            {rewardHeading(o.inner)}
+          </h2>
         </span>
-      )}
+        {next !== null && <NextFight next={next} />}
+        <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
+          <span data-words="story">{OPENING_STORY}</span>
+          <br />
+          <span data-words="rules">
+            <Words text={OPENING_RULE} />
+          </span>
+        </div>
+      </div>
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
           {cards.map(({ partner, ...c }) =>
@@ -1210,7 +1147,7 @@ function OpeningReward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} stone={room === null ? null : stoneIn(room.room, h, BAR)} {...(top === null ? {} : { top })} />}
+      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} />}
       <Leftover legal={rest} />
     </Page>
   );

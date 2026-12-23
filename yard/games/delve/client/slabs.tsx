@@ -24,6 +24,7 @@ import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
 import { fightLayout, hourAt, tallOf, weightOf } from "./table.tsx";
 import { OUT } from "./taken.tsx";
+import { BREAKS } from "./won.tsx";
 
 /** Where everything stands, in px from the corner under the run bar. */
 export type WonPlaces = {
@@ -118,7 +119,7 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
         <div style={{ position: "absolute", left: 0, top: p.high }} dangerouslySetInnerHTML={{ __html: cut }} />
         <div style={{ position: "absolute", left: 0, right: 0, top: p.ledge, bottom: 0, background: `var(--game-${bedrockOf(ground)}-under)` }} />
       </div>
-      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null }} />
+      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
     </>
   );
 }

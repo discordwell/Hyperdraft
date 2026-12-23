@@ -173,7 +173,7 @@ export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly st
 }
 
 /** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
-export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null };
+export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms). */ readonly breaks: { readonly first: number; readonly next: number } };
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   return <Digging {...props} />;
 }
@@ -205,7 +205,7 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly 
     }
     if (latest.current.lively) {
       if (latest.current.won === undefined) scene.comes(performance.now(), slow);
-      else scene.breaks(performance.now(), BREAKS*slow);
+      else scene.breaks(performance.now(), latest.current.won.breaks.first);
     }
     stage.current = { scene, draw, slow };
     draw();
@@ -229,7 +229,7 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly 
   const offered = useRef(props.offers), out = props.won?.out ?? null;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), BREAKS*.6*s.slow);
+    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), props.won!.breaks.next);
     offered.current = props.offers;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
     dug.current = props.made;
@@ -246,9 +246,6 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly 
     <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.won === undefined ? props.room.floor-6-(props.of-props.made+.5)*COURSE_UP : props.room.floor+6)/rows}%` }} />
   </div>;
 }
-
-/** When her blow opens the rock, in slow moves of the shell's from the page's coming. */
-export const BREAKS = 1.5;
 
 /** The won fight's room behind her: `cells` across. */
 function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {

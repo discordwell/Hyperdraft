@@ -396,10 +396,11 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));
       expect(tops[0], `${w} by ${h}`).toBeGreaterThan(0);
       expect(new Set(tops).size, `${w} by ${h}: ${tops.join()}`).toBe(1);
-      // The row over it as well: "You won the fight." went down as the cards came after a keepsake (seen in a film, 2026-12-23).
-      const rows = pages.map((s) => tagsWithAttr(pageOf(storeOf(s), boxOf(w, h)), "data-region").find((t) => t.includes('"reward"'))!);
-      expect(rows.every((t) => t.includes("justify-content:flex-start")), `${w} by ${h}`).toBe(true);
-      expect(new Set(rows.map((t) => px(t, "padding-top"))).size, `${w} by ${h}`).toBe(1);
+      // The hole she digs on in and the way out as well: something went down as the cards came after a keepsake (seen in a film, 2026-12-23).
+      for (const what of ["data-pit", "data-way-on"]) {
+        const at = pages.flatMap((s) => tagsWithAttr(pageOf(storeOf(s), boxOf(w, h)), what).map((t) => `${px(t, "left")} ${px(t, "top")}`));
+        expect(new Set(at).size, `${what}, ${w} by ${h}: ${at.join()}`).toBe(1);
+      }
     }
   });
 
