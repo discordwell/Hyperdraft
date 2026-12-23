@@ -5,7 +5,7 @@
 // overtakes their replay.
 
 import { describe, expect, it } from "vitest";
-import type { AudioSound, Beat, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
+import type { AudioSound, Beat, BedHand, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { foldTail } from "../src/audio/player.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
@@ -54,6 +54,87 @@ function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues
 
 const takes = (world: RecordingWorld, sound: AudioSound) => world.started.filter((s) => s.drawn !== null && "sound" in s.drawn && s.drawn.sound === sound);
 const beds = (world: RecordingWorld, bed: DrawnBed) => world.started.filter((s) => s.drawn !== null && "bed" in s.drawn && s.drawn.bed === bed);
+
+describe("the page's beds in the game's own hand", () => {
+  /** On the title the sea, on every page of a run the music, and after it the calm. */
+  const held = async (more: Partial<GameAudio<TinyShape>> = {}, drawn?: Promise<void>) => {
+    let hand: BedHand | null = null;
+    const world = new RecordingWorld(), loop = world.loop.bind(world);
+    if (drawn !== undefined) world.loop = (bed, rate) => (bed === BEDS.music ? drawn.then(() => loop(bed, rate)) : loop(bed, rate));
+    const p = page(table({ bed: (kind) => (kind === "title" ? "sea" : "music"), at: () => ({ act: 1, boss: false }), bedHand: (h) => void (hand = h), ...more }), tiny.cues, world);
+    return { ...p, hand: hand! as BedHand };
+  };
+
+  it("give way under a sound of its own, by what it says, and come back; before the first press nothing happens", async () => {
+    const p = await held();
+    p.hand.sink(6);
+    p.press();
+    await flush();
+    const whole = p.world.bedLevel(BEDS.sea);
+    expect(p.world.bedSank(BEDS.sea)).toBe(1);
+    p.hand.sink(6);
+    expect(p.world.bedSank(BEDS.sea)).toBeCloseTo(0.5, 2);
+    expect(p.world.bedLevel(BEDS.sea)).toBe(whole);
+  });
+
+  it("are gone within the time it says, and stay so while the page asks for the same; the next one begins as ever", async () => {
+    const p = await held({ soon: () => ["calm"] });
+    p.press();
+    await flush();
+    p.world.now = 3;
+    p.hand.end(500);
+    expect(beds(p.world, BEDS.sea).map((s) => s.cut!.at)).toEqual([expect.closeTo(3.55, 2)]);
+    p.store.setSettings({ music: 0.5 });
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.music]);
+    // It is over on this page too; back on the title its own begins again.
+    p.hand.end(500);
+    expect(p.world.bedsHeard()).toEqual([]);
+    p.store.toTitle();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+  });
+
+  it("are over also where the page's own is still being drawn", async () => {
+    let done = (): void => undefined;
+    const p = await held({}, new Promise((ok) => (done = ok)));
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+    p.hand.end(500);
+    done();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+  });
+
+  it("go on where what ended them is taken back", async () => {
+    const p = await held();
+    p.press();
+    await flush();
+    p.hand.again();
+    expect(beds(p.world, BEDS.sea)).toHaveLength(1);
+    p.hand.end(500);
+    p.hand.again();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+  });
+
+  it("have the next one drawn meanwhile", async () => {
+    const p = await held({ soon: () => ["calm"] });
+    const loop = p.world.loop.bind(p.world), drawn: unknown[] = [];
+    p.world.loop = (bed, rate) => (drawn.push(bed), loop(bed, rate));
+    p.store.newRun("regular");
+    p.hand.end(500);
+    p.press();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+    expect(drawn).toEqual([BEDS.calm]);
+  });
+});
 
 describe("a sound a cue table asks for", () => {
   it("plays at its own pitch and moment, beside the event's own", async () => {
