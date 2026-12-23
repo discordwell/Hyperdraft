@@ -39,9 +39,12 @@ export const cast = (key: string) => {
 /** How far toward the camera the Porter stands, in his heights. */
 const PORTER_AHEAD = 1;
 
+/** Where he stands on the title, right of its middle, in heights of it: title-hall.jpg has him there too. */
+const TITLE_ACROSS = .389;
+
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
-  titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 

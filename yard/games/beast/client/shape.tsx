@@ -794,7 +794,8 @@ export const ART = {
   plan: (act: number) => `map/act${act}`,
   hall: "bg/cells/hall",
   post: "bg/cells/post",
-  home: "bg/block/home",
+  /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */
+  title: "bg/title",
   intro: (n: 1 | 2 | 3) => `panel/intro_${n}`,
   close: (act: number) => `scene/a${act}-close`,
   lost: "panel/loss",

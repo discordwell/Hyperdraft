@@ -38,11 +38,11 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { DiscFace, SubscribeJoke } from "./dress.tsx";
-import { GATE_CARD_W, GATE_WORDS, GateCard } from "./gate-page.tsx";
+import { GATE_WORDS, GateCard } from "./gate-page.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
-import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
+import { ART, CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
@@ -69,13 +69,8 @@ export const COVER_DISC = 88;
 /** The disc on a phone's cover (phone/pages.tsx `COVER_DISC`). */
 const PHONE_DISC = 64;
 
-/** The Beast's picture's box over its height (char.player.idle, 986 by 925), and the share of it his figure spans. */
-const HERO_ASPECT = 986 / 925;
-const HERO_SPAN = 0.43;
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.44, most: 760 } as const;
-/** Where the hall's floor meets his feet, as a share of the page's height (bg.block.home: the cream floor's middle). */
-const FEET = 0.68;
 
 const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" };
 
@@ -184,7 +179,7 @@ export function UprightCover() {
   const { w, h } = useViewport();
   return (
     <>
-      <Art artKey={ART.home} w={w} h={h} fit="cover" />
+      <Art artKey={ART.title} w={w} h={h} fit="cover" />
       <Broadcast still />
     </>
   );
@@ -204,8 +199,6 @@ export function Cover(props: ViewProps<Shape>) {
   const { w: W, h: H } = props.box.size;
   const edge = Math.round(Math.max(16, W * 0.03));
   const cardW = Math.min(COLUMN.most, Math.round(W * COLUMN.share));
-  const him = Math.round(H * 0.56);
-  const boxW = Math.round(him * HERO_ASPECT);
   // On a phone the card is laid out for a finger (phone/pages.tsx `phoneTitleLayout`): the title on one line at most 30
   // px, the buttons a finger tall two or three to a row beside the disc, the card standing whole above the page's foot,
   // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
@@ -257,17 +250,12 @@ export function Cover(props: ViewProps<Shape>) {
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
   const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor((W / 2 - H * 0.13 - edge) / (GATE_WORDS.title.length * LETTER))}px)`;
-  const beside = phoneCard !== null ? { x: phoneCard.x, w: `${phoneCard.w}px` } : { x: edge, w: atGate && !asks ? `${GATE_CARD_W}px` : columnW };
-  // He stands clear of the cover's card, on the hall's floor.
-  const reach = Math.round(boxW * HERO_SPAN);
-  const himLeft = `calc(min(100% - ${edge + reach}px, max(60%, ${beside.x + 20 + reach}px + ${beside.w})) - ${boxW / 2}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        <Art artKey={ART.home} w={W} h={H} fit="cover" />
-        <div style={{ position: "absolute", left: himLeft, top: Math.round(H * FEET) - him, width: boxW, height: him }}>
-          <Art artKey={`char/${HERO_ART}/idle`} w={boxW} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
-        </div>
+        {/* What the 3D title draws, as a picture, until it does, where it can't, and in the page before the script. As one
+            saw it (2026-12-23): a drawing of him, another of him in another hall, and then the one that moves. */}
+        <Art artKey={ART.title} w={W} h={H} fit="cover" />
         {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
             open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
