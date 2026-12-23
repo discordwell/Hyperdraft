@@ -1,5 +1,7 @@
 // A piece for a kit that is full (core run/kit.ts leavePiece): the kit's three and the new one beside each other, each
-// with what it does in the last case, and a button under each that leaves that one behind.
+// with what it does in the last case, and a button under each that leaves that one behind. All four are seen at once, and
+// the new one can be left (the owner, 2026-12-22: "Take 1 leave 2 *in order* feels unsatisfying"; "it would be nice to be
+// able to avoid taking them if we desire").
 
 import type { LeavingPieceView } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
