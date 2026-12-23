@@ -79,9 +79,10 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight, or makes sit out the next
  * pass; the one that stands where it would have taken it off, with the damage that one took (`wears`); the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
  * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
+ * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -371,8 +372,10 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "tip":
       case "cut":
       case "kick":
-        if (act !== null) act.takes = flatcar;
-        if (act !== null && e.ev !== "hook") act.loses.push(card!);
+        if (act === null) break;
+        act.takes = flatcar;
+        if (e.ev !== "hook") act.loses.push(card!);
+        else if ((s.lastBlock?.[String(card)] ?? 0) > 0) act.gained = s.lastBlock![String(card)]!;
         break;
       case "loose":
       case "saved":

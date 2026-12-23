@@ -15,8 +15,8 @@ export const ACT3_FIGHTS = {
   // Two riders behind a herd nobody wants hurt. They sing, and then they hit together. Can your train hit the two and leave
   // the cows be, and is a Highball kept for that turn?
   a3_herd: { kind: "plain", trouble: "ahead", scene: "a3-herd", room: ["night_rider", "night_rider", "night_herd"] },
-  // A card you play deals them half. Do you lay your guns, and let the train shoot? Each in turn carries off your back
-  // carriage and holds it till it falls. What rides last?
+  // A card you play deals them half. Do you lay your guns, and let the train shoot? Each in turn carries off the carriage that
+  // gained you the most Block, holds it till it falls, and strikes hardest the turn after, without it. What do you let it take?
   a3_birds: { kind: "plain", trouble: "alongside", scene: "a3-birds", room: ["vulture", "vulture", "vulture"] },
   // The post makes all three stronger, and the one that hits three times the most of all. Which goes first? Not the engine.
   // The van stops your third carriage for the turn the engine delivers in. What stands third?

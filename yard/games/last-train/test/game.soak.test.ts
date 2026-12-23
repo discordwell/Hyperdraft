@@ -144,7 +144,7 @@ const STATES: readonly State[] = [
     deck: ACT1,
     worn: { foe: "hangman", hp: 75 },
     does: (ctx, es) => {
-      for (let i = 0; i < 3; i++) enemyOpApply(ctx, "hook", 0, uidOf(es, "hook_car"));
+      for (let i = 0; i < 3; i++) enemyOpApply(ctx, "hook:rear", 0, uidOf(es, "hook_car"));
     },
     holds: (t) => t.hook.length === 3,
     answer: "hook_car",
