@@ -10,7 +10,6 @@ import type { Observation } from "../rules/observe.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
-export { KINDS } from "../ship/index.ts";
 
 /** A place in the window, in its own pixels, and half as wide as what is there. */
 export type Mark = Spot & { readonly r: number };
