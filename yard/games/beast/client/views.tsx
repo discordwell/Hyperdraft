@@ -55,6 +55,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
+import { CameraMenu } from "./camera-menu.tsx";
 import { Cover, LETTERS, NAME } from "./cover.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { useLights } from "./lights-up.tsx";
@@ -68,14 +69,16 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { behindCount, byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
-import { CHALK, PALETTE, TAG_ABOVE } from "./skin.tsx";
+import { CHALK, PALETTE, TAG_ABOVE, loudOf, withoutLoud } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
-import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
+import { bareMarks, FaceNumbers, Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, DeckItem, bagMatters, bagWords, deckCount, planNote } from "./bag.tsx";
+import { BagLine, DeckItem, bagMatters, bagWords, deckCount, deckSays, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
+import { Finder } from "./finder.tsx";
+import { LOOK, underCorners } from "./look.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { PAYS } from "./beats.tsx";
@@ -100,7 +103,7 @@ import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
-import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers } from "./table.tsx";
+import { cardNumbers, faceOf, forThisFight, pileCards, raisedNumbers } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
@@ -127,6 +130,7 @@ function barHeight(dress: Dress | null, o: Observation): number {
 
 /** The window a page of the run stands in: the dress's, or with no dress the page under the bar. */
 function windowOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rect {
+  if (LOOK !== null && dress !== null && box.form !== "phone") return underCorners(box.size);
   if (dress !== null) return dress.frame.window(box);
   const top = o === null ? BAR_H : barHeight(null, o);
   return { x: 0, y: top, w: box.size.w, h: box.size.h - top };
@@ -185,6 +189,29 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   const ahead = aheadNow(o);
+  if (LOOK !== null)
+    return (
+      <Finder
+        o={o}
+        dress={props.dress}
+        act={chapterAct(props.model)}
+        size={props.box.size}
+        live={false}
+        plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
+        money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
+        deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
+        held={<Held o={o} />}
+        counts={
+          <>
+            <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
+            <BehindItem o={o} />
+            <OwedItem o={o} />
+            <AheadItem o={o} />
+          </>
+        }
+        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
+      />
+    );
   return (
     <DeskBar
       o={o}
@@ -350,15 +377,6 @@ function keyOf(legal: readonly Legal<Shape>[], is: (a: Legal<Shape>["action"]) =
   return legal.find((l) => is(l.action))?.key ?? null;
 }
 
-/**
- * A card's face drawn small, off the hand: a face the shell draws narrow (under 136 px) leaves its Loud number to its text
- * ("Loud 1."), so its name has the width (the speaker's chip broke "Surprise!" across two lines at 96 wide, and in the Shop's
- * hatch at 128 wide "EVERYBOD / Y BACK IN" and "MEGAPHO / NE": the first-timer, T7 r1 p1, 2026-12-11). The hand keeps
- * the chip: there its Loud number is read at a glance.
- */
-export const small = (f: CardFace, w: number): CardFace => (w < NARROW_FACE ? { ...f, cost: null } : f);
-/** The shell's narrow face (Card.tsx `narrow`): its name steps are smaller and its chip takes a third of its title's room. */
-export const NARROW_FACE = 136;
 const HAND_W = 120;
 /** A small face's height over its width: taller than a hand card's, so a long text keeps its room ("I Bet I Can" at 96). */
 const TALL = 1.56;
@@ -381,9 +399,7 @@ function CardButton(props: { readonly card: CardFaceView; readonly uid: number; 
   const button = (
     <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.still === true ? STILL_BUTTON : {}), ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }} {...(props.still === true ? { attrs: STILL_ATTRS } : {})}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
-        <LoudOver face={small(face, props.w)} w={props.w} h={props.h}>
-          <Card face={small(face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
-        </LoudOver>
+        <Card face={face} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
       </RaisedFace>
       {props.still === true && <StillBar h={STILL.bar} />}
       {props.under}
@@ -412,7 +428,7 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
   const tip = useSaid({ title: face.title, line: [face.text, fight?.line, props.does].filter((x) => x !== undefined).join(" ") }, { focusable: false });
   const drawn = (
     <Bare face={face} numbers={raised === null ? cardNumbers(props.o, { ...props.card, uid: props.uid }) : raisedNumbers(props.o, { ...props.card, uid: props.uid, tier: props.card.tier + 1 })} w={props.w} h={props.h} copies={props.copies}>
-      {(most) => <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} windowMost={most} selected={props.selected === true} />}
+      {(most) => <Card face={withoutLoud({ ...face, text: "" })} w={props.w} h={props.h} zone={props.zone} windowMost={most} selected={props.selected === true} />}
     </Bare>
   );
   return (
@@ -463,15 +479,14 @@ function Bare(props: { readonly face: CardFace; readonly numbers: readonly CardN
     watch.observe(name);
     return () => watch.disconnect();
   }, [props.h, props.w, props.face.title]);
-  const lf = loudFace(props.face);
-  const loud = small(props.face, props.w).cost === null && lf.cost !== null ? lf : null;
-  const all: FaceMark[] = [...props.numbers, ...(loud === null ? [] : [{ loud: loud.cost! }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
+  const loud = loudOf(props.face);
+  const all: FaceMark[] = [...props.numbers, ...(loud === null ? [] : [{ loud }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
   // With NAMES on, the Loud chip's name stands under it: its row stands that much taller.
   const marks = bareMarks(all, props.w, props.h - (labels && loud !== null ? 12 : 0), at.name, at.pic);
   return (
     <span ref={box} data-bare-face="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       {props.children(at.pic === null ? undefined : marks?.window)}
-      {marks !== null && <FaceNumbers marks={marks} loud={loud} />}
+      {marks !== null && <FaceNumbers marks={marks} loud={props.face} />}
     </span>
   );
 }
@@ -617,9 +632,9 @@ export const studyTip = (n: number): { readonly title: string; readonly line: st
 export const REST_HEAL = "rest-heal";
 
 /** Where the plan hangs: the floor's corridor, as its fights and its other stops have it. A picture only: it takes no pointer and says nothing. */
-export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; readonly radius: number }) {
+export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; readonly radius: number; /** Where the page it is behind stands in the picture, for a wall that goes to the edges (look.ts). */ readonly over?: { readonly x: number; readonly y: number } }) {
   return (
-    <div aria-hidden="true" data-region="wall" style={{ position: "absolute", inset: 0, zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
+    <div aria-hidden="true" data-region="wall" style={{ position: "absolute", ...(LOOK !== null && props.over !== undefined ? { left: -props.over.x, top: -props.over.y, width: props.w, height: props.h } : { inset: 0 }), zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
       <PlaceBehind place={placeOfStop(props.model)} w={props.w} h={props.h} />
       <div style={{ position: "absolute", inset: 0, ...DIMMED }} />
       <PlaceAlive place={placeOfStop(props.model)} w={props.w} h={props.h} />
@@ -652,7 +667,7 @@ function Run(props: Dressed) {
         );
         return (
           <>
-            <Wall model={props.model} w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
+            {LOOK === null || props.dress === null ? <Wall model={props.model} w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} /> : <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} radius={0} over={underCorners(props.box.size)} />}
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
             <Plan model={props.model} w={room.w} h={room.h} open legend={props.model.scene >= scenesNow(props.model).length} over={over || null} />
           </>
@@ -1270,13 +1285,11 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
         onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
         onTaken={(uid) => {
           const { face } = cardOf(uid), at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
-          props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={small(face, w)} w={w} h={h} zone="chute" /> } });
+          props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
         }}
         draw={({ uid, face, why }, at) =>
           at.large ? (
-            <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
-              <Card face={small(face, at.w)} w={at.w} h={at.h} zone={at.zone} tips />
-            </LoudOver>
+            <Card face={face} w={at.w} h={at.h} zone={at.zone} tips />
           ) : (
             <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
           )
@@ -2115,6 +2128,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
+    // The settings as his camera's own menu (camera-menu.tsx).
+    settings: CameraMenu,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

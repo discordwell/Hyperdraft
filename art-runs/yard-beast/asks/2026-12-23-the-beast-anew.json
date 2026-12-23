@@ -1,5 +1,5 @@
 {
- "how": "Today each of these pictures is put together by the game: a painting or an empty plate below, the old painted Beast (`char.player.*.webp`) stood on it, and the rest (doors, cages, the Doorman) drawn in code. Now each is one painting, whole, with nobody pasted on: `today` is the picture as the game shows it now, and the one new thing in it is him. One job a picture, in the order one meets them: 1 to 12 after the win, 13 to 15 the opening, 16 to 22 after those. `what` goes to the hand as it is, with `today` for the scene and the place of everything, `also_send` for him, and `hand` for the manner of painting. `stays` and `changes` are for whoever judges it. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `keep_in_px` are boxes [left, top, right, foot] in the picture's own 1672 by 941: every frame of the game, a phone's too, shows all of them, so these things have to be where they are; if one moves, say where to. `he_stands`: the middle between his feet and his height to the top of his hair, in the same pixels.",
+ "how": "Today each of these pictures is put together by the game: a painting or an empty plate below, the old painted Beast (`char.player.*.webp`) stood on it, and the rest (doors, cages, the Doorman) drawn in code. Now each is one painting, whole, with nobody pasted on: `today` is the picture as the game shows it now, and the one new thing in it is him. One job a picture, in the order one meets them: 1 to 12 after the win, 13 to 15 the opening, 16 to 22 after those; 23 is 1 once more with the cage open and empty. `what` goes to the hand as it is, with `today` for the scene and the place of everything, `also_send` for him, and `hand` for the manner of painting. `stays` and `changes` are for whoever judges it. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `keep_in_px` are boxes [left, top, right, foot] in the picture's own 1672 by 941: every frame of the game, a phone's too, shows all of them, so these things have to be where they are; if one moves, say where to. `he_stands`: the middle between his feet and his height to the top of his hair, in the same pixels.",
  "save_as": "Save each finished painting as its `file`: WebP, 1672 by 941, about 100 to 250 KB. It takes the place of nothing in the folder: the paintings and plates of today stay there.",
  "read_by_says": "No change in the code is needed any more: the build looks in final/gloss for whole.<key>.webp (client/whole.ts), and a painting that is there is shown whole the day it lands; one that is not leaves today's picture. So they can come one at a time, in any order. The words in the_game_writes_over_it are written over a painting by the game.",
  "him": "He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body.",
@@ -32,7 +32,7 @@
     1672,
     941
    ],
-   "where": "After the win, the first page and the second, when SCP-3125 is shut in.",
+   "where": "After the win, the first page and the second, when he read the script through and a spider entity is in one of his cells.",
    "said_over_it": "Everybody, this is SCP-3125. It makes whoever sees it forget it. Let's see it manage all of you at once! / Stop looking at me. / Congratulations! You're famous.",
    "today": "art-runs/yard-beast/refs/today/a3-end.jpg",
    "today_is_made_of": [
@@ -1516,6 +1516,73 @@
    "read_by": "client/whole.ts, by the file's own name: key `panel/loss`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
    "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth, or a grin. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved.",
    "part": "after those"
+  },
+  {
+   "key": "a3-end-loose",
+   "no": 23,
+   "name": "On every screen, the cage empty",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-loose.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, the first page and the second, when he read the script through and no spider entity is in a cell: in place of 1.",
+   "said_over_it": "Everybody, this is SCP-3125. It makes whoever sees it forget it. Let's see it manage all of you at once! / Stop looking at me. / Congratulations! You're famous.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-loose.jpg",
+   "today_is_made_of": [
+    "the plate bg.yard.gate.png",
+    "the old painted Beast (char.player.camattack.webp)",
+    "the open cage and the screens, drawn in code"
+   ],
+   "in_it_today": "The picture of 1 with nobody in the cage: its front is a gate that stands open, swung out to the right toward us, and inside are only the dark back, the bars behind and the floor. The old Beast at the left in his long step, his camera high in his right hand and his left palm out flat; at the right the nine screens that all show SCP-3125, and the striped post of the gate behind.",
+   "stays": "The open cage with nobody in it, its gate, the tag, the nine screens, the striped post, the floodlight and its pool, the fence and the town. He keeps his place, his step, the camera high, the palm out.",
+   "changes": "He is the one of the stills, the same as in 1. His mouth open as in beast-face-mouth-open.jpg. The camera is the same cream one, in his pink-tipped hand.",
+   "what": "The yard of the Site at night: a violet sky, one tall floodlight at the left that throws a pool of pale turquoise light on the blue ground, a wire fence with the small lights of a town far behind it, a dark green bank. In the middle stands a cage of thick steel bars with a pink tag on it, wide open and empty: its whole front is a barred gate that has swung out to the right, toward us, on its hinges, and inside there is only a dark blue back with thin bars and a bare floor. At the right a rack of nine screens, three by three, in blue steel frames, every one of them showing the same thing, near or far: a thing like a starfish of five white bent arms with dark claws round one great red eye; behind it a post with yellow and blue stripes. At the left, before the cage, stands the Beast in one long step toward it, leaning back, delighted: his right arm is up over his head with a cream security camera in the hand, its lens on the cage, and his left palm is held out flat at our right, to show everybody the cage; he has not seen that it is empty. His mouth is wide open, laughing. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-camera-high-and-palm-out.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-open.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     330,
+     876
+    ],
+    "tall": 530
+   },
+   "keep_in_px": {
+    "his hand with the camera": [
+     90,
+     195,
+     325,
+     335
+    ],
+    "his head": [
+     228,
+     340,
+     440,
+     555
+    ],
+    "the open cage and its gate": [
+     706,
+     400,
+     1270,
+     846
+    ],
+    "the screens it is on": [
+     1060,
+     75,
+     1412,
+     240
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": "a3-end",
+   "read_by": "client/whole.ts, by the file's own name: key `scene/a3-end-loose`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved. Anything at all in the cage.",
+   "part": "after the win"
   }
  ]
 }

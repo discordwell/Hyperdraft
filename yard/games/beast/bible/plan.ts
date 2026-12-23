@@ -89,7 +89,7 @@ const SCALES_SAID = {
   // the faces' chips write them, and each count in the short words its card has now.
   "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
   "the big noise this turn": /\bfor each point of big noise\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) the big noise\b/i,
-  "loud cards of 3 or more": /\beach Loud of 3 or more\b/i,
+  "loud cards of 3 or more": /\bLoud of 3 or more counts\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
   "the push in the cage": /\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
@@ -102,12 +102,12 @@ const SCALES_SAID = {
   "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
   "its Fright": /\bdouble its Fright\b|\bits Fright also lands on\b/i,
-  "cards drawn this turn": /\bfor each (?:card )?drawn after your five\b/i,
+  "cards drawn this turn": /\bfor each (?:(?:card )?drawn after|past) your five\b/i,
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "¾ of".
   "its Creeped Out": /(?:\bby|\bcopies|\bdouble|\btwice|\bhalf|\b1½ times|¾ of|⅓ of|¼ of) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe loose Creeped Out\b|\ball Creeped Out (?:becomes|doubles)\b|\bCreeped Out (?:lands once more|doubles) (?:now and )?each turn\b/i,
+  "Creeped Out on what is loose": /\bthe loose Creeped Out\b|\ball Creeped Out (?:becomes|doubles)\b|\bCreeped Out (?:lands once more|doubles) (?:now and )?(?:each turn|as it lands)\b|\bCreeped Out doubles now and, this fight, as it lands\b|\bCreeped Out \d+\. This fight, it lands once more\b/i,
   "Fright on what is loose": /(?:\bhalf|¾ of|⅓ of|¼ of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,

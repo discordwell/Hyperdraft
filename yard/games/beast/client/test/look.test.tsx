@@ -572,6 +572,9 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(smudges(at("scene/a3-boss"))).toEqual(["smudge-gate"]);
     expect(smudges(at("scene/a3-end"))).toEqual(["smudge-caged"]);
     expect(at("scene/a3-end")).toContain("data-lock");
+    // The same page where the run shut none of them in: the cage open, and nobody in it.
+    const loose = at("scene/a3-end-loose");
+    expect([smudges(loose), who(loose), loose.includes("data-lock"), loose.includes("data-open")]).toEqual([[], ["player"], false, true]);
     expect(smudgeIn(sceneOf("scene/a2-late"))).toBe("lens");
     const it3125 = art.standIn(SMUDGE)(STAND_IN_BOX);
     expect(it3125).not.toContain(`stroke="${PALETTE.ink}"`);
@@ -771,15 +774,17 @@ describe("the skin", () => {
   });
 
   it("draws a card's Loud number as a speaker and the number, and its rarity as a tag with one, two or three holes", () => {
-    const face = (cost: number | null, rarity: "starter" | "common" | "uncommon" | "rare" | "special") => ({ uid: 1, title: "Surprise!", text: "", kind: "Scare", rarity, art: null, glyph: null, cost, upgraded: false });
+    const face = (loud: number | null, rarity: "starter" | "common" | "uncommon" | "rare" | "special") => ({ uid: 1, title: "Surprise!", text: "", kind: "Scare", rarity, art: null, glyph: null, cost: null, loud, upgraded: false });
     const slot = (node: unknown): string => renderToStaticMarkup(createElement("div", null, node as never));
-    const loud = slot(gloss.card!.cost!(face(3, "starter")));
+    const loud = slot(gloss.card!.over!(face(3, "starter"), 33));
     expect(loud).toContain('aria-label="Loud 3"');
     expect(loud).toContain(">3</span>");
-    const quiet = slot(gloss.card!.cost!(face(0, "starter")));
+    const quiet = slot(gloss.card!.over!(face(0, "starter"), 33));
     expect(quiet).toContain('aria-label="Quiet"');
     expect(quiet).not.toMatch(/>0</);
-    expect(slot(gloss.card!.cost!(face(null, "starter")))).toBe("<div></div>");
+    expect(slot(gloss.card!.over!(face(null, "starter"), 33))).toBe("<div></div>");
+    // A picture its words left too low for the mark wears none of it, never a cut one.
+    expect(slot(gloss.card!.over!(face(3, "starter"), 20))).toBe("<div></div>");
     // Every face hangs its tag, a starter's and a card's never offered too (G2 r2 p0, the first-timer 9, 2026-12-17).
     for (const r of ["starter", "common", "uncommon", "rare", "special"] as const) {
       const tag = slot(gloss.card!.rarity!(face(1, r)));

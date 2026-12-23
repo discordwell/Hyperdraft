@@ -37,6 +37,7 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "scene/a3-open": { "his head": [100, 283, 345, 430], "his camera": [350, 250, 505, 355], "the first of them, down the road": [945, 418, 1165, 546], "the Doorman under his hat": [1388, 218, 1545, 400], "the hand that shows them out": [1182, 520, 1270, 600] },
   "scene/a3-home": { "the Grey Man at his bars": [450, 258, 656, 470], "his head": [912, 200, 1295, 380], "his hand with the chalk": [735, 310, 885, 446], "the next door, shut": [114, 240, 240, 600] },
   "scene/a3-end": { "his hand with the camera": [90, 195, 325, 335], "his head": [228, 340, 440, 555], "what is in the cage": [745, 440, 1090, 800], "the screens it is on": [1060, 75, 1412, 240] },
+  "scene/a3-end-loose": { "his hand with the camera": [90, 195, 325, 335], "his head": [228, 340, 440, 555], "the open cage and its gate": [706, 400, 1270, 846], "the screens it is on": [1060, 75, 1412, 240] },
   "scene/a3-end-room-open": { "his hand with the camera": [186, 188, 359, 356], "his head": [367, 212, 632, 378], "the fingers round the door": [1018, 297, 1134, 543], "the door's sign": [1319, 275, 1505, 425] },
   "scene/a3-end-room-shut": { "his head": [411, 213, 660, 400], "his hand with the camera": [670, 186, 845, 372], "the door's sign": [1107, 259, 1292, 382], "the mark on the door": [1150, 407, 1181, 519] },
   "scene/a3-end-kept": { "his raised hand": [292, 199, 458, 365], "his head": [440, 247, 684, 434], "what is in the cage": [873, 438, 1219, 740], "the door's sign": [1107, 259, 1287, 382] },

@@ -178,7 +178,7 @@ describe("what the cage pays", () => {
         }
     expect(wrong).toEqual([]);
     expect(moved).toBeGreaterThan(100);
-  }, 540_000);
+  });
 
   it("gives the least and the most where it hangs on which thing runs in", () => {
     const p = pays(seen(start("chairs", 1, ["mixed_bag"])));

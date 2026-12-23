@@ -10,7 +10,8 @@ export const SPENT = "Spent between fights.";
 
 export const economy: Economy = {
   maxHp: 64, startGold: 5, energy: 3, handCap: 10, playsPerTurn: { limit: 99, shownFrom: 80 },
-  healAfterCase: { regular: 2, hard: 0 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3000,
+  // 1 on Hard (2026-12-23): in a trial a quick player won 5 of 30 with it and 1 without, the strongest as often as before.
+  healAfterCase: { regular: 2, hard: 1 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3000,
   gold: { normal: { min: 1, max: 2 }, elite: { min: 3, max: 4 }, boss: { min: 5, max: 6 } },
   cardPrice: { common: 5, uncommon: 7, rare: 11 }, relicPrice: { common: 12, uncommon: 15, rare: 18 },
   removal: { base: 6, step: 2 }, fence: { cards: 5, relics: 3, halfPrice: 0, odds: "elite", stays: "open" },

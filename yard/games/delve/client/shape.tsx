@@ -1080,7 +1080,7 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** The run bar on every page: health, gold, ore carried and the deck. A page places it at `rect`. */
-export type TopBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
+export type TopBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect; };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

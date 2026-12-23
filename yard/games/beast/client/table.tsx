@@ -1,6 +1,6 @@
 // What the fight page and the stage read off the model (the T7 fight unit; round 10 on the cage, 2026-12-15): the
 // figures by id (`hero`, `e<uid>`, `fallen:<n>`), where each stands in the design box, the open cage and its plate, a
-// thing's intent as chips, the hand as the replay folds it, and a card's face with its Loud number in the cost slot.
+// thing's intent as chips, the hand as the replay folds it, and a card's face with its Loud number.
 // One layout for the stage, the page, the cage's parts and the facts (shape.tsx `Layout`), so a line always stands where
 // its figure's place is. Section numbers are docs/yard/beast/mechanic/synthesis.md's; "the packet" is
 // docs/yard/beast/style/packet-gloss.md.
@@ -67,6 +67,8 @@ import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp,
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
+import { UNDER_RAIL } from "./hang.ts";
+import { HAND, HEAD, LOOK, corners } from "./look.ts";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -393,7 +395,7 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /** A card's size in a hand's row, and the gap between two. */
 export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
-const SLOT_GROWS = { w: 48, h: 30, perPx: 0.25 } as const;
+const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
 /**
  * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
@@ -405,8 +407,6 @@ export function slotOf(size: { readonly w: number; readonly h: number }): SlotSi
   const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
   return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
 }
-/** The least size the words of a grown hand card are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
-export const HAND_WORDS = 14;
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
  * chip's one digit is 38 px at its size, in a spine's room of its width less 5 px each side). Regression (T7 r10 p1,
@@ -468,7 +468,7 @@ export const BAR_H = 36;
 /** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
 export function framedOf(dress: Dress | null, box: DesignBox, o: Observation): { readonly window: Rect; readonly bar: number } | null {
   if (dress === null) return null;
-  return { window: dress.frame.window(box), bar: BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
+  return { window: dress.frame.window(box), bar: LOOK !== null && box.form !== "phone" ? 0 : BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
 }
 
 /** A figure's place on the stage: its feet, its height, and where its intent's chips stand. */
@@ -491,6 +491,8 @@ export type FightLayout = Layout & {
   readonly ground: number;
   /** His plate (health, Block, statuses) under his feet. */
   readonly heroPlate: Rect;
+  /** Where his health stands as the battery, in the look that is being tried (look.ts). */
+  readonly battery?: Rect;
   /** Each figure's feet, height and intent point, by figure id: the hero and every thing. */
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
@@ -629,7 +631,14 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const slot = slotOf(i.box.size);
-  // The band grows with its cards.
+  // In the look that is being tried (look.ts) the picture goes to the edges, and what stands in its corners has its own room.
+  const tried = LOOK !== null;
+  const head = tried ? HEAD : CAPTION_ROOM;
+  const handX = tried ? HAND.left : HAND_X;
+  const endColumn = tried ? END_COLUMN - HAND.right : END_COLUMN;
+  const corner = tried ? corners(i.box.size) : null;
+  // The band grows with its cards: they hang from its rail, and what is under them stays under them. Regression
+  // (2026-12-23, seen by wide.test.tsx): the taller cards hung over the window's foot.
   const bandH = BAND_H + slot.h - SLOT.h;
   const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
@@ -639,8 +648,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM - extra };
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
-  const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
-  const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
+  const tallest = Math.max(80, ground - (stage.y + head + INTENT_H + 12));
+  const heroH = Math.min(tried ? HERO_TALLEST + 40 : HERO_TALLEST, stage.h * 0.78, tallest);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
   const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
@@ -656,7 +665,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
   // Reserve each spider's 86 px minimum plate and its gap before fitting Ruth's desk.
-  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 86 + GAP);
+  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + head, ground, heroH, 86 + GAP);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -789,11 +798,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const cageMost = Math.round(heroH * CAGE_MOST);
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), camera, ...homes], cage: { x: Math.round(cageFrom), y: ground + 2 - cageMost, w: Math.round(cageTo - cageFrom), h: cageMost } };
   const fallen = fallenLaid(i.fallen, floor, { right: to + GAP / 2, w: column });
-  const handW = w - HAND_X - END_COLUMN;
-  const endsX = win.x + w - END_COLUMN;
+  const handW = w - handX - endColumn;
+  const endsX = win.x + w - endColumn;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
-  const ends: Rect = { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: endColumn - 8 - UNDO_W, h: bandH - 42 };
   const disc = endDisc(ends);
   const layout: FightLayout = {
     size: { w: W, h: H },
@@ -816,22 +825,34 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
+    hand: { x: win.x + handX, y: bandTop + UNDER_RAIL, w: handW, h: slot.h + 8 },
     ends,
     undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
-    choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
+    choice: { x: endsX + 8, y: bandTop + 30, w: endColumn - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
     done: { x: endsX + 24, y: bandTop + 34 + (bandH - 42) - ENDS_UNDER, w: END_COLUMN - 48 - UNDO_W, h: ENDS_UNDER },
     // The piles' column: the draw pile and the discard pile; the cards out this turn, face up (2.2); the cards used up.
     // The cards out stand a tag's height under the discard pile, so a card's tag never covers its name under NAMES
     // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
-    piles: { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
-    exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
+    ...(corner === null ? {} : { battery: corner.battery }),
+    piles: corner !== null ? pilesOver(corner.money, bandTop) : { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
+    exhausted: corner !== null ? { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     camera,
-    slots: (count) => handSlots(count, handW, slot),
+    // On the rail every card hangs from its upper edge, however tall it is.
+    slots: (count) => handSlots(count, handW, tried && count >= HAND.many ? { ...slot, gap: HAND.tight } : slot).map((r) => ({ ...r, y: 0 })),
   };
   return { layout, floor };
+}
+
+/** The piles in the look that is being tried: one under the other between the rail and the tape's counter. */
+function pilesOver(money: Rect, bandTop: number): FightLayout["piles"] {
+  const { x, w } = money;
+  return {
+    draw: { x, y: bandTop + 13, w, h: 32 },
+    discard: { x, y: bandTop + 46, w, h: 32 },
+    played: { x, y: money.y - 4 - OUT_CARD.h - 2, w: 54, h: OUT_CARD.h + 2 },
+  };
 }
 
 /**
@@ -1327,14 +1348,19 @@ function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
 
 /**
  * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
- * the run's trophies, or null for a quiet card or one that is never played (Hard's junk). The skin's cost slot draws it.
+ * the run's trophies, or null for a quiet card or one that is never played (Hard's junk).
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
  * said 1 and its words Loud 2.
  */
 export function loudNumber(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
-  const def = defOf(o, c.card as string);
-  const n = def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
+  const n = loudWorded(o, c);
   return n === null || n <= 0 ? null : n;
+}
+
+/** The Loud a card's words end on: 0 where they say it is quiet, null for one that says neither. */
+function loudWorded(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
+  const def = defOf(o, c.card as string);
+  return def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
 }
 
 /** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
@@ -1652,53 +1678,15 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick 
 export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", skill: "skill", power: "power", junk: "junk" };
 
 /**
- * The longest title that shares the card's top with the Loud number: a longer one needs three lines beside it, which the
- * shell's frame cuts (screen.clipping, the integrator 2026-12-11). Such a card says its Loud number in its text alone.
- */
-export const LOUD_TITLE_MOST = 20;
-
-/**
- * Whether a hand card's title stands beside its Loud chip: its longest word, in capitals at the title's least size (11
- * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
- * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
- * And its words take no more than the three lines a title may have, at the least size it is drawn at. Regression (the
- * sweep of every card at 1280 by 800, 2026-12-22): beside its chip The Crowd Goes Wild lost its last word.
- */
-export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
-  const room = w - LOUD_TITLE_ROOM;
-  // A better card's "+" stands beside both of its title's lines.
-  if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room && titleLines(title, Math.floor(room / TITLE_CAP_LEAST) - (upgraded ? 1 : 0)) <= 3;
-}
-/** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
-const GROWN_CAP = HAND_WORDS * 0.8;
-/** How many lines a title's words take, `most` letters to a line; a word longer than a line, more than any title may. */
-const titleLines = (title: string, most: number): number =>
-  title.split(/\s+/).reduce(
-    (a, x) => (x.length > most ? { n: 99, at: 0 } : a.n > 0 && a.at + 1 + x.length <= most ? { n: a.n, at: a.at + 1 + x.length } : { n: a.n + 1, at: x.length }),
-    { n: 0, at: 0 },
-  ).n;
-const TITLE_CAP = 11 * 0.68;
-/** The same at the least size a title is drawn at, on three lines (the shell's `nameSteps`). */
-const TITLE_CAP_LEAST = 9 * 0.68;
-const LOUD_TITLE_ROOM = 71;
-
-/**
- * A face with its Loud number kept beside the cost slot (`loud`): a face whose title or width leaves its chip no room
- * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7
- * r5, 2026-12-12): a Loud 1 card wore no Loud chip anywhere.
- */
-/**
- * The beast's face: the shell's, its Loud, and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * The beast's face: the shell's, its Loud (null for none; `quiet`: its words say so, which junk's do not), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
-export type BeastFace = CardFace & { readonly loud: number | null; readonly id: string; readonly tier: number };
+export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly id: string; readonly tier: number };
 
 /**
- * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
- * number) when its title leaves room for it, its picture where the style painted one for it, and what it mainly does as
- * its glyph. An offered card (no uid) takes the one given. `o` is the observation the card is shown in, for the run's
- * tuning.
+ * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx
+ * `loudOver`), its picture where the style painted one for it, and what it mainly does as its glyph. It has no cost. An
+ * offered card (no uid) takes the one given. `o` is the observation the card is shown in, for the run's tuning.
  */
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0, o: Pick<Observation, "run"> | null = null): BeastFace {
   const { word, plus } = c.tierMark;
@@ -1713,8 +1701,9 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     rarity: c.rarity,
     art: cardPicture(c.card as string),
     glyph: cardGlyph(o, { ...c, uid }),
-    cost: title.length > LOUD_TITLE_MOST ? null : loud,
+    cost: null,
     loud,
+    quiet: loud === null && loudWorded(o, { ...c, uid }) !== null,
     upgraded: plus > 0,
     id: c.card as string,
     tier: c.tier,
@@ -1723,9 +1712,6 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
 
 /** A card made better as it is read against the card it was: the shell marks the words that are new on it, and the skin its Loud number (skin.tsx `Loud`). */
 export const readAgainst = (up: BeastFace, was: BeastFace): BeastFace => ({ ...up, was: { text: was.text, cost: was.loud } });
-
-/** The face its Loud chip is drawn from: its Loud number in the cost slot, wherever the chip stands. */
-export const loudFace = (f: CardFace): CardFace => ({ ...f, cost: (f as Partial<BeastFace>).loud ?? f.cost });
 
 // ---- a thing's statuses and its intent ------------------------------------------------------------------------------------
 
