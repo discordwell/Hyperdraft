@@ -454,8 +454,8 @@ export function foeLineItems(statuses: readonly StatusChipModel[], marks: readon
   return [...lineOrder(statuses, marks).map((x) => ("chip" in x ? chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "") : markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "", x.mark.does?.length))), ...tag];
 }
 
-/** The least scale a foe's line is read at: its numbers over 12 px, its signs 14. */
-export const READ_SCALE = 0.7;
+/** The least scale a foe's line is read at: its signs 13 px. Its numbers stand at `READ` whatever it is. */
+export const READ_SCALE = 0.65;
 
 /** The signs a crowded line leaves to the foe's hover, the first to go first. None of them has a number. */
 const FOLDS: readonly GlyphName[] = ["lit", "night", "front", "dark", "reach"];

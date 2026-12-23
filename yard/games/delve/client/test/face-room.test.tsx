@@ -67,10 +67,10 @@ function nameLines(title: string, step: NameStep, across: number): number | null
 }
 
 /** The largest size a face's words stand at whole with its picture window uncut, or lower by so many of the shell's steps; null where none of the sizes from `least` up holds them. */
-function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, asked: number, step: 0 | 1 | 2): number | null {
+function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, asked: number, step: 3 | 5): number | null {
   const narrow = size.w < 136;
   const signs = face.signs ?? signSize(face.text);
-  const kept = readsAt({ text: face.text, pinned: pinnedOf(1, signs) }, size.w);
+  const kept = readsAt({ text: face.text, pinned: pinnedOf(1, signs) }, size.w, size.h);
   const least = Math.max(asked, kept?.words ?? 0);
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
@@ -110,8 +110,11 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
   return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
 });
 
-const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 0 | 1 | 2 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 3 | 5 = 3): string[] => faces.filter((f) => !(f.k === "bar" && size.w < 136) && wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
+// A card's name and its signs keep the size they are read at, and the picture gives them a little over half its height at
+// most (2026-12-23: letters first). The Quarryman's Bar alone has no room on one block: its name takes three lines and its
+// signs four, so its picture goes and its signs stand a little smaller.
 describe("no card gives its picture away to its signs", () => {
   // 2026-12-23, off a film: the signs stand half as large again, and a long line's less, so that this still holds.
   it("which stand half as large again on most cards, and on every card of the first hand", () => {
@@ -122,8 +125,7 @@ describe("no card gives its picture away to its signs", () => {
 
   it("in her pack, in the bunk's lists and wherever else a card is drawn small", () => {
     expect(PRINTED.length).toBeGreaterThan(400);
-    // A name of three lines at the size it is read at takes a quarter of the picture (2026-12-23: letters first).
-    expect(lost(PRINTED, SMALL_LAYOUT, 11, 1)).toEqual([]);
+    expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
   });
 
   it("in a hand of one to ten at every window", () => {
@@ -138,8 +140,10 @@ describe("no card gives its picture away to its signs", () => {
     if (!b.ok) throw new Error("no box");
     const { l } = WINDOWS.at(-1)!, scale = 934 / b.box.size.h;
     const sizes = [...[5, 7, 11].map((n) => handFull(l, handSlots(l, n)[0]!, false)), laidBox(cellAt(l.course, 1, 1)), SMALL_LAYOUT];
-    for (const size of sizes) {
-      const small = PRINTED.filter((f) => (wholeAt(f, size, 11, 2) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
+    // At the tiers a forge gives them; on one block, the cards one block wide.
+    const oneBlock = (k: KindKey) => cardWidth(game.content.cards[kindId(k)]!, cardData(game, kindId(k))!, t) === 1;
+    for (const [i, size] of sizes.entries()) {
+      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || (oneBlock(f.k) && f.k !== "bar"))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
       expect(small, `the signs of a face ${size.w} by ${size.h}`).toEqual([]);
       const narrow = size.w < 136, across = size.w - (narrow ? 14 : 18);
       const names = PRINTED.filter((f) => keptNameSteps(narrow, f.title.includes(" "), READ).find((step) => nameLines(f.title, step, across - rarityCornerRoom(f.rarity, size.w)) !== null)!.px * scale < 16).map((f) => f.title);
@@ -148,7 +152,9 @@ describe("no card gives its picture away to its signs", () => {
   });
 
   it("breaks a group too wide for a narrow face at its middle, and loses no sign or number of it", () => {
-    for (const f of PRINTED) expect(loosened(f.text, 6).replaceAll("\u00a0", " "), f.k).toBe(f.text.replaceAll("\u00a0", " "));
+    const signs = (line: string) => line.replaceAll(/[ \u00a0]/g, "");
+    for (const f of PRINTED) expect(signs(loosened(f.text, 6)), f.k).toBe(signs(f.text));
+    expect(loosened("→→{glyph:edge}{glyph:hit}+2×{glyph:cracks}", 6)).toBe("→→{glyph:edge} {glyph:hit}+2×{glyph:cracks}");
     expect(loosened("{glyph:hit}5\u00a0far", 6)).toBe("{glyph:hit}5\u00a0far");
     expect(loosened("{glyph:wall}15\u00a0+5\u00a0{glyph:wall}{glyph:guard}+", 6)).toBe("{glyph:wall}15\u00a0+5 {glyph:wall}{glyph:guard}+");
   });
@@ -162,11 +168,8 @@ describe("no card gives its picture away to its signs", () => {
         return rows.map((row) => ({ k, tier, title: def.name, rarity: def.rarity, ...onCourse(row, k, tier) }));
       }),
     );
-    // At 1024 the course's blocks are 80 px since the den stands past them, and the two cards whose names take two lines
-    // on two blocks lower their picture there, to half since their signs are larger (2026-12-23). A card of one block
-    // keeps its name and its signs at the size they are read at, and lowers its picture for them (2026-12-23: letters first).
     for (const { name, l } of WINDOWS)
-      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT, width === 1 || name.startsWith("1024 ") ? 2 : 0), `${name}, ${width} wide`).toEqual([]);
+      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT), `${name}, ${width} wide`).toEqual([]);
   });
 });
 

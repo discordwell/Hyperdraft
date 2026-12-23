@@ -1132,11 +1132,11 @@ export type CardSlots = {
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   /**
-   * The least sizes, in design px, a desk's face `w` wide keeps its name and its words at, before its picture; null for a
+   * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for Delve!: "nothing one has to read stands under 16 px at 1728
    * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes.
    */
-  readonly reads?: (face: CardFace, w: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
+  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number) => ReactNode;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */

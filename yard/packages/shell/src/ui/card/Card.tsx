@@ -796,7 +796,7 @@ export function Card(props: CardProps) {
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
   // With Names on a face writes its signs' names too, and keeps the shell's sizes.
-  const kept = phone || labels ? null : (slots?.reads?.(f, w) ?? null);
+  const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
   const rules = kept?.text ?? f.text;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;

@@ -1463,7 +1463,7 @@ describe("a foe's crowded line", () => {
 
   it("draws every sign while they are read at their size, and leaves those with no number to the hover when they are not", () => {
     expect(foeLineHeld([], signs, null, { w: 208, h: 32 }, false)).toEqual({ shown: signs, folded: [], u: 0.8 });
-    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 });
+    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 }, false, READ);
     const now = held(signs, { hit: [{ n: 6, times: 1, glyph: "hit" }] }, 208);
     expect(all).toBeLessThan(READ_SCALE);
     expect(now.u).toBeGreaterThan(all);

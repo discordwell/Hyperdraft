@@ -47,7 +47,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
-import { NBSP, emsOf } from "./line-room.ts";
+import { NBSP, roomyEms } from "./line-room.ts";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
@@ -2002,7 +2002,7 @@ const SIGN_ROOM = { w: 84, h: 41, px: 11 } as const;
  * number nor its picture to their size.
  */
 export function signSize(line: string): (typeof SIGNS)[number] {
-  const parts = line.split(" ").map(emsOf);
+  const parts = line.split(" ").map(roomyEms);
   const fits = (px: number): boolean => {
     let lines = 1, x = 0;
     for (const w of parts) {

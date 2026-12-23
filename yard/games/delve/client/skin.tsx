@@ -197,9 +197,9 @@ export const voxel: Skin = {
   card: { frame: "game", reads: readsAt, pinned: (what, h) => <Notches n={tierPinned(what)} signs={what.split(" ")[1]} h={h} /> },
 };
 
-/** What a face `w` wide is read at on a desk (table.tsx `READ`), a group of its line too wide for it broken: its words are fitted before their signs are drawn larger (`SIGNS_CSS`). */
-export function readsAt(face: Pick<CardFace, "text" | "pinned">, w: number): { readonly name: number; readonly words: number; readonly text: string } | null {
-  if (w < 112) return null;
+/** What a face `w` by `h` is read at on a desk (table.tsx `READ`), a group of its line too wide for it broken: its words are fitted before their signs are drawn larger (`SIGNS_CSS`). */
+export function readsAt(face: Pick<CardFace, "text" | "pinned">, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string } | null {
+  if (w < 112 || h < 140) return null;
   const signs = Number(face.pinned?.split(" ")[1] ?? 100);
   const words = Math.ceil(1550 / signs);
   return { name: 15.5, words, text: loosened(face.text, ((w - 2 * (w < 136 ? 5 : 7)) * 100) / (words * signs)) };
