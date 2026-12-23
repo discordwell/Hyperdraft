@@ -1,10 +1,10 @@
 {
- "commit": "4d69970f6c9dddff806efed332d78230209113f9",
+ "commit": "e4ff0cefeeebdf25eecf50b47429fe2295df00a3",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-23T14:44:58Z",
+ "moved": "2026-12-23T14:46:03Z",
  "news": {
-  "said": "Larger small words",
-  "at": "2026-12-23T14:44:58Z"
+  "said": "No empty last page",
+  "at": "2026-12-23T14:46:03Z"
  }
 }
