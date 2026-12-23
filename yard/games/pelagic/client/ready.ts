@@ -7,6 +7,9 @@ import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
 import type { PgObs } from "./shape.tsx";
 
+/** Every picture a living drawing (skin/alive.ts) is made of, by its address. */
+export const picturesIn = (html: string): readonly string[] => [...html.matchAll(/<img [^>]*?src="([^"]+)"/g)].map((m) => m[1]!);
+
 /** Has the browser read each of these pictures, by its address, and keeps it for as long as what this gives is kept. */
 export function read(pictures: readonly string[]): readonly HTMLImageElement[] {
   if (typeof Image === "undefined") return [];
