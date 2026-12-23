@@ -70,6 +70,13 @@ it('does not wait before a shape in the dark, where there is nothing to read', (
   expect(told(45).stands).toBeGreaterThan(0.8); // an order of theirs is read
 });
 
+it('tells a card of theirs to whoever reads it, when it is played and where it lies', () => {
+  const { board } = steps[45], id = board.foe.standing[0] ?? board.foe.wreck[0], card = board.cards[id];
+  const about = (across?: string) => game.about!({ ...card, text: 'Your boats go dark.', across }, id, board);
+  expect([about('Their boats go dark.').announced, about('Their boats go dark.').text!.split('\n')[0]]).toEqual(['Their boats go dark.', 'Their boats go dark.']);
+  expect(about().announced).toBe('Your boats go dark.'); // one of yours comes as it is printed
+});
+
 it('says what a guard takes and gives in a line', () => {
   const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
   expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
