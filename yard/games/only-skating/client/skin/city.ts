@@ -3,4 +3,4 @@
 
 export { Theatre } from './theatre.tsx';
 export { CoverPicture } from './cover.tsx';
-export { fetchSet } from './sets.ts';
+export { drawn, fetchSet } from './sets.ts';
