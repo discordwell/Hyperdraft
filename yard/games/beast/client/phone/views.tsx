@@ -49,8 +49,8 @@ import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import type { Gone, Offered, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
@@ -228,11 +228,13 @@ function PhoneBonusDone(props: { readonly b: BonusTaken; readonly r: Rect }) {
 }
 
 /** A page's heading on a phone: its kind's mark and its words, at 18 px. */
-function PhoneHeading(props: { readonly glyph: Parameters<typeof Glyph>[0]["name"]; readonly words: string; readonly r: Rect }) {
+function PhoneHeading(props: PageHead & { readonly r: Rect }) {
+  const tip = useHeadTip(props.tip);
   return (
-    <h2 data-heading="" className="display" style={{ ...box(props.r), margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: "normal", whiteSpace: "nowrap", overflow: "hidden" }}>
+    <h2 data-heading="" {...tip} className="display" style={{ ...box(props.r), margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: "normal", whiteSpace: "nowrap", overflow: "hidden" }}>
       <Glyph name={props.glyph} size={22} />
       <span>{props.words}</span>
+      <HeadGone gone={props.gone} />
     </h2>
   );
 }
@@ -677,7 +679,7 @@ export function PhoneStudy(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = useStood(m, studyParts(m)), stop = stopNow(m);
-  const places = useStudyPlaces(parts.cards, o);
+  const places = useStudyPlaces(parts.cards, o), all = useStudyAll(o);
   const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null || o.screen.view !== "study")
     return (
@@ -697,10 +699,10 @@ export function PhoneStudy(props: Dressed) {
   const now = shown === null ? null : (o.run.deck.find((c) => c.uid === shown.uid) ?? null);
   return (
     <PhonePage {...props} region="study">
-      <PhoneHeading glyph={PAGE_WORK[work].glyph} words={studyHeading(studyLeft(o), studyAll(o), work)} r={rectOf(l, "heading")!} />
+      <PhoneHeading {...studyHead(o, all)} r={rectOf(l, "heading")!} />
       {held && rectOf(l, "reading") !== null && (
         <div style={{ ...box(rectOf(l, "reading")!), display: "flex" }}>
-          <Reading w={rectOf(l, "reading")!.w} h={rectOf(l, "reading")!.h} n={studyAll(o)} />
+          <Reading w={rectOf(l, "reading")!.w} h={rectOf(l, "reading")!.h} n={all} />
         </div>
       )}
       <div data-zone="study" style={{ ...box(area), overflowY: "auto", overflowX: "hidden" }}>
@@ -714,7 +716,7 @@ export function PhoneStudy(props: Dressed) {
           )}
         </div>
       </div>
-      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} back={o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
+      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} back={o.screen.back === true} finish={finishWords(studyLeft(o), all, work)} />
       <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...onHerTable(props.box.size)} />
       {shown !== null && (
         <PhoneSheet

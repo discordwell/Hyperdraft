@@ -106,6 +106,7 @@ import {
   studyHeading,
   studyLabel,
   studyParts,
+  studyTip,
   studyPlaces,
   takeOutOffer,
   takeOutOfferTip,
@@ -968,9 +969,12 @@ describe("Ruth's page, which makes more than one card better", () => {
 
     const state = PAGES.get("study")!;
     const first = renderPage(state);
-    expect(first).toContain(`>${studyHeading(all, all)}<`);
-    expect(studyHeading(all, all)).toBe(`Make ${cardsWord(all)} better`);
-    // One card made better: the page stays, headed by what is left, and its finish says it gives up the rest.
+    // As asked, 2026-12-23: what is picked, how far he is beside it as it goes, and the sentence behind the pointer.
+    const head = (markup: string): string => html2text(/<h2[^>]*data-heading[\s\S]*?<\/h2>/.exec(markup)?.[0] ?? "");
+    expect(head(first)).toContain(`>Make ${all} better<`);
+    expect(head(first)).toContain(`data-tip-line="${studyTip(all).line}"`);
+    expect(head(first)).not.toContain("data-gone");
+    // One card made better: the page stays, and its finish says it gives up the rest.
     const parts = studyParts(modelOf(obsOf(state)));
     const up = parts.cards.find((c) => c.k !== null)!;
     const g = gameForRun(game, state.run);
@@ -982,8 +986,8 @@ describe("Ruth's page, which makes more than one card better", () => {
     const left = o.screen.view === "study" ? o.screen.left : -1;
     expect(left).toBe(all - 1);
     const markup = renderPage(after);
-    expect(markup).toContain(`>${studyHeading(left, all)}<`);
-    expect(markup).not.toContain(`>${studyHeading(all, all)}<`);
+    expect(head(markup)).toContain(`>Make ${all} better<`);
+    expect(head(markup)).toContain(`>1 of ${all}<`);
     const finish = finishWords(left, all)!;
     const fb = /<button[^>]*data-action-key="[^"]*finishStudy[^"]*"[^>]*>[\s\S]*?<\/button>/.exec(markup)?.[0] ?? "";
     expect(fb).toContain(`>${finish.label}<`);
@@ -1427,7 +1431,7 @@ describe("the pages between fights", () => {
     expect(parts.cards.length).toBeGreaterThan(0);
     each(parts.cards.map((c) => c.k), parts.plain, m);
     const markup = renderPage(state);
-    expect(markup).toContain(">Take one card out of your deck<");
+    expect(markup).toContain(">Take 1 out<");
     expect(markup).toContain(">KEEP THEM ALL<");
     expect(markup).not.toMatch(/better<|REMOVECARD/);
     // His whole deck stands there. Regression (2026-12-23): the last Hello, Everybody! was left off the page, and nothing said why.
@@ -1471,7 +1475,7 @@ describe("the pages between fights", () => {
     const parts = studyParts(modelOf(o));
     for (const c of parts.cards) expect(nowOf(o, c.uid)!.title, String(c.uid)).toBe(o.run.deck.find((d) => d.uid === c.uid)!.name);
     const markup = renderPage(study);
-    expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
+    expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades)}<`);
     expect(markup.split('data-card-zone="study"').length - 1).toBe(deckGroups(parts.cards.map((c) => ({ ...c.card, uid: c.uid }))).length);
     expect(markup).not.toContain(">DONE<");
   });
