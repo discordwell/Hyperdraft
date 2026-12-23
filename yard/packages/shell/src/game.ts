@@ -1563,6 +1563,9 @@ export type AudioMix = {
   readonly voices?: number;
 };
 
+/** How a page's tunes are heard where she stands (`GameAudio.heard`): nothing under `from` Hz nor over `to` Hz, and `gain` dB beside their own level. */
+export type HeardAs = { readonly from: number; readonly to: number; readonly gain: number };
+
 /** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
 export type Touch = "over" | "press" | "lift" | "back" | "refused";
 /**
@@ -1603,6 +1606,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * with their page, and a drawn one begins at its beginning, once those before it are gone.
    */
   bed(page: PageKind, at: BedAt): string | readonly string[] | null;
+  /**
+   * How the page's tunes are heard there: out of a small radio, through a wall; null for as they were made. A tune that
+   * goes on from page to page goes on where it is and only opens or closes, within half a second; the page's ground and
+   * its sounds are heard as ever. Absent: every page hears them as they were made.
+   */
+  heard?(page: PageKind, at: BedAt): HeardAs | null;
   /**
    * The drawn beds the pages ahead will want from here: drawn beforehand, one at a time, once the page's own play, so a
    * boss's music is there as he is. Absent: each is drawn as it is wanted.
