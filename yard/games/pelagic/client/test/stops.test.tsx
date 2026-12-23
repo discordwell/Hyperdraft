@@ -146,6 +146,7 @@ describe("each stop's page", () => {
 });
 
 describe("a boss's keepsake (LN2045)", () => {
+  // It can be left as any relic offered can (BRIEF 5.104, 2026-12-22): core lists `leaveRelic` for it, and the foot draws it.
   it("is one, drawn as itself with what it does in words, taken by a touch, and can be left", () => {
     const pool = bossKeepsakes();
     expect(pool.length).toBeGreaterThan(0);
@@ -167,7 +168,7 @@ describe("a boss's keepsake (LN2045)", () => {
         expect(button).toContain('data-words="rules"');
         expect(markup).toContain(`data-thing="r:${r.relic}"`);
       }
-      expect(markup).toContain(`>${STOP_WORDS.leave}<`);
+      expect(buttonOf(markup, "leaveRelic")).toContain(STOP_WORDS.leave);
     }
   });
 });

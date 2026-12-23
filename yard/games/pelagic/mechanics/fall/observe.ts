@@ -6,14 +6,14 @@
 // mana.ts) or from the action run ahead (ahead.ts), never worked out again here.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { andList, enemyByUid, enemyDef, relicId } from "../../../../packages/core/src/index.ts";
+import { andList, enemyByUid, enemyDef, relicDef, relicId, relicText } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
-import { kinBlocks, strikesOn } from "./block.ts";
+import { kinBlocks, strikesOn, turnText } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, fallIntentHidden, frenziesFrom, risesAt, secondOf, stageNow } from "./foes.ts";
@@ -260,8 +260,8 @@ export type FallView = {
   readonly kin: readonly KinView[];
   /** What each foe has grown, by uid. */
   readonly grown: Readonly<Record<string, number>>;
-  /** The kin still to come, by the turn they come on. */
-  readonly arrivals: readonly { readonly turn: number; readonly kin: readonly string[] }[];
+  /** The kin still to come, by the turn they come on. `every`: one that comes every turn, of which the next few are here. */
+  readonly arrivals: readonly { readonly turn: number; readonly kin: readonly string[]; readonly every?: true }[];
   readonly strikes: readonly StrikeView[];
   /** Whether the numbers of the hunter's own strikes here are not those core shows for a turn in which all wait: they hang on her orders. */
   readonly heeds: boolean;
@@ -277,9 +277,11 @@ export type FallView = {
   readonly ends: "victory" | "loss" | null;
   /** What her followers' Sting will take as her next turn starts, for the orders shown, and who sinks of it. */
   readonly stings: readonly StingAhead[];
-  /** What the orders shown make of the hunter's rule by the end of its turn, whom of hers it swallows, and who sinks and joins its kin (`EndView`). */
+  /** What the orders shown make of the hunter's rule by the end of its turn, whom of hers it swallows, lets go and stuns, and who sinks and joins its kin (`EndView`). */
   readonly ownAfter: OwnView | null;
   readonly swallows: readonly number[];
+  readonly frees: readonly number[];
+  readonly stuns: readonly number[];
   readonly crosses: readonly number[];
   /** Who is in the hunter's mouth, in the order they went in; and, for the orders shown, who goes in, and what it eats (`EndView`). */
   readonly mouth: readonly MouthView[];
@@ -287,6 +289,8 @@ export type FallView = {
   readonly meals: readonly MealView[];
   /** The payload the game proposes for this turn's end, while it is her turn; null after. */
   readonly proposed: string | null;
+  /** Her keepsakes and what each does: the page tells it where it draws them, the text game here. */
+  readonly keepsakes: readonly { readonly name: string; readonly text: string }[];
   /** Kit pieces waiting for a place on a full floor, by name. */
   readonly kitWaiting: readonly string[];
   /** The fight's deeds: each pays that much catch more if it stands so as she wins, and whether it does now. */
@@ -304,6 +308,9 @@ function shownOrders(es: EncSim, s: FallState): { readonly proposed: string | nu
   const p = proposed === null ? null : parsePayload(proposed);
   return { proposed, orders: p === null || "refused" in p ? [] : p.orders };
 }
+
+/** A foe's intent in words: the strikes of the view, by the same numbers (`StrikeView.n`). */
+export const fallIntentText = (es: EncSim, s: FallState, enemy: EnemyUid): string | null => turnText(es, s, enemy, shownOrders(es, s).orders);
 
 const nowOf = (es: EncSim, s: FallState, counts: readonly Count[], card: number | null, follower: Follower | null): CountNow[] =>
   counts.map((c) => ({ says: c.says, n: c.read(es, s, { card, follower }) }));
@@ -475,12 +482,20 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
   };
 }
 
+/** Of one that comes every turn, how many are seen to wait. */
+const EVERY_SHOWN = 3;
 /** The kin the case still has to come, after this turn; none once the hunt has turned. */
 function arrivalsOf(es: EncSim, s: FallState): FallView["arrivals"] {
   if (s.flags[TURNED] !== undefined) return [];
+  const { arrivals = {}, every } = caseOf(es.game, es.enc.caseId);
+  const name = (k: string): string => enemyDef(es.game.content, idOf(k) as never).name;
   const back = ownBack(es, s);
-  return [...Object.entries(caseOf(es.game, es.enc.caseId).arrivals ?? {}), ...(back === null ? [] : [[String(back.turn), [back.kin]] as const])]
-    .map(([turn, kin]) => ({ turn: Number(turn), kin: kin.map((k) => enemyDef(es.game.content, idOf(k) as never).name) }))
+  const next = every === undefined ? 0 : Math.max(every.from, es.enc.turn + 1);
+  return [
+    ...Object.entries(arrivals).map(([turn, kin]) => ({ turn: Number(turn), kin: kin.map(name) })),
+    ...(back === null ? [] : [{ turn: back.turn, kin: [name(back.kin)] }]),
+    ...(every === undefined ? [] : Array.from({ length: EVERY_SHOWN }, (_, i) => ({ turn: next + i, kin: [name(every.kin)], every: true as const }))),
+  ]
     .filter((x) => x.turn > es.enc.turn)
     .sort((a, b) => a.turn - b.turn);
 }
@@ -527,12 +542,12 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
 /**
  * What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting
  * still waits for. `own`: the hunter's rule as it stands then, or null where it has none or is gone. `swallows`: whom of hers it
- * swallows. `crosses`: who sinks and is one of its kin after that. `enters`: who goes into its mouth. `meals`: what it eats by its
+ * swallows; `frees`: whom it lets go of those it had swallowed; `stuns`: whom its tail stuns. `crosses`: who sinks and is one of its kin after that. `enters`: who goes into its mouth. `meals`: what it eats by its
  * own rule, hers and its kin, one after another. A hunt that turns by then has `own.turned`.
  */
 export type EndView = {
   readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
-  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly crosses: readonly number[]; readonly enters: readonly number[]; readonly meals: readonly MealView[];
+  readonly own: OwnView | null; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly stuns: readonly number[]; readonly crosses: readonly number[]; readonly enters: readonly number[]; readonly meals: readonly MealView[];
 };
 
 /**
@@ -563,6 +578,8 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   return {
     eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     swallows: a.told.flatMap((t) => (t.ev === FALL_EV.swallowed ? hers(t.who) : [])),
+    frees: a.told.flatMap((t) => (t.ev === FALL_EV.frees ? hers(t.who) : [])),
+    stuns: a.told.flatMap((t) => (t.ev === FALL_EV.stuns ? hers(t.who) : [])),
     crosses: a.told.flatMap((t) => (t.ev === FALL_EV.arrives ? hers(t.foe) : [])),
     enters: a.told.flatMap((t) => (t.ev === FALL_EV.mouth ? hers(t.who) : [])),
     meals: a.told.flatMap((t) => (t.ev === FALL_EV.meal && t.who !== undefined && !("c" in t.who) ? [{ who: t.who, n: t.n }] : [])),
@@ -627,11 +644,17 @@ export function fallView(es: EncSim, s: FallState): FallView {
     stings: end?.stings ?? [],
     ownAfter: end?.own ?? null,
     swallows: end?.swallows ?? [],
+    frees: end?.frees ?? [],
+    stuns: end?.stuns ?? [],
     crosses: end?.crosses ?? [],
     mouth: (s.mouth ?? []).map((f) => ({ id: f.id, kind: f.key, name: creatureName(game, f.key), body: { power: powerOf(es, s, f), toughness: toughnessOf(es, s, f) }, stays: !willSwimOut(s).includes(f) })),
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
     proposed,
+    keepsakes: es.run.relics.map((id) => {
+      const def = relicDef(game.content, id);
+      return { name: def.name, text: relicText({ game, combat: null }, def) };
+    }),
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
     deeds: fightDeeds(es).map((d) => ({ says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d) })),
     look: es.enc.pending?.choice.choice !== "scryPlace" || s.looks[0] === undefined ? null : { letGo: s.looks[0].spend ? "spent" : "bottom" },
@@ -699,6 +722,8 @@ const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "h
 export function eatSaid(e: EatView, hunter: number | null): string {
   const who = e.foe === hunter ? "The hunter" : `${e.name} ${e.foe}`;
   if (e.n === 0) return `${who} goes to eat, and there will be no food left for it.`;
+  // One that swims away on it has no strikes to come.
+  if (e.body === null && e.growth === 0) return `${who} will eat ${e.n} food.`;
   return `${who} will eat ${e.n} food and ${e.body === null ? `each of its strikes will be ${e.n} stronger` : `be ${bodyWord(e.body)}`}.`;
 }
 
@@ -710,11 +735,12 @@ function hunterLines(v: FallView): string[] {
   const own = h.own === null ? [] : [`In this hunt: ${h.own.says}${h.own.later === null ? "" : ` ${h.own.later}`}${h.own.count === null ? "" : ` Now ${h.own.count.n}${h.own.count.of === null ? "" : ` of ${h.own.count.of}`} ${h.own.count.what}.`}${h.own.now === null ? "" : ` ${h.own.now}`}`];
   const out = [`${h.name} ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`, ...own];
   const held = v.mouth.filter((m) => !m.stays);
-  if (held.length > 0) out.push(`In her mouth: ${andList(held.map((m) => `${m.name} ${m.id}, ${bodyWord(m.body)}`))}.`);
+  if (held.length > 0) out.push(`${h.own?.word === "mouth" ? "In her mouth" : "Inside it"}: ${andList(held.map((m) => `${m.name} ${m.id}, ${bodyWord(m.body)}`))}.`);
   for (const m of v.mouth) if (m.stays) out.push(`${m.name} is in her mouth until she is beaten.`);
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
-  if (v.arrivals.length > 0) out.push(`Still to come: ${v.arrivals.map((x) => `${andList(x.kin)} on turn ${x.turn}`).join(", ")}.`);
+  const first = v.arrivals.find((x) => x.every);
+  if (v.arrivals.length > 0) out.push(`Still to come: ${v.arrivals.filter((x) => x.every === undefined || x === first).map((x) => `${andList(x.kin)} on turn ${x.turn}${x === first ? " and on every turn after it" : ""}`).join(", ")}.`);
   return out;
 }
 
@@ -748,7 +774,8 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   const named = (ids: readonly number[]): string => andList(ids.map((id) => `${mine.get(id) ?? "one of yours"} ${id}`));
   const lines: string[] = [...hunterLines(v)];
   for (const x of v.strikes) {
-    const guards = x.guards.length === 0 ? "nothing guards it" : `guarded by ${andList(x.guards.map((id) => `${mine.get(id) ?? "follower"} ${id}`))}`;
+    // The order they meet it in is the order they joined in, whatever order she named them in.
+    const guards = x.guards.length === 0 ? "nothing guards it" : `guarded by ${x.guards.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
     const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${guards}.`);
   }
@@ -757,10 +784,16 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   const passes = strikers.length === 0 ? "" : v.unblocked === null ? ", and steps in front of none of those told to strike" : `, but not now: so many strike together that nothing can (${v.unblocked})`;
   for (const k of v.kin) lines.push(kinLine(k, mine, passes));
   lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
+  // What the rule counts by then, where the lines above do not say it.
+  const count = v.ownAfter?.count ?? null;
+  const will = count === null || count.what !== "strikes" || count.n === v.hunter?.own?.count?.n ? null : count;
   const ends = [
     ...(strikers.length < 2 ? [] : [`${andList(strikers.map((f) => `${f.name} ${f.id}`))} strike in that order, as they joined.`]),
     ...(v.reaches === null ? [] : [v.ends === "victory" ? (v.reaches === 0 ? "you win." : `${v.reaches} damage will reach you, and you win.`) : `${v.reaches === 0 ? "nothing" : `${v.reaches} damage`} will reach you${v.ends === "loss" ? ", and you go down" : v.hunter?.dark === true ? " beside what the dark hides" : ""}.`]),
-    ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count == null ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
+    ...(v.frees.length === 0 ? [] : [`The hunter lets ${andList(v.frees.map((id) => `${v.mouth.find((m) => m.id === id)?.name ?? "one of yours"} ${id}`))} go, and ${v.frees.length === 1 ? "it joins" : "they join"} you again.`]),
+    ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count?.what !== "toughness" ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
+    ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
+    ...(v.stuns.length === 0 ? [] : [`Its tail stuns ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...bossSaid(v, named),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
@@ -774,6 +807,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   const given = [...v.sources.map((x) => `${colourWords(x.colours)}${!x.rested ? "" : x.colours.length === 2 ? " (spent)" : " (gives none this turn)"}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];
   lines.push(`Mana: ${manaWords(v)}. Sources: ${given.length === 0 ? "none" : given.join(", ")}. ${v.lays === 0 ? "You have laid your source this turn" : `You may lay ${v.lays === 1 ? "a source" : `${v.lays} sources`}`}.`);
   lines.push(v.ink.done ? "Ink: done this turn." : `Ink: once a turn, this one takes ${v.ink.takes === 1 ? "1 card" : `${v.ink.takes} cards`} of your hand, and each does what its colour does. ${COLOURS.map((c) => `${COLOUR_WORD[c]}: ${v.ink.does[c]}`).join(". ")}.`);
+  if (v.keepsakes.length > 0) lines.push("Your keepsakes:", ...v.keepsakes.map((k) => `  ${k.name}: ${k.text}`));
   if (v.kept.length > 0) lines.push("In your arms:", ...v.kept.map((k) => `  ${k.name}: ${k.text}${k.counts.length === 0 ? "" : ` (now ${countWords(k.counts)})`}`));
   if (v.aside.length > 0) lines.push(`Set aside: ${v.aside.map((x) => `${x.name}, played on turn ${x.turn}`).join("; ")}.`);
   lines.push(`Your floor, ${v.followers.length} of ${v.floor}:${v.followers.length === 0 ? " empty." : ""}`);

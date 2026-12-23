@@ -15,10 +15,10 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag, Was, Who } from "../types.ts";
+import type { Cause, FallEv, FallFoe, FallState, FoeEv, HitFlag, Was, Who } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
-import { cardOf, caseOf, foeOf, idOf } from "./data.ts";
+import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
 import { ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
@@ -159,7 +159,7 @@ export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, 
   tell(es, s, ev, n, { who: { e: e.uid }, cause: ruleCause("own") });
 }
 
-// ---- what a foe does in the hunt's turn: eat, Grow, Rake, swallow, wait, rest, go up -----------------------------------------------------------------
+// ---- what a foe does in the hunt's turn: eat, Grow, Rake, stun, swallow, wait, rest, go up -----------------------------------------------------------------
 
 /** Blot: on a turn she inks the hunt does not eat. */
 export const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
@@ -179,11 +179,11 @@ function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   if (!isKin(es, e)) ownHears(es, s, "ate", took);
 }
 
-/** It hits these followers for `n`, all of them at once: every one (Rake), or each that struck this turn (Tail). It is a hit and no strike (rules 5). */
-function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, hits: readonly Follower[]): void {
+/** It hits every follower for `n`, all of them at once. It is a hit and no strike (rules 5). */
+function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   const cause = foeCause(es, e.uid);
   oneThing(es, s, () => {
-    for (const f of hits) {
+    for (const f of [...s.followers]) {
       const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
       f.damage += takes;
       hurtFrom(f, cause);
@@ -191,6 +191,15 @@ function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, hits: readonl
       tell(es, s, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
     }
   });
+}
+
+/** Its tail stuns each follower that struck this turn: it is no strike, and what it stuns stays tapped as her next turn starts (turn.ts `rests`). */
+function tails(es: EncSim, s: FallState, e: EnemyState): void {
+  for (const f of s.followers) {
+    if (!hasStruck(s, f)) continue;
+    f.stunned = true;
+    tell(es, s, FALL_EV.stuns, 0, { who: { f: f.id }, foe: { e: e.uid }, cause: foeCause(es, e.uid) });
+  }
 }
 
 /** The hunter swallows her biggest, before it strikes: it guards nothing, and comes back only once the fight is over. */
@@ -213,8 +222,8 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
     if (ev === "eat") eats(es, s, e, n);
-    else if (ev === "rake") rakes(es, s, e, n, [...s.followers]);
-    else if (ev === "tail") rakes(es, s, e, n, s.followers.filter((f) => hasStruck(s, f)));
+    else if (ev === "rake") rakes(es, s, e, n);
+    else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
     else if (ev === "stir") drop(es, s, n, foeCause(es, e.uid), false);
     else if (ev === "grow") {
@@ -230,7 +239,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     // A kin's strike is its power, and its health grows with it.
     if (ev === "grow") return `its strikes grow by ${n}`;
     if (ev === "rake") return `rakes every follower for ${n}`;
-    if (ev === "tail") return `its tail hits each follower that struck this turn for ${n}`;
+    if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tapped next turn";
     if (ev === "swallow") return "swallows your biggest follower whole, before it strikes";
     if (ev === "wait") return "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
@@ -242,8 +251,6 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
 
 // ---- as her turn starts: who comes, how it grows, what is shown -------------------------------------------------------------------
 
-const arrivalsOn = (es: EncSim, turn: number): readonly string[] => caseOf(es.game, es.enc.caseId).arrivals?.[String(turn)] ?? [];
-
 /** Blot: no kin comes after a turn she inked. */
 export const keptAway = (es: EncSim, s: FallState): boolean => s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0;
 /**
@@ -252,7 +259,7 @@ export const keptAway = (es: EncSim, s: FallState): boolean => s.ledger.last.ink
  */
 export function arrive(es: EncSim, s: FallState): void {
   if (s.flags[TURNED] !== undefined || keptAway(es, s)) return;
-  for (const key of arrivalsOn(es, es.enc.turn)) {
+  for (const key of comesOn(caseOf(es.game, es.enc.caseId), es.enc.turn)) {
     if (!joinsHunt(es, s, key)) return;
   }
 }
@@ -436,10 +443,11 @@ export function fallIntentHidden(es: EncSim, s: FallState, enemy: EnemyUid): boo
   return a !== null && holds(a, (op) => op.op === "attack");
 }
 
-/** The kin still to come. */
+/** The kin still to come: of those that come every turn, the next. */
 export function fallComing(es: EncSim, s: FallState): number {
   if (s.flags[TURNED] !== undefined) return 0;
-  return Object.entries(caseOf(es.game, es.enc.caseId).arrivals ?? {}).reduce((n, [turn, kin]) => n + (Number(turn) > es.enc.turn ? kin.length : 0), 0);
+  const { arrivals = {}, every } = caseOf(es.game, es.enc.caseId);
+  return Object.entries(arrivals).reduce((n, [turn, kin]) => n + (Number(turn) > es.enc.turn ? kin.length : 0), every === undefined ? 0 : 1);
 }
 
 export function fallFellToWin(es: EncSim): readonly EnemyUid[] {
@@ -484,15 +492,16 @@ export function foesCheck(game: Game): readonly MechFault[] {
           if (foe.role === "kin" && op.amount !== foe.power) out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
           if (op.times !== 1) out.push(fault("fall.strikes", path, `${e.name}'s ${a.name} strikes ${JSON.stringify(op.times)} times in one operation: each strike is its own, with its own guards`));
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
-        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, stirs, swallows, rests, waits or goes up for air, or its tail hits`));
-        else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "swallow" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
+        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, stirs, swallows, rests, waits or goes up for air, or its tail stuns`));
+        else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "swallow" && op.ev !== "tail" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
       }
     }
   }
   for (const c of Object.values(game.content.cases)) {
     const hunters = caseSlots(c).filter((slot) => foeOf(game, slot.enemy)?.role === "hunter").length;
     if (caseSlots(c).length > 0 && hunters !== 1) out.push(fault("fall.hunter", `cases.${c.id}.enemies`, `${c.name} brings ${hunters} hunters: a hunt has one, whose fall wins it`));
-    for (const [turn, kin] of Object.entries(caseOf(game, c.id).arrivals ?? {}))
+    const { arrivals = {}, every } = caseOf(game, c.id);
+    for (const [turn, kin] of [...Object.entries(arrivals), ...(every === undefined ? [] : [[String(every.from), [every.kin]] as const])])
       for (const key of kin) if (game.content.enemies[enemyId(idOf(key))] === undefined || foeOf(game, enemyId(idOf(key)))?.role !== "kin") out.push(fault("fall.arrival", `cases.${c.id}.mech.fall.arrivals`, `${c.name} brings ${key} on turn ${turn}, which is no kin`));
   }
   return out;

@@ -404,8 +404,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 
 /**
  * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. A boss gives one
- * keepsake (relicPool's boss list holds one an act), which is no choice: it is drawn alone, as itself, and taken by a
- * touch like any other (LN2045's boss relic choice). A Treasure's keepsakes are the Treasure's page.
+ * keepsake (relicPool's boss list holds one an act): it is drawn alone, as itself, and taken by a touch like any other
+ * (LN2045's boss relic choice), or left. A Treasure's keepsakes are the Treasure's page.
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -426,7 +426,7 @@ export function Reward(props: Props) {
       {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
-  // A boss's keepsake has no control in the foot; the line stands in the same place there.
+  // Where the foot has no control, the line stands in the same place.
   const row = stopLayout(props.box, o, true).foot;
   return (
     <>
