@@ -243,7 +243,7 @@ export function frame(camera, seconds) {
   greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = marks.count = 0
   for (const p of all) { step(p, dt); if (p.parent) lie(p, dt) } claw.frame(seconds, dt); for (const g of greats) sweep(g, dt)
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked)
-  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats, light }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
+  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats, light, small: [...all].filter((p) => p.parent && p.visible && !p.over && !isTorpedo(p) && !greats.includes(p)) }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
 }
 /** whether a great ship can stand before it: it lies on the far side of it, and near */
 const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), far = Math.sign(local(g, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 130 })

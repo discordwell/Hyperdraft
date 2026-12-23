@@ -99,3 +99,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - Can one of hers come home this turn, the row keeps a place for it at its right end, as long as every lift stays 150 wide (100 on the phone); then nobody moves when it comes. Else the row is laid anew, and the card under the pointer stays as near to it as may be.
 - Do her orders stand in a line over the first lifts, they go up before one that is raised.
 - Whoever is outside the picture has a name at its rim, with an arrow, and one that comes says in how many turns; nothing there can be pointed at, so it cannot wait for that. Whoever is in the picture has no arrow, however near the rim.
+- Act 1 by hand, 23 December: a small ship may wait in rubble, and there it was not to be seen. The blocks move apart around it, lie lower, and close behind it (`parts` in pieces/ridges.js); a torpedo goes into them as before.

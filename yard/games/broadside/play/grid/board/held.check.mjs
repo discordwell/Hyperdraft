@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cell } from '../shadow/core.mjs'
+import { cell, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
@@ -383,6 +383,13 @@ const CASES = {
   'a picture that is wanted at once is one, also while another is on its way': async (page) => {
     const n = await page.evaluate(async () => { const C = window.table.scene.cards, bare = () => !C.stand('frigate', 120, 60).getContext('2d').getImageData(0, 0, 120, 60).data.some((v) => v); let on = true, tries = 0, empty = 0; const other = C.stand('gun', 120, 60, {}, true).then(() => { on = false }); while (on && tries < 200) { await new Promise((go) => setTimeout(go)); tries++; if (bare()) empty++ } await other; return [tries, empty] })
     return (n[0] > 0 && !n[1]) || `${n[1]} of ${n[0]} were empty`
+  },
+  // (Act 1 by hand, 23 December: Fighters sent to a Gunship took the cell with rubble in it, and nothing of them was to be seen but an arrow that came out of the rock.)
+  'who waits in rubble is seen between the blocks': async (page) => {
+    const seen = async (rocks) => { const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s, 0, 4); Object.assign(s, { rubble: rocks ? [[0, 4], [0, 5], [1, 4], [1, 5]].map((q) => cell(s, ...q)).map(([a, b]) => b * W + a) : [], ships: [], torps: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 8); shipIn(s, 'fighters', [x, y]); await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.mouse.move(500, 60); await page.waitForTimeout(300)
+      const at = await page.evaluate(() => { const { scene, seen } = window.table; return scene.px(scene.flat(seen.ships[0].cell)) }), shot = (await page.screenshot({ clip: { x: at[0] - 14, y: at[1] - 12, width: 28, height: 24 } })).toString('base64')
+      return page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 215 && d[k] - d[k + 2] > 8) n++; return n }, shot) }
+    const free = await seen(false), among = await seen(true); return (free > 20 && among > free * 0.4) || `${among} of the ${free} points of its hull`
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
