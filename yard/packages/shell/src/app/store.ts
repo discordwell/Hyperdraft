@@ -361,8 +361,11 @@ export class Store<G extends GameShape> {
 
   getSnapshot = (): Snapshot<G> => this.snap;
 
-  /** What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the glass (app/turn.ts). */
-  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G> } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot };
+  /**
+   * What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the
+   * glass (app/turn.ts). `follow` is for one who draws nothing, as the page's sound: he is told once a change is drawn.
+   */
+  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
 
