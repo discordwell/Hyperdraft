@@ -148,7 +148,7 @@ function Stage(props: StageProps) {
       const theirs = arts.flatMap((art) => { const dir = art === "hero" ? "hero/" : `foe/${art.slice(6).replaceAll("_", "-")}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); });
       for (const pic of theirs.sort((a, b) => Number(/\/(idle|rest)$/.test(b)) - Number(/\/(idle|rest)$/.test(a)))) paint.want(pic);
       paint.want("cast/stand");
-      paint.want("cast/fallen");
+      paint.want("cast/front");
       safely();
     };
     update.current();

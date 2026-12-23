@@ -160,8 +160,6 @@ const COMES_MS = 240, WAITS_MS = 2500;
 /** Shown at nobody, a blow is shown larger than it is struck. */
 const more = (b: Bent): Bent => Object.fromEntries(Object.entries(b).map(([k, n]) => [k, k === "sx" || k === "sy" ? 1 + (n - 1) * 1.9 : k === "about" ? n : n * 1.9]));
 const SHOWS = { wind: 170, wait: 60, go: 60, stop: 60, stay: 50, back: 260, step: 0, leap: 0, mark: "none", force: 0 } as const;
-/** Where her cast stands on the leaf, behind her place, and how far she goes before it then, shares of her height. */
-const BEHIND = -0.56, AHEAD = 0.26;
 /** On the leaf: how long her colour takes to be laid on, how long after it its contour is drawn, how long what comes off her falls, and a contour takes to catch up with a blow; when the colour of what has died is off, and its drawing begins to go and is gone. */
 const TINTS_MS = 420, LINES_MS = 100, FALLS_MS = 460, LAGS_MS = 240, SCRAPES_MS = [420, 640, 960] as const;
 /** The man with nothing on, and how long he takes to walk off. */
@@ -520,7 +518,7 @@ export class Company {
         this.cast = { is: "lies", t: t + m.splits, tall: a.tall * grown(this.moults), knocks: [], from: 1, onto: 0, over };
         this.feel(over, 4, 0.01, -1, a.x - a.tall * 0.4, a.y);
         this.burst({ kind: "crack", t: t + m.splits * 0.5, x: a.x + this.splitAt(a), y: a.y, dir: 1, force: 1, size: a.tall * grown(this.moults), n: m.splits * 0.5 });
-        this.kicks(over, a.x - a.tall * 0.55, a.y - a.tall * CAST_AT.up, 0, 0.5, a.tall);
+        this.kicks(over, a.x + a.tall * CAST_AT.lies, a.y, 0, 0.5, a.tall);
         this.moults += 1;
         const cx = a.x + this.splitAt(a), y = a.y - a.tall * 0.5;
         this.burst({ kind: "chips", t: t + m.splits, x: cx - a.tall * 0.1, y: a.y - a.tall * 0.62, dir: -1, force: 0.45, size: a.tall, of: "cast/stand", floor: a.y, n: 5 });
@@ -1162,24 +1160,25 @@ export class Company {
   /** How far back she stands from her place behind a cast that stands. */
   private aside(a: Actor, t: number): number {
     const c = this.cast;
-    // On the leaf her cast stands whole behind her, and she a step before her place.
-    if (BOOK && c.is === "lies") return -AHEAD * a.tall * ease.both(part(t, c.over - 300, c.over));
-    if (c.is === "none" || c.is === "lies" || (going(c.is) && c.stood !== true)) return 0;
+    // It stands whole behind her, and she a step before her place.
+    if (c.is === "lies") return -CAST_AT.ahead * a.tall * ease.both(part(t, c.over - 300, c.over));
+    if (c.is === "none" || (going(c.is) && c.stood !== true)) return 0;
     const k = c.is === "stands" ? ease.both(part(t, c.t, c.t + 260)) : 1 - ease.both(part(t, c.t + 160, c.t + 460));
     return CAST_AT.back * a.tall * k;
   }
 
+  /** Turned about: 0 as she wore it, its front to the page; 1 as it stands empty, the split in its back to the page. */
+  private turned(s: Shape, k: number): string {
+    s.sx *= Math.max(0.08, Math.abs(Math.cos(Math.PI * clamp(k))));
+    return k < 0.5 && has("cast/front") ? "cast/front" : "cast/stand";
+  }
   /** The shed shell on its way: over her and on, to the one that eats it, or down over the one it shuts in. */
   private castGoes(a: Actor, c: Cast, t: number): Look | null {
-    const k = part(t, c.t, c.t + (c.ms ?? 300));
+    const k = clamp(part(t, c.t, c.t + (c.ms ?? 300)));
     if (k >= 1 || !has("cast/stand")) return null;
-    const lay = c.stood !== true, from = (lay ? CAST_AT.lies : CAST_AT.stands) * a.tall, up = lay ? CAST_AT.up * a.tall : -6;
-    const s = shape(), look = { who: CAST, x: a.x + from, y: a.y - up, tall: c.tall, face: 1 as const, s, flash: 0, dark: lay ? 0.12 : 0, smear: 0, swing: 0, shade: 1 };
-    if (k <= 0) return { ...look, pic: lay && has("cast/fallen") ? "cast/fallen" : "cast/stand" };
-    const to = c.is === "worn" ? 0 : c.onto * (c.is === "thrown" ? 0.86 : 1), q = c.is === "worn" ? ease.both(k) : k;
-    const turns = c.is === "thrown" ? 1.3 : 0, starts = lay ? -1.15 : 0;
-    add(s, { rot: starts + (turns - starts) * q, y: (c.is === "worn" ? 0.1 : 0.5) * Math.sin(Math.PI * q) });
-    return { ...look, pic: "cast/stand", x: a.x + from + (to - from) * q, y: a.y - up * (1 - q), dark: look.dark * (1 - q), smear: c.is === "worn" ? 0 : 34 * Math.sin(Math.PI * q) };
+    const from = (c.stood === true ? CAST_AT.stands : CAST_AT.lies) * a.tall, worn = c.is === "worn", to = worn ? 0 : c.onto * (c.is === "thrown" ? 0.86 : 1), q = worn ? ease.both(k) : k;
+    const s = add(shape(), { rot: (c.is === "thrown" ? 1.3 : 0) * q, y: (worn ? 0.06 : 0.5) * Math.sin(Math.PI * q) });
+    return { who: CAST, pic: this.turned(s, worn ? 1 - part(k, 0.1, 0.7) : 1), x: a.x + from + (to - from) * q, y: a.y - 8 * (1 - q), tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: worn ? 0 : 34 * Math.sin(Math.PI * q), swing: 0, shade: 1 };
   }
 
   private castLook(a: Actor, t: number): Look | null {
@@ -1188,33 +1187,19 @@ export class Company {
     if (c.is === "none" || t < c.t || t >= (c.taken ?? Number.POSITIVE_INFINITY) || !has("cast/stand")) return null;
     const s = shape();
     const m = a.doing?.is === "moult" ? a.doing : null;
-    // Until she lets go of it the one picture holds them both.
-    if (m !== null && t < m.t + (BOOK ? m.m.splits : m.m.round)) return null;
-    const down = !BOOK && has("cast/fallen"), stands = this.standsAt(a), up = CAST_AT.up * a.tall;
-    let x = stands, y = 6, smear = 0, dark = 0;
+    if (m !== null && t < m.t + m.m.splits) return null;
+    const stands = this.standsAt(a), lies = CAST_AT.lies * a.tall;
+    let x = stands, y = 6, smear = 0;
     if (c.is === "lies") {
-      // She heaves it past her as she steps round, and it lands on its back behind her.
-      const goes = m === null ? 1 : part(t, m.t + m.m.round, c.over), split = this.splitAt(a), lies = (BOOK ? BEHIND : CAST_AT.lies) * a.tall;
-      if (BOOK) {
-        // It stays on its feet, finished to the last line: she puts it behind her as she steps round it.
-        x = split + (lies - split) * ease.both(goes);
-        add(s, { rot: -0.09, y: 0.03 }, Math.sin(Math.PI * goes));
-        if (m !== null) add(s, { sx: 1.03, sy: 0.98 }, settle(part(t, m.t + m.m.splits, m.t + m.m.out), 2));
-        return { who: CAST, pic: "cast/stand", x: a.x + x, y: a.y - 8, tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: 0, swing: 0, shade: 1 };
-      }
-      dark = 0.12;
-      if (down && t >= c.over) {
-        add(s, { sy: 1.12, sx: 0.95, rot: 0.04 }, settle(part(t, c.over, c.over + 280), 2));
-        return { who: CAST, pic: "cast/fallen", x: a.x + lies, y: a.y - up, tall: c.tall, face: 1, s, flash: 0, dark, smear: 0, swing: 0, shade: 1 };
-      }
-      x = split + (lies - split) * (down ? ease.both(goes) : 1);
-      y = -up * goes;
-      add(s, { rot: -1.15 * ease.in(goes), y: 0.13 * Math.sin(Math.PI * goes) }, down ? 1 : 0);
-      smear = down ? -26 * Math.sin(Math.PI * goes) : 0;
+      // It stays on its feet, finished to the last line: she turns it about and puts it behind her as she steps round it.
+      const goes = m === null ? 1 : part(t, m.t + m.m.round, c.over), split = this.splitAt(a);
+      add(s, { rot: -0.09, y: 0.03 }, Math.sin(Math.PI * goes));
+      if (m !== null) add(s, { sx: 1.03, sy: 0.98 }, settle(part(t, m.t + m.m.splits, m.t + m.m.out), 2));
+      return { who: CAST, pic: this.turned(s, part(goes, 0.15, 0.6)), x: a.x + split + (lies - split) * ease.both(goes), y: a.y - 8, tall: c.tall, face: 1, s, flash: 0, dark: 0, smear: 0, swing: 0, shade: 1 };
     }
     if (c.is === "stands" && c.from === 0) {
-      const k = part(t, c.t, c.t + 300), from = CAST_AT.lies * a.tall;
-      x = from + (stands - from) * ease.over(k);
+      const k = part(t, c.t, c.t + 300);
+      x = lies + (stands - lies) * ease.over(k);
       add(s, { rot: -0.9, sy: 0.9 }, (1 - k) ** 2);
       add(s, { sy: 0.95, sx: 1.03 }, k < 0.8 ? 0 : settle((k - 0.8) / 0.2, 1));
       smear = 60 * Math.sin(Math.PI * k);
@@ -1224,13 +1209,12 @@ export class Company {
       if (k >= 1) return null;
       add(s, { rot: 1.45 * ease.in(k) });
       x += (c.onto - stands) * 0.55 * ease.in(k);
-      dark = 0;
     }
     if (c.is === "breaks" && c.stood === false) {
       const bites = Math.floor((t - c.t) / 150);
       if (bites >= 3) return null;
       add(s, { shake: 0.02, sy: 1 - 0.12 * bites });
-      return { who: CAST, pic: down ? "cast/fallen" : "cast/stand", x: a.x + CAST_AT.lies * a.tall, y: a.y - up, tall: c.tall * (1 - 0.24 * bites), face: 1, s, flash: 0, dark: 0.12, smear: 0, swing: 0, shade: 1 };
+      return { who: CAST, pic: "cast/stand", x: a.x + lies, y: a.y - 8, tall: c.tall * (1 - 0.24 * bites), face: 1, s, flash: 0, dark: 0, smear: 0, swing: 0, shade: 1 };
     }
     if (c.is === "breaks") {
       if (t > c.t + 60) return null;
@@ -1243,7 +1227,7 @@ export class Company {
       const long = c.tall * 1.05, k = part(t, c.t, c.t + 300);
       return { who: CAST, pic: DRAGGED, x: a.x + x + 0.1 * long, y: a.y + y - long * p.foot[0] * 0.92 * k, tall: (long * p.h) / (p.tall * p.w), face: -1, s: add(s, { rot: ON_END }), flash: 0, dark: 0.3, smear, swing: 0, shade: 1 };
     }
-    return { who: CAST, pic: "cast/stand", x: a.x + x, y: a.y + y, tall: c.tall, face: 1, s, flash: 0, dark, smear, swing: 0, shade: 1 };
+    return { who: CAST, pic: "cast/stand", x: a.x + x, y: a.y + y, tall: c.tall, face: 1, s, flash: 0, dark: 0, smear, swing: 0, shade: 1 };
   }
 
   private shoved(t: number, clock: number): Seen["shove"] {

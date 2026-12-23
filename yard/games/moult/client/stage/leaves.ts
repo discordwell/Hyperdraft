@@ -4,8 +4,9 @@ import type { Pic } from "./pictures.ts";
 
 /** The bestiary's figures, by the names the painted ones have (pictures.ts). */
 export const LEAVES: Readonly<Record<string, Pic>> = {
-  "cast/fallen": { url: new URL("../pictures/book/cast/fallen.webp", import.meta.url).href, w: 839, h: 775, foot: [0.817, 0.999], tall: 0.902 },
-  "cast/stand": { url: new URL("../pictures/book/cast/stand.webp", import.meta.url).href, w: 782, h: 792, foot: [0.5, 0.999], tall: 0.921 },
+  "cast/fallen": { url: new URL("../pictures/book/cast/fallen.webp", import.meta.url).href, w: 897, h: 741, foot: [0.621, 0.999], tall: 0.79 },
+  "cast/front": { url: new URL("../pictures/book/cast/front.webp", import.meta.url).href, w: 782, h: 792, foot: [0.5, 0.999], tall: 0.921 },
+  "cast/stand": { url: new URL("../pictures/book/cast/stand.webp", import.meta.url).href, w: 712, h: 866, foot: [0.42, 0.985], tall: 0.921 },
   "foe/ked/rest": { url: new URL("../pictures/book/foe/ked/rest.webp", import.meta.url).href, w: 722, h: 310, foot: [0.453, 0.999], tall: 1 },
   "foe/sexton/rest": { url: new URL("../pictures/book/foe/sexton/rest.webp", import.meta.url).href, w: 1233, h: 619, foot: [0.55, 0.999], tall: 1 },
   "foe/stag/rest": { url: new URL("../pictures/book/foe/stag/rest.webp", import.meta.url).href, w: 1266, h: 991, foot: [0.548, 0.999], tall: 1 },
