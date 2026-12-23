@@ -30,6 +30,7 @@ export class Passing extends Component<{ board: DuelBoard; landed: { current: { 
     const id = laid(was, board), hand = document.querySelectorAll('.yg-theirs-card');
     if (id && hand.length) landed.current = { id, rect: hand[hand.length - 1].getBoundingClientRect() };
     return spent(was, board).flatMap(({ id: used, side }) => {
+      if (document.querySelector(`.yg-hand [data-thing="${CSS.escape(used)}"]`)) return []; // out of the hand: the frame brings it there
       const held = [...document.querySelectorAll<HTMLElement>('.t-announce-card, .yg-link')].find((e) => (e.dataset.card ?? e.dataset.look) === used), face = held?.querySelector<HTMLElement>('.yg-face'), rect = face?.getBoundingClientRect();
       return face && rect?.width ? [{ side, rect, copy: copyOf(face) }] : [];
     });
