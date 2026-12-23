@@ -4,9 +4,9 @@ pushing off, stretched, landing), as art-runs/yard-last-train/place/runs.jobs-1.
     python art/strides.py <id> <sheet.png> [<id> <sheet.png> ...]
 
 It writes gear/stride-<id>.webp (the four drawings and their pale rims) and that figure's row of client/rail/strides.json:
-each cut's place in the sheet, and where it lies in the px of the figure's idle painting. All four are laid at one scale,
-head on head sideways; the two with feet on the ground stand on the idle painting's ground, and the two in the air are as
-far over it as they are painted.
+each cut's place in the sheet, and where it lies in the px of the figure's idle painting, `px` of them to one of the
+sheet's. All four are laid at one scale, sideways each with its head where the idle painting has it; the two with feet on
+the ground stand on that painting's ground, and the two in the air are as far over it as they are painted.
 """
 from pathlib import Path
 import json
@@ -20,6 +20,7 @@ GAME = Path(__file__).resolve().parents[1]
 ART = GAME.parents[2] / "art-runs/yard-last-train/final/night-line"
 ROWS = GAME / "client/rail/strides.json"
 RIM = 5.4  # as art/horses.py has it
+KEEP = 0.8  # of the idle painting's size: the largest page draws a foe at about 0.75 of it
 SMALL = 4  # heads are looked for in pictures this many times smaller
 
 
@@ -83,18 +84,20 @@ def cut(key, sheet):
     under = [sum(ground) / 2, ground[0], sum(ground) / 2, ground[1]]
     # One scale for all: standing, the figure is as tall as its idle painting.
     k = (ib - it) / np.mean([under[i] - boxes[i][1] for i in (1, 3)])
-    off = heads(figures)
-    left = np.mean([boxes[i][0] - off[i] for i in (1, 3)])
+    still = Image.fromarray(idle).resize((round(idle.shape[1] / k), round(idle.shape[0] / k)), Image.LANCZOS)
+    *off, there = heads([*figures, np.asarray(still)])
+    s = k * KEEP
+    edge = RIM * KEEP
     pieces = []
     for f, (l, t, r, b), o, y0 in zip(figures, boxes, off, under):
         pad = int(np.ceil(RIM / k)) + 3
         whole = np.pad(f, ((pad, pad), (pad, pad), (0, 0)))[t:b + 2 * pad, l:r + 2 * pad]
         im = Image.fromarray(whole)
-        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
         a = np.asarray(im)[..., 3]
-        ring = (np.clip(RIM + 0.5 - distance_transform_edt(a < 128), 0, 1) * 255).astype(np.uint8)
+        ring = (np.clip(edge + 0.5 - distance_transform_edt(a < 128), 0, 1) * 255).astype(np.uint8)
         rim = Image.fromarray(np.dstack([np.full_like(ring, 255)] * 3 + [ring]))
-        at = (round(il + (l - pad - o - left) * k), round(ib + (t - pad - y0) * k))
+        at = (round((l - pad - o + there) * k), round(ib + (t - pad - y0) * k))
         pieces.append((im, rim, at))
     width = max(im.width for im, _, _ in pieces) * 2 + 6
     out = Image.new("RGBA", (width, sum(im.height + 4 for im, _, _ in pieces)))
@@ -104,9 +107,9 @@ def cut(key, sheet):
         out.paste(rim, (im.width + 4, y))
         rows.append([2, y, im.width + 4, im.width, im.height, *at])
         y += im.height + 4
-    out.save(ART / f"gear/stride-{key}.webp", quality=88, method=6)
+    out.save(ART / f"gear/stride-{key}.webp", quality=84, method=6)
     table = json.loads(ROWS.read_text())
-    table[key] = {"of": [idle.shape[1], idle.shape[0]], "wide": int(ir - il), "tall": int(ib - it), "cuts": rows}
+    table[key] = {"of": [idle.shape[1], idle.shape[0]], "wide": int(ir - il), "tall": int(ib - it), "px": 1 / KEEP, "cuts": rows}
     ROWS.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(table.items())) + "\n}\n")
     print(key, out.size, rows)
 

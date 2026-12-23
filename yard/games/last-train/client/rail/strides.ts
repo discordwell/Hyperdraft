@@ -6,9 +6,9 @@ import { DRAW, INK } from "../skin.tsx";
 import { CRUISE } from "./parts.ts";
 import ROWS from "./strides.json" with { type: "json" };
 
-/** A cut: where the drawing is in the sheet, where its rim is beside it, both one size, and where they lie in the idle painting. */
+/** A cut: where the drawing is in the sheet, where its rim is beside it, both one size, and where they lie in the idle painting, `px` of whose px go to one of theirs. */
 type Cut = readonly [x: number, y: number, rim: number, w: number, h: number, left: number, top: number];
-export type Stride = { readonly of: readonly [number, number]; readonly wide: number; readonly tall: number; readonly cuts: readonly Cut[] };
+export type Stride = { readonly of: readonly [number, number]; readonly wide: number; readonly tall: number; readonly px: number; readonly cuts: readonly Cut[] };
 export const strideOf = (id: string): Stride | undefined => (ROWS as unknown as Readonly<Record<string, Stride>>)[id];
 
 /** One stride, in ms of `Travel.stride`. */
@@ -48,6 +48,7 @@ export function strides(stride: Stride, sheet: Texture, group: Container, salt: 
   const lay = (x: number, [, y, , w, h, left, top]: Cut, tint: string): Sprite => {
     const s = group.addChild(new Sprite(new Texture({ source: sheet.source, frame: new Rectangle(x, y, w, h) })));
     s.position.set(left, top);
+    s.scale.set(stride.px);
     s.tint = tint;
     return s;
   };

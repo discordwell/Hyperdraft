@@ -10,16 +10,12 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
-import { beatOf, flies } from "./gallop.ts";
 import type { Missile } from "./shots.ts";
-import { strideAt, strideOf, swayAt } from "./strides.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
 /** A horse's bound, in ms of `Travel.stride`. */
 export const BOUND = 470;
-/** How tall the heeler is in his painting, whose px his gallop goes by (gallop.ts). */
-const PAINTED = 538;
 /** Between two joints of the rail, in px at scale 1. */
 export const JOINT = 366;
 
@@ -42,7 +38,7 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
-export type Rig = "engine" | "town" | "model" | "horse" | "runner";
+export type Rig = "engine" | "town" | "model" | "horse";
 type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
@@ -249,9 +245,6 @@ export class Ride {
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
     const beat = (ms: number): number => stride / ms + salt;
     const still = { breathes: false, value: 1 } as const;
-    // Four drawings of a stride (strides.ts): what rises and bends is in them.
-    const drawn = strideOf(art.replace(/^enemy\//, ""));
-    if (drawn !== undefined) return { dx: drift + swayAt(strideAt(stride, salt), (drawn.wide * height) / drawn.tall), dy: 0, turn: 0, ...still };
     switch (gait) {
       case "paws": {
         // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to
@@ -271,10 +264,6 @@ export class Ride {
         return { dx: drift, dy: -(0.5 + 0.5 * Math.sin(p)) * 0.035 * height, turn: Math.cos(p) * 1.4 * DEG, ...still };
       }
       case "legs": {
-        if (rigOf(art) === "runner") {
-          // It leaves the ground with its own legs, and bends by itself (runner.ts).
-          return { dx: drift, dy: (-flies(beatOf(stride, salt), rush) * height) / PAINTED, turn: 0, ...still };
-        }
         const p = beat(330) * Math.PI;
         return { dx: drift, dy: -Math.abs(Math.sin(p)) * 0.05 * height, turn: Math.cos(p) * 1.8 * DEG, ...still };
       }
