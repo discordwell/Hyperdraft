@@ -26,3 +26,5 @@ The Fort (it does not move, three batteries with an arc each) is a place one can
 **Hard fights** carry one part each, seen on the chart. Two for act 1, three each for 2 and 3.
 
 **What moving them has changed (23 December).** A Gunship of size 4 with one shot of 4 fell to a single Torpedo, and whatever lay in a bay took its shot whole: no fight of act 1 cost the test player anything. With size 5 and two shots of 2 something has to arrive together, and an empty or a thin bay costs hull. A Railgun that a loaded gun could stop was no threat: its shot goes on through now. A Carrier of size 10 that kept sixteen spaces away was not reached in twenty turns.
+
+**What the fights of act 1 cost,** of 12 hull, with the first deck and the test player who looks two turns ahead (9 seeds each; `node play/grid/shadow/count.mjs fights`): the plain ones 0.2 to 2.8, mean 1.2, none lost; the hard ones 1.3 to 2.7; The Carrier 4.9, a third of them lost. Plain ones last 4 to 8 turns, The Carrier 16. Too light still: Fighter Cover and Minefield, 0.2.
