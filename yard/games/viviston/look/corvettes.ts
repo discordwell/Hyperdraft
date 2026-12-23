@@ -7,7 +7,7 @@ import { clamp, hash, herBack, picture, url } from './art.ts';
 import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
 import { fitsIn, leftOf, paintFront, paintShip, paintWreck, QUIET, type Stands, turnedBy } from './hull.ts';
-import { type Parting, parts, shovedAt, SINKS } from './parting.ts';
+import { BREAKS, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { forPage, isBeaten, isPainted, kinOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
 
 /** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. */
@@ -25,12 +25,12 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     try { await Promise.all(picturesOf(kind).map(async (n) => had.set(n, await picture(n)))); ready.add(kind); } catch (e) { console.warn(`no picture of ${kind}`, e); setTimeout(() => asked.delete(kind), 3000); }
   };
   const painted = first.filter(isPainted); await Promise.all(painted.map(brings)); void (async () => { for (const kind of painted.slice(0, 1).flatMap(kinOf)) await brings(kind); })();
-  const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); /** The perches under a ship: who sits there, who has flown, one after the other from the bow, and where each of them is. */ const roosts = new Map<string, { readonly lets: string; readonly flown: string[]; at: readonly Spot[] }>(); /** How far one has come to lie level that blocks for her, 0 to 1: a great one across all of her, any other small in its row; and how large each is by now. */ const sizes = new Map<string, number>(), level = new Map<string, number>(), wide = new Map<string, number>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
+  const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); /** The perches under a ship: who sits there, who has flown, one after the other from the bow, and where each of them is. */ const roosts = new Map<string, { readonly lets: string; readonly flown: string[]; at: readonly Spot[] }>(); /** How far one has come to lie level that blocks for her, 0 to 1: a great one across all of her, any other small in its row; and how large each is by now. */ const sizes = new Map<string, number>(), level = new Map<string, number>(), wide = new Map<string, number>(); /** Whether one that can lose half of itself has. */ const halved = new Map<string, boolean>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
   const glow = lights(), mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
   // No two beside one another are the same.
-  const ship = (q: Hull): Ship => { let n = which.get(q.id); /* as it comes it is still the one its outline was */ if (n === undefined) which.set(q.id, (n = (q.late === undefined ? undefined : which.get(q.late.as)) ?? which.size)); return shipOf(q.kind, n)!; };
+  const ship = (q: Hull): Ship => { let n = which.get(q.id); /* as it comes it is still the one its outline was */ if (n === undefined) which.set(q.id, (n = (q.late === undefined ? undefined : which.get(q.late.as)) ?? which.size)); const s = shipOf(q.kind, n)!; return s.half !== undefined && (q.wreck || q.hurt >= 0.5) ? s.half : s; };
   /** How large a flame is behind its engine, for how high the engine is. A ship is a little smaller where the next one stands close: its fires end before the numbers of that one (asked for so, 2026-12-23). */
-  const FLAME = 0.8, wanted = (q: Hull): number => { const { w, long } = ship(q); return (q.r * (long.far + (long.held - long.far) * (near.get(q.id) ?? 0))) / w; }, stern = (q: Hull): number => { const s = ship(q); return Math.max(...s.fires.map(([x, , high]) => x - s.mid[0] + FLAME * high)); };
+  const FLAME = 0.8, wanted = (q: Hull): number => { const { w, long } = ship(q); return (q.r * (long.far + (long.held - long.far) * (near.get(q.id) ?? 0))) / w; }, stern = (q: Hull): number => { const s = ship(q); return Math.max(s.w - s.mid[0], ...s.fires.map(([x, , high]) => x - s.mid[0] + FLAME * high)); };
   const hangs = (q: Hull): number => { const { great, turn } = ship(q); return great === undefined ? (turn ?? TURN) * (1 - 0.8 * (level.get(q.id) ?? 0)) : great.turn * (1 - 0.72 * (level.get(q.id) ?? 0)); };
   const size = (q: Hull): number => wanted(q) * (room.get(q.id) ?? 1), turned = (q: Hull): number => hangs(q) - 0.06 * (near.get(q.id) ?? 0) + /* so much weight tips slowly */ (ship(q).great === undefined ? 1 : 0.5) * q.lean;
   const put = (q: Hull, [x, y]: readonly [number, number]): Spot => { const s = ship(q), k = size(q), a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return { x: q.at.x + a * c - b * z, y: q.at.y + a * z + b * c }; };
@@ -83,7 +83,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     g.globalAlpha = 1;
   }
   function feeds(now: number, calm: boolean, dt: number): void {
-    for (const q of seen.values()) { const s = ship(q); if (q.wreck || q.late !== undefined || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
+    for (const q of seen.values()) { const s = ship(q); if (q.wreck || q.late !== undefined || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = /* one that is still outside has nothing to drink */ q.at.y < 0 ? 0 : s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
     for (const [id, f] of fed) {
       if (f.q !== seen.get(id)) { f.seen -= dt * 2.4; f.out *= 1 - dt * 1.5; if (f.seen <= 0 || calm) { fed.delete(id); continue; } }
       const s = ship(f.q), z = Math.min(1.3, f.q.r / 90 / 0.9); g.setTransform(d, 0, 0, d, 0, 0); g.filter = 'none'; g.globalAlpha = f.q.alpha * f.seen; if (s.feeds === 'drinks') drinks(g, put(f.q, s.bow), turned(f.q) + Math.PI, f.out, z, now, calm); else rubs(g, art('eider-blade'), f.at, f.out, z, now, calm);
@@ -130,10 +130,11 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (s.great !== undefined && q.knocks != null) tine(g, s.great, own(q, q.knocks.to), q.knocks.t);
     if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4) * (s.feeds === 'rubs' ? /* what shines there is only between its blades */ 0.4 : 1)); }
     const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), bends: s.made.t === 'fan' && q.blow != null ? { by: 300 * (q.blow.p.late ?? 0), flat: (q.blow.p.late ?? 0) < 0 ? 0 : (q.blow.p.out ?? 0) } : null, noose: noosed(q), spears: spears(q), rubs: s.made.t === 'rasp' && q.blow != null ? q.blow.rows.map((it) => ({ x: own(q, it.to)[0], on: reached(it, 0.12, 1) })) : null, into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
+    if (s.leaks === true && hold < 0.9) leaks(g, art, calm ? 2 : now);
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none';
     // Far off its engine is a point of light, and no more (asked for so, 2026-12-23).
-    if (far > 0.02) { const n = s.fires.length, at: P = [Math.max(...s.fires.map(([x]) => x)), s.fires.reduce((a, [, y]) => a + y, 0) / n], r = ((calm ? 15 : 14.4 + 1.6 * Math.sin(now * 5 + s.w)) * (0.6 + q.r / 100)) / k, c = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], r); c.addColorStop(0, `rgba(255,250,240,${far})`); c.addColorStop(0.14, `rgba(255,232,200,${far})`); c.addColorStop(0.3, `rgba(255,160,110,${0.45 * far})`); c.addColorStop(1, 'rgba(210,90,120,0)'); g.fillStyle = c; g.beginPath(); g.arc(at[0], at[1], r, 0, 7); g.fill(); }
+    if (far > 0.02 && s.fires.length > 0) { const n = s.fires.length, at: P = [Math.max(...s.fires.map(([x]) => x)), s.fires.reduce((a, [, y]) => a + y, 0) / n], r = ((calm ? 15 : 14.4 + 1.6 * Math.sin(now * 5 + s.w)) * (0.6 + q.r / 100)) / k, c = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], r); c.addColorStop(0, `rgba(255,250,240,${far})`); c.addColorStop(0.14, `rgba(255,232,200,${far})`); c.addColorStop(0.3, `rgba(255,160,110,${0.45 * far})`); c.addColorStop(1, 'rgba(210,90,120,0)'); g.fillStyle = c; g.beginPath(); g.arc(at[0], at[1], r, 0, 7); g.fill(); }
     if (q.blow != null && !calm) for (const { to, t } of q.blow.rows.length > 1 && q.blow.p.bite !== undefined ? q.blow.rows : [{ to: q.blow.to, t: null }]) { const works = t === null || q.blow.t > 0 ? bite : clamp((t + 0.02) / 0.04); if (works > 0.02) flecks(to, works, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80); }
   }
   /** One toothed line from the drum of the one to that of the other, drawn tight; whoever is alone lets its end hang. As one of them strikes it is drawn down over one bay after the other until it lies along all that it cuts, and runs; what the other one strikes pulls at the same line (asked for so, 2026-12-23). */
@@ -175,8 +176,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     const by = !moves || q.wreck || ship(q).great !== undefined ? undefined : hulls.find((p) => mine(p) && !p.wreck && p.far === undefined && ship(p).great !== undefined); return by === undefined ? null : put(by, ship(by).great!.gate);
   }
   /** It comes apart, from where it is in the last picture. */
-  function leaves(id: string, hot: boolean): Parting | null {
-    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const large = q.blow?.p.large ?? 1, p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, lasts: hot ? 2.2 : isBeaten(ship(q).left) ? SINKS : 1.9, seed: hash(id), flown: roosts.get(id)?.flown ?? [] }; parting.push(p); return p;
+  function leaves(id: string, hot: boolean, kept = false): Parting | null {
+    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const large = q.blow?.p.large ?? 1, p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, lasts: hot ? 2.2 : isBeaten(ship(q).left) ? SINKS : ship(q).glass !== undefined ? BREAKS : 1.9, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p); return p;
   }
   return {
     ...all,
@@ -188,6 +189,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       const heat = Math.max(0, ...hulls.flatMap((q) => (mine(q) && !q.wreck && ship(q).made.t === 'reel' ? [q.blow?.p.open ?? 0] : [])));
       for (const q of hulls) if (mine(q)) {
         if (!ready.has(q.kind)) { void brings(q.kind); continue; }
+        // Half of its hull is gone, and with that its bow: that drifts off, and what is left of the ship backs away (asked for so, 2026-12-23).
+        const full = shipOf(q.kind, 0); if (full?.half !== undefined && !q.wreck) { const gone = q.hurt >= 0.5, was = { ...q, hurt: 0 }; if (gone && halved.get(q.id) === false && !calm) parting.push({ s: full, hot: false, sheds: true, at: q.at, turn: turned(was), k: size(was), t: now, lasts: BREAKS, seed: hash(q.id) }); halved.set(q.id, gone); }
         // Whoever is there when nobody was before came with the fight; the others come out of the great one.
         if (!since.has(q.id)) { const from = q.late === undefined ? outOf(q, hulls, already && !calm) : null; since.set(q.id, { t: from === null ? -9 : now, from }); }
         const { t, from } = since.get(q.id)!, on = from === null ? 1 : soft(0, OUT, now - t);
@@ -217,7 +220,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       g.globalAlpha = 1; g.filter = 'none';
     },
     dispose() { glow.dark(); all.dispose(); },
-    breaks(id, wreck) { const p = leaves(id, false); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
+    breaks(id, wreck) { const p = leaves(id, false, wreck !== null); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
     plates(id, from, way) {

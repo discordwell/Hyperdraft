@@ -17,15 +17,17 @@ const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
   stick: (e, f) => e.by === f.id && e.t === "stick", cut: (e, f) => e.by === f.id && e.t === "cut", leave: (e, f) => e.id === f.id && e.t === "leave",
   mend: (e, f, a) => e.t === "mend" && e.id === (a.id ?? f.id), light: (e) => e.t === "dark",
 };
+/** Whether it is still kept from doing anything when this would come (2026-12-23: in the lesson a ship that never strikes said 15 for the next turn). */
+export const idles = (f: Foe, a: Act): boolean => (f.still ?? 0) > (a.in ?? 1);
 /**
  * Whether an act of a foe is done at this end of the turn; `caught`: who is held as it comes. A foe that is held does only what it
  * does even caught, and what hangs on another ship is done only while that one is there and free (the Boatswain's second shots).
- * An act that only gets ready is done unless the foe is broken, or held and not one that goes on even so.
+ * An act that only gets ready is done unless the foe is broken, or held and not one that goes on even so, or kept still for longer than it takes.
  */
 export function does(f: Foe, a: Act, end: Tried, caught: (id: string) => boolean): boolean {
   if (caught(f.id) && a.always !== true) return false;
   if (a.if !== undefined && (caught(a.if) || foeOf(end.state, a.if) === undefined)) return false;
-  if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return (a.always === true || !caught(f.id)) && foeOf(end.state, f.id) !== undefined;
+  if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return !idles(f, a) && (a.always === true || !caught(f.id)) && foeOf(end.state, f.id) !== undefined;
   const done = DONE[a.t] ?? ((e: Ev) => e.by === f.id && e.t === "act" && e.act === a.t);
   return end.events.some((e) => done(e, f, a));
 }
