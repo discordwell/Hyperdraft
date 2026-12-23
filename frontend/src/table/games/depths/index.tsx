@@ -39,7 +39,7 @@ export default defineGame<DepthsBoard>({
   line: 'You cannot shoot what you cannot see.',
   theme: {
     '--t-ground': '#0b222c', '--t-ink': '#f1ead3', '--t-panel': '#e9e1ca', '--t-panel-ink': '#14242b', '--t-accent': '#a33a25', '--t-accent-ink': '#fff4dc',
-    '--t-can': '#f3dc9a', '--t-aim': '#f1ead3', '--t-good': '#2b7c6e', '--t-bad': '#a3301c', '--t-radius': '3px', '--t-card-w': '150px',
+    '--t-can': '#f3dc9a', '--t-aim': '#f1ead3', '--t-turn-foe': '#b8602a', '--t-good': '#2b7c6e', '--t-bad': '#a3301c', '--t-radius': '3px', '--t-card-w': '150px',
     '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif", '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif",
   },
   Board,
@@ -60,7 +60,7 @@ export default defineGame<DepthsBoard>({
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.`, glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: card.text || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

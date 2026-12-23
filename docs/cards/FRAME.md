@@ -98,7 +98,7 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
 | `lasts` | How long it stays, against the others: 2 is twice as long. What a board draws of a beat goes by `table.beatMs`, the time this one really has. |
 | `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
-| `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
+| `sound` | Which sound it makes; null for none. Without it the numbers say (see Sounds). |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers; with null it has none, because the step's own line tells it. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. The step's own `board` always comes last and is the truth.
@@ -107,7 +107,7 @@ If the server's beats have other fields, the module's `beat(raw, board, step)` t
 
 A game that stands on a rule nobody knows from elsewhere gets a first lesson: four to six small steps on the real board, in the first turns of a real match dealt from a fixed seed. Who has never played it is dealt it by Play; the door begins it again in small letters. The frame draws the slip (a row of its own over the board, so it covers nothing), points out what is meant, and leaves at Skip or after the last step. You supply:
 
-- `games/<id>/lesson.json`, given to `defineGame` as `lesson`: a `seed` for the decks of the first match, and for each step `say` (one sentence, at most twelve words) and `do` (`kind`, `card`, `at`, `by`, whichever matter: see `Act` in `lesson.ts`). `or` is what does as well; `else` is what to try first where the step cannot be done yet; `before` is an opening hand kept for the person; `later` is said when only the end of the turn is left.
+- `games/<id>/lesson.json`, given to `defineGame` as `lesson`: a `seed` for the decks of the first match, and for each step `say` (one sentence, at most twelve words) and `do` (`kind`, `card`, `at`, `by`, whichever matter: see `Act` in `lesson.ts`). `or` is what does as well; `else` is what to try first where the step cannot be done yet; `if` holds a line back until the board says so (`{ "clock.now": "night" }`), for the other side does not always play the same; the lesson's own `else` helps at any step; `before` is an opening hand kept for the person; `later` is said when only the end of the turn is left.
 - Its dress, if the slip's own is not enough: `.t-lesson` in `games/<id>/lesson.css`. What is meant breathes by `scale`; where your things must not be scaled, let something on them move with `animation-play-state: var(--t-lesson, paused)`.
 
 `python -m pytest tests/table/test_lessons.py` plays every lesson on the real rules at both levels. When a deck or a rule has changed and it fails, `python -m tests.table.lesson_play <id>` looks for another seed and `python -m tests.table.lesson_play <id> =<seed>` tells one move by move. At the table, a lesson that no longer holds says nothing more and is gone.
@@ -120,9 +120,15 @@ A game whose matches come in a run says when a run has ended, and the strip then
 
 ## Sounds
 
-Nine for all games, behind one switch in the match's header: `draw play hit blocked block fall end win loss`. You need nothing for them. `heard.ts` reads them off the board: a card leaves a hand (`play`) or comes to one (`draw`); `life`, `health` and their like go down or `damage` up (`hit`); armour or a Shield goes instead, or a beat says "Guarded" or "Countered" (`blocked`); armour goes up or a guard steps in (`block`); a card dies by your `dies` (`fall`); the turn is ended (`end`).
+Every sound is drawn in the page, none is a file. A game without a sound of its own has the frame's, paper on wood (`table/audio/common.ts`), read off the board by `heard.ts`: a card leaves a hand (`play`), touches the table (`down`) or comes to a hand (`draw`); `life`, `health` and their like go down or `damage` up (`graze`, `hit` or `slam` by how much of a whole life it is, `hurt` where it is the person's); armour or a Shield goes instead (`blocked`); a card dies by your `dies` (`fall`); the turn changes hands (`end`, `theirs`, `turn`). Where that reads your game badly, name one on the beat: `{'kind': 'lands', 'source': cat, 'sound': 'hit'}`, or `'sound': None` for silence.
 
-Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'source': cat, 'sound': 'hit'}`, or `'sound': None` for silence. Do not play sounds of your own.
+A game's own are in `games/<id>/sound.ts`: `voices` (the frame's names in its own stuff, and names of its own), `rooms` (the place that is heard under it all), `room(moment)` which of them, and `hears(moment)` for cues the frame cannot know. A component says one itself with `say('weld', { pan, after, gain })`, and `say('laid', { touch: id })` is heard at the moment the thing with that id touches the table.
+
+- **Levels.** `level: 0` is the greatest blow there is, a hit is -3, a graze -7, a card laid down -9, one that goes -13, the pointer -23. How loud that leaves the page is one number for all twelve, `LOUD` in `audio/player.ts`; do not make up for it in a game. A place has -18 to -24: 20 dB under a common blow.
+- **A blow** has a click (what touches), a body (60 to 160 Hz for something heavy, 200 to 400 for something light) and a tail that says the room. What is heard most often is the softest and the shortest, and has three takes (`variants: 3`).
+- **One thing is heard once.** The frame says `down` only if nothing else was said in that moment and the game has one. A game whose things say themselves how they come down has none.
+- **A place breathes and does not hum**: no tone that stands, nothing that comes round within half a minute, and two or three things that happen far off now and then, each from its own side.
+- `node hear.mjs <game> [voice]` (in `frontend/`) measures loudness, peak, clicks and how long each holds the page.
 
 ## Watching, and an AI in a seat
 

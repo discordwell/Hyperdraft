@@ -89,24 +89,24 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     pole.current = el;
     bind(`thing:${who}`)(el);
   }, [bind, who]);
-  const was = useRef({ cap, tall: 0, black: 0, red: 0 });
-  const fell = cap < was.current.cap;
+  const real = board[who].capital, was = useRef({ real, tall: 0, black: 0, red: 0 }); // what a card would cost is shown, and nothing falls for it
+  const fell = real < was.current.real;
   useLayoutEffect(() => {
     const before = was.current, tall = gold + black + red, el = pole.current;
-    was.current = { cap, tall, black, red };
-    if (cap >= before.cap || !el || table.lookingBack || still()) return;
+    was.current = { real, tall, black, red };
+    if (real >= before.real || !el || table.lookingBack || still()) return;
     const paid = /^(bill|capital)$/.test(table.beat?.kind ?? ''), off = Math.max((phone ? 16 : 34) * u, before.tall - tall), lean = who === 'you' ? 1 : -1;
     const piece = document.createElement('i');
     piece.className = 'fi-torn';
     piece.dataset.of = paid && before.red ? 'red' : before.black ? 'black' : who;
-    piece.textContent = minus(cap - before.cap);
+    piece.textContent = minus(real - before.real);
     Object.assign(piece.style, { height: `${off}px`, top: `${Math.max(0, before.tall - off)}px` });
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },
       { translate: `${lean * -14 * u}px ${190 * u}px`, rotate: `${lean * -13}deg`, opacity: 1, offset: 0.7, easing: 'linear' }, { translate: `${lean * 6 * u}px ${290 * u}px`, rotate: `${lean * 6}deg`, opacity: 0 },
     ], { duration: 880 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cap, gold, black, red]);
+  }, [real, gold, black, red]);
   return (
     <div
       className="fi-banner" data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}

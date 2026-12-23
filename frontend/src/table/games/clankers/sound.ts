@@ -1,7 +1,7 @@
 /** What the hall sounds like: iron, chain, motors and the arc of a weld. The materials are the frame's (`audio/stuff.ts`, out of the yard). */
 import type { Cue, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { MODES, chain, creak, embers, knock, scrape, struck, thud } from '../../audio/stuff';
+import { MODES, chain, creak, drone, embers, knock, scrape, struck, thud } from '../../audio/stuff';
 import type { Clankers } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -37,14 +37,6 @@ function clatter(s: Synth, at: number, span: number, count: number, f: number, p
   }
 }
 
-/** A part set down where it belongs. */
-function laid(s: Synth): void {
-  thud(s, 0, 150, 0.1, 0.7);
-  iron(s, 0, s.vary(330, 0.04), 0.13, 0.7);
-  knock(s, 0, 1500, 0.9, 0.016);
-  chain(s, 0.06, 0.1, 3, 0.35);
-}
-
 const voices = {
   // Under your hands.
   press: v(120, -13, (s) => {
@@ -66,8 +58,14 @@ const voices = {
     steel(s, 0, s.vary(540, 0.03), 0.07, 0.8);
     knock(s, 0, 1700, 0.7);
   }),
-  drop: v(230, -8, laid),
-  play: v(230, -8, laid),
+  drop: v(130, -14, (s) => { // the grip lets go; where it is set down says the rest
+    knock(s, 0, 1500, 0.8, 0.014);
+    steel(s, 0, s.vary(720, 0.04), 0.06, 0.4);
+  }),
+  play: v(260, -13, (s) => { // it swings out
+    s.burst({ at: 0, dur: 0.2, type: 'bandpass', freq: 420, to: 1300, q: 0.8, attack: 0.08 });
+    chain(s, 0, 0.16, 4, 0.45);
+  }),
   back: v(260, -14, (s) => {
     chain(s, 0, 0.13, 4, 0.5);
     iron(s, 0.15, s.vary(390, 0.05), 0.08, 0.6);
@@ -123,17 +121,25 @@ const voices = {
     motor(s, 0, 0.2, s.vary(84, 0.06), s.vary(150, 0.05), 0.9, 0.02);
     s.burst({ at: 0.05, dur: 0.16, type: 'bandpass', freq: 700, to: 1700, q: 0.8, attack: 0.09, peak: 0.7 });
   }),
-  graze: v(190, -8, (s) => {
-    iron(s, 0, s.vary(520, 0.07), 0.12, 0.8);
-    knock(s, 0, 1900, 1, 0.016);
-    thud(s, 0, 170, 0.06, 0.4);
+  scrap: v(230, -12, (s) => { // a handful of bolts leaves the workshop
+    s.burst({ at: 0, dur: 0.18, type: 'bandpass', freq: 600, to: 1500, q: 0.8, attack: 0.05, peak: 0.8 });
+    for (let i = 0; i < 7; i++) steel(s, 0.01 + i * 0.022 + s.between(0, 0.012), s.between(900, 2300), s.between(0.03, 0.06), s.between(0.25, 0.6));
   }),
-  hit: v(230, -3, (s) => {
-    thud(s, 0, 124, 0.17);
-    iron(s, 0, s.vary(262, 0.06), 0.24, 1);
-    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), to: 700, q: 0.7, attack: 0.0006, peak: 1.6 });
-    embers(s, 0.02, 0.16, 7, 0.5);
+  spray: v(230, -13, (s) => { // the sprinkler: water under pressure, and drops that fly off it
+    s.burst({ at: 0, dur: 0.19, type: 'bandpass', freq: 3200, to: 1900, q: 0.6, attack: 0.012, peak: 1 });
+    s.grains({ at: 0.03, span: 0.17, count: 22, dur: [0.004, 0.014], freq: [1400, 4600], q: 2.5, db: [-14, -3] });
   }),
+  graze: v(280, -7, (s) => {
+    iron(s, 0, s.vary(470, 0.07), 0.2, 0.8);
+    knock(s, 0, 1900, 0.8, 0.016);
+    thud(s, 0, 160, 0.12, 0.7);
+  }),
+  hit: v(520, -3, (s) => s.hall(0.45, 1500, -15, () => {
+    thud(s, 0, 118, 0.22, 1.2);
+    iron(s, 0, s.vary(246, 0.06), 0.34, 0.9);
+    s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1500, 0.08), to: 600, q: 0.7, attack: 0.0006, peak: 1.3 });
+    embers(s, 0.02, 0.2, 7, 0.4);
+  })),
   slam: v(1000, 0, (s) => s.hall(0.8, 1600, -13, () => {
     thud(s, 0, 90, 0.34);
     iron(s, 0, s.vary(168, 0.05), 0.42, 1.1);
@@ -191,8 +197,8 @@ const voices = {
     creak(s, 0.6, 0.5, 120, 0.5);
     chain(s, 0.8, 0.6, 8, 0.4);
   }), 1),
-  block: v(220, -8, (s) => {
-    thud(s, 0, 140, 0.1, 0.7);
+  block: v(300, -7, (s) => {
+    thud(s, 0, 136, 0.14, 0.8);
     iron(s, 0, s.vary(236, 0.04), 0.2, 0.9);
     knock(s, 0, 1200, 0.9, 0.016);
   }),
@@ -253,16 +259,15 @@ const MOVES: Record<string, Cue[] | null> = {
   run: [{ voice: 'spark' }], act: [{ voice: 'spark' }], 'set up': [{ voice: 'clunk', after: 0.12 }],
 };
 
-const ROUND = 28;
 export default {
   voices,
   rooms: {
-    /** Daylight in a machine hall: the fan in the roof, and far off somebody who works. */
+    /** Daylight in a machine hall: air in the roof, and far off somebody who works; a crane sets off, steam is let go. */
     hall: {
-      seconds: ROUND, level: -19, draw(s) {
-        s.air({ type: 'lowpass', freq: 420, q: 0.5, peak: 0.5, sways: { times: 3, by: 0.25 } });
-        s.hum({ type: 'triangle', freq: 98, peak: 0.12, sways: { times: 5, by: 0.3 } });
-        s.hum({ type: 'sawtooth', freq: 196, peak: 0.03, lowpass: 640, sways: { times: 4, by: 0.4 } });
+      seconds: 38, level: -18, draw(s) {
+        s.air({ type: 'lowpass', freq: 420, q: 0.5, peak: 0.2, sways: { times: 3, by: 0.25 } });
+        s.air({ type: 'bandpass', freq: 640, q: 1.1, peak: 0.064, sways: { times: 7, by: 0.5, moves: 0.15 } });
+        s.through([s.filter('lowpass', 900)], () => { for (const [at, dur, pan] of [[6.5, 2.6, 0.7], [23, 3.4, -0.6]] as const) s.from(pan, () => motor(s, at, dur, 58, 74, 0.13, 0.5)); });
         s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.7, () => { // a far hammer: two strokes, or three
           const f = s.between(620, 900);
           for (let k = 0; k < 2 + (i % 2); k++) s.through([s.filter('lowpass', 1500)], () => steel(s, at + k * s.between(0.36, 0.42), f, 0.5, 0.12 - k * 0.02));
@@ -271,22 +276,24 @@ export default {
         s.strew(2, (at) => s.from(0.8, () => s.burst({ at, dur: 1.3, type: 'bandpass', freq: 1500, to: 800, q: 0.7, attack: 0.3, peak: 0.1 })));
       },
     },
-    /** When one of the workshops is nearly down: under all of it a press that beats, and a belt that slips. */
+    /** When one of the workshops is nearly down: under all of it a press that beats, stops and beats again, and iron that gives. */
     press: {
-      seconds: ROUND, level: -18, draw(s) {
-        s.hum({ type: 'sawtooth', freq: 73, peak: 0.16, lowpass: 420, sways: { times: 7, by: 0.5 } });
-        s.hum({ type: 'triangle', freq: 220, peak: 0.05, sways: { times: 14, by: 0.6 } });
-        for (let i = 0; i < 14; i++) {
-          thud(s, i * 2, 100, 0.24, i % 2 ? 0.22 : 0.34);
-          s.burst({ at: i * 2 + 0.7, dur: 0.5, type: 'bandpass', freq: 900, to: 500, q: 0.8, attack: 0.18, peak: 0.1 });
-        }
+      seconds: 43, level: -23, draw(s) {
+        s.air({ type: 'bandpass', freq: 240, q: 0.9, peak: 0.3, sways: { times: 5, by: 0.6, moves: 0.3 } });
+        s.strew(4, (from, i) => {
+          for (let k = 0, at = from; k < 3 + (i % 2); k++, at += s.between(1.05, 1.5)) {
+            thud(s, at, 98, 0.24, k ? 0.24 : 0.34);
+            s.burst({ at: at + 0.42, dur: 0.5, type: 'bandpass', freq: 900, to: 500, q: 0.8, attack: 0.18, peak: 0.1 });
+          }
+        });
+        s.strew(3, (at, i) => drone(s, at, [73.4, 82.4, 69.3][i], 5, 0.16, 420));
         s.strew(4, (at) => s.from(s.between(-0.7, 0.7), () => creak(s, at, 0.5, 130, 0.1)));
       },
     },
     /** The hall after the shift. */
     after: {
-      seconds: ROUND, level: -20, draw(s) {
-        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.5, sways: { times: 2, by: 0.3 } });
+      seconds: 36, level: -19, draw(s) {
+        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.25, sways: { times: 2, by: 0.3 } });
         s.strew(4, (at) => s.from(s.between(-0.7, 0.7), () => steel(s, at, s.between(900, 1500), 0.35, 0.05))); // iron that cools
         s.strew(2, (at) => s.from(s.between(-0.5, 0.5), () => chain(s, at, 1, 5, 0.05)));
       },

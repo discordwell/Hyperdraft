@@ -7,7 +7,7 @@
 import type { MagicBoard } from '../../magic';
 import { hears } from '../../magic/hears';
 import type { Palette, Voice } from '../../audio';
-import { creak, embers, flame, glass, knock, MODES, note, paper, shatter, struck, thud, wood } from '../../audio/stuff';
+import { creak, drone, embers, flame, glass, knock, MODES, note, paper, shatter, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -70,9 +70,9 @@ const voices: Record<string, Voice> = {
     s.tone({ type: 'triangle', freq: 260, to: 390, at: 0, dur: 0.05, peak: 0.25 });
   }),
   aim: v(150, -19, (s) => glass(s, 0, s.vary(1760, 0.01), 0.1, 0.7)),
-  drop: v(140, -14, (s) => {
-    paper(s, 0, 0.06, 2800, 1200, 0.6);
-    laid(s, 0.01, 0.6);
+  drop: v(120, -15, (s) => { // it leaves the hand; `down` is where it lies
+    paper(s, 0, 0.08, 2800, 1200);
+    knock(s, 0, 2300, 0.4, 0.008);
   }),
   back: v(220, -14, (s) => {
     paper(s, 0, 0.15, 2600, 1000);
@@ -110,17 +110,17 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.24, type: 'bandpass', freq: 2600, to: 3600, q: 0.8, attack: 0.08, peak: 0.25 });
     laid(s, 0.23, 0.45);
   }),
-  laid: v(170, -8, (s) => {
+  laid: v(230, -9, (s) => {
     laid(s, 0);
-    thud(s, 0, 150, 0.1, 0.35);
+    thud(s, 0, 142, 0.12, 0.5);
     china(s, 0.03, 0.12, 0.12);
   }),
-  down: v(250, -6, (s) => { // out of the hand onto the table, and the glasses feel it
+  down: v(280, -9, (s) => { // out of the hand onto the table, and the glasses feel it
     laid(s, 0, 1.1);
     thud(s, 0, s.vary(124, 0.04), 0.14, 0.8);
     china(s, 0.025, 0.2, 0.35);
   }),
-  pane: v(240, -16, (s) => { // a shutter runs up
+  pane: v(240, -13, (s) => { // a shutter runs up
     slats(s, 0, 0.11, 6);
     wood(s, 0.125, 330, 0.7, 0.06);
   }),
@@ -132,9 +132,9 @@ const voices: Record<string, Voice> = {
   }),
 
   // the matches
-  play: v(210, -9, (s) => {
-    paper(s, 0, 0.07, 1500, 3000, 0.7);
-    laid(s, 0.045, 0.7);
+  play: v(180, -14, (s) => {
+    paper(s, 0, 0.13, 1300, 3000);
+    paper(s, 0.02, 0.09, 520, 900, 0.4);
   }),
   draw: v(170, -12, (s) => {
     paper(s, 0, 0.11, 2700, 900);
@@ -162,14 +162,14 @@ const voices: Record<string, Voice> = {
     laid(s, 0.06, 0.6);
   }),
   swing: v(230, -13, (s) => paper(s, 0, 0.17, 700, 2400)),
-  graze: v(200, -8, (s) => {
-    laid(s, 0, 1);
-    thud(s, 0, 168, 0.08, 0.5);
+  graze: v(260, -7, (s) => {
+    laid(s, 0, 0.8);
+    thud(s, 0, 160, 0.12, 0.9);
     china(s, 0.02, 0.1, 0.15);
   }),
-  hit: v(280, -3, (s) => { // a fist on the table
-    thud(s, 0, s.vary(122, 0.04), 0.2);
-    wood(s, 0, 235, 0.7, 0.09);
+  hit: v(420, -3, (s) => { // a fist on the table
+    thud(s, 0, s.vary(118, 0.04), 0.24, 1.1);
+    wood(s, 0, 235, 0.8, 0.14);
     s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.7, attack: 0.0006, peak: 1.2 });
     china(s, 0.02, 0.24, 0.6);
   }),
@@ -186,10 +186,10 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0.006, f: 174, ring: 0.3, peak: 0.4, modes: MODES.casting, dull: 1.5 });
     china(s, 0.03, 0.4, 0.8);
   }), 2),
-  blocked: v(210, -5, (s) => { // a tray takes it
+  blocked: v(280, -5, (s) => { // a tray takes it
     struck(s, { at: 0, f: s.vary(560, 0.03), ring: 0.24, peak: 0.9, modes: MODES.casting, dull: 1.1 });
     s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 2100, to: 1300, q: 0.8, attack: 0.0007, peak: 1 });
-    thud(s, 0, 150, 0.09, 0.5);
+    thud(s, 0, 140, 0.13, 0.7);
   }),
   heal: v(700, -10, (s) => {
     for (const [i, name] of (['A5', 'D6', 'F#6'] as const).entries()) glass(s, i * 0.09, note(name), 0.4, 0.55);
@@ -262,28 +262,33 @@ const voices: Record<string, Voice> = {
 export default {
   voices,
   rooms: {
-    // The rails under the car: a joint a second and a little more, and the glasses that never quite stand still.
-    rails: { seconds: 27, tail: 4, level: -19, draw(s) {
-      s.air({ type: 'lowpass', freq: 330, peak: 0.6, sways: { times: 4, by: 0.3, moves: 0.2 } });
-      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.1, sways: { times: 7, by: 0.5 } }));
-      const joints = 20, each = s.seconds / joints;
-      for (let i = 0; i < joints; i++) {
+    // The car runs, hardly heard: now it goes over a few joints, then it glides again. The glasses touch, a door in the next car, a
+    // crossing that comes and goes by, a spoon in a cup.
+    rails: { seconds: 41, tail: 4, level: -18, draw(s) {
+      s.air({ type: 'lowpass', freq: 330, peak: 0.27, sways: { times: 4, by: 0.3, moves: 0.2 } });
+      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.045, sways: { times: 7, by: 0.5 } }));
+      const joints = [1.4, 2.9, 4.6, 6.1, 13.2, 14.5, 16.1, 17.4, 18.9, 27.6, 29.3, 30.7, 36.9, 38.2];
+      for (const [i, joint] of joints.entries()) {
         s.from(-0.35 + 0.7 * (i % 2), () => {
           for (const [late, loud] of [[0, 1], [0.13, 0.75]] as const) {
-            const at = i * each + late + s.between(0, 0.012);
-            s.burst({ at, dur: 0.09, type: 'lowpass', freq: s.vary(420, 0.12), q: 1.1, attack: 0.004, peak: 0.42 * loud });
-            struck(s, { at, f: s.vary(290, 0.05), ring: 0.06, peak: 0.07 * loud, modes: MODES.bar });
+            const at = joint + late + s.between(0, 0.012);
+            s.burst({ at, dur: 0.09, type: 'lowpass', freq: s.vary(420, 0.12), q: 1.1, attack: 0.004, peak: 0.95 * loud });
+            struck(s, { at, f: s.vary(290, 0.05), ring: 0.06, peak: 0.15 * loud, modes: MODES.bar });
           }
         });
       }
-      s.strew(8, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => china(s, at, 0.2, 0.09)));
-      s.strew(3, (at) => creak(s, at, 0.3, 150, 0.07));
+      s.strew(8, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => china(s, at, 0.2, 0.16)));
+      s.strew(3, (at) => creak(s, at, 0.3, 150, 0.13));
+      s.through([s.filter('lowpass', 1300)], () => s.from(-0.85, () => { for (let i = 0; i < 7; i++) s.modal(21 + i * 0.44, [{ f: 740 * (i < 3 ? 1 : 0.94), decay: 0.4, amp: 0.09 * [0.3, 0.6, 1, 1, 0.7, 0.4, 0.2][i] }]); }));
+      s.from(0.8, () => { thud(s, 10.4, 110, 0.18, 0.2); wood(s, 10.42, 180, 0.16, 0.14); });
+      s.from(0.4, () => { for (const at of [33, 33.24, 33.5, 33.72, 34.1]) glass(s, at, s.vary(1880, 0.02), 0.14, 0.09); });
     } },
     // Little life left: a tunnel.
-    tunnel: { seconds: 27, tail: 4, level: -21, draw(s) {
+    tunnel: { seconds: 43, tail: 4, level: -21, draw(s) {
       s.air({ type: 'bandpass', freq: 190, q: 0.8, peak: 1, sways: { times: 5, by: 0.4, moves: 0.2 } });
       s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.4, sways: { times: 9, by: 0.5, moves: 0.25 } });
-      s.hum({ type: 'sawtooth', freq: note('D3'), peak: 0.16, lowpass: 420, sways: { times: 3, by: 0.6 } });
+      s.strew(3, (at, i) => drone(s, at, note((['D3', 'C3', 'A2'] as const)[i]), 5, 0.3, 420));
+      s.strew(4, (at, i) => s.from(i % 2 ? 0.7 : -0.7, () => s.burst({ at, dur: 0.7, type: 'bandpass', freq: 900, to: 420, q: 0.8, attack: 0.2, peak: 0.5 }))); // a niche goes by
     } },
   },
   room: (at) => (at.page === 'match' && at.board.you.life <= 5 ? ['rails', 'tunnel'] : ['rails']),
