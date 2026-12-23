@@ -195,6 +195,14 @@ test('with as many ships out as may be, one more is laid and waits in its bay, a
   s = press(s, 'end'); assert.deepEqual([s.ships.length, s.bays[4], s.bays[5]?.card], [5, null, 'fighters'])
 })
 
+test('whoever points at a torpedo of his is told every card, bay and ship that can still take it out', () => {
+  const s = rules.now(rules.start(5, 'match.fuse', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], ships: [], helm: null, waits: 0 }); s.him.ships = []; const [x, y] = cell(s, 6, 1)
+  s.hand = [{ uid: 'f', id: 'fighters' }, { uid: 'g', id: 'gun' }]; s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 2) % 4, n: 9, run: 3, turns: 3, hull: 1 }]
+  const [q] = rules.stops(s), flights = q.by.filter((d) => d.card === 'f' && !d.left); assert.ok(q.hurts > 0, 'it comes through'); assert.ok(flights.length, 'Fighters can take it out')
+  assert.ok(flights.length < 6 && flights.every((d) => d.keys.length === 2), `not from every bay, and they are sent at it: ${flights.map((d) => d.keys.join('+'))}`)
+  for (const d of q.by) { const took = rules.step(press(s, ...d.keys), 'end').events.filter((e) => e.t === 'hit' && e.to === 'me' && e.by === q.id).reduce((n, e) => n + e.dmg, 0); assert.equal(took, d.left, `${d.keys}: what is left of it`) }
+  assert.ok(rules.stops(press(s, ...flights[0].keys)).every((r) => r.id !== q.id), 'and once it is stopped it is no longer named')
+})
 test('what could be brought to a side of his is what comes there when it is sent', () => {
   let asked = 0, less = 0 // less: somebody of his takes out the one that comes
   plays(MATCHES.length, (s, v) => {
