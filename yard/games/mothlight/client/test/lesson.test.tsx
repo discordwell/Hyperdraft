@@ -113,7 +113,7 @@ describe("the first lesson on the page", () => {
   it("comes to a first run before its lanterns, and to nobody who has played or met the guide", async () => {
     const first = begun();
     expect(isDue(first.any)).toBe(true);
-    expect(first.draw()).not.toContain("Choose your lantern");
+    expect(first.draw()).not.toContain("Take one with you");
     await first.press(/^takeRelic:/);
     expect(isDue(first.any)).toBe(false);
 
@@ -123,7 +123,7 @@ describe("the first lesson on the page", () => {
     for (const known of [played, met]) {
       const again = begun(known);
       expect(isDue(again.any)).toBe(false);
-      expect(again.draw()).toContain("Choose your lantern");
+      expect(again.draw()).toContain("Take one with you");
     }
   });
 
@@ -155,6 +155,6 @@ describe("the first lesson on the page", () => {
     go("Done");
     expect([store.lesson(), store.obs()]).toEqual([null, run]);
     expect([lessonLeft(any), isDue(any)]).toEqual([true, false]);
-    expect(draw()).toContain("Choose your lantern");
+    expect(draw()).toContain("Take one with you");
   });
 });
