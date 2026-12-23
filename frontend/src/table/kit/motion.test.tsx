@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { Choice } from './Choice';
-import { Motion, type Blow } from './motion';
+import { fromNow, Motion, type Blow } from './motion';
 import { swingOf } from './strike';
 
 afterEach(() => vi.restoreAllMocks());
@@ -136,4 +136,13 @@ it('what is taken out of a choice comes to the hand from where it lay there', ()
   view.rerender(page(step(1, was), was, false)); // the answer is on its way
   view.rerender(page(step(2, now), now, false));
   expect(ways.map(([from]) => from.translate)).toEqual(['500px 0px']);
+});
+
+// A large card came up to 0.15 s after the sound and the number of its own blow: the browser counts from when it first draws it (2026-12-23, Nine Fires, Yu-Gi-Oh!).
+it('a movement begins when it is called, and not when it is first drawn', () => {
+  const moves = { startTime: null } as unknown as Animation, clock = vi.spyOn(performance, 'now').mockReturnValue(4000);
+  vi.stubGlobal('document', { timeline: { currentTime: 3990 } });
+  expect(fromNow(moves).startTime).toBe(4000);
+  vi.unstubAllGlobals();
+  clock.mockRestore();
 });
