@@ -1,8 +1,7 @@
 // Rule 9, a gate for any story: every enemy and person has a picture of their own (B 5.14: "the same chick that you've
 // seen in three different acts"; "Every new monster needs a new skin."). No painting carries two people or two kinds,
 // a person stands only on their own paintings, and one person keeps one look. The likeness list, which finds three
-// files of one face, is pixels and a reader's: the harness adds it from `tools/art/check`
-// (harness/checks/story/one-face-one-person.check.ts).
+// files of one face, is pixels and a reader's: `pnpm yard art check` prints it.
 
 import type { Finding, StoryRule } from "./rule.ts";
 import { guarded } from "./rule.ts";

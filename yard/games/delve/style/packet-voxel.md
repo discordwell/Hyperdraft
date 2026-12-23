@@ -114,7 +114,7 @@ hue is azure on the meadow, with emerald within five points of it, cyan on the S
 | Woken Bear (Act 1) | `figures/delve_bear.vox` | heavy and humped at the shoulder, slate-blue with a paler chest and muzzle, small dark ears, frost in its coat, pale lit eyes and claws; rears up to strike | 0.86 tall, about 1 long |
 
 Every foe of Act 1 is built (T7 r11, 2026-12-11: the Risen Stone, the Digger and the Woken Bear were the last three
-stand-ins of the act the owner plays first). The cast stage (G1, 2026-12-11) built the rest of the cast, so no foe and
+stand-ins of the first act). The cast stage (G1, 2026-12-11) built the rest of the cast, so no foe and
 no person stands in:
 
 | Figure | Model | Silhouette and inks | Height beside Wren |
@@ -224,8 +224,9 @@ it, and each tells at a glance from the others:
 - **A frozen block**: a toothed cap of rime along its top and a six-armed frost star.
 - **The seam's vein** carries its metal's own ink, lit pale along its top, with the keyline round it and its shadow on
   the rock, so lake-iron still reads on the Stair's teal.
-- **The noise**: rings round the seam's face, each heard ring rose, a part ring as its arc, a ring still to come a faint
-  dashed line.
+- **The noise**: waves in the rock from the seam to the head asleep in its hollow, each heard wave rose, a part of one as
+  its arc, one still to come a faint dotted line. At the last his eyes are open. Up, he leaves the hollow black. Where she
+  digs on, rings round the block's face, drawn the same way.
 - **The roads' marks**: a Cairn standing (three stones stacked), a worked edge (a bluesilver blade), Light the Room's
   growing light (the framed pane); between fights, shut rock (a dark block barred) and a relic (a keystone).
 - **Buttons**: every button in Wren's mustard with its word in the text's ink, as Work and "Dig on" are.

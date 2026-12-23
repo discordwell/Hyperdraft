@@ -1,11 +1,21 @@
 /** What happens in a trick, as the table shows it: how long each part stays, and its line in the log. */
 import type { Beat, Step } from '../../types';
+import type { Layout } from './layout';
 import type { CatsBoard, PlaceName, Trick, Who } from './types';
 
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
 /** A beat with the names of the cats and places in it, for the board to draw. */
 export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: string | null };
+
+/** So many ms after this beat begins the cat that goes somewhere in it comes down there (as the frame lets it fly): what it changes, it changes then. 0 where nobody goes anywhere. */
+export function landsMs(beat: CatBeat | null | undefined, trick: Trick | null, at: Layout): number {
+  if (!beat?.side || !beat.place || !/^(lies|moves|visits)$/.test(beat.kind)) return 0;
+  const middle = (who: Who, place: PlaceName) => { const { x, y, w, h } = at[who].touch[place]; return { x: x + w / 2, y: y + h * 0.7 }; };
+  const { you, foe } = at.stand, stood = trick && beat.cat ? at.stand[(beat.cat === trick.lead) === (trick.by === 'you') ? 'you' : 'foe'] : { x: (you.x + foe.x) / 2, y: you.y };
+  const from = beat.kind === 'moves' ? middle(beat.side, beat.place) : stood, to = middle(beat.to_side ?? beat.side, beat.to_place ?? beat.place);
+  return Math.round(Math.min(720, 380 + Math.hypot(to.x - from.x, to.y - from.y) * 0.4));
+}
 
 /** Why the winner won, in the words the sill says too. */
 export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'answer'>, board: CatsBoard): string {
@@ -20,15 +30,19 @@ export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'an
 export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
   const b = raw as CatBeat, name = (id: unknown) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody';
   const cat = name(b.cat), house = HOUSE[b.side ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
+  // A cat of theirs is no card that is held up: it comes over the hedge itself (`acts`), and says what it does beside it while one reads that.
+  const theirs = step.by === 'foe', reads = 3.8 + 0.1 * (step.board.cards[step.source ?? '']?.text ?? '').split(/\s+/).length;
+  const last = step.board.phase === 'over' && step.beats[step.beats.length - 1] === raw ? 1.7 : 0; // the last cat of a match comes down, and there is a breath before anybody has won
   switch (b.kind) {
-    case 'meets': return { ...b, down: true, lasts: 1.5, says: undefined };
+    case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
+    case 'meets': return { ...b, acts: theirs, down: true, lasts: theirs ? reads : 1.5, says: undefined };
     case 'fight': {
       const t = board.trick, won = b.winner === t?.by, [lead, answer] = b.numbers as [number, number];
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? other as string : null;
-      return { ...b, kind: 'bout', home, down: true, lasts: 2.3, says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
+      return { ...b, kind: 'bout', home, down: true, lasts: theirs ? 3.7 : 2.75, says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
     }
-    case 'lies': return { ...b, lasts: 0.95, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
+    case 'lies': return { ...b, lasts: 0.95 + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
     case 'moves': return { ...b, lasts: 1.1, says: `${cat} goes to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
     case 'leaves': return { ...b, lasts: 1.2, says: `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
@@ -39,6 +53,6 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     case 'sick': return { ...b, lasts: 3, says: `Everybody at ${house} bowl is sick` };
     case 'well': return { ...b, lasts: 1.4, says: `Nobody is sick at ${house} bowl any more` };
     case 'draws': return { ...b, lasts: 1, says: `${b.cats} cats more for ${house} hand` };
-    default: return null; // a lead is the step itself
+    default: return null;
   }
 }

@@ -1,9 +1,12 @@
 /** What a Magic game gives the frame besides its board (`module.ts`): the main button, how a step reads, what counts as dead. */
-import type { Move, Step } from '../types';
+import type { Beat, Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS } from './signs';
+import { heavyOf } from '../kit/carry';
+import { still } from '../kit/motion';
 import { has, type MagicBoard } from './shape';
+import { clockOf } from './clock';
 import { blowOf } from './strikes';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
@@ -33,7 +36,7 @@ const VERBS: [RegExp, string][] = [
 export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): string {
   if (NO_NEWS.includes(step.kind) || (step.kind === 'resolve' && /'s ability happens$/.test(step.label))) return '';
   const foe = step.by === 'foe';
-  const said = (step.kind === 'act' ? `Use ${step.label.split(': ')[0]}` : step.label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+  const said = (step.kind === 'act' ? `Use ${step.label.split(': ')[0]}${/ → .*$/.exec(step.label)?.[0] ?? ''}` : step.label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
   const verb = VERBS.find(([from]) => from.test(said));
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
@@ -44,14 +47,21 @@ const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause'> = {
+/** What a land says of its mana and of how it comes in: nobody has to stop for that when the other side lays one. */
+const ONLY_MANA = /^$|^\{T\}: Add [^.]*\.( Activate only if [^.]*\.)?$|enters tapped|^When this land enters, surveil 1\.$/;
+
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
     const text = card.text.replace(/ ?\([^)]*\)/g, '') + (card.warped ? `\nCast for its warp cost ${card.warped}: it leaves at end of turn.` : '');
-    return { text, line: card.line, glance: !text && has(card, 'Land'), terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    const land = has(card, 'Land');
+    return { text, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
+  lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
+  heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
+  ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
   yourMove: (board) => {
@@ -73,6 +83,6 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   },
   modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
-  dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
+  dies: (from, to, card) => /creatures|others|lanes/.test(from) && (to === null ? !!card.token : /graveyard|exile/.test(to)), // any other that is nowhere went back to a hand
   saysGone: (step, name) => / exiled\b/.test(step.label) && step.label.includes(name), // "their Badgermole Cub exiled"
 };

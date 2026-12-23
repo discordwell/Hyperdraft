@@ -1,13 +1,18 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN, SETTINGS, and CREDITS for a game with credits. A save this build cannot load
+// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN (which comes first over a run that is won:
+// going-on.ts), SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load
 // says why in one line; its profile is kept.
 
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
-import { SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { LastRuns, StreakLine } from "../ui/Past.tsx";
+import { SaveRefused } from "../ui/SaveRefused.tsx";
+import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { goingOn } from "./going-on.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
 
 /** The title's size on a phone, where the desk's 56 px would take a third of the page's height. */
@@ -27,19 +32,35 @@ export function Title() {
         )}
       </p>
     );
+  // His wins in a row and his last runs (session/past.ts), for a browser that finished a run; nothing for a new one.
+  const past = store.past.last.length === 0 ? null : (
+    <div className={phone ? "row" : "col"} data-region="past" style={{ gap: phone ? PHONE.gap : 2, alignItems: "center", flexWrap: "nowrap", alignSelf: phone ? "flex-start" : "center" }}>
+      <StreakLine style={phone ? { fontSize: "var(--fs-sm)" } : undefined} />
+      <LastRuns />
+    </div>
+  );
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
+      {going.label}
+    </TipButton>
+  );
   const controls = (
     <div className="col" style={{ gap: phone ? PHONE.gap : 10, alignItems: "stretch", minWidth: 240, marginTop: phone ? 0 : 12 }}>
-      {save.kind === "ok" && (
-        <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
-          CONTINUE
-        </TipButton>
-      )}
+      {going?.first === true && onward}
       <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => store.send({ kind: "newRunPage" })}>
         NEW RUN
       </TipButton>
+      {going?.first === false && onward}
+      {!phone && past}
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
+      {words.terms !== undefined && (
+        <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
+          RULES
+        </TipButton>
+      )}
       {(words.credits ?? []).length > 0 && (
         <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>
           CREDITS
@@ -47,12 +68,7 @@ export function Title() {
       )}
     </div>
   );
-  const stale =
-    save.kind === "stale" ? (
-      <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-        Save not loaded: {save.why}.
-      </p>
-    ) : null;
+  const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
   // On a phone, held landscape: the title, its hook and any word on the save at the left, the controls in a column at
   // the right, so the page is two short columns and not one tall one.
   if (phone)
@@ -61,6 +77,7 @@ export function Title() {
         <div className="col" style={{ flex: "1 1 0", maxWidth: 440, gap: 12 }}>
           <h1 style={{ fontSize: PHONE_TITLE, lineHeight: 1 }}>{words.title}</h1>
           {hook}
+          {past}
           {stale}
         </div>
         {controls}

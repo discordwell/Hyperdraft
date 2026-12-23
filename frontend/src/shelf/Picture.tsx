@@ -3,8 +3,9 @@
  * its own fight taken by `scripts/shelf/shoot.mjs`. A game nobody has photographed yet shows the cover its build brought,
  * two of its paintings, or its name on a colour of its own.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { pic } from '../table/kit/face';
+import FAINT from './pictures/faint.json';
 
 const TAKEN = import.meta.glob<string>('./pictures/*.webp', { eager: true, query: '?url', import: 'default' });
 
@@ -22,6 +23,10 @@ const hue = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCod
 function useNear(already: boolean) {
   const at = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(already || !('IntersectionObserver' in window));
+  useLayoutEffect(() => { // what is in sight already comes with the first picture of the page
+    const box = at.current?.getBoundingClientRect();
+    if (!near && box?.height && box.top < window.innerHeight * 1.5) setNear(true);
+  }, [near]);
   useEffect(() => {
     if (near || !at.current) return;
     const watch = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && setNear(true), { rootMargin: '50% 0px' });
@@ -43,13 +48,24 @@ interface PictureProps {
 
 export function Picture({ id, name, cover = null, faces, kind = 'card', first = false }: PictureProps) {
   const [broken, setBroken] = useState(false);
+  const [here, setHere] = useState(false);
   const { at, near } = useNear(first);
   const taken = TAKEN[`./pictures/${id}.webp`];
   const small = TAKEN[`./pictures/${id}-small.webp`];
   const src = taken ?? cover;
-  if (!broken && !near && (src || faces)) return <span ref={at} className="shelf-ahead" />;
+  const faint = (FAINT as Record<string, string>)[id];
+  const ground: CSSProperties | undefined = taken && faint ? { backgroundImage: `url(${faint})` } : undefined;
+  if (!broken && !near && (src || faces)) return <span ref={at} className="shelf-ahead" style={ground} />;
   const load = { alt: '', decoding: 'async', onError: () => setBroken(true), ...(first && { fetchpriority: 'high' }) } as const;
-  if (!broken && src) return <img src={src} {...(taken && small && { srcSet: `${small} ${WIDE[kind][1]}w, ${taken} ${WIDE[kind][0]}w`, sizes: CHOOSE[kind] })} {...load} />;
+  if (!broken && src) {
+    // It comes out of its own colours (`faint.json`: sixteen dots of it, which came with the page).
+    return (
+      <span className="shelf-ahead" style={ground}>
+        <img ref={(img) => void (img?.complete && img.naturalWidth && setHere(true))} data-here={here ? '' : undefined} onLoad={() => setHere(true)}
+          src={src} {...(taken && small && { srcSet: `${small} ${WIDE[kind][1]}w, ${taken} ${WIDE[kind][0]}w`, sizes: CHOOSE[kind] })} {...load} />
+      </span>
+    );
+  }
   if (!broken && faces) return <span className="shelf-faces">{faces.map((art) => <img key={art} src={pic(art, 320)} {...load} />)}</span>;
   return <span className="shelf-plate" style={{ background: `oklch(0.42 0.09 ${hue(id)})` }}>{name}</span>;
 }

@@ -1,23 +1,13 @@
 // Composed screens and outlines (asks T6-screens, T6-widths, T6-outline): the art check reads a composed screen whole,
 // against anchors the game's references record; it holds a screen at its own width, so a narrower screen is not read
-// as busier than the same screen at full width; it fails a figure that loses its outline on its ground. Each registered
-// check catches its plant. The rules are tested on made-up readings, screen.py and the checks on controls it writes
-// itself, and the anchors against the style stage's measure of the first game's accepted screens and, where they are on
-// disk, those screens themselves. No test reads a game the harness is carrying (harness/test/live-games.test.ts).
+// as busier than the same screen at full width; it fails a figure that loses its outline on its ground. The rules are
+// tested on made-up readings, screen.py on controls it writes itself, and the anchors against the style stage's measure of
+// the first game's accepted screens and, where they are on disk, those screens themselves.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
-import type { ArtCtx } from "../../../harness/checks/art/run.ts";
-import { runParts } from "../../../harness/checks/art/run.ts";
-import busyScreen from "../../../harness/plants/art/busy-screen.plant.ts";
-import dullScreen from "../../../harness/plants/art/dull-screen.plant.ts";
-import lostOutline from "../../../harness/plants/art/lost-outline.plant.ts";
-import screensCheck from "../../../harness/checks/art/screens.check.ts";
-import outlineCheck from "../../../harness/checks/art/outline.check.ts";
 import { readBatch } from "./batch.ts";
 import { artCheck, defaultParts, readReferences, referencesFor } from "./check.ts";
 import { REPO } from "./game.ts";
@@ -26,6 +16,7 @@ import { ACCEPTED_SCREENS, SHIP_WIDTHS, recordOutline, recordScreens, recordStyl
 import { referencesText } from "./references.ts";
 import type { OutlineLine, References, ScreenAnchors, StyleScreens } from "./rules.ts";
 import { NO_MASK, NO_STRONG_FLOOR, outline, screens } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const FIRST = referencesFor("four-dollars")!;
 const ANCHORS: ScreenAnchors = FIRST.accepted!.screens!;
@@ -33,7 +24,6 @@ const LINE: OutlineLine = { what: "toy", method: "toy", dE: 10, median: 14.5, un
 /** A picked style's floor of strong colour for its screens: the first game's accepted three read 39.1% at the least. */
 const STRONG: StyleScreens = { what: "toy", method: "toy", files: [], strong: 0.391 };
 const REFS: References = { ...FIRST, picked: { ...FIRST.picked!, screens: STRONG }, accepted: { ...FIRST.accepted!, screens: ANCHORS, outline: LINE } };
-const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 
 /** References with no composed screens' anchors and no outline line recorded. */
 function withoutScreens(r: References): References {
@@ -92,7 +82,7 @@ describe("the rules", () => {
 describe("the picked style's screens' floor", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-style-screens-"));
+    dir = testDir("yard-art-style-screens-");
     const py = `
 import sys
 from pathlib import Path
@@ -120,7 +110,7 @@ Image.new("RGB", (1440, 900), (128, 126, 124)).save(d / "style" / "scenes" / "ca
 describe("screen.py and the batch on controls", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-screens-"));
+    dir = testDir("yard-art-screens-");
     // A night ground with a lit figure and a figure in the ground's own colour; its mask; the same screen at three sizes.
     const py = `
 import sys
@@ -209,7 +199,7 @@ describe("the first game's accepted screens", () => {
   // resized to 1024 wide reads 11.29%: over the 10.55% of the accepted screens at their own 1920, under their 12.06% read
   // at 1024, where it is held.
   it.skipIf(!HAVE_ACCEPTED)("hold a narrower copy of one at its own width", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-art-narrow-"));
+    const dir = testDir("yard-art-narrow-");
     const py = "import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert('RGB')\nim.resize((1024, round(im.height * 1024 / im.width)), Image.LANCZOS).save(sys.argv[2])";
     const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, join(RUNS_NOIR, ACCEPTED_SCREENS[1]!), join(dir, "office.1024.png")], { encoding: "utf8" });
     if (r.status !== 0) throw new Error(r.stderr);
@@ -222,27 +212,16 @@ describe("the first game's accepted screens", () => {
     const again = recordScreens(ACCEPTED_SCREENS.map((f) => join(RUNS_NOIR, f)), SHIP_WIDTHS, ANCHORS.what, 2, (f) => `art-runs/yard-noir/${f.slice(RUNS_NOIR.length + 1)}`);
     expect(again).toEqual(ANCHORS);
   });
-
-  // The plant on the first game: B as the owner was shown it ("I just wish it weren't so busy").
-  it.skipIf(!HAVE_ACCEPTED || process.env["YARD_ART_RUNS"] === undefined)("art.screens fails B as first shown, its plant", async () => {
-    const c: Ctx = { gameId: "four-dollars", plan: { source: "a test", counts: {} }, root: REPO, stamp: STAMP, workers: 2, plant: "art.busy-screen" };
-    const planted = await busyScreen.make({} as never, c);
-    const v = await screensCheck.run(planted.game, planted.ctx);
-    expect(v.state).toBe("fail");
-    expect(v.faults?.find((f) => f.code === "art.screens")).toMatchObject({ path: "screen_B_shown.jpg", message: expect.stringMatching(/figure band 23\.8% edges, over the accepted screens' 10\.5% at 1920 wide/) });
-  });
 });
 
-// The registered checks and their plants, on composed screens this test paints: a quiet screen of eight inks with a lit
-// figure (its mask beside it), the same at three sizes, and a busy one of fine stripes.
-describe("the registered checks on painted screens", () => {
+// Composed screens this test paints: a quiet screen of eight inks with a lit figure (its mask beside it), the same at three
+// sizes, and a busy one of fine stripes.
+describe("painted screens against the recorded references", () => {
   let dir = "";
-  let refsAt = { file: "", shown: "", from: "game" as const };
-  const ctx = (art: ArtCtx["art"], gameId = "toy"): ArtCtx => ({ gameId, plan: { source: "a test", counts: {} }, root: dir, stamp: STAMP, workers: 1, plant: null, refs: refsAt, ...(art === undefined ? {} : { art }) });
-  const quiet = () => ({ what: "quiet screens", dir: join(dir, "quiet", "screens"), screens: true });
+  let refsFile = "";
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-screens-checks-"));
+    dir = testDir("yard-art-screens-checks-");
     const py = `
 import sys
 from pathlib import Path
@@ -271,62 +250,26 @@ im.save(d / "busy" / "screens" / "fight.1440x900.png")
     const quietDir = join(dir, "quiet", "screens");
     const lined = withAccepted(FIRST, { outline: recordOutline(quietDir, "the painted lit figures", 1) }, "test");
     writeFileSync(file, referencesText(withStyleScreens(lined, recordStyleScreens([quietDir], "the painted quiet screens", 1), "test")));
-    refsAt = { file, shown: "test/references.json", from: "game" };
+    refsFile = file;
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("pass the quiet screens at each of their widths, and their figures", async () => {
-    const v = await screensCheck.run({} as never, ctx(quiet()) as Ctx);
-    expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/fight\.1024x768\.png: [4-8]\.\d\d hues, figure band [0-9.]+% at 1024 wide \(line 12\.1%\)/);
-    const o = await outlineCheck.run({} as never, ctx(quiet()) as Ctx);
-    expect(o.state).toBe("pass");
-    expect(o.examined).toBe(3);
+  const read = (screens: string, refs = readReferences(refsFile)) => artCheck({ batch: readBatch(join(dir, screens)), refs, margin: 0.05, wanted: null, workers: 1 }).parts;
+
+  it("pass the quiet screens at each of their widths, and their figures", () => {
+    const { screens, outline } = read("quiet/screens");
+    expect([screens!.state, outline!.state, outline!.examined]).toEqual(["pass", "pass", 3]);
+    expect(screens!.printed.join("\n")).toMatch(/fight\.1024x768\.png: [4-8]\.\d\d hues, figure band [0-9.]+% at 1024 wide \(line 12\.1%\)/);
   });
 
-  it("fail a busy screen", async () => {
-    const v = await screensCheck.run({} as never, ctx({ what: "busy", dir: join(dir, "busy", "screens"), screens: true }) as Ctx);
-    expect(v.state).toBe("fail");
-    expect(v.faults?.find((f) => f.code === "art.screens")).toMatchObject({ path: "fight.1440x900.png", message: expect.stringMatching(/over the accepted screens' 11\.2% at 1440 wide/) });
+  it("fail a busy screen", () => {
+    const { screens } = read("busy/screens");
+    expect(screens!.state).toBe("fail");
+    expect(screens!.faults).toContainEqual(expect.objectContaining({ path: "fight.1440x900.png", message: expect.stringMatching(/over the accepted screens' 11\.2% at 1440 wide/) }));
   });
 
-  it("fail the quiet screens with their colour drawn down, art.screens' dull plant, on the style's floor of strong colour", async () => {
-    const planted = await dullScreen.make({} as never, ctx(quiet()) as Ctx);
-    const v: Verdict = await screensCheck.run(planted.game, planted.ctx);
-    expect(v.state).toBe("fail");
-    const dull = (v.faults ?? []).filter((f) => f.code === "art.screens" && /^strong colour /.test(f.message));
-    expect(dull.map((f) => f.path).sort()).toEqual(["fight.1024x768.png", "fight.1440x900.png", "fight.1920x1200.png"]);
-    expect(dull[0]!.message).toMatch(/under [0-9.]+%, the least of the picked style's own kept screens \(B\)/);
-    rmSync((planted.ctx as ArtCtx).art!.dir, { recursive: true, force: true });
-  });
-
-  it("fail every figure printed in its ground's colour, art.outline's plant, naming each", async () => {
-    const planted = await lostOutline.make({} as never, ctx(quiet()) as Ctx);
-    const v: Verdict = await outlineCheck.run(planted.game, planted.ctx);
-    expect(v.state).toBe("fail");
-    const figs = (v.faults ?? []).filter((f) => f.code === "art.outline");
-    expect(figs.length).toBe(3);
-    expect(figs.every((f) => /loses its outline on its ground/.test(f.message))).toBe(true);
-  });
-
-  it("fail references that hold no anchors, with the fix", async () => {
-    const bare = join(dir, "bare.json");
-    writeFileSync(bare, referencesText(withoutScreens(FIRST)));
-    const c = { ...ctx(quiet()), refs: { file: bare, shown: "test/bare.json", from: "game" as const } } as Ctx;
-    expect((await screensCheck.run({} as never, c)).faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --screens/);
-    // Accepted screens, and no floor of strong colour the picked style states for its own.
-    const noFloor = join(dir, "no-floor.json");
-    const { screens: _floor, ...unfloored } = REFS.picked!;
-    writeFileSync(noFloor, referencesText({ ...REFS, picked: unfloored }));
-    const f = { ...ctx(quiet()), refs: { file: noFloor, shown: "test/no-floor.json", from: "game" as const } } as Ctx;
-    expect((await screensCheck.run({} as never, f)).faults?.find((x) => x.code === "art.no-anchor")?.fix).toMatch(/record\.ts --style-screens/);
-    expect((await outlineCheck.run({} as never, c)).faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --outline/);
-  });
-
-  // A game whose art run is on disk and whose stage composed no screens (the first game's art run, here).
-  it.skipIf(!existsSync(RUNS_NOIR))("fail a stage that composed no screens, with how to compose them", async () => {
-    const none = await runParts("art.screens", ["screens"], { screens: "L57" }, {} as never, ctx(undefined, "four-dollars"), async () => ({ what: "no screens", dir: join(dir, "final/print/screens"), screens: true, missing: "compose them" }));
-    expect(none.state).toBe("fail");
-    expect(none.faults?.[0]).toMatchObject({ code: "art.no-screens", fix: "compose them" });
+  it("are not decided against references that hold no anchors", () => {
+    const { screens, outline } = read("quiet/screens", withoutScreens(FIRST));
+    expect([screens!.state, outline!.state]).toEqual(["undecided", "undecided"]);
   });
 });

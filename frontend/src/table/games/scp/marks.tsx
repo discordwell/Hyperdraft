@@ -41,12 +41,12 @@ export function Coin({ children, className = '' }: { children?: ReactNode; class
   return <span className={`scp-coin ${className}`}><Sign is="coin" />{children}</span>;
 }
 
-/** Small cards side by side, some of them burning: what a lie would leave of a hand. */
-export function Life({ cards, burning, className = '' }: { cards: number; burning: number; className?: string }) {
+/** Small cards side by side, some of them burning, and some that only the worst lie would burn: what a lie would leave of a hand. */
+export function Life({ cards, burning, might = burning, className = '' }: { cards: number; burning: number; might?: number; className?: string }) {
   const shown = Math.max(cards, 1);
   return (
     <span className={`scp-life ${className}`} aria-hidden>
-      {Array.from({ length: shown }, (_, i) => <i key={i} data-gone={cards === 0 ? '' : undefined} data-burns={i >= cards - burning && cards > 0 ? '' : undefined} />)}
+      {Array.from({ length: shown }, (_, i) => <i key={i} data-gone={cards === 0 ? '' : undefined} data-burns={i >= cards - burning && cards > 0 ? '' : undefined} data-might={i >= cards - might && i < cards - burning ? '' : undefined} />)}
     </span>
   );
 }

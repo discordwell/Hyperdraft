@@ -96,9 +96,8 @@ def _groundhog(f, me, aims):
 
 
 def _tomorrow(f, seat):
-    held = f.copy()
-    held.tape[f.day + 1] = f.tape[f.day]
-    return f"Rate {held.rate(seat, f.day + 1)} tomorrow", f"leave the Rate at {f.rate(seat, f.day + 1)}"
+    """The Rates as the weather cards show them, before a Dove or the like makes them another for one side."""
+    return f"Rate {f.tape[f.day]} tomorrow", f"leave the Rate at {f.tape[f.day + 1]}"
 
 
 _trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,
@@ -672,21 +671,21 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no C
 # ---------------------------------------------------------------- the decks
 
 DECKS: dict[str, dict[str, int]] = {
-    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
+    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 1, "Unicorn": 2,
+                 "Night Owl": 1, "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
                  "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 1},
-    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
-                  "Margin Call": 2, "Downgrade": 1, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 2, "Bear Market": 2, "Foreclose": 2,
-                  "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Night Owl": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 1, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 1, "Toxic Loan": 2,
+                  "Margin Call": 2, "Downgrade": 1, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 2, "Bear Market": 2, "Audit": 1,
+                  "Foreclose": 2, "Short Sale": 2, "Forced Sale": 2},
+    "Old Money": {"Day Trader": 1, "Squirrel": 2, "Hedgehog": 1, "Night Owl": 1, "Cash Cow": 1, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2,
+                  "Landlord": 2, "Elephant": 2, "Piggy Bank": 1, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
-    "Vulture Fund": {"Cockroach": 2, "Hedgehog": 1, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
-                     "Phoenix": 1, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
-                     "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
-    "Quick Money": {"Hare": 2, "Day Trader": 1, "Grasshopper": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 1, "Overdraft": 2,
-                    "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
-                    "Umbrella": 2},
+    "Vulture Fund": {"Day Trader": 1, "Cockroach": 2, "Hedgehog": 1, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2,
+                     "Zombie Company": 2, "Phoenix": 1, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
+                     "Crash": 1, "Short Sale": 2, "Forced Sale": 2},
+    "Quick Money": {"Hare": 2, "Day Trader": 1, "Grasshopper": 1, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 1,
+                    "Overdraft": 2, "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
+                    "Umbrella": 2, "Forced Sale": 1},
     "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
                      "Dark Pool": 2, "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2,
                      "Foreclose": 1, "Forced Sale": 1, "Audit": 1, "Short Sale": 1},

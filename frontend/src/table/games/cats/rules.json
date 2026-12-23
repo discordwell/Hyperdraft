@@ -1,2 +1,2 @@
-{ "rounds": 10, "hand": 5, "couch": 1, "sunbeam": 2, "bowl": 3, "holds": 4, "sick": -1, "leads": 2,
+{ "rounds": 10, "hand": 6, "couch": 1, "sunbeam": 2, "bowl": 3, "holds": 4, "sick": -1, "leads": 2,
   "kinds": { "sleek": "Leads: 2 better", "fluffy": "Loses: goes home", "scrappy": "Leads: smaller wins", "sneaky": "Leads unseen" } }

@@ -9,9 +9,9 @@ The rules
 
 1. Each seat starts with CAPITAL and HAND cards; the second seat draws SECOND_MORE more. Before the first turn each seat may
    swap any of them, once: they go under its library and it draws as many. A seat at 0 Capital is out.
-2. Your turn: your Cash refills to its maximum, which grows by 1 a turn up to CASH_MOST, your Traders are ready again
-   and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
-   not spend is gone.
+2. Your turn: your Cash refills to its maximum, FIRST_CASH on your first turn and 1 more a turn up to CASH_MOST, your
+   Traders are ready again and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end
+   the turn. Cash you do not spend is gone.
 3. **Borrow**: put Debt on a Trader of yours, up to its Credit, from the moment it comes. Each Debt is 1 Cash now, and
    +1 Attack for as long as it lies there.
 4. **The Rate**: when you end your turn you pay today's Rate in Capital for each Debt you have. The tape shows the
@@ -39,8 +39,10 @@ CAPITAL = 40
 HAND = 5
 SECOND_MORE = 2         # cards the second seat draws beyond that: going first is worth so much
 HAND_MOST = 9
+FIRST_CASH = 2          # with 1, four first turns in ten had nothing in them to do for three of the six decks
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
+NEW_DEBT = "Taken this turn: you can pay it back from the next"
 LEAVE = ("leave",)           # aimed so, a card does not do what it may do as it comes
 RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
 FIXTURES_MOST = 4
@@ -175,7 +177,7 @@ class Seat:
         if not new:                                    # a copy about to be filled
             return
         self.capital = CAPITAL
-        self.cash = self.cash_most = 0
+        self.cash, self.cash_most = 0, FIRST_CASH - 1  # it grows by 1 as a turn begins
         self.hand: list[tuple[str, Card]] = []
         self.library: list[tuple[str, Card]] = []      # the top is the end
         self.discard: list[tuple[str, Card]] = []
@@ -843,8 +845,14 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
     for p in s.floor:
         for n in range(1, f.room(p) + 1):
             out.append((("borrow", p.id, n), None))
-        for n in range(1, min(p.debt - p.fresh, s.cash) + 1):
+        old = p.debt - p.fresh
+        for n in range(1, min(old, s.cash) + 1):
             out.append((("repay", p.id, n), None))
+        if refused:
+            if old and not s.cash:
+                out.append((("repay", p.id, 1), "1 Cash short"))
+            if p.fresh:
+                out.append((("repay", p.id, old + 1), NEW_DEBT))
     for p in s.floor + s.fixtures:
         if p.card.use is not None:
             why = _use_refusal(f, p)
@@ -861,12 +869,32 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
                 out.append((("send", p.id), None))
         if f.sent:
             out.append((("fight",), None))
+    if refused:
+        held = {move[1] for move, why in out if why is None and len(move) > 1}
+        for p in s.floor:
+            if p.id in held:                           # it can be taken up, and so be held over the coin, the pump and the street
+                if not p.debt:
+                    out.append((("repay", p.id, 1), "It has no Debt"))
+                if not f.room(p):
+                    out.append((("borrow", p.id, 1), "Its Credit is used up" if p.credit else "It has no Credit"))
+                if p.id not in f.sent and (f.fought or not f.can_attack(p)):
+                    out.append((("send", p.id), _send_refusal(f, p)))
     if f.sent:
         if refused:
             out.append((("end",), "Your Traders are lined up: attack, or call them back"))
     else:
         out.append((("end",), None))
     return out
+
+
+def _send_refusal(f: Floor, p: Piece) -> str:
+    if p.spent:
+        return "It has attacked this turn"
+    if f.fought:
+        return "You have attacked this turn"
+    if p.new and not p.has(FAST):
+        return "It came this turn: it can attack from the next"
+    return "It cannot attack this turn"
 
 
 def _block_refusal(f: Floor, b: Piece, attacker: Piece) -> Optional[str]:

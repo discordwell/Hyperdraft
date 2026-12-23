@@ -37,6 +37,8 @@ export interface Spot {
   /** Pixels in a unit of its model. */
   scale: number;
   room: number;
+  /** As high as it may be drawn, however full of air: under the numbers of the row above it, also once it has stepped forward. */
+  most: number;
 }
 
 /** Every Trader of a side in its half, none over another's numbers: smaller as they get more, and on a phone in two rows. */
@@ -56,8 +58,8 @@ export function spots(lay: Layout, who: Who, floor: readonly (Card | undefined)[
     const s = sprite(card?.draw ?? 'balloon');
     const cost = card?.cost ?? 1;
     const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (who === 'you' ? 1.1 : 1) * Math.min(1, room / ((phone ? 78 : 215) * u) + 0.12);
-    const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) / s.h);
-    return { x: box.x + box.w / 2 + at * room, y: box.y + tall * (row + 1) - foot - (!phone && n > 5 && i % 2 ? 16 * u : 0), scale, room };
+    const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h), most = phone ? Infinity : tall - foot * 1.7;
+    return { x: box.x + box.w / 2 + at * room, y: box.y + tall * (row + 1) - foot - (!phone && n > 5 && i % 2 ? 16 * u : 0), scale, room, most };
   });
 }
 

@@ -4,7 +4,7 @@ Started by `pnpm yard new` on 2026-12-08, from the owner's sentence:
 
 > A block-world roguelike deckbuilder in three acts: dig, craft, survive the night and go deeper. The owner's words: themed around Minecraft. It is an original world in every name, creature and picture.
 
-Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/delve/`: its `STATUS.md` says where it stands, and `pnpm yard advance --game delve` moves it.
+Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/delve/`: its `STATUS.md` says where it stands.
 
 ## This folder
 

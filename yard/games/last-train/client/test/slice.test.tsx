@@ -1,10 +1,11 @@
 // Last Train's slice (slice.tsx; the early slice's contract.md section 3, "The slice"; shape.tsx `Local`): a card
-// picked up waits for its foe or its flatcar and goes on a drop, a step, Escape, or once it has left the hand; a way
-// taken on the board is kept with its act and day for the chart, over a reload; a water stop opens its page with what
-// it healed; the act seam's pictures are gone through one by one, and every step starts the next seam from its first.
-// The steps are a real run's, played by the sim's player through the engine's bridge.
+// picked up waits for its foe or its flatcar and goes on a drop, a step, Escape, or once it has left the hand; a drink
+// at Water opens its page with what it healed; a Pick-up stop entered says what it picked up; the pictures a step plays
+// are gone through one by one, and every step starts the next from its first. The steps are a real run's, played by the
+// sim's player through the engine's bridge.
 
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { ActionKey, Committed, ShellState } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
@@ -14,6 +15,8 @@ import type { Local, LtObs, LtState, Shape } from "../shape.tsx";
 import { cancel, slice } from "../slice.tsx";
 
 const start = (): LtState => engine.newRun({ seed: seedsOf("dev", 1)[0]!, difficulty: "regular", variant: null }, engine.profiles.fresh);
+/** The run's first fight. */
+const fighting = (): LtState => ({ ...start(), inner: firstFight(game, start().inner) });
 
 /** One step by key, as the session commits it. */
 function commit(s: LtState, key: ActionKey): { readonly step: Committed<Shape>; readonly state: LtState } {
@@ -43,25 +46,31 @@ function playUntil(want: (o: LtObs) => boolean): { readonly state: LtState; read
 
 const restOffered = (o: LtObs): boolean => o.inner.screen.view === "board" && o.legal.some((l) => (l.key as string) === "offDuty:rest");
 
+/** The kind of stop a stop of the run's map is, as the state holds it (a stop hidden on the map included). */
+const kindOf = (s: LtState, stop: string): string | undefined => s.inner.run.map?.stops.find((x) => x.id === stop)?.kind;
+
+/** A travel the page offers to a stop of this kind, or null. */
+const travelTo = (s: LtState, kind: string): ActionKey | null => engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && kindOf(s, l.action.action.stop) === kind)?.key ?? null;
+
 describe("the pick", () => {
   it("waits for its target, and goes on a drop, on Escape, and on any step", () => {
     const l0 = slice.init();
-    expect(l0).toEqual({ aim: null, rest: null, seamAt: 0, taken: [] });
+    expect(l0).toEqual({ aim: null, rest: null, seamAt: 0 });
     const held = slice.update(l0, { t: "aim", card: 7 }, null);
     expect(held.aim).toBe(7);
     expect(slice.update(held, { t: "drop" }, null).aim).toBeNull();
     expect(cancel(held)).toEqual(l0);
     expect(cancel(l0)).toBeNull();
-    const s = start();
+    const s = fighting();
     const o = engine.observe(s);
     const play = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "play")!;
     expect(slice.onStep!(commit(s, play.key).step, held).aim).toBeNull();
   });
 
   it("stays while its card is in the hand once the replay settles, and goes once the card has left it", () => {
-    const s = start();
+    const s = fighting();
     const o = engine.observe(s);
-    if (o.inner.screen.view !== "encounter") throw new Error("the run opens on a fight");
+    if (o.inner.screen.view !== "encounter") throw new Error("no fight");
     const [inHand] = o.inner.screen.hand;
     const held: Local = { ...slice.init(), aim: inHand!.uid as number };
     expect(slice.onSettle!(o, held)).toBe(held);
@@ -70,32 +79,45 @@ describe("the pick", () => {
   });
 });
 
-describe("the ways taken and the stops", () => {
-  it("keeps each way taken on the board with its act and day, a water stop's heal on its page until the next step, and the ways over a reload", () => {
+describe("the stops", () => {
+  it("opens a drink at Water on its page with what it healed, until the next step", () => {
     const run = playUntil(restOffered);
     let local = slice.init();
     for (const step of run.steps) local = slice.onStep!(step, local);
-    const board = run.steps.filter((c) => c.before.inner.screen.view === "board");
-    expect(board.length).toBeGreaterThan(0);
-    expect(local.taken).toEqual(board.map((c) => ({ act: c.before.inner.run.act, day: c.before.inner.run.day, action: (c.action as { action: unknown }).action })));
-    // Nothing taken off the board (a play, a reward, the shop's buys) is a way taken.
-    expect(local.taken.every((t) => ["follow", "offDuty", "walkBeat", "travel", "mech"].includes(t.action.t))).toBe(true);
     const rest = commit(run.state, "offDuty:rest" as ActionKey);
     local = slice.onStep!(rest.step, local);
-    expect(local.rest).toEqual({ heal: rest.step.after.inner.run.hp - rest.step.before.inner.run.hp, straight: null });
-    expect(local.taken.at(-1)).toEqual({ act: rest.step.before.inner.run.act, day: rest.step.before.inner.run.day, action: { t: "offDuty", what: "rest" } });
+    expect(local.rest).toEqual({ heal: rest.step.after.inner.run.hp - rest.step.before.inner.run.hp });
     const next = engine.observe(rest.state).legal[0]!;
     expect(slice.onStep!(commit(rest.state, next.key).step, local).rest).toBeNull();
-    // Over a reload: the save keeps the ways taken, and only them.
-    const reloaded = slice.kept!.read(JSON.parse(JSON.stringify(slice.kept!.write({ ...local, aim: 3, seamAt: 2 }))));
-    expect(reloaded).toEqual({ aim: null, rest: null, seamAt: 0, taken: local.taken });
   });
 
-  it("reads a save's ways taken as it can: an entry that is not one is dropped, and a save with none is not the slice's", () => {
-    const good = { act: 1, day: 2, action: { t: "follow", lead: "lead_a1_heelers", route: null } };
-    expect(slice.kept!.read({ taken: [good, { act: "1", day: 2, action: { t: "follow" } }, { act: 1, day: 3, action: { t: "play" } }, null] })?.taken).toEqual([good]);
-    expect(slice.kept!.read(null)).toBeNull();
-    expect(slice.kept!.read({ dug: [] })).toBeNull();
+  // A1 r1: the Pick-up is a stop of the chart, and its step comes back to the chart, where nothing else would say it.
+  it("says what the rider taken at a Pick-up brought, until the next step", () => {
+    // On to the first board that offers a Pick-up, Daisy kept at full health, each fight by its first play else the
+    // plain end of the turn, each page's first action; on the chart the stop nearest a Pick-up.
+    let s = start();
+    let key = travelTo(s, "pickup");
+    for (let n = 0; n < 4000 && key === null; n++) {
+      const o = engine.observe(s);
+      if (o.inner.screen.view === "over") break;
+      const play = o.legal.find((l) => l.action.t === "inner" && (l.action.action.t === "play" || l.action.action.t === "takeCard"));
+      const end = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "endTurn" && l.action.action.payload === "");
+      const next = (o.inner.screen.view === "encounter" ? (play ?? end) : o.inner.screen.view === "reward" ? play : undefined) ?? o.legal[0]!;
+      const c = commit(s, next.key);
+      s = { ...c.state, inner: { ...c.state.inner, run: { ...c.state.inner.run, hp: c.state.inner.run.maxHp } } };
+      key = travelTo(s, "pickup");
+    }
+    expect(key).not.toBeNull();
+    // Two riders wait there, each with a carriage: nothing is picked up till one is taken.
+    const at = commit(s, key!);
+    expect(slice.onStep!(at.step, slice.init()).picked).toBeUndefined();
+    const c = commit(at.state, engine.observe(at.state).legal.find((l) => l.key.startsWith("mech:train:road:"))!.key);
+    expect(c.step.after.inner.screen.view).toBe("board");
+    const local = slice.onStep!(c.step, slice.init());
+    expect(local.picked).toBeGreaterThanOrEqual(0);
+    expect(slice.model({ obs: c.step.after, shown: c.step.after, view: engine.present(c.state), legal: c.step.after.legal, local, shell: {} as ShellState, profile: engine.profiles.fresh }).picked).toBe(local.picked);
+    const next = engine.observe(c.state).legal[0]!;
+    expect(slice.onStep!(commit(c.state, next.key).step, local).picked).toBeUndefined();
   });
 });
 
@@ -111,8 +133,8 @@ describe("the act seam", () => {
   it("hands the views what a player may see and what the slice holds", () => {
     const s = start();
     const o = engine.observe(s);
-    const local: Local = { aim: 5, rest: { heal: 4, straight: null }, seamAt: 1, taken: [] };
+    const local: Local = { aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4 };
     const shell = {} as ShellState;
-    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4, straight: null }, seamAt: 1, taken: [], shell });
+    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell, profile: engine.profiles.fresh })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4, shell });
   });
 });

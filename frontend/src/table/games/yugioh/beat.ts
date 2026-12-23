@@ -1,6 +1,6 @@
 /** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
 import type { Beat, Step } from '../../types';
-import { weatherOf } from './Blow';
+import { weatherOf } from './weather';
 import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
 
 interface Happened {
@@ -13,12 +13,21 @@ interface Happened {
   n?: number;
   turn?: number;
   said?: string;
+  /** A card sent back: "hand", or "deck" for the top of it. */
+  to?: string;
   right?: boolean;
   attack?: number;
   against?: number;
   to_attacker?: number;
   to_target?: number;
 }
+
+/** How long the two parts of a blow are told: until what is struck gives way, and then until what it takes reaches a life. */
+const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15, SHOWN = 1.9;
+/** The blow that ends the match has longer for both. */
+const LAST = 1.65;
+/** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
+const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 type Changes = Record<string, unknown>;
@@ -41,6 +50,20 @@ function gone(ids: string[], board: DuelBoard, after: DuelBoard): Changes {
   return set;
 }
 
+/** They go back to a hand or a deck: nothing was destroyed. Where the hand is seen, they lie in it. */
+function back(sent: Happened[], board: DuelBoard, after: DuelBoard): Partial<Beat> & { set: Changes } {
+  const set = gone(sent.map((b) => b.card!), board, after), said: string[] = [];
+  for (const { card, who, to } of sent) {
+    const c = board.cards[card!], owner = who ?? 'you', whose = owner === 'you' ? 'your' : 'their', fused = c?.sub === 'fusion', inHand = to === 'hand' && !fused;
+    if (inHand) {
+      set[`${owner}.hand_size`] = Number(set[`${owner}.hand_size`] ?? board[owner].hand_size) + 1;
+      if (after[owner].hand.includes(card!)) set[`${owner}.hand`] = [...((set[`${owner}.hand`] as string[] | undefined) ?? board[owner].hand), card];
+    }
+    said.push(`${after.cards[card!]?.name ?? c?.name ?? 'A card'} goes back ${inHand ? `to ${whose} hand` : fused ? `to ${whose} extra deck` : `on top of ${whose} deck`}`);
+  }
+  return { set, says: said.join('; ') };
+}
+
 /** It comes to stand in a row, out of wherever it was. */
 function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<Card>, board: DuelBoard, after: DuelBoard): Changes {
   const set: Changes = {};
@@ -53,22 +76,38 @@ function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<C
   return set;
 }
 
-export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
-  const b = raw as unknown as Happened, all = step.beats as unknown as Happened[], after = step.board;
-  const at = all.indexOf(b), id = b.card ?? null, who = b.who ?? 'you';
-  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...raw, kind: b.what, targets: undefined, source: undefined, set, ...more });
+/** What happens in the order it is seen: who falls in a fight breaks under the blow, and then the life goes down. */
+export function inSight(all: readonly Happened[]): readonly Happened[] {
+  const out = [...all];
+  all.forEach((b, i) => {
+    if (b.what !== 'clash' || all[i + 1]?.what !== 'hurt' || all[i + 2]?.what !== 'destroy') return;
+    let end = i + 2;
+    while (all[end]?.what === 'destroy') end++;
+    out.splice(i + 1, end - i - 1, ...all.slice(i + 2, end), all[i + 1]);
+  });
+  return out;
+}
+
+export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
+  const all = inSight(step.beats as unknown as Happened[]), at = step.beats.indexOf(sent as unknown as Beat), after = step.board;
+  const b = all[at], id = b.card ?? null, who = b.who ?? 'you';
+  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...b, targets: undefined, source: undefined, set, ...more, kind: b.what });
 
   if (GOES.includes(b.what)) {
     if (at > 0 && all[at - 1].what === b.what) return null; // it went with the one before it
-    const ids: string[] = [];
-    for (let i = at; i < all.length && all[i].what === b.what; i++) if (all[i].card) ids.push(all[i].card!);
+    const sent: Happened[] = [];
+    for (let i = at; i < all.length && all[i].what === b.what; i++) if (all[i].card) sent.push(all[i]);
+    const ids = sent.map((s) => s.card!);
     const there = ids.filter((c) => SIDES.some((s) => board[s].monsters.includes(c) || board[s].backs.includes(c)));
-    return there.length ? show({ ...gone(ids, board, after), ...(there.some((c) => board.moment?.cards?.includes(c)) ? { moment: null } : {}) }) : null;
+    const { set, ...more } = b.what === 'bounce' ? back(sent, board, after) : { set: gone(ids, board, after) };
+    const m = board.moment, fought = there.some((c) => m?.cards?.includes(c) || m?.target === c); // nobody goes on at one that is gone
+    return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
+  const held: Partial<Beat> = id === step.source ? { down: true } : {}; // the very card that was held up goes to its place
   switch (b.what) {
-    case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' });
-    case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after));
-    case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after));
+    case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
+    case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), held);
+    case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
       const card = after.cards[id!] ?? board.cards[id!];
       return show({
@@ -82,7 +121,11 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
     case 'attack': case 'clash': {
       const c = b.what === 'clash' ? b : all.find((o) => o.what === 'clash' && o.card === id);
       const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);
-      const by = b.what === 'attack' ? who : board.moment?.by ?? board.active;
+      const by = b.what === 'attack' ? who : board.moment?.by ?? board.active, next = all[at + 1]?.what;
+      // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
+      const last = b.what === 'clash' && all.slice(at).some((o) => o.what === 'hurt' && board[o.who ?? 'you'].life <= o.n!);
+      const rams = b.what === 'clash' && !b.target && next === 'hurt';
+      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : 1) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
       return show({
         chain: [],
         moment: {
@@ -90,9 +133,13 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
           clash: c ? { attack: c.attack!, against: b.target && b.what === 'attack' && board.cards[b.target]?.hidden ? null : c.against!, attacker_falls: falls(id), target_falls: falls(b.target), to_attacker: c.to_attacker, to_target: c.to_target }
             : after.moment?.clash ?? board.clashes[id!]?.[b.target ?? 'face'],
         },
-      });
+      }, { lasts, ...(last ? { last } : {}), ...(rams ? { rams } : {}) });
     }
-    case 'hurt': case 'pay': return show({ [`${who}.life`]: Math.max(0, board[who].life - b.n!) });
+    // The blow is over as it is felt: who dealt it goes home.
+    case 'hurt': case 'pay': {
+      const struck = b.what === 'hurt' && all[at - 1]?.what === 'clash', left = Math.max(0, board[who].life - b.n!);
+      return show({ [`${who}.life`]: left, ...(struck ? { moment: null } : {}) }, struck && !left && !all[at - 1].target ? { lasts: AFTER_LAST } : {});
+    }
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
     case 'turn': return id! in board.cards ? show({ [`${id}.stands`]: b.stands }) : null;
     case 'down': return show({ [`${id}.stands`]: 'set', [`${id}.down`]: true });
@@ -102,7 +149,8 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
       return was < 0 ? null : show({ [`${from}.monsters`]: put(board[from].monsters, was, null), ...comes(id!, who, 'monsters', {}, board, after) });
     }
     case 'swallow': return show(b.target ? gone([b.target], board, after) : {});
-    case 'guess': return show({}, { words: undefined });
+    // One that was guessed right is seen before it breaks (Guessed.tsx).
+    case 'guess': return show(b.right && after.cards[id!] && !after.cards[id!].hidden ? { [`cards.${id}`]: { ...after.cards[id!], up: true, down: false } } : {}, { words: undefined, lasts: b.right ? SHOWN : 1.1 });
     default: return null; // draws, searches and the like are seen when the step's own board comes
   }
 }

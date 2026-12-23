@@ -364,7 +364,7 @@ each route, so the run's first choice points at a route without forcing it.
 
 ## 8. Waiting (LN179, LN180)
 
-**There is no held door.** The owner's safe line held things in a pen that kept them from acting (LN179). No rule here
+**There is no held door.** A pen that keeps things from acting is a safe place to wait (LN179). No rule here
 stops a thing's hits: a thing acts every turn until it is caged.
 
 - **A Cornered thing left loose costs more the longer it is left**: twice its hit, every turn, until a cage takes it.
@@ -401,7 +401,7 @@ count. Nothing pays it for the turns it took (L76).
 - **What A4 may not write:** a thing that lowers its own Fright or another's; a thing that opens a filled cage; a
   thing that takes more than one empty cage a turn (a guard's Cut the Bars may knock down one empty cage, never the
   one that stood this turn). The mechanic's `check` refuses each in the content (section 14).
-- **The owner's instance** (LN152, LN155: the Hall Moth that burst the pen and came back every turn) cannot happen:
+- **The fight nobody can leave** (LN152, LN155: a Hall Moth that bursts the pen and comes back every turn) cannot happen:
   there is no burst, and a thing past its nerve goes into the next cage. T4's regression test plays that fight's
   shape: a thing frightened far past its nerve with no cage standing is caged at the next press.
 - **In the simulation** no fight of 96,120 ran to its 30-turn limit, with five players including the random one.
@@ -792,10 +792,10 @@ It changes neither. It relies on:
 | The map of section 10.6 | kept, with LN39 and LN125 | not faulted |
 | Found You!'s hider rule | kept | B5.23's answer |
 | Bars, the push, strain and the class rattle | dropped; cages count how many go in | bars and Block made the safe line (LN179); the push was a second number a thing carried |
-| The held door | dropped | the owner's safe place to wait (LN179, LN180) |
+| The held door | dropped | a safe place to wait (LN179, LN180) |
 | The pot | dropped; its prize is the dares' purse | it did the bars' job under a new name (LN173, LN174) |
 | The days on the door and the lock at a hundred | out of the fight; a cell's chalk at home | not understood (LN171, LN172); 12.4 |
-| Panic and the burst | dropped | the burst's loop was the owner's soft lock (LN152); nothing undoes work now (9) |
+| Panic and the burst | dropped | the burst's loop was a soft lock (LN152); nothing undoes work now (9) |
 | Shaken | dropped | a frightened thing that hits softer is a reason to wait |
 | The half-deck hand | five cards a turn | with half the deck a card found costs nothing, so no card was turned down (research 10.5) |
 | Duck's calm | dropped; a cage every turn is the answer | LN153's answer is now a cage every deck holds every turn, drawn on the stage |

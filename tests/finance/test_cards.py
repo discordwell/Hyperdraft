@@ -68,6 +68,12 @@ def test_groundhog_may_leave_tomorrow_alone():
     assert not [e for e in after.log if e["what"] == "tape"]
 
 
+def test_a_groundhogs_ways_name_the_rates_the_weather_shows():
+    f = table(["Dove"], hand=["Groundhog"], tape=[1, 2, 0, 3])  # with a Dove it said "Rate 0 tomorrow" as the weather went to 1
+    hold, leave = [m for m in at_the_table(f).legal() if m.kind == "play"]
+    assert [hold.label, leave.label] == ["Play Groundhog: Rate 1 tomorrow", "Play Groundhog: leave the Rate at 2"]
+
+
 def test_groundhog_asks_nothing_where_tomorrow_is_as_today():
     match = at_the_table(table(hand=["Groundhog"], tape=[2, 2, 0, 1]))
     assert [m.label for m in match.legal() if m.kind == "play"] == ["Play Groundhog"]

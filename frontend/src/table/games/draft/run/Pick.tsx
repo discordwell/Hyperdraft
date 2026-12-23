@@ -2,12 +2,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { MagicFace, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
+import { say } from '../../../audio';
 import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
 import { draft, type Picking } from './api';
+import { atHand, foil, pan, still, useCovered } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
-import { Cards, fit, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { Cards, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
 import { Window, countOf } from './Window';
 
 const LEAVE_MS = 380;
@@ -41,6 +43,7 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
     const start = performance.now();
     handOn(root.current, last ? null : toward, run.passing);
     const next = await does(draft.pick(run.id, chosen, run.picks.made));
+    if (next?.phase === 'pick') await atHand(next.pack, next.cards, 700);
     await new Promise((r) => setTimeout(r, Math.max(0, LEAVE_MS - (performance.now() - start))));
     if (next) {
       setSealed(next.phase === 'pick' && isSealed(next));
@@ -91,9 +94,16 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
     return () => removeEventListener('keydown', key);
   }, [watch, sealed, open, pass]);
 
+  useEffect(() => { if (ready) say('ready', { after: last ? 0.5 : 0.3 }); }, [ready, last]);
+  // The pictures of a pack are fetched while its packet is still shut.
+  useEffect(() => { if (sealed) void atHand(run.pack, run.cards, 0); }, [sealed, run]);
   // A new pack comes out of the hand on the other side, or out of the packet just torn.
-  const from = () => root.current?.querySelector(sealed || run.pack.length === FULL ? '[data-wrap]' : `[data-packet="${run.passing === 'left' ? 3 : 1}"]`)?.getBoundingClientRect() ?? null;
-  useGlide(root, `${run.picks.made} ${sealed} ${taken.join()}`, from);
+  const arrives = (): Coming | null => {
+    if (sealed) return null;
+    const out = run.pack.length === FULL, el = root.current?.querySelector(out ? '[data-pack]' : `[data-packet="${run.passing === 'left' ? 3 : 1}"]`);
+    return { how: out ? 'out' : 'over', at: el?.getBoundingClientRect() };
+  };
+  useGlide(root, `${run.picks.made} ${sealed} ${taken.join()}`, arrives, run.cards);
 
   return (
     <Cards className="dr-pick" cards={run.cards}
@@ -125,26 +135,35 @@ function isSealed(run: Picking): boolean {
   }
 }
 
-/** The cards go together and over to the next seat, and every other packet at the table one seat on. */
+/** The cards are gathered and go over to the next seat, and every other packet at the table one seat on. */
 function handOn(root: HTMLElement | null, toward: number | null, passing: 'left' | 'right') {
-  if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const mine = root?.querySelector('[data-pack]');
+  if (!root || !mine || toward === null) return;
   const middle = (el: Element) => {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
   };
   const packet = (k: number) => root.querySelector<HTMLElement>(`[data-packet="${k}"]`)!;
-  const mine = root.querySelector('[data-pack]');
-  if (!mine || toward === null) return;
-  const goes = (el: Element, to: { x: number; y: number; w: number }, scale: number, ms: number) => {
-    const at = middle(el);
-    el.animate([{ transform: 'none' }, { transform: `translate(${to.x - at.x}px, ${to.y - at.y}px) scale(${scale})` }], { duration: ms, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
-  };
-  const goal = middle(packet(toward));
-  root.querySelectorAll('[data-pack-card]').forEach((el) => goes(el, goal, goal.w / middle(el).w, LEAVE_MS));
+  const goal = middle(packet(toward)), heap = middle(mine), gathered = 0.42;
+  say('gather', { pan: 0 });
+  say('slide', { after: (LEAVE_MS * gathered) / 1000, pan: pan(goal.x) });
+  if (still()) return;
+  root.querySelectorAll('[data-pack-card]').forEach((el, i) => {
+    const at = middle(el), askew = ((i * 37) % 13) - 6;
+    el.animate([
+      { transform: 'none', easing: 'cubic-bezier(.5,0,.6,1)' },
+      { transform: `translate(${heap.x - at.x + i * 0.6}px, ${heap.y - at.y - i * 0.6}px) rotate(${askew}deg) scale(.9)`, offset: gathered, easing: 'cubic-bezier(.5,0,.5,1)' },
+      { transform: `translate(${goal.x - at.x}px, ${goal.y - at.y}px) rotate(${askew / 3}deg) scale(${goal.w / at.w})` },
+    ], { duration: LEAVE_MS, fill: 'forwards' });
+  });
   for (const k of [1, 2, 3]) {
     const next = passing === 'left' ? k + 1 : k - 1;
-    if (next >= 1 && next <= 3) goes(packet(k), middle(packet(next)), 1, LEAVE_MS);
+    if (next < 1 || next > 3) continue;
+    const at = middle(packet(k)), to = middle(packet(next));
+    packet(k).animate([{ transform: 'none' }, { transform: `translate(${(to.x - at.x) / 2}px, ${(to.y - at.y) / 2 - 10}px) scale(1.15) rotate(${(to.x - at.x) * 0.02}deg)` }, { transform: `translate(${to.x - at.x}px, ${to.y - at.y}px)` }], { duration: LEAVE_MS - 60, delay: k * 20, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
   }
+  // Whoever is handed the pack looks down at it.
+  packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person')?.animate([{ transform: 'none' }, { transform: 'translateY(5px) rotate(-2.5deg)' }, { transform: 'none' }], { duration: 620, delay: LEAVE_MS - 90, easing: 'ease-in-out' });
 }
 
 type Seat = Picking['around'][number];
@@ -186,20 +205,77 @@ function useHeld(run: Picking, taken: string[]): { names: string[]; over: string
   return { names: over ? [...names, over] : names, over };
 }
 
-/** A packet as it is bought. Pull across it, or tap it, and it is open. */
+const PULL = 230; // px across the packet, and its top is off
+/** A packet as it is bought. Pull across its top and the foil comes off under your finger; tap it and it is torn at once. */
 function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
+  const own = useRef<HTMLButtonElement>(null);
   const [torn, setTorn] = useState(false);
-  const pull = useRef<number | null>(null);
-  const tear = () => {
+  const rip = useRef({ part: 0, way: 1, x: null as number | null, pulled: false, frame: 0 });
+  const covered = useCovered();
+  useEffect(() => { if (!covered) say('laid', { after: 0.23, gain: 2 }); }, [covered]);
+  useEffect(() => () => cancelAnimationFrame(rip.current.frame), []);
+  /** The top is off as far as `part`, 0 to 1. */
+  const tear = (part: number) => {
+    const el = own.current, was = rip.current.part;
+    if (!el || part <= was) return;
+    rip.current.part = part;
+    el.dataset.way = rip.current.way > 0 ? 'right' : 'left';
+    el.style.setProperty('--torn', `${part}`);
+    const r = el.getBoundingClientRect();
+    if (Math.floor(part * 9) > Math.floor(was * 9)) foil(r.left + r.width * (rip.current.way > 0 ? part : 1 - part), r.top + r.height * 0.1, 3, rip.current.way * 0.4);
+  };
+  const off = () => {
     if (torn) return;
+    const { x, y } = { x: own.current!.getBoundingClientRect().left + own.current!.offsetWidth / 2, y: own.current!.getBoundingClientRect().top + own.current!.offsetHeight * 0.1 };
+    tear(1);
     setTorn(true);
-    setTimeout(onOpen, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420);
+    foil(x, y, 26);
+    say('torn', { pan: pan(x) });
+    setTimeout(onOpen, still() ? 0 : 230);
+  };
+  /** All the way, by itself. */
+  const goes = () => {
+    if (torn || rip.current.frame) return;
+    const from = rip.current.part, start = performance.now();
+    if (still() || from > 0.9) return off();
+    say('foil');
+    const on = (now: number) => {
+      const part = from + (1 - from) * Math.min(1, Math.max(0, now - start) / 240);
+      tear(Math.min(0.99, part));
+      if (part < 1) rip.current.frame = requestAnimationFrame(on);
+      else off();
+    };
+    rip.current.frame = requestAnimationFrame(on);
   };
   return (
     <div className="dr-packet-place">
-      <button type="button" className="dr-wrap" data-wrap="" data-torn={torn ? '' : undefined} onClick={tear}
-        onPointerDown={(e) => { pull.current = e.clientX; }}
-        onPointerMove={(e) => { if (pull.current !== null && Math.abs(e.clientX - pull.current) > 60) tear(); }}
+      <button ref={own} type="button" className="dr-wrap" data-wrap="" data-alive="" data-torn={torn ? '' : undefined}
+        onClick={() => { if (!rip.current.pulled) goes(); rip.current.pulled = false; }}
+        onPointerDown={(e) => {
+          Object.assign(rip.current, { x: e.clientX, pulled: false });
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const { x, part } = rip.current, r = e.currentTarget.getBoundingClientRect();
+          if (x === null) return; 
+          const far = e.clientX - x;
+          if (!rip.current.pulled) {
+            if (Math.abs(far) < 9) return;
+            Object.assign(rip.current, { pulled: true, x: e.clientX, way: part ? rip.current.way : Math.sign(far) });
+            return;
+          }
+          const now = Math.min(1, part + Math.max(0, far * rip.current.way) / Math.min(PULL, r.width * 0.8));
+          if (now - part < 0.045) return;
+          rip.current.x = e.clientX;
+          say('rip', { pan: pan(e.clientX) });
+          tear(now);
+          if (now >= 1) off();
+        }}
+        onPointerUp={() => {
+          rip.current.x = null;
+          if (rip.current.pulled && rip.current.part > 0.3) goes();
+        }}
+        onPointerCancel={() => { rip.current.x = null; }}
         aria-label="Tear the pack open">
         <Wrap nth={run.round as 1 | 2 | 3} />
       </button>

@@ -29,7 +29,8 @@ HOUSES = {"": "Anyone's", floor.BULL: "Bull Run", floor.BEAR: "Bear Raid", floor
 def constants() -> dict[str, object]:
     size, = {sum(counts.values()) if isinstance(counts, dict) else len(counts) for counts in DECKS.values()}
     return {
-        "CAPITAL": C.CAPITAL, "HAND": _WORDS[C.HAND], "MORE": _WORDS[C.SECOND_MORE], "HAND_MOST": _WORDS[C.HAND_MOST], "CASH_MOST": C.CASH_MOST,
+        "CAPITAL": C.CAPITAL, "HAND": _WORDS[C.HAND], "MORE": _WORDS[C.SECOND_MORE], "HAND_MOST": _WORDS[C.HAND_MOST],
+        "FIRST_CASH": C.FIRST_CASH, "CASH_MOST": C.CASH_MOST,
         "AHEAD": _WORDS[C.TAPE_SHOWN - 1], "RATE_LEAST": min(C.RATES), "RATE_MOST": max(C.RATES), "DECK": size, "FLOOR": _WORDS[C.FLOOR_MOST],
         "FIXTURES": _WORDS[C.FIXTURES_MOST], "HIDDEN": _WORDS[C.HIDDEN_MOST], "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3, "SIX": 6,
         "BAG": ", ".join(str(r) for r in sorted(C.RATES)),
@@ -82,7 +83,7 @@ MANUAL = (
         ("Can I play cards after the attack?", "Yes, in any order you like."),
     ), "test_an_attack_as_the_wiki_tells_it"),
     ("turn", "A turn", (
-        "Your Cash fills up: {ONE} on your first turn and {ONE} more every turn, up to {CASH_MOST}. You draw a card. Then play cards, borrow, pay back and "
+        "Your Cash fills up: {FIRST_CASH} on your first turn and {ONE} more every turn, up to {CASH_MOST}. You draw a card. Then play cards, borrow, pay back and "
         "attack, in any order.",
         "Cash you have not spent is gone when the turn ends.",
     ), (
@@ -115,7 +116,7 @@ GLOSSARY = (
     ("Capital", "What you live on. At {ZERO} you are out.", "test_the_start_and_the_end_as_the_wiki_tells_it"),
     ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}.", "test_a_turn_as_the_wiki_tells_it"),
     ("Debt", "Borrowed on a Trader: {ONE} Cash at once, and {ONE} more Attack while it hangs there. It costs the Rate every turn, and {ONE} Capital if "
-     "the Trader dies.", "test_borrowing_as_the_wiki_tells_it"),
+     "the Trader dies. From your next turn {ONE} Cash pays it back.", "test_borrowing_as_the_wiki_tells_it"),
     ("Credit", "How much Debt a Trader can carry.", "test_borrowing_as_the_wiki_tells_it"),
     ("Rate", "What each Debt costs you when you end your turn. The next {AHEAD} days are known.", "test_the_bill_as_the_wiki_tells_it"),
     ("Attack", "What it hits for. Every Debt on it is {ONE} more.", "test_an_attack_as_the_wiki_tells_it"),

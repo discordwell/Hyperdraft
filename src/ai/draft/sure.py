@@ -124,6 +124,8 @@ class Sure:
         else:
             wins = False
             for m in [PASS] if g.ask.kind == "main" and g.step == "main1" else self.own(g):
+                if self.late():
+                    break
                 if self.holds(self.after(g, m)):
                     wins = True
                     break
@@ -156,6 +158,8 @@ class Sure:
                         return way
                     moves = moves[1:]
             for m in moves:
+                if self.late():     # of five hundred moves on a full board each takes a fifth of a second
+                    break
                 c = self.after(h, m)
                 if c is None:
                     continue
@@ -163,6 +167,8 @@ class Sure:
                 if c.over is not None:
                     if c.over == self.seat:
                         return on
+                    continue
+                if self.looked >= self.most:    # nobody comes to look at it any more
                     continue
                 count += 1
                 asked = c.ask is not None and c.ask.kind != "main"

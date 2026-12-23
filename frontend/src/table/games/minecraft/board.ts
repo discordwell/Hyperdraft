@@ -89,3 +89,5 @@ export const MOBS = new Set<Kind>(['folk', 'monster']);
 
 /** A card a preview may leave half said: only one with a name is drawn. */
 export const known = (card: unknown): card is McCard => typeof (card as McCard | undefined)?.name === 'string';
+/** Blows itself up as it strikes: from the contact on there is nothing left of it. */
+export const blasts = (card: unknown): boolean => known(card) && (card.name === 'Creeper' || card.name === 'Hidden Creeper');

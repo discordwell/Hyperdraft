@@ -40,7 +40,7 @@ class Finance(TableGame):
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bull Run", "Vulture Fund"              # you borrow, as the introduction says; Regular wins 40 of 100 with theirs, 70 with Old Money
+        return "Bull Run", "Vulture Fund"              # you borrow, as the introduction says; Regular wins 42 of 100 with theirs, 51 with Old Money
 
     def printed(self) -> dict[str, Any]:
         return C.CARDS
@@ -101,7 +101,8 @@ class Finance(TableGame):
                 card |= {"attack": f.attack(p), "health": f.health(p), "damage": p.damage,
                          "printed_attack": p.card.attack, "printed_health": p.card.health,
                          "debt": p.debt, "credit": p.credit, "can_borrow": f.room(p) if moving else 0,
-                         "can_repay": p.debt - p.fresh if moving else 0,
+                         "can_repay": p.debt - p.fresh if moving else 0, "debt_taken_this_turn": p.fresh if moving else 0,
+                         "token": p.id[0] == "t",
                          "due_if_it_dies": f.due(p.seat, p),
                          "keywords": sorted(w for w in C.KEYWORDS if f.has(p, w)),
                          "spent": p.spent, "just_came": p.new, "can_attack": f.can_attack(p),
@@ -109,6 +110,8 @@ class Finance(TableGame):
                          "dies_at_end_of_turn": C.ONE_DAY in p.words,
                          "gear": [_printed(g) for _, g, _ in p.gear],
                          "bet_against": called.get(p.link) if p.link else None}
+                for gid, g, _ in p.gear:   # it lies open on its Trader: whoever sees it put on is shown the card
+                    shown(gid, g, side=who[p.seat], on=p.id)
             if p.card.use is not None:
                 card |= {"used_this_turn": p.used, "holds_cash": p.mark if p.card.kind == C.FIXTURE else None}
             cards[p.id] = card

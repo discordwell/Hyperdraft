@@ -46,13 +46,8 @@ async function probe(page: Page): Promise<Probe> {
 }
 
 /** What the page loaded as the art's manifest: background key to raining. */
-async function manifestRain(page: Page): Promise<Record<string, { raining: boolean }> | null> {
-  return page.evaluate(() =>
-    fetch("art/B/manifest.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((m: { backgrounds?: Record<string, { raining: boolean }> } | null) => m?.backgrounds ?? null)
-      .catch(() => null),
-  );
+async function manifestRain(page: Page): Promise<Readonly<Record<string, boolean>> | null> {
+  return page.evaluate(() => ((window as unknown as { __yard: { art(): { manifest: unknown } } }).__yard.art().manifest as { raining?: Record<string, boolean> } | null)?.raining ?? null);
 }
 
 test("without WebGL the stage still rains where the manifest says, and draws the picture behind the screen", async ({ page }) => {
@@ -64,7 +59,7 @@ test("without WebGL the stage still rains where the manifest says, and draws the
   await page.evaluate((s) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(s), PIER);
   await hooks(page, (y) => y.settle());
   const rain = await manifestRain(page);
-  const raining = rain?.["bg/case/a_truck_off_pier_nine_act1"]?.raining === true;
+  const raining = rain?.["bg/case/a_truck_off_pier_nine_act1"] === true;
   await expect(page.locator("[data-stage=fallback]")).toBeVisible();
   expect(await page.locator("[data-stage-rain]").count()).toBe(raining ? 1 : 0);
   const backdrop = await page.locator("[data-region=backdrop]").boundingBox();
@@ -76,7 +71,7 @@ test("without WebGL the stage still rains where the manifest says, and draws the
 test("the rain falls, and stands still under reduced motion", async ({ page }) => {
   const errors = await open(page, { width: 1440, height: 900 }, PIER);
   const rain = await manifestRain(page);
-  test.skip(rain?.["bg/case/a_truck_off_pier_nine_act1"]?.raining !== true, "the art's manifest does not rain on Pier Nine");
+  test.skip(rain?.["bg/case/a_truck_off_pier_nine_act1"] !== true, "the art's manifest does not rain on Pier Nine");
   const at = () => page.evaluate(() => (window as unknown as { __yardStage: { probe(): { rain: { x: number; y: number } | null } } }).__yardStage.probe().rain);
   await expect.poll(at).not.toBeNull();
   // The clock held and stepped by the test: the rain moves with it, and stands still under reduced motion.

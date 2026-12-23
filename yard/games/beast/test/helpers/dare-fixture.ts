@@ -2,7 +2,7 @@
 // defining module with the cage's id that keeps this turn's doors as the cage does (types.ts `TurnMark`: a door's mark is
 // appended before anyone is caged) and shuts doors in the middle of a turn: its own Slam the Door and A Hundred Days. So
 // the dare is shown on the marks it reads, with no Fright, nerve or noise under it. It does not import the pack: its
-// cards are `KINDS`' dare cards, Slam the Door, A Hundred Days, Steel Bars and Duck, and its relics the trophies the dare
+// cards are `KINDS`' dare cards, Slam the Door, A Hundred Days, Put Up Bars and Duck, and its relics the trophies the dare
 // reads (types.ts `DARE_TROPHIES`) under their ids.
 //
 // The stub cage: a test puts things into it (`herd`, at 0 as the cage keeps them under `atZero: "stays"`); each pushes
@@ -120,15 +120,18 @@ export const BET_I_CAN = kindId("bet_i_can");
 export const DOUBLE_DARE = kindId("double_dare");
 export const SLAM = kindId("slam");
 export const HUNDRED = kindId("hundred_days");
-export const STEEL = kindId("steel_bars");
+/** Put Up Bars at a better face of this fixture's own, 9 bars, in every deck here: the stub cage knows plain bars, and the pack's better face counts what stands in the cage (2026-12-22). */
+export const BIG_BARS = kindId("put_up_bars");
 export const DUCK = kindId("duck");
-const KINDS_HERE: readonly KindKey[] = ["last_to_leave", "bet_i_can", "double_dare", "slam", "hundred_days", "steel_bars", "duck"];
+const KINDS_HERE: readonly KindKey[] = ["last_to_leave", "bet_i_can", "double_dare", "slam", "hundred_days", "put_up_bars", "duck"];
+
+/** A card whose better face is its plain one with this many bars. */
+const withBars = (c: ReturnType<typeof cardDefOf>, n: number): ReturnType<typeof cardDefOf> => ({ ...c, upgraded: { ...c.base, effect: c.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? { ...o, n } : o)) } });
 
 /** The trophies the dare reads (6; A3 r1 synthesis 6), by their ids; no passives, as the pack's. */
-const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing", prize_budget: "Prize Budget" };
+const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", prize_budget: "Prize Budget" };
 const RELICS: RelicDef[] = Object.entries(TROPHIES).map(([k, name]) => ({ id: trophyId(k as TrophyKey), name: name!, rarity: "common", passives: { triggers: [], statics: [] } }));
 export const STUNT_MAT = trophyId("stunt_mat");
-export const DOUBLE = trophyId("double");
 export const PRIZE_BUDGET = trophyId("prize_budget");
 
 /** Each case is won by clearing the room (it has no step): "first" holds one dummy, "pair" two, "last" three, "five" five. */
@@ -144,7 +147,7 @@ export const fixture: Game = {
     ...base,
     name: "dare-fixture",
     tuning: { ...base.tuning, spendLimit: 0, mech: { dare: DARE_TUNING } } as unknown as BeastTuning,
-    cards: { ...base.cards, ...indexById(KINDS_HERE.map(cardDefOf) as never) },
+    cards: { ...base.cards, ...indexById(KINDS_HERE.map(cardDefOf).map((c) => (c.id === BIG_BARS ? withBars(c, 9) : c)) as never) },
     relics: { ...base.relics, ...indexById(RELICS) },
     cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FIVE]) },
   },
@@ -165,13 +168,13 @@ export function withDareTuning(game: Game, change: Partial<DareNumbers>): Game {
 
 // ---- fights and steps ----------------------------------------------------------------------------------------------
 
-/** Two of each dare card but one Double Dare, two Slam the Door, A Hundred Days, three Steel Bars and four Duck. */
-export const DECK = [LAST_TO_LEAVE, LAST_TO_LEAVE, BET_I_CAN, BET_I_CAN, DOUBLE_DARE, SLAM, SLAM, HUNDRED, STEEL, STEEL, STEEL, DUCK, DUCK, DUCK, DUCK];
+/** Two of each dare card but one Double Dare, two Slam the Door, A Hundred Days, three Put Up Bars and four Duck. */
+export const DECK = [LAST_TO_LEAVE, LAST_TO_LEAVE, BET_I_CAN, BET_I_CAN, DOUBLE_DARE, SLAM, SLAM, HUNDRED, BIG_BARS, BIG_BARS, BIG_BARS, DUCK, DUCK, DUCK, DUCK];
 
 /** A fight of the fixture at its first turn: the case `key`, the deck, these trophies, 60 health. */
 export function fight(key: CaseKey, opts: { readonly relics?: readonly string[]; readonly game?: Game; readonly deck?: readonly string[]; readonly seed?: number } = {}): GameState {
   const game = opts.game ?? fixture;
-  const deck = (opts.deck ?? DECK).map((card) => ({ card: card as never, upgraded: false }));
+  const deck = (opts.deck ?? DECK).map((card) => ({ card: card as never, upgraded: card === BIG_BARS }));
   return encounterState(game, { caseId: caseId(id(key)), difficulty: "regular", soured: false, deck, relics: (opts.relics ?? []) as never, flags: [], hp: 60 }, opts.seed ?? 7);
 }
 

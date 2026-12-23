@@ -1,0 +1,144 @@
+// What the player meets next is fetched before it is needed (ADDENDUM of 2026-12-22: his line brings 60 to 90 KB a
+// second, so a fight's pictures asked for as it opens take many seconds). Once the page's own pictures are in, the game's
+// others come behind it, nearest first (game.ts `GameClient.nextPictures`), one at a time at the lowest priority. A
+// picture the page itself asks for stops them: the one on its way is let go, unless it is the one the page now wants, and
+// is asked for again when the page waits for nothing. The browser keeps each, so the page that draws it draws it at once.
+
+import type { GameClient, GameShape } from "../game.ts";
+import { LOOK_MS, QUIET_LOOKS, awaited, hasCome, hasLanded } from "./coming.ts";
+import { filesOf } from "./resolve.ts";
+
+/** One picture on its way: whether it came, and a way to let it go. */
+export type Fetching = { readonly done: Promise<boolean>; cancel(): void };
+
+export type AheadDeps = {
+  /** The pictures the page itself waits for now. */
+  readonly awaited: () => readonly string[];
+  readonly has: (url: string) => boolean;
+  readonly get: (url: string) => Fetching;
+};
+
+/** Loads a picture into the browser's store at the lowest priority; nothing is decoded or kept here. */
+function getQuietly(url: string): Fetching {
+  const img = new Image();
+  img.fetchPriority = "low";
+  const done = new Promise<boolean>((resolve) => {
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+  });
+  img.src = url;
+  return {
+    done,
+    cancel: () => {
+      img.onload = null;
+      img.onerror = null;
+      img.src = "";
+    },
+  };
+}
+
+const BROWSER: AheadDeps = { awaited, has: hasCome, get: getQuietly };
+
+/** An address as an `<img>` says it: whole, where a game's may start from the page's folder. */
+const whole = (url: string): string => (typeof document === "undefined" ? url : new URL(url, document.baseURI).href);
+
+export class Ahead {
+  private list: () => readonly (string | null)[] = () => [];
+  private flying: { readonly url: string; readonly got: Fetching } | null = null;
+  /** A picture that would not load is not asked for again here: the page that draws it says so. */
+  private readonly missing = new Set<string>();
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private calm = 0;
+  private readonly deps: AheadDeps;
+
+  constructor(deps: AheadDeps = BROWSER) {
+    this.deps = deps;
+  }
+
+  /** What the player meets next, nearest first, from now on: read again before each picture, so it may follow the run. */
+  next(list: () => readonly (string | null)[]): void {
+    this.list = list;
+    this.calm = 0;
+    if (this.timer === null) this.later();
+  }
+
+  /** Lets go of the picture on its way and asks for no more. */
+  stop(): void {
+    this.list = () => [];
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.flying?.got.cancel();
+    this.flying = null;
+  }
+
+  private later(): void {
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.look();
+    }, LOOK_MS);
+  }
+
+  private look(): void {
+    const waits = this.deps.awaited();
+    if (this.flying !== null) {
+      const mine = whole(this.flying.url);
+      if (waits.length === 0 || waits.every((u) => whole(u) === mine)) return this.later();
+      this.flying.got.cancel();
+      this.flying = null;
+    }
+    this.calm = waits.length === 0 ? this.calm + 1 : 0;
+    if (this.calm < QUIET_LOOKS) return this.later();
+    this.fetchNext();
+  }
+
+  private fetchNext(): void {
+    const url = this.list().find((u): u is string => u !== null && !this.deps.has(u) && !this.missing.has(u));
+    // All of them are here: nothing more to look for until the run moves on (`next`).
+    if (url === undefined) return;
+    const got = this.deps.get(url);
+    this.flying = { url, got };
+    void got.done.then((came) => {
+      if (this.flying?.got !== got) return;
+      this.flying = null;
+      if (came) hasLanded(url);
+      else this.missing.add(url);
+      if (this.deps.awaited().length === 0) this.fetchNext();
+      if (this.timer === null) this.later();
+    });
+    if (this.timer === null) this.later();
+  }
+}
+
+/** The page's own. */
+export const ahead = new Ahead();
+
+/** Whether the player's browser asks for as little as can be loaded (a phone's data saver). */
+export const sparing = (): boolean => (globalThis.navigator as { readonly connection?: { readonly saveData?: boolean } } | undefined)?.connection?.saveData === true;
+
+/**
+ * What a game that says nothing of its own order has fetched ahead: its introduction's pictures before a run, then those
+ * of every card, trophy and foe its wiki has a page of (`pages`, wiki/pages.ts), in the wiki's order.
+ */
+export function plainOrder<G extends GameShape>(game: GameClient<G>, started: boolean, pages: Iterable<string>): readonly (string | null)[] {
+  const intro = started ? [] : (game.words.intro?.screens ?? []).flatMap((s) => filesOf(game.art, s.picture));
+  const things = Array.from(pages, (page): readonly (string | null)[] => {
+    const id = page.slice(2);
+    if (page.startsWith("c:")) {
+      const key = game.wiki?.cardFace?.(id)?.art ?? null;
+      return key === null ? [] : [game.art.picture(key)];
+    }
+    if (page.startsWith("e:")) return game.stage.poses(`enemy/${id}`).map((pose) => game.art.figure(`enemy/${id}`, pose));
+    return page.startsWith("r:") ? [game.art.picture(`relic/${id}`)] : [];
+  });
+  return [...intro, ...things.flat()];
+}
+
+/**
+ * The pictures fetched behind the page now, nearest first. Before a run those of the title and the new-run page come
+ * first (`near`: what the title that stood before the script left small copies of, app/early.ts `leftStills`), then the
+ * game's own order, else the plain one. Regression (a first visit on the owner's line, 2026-12-22): a new-run page asked
+ * for its own pictures as it opened, and one game's hero came into it after 1.3 seconds.
+ */
+export function comesNext<G extends GameShape>(game: GameClient<G>, obs: G["obs"] | null, pages: Iterable<string>, near: readonly string[]): readonly (string | null)[] {
+  return [...(obs === null ? near : []), ...(game.nextPictures?.(obs) ?? plainOrder(game, obs !== null, pages))];
+}

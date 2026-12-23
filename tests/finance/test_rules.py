@@ -9,7 +9,9 @@ from src.ai.finance.port import PORT, SEATS
 from src.cards.finance.floor import DECKS, deck
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
-from src.table.game import table_game
+from src.table import store
+from src.table.game import Setup, table_game
+from src.table.match import Match
 from tests.finance.table import at, attack, capital, do, hand, size, table
 
 
@@ -119,6 +121,25 @@ def test_debt_is_repaid_from_the_turn_after():
     assert at(f, "Unicorn").debt == 0
 
 
+def test_what_a_trader_that_can_be_taken_up_may_not_do_says_why():
+    """A player's second evening, 2026-12-23: a Debt taken this turn could not be paid back, the table never said so, and
+    the bill of it lost the match."""
+    f = table([("Loan Shark", 2), ("Vulture", 1)], hand=["Hyena"], cash=8)
+    do(f, "play", "Hyena")
+    do(f, "borrow", "Vulture", 1)
+
+    def why(kind, name):
+        return {a.x: a.disabled_reason for a in PORT.legal(f, PORT.decision(f)) if a.kind == kind and a.source == at(f, name).id}
+
+    assert why("repay", "Loan Shark") == {1: None, 2: None}
+    assert why("repay", "Vulture") == {1: None, 2: C.NEW_DEBT}
+    assert why("borrow", "Vulture")[1] and why("repay", "Hyena")[1] and why("send", "Hyena")[None]
+    f.seats[0].cash = 0
+    assert why("repay", "Loan Shark")[1] not in (None, C.NEW_DEBT) and why("repay", "Vulture")[2] == C.NEW_DEBT
+    for a in PORT.legal(f, PORT.decision(f)):
+        assert not a.disabled_reason or not PORT.apply(f.copied(), a).ok, a.label
+
+
 def test_a_dead_traders_debt_falls_due_at_once():
     f = table(theirs=[("Fox", 2)], hand=["Forced Sale"])
     do(f, "play", "Forced Sale", "Fox")
@@ -192,6 +213,16 @@ def test_gear_goes_to_the_discard_with_its_wearer():
     do(f, "play", "Rocket Boots", "Fox")
     do(f, "play", "Forced Sale", "Fox")
     assert sorted(card.name for _, card in f.seats[0].discard) == ["Forced Sale", "Fox", "Rocket Boots"]
+
+
+def test_both_seats_see_the_gear_that_is_put_on():
+    """The other side was told that an Umbrella was put on, and never shown the card."""
+    f = table([("Fox", 2)], hand=["Umbrella"])
+    umbrella = f.seats[0].hand[0][0]
+    do(f, "play", "Umbrella", "Fox")
+    for seat in SEATS:
+        card = table_game("finance").board(f, seat)["cards"][umbrella]
+        assert (card["name"], card["on"]) == ("Umbrella", at(f, "Fox").id)
 
 
 def test_swapping_the_opening_hand():
@@ -300,3 +331,26 @@ def test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first():
                 a = bot.decide(g, PORT.decision(g), PORT)
                 assert a.kind != "play", (level, seed)
                 assert PORT.apply(g, a).ok
+
+
+@pytest.mark.parametrize("begun", [False, True])
+def test_a_match_begun_with_one_cash_on_the_first_turn_goes_on_as_it_began(begun, tmp_path, monkeypatch):
+    """The first turn had 1 Cash until 2026-12-23. ``begun``: you have had yours, and the other side has not."""
+    seed = next(n for n in range(99) if C.new_floor(n, (deck("Bull Run"), deck("Vulture Fund"))).first == 0)
+    with monkeypatch.context() as before:
+        before.setattr(C, "FIRST_CASH", 1)
+        match = Match("0" * 16, Setup("finance", ("Bull Run", "Vulture Fund"), 0, "regular", seed))
+        for kind in ("keep", "end") if begun else ():
+            while match.foe_step():
+                pass
+            assert match.act(next(a.id for a in match.legal() if a.kind == kind)) is None
+        store.save(match, tmp_path)
+    again, _ = store.load(match.id, tmp_path)
+    f, given = again.game.copied(), []
+    f.quiet = True
+    while f.phase == "deal":
+        do(f, "keep")
+    while len(given) < 8:
+        given.append(f.seats[f.active].cash)
+        do(f, "end")
+    assert given == ([1, 2, 2, 3, 3, 4, 4, 5] if begun else [1, 1, 2, 2, 3, 3, 4, 4])

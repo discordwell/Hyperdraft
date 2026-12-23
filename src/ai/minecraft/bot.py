@@ -23,7 +23,7 @@ from functools import lru_cache
 from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision
-from src.ai.minecraft.port import SEATS, SHOWS, act_id
+from src.ai.minecraft.port import SEATS, act_id, turns_up
 from src.ai.minecraft.win import far, seen, winning, wins_by
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, FOLK, MONSTER, World
@@ -60,6 +60,8 @@ SPECIAL = {
     "Zombie Child": -0.94,
 }
 
+HELD = {"Lost Soul": 0.7}  # what a card is worth in hand for the turn it is needed, beside its price
+
 
 @lru_cache(None)
 def _worth(spec: C.Card) -> float:
@@ -92,7 +94,7 @@ def trips(lack: tuple, depth: tuple) -> int:
 def _soon(spec: C.Card, have: tuple, depth: tuple) -> float:
     """What a card in hand is worth: its price, and less with every trip until it can be paid."""
     price = sum(MAT[i] * n for i, n in enumerate(spec.cost))
-    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price
+    return W[SOON[trips(tuple(max(0, n - h) for n, h in zip(spec.cost, have)), depth)]] * price + HELD.get(spec.name, 0.0)
 
 
 def retune() -> None:
@@ -306,6 +308,8 @@ SCALE = 12.0  # a position worth this much more than the other side's is won abo
 WIDER = (1, 4)  # while every line loses the match to the answer, it looks again, so many times as wide
 SAFE = 3.0    # and then a line counts for so much more with every health the other side still lacks to win at once
 TRUST = 4.0   # plays that the look at an answer counts for
+LOOKS = 60_000  # positions one beam may come to: it keeps every one of them until it is done
+WIDEST = 64   # so many times as wide, in lines and in deals, the help for a visiting AI may grow
 
 
 def plan(world: World, seat: int, level: Level, rng: random.Random, spent: Callable[[], float] = float) -> list[tuple]:
@@ -329,6 +333,8 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
         done = _lines(root, seat, level.beam * wide, spent)
         if done[0][2].over == seat or not level.lines:
             return [list(line) for _, line, _ in done]
+        if met and spent() >= 1.0:
+            break
         if wide > 1:  # nothing lives yet: first what leaves the other side farthest from its win
             done = sorted([(v0 + SAFE * _left_to_them(w, seat), line, w) for v0, line, w in done], key=lambda t: -t[0])
         for v0, line, w in apart([d for d in done if d[1] not in met], level.lines * 4 * wide, 2):
@@ -391,14 +397,18 @@ def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> li
     """The finished turns a beam of this width comes to, the best by ``value`` first; or only one that wins."""
     beam: list[tuple[float, tuple, World]] = [(value(root, seat), (), root)]
     done: list[tuple[float, tuple, World]] = []
-    seen = {key(root)}
+    seen, looked = {key(root)}, 0
     for _ in range(24):
         grown: list[tuple[float, tuple, World]] = []
-        for v0, line, w in beam:
+        for n, (v0, line, w) in enumerate(beam):
+            if done and (looked >= LOOKS or spent() >= 1.0):
+                grown += beam[n:]  # nothing was tried after these: they can still end here
+                break
             for act in sensible(w):
                 if act[0] == "end":
                     done.append((v0, line + (act,), w))
                     continue
+                looked += 1
                 c = w.copy()
                 C.apply(c, act)
                 if c.over is not None:
@@ -414,7 +424,7 @@ def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> li
             break
         grown.sort(key=lambda t: -t[0])
         beam = grown[:width]
-        if spent() >= 1.0:
+        if looked >= LOOKS or spent() >= 1.0:
             done += [(v, line + (("end",),), w) for v, line, w in beam if ("end",) in C.legal(w)]
             if done:
                 break
@@ -589,21 +599,25 @@ class Bot:
     def lines(self, world: World, seconds: float, clock: Callable[[], float]) -> list[list[tuple]]:
         """The best few ways to play the rest of the turn, best first: the last widening of the search that fits the time."""
         until, wide, took = clock() + seconds, 1, 0.0
+        spent = lambda: float(clock() >= until)  # noqa: E731
         found: list[list[tuple]] = []
-        while not found or clock() + 3 * took < until:
+        while not found or wide <= WIDEST and clock() + 3 * took < until:
             began = clock()
-            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, wins=self.level.wins, dies=self.level.dies), self.rng)
+            level = Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, wins=self.level.wins, dies=self.level.dies)
+            wider = ranked(world, SEATS.index(self.seat), level, self.rng, spent)
+            if not found or spent() < 1.0:
+                found = wider
             took, wide = clock() - began, wide * 2
         return [line for _, line, _ in apart([(0.0, tuple(line), world) for line in found], 8, 1)]
 
 
 def known_part(world: World, line: list[tuple]) -> list[tuple[tuple, tuple]]:
     """The planned acts up to and with the first that turns something up, each with the key it is meant for."""
-    w, out = world.copy(), []
+    w, seat, out = world.copy(), C.to_move(world), []
     for act in line:
         out.append((key(w), act))
         w.log = []
         C.apply(w, act)
-        if act[0] == "end" or any(e["is"] in SHOWS for e in w.log):
+        if act[0] == "end" or any(turns_up(w, seat, e) for e in w.log):
             break
     return out

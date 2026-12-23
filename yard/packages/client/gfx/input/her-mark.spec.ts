@@ -21,17 +21,18 @@ async function open(page: Page): Promise<string[]> {
   return errors;
 }
 
-test("the title says Her Mark, and the new run has no heading and no quotation", async ({ page }) => {
+// The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark").
+test("the title says Harrow, 1931, and the new run has no heading and no quotation", async ({ page }) => {
   const errors = await open(page);
-  await expect(page).toHaveTitle(/^Her Mark/);
+  await expect(page).toHaveTitle(/^Harrow, 1931/);
   const title = await page.locator("body").innerText();
   expect(title).toContain("HYPERDRAFT YARD");
-  expect(title).toMatch(/Her Mark/i);
-  expect(title).toContain("Harrow, 1931");
+  expect(title).toMatch(/Harrow, 1931/i);
+  expect(title).not.toMatch(/Her Mark/i);
   expect(title).not.toMatch(/four[\s_.-]*dollars?/i);
   await shot(page, "her-mark-title");
   await page.locator("[data-control=credits]").click();
-  await expect(page.getByText("HYPERDRAFT YARD: Her Mark.", { exact: false })).toBeVisible();
+  await expect(page.getByText("HYPERDRAFT YARD: Harrow, 1931.", { exact: false })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator("[data-control=new-run]").click();
   // The words build (BUILD-WORDS W10, 2026-12-09): REGULAR and HARD under what the run starts with, nothing over them.

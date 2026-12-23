@@ -1,0 +1,9 @@
+/* A strip of parchment held in lead, with a pane of glass at each end. */
+.t-table[data-game=hearthstone] .t-lesson > p { border-radius: 0; color: #2b2224; background: linear-gradient(90deg, #8e1527 0 9px, #26201e 9px 12px, transparent 12px calc(100% - 12px), #26201e calc(100% - 12px) calc(100% - 9px), #d39a2c calc(100% - 9px)), linear-gradient(#f7efde, #e8dabb); box-shadow: 0 0 0 3px #26201e, 0 0 0 4px #6d625c, 0 8px 16px rgb(0 0 0 / .45); }
+/* The light of a card in hand says that it can be played; the one the lesson means has a glow around it, for it may be for the fire. */
+.t-table[data-game=hearthstone]:has(.t-lesson) .t-hand [data-can=use] .hs-held::before { content: ''; position: absolute; inset: 3% 2%; border-radius: 12%; box-shadow: 0 0 0 calc(4 * var(--u)) #e99a1c, 0 0 calc(20 * var(--u)) calc(10 * var(--u)) #ffc53d; }
+@media (min-width: 701px) { .t-table[data-game=hearthstone] .t-lesson > p { margin-top: 3px; padding: 11px 36px 12px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=hearthstone] .t-lesson > p { margin: 3px 0 0 4px; padding: 14px 18px 3px 21px; font-size: 16px; line-height: 1.05; }
+  .t-table[data-game=hearthstone] .t-lesson-steps { left: 31px; top: 8px; }
+}

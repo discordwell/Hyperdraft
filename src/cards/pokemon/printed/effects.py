@@ -148,7 +148,8 @@ def under_counters(g: Game, me: int) -> list[str]:
 
 
 def spread(n: int) -> Callable:
-    """Put ``n`` damage counters on the other seat's Bench in any way."""
+    """Put ``n`` damage counters on the other seat's Bench in any way. It is over once the rest could change nothing: what falls
+    is looked at after the attack all the same."""
     def after(g: Game, me: int) -> None:
         _spread(g, me, None, n)
     return after
@@ -161,7 +162,7 @@ def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ..
         g.hurt(g.mon(pick), 10)
         left, put = left - 1, tuple(sorted((*put, pick)))
         floor = next(i for i, m in enumerate(bench) if m.id == pick)
-    if left > 0 and bench and g.stadium_name() != "Battle Cage":
+    if left > 0 and g.stadium_name() != "Battle Cage" and not g.spent(me):
         g.ask(me, "counter", f"Put {left} more damage counter{'s' if left > 1 else ''} on their Bench", ids(bench),
               _spread, left, put, label="1 damage counter on {}", floor=floor)
 
@@ -376,6 +377,8 @@ def _whirled(g: Game, me: int, got: tuple, target: str) -> None:
 def evolution(g: Game, me: int, a: Attack) -> None:
     """Technical Machine: Evolution, for up to two Pokémon of the Bench."""
     g.look_through(me, lambda card: False)
+    if not any([_grows_to(g, me, m) for m in g.seats[me].bench]):
+        g.beat("nothing", seat=me, where="deck", name="Evolution")
     _evolve_next(g, me, (), 2)
 
 
@@ -454,6 +457,8 @@ def ability(name: str, **what: Any) -> None:
 
 def infernal_reign(g: Game, me: int, mid: str) -> None:
     fires = g.look_through(me, lambda card: card.name == "Fire Energy")
+    if not fires:
+        g.beat("nothing", seat=me, where="deck", name="Infernal Reign")
     _reign(g, me, None, min(3, len(fires)), 0)
 
 

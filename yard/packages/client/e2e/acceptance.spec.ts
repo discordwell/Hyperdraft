@@ -246,7 +246,7 @@ for (const size of [WIDE, NARROW]) {
       const pp = await text(page, "[data-region=player-plate]");
       // The heart tag is the Hook past no Block, read from the game (the retuning, 2026-12-05: the Hook is 6).
       const s1 = await obs(page);
-      const blow = s1.screen.view === "encounter" ? s1.screen.incoming.afterBlock : -1;
+      const blow = s1.screen.view === "encounter" ? s1.screen.incoming.lost : -1;
       check(id, `Augie's plate reads 70/70 and the heart tag −${blow}, the Ragpicker's Hook, with no words`, blow === Number(picker.hook) && pp.includes("70/70") && (await page.locator(`[data-region=player-plate] [data-heart-tag="${blow}"]`).count()) === 1 && !/[A-Z]/i.test(pp), pp);
       // Audit 5.3 C4 (ui-v2 D19): the burst alone, the piles as a glyph and a count, no window while it is empty, no word.
       const left = await text(page, "[data-region=left-column]");
@@ -421,7 +421,7 @@ for (const size of [WIDE, NARROW]) {
       const id = `S10 ${size.width}`;
       // Audit 5.3 C2: the side column went into the band's end; the optional step is a dashed tile with its pips and the
       // rival's meter its boxes, their words their tooltips.
-      const opt = page.locator("[data-band] [data-optional=true]");
+      const opt = page.locator("[data-band] [data-control=optional-first]");
       const meter = page.locator("[data-band] [data-region=rival]");
       // Screen T0 (core asks 1 and 3): the optional's reward after its tile as a glyph and a number (rewardParts), and the
       // meter's face (meter.by) and, after its chevron, the glyph of what a full meter does (resultParts).
@@ -434,7 +434,10 @@ for (const size of [WIDE, NARROW]) {
       if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), parseSpendPayload(first.action.payload)!.spend);
       await page.waitForTimeout(100);
       const toggle = page.locator("[data-control=optional-first]");
-      check(id, 'With a card staged that a legal optionalFirst spend allows, the first toggle shows as its glyph with no words, "Fill this first" in its tooltip', first !== undefined && (await toggle.count()) === 1 && (await toggle.locator("[data-sym=first]").count()) === 1 && (await toggle.innerText()).trim() === "" && (await toggle.getAttribute("data-tip")) === "Optional step first", (await toggle.count()) === 1 ? `${await toggle.getAttribute("data-tip")} | ${await toggle.getAttribute("aria-label")}` : "no toggle");
+      await toggle.click();
+      const pressed = await toggle.getAttribute("aria-pressed");
+      await toggle.click();
+      check(id, "The optional step is one control: pressed, it goes first, and pressed again the case does", first !== undefined && (await toggle.count()) === 1 && pressed === "true" && (await toggle.getAttribute("aria-pressed")) === "false", `pressed ${pressed}, then ${await toggle.getAttribute("aria-pressed")}`);
       await shoot(page, "S10-encounter-side", { rest: true });
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -574,7 +577,7 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     const line = await text(page, '[data-region=room9] [data-room9-line]');
     check("S18 1440", "Room 9 shows no heading, Strand's face and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-face="strand"]').count()) === 1 && /drinking my coffee/i.test(line), line);
     await shoot(page, "S18-room9");
-    await page.locator("[data-control=room9-next]").click();
+    await page.locator("[data-control=statement]").click();
     const over = await text(page, "[data-region=over], .run-screen");
     // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
     // The words build (BUILD-WORDS W10): no seed and no COPY; the struck tile says where he died, under the pointer.
@@ -590,7 +593,7 @@ for (const size of [WIDE, NARROW]) {
       const errors = await open(page, size, null);
       const id = `S20 ${size.width}`;
       const title = await text(page, "[data-region=title]");
-      check(id, '"HYPERDRAFT YARD" in capitals over "Her Mark" and "Harrow, 1931"', title.includes("HYPERDRAFT YARD") && /HER MARK/i.test(title) && title.includes("Harrow, 1931"), title.slice(0, 80));
+      check(id, '"HYPERDRAFT YARD" in capitals over "Harrow, 1931", and no "Her Mark"', title.includes("HYPERDRAFT YARD") && /HARROW, 1931/i.test(title) && !/HER MARK/i.test(title), title.slice(0, 80));
       const first = await page.locator("[data-region=title] button").first().innerText();
       // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
       const second = await page.locator("[data-region=title] button").nth(1).innerText();
@@ -626,11 +629,12 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
     errors = await open(page, WIDE, S1);
-    await page.locator("[data-enemy-uid]").first().click({ button: "right" });
+    // A right click holds the enemy's explanation (the wiki in the game, 2026-12-22); a click opens the panel.
+    await page.locator("[data-enemy-uid] [data-enemy-hp]").first().click();
     const panel = await text(page, "[data-region=inspect]");
     // Screen look 1, defect 7 (audit 5.3 C4): what it does now is its chip, count first, and its pattern follows as chips.
     const inspected = pickerOf(await obs(page));
-    check("S22 1440", `The panel shows RAGPICKER, ${inspected.hp}, what it does now as the hook and ${inspected.hook}, its pattern as chips with the move shown now ringed, and a wiki link`, /RAGPICKER/.test(panel) && panel.includes(inspected.hp) && (await page.locator(`[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="${inspected.hook}"]`).count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
+    check("S22 1440", `The panel shows RAGPICKER, ${inspected.hp}, what it does now as the hook and ${inspected.hook}, its pattern as chips with the move shown now ringed, and a way to its wiki page`, /RAGPICKER/.test(panel) && panel.includes(inspected.hp) && (await page.locator(`[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="${inspected.hook}"]`).count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator('[data-region=inspect] [data-inspect-wiki="e:ragpicker"]').count()) === 1, panel.slice(0, 200));
     await shoot(page, "S22-inspect-enemy");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

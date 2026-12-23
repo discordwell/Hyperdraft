@@ -3,11 +3,15 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { Ending, paintAhead } from './Ending';
 import { Face } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
+import { allDown } from './Smash';
+import lesson from './lesson.json';
 import SAID from './said.json';
 import { shopOf, type Clankers, type Robot } from './types';
 import './clankers.css';
+import './lesson.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
 
@@ -46,7 +50,7 @@ export default defineGame<Clankers>({
   line: 'Build robots, gun by gun. What you weld on last is shot off first.',
   theme: {
     '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
-    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
+    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-turn': '#ffc928', '--t-turn-foe': '#e8431c', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
     '--t-font': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
     '--t-display': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
   },
@@ -55,6 +59,7 @@ export default defineGame<Clankers>({
   Face,
   Picture: DoorHall,
   DeckFace,
+  Ending,
   terms: SAID.terms,
   about: (card) => ({
     text: card.text,
@@ -66,8 +71,9 @@ export default defineGame<Clankers>({
   calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
+    { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
   ],
+  lesson,
   tell,
   beat,
   emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
@@ -83,5 +89,13 @@ export default defineGame<Clankers>({
     const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
+  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.
+  ends: (steps) => {
+    paintAhead(steps);
+    const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
+    return Math.max(700, allDown(n) + 260);
+  },
+  heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,
+  saysGone: (step) => step.kind === 'climb', // it is a part now
 });

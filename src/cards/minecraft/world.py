@@ -467,7 +467,15 @@ _add("Vorinclex, Voice of Hunger", MONSTER, "2w2i", 5, 6, "reach hunger", "Your 
 _add("Atraxa, Grand Unifier", MONSTER, "1w1i1r1d", 5, 5, "flies reach", "As she comes, you draw a card for each kind of material you hold.", come=lambda w, m: C.draw(w, m.owner, sum(n > 0 for n in w.seats[m.owner].mats)))
 
 # ── the horrors ─────────────────────────────────────────────────────────────
-_add("Lost Soul", MONSTER, "1w", 1, 1, "", "When it is destroyed, you draw a card.", gone=lambda w, m: C.draw(w, m.owner))
+def _soul_come(w: World, m: Piece) -> None:
+    if m.lane is not None and w.torch[m.lane]:
+        w.torch[m.lane] = False
+        C.note(w, "torch_out", lane=m.lane)
+
+
+# Opens a lane they keep lit, guard or no guard.
+_add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. Puts out the torch in its lane as it comes. When it is destroyed, you draw a card.",
+     come=_soul_come, gone=lambda w, m: C.draw(w, m.owner))
 
 
 def _wraith(w: World, m: Piece, n: int) -> None:
@@ -515,7 +523,7 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
-# How many of each a deck holds was settled by matches of Hard, and of Regular, against itself: no pairing worse than 60 to 40 on either.
+# How many of each a deck holds was settled by matches of Hard against itself: no pairing worse than 60 to 40. On Regular the horrors win 63 in 100 against the builder.
 DECKS: dict[str, list[str]] = {
     "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
                       "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
@@ -528,7 +536,7 @@ DECKS: dict[str, list[str]] = {
     "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
                          "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
                    "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
-    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "The Old Watcher", "Cave Dweller",
-                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
-                "Lost Soul", "Wither Skeleton", "The Man from the Fog", *["Herobrine"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog",
+                      "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
+                "Wither Skeleton", *["Lost Soul"] * 3],
 }

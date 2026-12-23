@@ -24,7 +24,7 @@ KINDS = {"pokemon": "Pokémon", "item": "Item", "supporter": "Supporter", "stadi
          "energy": "Energy"}
 STAGES = ("Basic", "Stage 1", "Stage 2")
 CARDS_MOVED = {"find", "recover", "discard", "draw", "prize", "mulligan"}
-TOLD = {"flip", "damage", "counters", "poison", "burn", "recoil", "heal", "status", "shrug", "well", "ko"}
+TOLD = {"flip", "damage", "counters", "poison", "burn", "recoil", "heal", "status", "shrug", "well", "ko", "nothing"}
 MARKS = {"rest": "Can't attack", "held": "Can't retreat", "dearer": "Attacks and retreat cost 1 more"}
 
 
@@ -47,6 +47,19 @@ def nothing(g: Game, me: int, m: Mon, a: Attack, target: Mon) -> Optional[str]:
 def theirs_to_spread(g: Game, me: int) -> bool:
     """Whether the other side is putting damage counters down one by one: they are seen to fall together."""
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
+
+
+def laid(a: C.Ask) -> Optional[dict[str, Any]]:
+    """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
+    ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
+    page may lay them all out and then answer."""
+    if a.kind == "counter":
+        return {"many": a.data[0], "each": 10, "put": dict(Counter(a.data[1]))}
+    if a.kind == "attach" and a.source == "Infernal Reign":
+        return {"many": a.data[0], "energy": TYPES["R"]}
+    if a.kind == "attach" and a.source == "Electric Generator":
+        return {"many": min(a.data[1], len(a.data[0])), "energy": TYPES["L"]}
+    return None
 
 
 def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
@@ -251,7 +264,7 @@ class Pokemon(TableGame):
             for o in a.options:
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked}
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a)}
 
     @staticmethod
     def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:

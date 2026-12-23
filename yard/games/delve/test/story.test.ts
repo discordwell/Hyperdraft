@@ -3,6 +3,9 @@
 // everything; delve's first story encoding (T2 round 1, draft-3) keyed its facts by the hook's words. This reads the
 // title from the manifest, so it names no title itself, and fails on any key of the bible or the pack that carries one
 // of its words. The title is the hook's key words (docs/yard/delve/story/synthesis.md, section 2), so they guard both.
+// ADDENDUM-18 (2026-12-20; LN670): the title became the game's id as a word. A word of the title that is the id's is
+// the id's where a key starts with it (`delve_wolf`): the id stays when the title changes. Anywhere else in a key it is
+// the title's.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -10,7 +13,7 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 
-const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string };
+const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly id: string; readonly title: string };
 
 const SMALL = new Set(["the", "a", "an", "of", "and", "in", "on", "to"]);
 
@@ -40,13 +43,14 @@ function contentKeys(): readonly string[] {
 
 describe("the story's names (LN12)", () => {
   const title = wordsOf(manifest.title).filter((w) => !SMALL.has(w));
+  const id = wordsOf(manifest.id);
 
   it("reads a title of its own from the manifest", () => {
     expect(title.length).toBeGreaterThan(0);
   });
 
-  it("gives no key of the bible or the pack a word of the title", () => {
-    const carrying = [...bibleKeys(), ...contentKeys()].filter((k) => wordsOf(k).some((w) => title.includes(w)));
+  it("gives no key of the bible or the pack a word of the title, but the id's at a key's start", () => {
+    const carrying = [...bibleKeys(), ...contentKeys()].filter((k) => wordsOf(k).some((w, i) => title.includes(w) && !(i === 0 && id.includes(w))));
     expect(carrying).toEqual([]);
   });
 });

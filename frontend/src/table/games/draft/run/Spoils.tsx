@@ -1,5 +1,6 @@
 /** A match won: their deck lies open on the table. One card of it is in your hand when the next match begins. */
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { say } from '../../../audio';
 import { MagicFace } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
@@ -19,9 +20,11 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const room = useRoom(own);
   const phone = usePhone();
   const size = phone ? { width: (room.w - 32) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
-  useGlide(root, held ?? '', () => null);
+  useGlide(root, held ?? '', () => ({ how: 'down' }), run.cards);
+  useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
   const take = async (card: string | null) => {
     setBusy(true);
+    if (card) say('gather');
     const next = await does(draft.take(run.id, card));
     if (next) show(next);
     else setBusy(false);

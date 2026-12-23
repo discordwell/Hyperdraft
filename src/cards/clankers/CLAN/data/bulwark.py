@@ -116,7 +116,7 @@ CARDS = (
     program("Containment Recall", 3, "A robot goes back to its owner's hand. Its parts fall into the yard.", _recall,
             in_reach),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
-    machine("Containment Baffle", 3, "No robot gets more than 5 through to your workshop.", cap=5),
+    machine("Containment Baffle", 2, "No attacking robot gets more than 5 through to your workshop.", cap=5),
     machine("Workshop Sprinkler", 3, "Each robot that attacks you is hit for 1 first.", guards=1),
 )
 

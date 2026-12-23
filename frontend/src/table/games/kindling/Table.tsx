@@ -13,10 +13,13 @@ import { Bell, Match, Spool } from './signs';
 import { Back } from './Slip';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
+import { figuresOf, warm, warmPhotos } from './warm';
 
 export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
-  const { aimed, table: { coming, beats } } = usePlay<KinBoard>();
+  const { aimed, table: { coming, beats, page, steps, over, lookingBack } } = usePlay<KinBoard>();
+  const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
+  const won = lookingBack || !over || over.won === null ? undefined : over.won ? 'you' : 'foe';
   const room = useRef<HTMLDivElement>(null);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
@@ -30,10 +33,25 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
     watch.observe(el);
     return () => watch.disconnect();
   }, [plan]);
+  const seen = coming?.board ?? board; // theirs is on its way: its pictures are there when it comes
+  useEffect(() => {
+    const later = setTimeout(() => {
+      const cards = Object.values(seen.cards);
+      warm(cards.flatMap(figuresOf));
+      warmPhotos(cards, 280);
+    }, dawns && steps.length < 2 ? 900 : 0);
+    return () => clearTimeout(later);
+  }, [seen, dawns, steps.length]);
+  // What they are about to hold up, and what may be read in the hand and on the table, large.
+  useEffect(() => {
+    warmPhotos(steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(open|play|lay|power)$/.test(s.kind)).map((s) => s.board.cards[s.source!]), 480);
+    const later = setTimeout(() => warmPhotos([...(seen.you.hand ?? []), ...SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench])].map((id) => (id ? seen.cards[id] : undefined)), 480), 1500);
+    return () => clearTimeout(later);
+  }, [steps, seen]);
   return (
     <PlanHere.Provider value={plan}>
-      <div ref={room} className="kin" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-asks={board.deciding ?? undefined}
-        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined}><On board={board} /></div>
+      <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
+        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
@@ -80,7 +98,7 @@ function On({ board }: { board: KinBoard }) {
       <PlaceOnWall board={board} />
       {SIDES.map((who) => <Candles key={who} who={who} board={board} />)}
       {SIDES.map((who) => <Ghosts key={who} who={who} />)}
-      {SIDES.map((who) => <Creatures key={who} who={who} board={board} shown={shown[who]} onPoint={point} />)}
+      {SIDES.map((who) => <Creatures key={who} who={who} board={board} onPoint={point} />)}
       <Pins board={board} />
       <Piles who="foe" />
       <Piles who="you" />
@@ -93,7 +111,7 @@ function On({ board }: { board: KinBoard }) {
   );
 }
 
-function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; shown: string | null; onPoint: (id: string | null) => void }) {
+function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint: (id: string | null) => void }) {
   const plan = usePlan();
   const { zone, table } = usePlay<KinBoard>();
   const half = plan.half[who];
@@ -113,7 +131,7 @@ function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; 
       {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
-      {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} behind={shown !== null && shown !== c.id} onPoint={onPoint} />)}
+      {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} onPoint={onPoint} />)}
       {!side.front && table.yours && board.deciding === 'main' && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
       <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you' && !!side.front} className="kin-front" label={who === 'you' ? 'In front' : 'Their front is empty'}
         style={{ ...at(plan, half.front), width: u(plan.wide ? 330 : 140), height: u(plan.wide ? 330 : 140) }} />
@@ -129,7 +147,7 @@ function Pins({ board }: { board: KinBoard }) {
   const then = known((preview?.board as KinBoard | undefined)?.foe.hand_size) ?? n;
   const step = Math.min(plan.wide ? 50 : 19, (plan.wide ? 300 : 96) / Math.max(1, n));
   return (
-    <div className="kin-pins" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} cards`} aria-label={`They hold ${n} cards`}>
+    <div className="kin-pins" data-their-hand="" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} cards`} aria-label={`They hold ${n} cards`}>
       {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} style={{ left: u((i - (n - 1) / 2) * step), rotate: `${[-3, 2, -1.5, 3.5, -2.5, 1][i % 6]}deg` }}><Back /></span>)}
     </div>
   );

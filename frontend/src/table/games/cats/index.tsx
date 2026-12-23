@@ -3,12 +3,15 @@ import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
 import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
+import { Ending } from './Ending';
 import { Face } from './Face';
+import lesson from './lesson.json';
 import rules from './rules.json';
 import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
+import './lesson.css';
 
 const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'your couch', house: 'the house', next: 'the last trick' };
 
@@ -49,16 +52,20 @@ export default defineGame<CatsBoard>({
     { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The bigger number takes both cats home to that place. A tie goes to the lead.', picture: <TrickPicture /> },
     { title: 'Mind the patch, and the bowl', text: `Its patch says what kind a cat is. A bowl feeds ${rules.holds} cats; with one more, all of them are sick. So when their bowl is full, let them win at it.`, picture: <HousePicture /> },
   ],
+  lesson,
   Picture: DoorPicture,
   DeckFace,
   Art: CatPicture,
   tell,
   beat: beatOf as never,
+  reads: () => false, // what a cat does stands on the paper beside it
   endWord: (move) => move.label, // "Take nobody"
   pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
+  Ending,
+  ends: () => 2200, // a breath, the light goes out, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });

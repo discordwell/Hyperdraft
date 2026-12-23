@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
 import type { Card, PokemonBoard } from './types';
+import { handCame } from './arrive';
 import { Scan } from './Mon';
 import { Back } from './signs';
 
@@ -11,7 +12,7 @@ const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 interface Heap { id: string; n: number; ghost: boolean; picked: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind, board, table: { moves } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, table: { moves, step: last } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, card: 0 });
   useLayoutEffect(() => {
@@ -28,6 +29,9 @@ export function PokemonHand() {
     return () => watch.disconnect();
   }, []);
 
+  const boards = useRef({ was: board, now: board });
+  if (boards.current.now !== board) boards.current = { was: boards.current.now, now: board };
+  const own = new Set(handCame(boards.current.was, board, last).filter((c) => c.from !== 'deck').map((c) => c.id)); // `Lands.tsx` brings them
   const shown = zone('you.hand');
   const heaps = useMemo(() => {
     const by = new Map<string, Heap>();
@@ -59,7 +63,7 @@ export function PokemonHand() {
         const off = i - (n - 1) / 2;
         return (
           <Thing
-            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-heap={h.n > 1 ? h.n : undefined} data-picked={h.picked ? '' : undefined}
+            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-picked={h.picked ? '' : undefined} data-own-way={own.has(h.id) ? '' : undefined}
             data-raised={raised === h.id && hold === null ? '' : undefined}
             style={{ '--x': `${off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1 } as CSSProperties}
           >

@@ -2,6 +2,9 @@
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
 
+/** How hard a blow looks and sounds: as much as it does, and the one that ends the match as hard as any. */
+const weight = (n: number, step: Step<KinBoard>): number => (step.board.you.candles && step.board.foe.candles ? n : Math.max(n, 7));
+
 /** The side a creature stands on, or null. */
 export function sideOf(board: KinBoard, id: string | null | undefined): Who | null {
   if (!id) return null;
@@ -21,11 +24,39 @@ function without(lights: Light[], lost: Light[]): Light[] {
 /** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
-const LASTS: Record<string, number> = { draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 0.8, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+/** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
+const GROWS = { vast: 1.7, other: 1.3 };
+/** Who spits at what it is fed has swallowed first. */
+const SPITS = 1.35;
+
+/** What hurts somebody next and is no blow comes from somebody: who was fed spits, who came or grew or fell takes one along, and a blow
+ * goes over to the next or back at who struck. (A charm's and a power's light is on its way by itself, and a fire burns where it is.) */
+function sendsAfter(b: Told, board: KinBoard, all: Told[]): { from: string; to: string } | null {
+  const seen = (x: Told) => !/^(light|heal)$/.test(x.kind) && !(x.kind === 'lay' && all.some((y) => y.kind === 'front' && y.id === x.id)); // who comes to the front is laid there, too
+  const at = all.indexOf(b), next = all.findIndex((x, i) => i > at && seen(x)), to = all[next]?.kind === 'hurt' ? all[next].id : undefined;
+  if (!to || !seen(b)) return null;
+  const why = all.slice(0, next).reverse().find((x) => seen(x) && x.kind !== 'hurt');
+  const struck = why?.kind === 'attack' ? why.on : undefined;
+  if (struck === to) return null;
+  const by = why?.kind === 'attack' ? struck : why?.kind === 'feed' || why?.kind === 'eat' ? why.to : /^(lay|front|grow|fall)$/.test(why?.kind ?? '') ? why!.id : undefined;
+  const side = sideOf(board, to);
+  const from = by === to ? side && board[side === 'you' ? 'foe' : 'you'].front : by; // they were waiting for whoever comes
+  return from ? { from, to } : null;
+}
+
+/** What flies in a moment of `ms`: when it sets off, so that it is there at the end, and how long it is on its way. Late in a long turn a
+ * moment is shorter than the way: then it sets off at once. (Their charm asked for a time below nothing, and the table was gone, 2026-12-23.) */
+export function flight(ms: number, part: number, least: number, most: number): { sets: number; takes: number } {
+  const takes = Math.min(ms, Math.max(least, Math.min(most, ms * part)));
+  return { sets: ms - takes, takes };
+}
 
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
-  return b && { ...b, lasts: LASTS[b.kind] ?? 1, ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
+  const sends = b && sendsAfter(raw as unknown as Told, board, step.beats as unknown as Told[]);
+  return b && { ...b, lasts: sends && b.kind === 'feed' ? SPITS : lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
@@ -56,6 +87,11 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     if (id && board[hand].hand?.includes(id)) set[`${hand}.hand`] = board[hand].hand!.filter((h) => h !== id);
     set[`${hand}.hand_size`] = Math.max(0, board[hand].hand_size - 1);
   };
+  /** Whom a charm or a power is for: its light goes to them, and is there when the first of it is told. */
+  const reaches = () => {
+    const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
+    return [...new Set(those)].filter((x) => x !== id && sideOf(board, x)).slice(0, 5);
+  };
   switch (b.kind) {
     case 'draw':
     case 'take':
@@ -72,6 +108,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         for (const d of ids) if (step.board.cards[d]) set[`cards.${d}`] = step.board.cards[d];
         set['you.hand'] = [...(me.hand ?? []), ...ids.filter((d) => step.board.cards[d] || board.cards[d])];
         if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
+        if (step.kind === 'take') set.deciding = step.board.deciding; // what was asked is answered
       }
       return { ...raw, kind: b.kind, set };
     }
@@ -82,18 +119,19 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       if (comes) set[`cards.${id}`] = comes;
       if (me.front || step.kind === 'lay' && step.placement !== 'front') set[`${who}.bench`] = [...me.bench.filter((x) => x !== id), id];
       else set[`${who}.front`] = id;
-      return { ...raw, kind: 'lay', set };
+      return { ...raw, kind: 'lay', comes: true, set };
     }
     case 'front': {
       if (!id || me.front === id) return null;
       set[`${who}.front`] = id;
-      if (step.source === id && (step.kind === 'open' || step.kind === 'lay')) { // straight from the hand: one thing stands in one place
+      const comes = step.source === id && (step.kind === 'open' || step.kind === 'lay'); // straight from the hand: one thing stands in one place
+      if (comes) {
         drop(who);
         if (later?.kind === 'creature') set[`cards.${id}`] = later;
       }
       const i = me.bench.indexOf(id);
       if (i >= 0) set[`${who}.bench`] = me.front ? me.bench.map((x) => (x === id ? me.front! : x)) : me.bench.filter((x) => x !== id);
-      return { ...raw, kind: 'front', set };
+      return { ...raw, kind: 'front', comes, set };
     }
     case 'feed':
       if (step.kind === 'feed') drop(who);
@@ -128,11 +166,16 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       set[`cards.${id}`] = { ...grown, lights: c.lights };
       return { ...raw, kind: b.kind, from: c.form, set };
     }
-    case 'attack':
-      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, set };
-    case 'hurt':
+    case 'attack': {
+      const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));
+      const force = all.slice(at + 1, until < 0 ? undefined : until).reduce((n, x) => n + (x.kind === 'hurt' && x.id === b.on ? x.n ?? 0 : 0), 0);
+      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force: weight(force, step), ...(!b.on && { falls: who === 'you' ? 'foe' : 'you' }), set }; // nobody in the way: it falls on whose candle it puts out, and has the time of a blow that does
+    }
+    case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
-      return { ...raw, kind: 'hurt', set };
+      const blow = all.slice(0, at).reverse().find((x) => x.kind === 'attack'); // a card or a fire hurts from nowhere
+      return { ...raw, kind: 'hurt', force: weight(b.n ?? 0, step), struck: blow?.on === id, striker: blow?.id, more: !!blow && after?.kind === 'hurt' && after.id === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.some((x, i) => i > at && x.kind === 'fall' && x.id === id), set };
+    }
     case 'heal':
       if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));
       return { ...raw, kind: 'heal', good: true, set };
@@ -142,7 +185,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       return { ...raw, kind: b.kind, set };
     case 'charm':
       drop(who);
-      return { ...raw, kind: 'charm', set };
+      return { ...raw, kind: 'charm', reaches: reaches(), set };
     case 'place':
       drop(who);
       if (id && known('place')) {
@@ -159,7 +202,9 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       const form = b.form ? board.cards[b.form] ?? step.board.cards[b.form] : undefined;
       set[`cards.${id}`] = known('ghost') ?? { ...c, kind: 'ghost', name: `Ghost of ${c.name}`, gives: c.ghost?.gives ?? form?.gives, haunt: undefined };
       set[`${side}.ghosts`] = [...board[side].ghosts, id];
-      return { ...raw, kind: 'fall', side, set };
+      const home = !step.board[side].ghosts.includes(id) && !all.some((x, i) => i > at && x.id === id); // it leaves no ghost: its card "comes home"
+      const blow = all.slice(0, at).reverse().find((x) => x.kind === 'hurt' && x.id === id);
+      return { ...raw, kind: 'fall', side, force: blow?.n, set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
     }
     case 'back':
     case 'gone': {
@@ -173,7 +218,10 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       if (!side) return null;
       if (board[side].front === id) set[`${side}.front`] = null;
       else set[`${side}.bench`] = board[side].bench.filter((x) => x !== id);
-      return { ...raw, kind: b.kind, side, set };
+      if (b.kind === 'swallow') return { ...raw, kind: 'swallow', side, set };
+      set[`${side}.hand_size`] = board[side].hand_size + 1;
+      if (later && step.board[side].hand?.includes(id!)) Object.assign(set, { [`${side}.hand`]: [...board[side].hand!, id], [`cards.${id}`]: later });
+      return { ...raw, kind: 'home', side, set, says: `${c?.name ?? 'It'} goes back to ${side === 'you' ? 'your' : 'their'} hand` };
     }
     case 'sleep':
       set[`${id}.asleep`] = true;
@@ -191,7 +239,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       set[`${id}.damage_up`] = (c?.damage_up ?? 0) + (b.n ?? 0);
       return { ...raw, kind: 'rage', good: true, set };
     case 'power':
-      return { ...raw, kind: 'power', source: id, set };
+      return { ...raw, kind: 'power', source: id, reaches: reaches(), set };
     default:
       return null;
   }

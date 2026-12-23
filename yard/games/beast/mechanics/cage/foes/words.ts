@@ -1,0 +1,98 @@
+// What the things' own rules say (2026-12-22): the line of each sign, in the log and the text game as it happens and on
+// the page's marks before it does, and the sentences more than one thing's rule needs.
+
+import type { FoeSign, SignKind } from "../../types.ts";
+import { MEMORY } from "./scp_079.ts";
+
+/** The card of his hand a thing is behind, and the one it goes to next, null for none. */
+export type Behind = { readonly card: number; readonly name: string; readonly next: { readonly card: number; readonly name: string } | null };
+
+/** The cage's event that carries a sign. */
+export const SIGN = "sign";
+
+/** Each kind of sign in words, one a line: who does it, what it does it to, and its number. */
+const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
+  slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
+  stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
+  follows: ({ who }) => `${who} flies in right behind.`,
+  cutsBars: ({ who, n }) => `${who} cuts ${n} ${n === 1 ? "bar" : "bars"} off the cage.`,
+  noBars: ({ who, n }) => `${who} lets no more bars go up, so the ${n} of your card ${n === 1 ? "doesn't" : "don't"}.`,
+  stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
+  walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
+  rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
+  cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} left in your hand.`,
+  sits: ({ who }) => `${who} sits and stares, and does nothing.`,
+  types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
+  barks: ({ on, n }) => `The barking makes the noise of ${on} land ${n} harder.`,
+  rolls: ({ who, on, n }) => `${who} rolls ${n} Fright on to ${on}.`,
+  handsBack: ({ who, on }) => `${who} hands ${on} back to you.`,
+  harder: ({ on, n }) => `${on} hits ${n} harder from now on.`,
+  misses: ({ on }) => `Your card misses ${on}, up out of its reach.`,
+  forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
+  caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
+  pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
+  takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
+  givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
+  burns: ({ who }) => `${who} burns open the last cell you shut.`,
+  eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
+  eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
+  stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
+  swells: ({ on, n }) => `${on} swells: it pushes ${n} harder this turn.`,
+  copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
+  overflows: ({ on, n }) => `One card too many for ${on}'s memory: it takes ${n} more Fright.`,
+  comesUp: ({ who, on }) => `${who} comes up behind ${on}.`,
+  caught: ({ on, n }) => `Your card catches ${on} behind it: he takes ${n} more Fright.`,
+  refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
+  doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
+  wrecks: ({ who, on }) => `${who} grinds ${on} up. It's gone for this fight.`,
+  halves: ({ who, on }) => `${who} hands ${on} out with half its numbers, for this fight.`,
+  leaves: ({ who, on }) => `${who} hands ${on} out as it was. It's upgraded already.`,
+  winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
+  windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
+  tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
+};
+
+/** A sign in words: `thing` and `card` name one by its uid. */
+export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
+  const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "cards" in s.on ? (s.on.cards.length === 1 ? `${card(s.on.cards[0]!)} is` : `${s.on.cards.length} cards are`) : "";
+  return WORDS[s.kind]({ who: thing(s.foe), on, n: (s.n ?? 0) * ("cards" in s.on ? s.on.cards.length : 1) });
+}
+
+/** Said of a thing that has got out as often as it can (rules.ts `wornOut`). */
+const WORN = "It has got out twice and it's worn out, so it stays in.";
+
+/** Said of a thing the next card he plays misses (cage/foes `misses`). */
+const MISSES = "Your next card misses it.";
+
+/** Whether a thing's memory is full, so that the next card he plays frightens it `TIMES` over (cage/foes/scp_079.ts). It counts none in the cage. */
+export const isFull = (x: { readonly foe?: { readonly memory?: number }; readonly inCage: boolean }): boolean => !x.inCage && x.foe?.memory === MEMORY;
+
+/** What a thing's memory holds, said while it counts. */
+const memoryText = (x: Asking): readonly string[] =>
+  x.foe?.memory === undefined || x.inCage ? [] : [isFull(x) ? "Its memory is full, so your next card frightens it three times over." : `Its memory holds ${x.foe.memory} of ${MEMORY} cards now.`];
+
+/**
+ * Said first of a thing that asks nothing in this room, though it does wherever else he meets it. The coordinator's
+ * words, 2026-12-22, as one line. Regression (a player, the same day): the Office Chair of Room for One More looked as it
+ * does in any fight, and they planned their hand on its rolling the Fright on, which it does not do there.
+ */
+export const PLAIN = "In here only its nerve and its push count.";
+
+/** The card a thing is behind, and the one it goes to next (cage/foes/scp_106.ts), by name. */
+const behindText = (x: Asking): readonly string[] => {
+  const at = x.foe?.behind;
+  return at === undefined ? [] : [`He is behind ${at.name} now${at.next === null ? "" : `, and ${at.next.name} is next`}.`];
+};
+
+type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind }; readonly worn?: true; readonly inCage: boolean };
+
+/** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
+export const asksText = (x: Asking): readonly string[] => [
+  ...(x.plain === true ? [PLAIN] : []),
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x)]),
+  ...(x.worn === true ? [WORN] : []),
+];
+
+/** For the wiki page of a thing that lets one out, itself or another: how that one stands once it is out. */
+export const IS_OUT = "A thing that gets out this way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it makes its move that turn.";
+export const WORN_OUT = "A thing gets out twice in a fight at most. After that it is worn out and stays in.";

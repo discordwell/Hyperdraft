@@ -441,6 +441,17 @@ def test_the_board_says_what_one_card_open_in_their_fire_adds():
     assert adds() == (3 + 1, 0, None)
 
 
+def test_the_warning_stands_still_when_the_hero_has_fallen():
+    """The last blow is shown with the hero already at nothing: the warning went on playing there, and the card that had
+    killed was taken back as broken (one match in 79, live on 23 December 2026)."""
+    game, me, foe = table("Mage", "Hunter")
+    lay(game, foe, "old_river", "horned_king", "aimed_shot")
+    make(game, "end")
+    assert GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 3
+    game.core.sides[me].life = 0
+    assert not game.core.over and GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 0
+
+
 def test_what_a_die_decides_is_no_part_of_the_warning():
     game, me, foe = table("Mage", "Druid")
     stand(game, me, "trapper")

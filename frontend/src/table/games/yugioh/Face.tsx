@@ -1,10 +1,11 @@
 /** One card as a slab in the hand, in a panel, or held up to be read. */
 import type { FaceProps } from '../../module';
+import { artWidth } from './paintings';
 import { Sign } from './signs';
-import { Chip, Top, Waits, toneOf } from './Slab';
+import { Chip, Top, Waits, toneOf, useCourt } from './Slab';
 import type { Card } from './types';
 
-const WIDTH = { tiny: 80, hand: 150, unit: 200, large: 300 } as const;
+const WIDTH = { tiny: 80, unit: 200, large: 300 } as const;
 
 const SUBS: Record<string, string> = { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', field: 'Field', counter: 'Counter', normal: '' };
 /** What a card is, in a line. */
@@ -17,8 +18,8 @@ export function lineOf(card: Card): string {
 export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large', monster = card?.kind === 'monster' && !card.hidden;
   return (
-    <span className="yg-face" data-size={size} data-tone={toneOf(card, card?.yours ? 'you' : 'foe')}>
-      <span className="yg-face-art"><Top card={card} width={WIDTH[size]} /></span>
+    <span className="yg-face" data-size={size} data-tone={toneOf(card, card && !card.yours ? 'foe' : 'you')}>
+      <span className="yg-face-art"><Top card={card} width={size === 'hand' ? artWidth(useCourt().phone) : WIDTH[size]} /></span>
       {monster && size !== 'tiny' && (
         <span className="yg-face-numbers">
           <Chip tone="attack"><Sign name="blade" /><b>{card.atk}</b></Chip>

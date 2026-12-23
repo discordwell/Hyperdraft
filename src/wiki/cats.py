@@ -19,7 +19,8 @@ HEADS_GROUP = "Heads of the house"
 def constants() -> dict[str, object]:
     size, = {len(d.cats) for d in DECKS.values()}
     return {
-        "ROUNDS": _WORDS[E.ROUNDS], "HAND": _WORDS[E.HAND], "DECK": _WORDS[size], "LEFT": _WORDS[size - 2 * E.HAND],
+        "ROUNDS": _WORDS[E.ROUNDS], "HAND": _WORDS[E.HAND], "HALF": _WORDS[E.HALF], "MORE": _WORDS[E.MORE], "DECK": _WORDS[size],
+        "LEFT": _WORDS[size - E.HAND - E.MORE],
         "COUCH": E.Head.couch_gives, "SUN": E.SUN_POINTS, "BOWL": E.BOWL_POINTS, "HOLDS": _WORDS[E.BOWL_HOLDS],
         "MANY": _WORDS[E.BOWL_HOLDS + 1], "SICK": -E.SICK_POINTS, "FULL": E.BOWL_POINTS * E.BOWL_HOLDS,
         "ILL": E.SICK_POINTS * (E.BOWL_HOLDS + 1), "SLEEK": E.SLEEK_LEADS, "KAREN": HEADS["karen"].couch_gives,
@@ -76,11 +77,11 @@ MANUAL = (
         ("Must I use a power that asks me?", "Where it says “may”, no. The button at the clock says no."),
     ), "test_powers_as_the_wiki_tells_it"),
     ("hand", "Your hand", (
-        "You start with {HAND} cats. After {HAND} rounds you get {HAND} more.",
+        "You start with {HAND} cats. After {HALF} rounds you get {MORE} more.",
         "A deck is {DECK} different cats, so {LEFT} of them stay in the basket, unless another cat brings them.",
     ), (
-        ("Can I keep a cat for later?", "Yes. But you play one in every round, so each cat you hold gets its turn before the next {HAND} come."),
-        ("What if a cat came back to my hand?", "Then you have one more to choose from. A cat you never play counts for nothing."),
+        ("Can I keep a cat for later?", "Yes. You get one cat more than there are rounds, so one of them is never played. It counts for nothing."),
+        ("What if a cat came back to my hand?", "Then you have one more to choose from."),
         ("Do I see their cats?", "Their hand sits behind the hedge. You see who it is only with Gary or Gary Junior in your house, or when a cat went back to their hand."),
     ), "test_your_hand_as_the_wiki_tells_it"),
     ("heads", "Heads of the house", (

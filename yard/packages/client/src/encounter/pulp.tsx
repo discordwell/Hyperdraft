@@ -152,14 +152,15 @@ export function PennantArt(props: { readonly w: number; readonly h: number; read
 /**
  * "3/3" as the burst and the disc letter it: the energy large, "/3" small at its foot, as B3's composed screen
  * (`battle_court.png`) draws it. Each part's centre is a share of the box from its middle, and its size a share of the
- * box, stepped down for a second digit so "12/4" stays inside the star.
+ * box, stepped down for a second digit so "12/4" stays inside the star. Where it is one store for the
+ * whole case (`store`) what you have stands alone, or over what a turn adds.
  */
-export function energyFigures(value: number, per: number): { readonly now: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number }; readonly per: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number } } {
+export function energyFigures(value: number, per: number, store = false): { readonly now: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number }; readonly per: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number } } {
   const now = String(value);
-  const of = `/${per}`;
+  const of = !store ? `/${per}` : per === 0 ? "" : `+${per}`;
   const wide = now.length > 1;
   return {
-    now: { text: now, dx: wide ? -0.12 : -0.1, dy: -0.05, fs: wide ? 0.4 : 0.5 },
+    now: of === "" ? { text: now, dx: 0, dy: 0, fs: wide ? 0.44 : 0.52 } : { text: now, dx: wide ? -0.12 : -0.1, dy: -0.05, fs: wide ? 0.4 : 0.5 },
     per: { text: of, dx: wide ? 0.23 : 0.18, dy: 0.15, fs: of.length > 2 ? 0.24 : 0.31 },
   };
 }
@@ -169,7 +170,7 @@ export function energyFigures(value: number, per: number): { readonly now: { rea
  * offset, a red ring, a yellow star inside it, the figures in red outlined in paper on a dark offset: the observation's
  * energy over its energy per turn (rule 13, `energyPerTurn`).
  */
-export function EnergyBurst(props: { readonly size: number; readonly value: number; readonly per: number }) {
+export function EnergyBurst(props: { readonly size: number; readonly value: number; readonly per: number; readonly store?: boolean }) {
   const id = `eb${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const s = props.size;
   const c = s / 2;
@@ -181,7 +182,7 @@ export function EnergyBurst(props: { readonly size: number; readonly value: numb
   // it still reads at a 62 px burst.
   const star = starPoints(c, c, r * 0.86, r * inner - r * 0.12, n, 0.18, 300);
   // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": the energy large, "/3" small at its foot.
-  const f = energyFigures(props.value, props.per);
+  const f = energyFigures(props.value, props.per, props.store);
   const ow = Math.max(1.5, s * 0.026);
   const figure = (p: typeof f.now, part: "now" | "per") => {
     const x = c + p.dx * s;

@@ -6,6 +6,7 @@ import { Sign } from './marks';
 import { known, type Card } from './types';
 
 const cut = import.meta.glob<string>('./people/*.webp', { eager: true, query: '?url', import: 'default' });
+export const PEOPLE_FILES = Object.values(cut);
 /** The paintings that have been cut out with scissors, by the end of their file's name. */
 const PEOPLE: Record<string, string> = {
   'chief-sato-lastdoor': 'sato', 'captain-crowbar-venn': 'venn', 'marshal-rane-cross': 'cross', 'd-0001-volunteer-king': 'king',

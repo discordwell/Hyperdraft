@@ -1,14 +1,14 @@
 {
- "commit": "d57f1c68cf855933c782f44d9d4248f8d0f818d5",
+ "commit": "0ab8d43cbf2f8aaab1aeaee9faaefbbdb7e5bc87",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T02:16:42Z",
+ "moved": "2026-12-23T11:24:36Z",
  "news": {
-  "said": "Act 1 is shorter, Acts 2-3 bite",
-  "at": "2026-12-23T02:16:42Z"
+  "said": "polish: from a win to the road",
+  "at": "2026-12-23T11:24:36Z"
  }
 }

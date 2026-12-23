@@ -1,11 +1,15 @@
 import { defineGame } from '../../module';
 import { Table } from './Board';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
+import { Curtained } from './Suspects';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
 import type { Scp } from './types';
+import lesson from './lesson.json';
 import './scp.css';
+import './lesson.css';
 
 const Credit = () => (
   <>
@@ -26,8 +30,9 @@ export default defineGame<Scp>({
     '--t-display': "'Adventor', 'ITC Avant Garde Gothic', 'Century Gothic', Futura, sans-serif", '--t-font': "'Lato', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
   },
   Board: Table,
-  Face,
+  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : <Face {...p} />),
   Story,
+  Ending,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
@@ -38,9 +43,11 @@ export default defineGame<Scp>({
     { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
     { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
   ],
+  lesson,
   tell,
   beat,
   cause,
+  ends: () => 1750, // until the crew is off with the box, or the water has closed over them (`data-won`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
@@ -49,6 +56,7 @@ export default defineGame<Scp>({
     const id = m.kind === 'pick' ? m.targets[0] : undefined;
     return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
   },
+  heavy: (card) => (card?.kind === 'door' ? Math.min(1, 0.45 + (card.strength ?? 0) / 14) : card?.kind === 'crew' ? 0.45 : 0.2), // iron, somebody in the water, a card
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
-  dies: (from, to) => /cells|office|table/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand
 });

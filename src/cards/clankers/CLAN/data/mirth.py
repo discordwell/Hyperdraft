@@ -139,7 +139,7 @@ CARDS = (
     weapon("Joybuzzer", 1, 2, 1, DRONE, drone=True),
     weapon("Scout Drone", 1, 1, 2, DRONE + " When a robot it rides on gets through to the workshop, you have "
            "1 more compute next turn.", drone=True, on={"through": _scouted}),
-    weapon("Tickle-Saw", 2, 3, 1, DRONE + " Before its robot hits another, it cuts the outermost part off it.",
+    weapon("Tickle-Saw", 2, 3, 1, DRONE + " Before its robot fights another, it cuts the outermost part off it.",
            drone=True, on={"cuts": True}),
     gadget("Affection Module", 1, 1, 2, DRONE + " When it is welded on a robot, that robot is ready.", drone=True,
            on={"weld": _climbed}),
