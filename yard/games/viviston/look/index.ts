@@ -9,7 +9,6 @@ import { isGreat, shipOf, wreckage } from './ships.ts';
 import { splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
-
 export const whale: HerBody = {
   high: 0.40,
   grasps: true,

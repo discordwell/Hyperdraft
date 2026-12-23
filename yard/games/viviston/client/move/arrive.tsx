@@ -119,7 +119,7 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
   // Somebody goes to their place in her, and has a face in the bar once they are there.
   obs.people.filter((p) => !before.people.some((b) => b.id === p.id)).forEach((p) => {
     const lay = press.cards.get(`q${p.id}`) ?? press.thing, large = lay !== null && lay.pic.height > innerHeight * 0.4;
-    const nth = obs.people.indexOf(p), set = wanted && "ask" in before.page && before.page.ask === "aboard" && innerHeight > 500 ? placeOf("rib:2") : null;
+    const nth = obs.people.indexOf(p), set = wanted && "ask" in before.page && before.page.ask === "aboard" ? placeOf("rib:2") : null;
     if (set !== null) return faceUp(p.id, set, nth, k);
     if (large) part(lay, personPart(p.id), 0, k); else aboard(p.id, lay?.pic ?? press.source, k);
     document.querySelector(`.hf-bar .hf-aboard:nth-child(${obs.people.indexOf(p) + 1})`)?.animate([{ opacity: 0, scale: 0.4 }, { opacity: 0, scale: 0.4, offset: 0.62 }, { opacity: 1, scale: 1.18, offset: 0.85 }, { opacity: 1, scale: 1 }], { duration: (large ? FLIGHT.part : FLIGHT.person).ms * k * 1.6 });
