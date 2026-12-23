@@ -12,14 +12,14 @@ const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.
 const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
-  bed: -2.4, loads: -0.4, groan: -7.8,
-  'sails on': -0.6, 'sails into': -7.9, 'sails first': -8.2, 'lands yard': -10.2, 'lands wreck': -11.1, 'lands quiet': -11.8, 'lands signal': 1.5, steel: 1.3,
-  laid: 2.8, taken: 5.1, dead: 2.9, turn: -6.9, pressed: 3, lifted: 0.3, drawn: 0, spent: -1.3,
-  'far goes': -3.6, 'far turns': 0.1, 'far shot': 1.5, 'far gun': -3.8, 'far hit': 1.2, 'far stopped': 1.7, 'far held': 5.7, 'far in': 2.6, 'far lost': 1, 'far breaks': 2.5, 'far dries': 0.5, 'far sweeps': 0.5, 'far blunt': 1.8, 'far blown': -0.9, runs: -1.3, 'stops his': 4.1, 'stops hers': 2.2,
-  'lies gun': -1.9, 'lies again': -1.8, 'lies torpedo': 2.2, 'lies ship': 3, lid: -4, 'leaves flight': -0.3, 'leaves ship': -2.7, 'leaves torpedo': -4, home: 0.7, mends: -6.9,
-  aims: -3.8, 'gun 1': -2.3, 'gun 2': -4.1, 'gun 3': -6.7,
-  'knock shots': 0.3, 'knock gun': 3, 'knock torpedo': -1, 'knock torpedo into': -10.9, 'knock ice': -10.4, held: -4.4, 'out shots': -7, 'out gun': -7.6, 'out torpedo': -6.3, 'out torpedo into': -10.1, 'out ice': -10.4, 'out ram': -7.7,
-  'strip hers': 0.1, 'strip his': 2, ice: -6.9, crush: -3.7, comes: -8.9, board: 1, holds: -8.8, ram: -7.7, won: 0.2, lost: -0.9,
+  bed: 11.7, loads: 11.1, groan: 1.1,
+  'sails on': 12.8, 'sails into': 2.8, 'sails first': -1.5, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6,
+  laid: 14.6, taken: 16.2, dead: 14.5, turn: 2.5, pressed: 17, lifted: 17.6, drawn: 13.1, spent: 8.6,
+  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 21.6, 'far dries': 11.5, 'far sweeps': 16.3, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 18.1, 'stops hers': 14.6,
+  'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 7.6, 'leaves ship': 7, 'leaves torpedo': 3.2, home: 9.5, mends: 5.3,
+  aims: 8.7, 'gun 1': 4.3, 'gun 2': 1, 'gun 3': -3.4,
+  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -2.8, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.8,
+  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -5, won: -2.9, lost: -6.5,
 }
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
@@ -28,9 +28,9 @@ let level = 1, lies = false // of what is being said; lies: it goes on under eve
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
 export function build(ctx, { at = null, work = slowly } = {}) {
   A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = hush = -9; rows = {}; quiet = -99; stood = false
-  // One limiter for everything, and behind it a wall: whatever still comes over 0.8 is bent, and nothing leaves above 0.95
+  // One limiter for everything, and behind it a wall: whatever still comes over 0.7 is bent, and nothing leaves above 0.84, which leaves room for what lies between two samples
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
-  wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.8 ? a : 0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
+  wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.7 ? a : 0.7 + 0.14 * Math.tanh((a - 0.7) / 0.14)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
   sets = set.map((v) => gain(v, master)); acts = [0, 1].map(() => { const out = gain(1, sets[0]), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); const act = { out, into: gain(1, out), steel, room, live: new Set() }, both = [gain(1, act.into), gain(1, steel)]; act.low = { into: both[0], steel: both[1], both, live: act.live }; return act })
   bed = gain(1, sets[1]); page = { into: gain(1, sets[0]), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
   const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
@@ -211,7 +211,7 @@ export const voice = {
   /** The page, of the same steel. laid: an order or a card; taken: it is taken back; turn: the turn ends; dead: it does not go */
   laid() { said = performance.now(); if (A) play('laid', { k: 0.17 * again('laid', 8, 0.88, 0.6), wet: 0.16, onto: page }) },
   taken() { said = performance.now(); voice.cut(); play('taken', { k: 0.13, wet: 0.12, onto: page }) },
-  turn() { said = performance.now(); play('thrown', { k: 0.30, wet: 0.5, onto: page }) },
+  turn() { said = performance.now(); play('thrown', { k: 0.30, wet: 0.5, onto: page }); play('bolt', { at: 0.12, k: 0.16, rate: 0.85, wet: 0.4, onto: page }) },
   dead() { said = performance.now(); play('dead', { k: 0.15, wet: 0, onto: page }) },
   /** Any other press. since: when it was made; whoever has answered it already has answered it */
   pressed(since = Infinity) { if (said < since) play('pressed', { k: 0.12, wet: 0.08, onto: page }) },
