@@ -193,13 +193,14 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
     turns: [[grow(1)], [heavy(5)], [heavy(6), light(2)], [heavy(6), heavy(5), light(2)], [heavy(7), heavy(5), light(2)], [heavy(6), heavy(4)], [heavy(6), light(2)], [heavy(7)]],
     frenzy: [[heavy(7), light(4), light(3)]] },
-  // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
+  // Which guard is to live through his sword, and on which turn: it is 3 heavier each turn, and so is what the guard gets, so
+  // the turn after pays as well as this one. Then small guards for his slashes one turn, and a thick one for his ram the next.
   // Then many small guards, or an end to him.
   "boss-1": { name: "Broadbill", health: 66,
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
-    turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
-    frenzy: [[sword(15), light(3)]],
-    turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
+    turns: [[grow(1)], [light(3), light(2)], [sword(6)], [sword(9), light(2)], [sword(12), light(2)], [sword(15), light(2)]],
+    frenzy: [[sword(17), light(3)]],
+    turned: { turns: [[light(3), light(3), light(3)], [heavy(8), light(3)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
@@ -258,7 +259,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
   "boss-2": { name: "Auntie Glim", health: 96,
-    own: { word: "mouth", at: 70, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+    own: { word: "mouth", at: 48, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },

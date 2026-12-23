@@ -49,6 +49,17 @@ export const turnsHunt = (es: EncSim, s: FallState): void => void (s.flags[TURNE
 /** How many turns the hunter has had since, this one counted; 0 before. */
 const turnsSince = (s: FallState, turn: number): number => Math.max(0, turn - (s.flags[TURNED] ?? Infinity) + 1);
 
+/** What the hunter is to do in that turn as its turns are written and the hunt stands now, whatever its own rule makes of it; null for nothing. */
+export function writtenFor(es: EncSim, s: FallState, e: EnemyState, turn: number): ActionDef | null {
+  const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
+  if (pattern === null) return null;
+  const since = turnsSince(s, turn);
+  const turned = foeData(es, e)?.turned;
+  const round = pattern.then.kind === "cycle" ? pattern.then.order : [];
+  const id = since > 0 && turned !== undefined ? pattern.actions.find((a) => a.id === `turned_${((since - 1) % turned.turns) + 1}`)?.id : (pattern.opener[turn - 1] ?? round[(turn - 1 - pattern.opener.length) % Math.max(1, round.length)]);
+  return id === undefined ? null : actionDef(pattern, id, es.run.difficulty);
+}
+
 /** The action a foe shows now, or null before it shows any. */
 export function shownAction(es: EncSim, e: EnemyState): ActionDef | null {
   return e.intent === null ? null : actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
@@ -335,9 +346,7 @@ export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    const since = isKin(es, e) ? 0 : turnsSince(s, es.enc.turn);
-    const turned = foeData(es, e)?.turned;
-    if (since > 0 && turned !== undefined) shows(es, e, pattern.actions.find((x) => x.id === `turned_${((since - 1) % turned.turns) + 1}`));
+    if (!isKin(es, e) && turnsSince(s, es.enc.turn) > 0) shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
     else if (!isKin(es, e)) {
       const a = shownAction(es, e);
       if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));

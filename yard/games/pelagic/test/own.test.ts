@@ -204,23 +204,30 @@ describe("the Pram Bug", () => {
 });
 
 describe("Broadbill", () => {
-  /** Turn 3: his sword comes for 7. */
+  /** Turn 3: his sword comes for the first time. */
   const sword = (floor: readonly string[]): Water => new Water({ hunt: "boss-1", floor }).end();
 
   it("leaves his sword in the first guard that lives through it, says so before, and frenzies from the next turn without it", () => {
     const w = sword(["krill", "sperm-whale"]);
     const [small, big] = [w.follower("krill"), w.follower("sperm-whale")];
     const power = big.power;
-    expect([own(w).later, own(w).turned, own(w).holder, fallView(w.es, w.s).hunter!.stages.at(-1)]).toEqual(["Then he strikes three times a turn, each turn stronger.", null, null, { stage: 3, from: 7 }]);
+    const n = comes(w)[0]!;
+    expect([own(w).later, own(w).turned, own(w).holder, fallView(w.es, w.s).hunter!.stages.at(-1)]).toEqual(["Then he slashes three times one turn and rams the next, each turn stronger.", null, null, { stage: 3, from: 7 }]);
     // What it goes Through is no guard that lived.
     expect(endAhead(w.es, `${small.id}:g>h`)!.own!.turned).toBeNull();
-    expect(endAhead(w.es, `${small.id}:g>h,${big.id}:g>h`)!.own).toMatchObject({ turned: 4, holder: { f: big.id, n: 7 } });
+    expect(endAhead(w.es, `${small.id}:g>h,${big.id}:g>h`)!.own).toMatchObject({ turned: 4, holder: { f: big.id, n } });
     const heard = saidAs(w, () => w.end([["krill", "g>h"], ["sperm-whale", "g>h"]]));
-    expect(heard).toContain(`His sword breaks off in Sperm Whale ${big.id}, who keeps it: +7 power, ${power + 7}/${big.toughness}.`.replace(/\/\d+\./, heard.find((x) => x.startsWith("His sword"))!.slice(-3)));
-    expect([own(w).later, own(w).now, own(w).holder, w.follower("sperm-whale").power, comes(w)]).toEqual([null, "His sword is broken.", { f: big.id, n: 7 }, power + 7, [2, 2, 2]]);
+    expect(heard).toContain(`His sword breaks off in Sperm Whale ${big.id}, who keeps it: +${n} power, ${power + n}/${big.toughness}.`.replace(/\/\d+\./, heard.find((x) => x.startsWith("His sword"))!.slice(-3)));
+    const slashes = comes(w);
+    expect([own(w).later, own(w).holder, w.follower("sperm-whale").power, slashes.length]).toEqual([null, { f: big.id, n }, power + n, 3]);
     expect(fallView(w.es, w.s).hunter).toMatchObject({ stage: 3, sooner: false, stages: [{ stage: 1, from: 1 }, { stage: 2, from: 2 }, { stage: 3, from: 4 }] });
+    // Slashes one turn, a ram the next, told the turn before, and each stronger than the last of its kind.
+    const ram = Number(/^His sword is broken\. Next turn he rams for (\d+)\.$/.exec(own(w).now!)![1]);
     w.end();
-    expect([w.es.enc.turn, comes(w)]).toEqual([5, [3, 3, 3]]);
+    expect([w.es.enc.turn, comes(w)[0], own(w).now]).toEqual([5, ram, "His sword is broken. Next turn he slashes three times."]);
+    w.end();
+    expect(comes(w)).toEqual(slashes.map((x) => x + 2));
+    expect(own(w).now).toBe(`His sword is broken. Next turn he rams for ${ram + 2}.`);
   });
 
   // Regression (who played him by hand, 2026-12-22): nobody could tell on turn 3 that the sword comes again, and how hard, so waiting was no choice.
@@ -245,7 +252,7 @@ describe("Broadbill", () => {
   it("the one that has it is known by it, and loses it as it leaves", () => {
     const w = sword(["krill", "sperm-whale", "snipe-eel^5"]).end([["krill", "g>h"], ["sperm-whale", "g>h"], ["snipe-eel", "g>h"]]);
     const has = (): readonly number[] => fallView(w.es, w.s).followers.map((f) => f.sword);
-    expect(has().filter((n) => n > 0)).toEqual([7]);
+    expect(has().filter((n) => n > 0)).toEqual([own(w).holder!.n]);
     if (w.follower("snipe-eel").id === own(w).holder!.f) w.rise("snipe-eel");
     else w.s.followers = w.s.followers.filter((f) => f.id !== own(w).holder!.f);
     expect([has().filter((n) => n > 0), own(w).holder]).toEqual([[], null]);

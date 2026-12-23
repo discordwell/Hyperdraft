@@ -6,13 +6,13 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
+import { enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf } from "./data.ts";
 import { struck } from "./block.ts";
 import { foeRead, lastOf, leftOf, theHunter } from "./floor.ts";
-import { HUNTS, TURNED, growsNow, huntLeaves, joinsHunt, onHealth, ruleCause, shownAction, turnsHunt } from "./foes.ts";
+import { HUNTS, TURNED, growsNow, huntLeaves, joinsHunt, onHealth, ruleCause, shownAction, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { eatsSmallest, frees, goesIn, heldAtFirst, swimOut } from "./verbs/join.ts";
@@ -97,21 +97,23 @@ export const EATEN = "own.eaten";
 export const strikesLeft = (hp: number, each: number): number => Math.max(1, Math.ceil(hp / each));
 
 /** How hard the hunter's hardest strike is in that turn as its turns are written, of those with such a word; 0 for none. */
-function strikeIn(es: EncSim, e: EnemyState, turn: number, word: (flag: string) => boolean = () => true): number {
-  const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid })!;
-  const { opener } = pattern;
-  const round = pattern.then.kind === "cycle" ? pattern.then.order : [];
-  const id = opener[turn - 1] ?? round[(turn - 1 - opener.length) % Math.max(1, round.length)];
-  return id === undefined ? 0 : actionDef(pattern, id, es.run.difficulty).effect.reduce((n, op) => (op.op === "attack" && (op.flags ?? []).some(word) ? Math.max(n, Number(op.amount)) : n), 0);
+const strikeIn = ({ es, s, e }: At<OwnRule>, turn: number, word: (flag: string) => boolean = () => true): number =>
+  writtenFor(es, s, e, turn)?.effect.reduce((n, op) => (op.op === "attack" && (op.flags ?? []).some(word) ? Math.max(n, Number(op.amount)) : n), 0) ?? 0;
+/** The same of the turn after this one, with what its strikes will have grown by then. */
+function strikeNext(at: At<OwnRule>, word: (flag: string) => boolean): number {
+  const { es, s, e } = at;
+  const n = strikeIn(at, es.enc.turn + 1, word);
+  return n === 0 ? 0 : n + foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, es.enc.turn + 1);
 }
 const strikesIn = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack");
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
   fewer: {
     count: ({ e, own }) => ({ n: strikesLeft(e.hp, own.each), of: strikesLeft(e.maxHp, own.each), what: "strikes", each: own.each }),
     // Its strikes get stronger as well as fewer, and that is told a turn ahead.
-    now: ({ es, s, e }) => {
-      const next = strikeIn(es, e, es.enc.turn + 1);
-      const now = strikeIn(es, e, es.enc.turn);
+    now: (at) => {
+      const { es, s, e } = at;
+      const next = strikeIn(at, es.enc.turn + 1);
+      const now = strikeIn(at, es.enc.turn);
       return now > 0 && next > now ? `Next turn each strike is ${next + foeRead(s, e.uid).growth}.` : null;
     },
     // At full health too: on Regular it has fewer to begin with than its turn as written.
@@ -231,15 +233,18 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     sank: ({ es, s, own }, f) => joinsHunt(es, s, own.kin, { who: { f: f.id }, was: lastOf(es, s, f) }),
   },
   sword: {
-    later: () => "Then he strikes three times a turn, each turn stronger.",
+    later: () => "Then he slashes three times one turn and rams the next, each turn stronger.",
     // One that looks at the sword and thinks of waiting has to know what the next one is.
-    now: ({ es, s, e }) => {
-      if (s.flags[TURNED] !== undefined) return "His sword is broken.";
+    now: (at) => {
+      // Without it he slashes with the stump on one turn and rams on the next, and each asks for other guards.
+      if (at.s.flags[TURNED] !== undefined) {
+        const ram = strikeNext(at, (f) => f === "heavy");
+        return `His sword is broken. Next turn he ${ram > 0 ? `rams for ${ram}` : "slashes three times"}.`;
+      }
       const has = (f: string): boolean => f === "sword";
       let from = 1;
-      while (strikeIn(es, e, from, has) === 0) from += 1;
-      if (es.enc.turn < from) return `His sword comes every turn from turn ${from}.`;
-      return `Next turn his sword strikes for ${strikeIn(es, e, es.enc.turn + 1, has) + foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, es.enc.turn + 1)}.`;
+      while (strikeIn(at, from, has) === 0) from += 1;
+      return at.es.enc.turn < from ? `His sword comes every turn from turn ${from}.` : `Next turn his sword strikes for ${strikeNext(at, has)}.`;
     },
     figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
     met: ({ es, s, e }, g, n, sword) => {
