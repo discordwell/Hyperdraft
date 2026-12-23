@@ -544,6 +544,8 @@ export const CONTROL = {
   holdDoor: "hold-door",
   /** A4 r3: at the open door of SCP-3125's room, the end that goes in (LN697). */
   goIn: "go-in",
+  /** That door itself, which goes in too when it is pressed (2026-12-23). */
+  openDoor: "open-door",
   deck: "deck",
   map: "map",
   toTitle: "to-title",

@@ -39,15 +39,15 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { useCardPicture } from "../pictured.tsx";
-import { MoreSigns, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, mayBeMore, pricedEnd, stoppedBy, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
+import { MoreSigns, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, mayBeMore, pricedEnd, stoppedBy, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import type { DoorsDo } from "../../mechanics/cage/gate.ts";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
 import { OwnDoor } from "../own-door.tsx";
-import { DiscFace } from "../dress.tsx";
+import { DiscFace, givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
+import { openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
@@ -67,8 +67,9 @@ import { sayFor, useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
-import { AtTheDoor, Due, Machine, Misses, NewBars, clerksIn, cutOf, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
+import { AtTheDoor, ComesBack, Due, Machine, Misses, NewBars, clerksIn, cutOf, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
@@ -370,6 +371,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         b.dealt &&
         b.shownTurn !== null && <PhoneEnds ends={ends} room={b.cage?.oneHand} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} l={l} held={aim !== null} />
       )}
+      <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
+      {picked === null && b.choice === null && <DoorWay ends={ends} box={openDoorBox(b.things, l, b.played)} />}
       {picked !== null && b.choice === null && <ReadBand bits={b} card={picked} open={() => setSheet(picked.uid)} close={drop} play={aim === picked.uid ? b.freeAim : null} />}
       {sheetCard !== null && <PhoneSheet room={{ x: 0, y: 0, w: l.size.w, h: l.size.h }} card={sheetCard} uid={sheetCard.uid} o={o} close={() => setSheet(null)} />}
       <DragLayer
@@ -1013,6 +1016,16 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly room: Cage
   if (press === null && over === null) return null;
   const { top, bottom } = props.l.phone.split;
   const whole = props.l.ends;
+  if (press !== null && over?.payload === "enter") {
+    // The two choices at the open door, of one size (cage.tsx `DoorChoices`).
+    const h = Math.floor((whole.h - 6) / 2);
+    return (
+      <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
+        <EndButton o={over} atDoor room={undefined} noHold={null} free={0} r={{ x: 0, y: 0, w: whole.w, h }} />
+        <EndButton o={press} atDoor room={undefined} noHold={null} free={0} r={{ x: 0, y: whole.h - h, w: whole.w, h }} />
+      </div>
+    );
+  }
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...(props.held ? { "data-tip-clear": "" } : {})} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
       {over !== null && <EndButton o={over} room={undefined} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
@@ -1028,25 +1041,25 @@ const END_FACE = {
   enter: { moveOn: "go-in", control: CONTROL.goIn, word: GO_IN_WORDS, glyph: "gate" },
 } as const;
 
-function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room: CageTurn["cage"]["oneHand"]; readonly noHold: string | null; readonly free: number; readonly r: Rect }) {
+function EndButton(props: { readonly o: CageTurn["ends"][number]; /** At the open door of SCP-3125's room: END TURN walks away. */ readonly atDoor?: true; readonly room: CageTurn["cage"]["oneHand"]; readonly noHold: string | null; readonly free: number; readonly r: Rect }) {
   const o = props.o;
   const face = END_FACE[o.payload];
-  const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: endLine(o, undefined, props.noHold) });
+  const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: props.atDoor ? "" : endLine(o, undefined, props.noHold) });
   const tall = props.r.h >= 80;
   // In a room one hand long what he leaves has a line of its own, and the disc makes room for it.
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the
   // disc the price ran out of the button (2026-12-22).
-  const under = !tall && face.glyph === null;
+  const under = !tall && face.glyph === null && props.atDoor !== true;
   const disc = Math.min(tall && props.room === undefined ? 44 : 32, props.r.h - (under ? 20 : 12));
-  const marks = o.payload === "enter" ? null : <EndMarks o={o} />;
+  const marks = o.payload === "enter" || props.atDoor ? null : <EndMarks o={o} />;
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} narrow={!tall} />;
   const named = (
     <>
-      {face.glyph === null ? <DiscFace size={disc} mark="next" /> : <Glyph name={face.glyph} size={Math.min(26, disc)} />}
+      {face.glyph === null ? <DiscFace size={props.atDoor ? Math.min(26, disc) : disc} mark="next" /> : <Glyph name={face.glyph} size={Math.min(26, disc)} />}
       <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
         <FreeCards n={props.free} inControl={tall ? "wide" : "narrow"} />
-        <span className="display" style={{ fontSize: o.payload === "press" ? 15 : 13, lineHeight: 1, whiteSpace: "nowrap" }}>
-          {face.word}
+        <span className="display" style={{ fontSize: props.atDoor ? 14 : o.payload === "press" ? 15 : 13, lineHeight: 1, whiteSpace: "nowrap" }}>
+          {props.atDoor && o.payload === "press" ? WALK_AWAY_WORDS : face.word}
         </span>
         {!under && marks}
         {!under && sinks}

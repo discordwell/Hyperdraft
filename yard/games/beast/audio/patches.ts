@@ -653,6 +653,9 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }),
   // Ruth runs in to her desk (`runsIn`): her steps come nearer, a hop, the stool takes her, the laptop is put down and its lid goes up.
   "ruth.runs": fx(1380, -4, (s) => {
+    // The door she comes in by, off the stage.
+    s.modal(0, [{ f: s.vary(430, 0.05), decay: 0.07, amp: 0.7 }, { f: s.vary(1180, 0.05), decay: 0.04, amp: 0.5 }]);
+    s.burst({ at: 0.03, dur: 0.2, type: "bandpass", freq: 520, to: 820, q: 6, attack: 0.05, peak: 0.16 });
     for (let i = 0; i < 6; i++) s.footfall(0.02 + i * 0.118, 0.3 + i * 0.14, s.vary(1500, 0.12));
     thump(s, 0.8, 150, 0.12, 0.8);
     s.modal(0.82, [{ f: s.vary(520, 0.05), decay: 0.09, amp: 0.25 }]);

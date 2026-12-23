@@ -515,7 +515,8 @@ export const cage: Mechanic = {
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
       // discards from the hand where it stands (field.ts).
       if (ev === "loud") {
-        fieldAfterCard(es);
+        const { gate } = cageOf(s), taken = fieldAfterCard(es);
+        if (taken !== null && gate?.stage === "part") gate.taken = [...(gate.taken ?? []).filter((c) => c !== taken), taken as number];
         if (cardDataOf(es.game, defOf(es.game, es.run, at.card))?.power === true) hangKey(es, cageOf(s));
         inLine(es, cageOf(s));
       }

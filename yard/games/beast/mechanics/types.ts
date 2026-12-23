@@ -125,7 +125,7 @@ export type GateData = {
  * has turned (cage/ring.ts), kept as he comes back unlocked; absent with none.
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[]; ring?: { readonly hung: number; readonly turned: number } };
+export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[]; /** The cards its part's field has taken from his hand, by uid (field.ts). */ taken?: number[]; ring?: { readonly hung: number; readonly turned: number } };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data

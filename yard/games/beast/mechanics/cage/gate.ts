@@ -314,10 +314,10 @@ export const atDoor = (es: EncSim, s: CageState | null): boolean => s?.gate?.sta
  * Doorman's first form; for each later stage, the turns since it began, so the stage's first turn shown is 1; the
  * script's turn in the script). The fight's captions read the lines by them (client/dress.tsx). Absent off the gate.
  */
-export type GateView = { readonly stage: GateStage; readonly turn: number };
+export type GateView = { readonly stage: GateStage; readonly turn: number; /** The cards the field in SCP-3125's room has taken from his hand, while it stands. */ readonly taken?: readonly number[] };
 
 export function gateView(es: EncSim, s: CageState): { readonly gate?: GateView } {
   if (s.gate === undefined || gateOf(es) === undefined) return {};
   const turn = s.gate.stage === "one" ? es.enc.turn : es.enc.turn - s.gate.since;
-  return { gate: { stage: s.gate.stage, turn } };
+  return { gate: { stage: s.gate.stage, turn, ...(s.gate.taken === undefined ? {} : { taken: s.gate.taken }) } };
 }

@@ -23,7 +23,7 @@ export const RUTH = { step: 118, there: 620, sits: 800, put: 900, opens: 960, op
 export function ruthAt(t: number | null) {
   if (t === null) return { far: 0, up: 0, stride: 0, hop: 0, holds: 0, open: 1 };
   const sits = ease(t, RUTH.there, RUTH.sits);
-  return { far: 1 - 0.9 * min(1, max(0, t / RUTH.there)) - 0.1 * sits, up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
+  return { far: 0.9 * (1 - min(1, max(0, t / RUTH.there))) + 0.1 * (1 - sits), up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
 }
 
 export const ROOM_ACTS = {

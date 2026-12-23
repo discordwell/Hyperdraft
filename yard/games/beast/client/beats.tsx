@@ -33,6 +33,7 @@
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
+import { COMES_BACK } from "./signs.tsx";
 import { actOneThingId } from "../content/act1/things.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
@@ -153,17 +154,17 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
 }
 
 /** On the script's last turn, from one of them to the next, and with the last gone, him and Ruth alone in the room before the page turns, in ms at Normal. */
-const GOING = { next: 360, quiet: 1100 } as const;
+const GOING = { first: 260, next: 360, quiet: 1500 } as const;
 /**
  * A spider goes out of the world as the script ends (2026-12-23; skin/room-acts.ts `goesOut`): one after another from the
- * end of the line, each heard lower than the one before. Regression: each was there in one picture and gone in the next,
+ * end of the line, each heard a little higher than the one before. Regression: each was there in one picture and gone in the next,
  * without a sound, and the ending cut in on the last.
  */
 function fallsApart(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const going = placeOf(cue).list.flatMap((e) => (e.e === "defeated" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider ? [e.enemy as number] : []));
   const nth = Math.max(0, going.indexOf(uid)), last = nth === going.length - 1;
   return [
-    { beat: "sound", sound: "spider.gone", rate: 1 - 0.09 * nth },
+    { beat: "sound", sound: "spider.gone", rate: 1 + 0.09 * nth },
     { beat: "defeat", who: thingFigure(uid), how: "flee", weight: "medium", by: roomMove("goesOut", { waits: last ? ROOM_ACTS.goesOut.ms : GOING.next }) },
     ...(last ? [hold(GOING.quiet, at)] : []),
   ];
@@ -608,8 +609,8 @@ const barsOf = (ms: number) => (e: Mech, cue: EventCue, at: At): readonly Beat[]
  * A cell, on its first caged event, so it lands after the door's own moment (his slam, the lock): everything behind the
  * door takes its defeat pose at once and stays (packet 9); the fight's last cell holds a moment before the page cuts.
  */
-/** From the slam that shuts SCP-3125's part in to the first of Ruth's steps, in ms at Normal. */
-const BREATH = 1500;
+/** From the slam that shuts SCP-3125's part in to the door Ruth comes in by, in ms at Normal: all it took is back in his pile (signs.tsx `ComesBack`), and a breath. */
+const BREATH = 2100;
 function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly Beat[] {
   // The fuller the cage, the more of the stage goes with the slam (skin/foe-bodies.ts `slamOf`), and the more of it is
   // heard. A Hundred Days' padlock has its own sound.
@@ -621,7 +622,7 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
   // to 500 ms before the reward page.
   // SCP-3125's part: its field bursts over the shut door (skin/field.tsx), and for a breath nothing is heard and nobody comes in.
-  if (caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125)) return [...falls, ...heard.map((b) => (b.beat === "sound" ? { ...b, dip: 30, alone: BREATH + ROOM_ACTS.runsIn.ms } : b)), hold(BREATH, at)];
+  if (caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125)) return [...falls, ...heard.map((b) => (b.beat === "sound" ? { ...b, dip: 30, alone: BREATH + ROOM_ACTS.runsIn.ms } : b)), ...([0, 90, 180] as const).map((later): Beat => ({ beat: "sound", sound: "card.discard", after: COMES_BACK.at + COMES_BACK.ms - 90 + later })), hold(BREATH, at)];
   return [...falls, ...heard, ...(ends && falls.length > 0 ? [hold(HOLD.lastCell, at, caught.length)] : [])];
 }
 
@@ -748,7 +749,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
-  derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
+  derealized: (_e, _cue, at) => [hold(GOING.first, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
   swung: (e, _cue, at) => {

@@ -379,10 +379,19 @@ const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[
 })();
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
-const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
+export const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
   const part = o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.scp3125) : undefined;
   return part !== undefined && view?.encounter != null && !view.encounter.enemies.some((e) => e.uid === part.uid);
 };
+
+/** The cards SCP-3125's field gives back as the door shuts on its part: all it took that he has not drawn again; none before. */
+export function givenBack(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
+  const o: BeastObs | null = m.shown ?? m.obs;
+  if (o === null || o.screen.view !== "encounter" || !partIsShut(o, m.view)) return [];
+  const taken = (o.screen.mech?.[CAGE] as { readonly gate?: { readonly taken?: readonly number[] } } | undefined)?.gate?.taken ?? [];
+  const has = new Set<number>([...o.screen.hand, ...o.screen.exhausted].map((c) => c.uid as unknown as number));
+  return taken.filter((uid) => !has.has(uid));
+}
 
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {

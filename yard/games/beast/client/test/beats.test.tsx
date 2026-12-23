@@ -292,7 +292,7 @@ describe("beast's cue table on the cage", () => {
 
   // Regression (seen on film, 2026-12-23): on the script's last turn each spider was there in one picture and gone in the
   // next, from the front of the line, without a sound, and the ending cut in on the last.
-  it("has the spiders fall apart one after another as the script ends, each lower than the one before, and a breath after the last", () => {
+  it("has the spiders fall apart one after another as the script ends, each a little higher than the one before, and a breath after the last", () => {
     const { view, obs } = handOpen();
     const { spider, terminal } = BOSSES_LATER.enemies;
     const room = { ...obs, screen: { ...enc(obs), enemies: [spider, spider, spider, terminal].map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } } as unknown as BeastObs;
@@ -302,7 +302,7 @@ describe("beast's cue table on the cage", () => {
     expect(goes.slice(0, 3).map((x) => x.b)).toEqual([3, 2, 1].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: "goesOut" }) })));
     const rates = all(laid, "sound").filter((x) => x.b.sound === "spider.gone").map((x) => x.b.rate!);
     expect(rates).toHaveLength(3);
-    expect([...rates].sort((a, b) => b - a)).toEqual(rates);
+    expect([...rates].sort((a, b) => a - b)).toEqual(rates);
     expect(new Set(rates).size).toBe(3);
     // Ruth goes with the room, once the last has been gone for a moment.
     expect(goes[3]!.b.who).toBe(thingFigure(4));

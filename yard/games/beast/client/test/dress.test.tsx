@@ -26,7 +26,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -247,6 +247,13 @@ describe("the lines said over a fight", () => {
     const has = (enemies: readonly { readonly uid: unknown }[]) => ({ ...page, view: { ...page.view!, encounter: { ...page.view!.encounter!, enemies } } }) as typeof page;
     expect(captions(has([{ uid: part.uid }]))).not.toEqual([]);
     expect(captions(has([]))).toEqual([]);
+    // Then all its field took comes back, but what he has drawn again since.
+    const [drawn] = room.screen.view === "encounter" ? room.screen.hand : [];
+    const kept = drawn!.uid as unknown as number;
+    const gate = { stage: "part", turn: 1, taken: [901, kept, 902] };
+    const took = (page: ReturnType<typeof has>) => ({ ...page, shown: { ...room, screen: { ...room.screen, mech: { ...mech, cage: { ...mech.cage, gate } } } } as unknown as BeastObs });
+    expect(givenBack(took(has([{ uid: part.uid }])))).toEqual([]);
+    expect(givenBack(took(has([])))).toEqual([901, 902]);
   });
 
   it("say nothing before the fight's first turn folds in, or off a fight", () => {
