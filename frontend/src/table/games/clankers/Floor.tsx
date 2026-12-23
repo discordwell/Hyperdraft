@@ -40,9 +40,9 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   useLayoutEffect(() => {
     const el = fig.current, on = under.current, looks = who === 'you' ? -1 : 1;
     /** Out of its place, before everybody else, and home. What it is worth stays unsaid until it is back there. */
-    const out = (frames: Keyframe[], ends: number, wait = 0) => {
+    const out = (frames: Keyframe[], ends: number, wait = 0, lead = 0) => {
       const numbers = [{ opacity: 1 }, { opacity: 0, offset: Math.min(0.2, 70 / ends) }, { opacity: 0, offset: 0.88 }, { opacity: 1 }];
-      return [moves(el, frames, { duration: ends, delay: wait }), moves(el, inFront(Math.round(spot.y), over), { duration: ends, delay: wait }), ...[...el!.parentElement!.querySelectorAll('.clk-marks')].map((m) => moves(m, numbers, { duration: ends, delay: wait }))];
+      return [moves(el, frames, { duration: ends, delay: wait }), moves(el, inFront(Math.round(spot.y), over, lead / ends), { duration: ends, delay: wait }), ...[...el!.parentElement!.querySelectorAll('.clk-marks')].map((m) => moves(m, numbers, { duration: ends, delay: wait }))];
     };
     const goes = meets && { go: (meets.x - spot.x) * hall.s, goY: (meets.y - spot.y) * hall.s, grown: meets.grown };
     if (on && beat && acts) { // it is there: its own beat has begun
@@ -60,7 +60,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     else if (sets && goes) {
       if (on) return;
       const its = clockOf(sets.takes), ends = Math.max(sets.takes, 430);
-      under.current = { all: out(strike(styleOf(board, id), { ...its, ends }, { way: looks, ...goes, u, lead: sets.lead }), ends + sets.lead, sets.wait), lead: sets.wait + sets.lead };
+      under.current = { all: out(strike(styleOf(board, id), { ...its, ends }, { way: looks, ...goes, u, lead: sets.lead }), ends + sets.lead, sets.wait, sets.lead), lead: sets.wait + sets.lead };
     } else if (beat.thrown === id) moves(el, strike('gun', clock, { way: looks, go: 0, goY: 0, u: u * 0.6, grown: grownFor(hall, robot!, spot) }), { duration: clock.ends });
     else if (isHit) {
       moves(el, recoil(clock, { way: looks === -1 ? 1 : -1, u, force: beat.hit ?? 0, go: goes?.go, grown: goes?.grown }), { duration: clock.ends });
