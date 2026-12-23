@@ -1,10 +1,10 @@
 {
- "commit": "1798936823b34081b4d51e950769f8dfc28f0a11",
+ "commit": "ec99705b9f02ab0e9df589c40179c716322c9a18",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-23T16:41:31Z",
+ "moved": "2026-12-23T16:42:59Z",
  "news": {
-  "said": "Continue crosses over",
-  "at": "2026-12-23T16:41:31Z"
+  "said": "Fixed: your buttons stay yours",
+  "at": "2026-12-23T16:42:59Z"
  }
 }
