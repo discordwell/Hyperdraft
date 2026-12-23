@@ -10,7 +10,7 @@ import { skin } from '../painted/skin.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
-import { hideOver, PARTS } from './closed.ts';
+import { LIFTS, plateOver } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, grownAt, lasts, type Now, nowAt, settles, shades } from './doors.ts';
 import { craneAt, footAt, palmOf, restOf } from './stand.ts';
@@ -60,8 +60,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const postless = F.postless === undefined ? null : document.createElement('canvas'); if (postless !== null) { postless.width = F.w; postless.height = F.h; light(postless.getContext('2d')!, (await over[0])!); }
   const rims = edges(whale), eye = await eyeOn(host, still);
   const leaves = await over[1]!, sheet = await over[2]!;
-  /** Her hide over each cubicle that is not open yet, lit like the rest; and those that a find has just opened, and since when they part. */
-  const hides = new Map((F.closed?.all ?? []).map((q) => { const c = document.createElement('canvas'), [, , W, H] = q.cut, [x, y, wide, high] = q.at, on = c.getContext('2d')!; c.width = W; c.height = H; on.setTransform(W / wide, 0, 0, H / high, (-x * W) / wide, (-y * H) / high); light(on, sheet!, [...q.cut, ...q.at]); return [q.n, { ...q, picture: c }] as const; })), parting = new Map<number, number>();
+  /** What closes each cubicle that is not open yet, lit like the rest of her; and those that a find has just opened, and since when their plates go. */
+  const plates = new Map((F.closed?.all ?? []).map((q) => { const cell = (cut: typeof q.cut): HTMLCanvasElement => { const c = document.createElement('canvas'), [, , W, H] = cut, [x, y, wide, high] = q.at, on = c.getContext('2d')!; c.width = W; c.height = H; on.setTransform(W / wide, 0, 0, H / high, (-x * W) / wide, (-y * H) / high); light(on, sheet!, [...cut, ...q.at]); return c; }; return [q.n, { ...q, cells: { rim: cell(q.cut), plate: cell(q.plate) } }] as const; })), lifting = new Map<number, number>();
   /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, moves: number | null = null, hold: number | null = null; /** Which of her containers stand in another cubicle than their own, or in a hand. */ let elsewhere: Readonly<Record<string, number | null>> = {};
   const doorsNow = (): Now => nowAt(!open, moves === null ? 99 : performance.now() / 1000 - moves, F.doors ?? { still: [] });
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
@@ -157,9 +157,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** The parts that have just joined her, and when. The picture of one is still on its way; then its piece is set on her strip and her hide closes round its foot: a second and a half in all, and a press goes past it (asked for so, 2026-12-23). */
   const joined = new Map<string, number>(); let closes = 0;
   const closed = (id: string): Pick<Piece, 'in' | 'shut'> => { const how = sinks[id]; if (how !== undefined) return { in: how > 0 ? 1 : 0, shut: how }; const t = joined.get(id); if (t === undefined) return { in: 1, shut: 1 }; const u = performance.now() / 1000 - t - COMES, back = clamp((u - 0.16) / 0.62); return { in: 1 - (1 - clamp(u / 0.2)) ** 2, shut: 1 - (1 - back) ** 3 + 0.35 * Math.sin(Math.PI * back) * back * (1 - back) * 2 }; };
-  const close = (): void => { const t = performance.now() / 1000; for (const [id, at] of joined) if (t > at + COMES + 0.85) joined.delete(id); for (const [n, at] of parting) if (t > at + PARTS) parting.delete(n); closes = 0; paint(); if (joined.size + parting.size > 0 && closes === 0) closes = requestAnimationFrame(close); };
-  /** A find has opened some: her hide parts over them. More than one find opens at once is another run. */
-  const opens = (was: number | null, is: number): void => { if (still || was === null || is <= was || is > was + 2 || !seen()) return; const before = cubiclesOf(was, seated().length), after = cubiclesOf(is, seated().length), t = performance.now() / 1000; for (const n of hides.keys()) if (before[n]!.is === 'shut' && after[n]!.is !== 'shut') parting.set(n, t); if (parting.size > 0) { sound.sits(); if (closes === 0) closes = requestAnimationFrame(close); } };
+  const close = (): void => { const t = performance.now() / 1000; for (const [id, at] of joined) if (t > at + COMES + 0.85) joined.delete(id); for (const [n, at] of lifting) if (t > at + LIFTS) lifting.delete(n); closes = 0; paint(); if (joined.size + lifting.size > 0 && closes === 0) closes = requestAnimationFrame(close); };
+  /** A find has opened some: their plates go. More than one find opens at once is another run. */
+  const opens = (was: number | null, is: number): void => { if (still || was === null || is <= was || is > was + 2 || !seen()) return; const before = cubiclesOf(was, seated().length), after = cubiclesOf(is, seated().length), t = performance.now() / 1000; for (const n of plates.keys()) if (before[n]!.is === 'shut' && after[n]!.is !== 'shut') lifting.set(n, t); if (lifting.size > 0) { sound.sits(); if (closes === 0) closes = requestAnimationFrame(close); } };
   /** Her hide where a piece goes into it. */
   const gum = hideOf(F.strip ?? F.skin), rose = hideOf(F.tones?.pale ?? F.skin);
   /** The parts that were set in just now; and the half bays that became machines by one of them, and since when: such a one wakes, warm at first, when its last piece is in (asked for so, 2026-12-23). */
@@ -167,7 +167,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Those of them whose foot has not touched her yet: with that each is heard, and a machine as it begins to wake (asked for so, 2026-12-23). */
   const unheard = new Set<string>(), touches = (id: string): void => { if (closed(id).in > 0 && unheard.delete(id)) { sound.sits({ after: joined.has(id) ? 1000 * TOUCHES : 0 }); /* and its machine, which waited for it */ if (closes === 0) closes = requestAnimationFrame(close); } };
   const woken = (n: string, trio: readonly Part[]): number => { const now = performance.now() / 1000; if (trio.some((q) => fresh.has(q.id))) { for (const q of trio) fresh.delete(q.id); if (!woke.has(n)) sound.bay(machineOf(trio.map((q) => q.what ?? ''))); if (!still) woke.set(n, now); } const since = woke.get(n); if (since === undefined) return 1; const how = clamp((now - since) / WAKES); if (how >= 1) woke.delete(n); else if (closes === 0) closes = requestAnimationFrame(close); return how; };
-  if (!still && F.bays !== undefined) addEventListener('pointerdown', () => { if (joined.size + parting.size > 0) { joined.clear(); parting.clear(); void anew(); } }, { capture: true });
+  if (!still && F.bays !== undefined) addEventListener('pointerdown', () => { if (joined.size + lifting.size > 0) { joined.clear(); lifting.clear(); void anew(); } }, { capture: true });
   /** What she carries, in her open hold. */
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = standing(bays), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
@@ -199,7 +199,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     for (let bay = 0; bay < BAYS; bay++) for (const low of [false, true]) if (postless !== null && machines.has(`${bay} ${low}`)) { const q = bays.at[bay]!.storeys[low ? 0 : 1], x = q.x - q.wide / 2 - 10, y = q.y - q.high / 2 - (low ? 4 : 30), wide = q.wide + 20, high = q.high + (low ? 14 : 38); g.clearRect(x, y, wide, high); g.drawImage(postless, x, y, wide, high, x, y, wide, high); }
     const all = cells(), found = [0, 1, 2, 3].flatMap((bay) => (bay > 0 ? [bay * IN_BAY + 3] : []));
     found.forEach((n, i) => { const c = bays.cubicles[n]!; if (all[n]!.is === 'hers') frame(g, { x: c.x, y: c.y, wide: c.wide + 9, high: c.high + 9 }, makeOf(i)); });
-    const now = performance.now() / 1000; for (const [n, q] of hides) { const since = parting.get(n); if (!machines.has(`${Math.floor(n / IN_BAY)} true`) && (all[n]!.is === 'shut' || since !== undefined)) hideOver(g, q.picture, q, since === undefined ? 0 : clamp((now - since) / PARTS)); }
+    const now = performance.now() / 1000; for (const [n, q] of plates) { const since = lifting.get(n); if (!machines.has(`${Math.floor(n / IN_BAY)} true`) && (all[n]!.is === 'shut' || since !== undefined)) plateOver(g, q.cells, q, since === undefined ? 0 : clamp((now - since) / LIFTS)); }
   }
   /** The doors over her back as they are now, and what they make of the light in her. */
   function lidded(): void {

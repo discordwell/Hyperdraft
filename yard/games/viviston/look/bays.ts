@@ -21,7 +21,7 @@ export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly P
 /** A painted body in numbers, as `body/make.py` writes them. `back`: the line of her back with its doors open, over a bay from wall to wall; `armour`: the same with them shut. `columns`: by rib, 0 at her bow: its two halves, the strip where a blow opens her, and how far down her belly is. `cubicles`: for each bay, from her tail on, the clear inside of its four, two above and two below, the one nearer her tail first. */
 export type Painted = {
   /** a file of `art/` */ readonly picture: string; /** the same body without the posts in the middle of her bays */ readonly bare: string; readonly w: number; readonly h: number; readonly back: readonly (readonly [number, number])[]; readonly armour: readonly (readonly [number, number])[];
-  /** what lies over her back */ readonly doors: Doors; /** the cubicles that are not open yet */ readonly closed: Closed;
+  /** what lies over her back */ readonly doors: Doors; /** the plates in the cubicles that are not open yet */ readonly closed: Closed;
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly cubicles: readonly (readonly Room[])[]; readonly roots: Roots;
   /** how large a container is */ readonly crate: { readonly wide: number; readonly high: number }; /** how far the seats at her last post go towards her head */ readonly neck?: number; /** the seats on the stem of her tail, from that end of her strip on */ readonly stem?: readonly Room[]; readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };

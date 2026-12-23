@@ -228,8 +228,8 @@ export const sound = {
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
   /** A blow has driven all of her down: she rings with it for two seconds. */
   deep: (harm = 17, how: How = {}): void => say("deep", { gain: harm >= 24 ? 2 : 0, dip: 5, ...how }),
-  /** A blunt blow has got through, and cost her so much at once: louder and lower the more it is, from 3 to 30, and nothing of it goes on (asked for so, 2026-12-23). */
-  batter(harm = 8, { rate = 1, ...how }: How = {}): void { const k = Math.max(0, Math.min(1, (harm - 3) / 27)) ** 0.7; say("batter", { gain: mix(-7, 1.5, k), dip: mix(2, 8, k), ...how, rate: rate * mix(1.09, 0.9, k) }); },
+  /** A blunt blow has got through, and cost her so much at once: louder and lower the more it is, from 3 to 30, and nothing of it goes on. One that comes right after another (`less`) finds her breath gone already (asked for so, 2026-12-23). */
+  batter(harm = 8, { rate = 1, ...how }: How = {}): void { const k = Math.max(0, Math.min(1, (harm - 3) / 27)) ** 0.7; say(how.less === undefined ? "batter" : "pelts", { gain: mix(-7, 1.5, k), dip: mix(2, 8, k), ...how, rate: rate * mix(1.09, 0.9, k) }); },
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
   /** She holds her breath: somebody is about to strike. */
