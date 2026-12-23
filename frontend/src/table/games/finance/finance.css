@@ -362,9 +362,9 @@ button.fi-pin { cursor: pointer; }
 [data-game=finance] .wiki-deck-art { border-radius: 10px; }
 
 /* A card they play is held up on their side, not over your Capital. */
-@media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; } }
+@media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; translate: 0 -54%; } }
 /* On a phone in the empty street between both rows: what it does to a Trader is seen beside it. */
-@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { top: 53%; width: 165px; } }
+@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { display: block; top: 53%; width: 165px; translate: -50% -50%; } .t-table:has(.fi) .t-announce-face { width: auto; } }
 /* Theirs comes out of the balloons they hold; and while it is read its balloon is in the wind. */
 .t-table:has(.fi) .t-announce-face { box-shadow: none; } .t-announce-card .fi-card { border-radius: 16px; box-shadow: 0 16px 34px rgb(12 6 40 / .5); }
 .t-table:has(.fi[data-turn=foe]) .t-announce-card { --out: translate(-13vw, -40vh); animation: fi-out .36s cubic-bezier(.3, .1, .3, 1); }
@@ -382,9 +382,8 @@ button.fi-pin { cursor: pointer; }
 /* What an order does has been thrown from it at each of them: no line says so again. */
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }
 
-/* The words are on the card that is held up; pointed at, it shows its picture, and the words stand beside it. */
-.t-table:has(.fi) .t-announce-words, .t-inspect-face .fi-card-text { display: none; }
-.t-inspect-face .fi-card-sky { flex-basis: 66%; }
+/* The words are on the card that is held up. */
+.t-table:has(.fi) .t-announce-words { display: none; }
 
 /* ---- a blow lands, an order flies */
 .fi-throws { position: absolute; inset: 0; z-index: 49; pointer-events: none; }

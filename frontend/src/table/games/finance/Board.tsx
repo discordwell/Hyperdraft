@@ -194,15 +194,19 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   });
   useEffect(() => {
     const base = own.current?.getBoundingClientRect();
-    for (const { zone } of rows) {
+    for (const { who, zone } of rows) {
       for (const { id, ghost } of zone) {
         const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
         const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
-        if (r?.width && base && card) stood.current.set(id, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
+        if (r?.width && base && card) stood.current.set(id, { who, x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
       }
     }
-    if (!burst) for (const id of stood.current.keys()) if (!rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) stood.current.delete(id); // it may come again
+    for (const [id, was] of stood.current) {
+      if (rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) continue;
+      if (burst) was.gone = true; // its scraps still fly from there; it may come again
+      else stood.current.delete(id);
+    }
   });
   useEffect(() => fetchAll([...board.you.floor, ...board.foe.floor, ...board.you.hand].map((id) => board.cards[id]?.draw ?? '')), [board]);
   // How many cards they swap says nothing: your own hand is asked for at once.
@@ -210,12 +214,14 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   useEffect(() => { if (dealt) table.skip(); }, [dealt, table]);
 
   const attack = board.attack;
-  const pairs = Object.entries(attack?.blocks ?? {}).map(([b, a]) => ({ from: `thing:${b}`, to: `thing:${a}`, kind: 'block' }));
+  const stands = (id: string) => WHO.some((who) => board[who].floor.includes(id)); // one sent home in the middle of it draws no line from your hand
+  const line = list(attack?.line).filter(stands);
+  const pairs = Object.entries(attack?.blocks ?? {}).filter((two) => two.every(stands)).map(([b, a]) => ({ from: `thing:${b}`, to: `thing:${a}`, kind: 'block' }));
   for (const [id, card] of Object.entries(board.cards)) {
     const to = card.bet_against && Object.keys(board.cards).find((c) => board.cards[c].called === card.bet_against);
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
-  const aims = list(attack?.line).filter((id) => !Object.values(attack?.blocks ?? {}).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
+  const aims = line.filter((id) => !Object.values(attack?.blocks ?? {}).includes(id)).map((id) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' }));
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -224,7 +230,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const lifted = play.hold && !play.sent;
   const { you: purse } = telling(board, play.preview).now;
   const bill = Math.max(0, purse.capital - purse.capital_after_bill);
-  const line = list(attack?.line);
   const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
   const deal = board.phase === 'deal';
   const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen

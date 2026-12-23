@@ -6,7 +6,7 @@ import { useAir } from '../../magic/clock';
 import { useBaked, type Job } from './cloth/bake';
 import { CREAM, INK, LAND, mix, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
-import { Sheet, u, useGrain } from './Cloth';
+import { Lights, Sheet, u, useGrain } from './Cloth';
 import { cutOf, paintingOf, sizeOf } from './cut';
 import type { Spot } from './layout';
 
@@ -35,15 +35,17 @@ export const tuftOf = (card: Card, dyes: Dye[], grain: number): Job | null => {
 const footOf = (card: Card): number => Math.max(70, Math.round((sizeOf(card).w * 0.74) / 10) * 10);
 
 /** On and off the cloth, one over the other: which of the two is seen is the page's affair (`data-off`). */
-export const Body = memo(function Body({ card, dyes }: { card: Card; dyes: Dye[] }) {
+export const Body = memo(function Body({ card, dyes, lit = false }: { card: Card; dyes: Dye[]; lit?: boolean }) {
   const grain = useGrain(), cut = cutOf(card), art = paintingOf(card);
   const job = useMemo(() => figureOf(card, dyes, grain), [art, cut, grain, dyes[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   const got = useBaked(job), round = !cut.d, foot = footOf(card), tuft = useBaked(tuftOf(card, dyes, grain));
   const pad = round ? 0 : (PAD / grain / cut.tall) * 100, hang = ((HANG / grain + (round ? 0 : PAD * 2 / grain)) / cut.tall) * 100;
+  const lies: CSSProperties = { left: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${pad * 2}%)`, top: `${-pad}%` };
   return (
     <>
+      {lit && got?.on.width ? <Lights of={got.on} style={lies} /> : null}
       <Sheet of={got?.off} className="ty-off" style={{ left: `${-pad}%`, right: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${hang}%)`, top: `${-pad}%` }} />
-      <Sheet of={got?.on} className="ty-on" style={{ left: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${pad * 2}%)`, top: `${-pad}%` }} />
+      <Sheet of={got?.on} className="ty-on" style={lies} />
       {!got && (cut.d && cut.box ? <Unwoven art={art} cut={cut} /> : <span className="ty-round"><Painting art={drawn(card.art)} width={320} /></span>)}
       {tuft && <Sheet of={tuft.on} className="ty-tuft" style={{ width: u(foot), height: u(52) }} />}
     </>
@@ -63,7 +65,7 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">
-        {card?.name && <Body card={card} dyes={dyes} />}
+        {card?.name && <Body card={card} dyes={dyes} lit />}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
       </span>
       {flies && <Cloud />}

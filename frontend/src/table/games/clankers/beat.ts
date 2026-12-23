@@ -36,8 +36,8 @@ export interface Blow {
   broken?: string[];
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
-  /** One of several blows in a row on the same workshop: the how manieth, of how many, and who strikes after it. */
-  volley?: { nth: number; of: number; next: string[] };
+  /** One of several who get through to the same workshop: the how manieth, of how many. `run`: so many of them struck right before it; `next`: who strikes right after it. */
+  volley?: { nth: number; of: number; run: number; next: string[] };
   /** Overtime: the press over the workshops does it. */
   press?: boolean;
 }
@@ -70,8 +70,8 @@ const farther = (c: Clock, shoots: boolean): Clock => {
   const more = c.ends * 0.14;
   return { ...c, winds: c.winds + (shoots ? more : 0), hits: c.hits + more, gives: c.gives + more, arrives: c.arrives + more };
 };
-/** How long each of `of` blows in a row takes, in ms at the usual pace: faster and faster, and then the last. */
-export const volleyOf = (nth: number, of: number): number => (nth === of - 1 ? 1000 : Math.max(215, 600 * 0.77 ** nth));
+/** How long each of `of` blows in a row takes, in ms at the usual pace: faster and faster, and then the last. The first one after a fight (`run` 0) has its way still to go. */
+export const volleyOf = (nth: number, of: number, run = nth): number => (nth === of - 1 ? 1000 : Math.max(215, 600 * 0.77 ** (run ? nth : Math.min(nth, 1))));
 /** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
 const PACED = (nth: number): number => 1300 * 0.42 * Math.max(0.5, 0.82 ** nth);
 
@@ -86,23 +86,23 @@ export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
 
-/** The first of a row sets out as its blow begins, and so does the last, which is waited for; the others are on their way before. */
-const ownClock = ({ nth, of }: Pick<NonNullable<Blow['volley']>, 'nth' | 'of'>): boolean => nth === 0 || nth === of - 1;
+/** The first of a row sets out as its blow begins, and so does the last of all, which is waited for; the others are on their way before. */
+const ownClock = ({ nth, of, run }: Omit<NonNullable<Blow['volley']>, 'next'>): boolean => run === 0 || nth === of - 1;
 /** How long one of a row is seen to come before it strikes, in ms at the usual pace. */
 const COMES = 470;
 /** What the frame makes of `volleyOf`, for the blows of a row beside each other: one that says less than 1 strikes where the eye is already, and gets .82 of it. */
-const told = (nth: number, of: number): number => volleyOf(nth, of) * (nth > 0 && volleyOf(nth, of) <= PACED(nth) ? 0.82 : 1);
+const told = (nth: number, of: number, run: number): number => volleyOf(nth, of, run) * (run > 0 && volleyOf(nth, of, run) <= PACED(run) ? 0.82 : 1);
 /** One of a row that sets out while others still strike: when, in ms from the beginning of the beat on the screen, and how long before its own beat begins. */
 export interface SetsOut { wait: number; lead: number; /** How long its own beat will have. */ takes: number }
 /** Who of a row is on its way, or sets out, during this beat, which has `ms`. `quick`: 1 at the usual pace, less on a faster one. */
 export function setsOut({ volley }: Blow, ms: number, quick = 1): Map<string, SetsOut> {
   const out = new Map<string, SetsOut>();
   if (!volley) return out;
-  const { nth, of, next } = volley, real = ms / told(nth, of);
+  const { nth, of, run, next } = volley, real = ms / told(nth, of, run);
   let begins = ms;
   next.forEach((id, i) => {
-    const its = nth + 1 + i, takes = told(its, of) * real, wait = Math.max(0, begins - Math.max(0, COMES * quick - clockOf(takes).hits));
-    if (wait < ms && !ownClock({ nth: its, of })) out.set(id, { wait, lead: begins - wait, takes });
+    const its = { nth: nth + 1 + i, of, run: run + 1 + i }, takes = told(its.nth, of, its.run) * real, wait = Math.max(0, begins - Math.max(0, COMES * quick - clockOf(takes).hits));
+    if (wait < ms && !ownClock(its)) out.set(id, { wait, lead: begins - wait, takes });
     begins += takes;
   });
   return out;
@@ -179,11 +179,16 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const row = by && nth >= 0 ? (step.beats as unknown as Told[]).filter((x) => x.what === 'workshop' && x.side === e.side && !!x.by && !x.goes_on && !!sideOf(step.board, x.by)) : [];
       const at = row.indexOf(e), had = row.slice(0, Math.max(0, at)).reduce((n, x) => n + x.amount!, board[e.side].workshop);
       const falls_ = row.findIndex((_, i) => row.slice(0, i + 1).reduce((n, x) => n + x.amount!, 0) >= had); // the one that brings it down is the last
-      const of = falls_ < 0 ? row.length : falls_ + 1, volley = row.length > 2 && at >= 0 ? { nth: at, of, next: row.slice(at + 1, of).map((x) => x.by!) } : undefined;
-      let run = 0; // so many of these came right before it
-      while (volley && (step.beats[nth - run - 1] as unknown as Told | undefined)?.what === 'workshop') run++;
+      const of = falls_ < 0 ? row.length : falls_ + 1;
+      /** Right before it, or right after it, without a fight between: that has its own time. */
+      const beside_ = (way: 1 | -1): Told[] => {
+        const all: Told[] = [];
+        for (let i = nth + way; row.includes(step.beats[i] as unknown as Told) && row.indexOf(step.beats[i] as unknown as Told) < of; i += way) all.push(step.beats[i] as unknown as Told);
+        return all;
+      };
+      const volley = row.length > 2 && at >= 0 ? { nth: at, of, run: beside_(-1).length, next: beside_(1).map((x) => x.by!) } : undefined;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of) / PACED(run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of, volley.run) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }

@@ -47,8 +47,9 @@ export default defineGame<MagicBoard>({
   modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   // What a spell takes is seen and heard as its card gets there (`Blow.tsx`).
   lands: (of, has) => (of.kind === 'resolve' ? SPELL.lands : magic.lands!(of, has)),
-  // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called.
-  leaves: ({ kind, board }, before) => {
+  // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall.
+  leaves: ({ kind, board }, before, next) => {
+    if (next?.by === 'foe') return 0;
     const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board);
     return kind === 'land' ? 0.3 : kind !== 'resolve' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.62 : 0.38;
   },
