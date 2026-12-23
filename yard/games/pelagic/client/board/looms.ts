@@ -9,7 +9,7 @@ import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 
-export type Looms = { readonly who: FigureId; readonly at: number; readonly how: Coming; /** Its kin come in after it. */ readonly kin: readonly FigureId[]; /** What is yet to be heard of it. */ readonly heard: Heard[] };
+export type Looms = { readonly who: FigureId; readonly at: number; /** When the dark began to fall: with the page, before he is in it. */ readonly dusks: number; readonly how: Coming; /** Its kin come in after it. */ readonly kin: readonly FigureId[]; /** What is yet to be heard of it. */ readonly heard: Heard[] };
 type Heard = ReturnType<typeof loomsHeard>[number];
 
 /** Where it is, which way it faces and how large, how much of it is only a shape, and how it holds itself. */
@@ -71,9 +71,9 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
 };
 
 /** How much of the light is gone. */
-export const gloomAt = ({ at, how }: Looms, clock: number): number => {
+export const gloomAt = ({ at, dusks, how }: Looms, clock: number): number => {
   const t = clock - at;
-  return smooth(0, SINKS, t) * (1 - smooth(how.comes, how.comes + 0.8 * how.secs, t));
+  return smooth(0, SINKS, clock - dusks) * (1 - smooth(how.comes, how.comes + 0.8 * how.secs, t));
 };
 /** Whether it has come in: from then on what is written of it may be read. */
 export const isIn = ({ at, how }: Looms, clock: number): boolean => clock - at >= how.comes + how.named * how.secs;
@@ -85,7 +85,7 @@ export function looms(s: Scene, how: Coming): void {
   const H = s.board.hunter!;
   const a = s.actor(H.fig);
   if (a === undefined) return;
-  s.looms = { who: H.fig, at: s.clock, how, kin: s.board.kin.map((k) => k.fig), heard: [...loomsHeard(how)] };
+  s.looms = { who: H.fig, at: s.clock, dusks: s.dusks ?? s.clock, how, kin: s.board.kin.map((k) => k.fig), heard: [...loomsHeard(how)] };
   // The water it brings with it, as it stops.
   const pushed = (secs: number, n: number, way: 1 | -1): void => s.after(secs, () => {
     for (let i = 0; i < n; i++) {

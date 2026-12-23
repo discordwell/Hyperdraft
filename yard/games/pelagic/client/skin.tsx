@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { marks, pearlCount, type Mark } from "../skin/marks.ts";
@@ -49,24 +50,37 @@ function cost(face: CardFace) {
   </span>;
 }
 
-function rarity(face: CardFace) {
-  const count = pearlCount(face.rarity);
-  return <span aria-label={face.rarity} style={{
-    position: "absolute", right: 3, top: 2, background: p.ink, color: p.paper,
-    borderRadius: 8, display: "flex", flexDirection: "column", padding: 1,
-  }}>
-    {Array.from({ length: count }, (_, i) => mark("rarity", 7, i))}
+/** A follower's power and toughness on its card, as dark as its cost and at the card's other end: a phone's cards and a desk's have them alike. */
+function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
+  const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
+  const tone = (is: typeof powerIs): CSSProperties => ({ color: is === "more" ? p.leaf : is === "less" ? p.pink : p.paper });
+  return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
+    <span data-against={powerIs} style={tone(powerIs)}>{power}</span>/<span data-against={toughnessIs} style={tone(toughnessIs)}>{toughness}</span>
   </span>;
 }
+/** How wide it stands on a desk's card, with the pearls beside it, in design px. */
+const bodyRoom = (b: { readonly power: number; readonly toughness: number }): number => 8 + 20 + 11 * (String(b.power).length + String(b.toughness).length);
 
-function band(face: CardFace, small = false) {
+function rarity(face: CardFace) {
+  const count = pearlCount(face.rarity);
+  const body = headOfFace(face)?.body;
+  return <>
+    <span aria-label={face.rarity} style={{
+      position: "absolute", right: 3, top: 2, background: p.ink, color: p.paper,
+      borderRadius: 8, display: "flex", flexDirection: "column", padding: 1,
+    }}>
+      {Array.from({ length: count }, (_, i) => mark("rarity", 7, i))}
+    </span>
+    {/* In a strip of its own at the foot it took 33 px of the card, two lines of words or a seventh of the picture (2026-12-23). */}
+    {body && bodyTag(body, { position: "absolute", right: 13, top: 5, borderRadius: 5, padding: "3px 5px", fontSize: 16 })}
+  </>;
+}
+
+/** `small` is not said of a whole face, whose top corner has the numbers already (`rarity`), and is of a brief one, which draws no corner. */
+function band(face: CardFace, small?: boolean) {
   const head = headOfFace(face);
-  if (head?.body) {
-    const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = head.body;
-    const grown = powerIs === "more" || toughnessIs === "more";
-    if (small) return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: grown ? p.leaf : p.paper, borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: "var(--pg-cost, 12px)", fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums" }}>{power}/{toughness}</span>;
-    return <BodyNumbers n={{ power, toughness, powerIs, toughnessIs }} size={18} />;
-  }
+  if (head?.body && small === false) return <BodyNumbers n={{ power: head.body.power, toughness: head.body.toughness, powerIs: head.body.powerIs ?? "printed", toughnessIs: head.body.toughnessIs ?? "printed" }} size={18} />;
+  if (head?.body) return small ? bodyTag(head.body, { borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12 }) : null;
   // A source's picture is its colour already.
   if (head?.kind !== "source" || small) return null;
   const colours = coloursOf(cardOfFace(face) ?? "");
@@ -107,8 +121,8 @@ const mat: Skin = {
     // Maren's life and the hunter's.
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
-  // The rarity's pearls stand in the top right corner, 9 px wide: the name keeps clear of them by that and no more.
-  card: { cost, rarity, rarityRoom: () => 8, band, frame: "game" },
+  // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
+  card: { cost, rarity, rarityRoom: (face) => { const body = headOfFace(face)?.body; return body ? bodyRoom(body) : 8; }, band, frame: "game" },
 };
 
 export const skins: SkinSet = { skins: [mat], pick: () => mat };
