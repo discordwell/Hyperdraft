@@ -63,6 +63,8 @@ function at(geo, x, s) {
   for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) + x); if (s < 0) { p.setZ(i, -p.getZ(i)); n.setZ(i, -n.getZ(i)) } } return g
 }
 /** The hull with its parts on it, as one shape: what breaks, burns or casts a shadow does so with them. list: [{ id, bay }]; home: with those who are out in a fight */
-export const fitted = (hull, list, home = false) => joined([hull, ...list.filter((q) => FIT[q.id]).flatMap(({ id, bay }) => [at(one(`${id}${home}`, (g) => { g.home = home; FIT[id].make(g) }), BAYS[bay].x, BAYS[bay].s), ...(FIT[id].on ? [at(one(`${id}on`, FIT[id].on), 0, 1)] : [])])])
+export const fitted = (hull, list, home = false) => joined([hull, ...alone(list, home)])
+/** The parts of it without her, each at its bay in her frame, as shapes of their own */
+export const alone = (list, home = false) => list.filter((q) => FIT[q.id]).flatMap(({ id, bay }) => [at(one(`${id}${home}`, (g) => { g.home = home; FIT[id].make(g) }), BAYS[bay].x, BAYS[bay].s), ...(FIT[id].on ? [at(one(`${id}on`, FIT[id].on), 0, 1)] : [])])
 /** what burns of them, in her frame: { engines: [[x, y, z, r]], jets: [[x, y, z, r]] } */
 export const burning = (list) => Object.fromEntries(['engines', 'jets'].map((k) => [k, list.flatMap(({ id, bay }) => (FIT[id]?.[k] ?? []).map(([x, y, z, r]) => [BAYS[bay].x + x, y, BAYS[bay].s * z, r]))]))

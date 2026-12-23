@@ -6,15 +6,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 /** When what begins, in seconds: the torch bites, the piece falls, the arc is struck, the seam is steel. The voice gets them by these names. */
 export const WELD = { cut: 0, falls: 0.25, arc: 0.43, done: 0.69 }
 /** New words on a plate of their own; the stop behind them is none of it. */
-const set = (t, more = '') => { const [, words, stop] = t.match(/^(.*?)([.,:;]*)$/); return `<ins>${esc(words)}${more}</ins>${stop}` }
-/** The sentence of a refitted card, what is new in it on plates of their own. w.was: the words it had. */
-export function welded(w) {
-  const all = pairs(says(w.was), says(w)); if (!all.some((q) => q[1]) && w.was.cost === w.cost) return set(says(w))
-  return all.map(([old, now]) => (now === undefined ? esc(old) : now ? set(now) : '')).filter(Boolean).join(' ')
-}
-/** What it costs, with a plate where that is new. */
-export const price = (w) => (w.was && w.was.cost !== w.cost ? `<ins>${dots(w.cost)}</ins>` : dots(w.cost))
-
+const set = (t, more = '') => { const [, words, stop] = t.match(/^(.*?)([.,:;]*)$/); return `<ins>${esc(words.length < 9 ? words.replaceAll(' ', '\u00a0') : words) /* "Fuel 5" is one plate and not two */}${more}</ins>${stop}` }
 /** A line that runs once round what it lies in: a white tip, and behind it what cools. Sparks fall from where the tip is. at, takes: seconds. */
 function runs(cls, at, takes, sparks) {
   const round = (q) => (q < 0.42 ? [q / 0.42, 0] : q < 0.5 ? [1, (q - 0.42) / 0.08] : q < 0.92 ? [1 - (q - 0.5) / 0.42, 1] : [0, 1 - (q - 0.92) / 0.08]) // from the left upper corner, clockwise, as the line goes
