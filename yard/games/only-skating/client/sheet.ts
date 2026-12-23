@@ -142,5 +142,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("
-");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");
