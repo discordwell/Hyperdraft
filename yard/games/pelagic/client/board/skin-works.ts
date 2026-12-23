@@ -21,6 +21,7 @@ import { ARMS, armRoot, low, passed, run, siphon } from "./works.ts";
 /** Water hot enough to hurt, the bed's own silt as it is torn up, and her ink. */
 const HOT: Look = { tail: "rgba(255,232,190,.5)", mid: "rgba(255,176,98,.92)", head: "rgba(244,104,52,.96)", edge: "#fff6dc", dart: "#fffbe0", still: "rgba(255,246,220,.6)" };
 const TORN: Look = { tail: "rgba(58,40,52,.95)", mid: "rgba(112,78,74,.95)", head: "rgba(196,140,98,.95)", edge: "#f6e3bd", dart: "#ffe9c4", still: "rgba(246,227,189,.6)" };
+const SENT: Look = { tail: "rgba(255,255,248,0)", mid: "rgba(255,252,236,.6)", head: "rgba(255,248,220,.95)", edge: "#fffdf2", dart: "#ffffff", still: "rgba(255,255,248,.6)" };
 const INKY: Look = { tail: "rgba(62,34,82,.55)", mid: "rgba(46,24,62,.94)", head: "rgba(26,12,38,.97)", edge: "#cbb2f3", dart: "#b89ae0", still: "rgba(203,178,243,.5)" };
 
 const frac = (x: number): number => x - Math.floor(x);
@@ -254,6 +255,74 @@ function vented(g: G, s: Scene, w: Work): void {
     g.restore();
   }
 }
+/** Threads as a jellyfish trails them: thin, beaded, each with a wave of its own; they are drawn in again from where they clung. */
+const THREADS = 3;
+function stung(g: G, s: Scene, w: Work): void {
+  const { u, t } = passed(s, w);
+  const fades = 1 - smooth(0.24, 0.45, t);
+  if (fades < 0.02) return;
+  const d = Math.hypot(w.into.x - w.from.x, w.into.y - w.from.y) || 1;
+  const [nx, ny] = [-(w.into.y - w.from.y) / d, (w.into.x - w.from.x) / d];
+  const start = smooth(0.12, 0.45, t);
+  g.save();
+  g.lineCap = "round";
+  for (let i = 0; i < THREADS; i++) {
+    const side = i - (THREADS - 1) / 2;
+    const end = clamp(u * (1.25 - 0.08 * i)) ** 0.8;
+    const n = 40;
+    const at = (k: number): Pt => {
+      const wave = (20 * Math.sin(k * (7 + 1.6 * i) - s.clock * 13 + i * 1.7) * smooth(0, 0.25, k) + side * 30 * Math.sin(Math.PI * k)) * (1 - 0.35 * k);
+      const spread = side * 13 * k;
+      return { x: lerp(w.from.x, w.into.x, k) + nx * (wave + spread), y: lerp(w.from.y, w.into.y, k) + ny * (wave + spread) + 22 * Math.sin(Math.PI * k) };
+    };
+    if (end - start < 0.03) continue;
+    const path = new Path2D();
+    for (let j = 0; j <= n; j++) {
+      const p = at(lerp(start, end, j / n));
+      if (j === 0) path.moveTo(p.x, p.y);
+      else path.lineTo(p.x, p.y);
+    }
+    g.globalAlpha = fades;
+    g.strokeStyle = C.ink;
+    g.lineWidth = 7.4;
+    g.stroke(path);
+    g.strokeStyle = i % 2 === 0 ? "#ff9fd6" : "#c9a6ff";
+    g.lineWidth = 4;
+    g.stroke(path);
+    g.fillStyle = "#fff3fb";
+    for (let k = Math.ceil(start * 14) / 14; k < end; k += 1 / 14) {
+      const p = at(k);
+      g.beginPath();
+      g.arc(p.x, p.y, 3.6, 0, TAU);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+/** Something small and hard, thrown: a pearl with the water it tears behind it. */
+function sent(g: G, s: Scene, w: Work): void {
+  const { g: goes, u, t } = passed(s, w);
+  const d = Math.hypot(w.into.x - w.from.x, w.into.y - w.from.y) || 1;
+  const bend = Math.min(90, d * 0.16) * (w.from.y < 40 || w.seed > 0.5 ? 1 : -1);
+  const mid = { x: (w.from.x + w.into.x) / 2 - ((w.into.y - w.from.y) / d) * bend, y: (w.from.y + w.into.y) / 2 + ((w.into.x - w.from.x) / d) * bend };
+  const way = wayThrough([w.from, mid, w.into]);
+  const head = way.len * (w.landed !== null ? 1 : u ** 1.4);
+  const tail = Math.max(0, lerp(head - 260, way.len, smooth(0, 0.16, t)));
+  current(g, way, tail, head, 3, 15, SENT, s.clock, { alpha: 1 - smooth(0.06, 0.18, t), pace: 420 });
+  if (w.landed !== null) return;
+  const at = along(way, head);
+  g.save();
+  g.beginPath();
+  g.arc(at.x, at.y, 9 * (u > 0 ? 1 : smooth(0, 1, goes)), 0, TAU);
+  g.fillStyle = C.pearl;
+  g.fill();
+  g.lineWidth = 2.6;
+  g.strokeStyle = C.ink;
+  g.stroke();
+  g.restore();
+}
+
 /** Food that will be Vented as the turn ends: the ember is in it already, and it simmers. `clock`: null where nothing moves. */
 export function simmering(g: G, p: Pt & { readonly r: number; readonly i: number }, heat: number, clock: number | null): void {
   const beat = clock === null ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 3.4 + p.i * 1.9);
@@ -309,6 +378,8 @@ export function paintWorksOver(g: G, s: Scene, act: Act): void {
     if (ARMS.includes(w.how)) arm(g, s, act, w, true);
     else if (w.how === "jet") stream(g, s, w, HOT);
     else if (w.how === "vents") vented(g, s, w);
+    else if (w.how === "sends") sent(g, s, w);
+    else if (w.how === "stings") stung(g, s, w);
     else if (w.how === "ink") {
       stream(g, s, w, INKY);
       const { t } = passed(s, w);

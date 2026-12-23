@@ -94,12 +94,14 @@ export function draftOf(payload: string): FallPayload | null {
  * turn's own end among them, each stays where the player left it while it still stands and may still act there, and waits
  * where it may not (engine.tsx `redraft`): the game gives no order of its own.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
+ * `named`: what she had marked there when she went back to this turn, marked again when the step opens once more.
  * `stands`: a water of the first lesson (lesson/waters.ts), whose fight stays on the page when it is won or lost.
  */
 export type PgState = {
   readonly inner: GameState;
   readonly draft: FallPayload | null;
   readonly spending: boolean;
+  readonly named?: readonly number[];
   readonly stands?: true;
 };
 
@@ -242,10 +244,11 @@ export type TurnView = {
    */
   readonly blocks: readonly KinBlock[];
   /**
-   * The spend step: open, how many must go as this turn ends, those of them she knows (once it is open), and the cards that
-   * come to her hand before then, null for one nobody has seen. What is not marked of `extra` is cards nobody has seen. Null: none needed.
+   * The spend step: open, how many must go as this turn ends, those she named (once it is open), how many more she has to
+   * name before DONE, and the cards that come to her hand before then, null for one nobody has seen. The rest of `extra`
+   * is cards nobody has seen. Null: none needed.
    */
-  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly comes: readonly (number | null)[] } | null;
+  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly short: number; readonly comes: readonly (number | null)[] } | null;
   /** What END TURN sends now: `spend:open` while the hand will be above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
   readonly end: { readonly key: ActionKey; readonly name: string; readonly why: string | null };
   readonly outcome: Outcome | null;
@@ -332,6 +335,8 @@ export type PgObs = Observation & {
   readonly foot: string;
   /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
   readonly beatBy: string | null;
+  /** How many hunts of this run she has won. */
+  readonly hunts: number;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
@@ -507,6 +512,8 @@ export const ART = {
   intro: (n: number) => `panel/intro_${n}`,
   /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
   act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
+  /** Maren where a lost run of that act ended: `her/fell_2`. */
+  fell: (act: number) => `her/fell_${act}`,
   /** The picture a won run ends on. */
   won: "panel/won",
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */

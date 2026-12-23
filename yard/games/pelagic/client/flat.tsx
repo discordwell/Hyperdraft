@@ -5,6 +5,7 @@ import { homeOf } from "../skin/figures.ts";
 import { portrait, profile } from "../skin/profile.ts";
 import { figureOf } from "../skin/roster.ts";
 import { coast, floor, sea, svg } from "../skin/sea.ts";
+import { LIES, herLies } from "../skin/her-lies.ts";
 import { HIGH, slope, wideFor } from "../skin/slope.ts";
 import { frame as scene } from "../skin/story/frame.ts";
 import { stopArt } from "../skin/stops/index.ts";
@@ -18,11 +19,14 @@ import { DEPTH_OF_ACT } from "./shape.tsx";
 
 const cardWindows = new Map<string, string>();
 /** A card's picture, made once: it is asked for at each size a page shows it in, and is the same in all of them. */
-export function cardWindow(id: string): string {
+function cardWindow(id: string): string {
   let made = cardWindows.get(id);
   if (made === undefined) cardWindows.set(id, (made = windowArt(id, coloursOf(id))));
   return made;
 }
+
+/** The pictures of these cards that are not made yet, each to be made. */
+export const cardWindowsLeft = (ids: readonly string[] = Object.keys(game.content.cards)): readonly (() => void)[] => ids.filter((id) => !cardWindows.has(id)).map((id) => () => void cardWindow(id));
 
 export function drawing(key: string): Drawn {
   if (/^bg[./]/.test(key)) return size => svg(size, 1600, 800, coast(key));
@@ -52,6 +56,8 @@ export function drawing(key: string): Drawn {
       return svg(size, wide, HIGH, slope(n, DEPTH_OF_ACT[n]!, map[2], wide));
     };
   }
+  const fell = /^her\/fell_([123])$/.exec(key);
+  if (fell) return size => svg(size, LIES.w, LIES.h, herLies(DEPTH_OF_ACT[Number(fell[1])]!), "xMidYMid meet");
   // A foe by its id and one of hers by its card, for who knows no figure's name (the wiki's pages; a lost run's, ended.tsx).
   const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.startsWith("crew/") ? subjectOf(figureOf("follower", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {

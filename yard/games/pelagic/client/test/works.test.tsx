@@ -104,6 +104,20 @@ describe("a number", () => {
   });
 
   // Regression (the film of 2026-12-23): a Wreckfish that ate its last food at the turn's start said 1/1 for five seconds.
+  // Regression (the film of 2026-12-23): it stood at its full 2/2 again while it sank.
+  it("of a guard that sinks is what it died with for as long as it is seen", () => {
+    const water = new Water({ hunt: "a1-first-stragglers", floor: ["rockfish"] });
+    let before: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+    const pick = (start: string, has = ""): ActionKey => engine.legal(engine.observe(before)).find((l) => (l.key as string).startsWith(start) && (l.key as string).includes(has))!.key as ActionKey;
+    const guards = engine.step(before, pick("order:", ":g>"));
+    if (!guards.ok) throw new Error(guards.reason);
+    before = guards.state;
+    const plates = stood(playedOn(before, pick("endTurn"), null)).flatMap((x) => x.board.fish.map((f) => f.plate.toughness));
+    const died = plates.indexOf(0);
+    expect(died).toBeGreaterThan(0);
+    expect(new Set(plates.slice(died))).toEqual(new Set([0]));
+  });
+
   it("of a follower that eats as the turn ends is its new one while the hunt still strikes", () => {
     const water = new Water({ hunt: "a1-first-stragglers", kin: ["kin-squid-1"], floor: ["grouper"], food: 6 });
     const id = water.s.followers[0]!.id;
@@ -386,5 +400,30 @@ describe("the food her Kettle will burn", () => {
     expect(hot(tell(next, 1)!.s)).toBe(mechOf(engine.observe(next.after))!.fall.simmers);
     const ends = playedOn(t.after, engine.legal(engine.observe(t.after)).find((l) => (l.key as string).startsWith("endTurn"))!.key as ActionKey, null);
     expect(hot(tell(ends, 1)!.s)).toBe(0);
+  });
+});
+
+describe("what a keepsake does", () => {
+  const laid = () => played({ hand: ["source-glow"], keepsakes: ["cracked-stone"] });
+
+  // Regression (the film of 2026-12-23): it threw at one foe after another, out of Maren, for a second in all.
+  it("to each foe is there on all of them at once, out of where it hangs, soon after what set it off", () => {
+    const t = laid();
+    const beats = laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" ? [{ at: c.at, b }] : [])));
+    const lands = beats.filter((x) => x.b.move === "meets");
+    expect(lands.length).toBe(1 + mechOf(engine.observe(t.before))!.fall.kin.length);
+    expect(new Set(lands.map((x) => x.at)).size).toBe(1);
+    expect(lands[0]!.at - beats.find((x) => x.b.move === "laid")!.at).toBeLessThanOrEqual(COMES.sends);
+    expect(beats.filter((x) => x.b.move === "kept").map((x) => x.b.to)).toEqual(["cracked_stone"]);
+  });
+
+  it("leaves nothing in the water, at its own pace and hurried, whether the page shows it or not", () => {
+    for (const t of [laid(), played({ hand: ["numb"] }, 1, "hunter"), played({ hand: ["jelly-bloom"], floor: ["krill", "grouper"] })]) for (const speed of [1, 4]) {
+      let most = 0;
+      const { s } = tell(t, speed, (x) => (most = Math.max(most, x.works.all.length)))!;
+      expect(most, `${t.key} at ${speed}`).toBeGreaterThan(0);
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      expect(s.works.all, `${t.key} at ${speed}`).toEqual([]);
+    }
   });
 });

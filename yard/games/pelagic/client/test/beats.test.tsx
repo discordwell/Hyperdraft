@@ -12,6 +12,7 @@ import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { FULL_LINKS, LANDS_MS, cues } from "../beats.tsx";
+import { HEAVY } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import { frames, proposedKey } from "../facts.tsx";
 import { isHunter } from "../foes.ts";
@@ -183,6 +184,29 @@ describe("a turn's end", () => {
       expect(moves.filter((q) => q.b.move === "wind" && q.b.to !== undefined).map((q) => q.b.to), st.key).toEqual(refs.filter((x, i) => refs.indexOf(x) === i));
     }
     expect(guards + reached).toBeGreaterThan(20);
+  });
+
+  // Regression (2026-12-23): 2 and 8 on a guard were one sound, the same take at the same pitch and strength. Its event says no more than the guard had to lose.
+  it("tells a blow on a guard by how hard the strike is, and no two of a turn after one another the same", () => {
+    let heavy = 0;
+    for (const st of ends) {
+      const met = new Set<string>();
+      const heard = st.laid.flatMap((c) => {
+        if (c.cue.t !== "event" || c.cue.event.e !== "mech" || c.cue.event.ev !== "guard") return [];
+        const { ref, n } = (c.cue.event.about?.own as { strike: { ref: unknown; n: number } }).strike;
+        // Whoever stands behind the first gets what is left of it.
+        const first = !met.has(String(ref));
+        met.add(String(ref));
+        return c.beats.flatMap((b) => (b.beat === "sound" ? [{ n, first, b }] : []));
+      });
+      for (const [i, { n, first, b }] of heard.entries()) {
+        expect(b.instead).toBe(true);
+        if (first) expect(b.sound, `${st.key}: ${n}`).toBe(n >= HEAVY ? "guard.heavy" : "guard.holds");
+        if (first && n >= HEAVY) heavy++;
+        if (i > 0) expect([b.sound, b.rate, b.gain], st.key).not.toEqual([heard[i - 1]!.b.sound, heard[i - 1]!.b.rate, heard[i - 1]!.b.gain]);
+      }
+    }
+    expect(heavy).toBeGreaterThan(0);
   });
 
   it("raises the health of one that feeds on hers as it has each of them down, and not before", () => {

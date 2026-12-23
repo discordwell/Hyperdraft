@@ -66,6 +66,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     // Where Maren falls the light is hers alone.
     dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * darkOf(s.actor(FIG.hero)?.end ?? null, clock))),
     ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
+    // The light that blinds the hunter is on its eye wherever its body has that: one that has dived stands on its nose.
+    ...(end === null && a.id === s.board.hunter?.fig && s.glows.some((q) => q.kind === "blind" && q.who === a.id) ? { eye: true } : {}),
     ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
 }
@@ -419,7 +421,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   for (const a of s.actors.values()) {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
-    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.col)), clock, clamp(a.fresh));
+    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);
@@ -527,7 +529,7 @@ function ink(g: G, s: Scene): void {
     const on = smooth(0, 0.1, t) * (1 - smooth(0.5, 0.9, t));
     const big = q.who === s.board.hunter?.fig;
     if (q.kind === "off") slidesOff(g, a, t / 0.76);
-    else if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
+    else if (q.kind === "blind") blinded(g, (big ? s.marks.get("eye") : undefined) ?? eyeOn(a), big ? 118 : 60, clock, on);
     else scald(g, q.on?.() ?? a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {

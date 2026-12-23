@@ -15,7 +15,8 @@ import { TERM } from "../content/term-ids.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { figureOf } from "../skin/roster.ts";
-import { BAR_H, barHeight } from "./bar.tsx";
+import { barHeight } from "./bar.tsx";
+import { LINE_W } from "./frame.ts";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
 import { restOf } from "./board/stand.ts";
@@ -56,18 +57,18 @@ export function sizesOf(box: DesignBox) {
 
 /**
  * The fight's layout for a box. `opts.window` is the part of the box the page stands in (a dressed frame's window); absent,
- * the whole box under the bar, `opts.top` high (the run bar's height, bar.tsx `barHeight`; the plain bar's by default).
+ * the whole box under the bar, `opts.top` high (the run bar's height, bar.tsx `barHeight`; a phone's by default).
  */
 export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonly top?: number } = {}): FightLayout {
   const form = formOf(box);
   const z = sizesOf(box);
   const { w: W, h: H } = box.size;
-  const top = opts.top ?? (form === "phone" ? PHONE.bar : BAR_H);
+  const top = opts.top ?? (form === "phone" ? PHONE.bar : 0);
   const win: Rect = opts.window ?? { x: 0, y: top, w: W, h: H - top };
   const bandTop = win.y + win.h - z.band;
   const stage: Rect = { x: win.x, y: win.y, w: win.w, h: bandTop - win.y };
   // On a phone it stands in the bar: on the water it lay over the heads of the first of her fish and the guests on it.
-  const math: Rect | null = form === "phone" ? null : { x: stage.x + 12, y: stage.y + 10, ...z.math };
+  const math: Rect | null = form === "phone" ? null : { x: stage.x + LINE_W + 6, y: stage.y + 10, ...z.math };
   const right = win.x + win.w;
   if (form === "phone") {
     const y = bandTop + 5;
