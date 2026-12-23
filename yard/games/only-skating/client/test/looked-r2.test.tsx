@@ -334,16 +334,20 @@ describe("the replay of their turn", () => {
   // Regression (2026-12-23): the click that lands the line spends it on the page at once, and the chalk went plain for the
   // second between that click and the trick being struck.
   it("keeps the thing's chalk awake from the click until the trick is struck", () => {
-    const ready = { state: "open", lit: true, was: true, replay: null, paid: false } as const;
+    const open = { state: "open", on: [], things: { pots: 0 } } as const, done = { state: "done", on: [], things: { pots: 1 } } as const;
+    const ready = { trick: open, next: open, lit: true, was: true, struck: false } as const;
     expect(stands(ready)).toBe("lit");
-    // Her own landing is being shown, then what they do about it: her line is empty by then.
-    expect(stands({ ...ready, lit: false, replay: "own" })).toBe("lit");
-    expect(stands({ ...ready, state: "done", lit: false, replay: "own" })).toBe("lit");
-    expect(stands({ ...ready, state: "done", lit: false, replay: "own", paid: true })).toBe("done");
-    // A line that never would have done it wakes nothing on its way.
-    expect(stands({ ...ready, lit: false, was: false, replay: "own" })).toBe("plain");
-    // Once it is all shown, it is what the page says it is.
-    expect(stands({ ...ready, lit: false, was: false })).toBe("plain");
+    // Her landing is being shown: her line is empty by then, and the page's trick is still to come.
+    expect(stands({ ...ready, next: done, lit: false })).toBe("lit");
+    expect(stands({ ...ready, next: null, lit: false })).toBe("lit");
+    expect(stands({ ...ready, trick: done, next: done, lit: false, struck: true })).toBe("done");
+    // One that is done again and again is open afterwards too.
+    expect(stands({ ...ready, next: { ...open, on: [2] }, lit: false })).toBe("lit");
+    expect(stands({ ...ready, next: { ...open, on: [2] }, lit: false, struck: true })).toBe("plain");
+    // A line that would not have done it wakes nothing, nor one that was landed where it does not.
+    expect(stands({ ...ready, next: done, lit: false, was: false })).toBe("plain");
+    expect(stands({ ...ready, lit: false })).toBe("plain");
+    expect(stands({ ...ready, next: { ...open, state: "gone" }, lit: false })).toBe("plain");
   });
 
   /** The Receiver just out of Velvet. */
