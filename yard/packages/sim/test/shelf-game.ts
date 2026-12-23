@@ -37,8 +37,8 @@ function settled(run: RunState, s: Shelf, size: number): Shelf {
   return { home: [...home].sort((a, b) => a - b), played };
 }
 
-/** The game; `rename` gives each of its cards another id and name. */
-export function shelfGame(size: number | null, o: { readonly rename?: (id: CardId) => CardId; readonly deck?: readonly CardId[] } = {}): Game {
+/** The game; `rename` gives each of its cards another id and name; `passPays` is what a card passed at a reward pays. */
+export function shelfGame(size: number | null, o: { readonly rename?: (id: CardId) => CardId; readonly deck?: readonly CardId[]; readonly passPays?: Game["content"]["economy"]["passPays"] } = {}): Game {
   const name = o.rename ?? ((id: CardId): CardId => id);
   const { content } = stub;
   const plain = content.cards[STRIKE]!;
@@ -92,7 +92,7 @@ export function shelfGame(size: number | null, o: { readonly rename?: (id: CardI
   };
   return {
     ...stub,
-    content: { ...content, cards, cases, enemies, starterDeck: (o.deck ?? content.starterDeck).map(name), hardJunk: name(content.hardJunk as CardId) },
+    content: { ...content, ...(o.passPays === undefined ? {} : { economy: { ...content.economy, passPays: o.passPays } }), cards, cases, enemies, starterDeck: (o.deck ?? content.starterDeck).map(name), hardJunk: name(content.hardJunk as CardId) },
     rules: { ...stub.rules, mechanics: { ...stub.rules.mechanics, defining } },
   } as unknown as Game;
 }
