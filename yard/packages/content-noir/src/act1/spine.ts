@@ -142,7 +142,7 @@ export const fultonStreetAtDawn: CaseDef = {
   // cornered (encounter v2 6.6).
   beats: inOrder(
     // In the room: Augie watches the two of them to see whose coat sags (screen A4, 2026-12-05: `look`, art top-up 3).
-    step("which_one_has_it", "Which one has her scarf", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
+    step("which_one_has_it", "Spot her scarf", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
     // In the room: Augie pins that one against the shutters, his mate swinging at him.
     // tune-attrition (2026-12-05): 2 (was 3): with the Mugger growing, four turns cost the starting deck 4.5 HP a fight.
     step("corner_him", "Corner him", [symbols(2, "boot", "key")], { at: 0.36, pose: "boot" }),

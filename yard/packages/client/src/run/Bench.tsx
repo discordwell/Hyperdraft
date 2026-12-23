@@ -16,7 +16,7 @@ import { Art } from "../shared/ui/Art.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { RunScreen } from "./parts.tsx";
-import { StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
+import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
 import { benchOf, calledFirst, freshFirst, strandLine, toldOf } from "./again.ts";
 
@@ -142,9 +142,9 @@ export function WonOnHard(props: { readonly run: RunView }) {
       <div className="won">
         <div className="won-head">
           {!phone && endingArt && (
-            <div className="won-ending">
+            <PaperDrops className="won-ending">
               <Art assetKey="panel/ending" act={run.act} />
-            </div>
+            </PaperDrops>
           )}
           <div className="won-result">
             <h1>You won.</h1>

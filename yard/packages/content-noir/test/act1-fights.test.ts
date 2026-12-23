@@ -657,7 +657,7 @@ describe("The Pot", () => {
   });
 });
 
-describe("Day Twenty", () => {
+describe("The Man on the Flagpole", () => {
   const JABS = Array<string>(12).fill("jab");
   const swayed = (s: GameState) => (see(s).mech as unknown as { case: { now: { sway: number } } }).case.now.sway;
 
@@ -877,7 +877,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
   it("Down in the Wine Cellar: each rat standing as the turn ends eats 1 of the candle, and once it is gone every rat bites twice", () => {
     const left = (s: GameState) => (see(s).mech as unknown as { case: { now: { left: { n: number } } } }).case.now.left.n;
     const s = at("wine_cellar", LONG, 200);
-    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "goon"]);
+    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "Haller's friend"]);
     const two = end(noir, s, []);
     expect([left(s), left(two)]).toEqual([6, 3]);
     const bites = (x: GameState) => see(x).enemies.filter((e) => e.enemy === "sewer_rat").map((e) => e.intent?.text);
@@ -889,7 +889,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
 
   it("The Ashworth Study: the butler never swings, and a key keeps his hand off the bell; what Augie finds brings the driver", () => {
     const two = end(noir, at("ashworth_study", GUMSHOES), []);
-    expect(foes(end(noir, two, []))).toEqual(["butler", "the footman", "goon"]);
+    expect(foes(end(noir, two, []))).toEqual(["butler", "the gardener", "goon"]);
     expect(foes(fill(two, "search_the_study"))).toContain("the Ashworths' driver");
   });
 

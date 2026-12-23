@@ -87,10 +87,11 @@ describe("the cue table's cases (SPEC §8.5)", () => {
     expect(go(2).delay!).toBe(2 * go(1).delay!);
   });
 
-  it("a calendar's leaf is torn where there is a calendar, and a card is pinned where there is a board", () => {
-    const day = (screen: SoundCtx["screen"]) => ids(soundsFor({ e: "day", day: 2 } as never, ctx({ screen })));
-    expect(day("board")).toEqual(["paper.tear"]);
-    expect(day("reward")).toEqual([]);
+  it("a calendar's leaf, a new pin and an upgrade are heard as their picture lands, not as the day is counted", () => {
+    const at = (e: unknown) => ids(soundsFor(e as never, ctx({ screen: "board" })));
+    expect(at({ e: "day", day: 2 })).toEqual([]);
+    expect(at({ e: "leadArrived", lead: "a" })).toEqual([]);
+    expect(at({ e: "cardUpgraded", card: 1 })).toEqual([]);
   });
 
   it("the rival's meter scratches once per box, 200 ms apart", () => {

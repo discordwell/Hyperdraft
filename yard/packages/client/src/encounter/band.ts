@@ -87,6 +87,8 @@ export type BandInputs = {
   readonly meter: number | null;
   /** Symbols still flying to a step: its pips stay empty until each lands (fx.ts `incoming`). */
   readonly landing: (key: StepKey) => number;
+  /** What a spend under way has still to show of the optional step, which the presented View does not keep. */
+  readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
   readonly meanings: Readonly<Record<string, string>>;
@@ -253,7 +255,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
     return { state: beatState, any: b.any === true, tiles };
   });
 
-  const o = enc.optional;
+  const now = enc.optional;
+  const ahead = inp.ahead ?? { symbols: 0, fills: false };
+  const o = now === null ? null : { ...now, placed: Math.max(0, now.placed - ahead.symbols - inp.landing(now.key)), filled: now.filled && !ahead.fills };
   const optional: Tile | null =
     o === null
       ? null
@@ -327,7 +331,8 @@ export function comingRewrites(m: { readonly enc: EncounterView }, intents: read
   const parts = intents.flatMap((i) => (i === null || i.hesitate || i.nothing !== null ? [] : i.parts));
   for (const p of [...parts, ...(tell?.onIn ?? [])]) {
     if (p.part !== "rewrite") continue;
-    const n = p.back !== undefined ? (p.back === 0 ? null : -p.back) : p.grows ?? rewriteDelta(p, steps);
+    const by = p.back !== undefined ? -p.back : p.grows ?? rewriteDelta(p, steps);
+    const n = by === 0 ? null : by;
     out.set(p.step, n === null && !out.has(p.step) ? null : (out.get(p.step) ?? 0) + (n ?? 0));
   }
   return out;

@@ -59,9 +59,10 @@ function decoded(ctx: OfflineAudioContext, path: string): AudioBuffer {
  */
 function glides(p: AudioParam): void {
   type Leg = { readonly at: number; readonly from: number; readonly to: number; readonly tau: number };
-  let legs: Leg[] = [{ at: 0, from: p.value, to: p.value, tau: 1 }];
+  let legs: Leg[] = [];
   const stands = (t: number): number => {
-    const l = legs.findLast((x) => x.at <= t) ?? legs[0]!;
+    const l = legs.findLast((x) => x.at <= t);
+    if (l === undefined) return p.value;
     return l.to + (l.from - l.to) * Math.exp(-(t - l.at) / l.tau);
   };
   const set = p.setValueAtTime.bind(p), glide = p.setTargetAtTime.bind(p), cancel = p.cancelScheduledValues.bind(p);
@@ -77,7 +78,7 @@ function glides(p: AudioParam): void {
     return glide(to, at, tau);
   };
   p.cancelScheduledValues = (at) => {
-    legs = legs.filter((l) => l.at < at || l === legs[0]);
+    legs = legs.filter((l) => l.at < at);
     return cancel(at);
   };
 }
@@ -217,7 +218,7 @@ export async function played(script: Script, set: Played = {}, seconds = 48): Pr
       const refused = store.press(key);
       if (refused !== null) throw new Error(`${script.name}: ${key}: ${refused}`);
       const enc = store.getSnapshot().encounter;
-      if (enc !== null) fx.setScene(enc, () => null, { x: 400, y: 300, w: 152, h: 212 });
+      if (enc !== null) fx.setScene(enc, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
       await run(room(), () => store.timeline.busy());
       await run(420);
     }

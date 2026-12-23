@@ -93,7 +93,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
  * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
  * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
  */
-function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; /** It is the day's one way on. */ readonly way: boolean; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; /** It is the day's one way on. */ readonly way: boolean; /** Which of the pins from the west it is, from 0. */ readonly nth: number; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead);
@@ -115,7 +115,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
       data-last-day={daysOf(l, props.day).left <= 1 ? "true" : undefined}
       data-lift={props.lift === null ? undefined : "true"}
       aria-label={`Lead: ${l.title}`}
-      style={{ left: props.at.x, top: props.at.y, ...(props.lift === null ? {} : ({ "--lift-i": props.lift } as React.CSSProperties)) }}
+      style={{ left: props.at.x, top: props.at.y, ["--nth" as string]: props.nth, ...(props.lift === null ? {} : ({ "--lift-i": props.lift } as React.CSSProperties)) }}
       onClick={props.onOpen}
     >
       {face !== null ? (
@@ -416,6 +416,7 @@ export function CityMap(props: { readonly frame: Frame }) {
           key={`${p.lead.lead}:${p.route ?? 0}`}
           pin={p}
           at={at[i]!}
+          nth={at.filter((o) => o.x < at[i]!.x).length}
           day={obs.run.day}
           act={act}
           shut={must === p.lead.lead ? null : shut}

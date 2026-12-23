@@ -157,4 +157,5 @@ export const act2Look: ActLook = {
   wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_urban: "landlady", captain_toomey: "landlady", opal_finch: "lottie" },
   facesAs: { inspector: "ostrow", cleo: "housekeeper", man_on_the_hose: "stevedore", captain_toomey: "landlady", opal_finch: "lottie", old_sandhog: "pit_miner" },
   voices: ["man_on_the_hose"],
+  dressed: { air: "augie_diver" },
 };

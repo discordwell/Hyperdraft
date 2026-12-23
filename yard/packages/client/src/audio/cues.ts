@@ -8,7 +8,7 @@ import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
-import { HAND_OUT_EVERY } from "../shared/timeline/durations.ts";
+import { HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
 import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
@@ -82,6 +82,8 @@ export type SoundCtx = {
   readonly floor: "wood" | "stone";
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
   readonly screen: ScreenKind;
+  /** A picture has just told that something flies to where he keeps it (`fly`). */
+  readonly flown?: boolean;
 };
 
 /** An event with nothing known about it but its content: what a test asks with. */
@@ -155,10 +157,11 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   marked: "silent",
   handFull: () => one("ui.thud"),
   mech: () => none,
-  cardGained: (_, c) => one("card.slide", { delay: 90 * c.nth }),
+  cardGained: (_, c) => (c.flown === true ? none : one("card.slide", { delay: 90 * c.nth })),
   // Several that go at once, as an act ends, are torn once.
   cardRemoved: (_, c) => (c.nth === 0 ? one("card.rip") : none),
-  cardUpgraded: () => one("ui.stamp", { note: 0 }),
+  // The stamp is heard as it falls on the card (run/Stamped.tsx).
+  cardUpgraded: "silent",
   favor: (e) => (e.how === "used" ? one("step.wood") : one("ui.stamp", { note: 0 })),
   hit: hitSounds,
   hp: (e) => (e.cause === "bleeding" ? one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }) : e.cause === "heal" ? one("heal", { note: 0 }) : none),
@@ -215,7 +218,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   floor: () => one("case.floor", { note: 0 }),
   symbolsLost: () => one("case.lost"),
   held: (e) => (e.added > 0 ? one("case.held") : none),
-  stepFilled: (e, c) => one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
+  // On the frame the stamp is down (encounter/fx/fx.ts `stampOf`).
+  stepFilled: (e, c) => one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: STAMP + 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
@@ -226,15 +230,17 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   turnStarted: "silent",
   // The best sound in the game: the tune gives way to it, and comes back when it has rung out.
   encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
-  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold") : one("coins", { db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
+  // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
+  // it is his hand in his pocket.
+  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
   flag: "silent",
   relic: (_, c) => one("relic.set", { note: 0, delay: 160 * c.nth }),
   piece: () => one("relic.set", { note: 0 }),
   pieceRefused: "silent",
   relicWorn: () => one("relic.tick"),
-  // Torn off the calendar where there is one.
-  day: (_, c) => (c.screen === "board" ? one("paper.tear") : none),
-  leadArrived: (_, c) => (c.screen === "board" ? one("card.pin", { delay: 140 * c.nth }) : none),
+  // The office tears the day's leaf and drops the day's pins as they are seen (run/hub/Office.tsx).
+  day: "silent",
+  leadArrived: "silent",
   leadGone: (e, c) => {
     if (c.screen !== "board") return none;
     switch (e.why) {

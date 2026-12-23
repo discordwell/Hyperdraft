@@ -72,7 +72,7 @@ export const undertaker: Fight = {
   spot: { district: "narrows", spot: [0.18, 0.8] },
   story: {
     speaker: "bust/doc", head: "bust/amos_crale", knows: ["morgue", "docks"],
-    cracked: ["The other two were alive when he nailed them in."],
+    cracked: [],
     hands: {},
   },
 };

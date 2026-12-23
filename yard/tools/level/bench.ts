@@ -7,17 +7,19 @@
 //   node tools/level/bench.ts play ROW BOARDS CASES N [K/OF]   plays each case on N boards of its own kind of fight and
 //                                                      act (all: every case of Acts 2 and 3; act2, act3), part K of OF
 //   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
-//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand
+//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand;
+//                                                      with a MOVE after K, as somebody is first about to do that
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts first FILE...            one line a case: how often it is over by the end of turn 2, and as which
 //                                                      turn ended the room had first done each kind of thing to you
 //   node tools/level/bench.ts page BEFORE,... AFTER,...   the table of docs/yard/four-dollars/level.md
 //
 // Lines are JSON. REGULAR=1 plays on Regular. DEAL=dot plays the runs of `take` the way that witness tells it. ACTS=1 takes a run no further than Act 1. TRACE=1 prints every act of a fight played.
+// ANSWER=always: whoever plays answers each move he can as he ends his turn, with the poorest card that will do: what an answer is worth, beside a run without.
 
 import { appendFileSync, readFileSync } from "node:fs";
-import type { CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
-import { SCHEMA, answersTo, caseDef, contentHash, createLog, encSim, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
+import type { Action, CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
+import { SCHEMA, answersTo, caseDef, contentHash, createLog, effectiveSymbols, encSim, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
 import { parseFlags } from "../../packages/sim/src/cli.ts";
 import { hpAfterFight } from "../../packages/sim/src/harness.ts";
@@ -70,6 +72,14 @@ const KINDS: Partial<Record<GameEvent["e"], (e: never) => string | null>> = {
   mech: (e: { ev: string }) => `rule:${e.ev}`,
 };
 
+/** The answer to somebody's move that costs the least: the card of the hand with the fewest symbols that will do. */
+function poorest(state: GameState): Action | null {
+  if (state.screen.screen !== "encounter") return null;
+  const es = encSim({ game: noir, state, log: createLog(false) } as Parameters<typeof startEncounter>[0]);
+  const all = es.enc.enemies.flatMap((e) => answersTo(es, e)).filter((x): x is Extract<Action, { t: "answer" }> => x.t === "answer" && x.card !== null);
+  return all.sort((x, y) => effectiveSymbols(es, x.card!).length - effectiveSymbols(es, y.card!).length)[0] ?? null;
+}
+
 /** Plays the fight the state stands in to its end. */
 function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   let state = from;
@@ -85,7 +95,7 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
     turns = enc.turn;
     const legal = legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key);
     if (legal === null) throw new Error("not legal");
-    const a = legal.action;
+    const a = process.env["ANSWER"] === "always" && legal.action.t === "endTurn" ? poorest(state) ?? legal.action : legal.action;
     if (process.env["TRACE"] === "1") console.error(`T${enc.turn} hp ${state.run.hp} block ${enc.player.block} energy ${enc.player.energy} | ${enc.enemies.map((e) => `${e.enemy} ${e.hp}`).join(", ")} | ${JSON.stringify(a)}`);
     if (enc.turn !== askedOn && enc.enemies.some((e) => answersTo(encSim({ game: noir, state, log: createLog(false) } as Parameters<typeof startEncounter>[0]), e).some((x) => x.t === "answer" && x.card !== null))) { asked++; askedOn = enc.turn; }
     if (a.t === "answer") answers++;
@@ -200,9 +210,13 @@ if (mode === "take") {
     print({ row, ...line });
   });
 } else if (mode === "state") {
-  const [file, id, k] = rest as [string, string, string];
+  const [file, id, k, move] = rest as [string, string, string, string | undefined];
   const own = boardsOf(boardsIn(file), id); const b = own[Number(k) % own.length]!;
-  print(begun(b, id === HOUSE ? houseOf(b) : id));
+  let state = begun(b, id === HOUSE ? houseOf(b) : id);
+  const bot = player("quick");
+  const about = (s: GameState): boolean => s.screen.screen === "encounter" && (move === undefined || s.screen.enc.enemies.some((e) => e.intent?.action === move));
+  while (!about(state) && state.screen.screen === "encounter") state = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false }).state;
+  if (state.screen.screen === "encounter") print(state); else console.error(`the fight was over before anybody did ${move}`);
 } else if (mode === "sum") {
   const kinds = rest.includes("--kinds");
   const lines = rest.filter((x) => !x.startsWith("--")).flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string }));
