@@ -72,7 +72,19 @@ export type Answers = {
   canvas(): HTMLCanvasElement | null;
 };
 
+/** One of her containers on its way in one of her hands, in the window's pixels. */
+export type Haul = {
+  /** `box:3`: as that one is painted, and where it stands. */ readonly box: string;
+  /** Null: its place in her. */ readonly from: Spot | null; readonly to: Spot | null;
+  /** Which arm does it, of so many (`arm:2/5`), and where its hand is when it has nothing to do, and half of its palm. */ readonly arm: readonly [seat: number, among: number]; readonly rests?: Spot; readonly palm?: number;
+  /** The hand has it already as it is first seen. */ readonly held?: boolean;
+};
+/** `stands`: it is where it is to be, and can be drawn there again; `done`: the hand is home. `hurry`: something else is to be seen now; `end`: at once. */
+export type Hauling = { readonly stands: Promise<void>; readonly done: Promise<void>; hurry(): void; end(): void };
+
 export type Her = Answers & {
+  /** An arm of hers moves one of her containers; null: she has no arm there, or is not seen. Left out, nothing of her is ever moved so (asked for so, 2026-12-23). */
+  haul?(what: Haul): Promise<Hauling | null>;
   /** Settles when what is new on her is there to be looked at. */
   tell(what: Told): Promise<void>;
 };
