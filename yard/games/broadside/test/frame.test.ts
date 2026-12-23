@@ -10,7 +10,7 @@ const box = { index: null, attributes: { position: { count: POINTS.length, getX:
 const rooms = (html: string) =>
   [...html.matchAll(/<i class="([^"]*)" style="left:([\d.]+)px;width:([\d.]+)px/g)].map(([, is, left, width]) => ({ is, left: Number(left), width: Number(width) }));
 
-for (const size of ["", "narrow", "phone"])
+for (const size of ["", "narrow", "column", "phone"])
   it(`a hull of 5 to 24 has a room for each mark, side by side inside its outline (${size || "desk"})`, () => {
     for (let of = 5; of <= 24; of++)
       for (const hull of [0, 1, of - 2, of]) {
