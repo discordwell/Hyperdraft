@@ -27,7 +27,7 @@ let home = null; const homeward = (t) => (home?.state === t.state ? home : home 
 const names = (all) => [...new Set(all.map((q) => cards[q.card].name))].join(' and ')
 function note(t) {
   const all = homeward(t), now = all.filter((q) => q.bays.length), near = all.filter((q) => q.nearer.length), late = all.filter((q) => !q.bays.length && !q.nearer.length), at = now.length ? ['home', now] : near.length ? ['nearer', near] : late.length ? ['stay', late] : null
-  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : t.root.classList.contains('phone') && !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note /* on the desk it stands at the piles */ : GROUND.includes(t.seen.note) && !once(t, t.seen.note) ? '' : null
+  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note : GROUND.includes(t.seen.note) && !once(t, t.seen.note) ? '' : null
 }
 /** The first torpedo of a run that will come through while a flight of hers could take it out. */
 const flown = (t) => {
@@ -323,9 +323,9 @@ function stopping(t) {
 }
 /** Where the two hulls meet this turn: what comes of it stands there before End turn, and at her bow that a swing does not happen. (The phone player, 2026-12-23: he lay right before her bow, "costs nothing" stood there, and he lost 1 and not 7.) */
 function meets(t, now, turn) {
-  const { flat, UP } = t.scene, e = turn.events.find((q) => q.t === 'ram'), swing = now.me.orders.some((o) => o.in === 1 && o.by === 0 && /swing$/.test(o.text)) && t.state.helm?.by
+  const { flat, UP } = t.scene, rams = turn.events.filter((q) => q.t === 'ram'), [e] = rams, dmg = rams.reduce((n, q) => n + q.dmg, 0) /* every space he is pushed on under Full Burn has its own */, swing = now.me.orders.some((o) => o.in === 1 && o.by === 0 && /swing$/.test(o.text)) && t.state.helm?.by
   if (e) {
-    const who = e.by === 'him' ? turn.after.him : turn.after.me, says = e.by !== 'both' ? `ram ${e.dmg}${e.cost ? `<small>${e.by === 'him' ? 'costs him' : 'costs'} ${e.cost}</small>` : ''}` : e.dmg === e.cost ? `they touch: ${e.dmg} each` : `they touch: −${e.dmg}, him −${e.cost}` // the lead's words, 2026-12-23
+    const who = e.by === 'him' ? turn.after.him : turn.after.me, says = e.by !== 'both' ? `ram ${dmg}${e.cost ? `<small>${e.by === 'him' ? 'costs him' : 'costs'} ${e.cost}</small>` : ''}` : e.dmg === e.cost ? `they touch: ${e.dmg} each` : `they touch: −${e.dmg}, him −${e.cost}` // the lead's words, 2026-12-23
     t.tag(flat(from(who, 3.8, 0)), UP, says, `ram ${e.by === 'me' ? 'hers' : e.by === 'him' ? 'his' : 'both'}`)
   }
   if (swing) t.tag(flat(from(now.me, 2.2, swing * 2.6)), UP, 'no swing', 'ram both')
@@ -547,7 +547,7 @@ const thinks = (s) => new Promise((done) => {
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders this turn', e); done('his:') } }
   more()
 })
-const { host } = window, options = { host, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (t, f) => lazy(t, f.seen).length, taps, flank, told, near, takes, finds, undone, wants, quiet, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (t, f) => lazy(t, f.seen).length, taps, flank, told, near, takes, finds, undone, wants, quiet, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */
