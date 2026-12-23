@@ -100,3 +100,6 @@
 [data-dress=car] .dc-bay .dr-shutter { animation: dr-snaps .34s .1s cubic-bezier(.5, 0, .9, .6) backwards; }
 @keyframes dr-snaps { 0% { transform: translateY(-101%); } 55% { transform: none; animation-timing-function: ease-out; } 75% { transform: translateY(-14%); animation-timing-function: ease-in; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { [data-dress=car] .dc-bay .dr-shutter { animation: none; } }
+/* What is called out stands on the seam between the two rows, and not on the creatures that are to be looked at. */
+.t-table[data-game=draft] .t-banner { place-items: start center; padding-top: calc(40px + (100vh - 40px) * .357); } .t-table[data-game=draft] .t-banner span { translate: 0 -50%; padding-block: 5px 7px; font-size: 32px; }
+@media (max-width: 699px) { .t-table[data-game=draft] .t-banner { padding-top: calc(44px + (100vh - 44px) * .3075); } .t-table[data-game=draft] .t-banner span { font-size: 24px; } }

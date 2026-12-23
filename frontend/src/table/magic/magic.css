@@ -175,7 +175,7 @@
 .mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
 .mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
-.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) both, mx-mark 500ms var(--late) forwards; }
+.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) forwards, mx-mark 500ms var(--late) forwards; } .mx-blow[data-spent] svg { animation-duration: var(--flew), 90ms; } /* at a player: it is gone as it lands, and the lamp jumps */
 .mx-blow b { opacity: 0; color: #fff; font: 900 calc(46px * var(--size))/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
 .mx-flash { width: 150%; height: 150%; place-self: center; margin: -25%; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
 .mx-ache { position: fixed; inset: 0; opacity: 0; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }

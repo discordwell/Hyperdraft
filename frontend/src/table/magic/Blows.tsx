@@ -56,6 +56,8 @@ interface Drawn {
   y: number;
   from: { x: number; y: number } | null;
   n: number | null;
+  /** Nothing of it stays where it lands. */
+  spent?: boolean;
   /** How large it is drawn; ms until it lands, and of those how many it is in the air. */
   size: number;
   late: number;
@@ -100,7 +102,7 @@ export function Blows() {
       if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
       else if (whom || !last) say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
       if (last && !whom) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); // the last blow is one
-      const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
+      const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
       if (!a || still()) return mine;
       if (!whom) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
@@ -154,7 +156,7 @@ export function Blows() {
       const colours = does === 'burn' ? ['#d5302c', '#f2b632', '#fff6e2'] : does === 'grow' ? ['#f2b632', '#fff6e2', '#3c9a5a'] : ['#fff6e2', '#1fa3b4', '#14243c'];
       bits.current?.add(burst(scrap, { x: at.x, y: at.y, ...(does === 'grow' ? { dx: 0, dy: -1, wide: 1.6 } : from && { dx, dy }), n: 12, speed: 420, colours, after: lands - 10 }));
     }
-    if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
+    if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     return () => strikes?.cancel(); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,7 +232,7 @@ export function Blows() {
       <i className="mx-ache" />
       <canvas ref={sheet} className="mx-bits" />
       {drawn.map((d) => (
-        <span key={d.key} className="mx-blow" data-thrown={d.from ? '' : undefined} style={{
+        <span key={d.key} className="mx-blow" data-thrown={d.from ? '' : undefined} data-spent={d.from && d.spent ? '' : undefined} style={{
           left: d.x, top: d.y, '--late': `${d.late}ms`, '--flew': `${d.flew}ms`, '--size': d.size,
           ...(d.from && { '--dx': `${d.from.x - d.x}px`, '--dy': `${d.from.y - d.y}px`, '--turn': `${d.mark === 'arrow' ? Math.atan2(d.y - d.from.y, d.x - d.from.x) : 0}rad` }),
         } as CSSProperties}>
