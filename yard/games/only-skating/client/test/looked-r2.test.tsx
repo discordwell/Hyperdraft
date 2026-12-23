@@ -227,11 +227,12 @@ describe("the words of the line and the turn", () => {
 
 describe("the pages between fights", () => {
   // Rules 15, screen 11, first-timer 12: "✕ STASH", the map key's cross at a page's head, read as a close.
-  it("title a Stash with no cross", () => {
+  it("draw no cross on a Stash, whose one way on is a word", () => {
     const m = page(storeOf(frame("stash-stop")));
-    const at = m.indexOf('data-region="stash-title"');
+    const at = m.indexOf('data-region="reward"');
     expect(at).toBeGreaterThan(0);
-    expect(m.slice(at, m.indexOf("</h2>", at))).not.toContain("data-glyph");
+    expect(m.slice(at)).not.toContain('data-glyph="stash"');
+    expect(m.slice(at)).toContain("Leave");
   });
 
   // First-timer 4: at the first offer nobody on the screen was named, and the gods' line had no speaker.
