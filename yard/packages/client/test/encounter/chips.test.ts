@@ -318,29 +318,36 @@ describe("a man who goes for the case", () => {
     expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [[null, false, "lens"]] });
   });
 
-  // Played, 2026-12-23: with the pitch that fills the Other Mr. Sloane's signature his move is at the drawer instead, and the
-  // tab there asked for the key that stops it on another turn, while he took a book.
-  it("asks on the step for what he takes this turn, though the pitch makes another move of his", async () => {
+  /** The Other Mr. Sloane's second turn, one symbol short on `key`, with a card that brings it pitched. */
+  async function lastOne(key: string, card: string): Promise<string> {
     await assets();
     const { firstTurnState } = await import("../../src/shared/hooks/fixtures.ts");
-    const opening = firstTurnState(noir, "the_other_mr_sloane");
-    const next = step(noir, opening, { t: "endTurn", payload: "" as never });
+    const next = step(noir, firstTurnState(noir, "the_other_mr_sloane"), { t: "endTurn", payload: "" as never });
     if (!next.ok || next.state.screen.screen !== "encounter") throw new Error("no second turn");
     const state = structuredClone(next.state) as GameState;
     if (state.screen.screen !== "encounter") throw new Error("no fight");
     const { enc } = state.screen;
-    const signature = progressSteps(enc.progress).find((x) => x.key === "which_of_us_signed_it") as { placed: number };
-    signature.placed = 4;
-    // A card of his that shows a book, the last the signature wants.
+    const at = progressSteps(enc.progress).find((x) => x.key === key) as { placed: number };
+    at.placed = 4;
     const { uid } = enc.piles.hand[0]!;
-    state.run.deck[uid] = { ...state.run.deck[uid]!, card: cardId("case_file") };
+    state.run.deck[uid] = { ...state.run.deck[uid]!, card: cardId(card) };
     const { store } = testStore();
     store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     store.timeline.finish();
+    expect(render(store), "a book stops him").toContain('data-answer-of="');
     store.setStaging([uid], false);
-    const markup = render(store);
+    return render(store);
+  }
+  // Played, 2026-12-23: with the pitch that fills the Other Mr. Sloane's signature his move is at the drawer instead, and the
+  // tab there asked for the key that stops it on another turn, while he took a book.
+  it("asks on the step for what he takes this turn, though the pitch makes another move of his", async () => {
+    const markup = await lastOne("which_of_us_signed_it", "case_file");
     const tab = /data-rewrite-coming="[^"]*"[^>]*/.exec(markup.slice(markup.indexOf('data-step-key="the_open_drawer"')))?.[0];
     expect(tab).toContain('data-stop="book"');
+  });
+  // Played, 2026-12-23: the drawer full, he Hesitates, and the box beside his pause still asked for a book.
+  it("asks for nothing where the pitch makes him Hesitate", async () => {
+    expect(await lastOne("the_open_drawer", "jab")).not.toContain('data-answer-of="');
   });
 });
 
