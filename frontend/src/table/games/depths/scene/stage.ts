@@ -48,6 +48,8 @@ export interface Held {
   long: number;
   /** It hangs on the pointer; otherwise it only shows what would be. */
   pulled: boolean;
+  /** It has been let go where it may go, and the answer is on its way: it goes there and does not come home first. */
+  sent: boolean;
 }
 
 export interface View {
@@ -142,6 +144,8 @@ interface Torpedo {
   /** Where the hand held it as it was let go. */
   drawn?: XY;
   blow?: Blow;
+  /** Where the boat that has thrown itself in the way takes it. */
+  met?: XY;
 }
 const flying = (o: Pick<Torpedo, 'from' | 'to' | 'a' | 'b' | 'c'> & Partial<Torpedo>): Torpedo => ({ t: 0, hold: null, dur: 0.46, p: { ...o.a, an: 0 }, left: 9, size: 1, delay: 0, ...o });
 
@@ -479,7 +483,10 @@ export class Stage {
     const o = this.torpedoes.find((x) => x.hold !== null);
     const b = this.bodies.get(by);
     if (b) b.vx += (b.who === 'you' ? 1 : -1) * 330;
-    if (o) this.release(o, by, there(ms, 0.42), blow);
+    if (!o) return;
+    this.release(o, by, there(ms, 0.42), blow);
+    const pose = this.view?.poses.get(by);
+    if (pose && !this.still) o.met = this.inTheWay(this.home(pose), o.p);
   }
 
   /** It shoots back, as its own number falls. */
@@ -684,6 +691,13 @@ export class Stage {
   }
 
   /** How far a boat that can step in comes forward. */
+  /** How far a boat that lies here comes out to meet a torpedo there, whether the hand pulls it or it has been let go. */
+  private inTheWay(at: XY, to: XY): XY {
+    const a = Math.atan2(to.y - at.y, to.x - at.x);
+    const far = clamp(Math.hypot(to.x - at.x, to.y - at.y) * 0.5, 0, 160);
+    return { x: at.x + Math.cos(a) * far, y: at.y + Math.sin(a) * far * 0.6 };
+  }
+
   private ahead = (b: Body): number => (b.who === 'you' ? 1 : -1) * (this.view!.m.phone ? 10 : 24);
 
   /** The torpedo that is being pulled, or the one that hangs. */
@@ -791,18 +805,18 @@ export class Stage {
           at.x = clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20);
           at.y = held.depth === null ? pointer.y : (held.depth === 0 ? m.water + 3 : m.band[held.depth]) - (m.phone ? 9 : 20); // it hangs over its place until it is let go
           k = 190;
-        } else if (pulls || (held.can.guard && held.pulled)) {
+        } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
-          const far = held.can.guard ? clamp(Math.hypot(pointer.x - at.x, pointer.y - at.y) * 0.5, 0, 160) : 14;
-          at.x += Math.cos(a) * far;
-          at.y += Math.sin(a) * far * 0.6;
+          at = held.can.guard ? this.inTheWay(at, pointer) : { x: at.x + Math.cos(a) * 14, y: at.y + Math.sin(a) * 14 * 0.6 };
           want = clamp(a * 0.3, -0.14, 0.14);
         } else if (held.pulled) {
           at.y = clamp(pointer.y, lo === 0 ? m.water : m.band[lo], m.band[hi]);
           at.x += clamp((pointer.x - at.x) * 0.12, -30, 30);
           k = 260;
-        } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, 0.4);
+        } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, held.sent ? 1 : 0.4);
       } else if (pose?.ahead) at.x += this.ahead(b);
+      const met = this.torpedoes.find((o) => o.met && o.to === b.id)?.met; // it stands in the way until it is hit
+      if (met) [at, k] = [{ ...met }, 170];
       if (b.sinking !== null) { // down by the stern or by the bow, slowly and then faster
         b.sinking += dt;
         at.y = b.y;
