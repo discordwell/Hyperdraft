@@ -32,6 +32,8 @@ export interface Blow {
   /** Whose workshop took what was left. */
   side?: Who;
   off?: string[];
+  /** Unbolted, and nobody was hit: what comes off goes to another robot, or into a hand. */
+  loose?: boolean;
   broken?: string[];
 }
 
@@ -131,7 +133,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
         set[e.robot!] = { ...now, parts: now.parts.filter((p) => !off.includes(p)), power: less('power'), body: less('body') };
         falls(off);
       }
-      return { kind: 'off', targets: [e.robot!], set, off, says: `${comeOff(board, off)} ${name(board, e.robot)}` };
+      return { kind: 'off', targets: [e.robot!], set, off, loose: !off.some((p) => then.yard.includes(p)), says: `${comeOff(board, off)} ${name(board, e.robot)}` };
     }
     case 'breaks': {
       if (!e.robot || !sideOf(board, e.robot)) return null; // it was seen to break already
