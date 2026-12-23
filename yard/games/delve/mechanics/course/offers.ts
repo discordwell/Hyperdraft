@@ -8,13 +8,14 @@
 // "gains Cracks 4") asks for nothing.
 
 import type { CardId, Game, MapStop, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, mapRulesOf, nextStops, rewardCards, statusTableOf, stopAt } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, mapRulesOf, nextStops, rewardCards, starterTier, statusTableOf, stopAt } from "../../../../packages/core/src/index.ts";
 import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import type { CourseRun, Place } from "../types.ts";
 import { COURSE, PLACES, placeIndex } from "../types.ts";
 import { cardData, snapsOf } from "./data.ts";
 import { oreOf } from "./forge.ts";
 import { kindId } from "./kinds.ts";
+import { onlyReads, varietyOf } from "./ops/counts.ts";
 import { courseTuning } from "./tuning.ts";
 import { PLACE_NAMES, cardText } from "./words.ts";
 
@@ -177,6 +178,20 @@ const holdsOne = (game: Game, run: RunState, n: Need): boolean =>
  * `Mechanic.relicSuits`; 2026-12-23).
  */
 export const keepsakeSuits = (game: Game, run: RunState) => (relic: RelicId): boolean => asksIn(game, game.content.relics[relic]?.says ?? "").needs.every((n) => holdsOne(game, run, n));
+
+/**
+ * Whether a run may be offered this card. In Act 1 a card that does nothing without a Cairn, a wall, a light or Cracks waits until the
+ * deck holds a card that brings one, or one lies in the same reward already (as asked, 2026-12-23: a stranger's first Landslide came
+ * before any Cairn). Later acts offer every card.
+ */
+export function offersCard(game: Game, run: RunState, card: CardId, laid: readonly CardId[]): boolean {
+  if (run.act > 1) return true;
+  const own = starterTier(game);
+  const reads = (id: string) => { const d = cardData(game, id); return d === null ? null : onlyReads(d, own); };
+  const needs = reads(card);
+  if (needs === null) return true;
+  return [...Object.values(run.deck).map((c) => c.card), ...laid].some((id) => { const d = cardData(game, id); return d !== null && varietyOf(d).includes(needs) && reads(id) !== needs; });
+}
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */
 export const offersKeepsake = (game: Game, run: RunState, relic: RelicId): boolean => canAct(game, run, game.content.relics[relic]?.says ?? "");

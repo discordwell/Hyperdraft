@@ -23,7 +23,7 @@ import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning,
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Settled } from "../tiers.ts";
-import { settled, sizeAt, stepsAt } from "../tiers.ts";
+import { idleAt, settled, sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { levels } from "../who.ts";
@@ -200,6 +200,45 @@ export function varietyOf(d: CourseCardData): Variety[] {
   if (isLight(d)) out.push("light");
   if (givesCracks(d)) out.push("cracks");
   return out;
+}
+
+/** The kinds a count counts, where it is one of a kind's cards that it counts. */
+const COUNTED_KIND: { readonly [C in Count]?: Variety } = { cairn: "cairn", wall: "wall", light: "light", cracksFront: "cracks" };
+/** The kind an op does nothing without, or null for one that does something alone. */
+function needsKind(op: CourseOp): Variety | null {
+  switch (op.op) {
+    case "hitPer":
+    case "guardPer":
+    case "statusPer":
+    case "tierPer":
+    case "countDouble":
+      return COUNTED_KIND[op.count] ?? null;
+    case "cairnfall":
+      return "cairn";
+    case "hitBack":
+    case "mendWalls":
+    case "unbatter":
+    case "rebuild":
+    case "stagger":
+    case "lampWalls":
+      return "wall";
+    case "fireHand":
+      return "light";
+    case "hitStatus":
+      return op.status === "cracks" ? "cracks" : null;
+    // From one: it adds to a foe that has some (Brittle Ground).
+    case "statusOnHits":
+      return op.status === "cracks" && (op.from ?? 0) > 0 ? "cracks" : null;
+    default:
+      return null;
+  }
+}
+
+/** The kind a card of the metal `own` can do nothing without (Landslide a Cairn, Shatter Cracks), or null for a card of use by itself. */
+export function onlyReads(d: CourseCardData, own: Tier): Variety | null {
+  if (d.wall !== undefined || d.digs !== undefined || d.feeds !== undefined || d.onBuild !== undefined) return null;
+  const needs = new Set(d.ops.filter((op) => !idleAt(op, own)).map(needsKind));
+  return needs.size === 1 ? [...needs][0]! : null;
 }
 
 /** How many different kinds of L28 the cards hold; `edge`, one of them is an edge this Work, whatever its kind (Draw the Edge). */
