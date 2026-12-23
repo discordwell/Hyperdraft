@@ -2,7 +2,7 @@
 // King's dark: there the same spots hung in the air as shards that never fell (2026-12-23).
 
 import { beforeEach, describe, expect, it } from "vitest";
-import type { StageScene } from "@yard/shell";
+import type { StageScene } from "../../../../packages/shell/src/game.ts";
 import { chips, mendGold } from "../book/chips.ts";
 import { Company } from "../stage/company.ts";
 

@@ -2,7 +2,7 @@
 // under every figure was laid under the paint that comes off her too, over her (2026-12-23).
 
 import { describe, expect, it } from "vitest";
-import type { StageScene } from "@yard/shell";
+import type { StageScene } from "../../../../packages/shell/src/game.ts";
 import { Company } from "../stage/company.ts";
 import { spared } from "../stage/paint.ts";
 
