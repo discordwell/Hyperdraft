@@ -211,7 +211,7 @@ describe("the fight's layout", () => {
         for (const [k, b] of boxes.entries()) {
           const at = `${enemies.join(" ")} at ${w}x${h}`;
           expect(inside(b, barsOf(l.cage), 1), `${at}: between the bars`).toBe(true);
-          if (k > 0) expect(b.x + b.w / 2 - (boxes[k - 1]!.x + boxes[k - 1]!.w / 2), `${at}: seen past the next`).toBeGreaterThan(0.2 * Math.min(b.w, boxes[k - 1]!.w));
+          if (k > 0) expect(b.x + b.w / 2 - (boxes[k - 1]!.x + boxes[k - 1]!.w / 2), `${at}: seen past the next`).toBeGreaterThan(0.5 * Math.min(b.w, boxes[k - 1]!.w));
         }
       }
   });

@@ -108,7 +108,7 @@ export const CAGE_BODY = 0.8;
 /** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
 export const HUDDLE = 0.35;
 /** How far they overlap at the most, in a cage too narrow for them, before any of them is drawn smaller. */
-const CRUSH = 0.6;
+const CRUSH = 0.45;
 /** Two pairs in the cage stand this far apart, and the one left over has room for another of its own width by this share of it (A Cell for Two). */
 const PAIR_GAP = 0.12;
 export const SEAT = 0.4;
