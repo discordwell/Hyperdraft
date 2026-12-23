@@ -4,7 +4,7 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, callersHub, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -113,7 +113,7 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
 export type CaseView = {
   readonly says?: Says;
   /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
-  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean; readonly onceATurn?: true; /** How many more it buys, where that has an end. */ readonly left?: number };
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
@@ -142,10 +142,14 @@ function caseView(es: EncSim): CaseView | null {
 function caseLines(view: CaseView, words: Words): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
-    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : ", as often as you like"}.`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }
+
+/** What a room is worth to a test player, in health, as its rule says it; and what of that he still has once the case is won. */
+const roomWorth: NonNullable<Mechanic["value"]> = (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0;
+const wonWorth: typeof roomWorth = (es, s, runWorth) => (ruleOf(es)?.carries === true ? roomWorth(es, s, runWorth) : 0);
 
 export const caseModule: Mechanic = {
   id: "case",
@@ -176,6 +180,7 @@ export const caseModule: Mechanic = {
       if (es.enc.phase === "player") sawDown(es, was.was.enemy);
       ruleOf(es)?.foes?.gone?.(es, s, foe, was);
     },
+    heir: (es, s, foe) => ruleOf(es)?.foes?.heir?.(es, s, foe) ?? null,
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
@@ -187,6 +192,8 @@ export const caseModule: Mechanic = {
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
+  beforeBlock: (es, s, hit) => ruleOf(es)?.beforeBlock?.(es, s, hit) ?? { pass: hit.amount, block: true },
+  afterHit: (es, s, hit) => ruleOf(es)?.afterHit?.(es, s, hit),
   afterFoeHit: (es, s, hit) => {
     ruleOf(es)?.afterFoeHit?.(es, s, hit);
     const who = es.enc.enemies.find((e) => e.uid === hit.foe);
@@ -194,9 +201,10 @@ export const caseModule: Mechanic = {
   },
   symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
   counter: (es, s, of, ctx) => ruleOf(es)?.counter?.(es, s, of, ctx) ?? 0,
-  value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
-  // What it is worth is this fight's, and a win carries none of it out.
-  wonValue: () => 0,
+  // The two agree at a win. While a win was charged for the weight of a boat it had just left, a test player stood one card
+  // short of the end for as long as the deck lasted.
+  value: (es, s, runWorth) => (es.enc.outcome === "victory" ? wonWorth(es, s, runWorth) : roomWorth(es, s, runWorth)),
+  wonValue: wonWorth,
   hooks: {
     turnStart: (es, s) => {
       // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.
@@ -214,16 +222,20 @@ export const caseModule: Mechanic = {
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
       const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
       if (es.enc.outcome !== null) return;
-      ruleOf(es)?.pitched?.(es, s, symbols);
-      ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
+      // What the spend itself changed of the rule's is in what each is given.
+      ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
+      ruleOf(es)?.hooks?.turnEnd?.(es, mechState(es, caseModule), end);
       sawTurn(es);
     },
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
-  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), and `over`, once more on a step that
-  // waits for something to go over (deeds.ts).
-  cardOp: { apply: (es, _s, ev, n) => (ev === "over" ? didDeed(es, n) : owe(es, n)), text: (ev, n) => (ev === "over" ? "it goes over the wall" : `owe ${typeof n === "number" ? n : n.base}`) },
+  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
+  // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
+  cardOp: {
+    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : ruleOf(es)?.hears?.[ev]?.apply(es, s, n, at.target)),
+    text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {
     apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),
@@ -231,7 +243,7 @@ export const caseModule: Mechanic = {
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
-  hub: callersHub,
+  hub: officeHub,
   acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",

@@ -34,7 +34,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const data = card.mech?.[MOULT] as unknown as CardData | undefined;
   if (data === undefined) return null;
   const printed = side === 1 ? card.upgraded : card.base;
-  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
+  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed, now?.inHand ?? (0 as CardUid)) ?? printed;
   // What it would say one better is a page's words.
   const fight = now?.fight != null && now.inHand !== null && now.fight.run.deck[now.inHand]?.tier === tier ? asPaid(now.fight, now.inHand) : null;
   const parts = fight === null || face.effect.length === 0 ? null : partsNow(fight, now!.inHand!);

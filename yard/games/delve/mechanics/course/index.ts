@@ -7,7 +7,7 @@
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
 import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
-import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
@@ -15,6 +15,7 @@ import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, mar
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
+import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
@@ -25,7 +26,7 @@ import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
@@ -448,12 +449,12 @@ function observe(es: EncSim, s: Json): Json {
       lit: foeLit(es, c, e.uid),
       night: isNight(es.game, e.enemy),
       snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
-      ...(snapsPast(e.enemy) ? { snapsPast: true } : {}),
+      ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
+      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
-      ...(countsRow(e.enemy) ? { counts: true } : {}),
+      ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),
     example: example(es, c),
   };
@@ -616,6 +617,14 @@ const RULES: readonly MechRule[] = [
   // that lists it on the fight screen is ask T3-moves-order.
   { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped." },
 ];
+
+/** The King's part of a move that mends him (content/act3/foes.ts `mends`). */
+const MENDS = "mends";
+/** What he gets back by it now: what he has lost, up to `n`, and nothing while she has the menders' bucket (content/kit.ts). */
+function mended(es: EncSim, n: number, by: EnemyUid): number {
+  const e = es.enc.enemies.find((x) => x.uid === by);
+  return e === undefined || es.run.flags.includes(KIT.dew) ? 0 : Math.min(n, e.maxHp - e.hp);
+}
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
 const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your course" };
@@ -802,6 +811,10 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
+  foePuts: (game, enemy) => {
+    const put = putsOf(enemy);
+    return put == null ? null : { move: moveIdOf(game, enemy, put.move), says: put.says };
+  },
   foes: {
     ...FOE_RULES,
     attack: foeAttack,
@@ -816,8 +829,15 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
-  // Words alone: what it says is done by the foe's own rule (course/foes).
-  enemyOp: { apply: () => {}, text: (ev) => ASIDE_TEXT[ev] ?? ev },
+  // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
+  // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.
+  enemyOp: {
+    apply: (es, _s, ev, n, by) => {
+      if (ev === MENDS && by !== null) runEffect(es, [{ op: "mend", amount: mended(es, n, by), target: { sel: "self" } }], { source: { src: "enemy", enemy: by }, target: null, subject: null, paired: false }, null);
+    },
+    text: (ev, n) => (ev === MENDS ? `mends ${n}` : (ASIDE_TEXT[ev] ?? ev)),
+    now: (es, _s, ev, n, by) => (ev === MENDS ? mended(es, n, by) : n),
+  },
   hitWords,
   observe,
   narrate: (view) => courseLines(view),

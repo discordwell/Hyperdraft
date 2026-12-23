@@ -13,19 +13,21 @@ export const DEBT_TUNING: DebtTuning = {
   perRun: 8,
   // LN569: the gods have seen it, in Act 1 (2.6).
   seen: "act1",
-  // Health by act, a first hit by act, 35% more for each blessing she held when she took his, doubling each turn he stands.
-  // Act 1's Bailiff is 20 health and hits for 2 (2026-12-22): at 30 and 4, taking a second gift lost 22 of 41 runs in Act 1,
-  // most in the fight right after it; at these numbers, 1 of 10.
-  // Act 4's hits for 4, not that attempt's 16 (2026-12-22): the last two blessings, which the secret ending needs, are taken
-  // at the pump room and their Bailiffs stand at the park from its first turn. At 16 they hit 50 and 55 before she had two
-  // hands of tricks, and no line of any deck lived to the 8x4. At 4 they hit 12 and 14 and still double: the owner's "kind
-  // of weak, but they scale very quickly" (LN621).
-  bailiff: { hp: [20, 70, 160, 220], hit: [2, 7, 14, 12], perBlessing: 0.35, times: 2 },
+  // Health by act; a first hit by act, as hard again for each blessing she held when she took his; doubling each turn he
+  // stands: the owner's "kind of weak, but they scale very quickly" (LN621). Act 1's is weak because two may come after
+  // her in the first fights (at 30 health and a hit of 4, a second gift lost 22 of 41 runs there). One gift she can pay
+  // for costs little; it is the fourth and the sixth, unpaid, that hurt.
+  // `door`, how many of them stand there as a fight opens: the act's number. A fight of the later acts is won in three
+  // turns, so with one at the door no health or hit of his was felt (every gift won 50 runs of 100 on Hard at any of
+  // them, none 35); two at the door, small, were felled with the room. Large and together they are the price (2026-12-23).
+  // Act 4's hits less than Act 3's: the last two gifts, which the secret ending needs, are taken at the pump room, and
+  // their Bailiffs come at the park, where she needs the turns to build an 8x4.
+  bailiff: { hp: [20, 180, 600, 500], hit: [2, 10, 30, 12], perBlessing: 1, times: 2, door: [1, 2, 3, 4] },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to
   // nothing at her first landing, and more at every one after it, as fast as her own deck is.
-  yours: { per: [4, 10, 18, 20] },
+  yours: { per: [3, 6, 10, 12] },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
   park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
   // The twelve blessings, each one's numbers.
@@ -44,20 +46,20 @@ export const DEBT_TUNING: DebtTuning = {
     upTheSleeve: { less: 1 },
   },
   // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
-  // that makes it. Read from the player of strong habits who walks past every gift, 16 runs on Hard, a lost fight at all
+  // that makes it. Read from the player of strong habits who walks past every gift, 22 runs on Hard, a lost fight at all
   // the health it began with.
   weigh: {
     fightCost: {
-      "1": { plain: 3, hard: 5, boss: 9 },
-      "2": { plain: 8, hard: 10, boss: 17 },
-      "3": { plain: 9, hard: 8, boss: 14 },
-      "4": { plain: 0, hard: 0, boss: 8 },
+      "1": { plain: 4, hard: 9, boss: 6 },
+      "2": { plain: 5, hard: 5, boss: 16 },
+      "3": { plain: 3, hard: 5, boss: 10 },
+      "4": { plain: 0, hard: 0, boss: 21 },
     },
-    // Read from what 1,600 fights took with debts owed and with none: her Block and the landing that fells him stop most of it.
-    through: [0.5, 0.4, 0.25, 0.4],
-    // At twice and a half an average hand, the chances of `featChance` come to the debts 40 runs paid in the act they were
-    // taken in: half of those of Act 2, one in eight of Act 3, one in twenty-five at the park.
-    reach: 2.5,
+    // Read from what 440 fights took with debts owed and with none: he waits a fight's first turn out, and her Block or
+    // the landing that pays or fells him stops most of what is left.
+    through: [0.3, 0.15, 0.08, 0.12],
+    // Her line holds this many times an average hand's symbols by the turn she lands it: she rides, draws and picks.
+    reach: 3.5,
     // A Bailiff on her side ends a fight sooner: this share of what it would have cost her.
     yours: 0.15,
     margin: 0,

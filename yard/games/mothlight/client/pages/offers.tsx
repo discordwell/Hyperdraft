@@ -197,6 +197,9 @@ function PaidRow(props: { readonly art: string; readonly n: number; readonly say
 
 // ---- relics and lanterns ----
 
+/** What a relic or a lantern takes on a phone from its picture's top to its last word: 124 px drawn, five lines of words. */
+const THING_H = 238;
+
 type Choice = Extract<NonNullable<Extract<NonNullable<Model["obs"]>["screen"], { view: "reward" }>["choice"]>, { options: readonly { relic: string }[] }>;
 
 function Things(props: PageProps & { readonly choice: Choice }) {
@@ -214,6 +217,8 @@ function Things(props: PageProps & { readonly choice: Choice }) {
     <Shore
       {...props}
       region="reward"
+      // Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+      strip={phone && roomOf(props.box, true, false).h < THING_H}
       stand="quay"
       wide={lanterns}
       head={lanterns ? "Choose your lantern" : one ? "Something on the shore" : "Take one with you"}

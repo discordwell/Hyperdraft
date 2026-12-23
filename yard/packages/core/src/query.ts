@@ -3,7 +3,7 @@
 // case's steps beat by beat (rule 183).
 
 import type { CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
-import type { EnemyId } from "./ids.ts";
+import type { CaseId, EnemyId, StepKey } from "./ids.ts";
 import type { CardSymbol } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, Trigger } from "./ops.ts";
@@ -90,6 +90,10 @@ export function progressSteps(progress: CaseProgress): readonly StepState[] {
   return out;
 }
 
+/** How many steps of the case have been filled, the optional one with them ("plus 3 for each filled step"); one passed over is not. */
+export const stepsFilled = (progress: CaseProgress): number =>
+  progressSteps(progress).filter((s) => s.filled && s.over !== true).length + (progress.optional?.filled === true ? 1 : 0);
+
 /**
  * Rule 183: the open beat is the first whose steps have not all filled, since
  * the next opens only when they have; -1 once every step has. Reads the state,
@@ -102,6 +106,21 @@ export function openBeatIndex(beats: readonly { readonly steps: readonly { reado
 /** Rules 31, 183: the steps that can take progress now, the open beat's unfilled ones, left to right; none once every step has filled. */
 export function openSteps(progress: CaseProgress): StepState[] {
   return progress.beats[openBeatIndex(progress.beats)]?.steps.filter((s) => !s.filled) ?? [];
+}
+
+/**
+ * The step whose filling ends the case (`Content.fallEndsCase`): the one of the last beat that asks for nothing but the
+ * fall of an elite or a boss. Null for a beat before the last, a case that goes on without him, and a game without the rule.
+ */
+export function endsWith(content: Content, id: CaseId, beats: readonly { readonly steps: readonly { readonly key: StepKey; readonly def: StepDef }[] }[], beat: number): StepKey | null {
+  if (content.fallEndsCase !== true || content.dealRules?.everybodyGetsUp !== undefined || beat !== beats.length - 1 || content.cases[id]?.goesOn !== undefined) return null;
+  const his = beats[beat]?.steps.find(({ def: { goals } }) => {
+    const [goal] = goals;
+    if (goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string") return false;
+    const role = content.enemies[goal.enemy]?.role;
+    return role === "elite" || role === "boss";
+  });
+  return his?.key ?? null;
 }
 
 /** Each of a case's windows (CaseDef.windows), in its order: true while it is lit, until its step fills. */

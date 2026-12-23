@@ -34,10 +34,12 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Chance } from "./chance.ts";
 import type { Best, Left } from "./end.tsx";
+import type { Road } from "./hindsight.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -155,7 +157,7 @@ export type Seized = { readonly by: number; readonly card: string };
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
 /** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace };
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace; /** On a lost run's last page, as the step that lost it left: what would have kept her up (chance.ts). */ readonly chance?: Chance; /** On a won run's last page: the tricks the run counted. */ readonly tally?: RunTally };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -169,7 +171,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
 /** `n`: the debt's id, or for a Bailiff come over to her his god's place in `KINDS`. */
-export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -200,7 +202,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what Nibs says of a run just lost (hindsight.ts). */ readonly road?: Road; readonly nibs?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -243,6 +245,8 @@ export type Model = {
   /** The run's biggest landing, and the boss who stood as it was lost (end.tsx). */
   readonly best?: Best | null;
   readonly left?: Left | null;
+  /** What Nibs says of it (hindsight.ts). */
+  readonly nibs?: string | null;
   readonly shell: ShellState;
 };
 
@@ -495,14 +499,16 @@ export const GLYPHS = [
   "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
+  // what a hit that grows by itself will be the next time
+  "grows",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
-  // and whoever came up out of it with her: a card eaten for good if she plays it, put by for the next fight, or free
+  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
-  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, and the health he gets back up with
-  "seen", "fat", "gets_up",
+  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
+  "seen", "fat", "gets_up", "long",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

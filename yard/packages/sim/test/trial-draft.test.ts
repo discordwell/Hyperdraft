@@ -14,9 +14,10 @@ import { playerOf } from "../src/kit-play.ts";
 import type { Tried } from "../src/trial-draft.ts";
 import { TRIAL_DRAFT, TrialDraftBot, foesAhead } from "../src/trial-draft.ts";
 import { game as stub } from "../../../games/stub-map/content/index.ts";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 const [STRIKE, GUARD, LOOK] = ["scaffold_strike", "scaffold_guard", "scaffold_look"].map((c) => c as CardId) as [CardId, CardId, CardId];
-const [AXE, STONE] = ["scaffold_heavy", "scaffold_brace"].map((c) => c as CardId) as [CardId, CardId];
+const [AXE, STONE, TWIN] = ["scaffold_heavy", "scaffold_brace", "scaffold_strike_twin"].map((c) => c as CardId) as [CardId, CardId, CardId];
 
 /** The map's fixture with one foe a case, at a health that takes turns, a card that hits like three Strikes, and one that does nothing. */
 const game: Game = (() => {
@@ -38,6 +39,20 @@ const faulty: Game = {
   content: { ...game.content, cases: Object.fromEntries(Object.entries(game.content.cases).map(([id, c]) => [id, c.tier === "elite" ? { ...c, enemies: ["nobody"] } : c])) },
 } as unknown as Game;
 
+/** The same game where luck lies in the foes' rolled moves alone: every card of the deck is a Strike, and Strike has a twin under another name. */
+const rolled: Game = {
+  ...game,
+  content: {
+    ...game.content,
+    starterDeck: Array(10).fill(STRIKE),
+    cards: { ...game.content.cards, [TWIN]: { ...game.content.cards[STRIKE]!, id: TWIN } },
+    enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, { ...e, pattern: { ...e.pattern, then: { kind: "pick", options: e.pattern.actions.map((a) => ({ action: a.id, weight: 1, notTwice: false })) } } }])),
+  },
+} as unknown as Game;
+
+/** The fixture without a map: its fights are found on a lead board. */
+const board = scaffold as unknown as Game;
+
 const greedy = (g: Game): Bot => makeBot(g, { bot: "greedy" });
 
 /** Plays on with `bot` until `at` holds. */
@@ -56,8 +71,8 @@ function until(game: Game, bot: Bot, from: GameState, at: (s: GameState) => bool
 const isReward = (s: GameState): boolean => s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card";
 
 /** The first card reward of a run on `n`, offering `cards` in place of what was rolled. */
-function offered(n: number, cards: readonly string[]): GameState {
-  const s = until(game, greedy(game), newRun(game, { seed: seed(n), difficulty: "regular" }), isReward);
+function offered(n: number, cards: readonly string[], on: Game = game): GameState {
+  const s = until(on, greedy(on), newRun(on, { seed: seed(n), difficulty: "regular" }), isReward);
   if (s.screen.screen !== "reward") throw new Error(`the run on ${n} met no card reward`);
   const [head, ...rest] = s.screen.queue;
   return { ...s, screen: { ...s.screen, queue: [{ ...head!, options: cards.map((card) => ({ card, tier: 0 })) } as unknown as NonNullable<typeof head>, ...rest] } };
@@ -90,14 +105,13 @@ describe("a card reward", () => {
     expect(answer(other)).toEqual(answer(s));
   });
 
-  it("gives every option the same foe on the same shuffles in a round: two offers of one card come out alike", () => {
-    const { tried } = answer(offered(4, [STRIKE, STONE]), { behind: 99, most: 12 });
-    expect(tried!.options.map((o) => o.scores.length)).toEqual([12, 12, 12]);
-    expect(tried!.bouts.map((b) => b.k)).toEqual(Array.from({ length: 12 }, (_, k) => k));
-    // The deck as it stands fights the same fights whatever is offered beside it.
-    const pass = (t: Tried): readonly number[] => t.options.find((o) => o.key === "skipCard")!.scores;
-    const again = answer(offered(4, [STRIKE, STONE]), { behind: 99, most: 12 }).tried!;
-    expect(pass(again)).toEqual(pass(tried!));
+  it("gives every option the same foe on the same rolls in a round: where no card offered makes a difference, all come out alike in every fight", () => {
+    const { tried } = answer(offered(4, [STRIKE, TWIN], rolled), { behind: 99, most: 12, more: [0, 0, 0] }, rolled);
+    const [first, ...rest] = tried!.options.map((o) => o.scores);
+    expect(rest).toEqual([first, first]);
+    // The rolls do move the score from one round to the next, so alike says the same rolls.
+    expect(first).toHaveLength(12);
+    expect(new Set(first).size).toBeGreaterThan(3);
   });
 });
 
@@ -134,6 +148,12 @@ describe("the trials of a run", () => {
     const foes = foesAhead(game, start.run);
     expect(new Set(foes.map((f) => f.tier))).toEqual(new Set(["normal", "elite", "boss"]));
     expect(foes.filter((f) => f.tier === "boss").length).toBe(game.content.acts.length);
+
+    // On a board a case is closed once: its fight cannot come again.
+    const { run } = newRun(board, { seed: seed(6), difficulty: "regular" });
+    const cases = (closed: typeof run.closed) => foesAhead(board, { ...run, closed }).map((f) => f.case);
+    const elite = foesAhead(board, run).find((f) => f.tier === "elite")!.case;
+    expect(cases([elite])).toEqual(cases([]).filter((c) => c !== elite));
   });
 });
 

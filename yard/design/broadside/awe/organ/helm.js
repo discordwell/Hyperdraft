@@ -37,4 +37,4 @@ export function foretell(s, bars = 2) {
   return out
 }
 /** Whether anything ordered is still to come. */
-export const settling = (s) => s.due.length > 0 || Math.abs(s.want - s.h) > 0.012 || Math.abs(s.w) > 0.003 || Math.abs(s.steam * FAST - s.v) > 0.35
+export const settling = (s) => s.due.length > 0 || Math.abs(s.want - s.h) > 0.03 || Math.abs(s.w) > 0.008 || Math.abs(s.steam * FAST - s.v) > 0.9

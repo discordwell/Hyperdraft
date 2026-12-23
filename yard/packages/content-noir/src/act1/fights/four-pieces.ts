@@ -15,7 +15,7 @@ const CASE = caseId("four_pieces_of_a_letter");
 const moves = action("move_along", "Move Along", [attack(9)], "fist");
 const page = { ...face(0, [], ["unplayable"]), held: [] };
 const cards: readonly CardDef[] = [
-  { id: TORN_PAGE, name: "Torn Page", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book", "book"], base: page, upgraded: page },
+  { id: TORN_PAGE, name: "Torn Page", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book", "book"], oneForm: true, base: page, upgraded: page },
 ];
 
 export const fourPieces: Fight = {
@@ -52,7 +52,7 @@ export const fourPieces: Fight = {
   close: {
     speaker: "bust/night_man", knows: ["lantern", "house"],
     cracked: ["You read it right there in the alley? What did she say?"],
-    passed: ["Pops wants to know who's going to do the stove now."],
+    passed: ["Nobody left to feed the stove, so you had the light to read it by. What did she say?"],
     hands: {},
   },
   comes: { channel: "phone", circles: ["lantern", "house"] },

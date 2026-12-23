@@ -21,8 +21,9 @@ import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
+import { rideGrows } from "./boards.ts";
 import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
-import { companyOpens } from "./company.ts";
+import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
@@ -89,7 +90,10 @@ export function rideOn(es: EncSim, s: LineState): void {
   // What rides with her happens first: Block it gives meets the closing-in hit.
   // A fight saved before rides were counted has no count.
   s.rides = (s.rides ?? 0) + 1;
-  if (s.cards.length > 0) s.ridden = (s.ridden ?? 0) + 1;
+  if (s.cards.length > 0) {
+    s.ridden = (s.ridden ?? 0) + 1;
+    rideGrows(es.game, s);
+  }
   if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
   fire(es, s, "ride");
   fire(es, s, "end");
@@ -349,8 +353,8 @@ export const lineShortOf = {
   },
 };
 
-/** Cargo Shorts: the whole hand stays as her turn ends. */
-export const lineKeepsHand = (es: EncSim): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : []);
+/** What stays in her hand as her turn ends: all of it with Cargo Shorts, and the card Lost Property holds for her. */
+export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]);
 
 /** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */
 export const lineKeepsBlock = (es: EncSim, s: LineState): number => (keepsAll(s) || holds(es, "unbending_plate") ? es.enc.player.block : 0);

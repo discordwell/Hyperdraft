@@ -73,8 +73,8 @@ export const HOLD = {
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
   bailiff: 900,
-  /** The Bailiff she has just paid off comes over to her side, said over the stage. */
-  turned: 1500,
+  /** The Bailiff she has just paid off crosses the whole stage to her side, what he hits for stamped on him, said over it. */
+  turned: 2200,
   /** One on her side hits. */
   helps: 260,
   /**
@@ -85,6 +85,8 @@ export const HOLD = {
   letGo: 1000 + 60 * OWNER_LINE.length,
   /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
   seen: 1000 + 60 * SEEN_LINE.length,
+  /** A god's feat landed while his Bailiff was away: why it paid nothing, which stands on after it until she acts. */
+  away: 1500,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
   handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
@@ -601,7 +603,8 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
     case DEBT_EV.bailiff:
       return [hold(HOLD.bailiff, at.level)];
     case DEBT_EV.turned:
-      return [{ beat: "pose", who: FIG.yours(e.n), pose: LAND_POSE, as: "move" }, hold(HOLD.turned, at.level)];
+      // In from where he fell, past all of them, to stand behind her.
+      return [{ beat: "arrive", who: FIG.yours(e.n), from: "right" }, hold(HOLD.turned, at.level)];
     case DEBT_EV.helps:
       return e.about?.foe === undefined ? [] : [{ beat: "attack", who: FIG.yours(e.n), at: [FIG.foe(e.about.foe)], hits: 1, swing: "blow", weight: "medium" }, hold(HOLD.helps, at.level)];
     case DEBT_EV.letGo:
@@ -609,6 +612,8 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       return [{ beat: "hold", ms: HOLD.letGo }];
     case DEBT_EV.seen:
       return [{ beat: "hold", ms: HOLD.seen }];
+    case DEBT_EV.away:
+      return [{ beat: "hold", ms: HOLD.away }];
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];

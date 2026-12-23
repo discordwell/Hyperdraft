@@ -19,7 +19,7 @@ import { CUE_ROWS } from "../src/shared/hooks/cue-rows.ts";
 import { exampleIds } from "../src/shared/hooks/fixtures.ts";
 import { PATCHES } from "../tools/audio/patches.ts";
 import { expected, shown } from "./displayed.ts";
-import { followSeam, perform, performLook, waitIdle } from "./drive.ts";
+import { followMorning, followSeam, perform, performLook, waitIdle } from "./drive.ts";
 import { hooks, screenKind, shot, watchErrors } from "./helpers.ts";
 import { COLD_OPEN, Mirror, findSeed } from "./mirror.ts";
 import type { Plan } from "./policy.ts";
@@ -100,6 +100,10 @@ async function playThrough(page: Page, mirror: Mirror, errors: string[], label: 
       await followSeam(page);
       await waitIdle(page);
     }
+    if ((await page.locator("body[data-morning]").count()) > 0) {
+      await capture("morning");
+      await followMorning(page);
+    }
     // Between cases the board's leads are read in the case file: home past the close and the walk to the office (Esc),
     // then the case file open (W4: the office draws its arrivals and opens no page; the leads stand in the file).
     if (mirror.obs().screen.view === "board") await toCaseFile(page);
@@ -154,7 +158,7 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   if (end.view === "over" && end.result === "lost") {
     await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
     await capture("room9");
-    await page.locator("[data-control=room9-next]").click();
+    await page.locator("[data-control=statement]").click();
   }
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await capture("over");

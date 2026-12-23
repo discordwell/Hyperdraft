@@ -125,7 +125,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Make (?:.+? Hesitate|it flee)(?:(?: and|,) (.+))?\.$/.exec(s))) return m[1] === undefined ? "none" : promises(`${m[1].charAt(0).toUpperCase()}${m[1].slice(1)}.`);
   // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
-  if (/^Owe \d+\.$/.test(s)) return "none";
+  if (/^Owe \d+\.$|^The others swing at him, not at you\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
   if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands /.test(s)) return "none";
   return null;
@@ -256,10 +256,16 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
           const a = aimed[i];
           if (a !== undefined && !shows(a.n, t, a.listed)) say(`hit ${i + 1} landed ${t.e.amount}, shown ${a.n}`);
         });
-        const spread = want.find((x) => x.kind === "hit" && x.all);
-        if (spread?.kind === "hit") {
-          if (spread.listed && hits.length !== spread.ns.length) say(`${hits.length} hits on all enemies, shown ${spread.ns.length}`);
-          hits.forEach((t, i) => {
+        // Each part that hits everybody by its own hits, in the order the card says them: the second may land otherwise
+        // than the first (Knock Heads, Paired, on Soldier Dace).
+        const spreads = want.flatMap((x) => (x.kind === "hit" && x.all ? [x] : []));
+        const unlisted = spreads.filter((x) => !x.listed).length;
+        const free = hits.length - spreads.reduce((n, x) => n + (x.listed ? x.ns.length : 0), 0);
+        if (spreads.length > 0 && (unlisted === 0 ? free !== 0 : free < 0)) say(`${hits.length} hits on all enemies, shown ${hits.length - free}`);
+        let at = 0;
+        for (const spread of spreads) {
+          const its = hits.slice(at, (at += spread.listed ? spread.ns.length : Math.ceil(Math.max(0, free) / unlisted)));
+          its.forEach((t, i) => {
             const n = spread.listed ? spread.ns[i] : spread.ns[0];
             if (n !== undefined && !shows(n, t, spread.listed)) say(`a hit on all enemies landed ${t.e.amount}, shown ${n}`);
           });

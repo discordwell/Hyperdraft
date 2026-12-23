@@ -15,15 +15,16 @@ import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, t
 import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
-import { costsNothing, eats, playedOnce } from "./company.ts";
+import { costsNothing, eats, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
-import { hushedNow, trickAgainstSign } from "./habits.ts";
+import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
@@ -32,7 +33,8 @@ const PLAYER = { unit: "player" } as const;
 
 /** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down (Lean On It: half the Block of the grind tricks in the line). */
 export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number): number {
-  return Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(atNow(es, s, by)) + 1e-9);
+  const pays = Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(atNow(es, s, by)) + 1e-9);
+  return r.pays === "block" ? pays : pays * countsTimes(es.game);
 }
 
 /** A card's line data and tier by its uid, or null for a card that carries none. */
@@ -55,7 +57,8 @@ export const THIRD = 3;
 /**
  * A card joins the line with `n` points: its reader reads first (the bar without its own print), then its print goes on
  * the bar. A trick (a card that prints) adds Shrine Nose's points
- * if it is the turn's first and Cracked Deck's for each blessing counted.
+ * if it is the turn's first and Cracked Deck's for each blessing counted. A trick of the kind he says No. to
+ * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks.
  */
 function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const at = dataOf(es, uid);
@@ -65,6 +68,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const add = printOf(es, s, d, tier);
   const trick = barSize(add) > 0;
   const kind = kindHere(es, s, d, tier);
+  const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
+  const no = isTrick && saysNo(s, kind);
   const stale = trick && ((kind !== null && kind === staleKind(es, s)) || hushedNow(es, s));
   let points = Math.max(0, n);
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
@@ -78,13 +83,14 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
     if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
     else read = pays;
   }
-  if (stale) points = read = 0;
+  points *= countsTimes(es.game);
+  if (stale || no) points = read = 0;
   if (trick) s.trickPoints += points + read;
   else {
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add }, ...(stale ? { stale } : {}) });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, put: { ...add }, ...(stale || no ? { stale: true } : {}) });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
@@ -96,9 +102,14 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   costHeard(es, s, uid);
   if (firstGrind(es, s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
+  if (isTrick) {
+    trickDone(s, kind);
+    gotBetter(es, s, uid);
+  }
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
+  if (trick) trickTooMany(es, s);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
@@ -126,13 +137,23 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
   return true;
 }
 
-/** What the Twin Tail adds to a play, after all its card does: the trick again. */
-const TWIN = "twin";
-/** A trick that cost her nothing, under the Twin Tail, does what it does twice (core `playing`). */
-export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, effect: Effect): Effect {
-  if (cost > 0 || !holds(es, "twin_tail")) return effect;
+/** Whether a card puts something on the bar as it is played now. */
+function printsNow(es: EncSim, s: LineState, card: CardUid): boolean {
   const at = dataOf(es, card);
-  return at === null || barSize(printOf(es, s, at.d, at.tier)) === 0 ? effect : [...effect, { op: "mech", id: LINE, ev: TWIN, n: 1 }];
+  return at !== null && barSize(printOf(es, s, at.d, at.tier)) > 0;
+}
+
+/** What is added to a play after all its card does, the trick again: by the Twin Tail, and by the board of one trick a turn. */
+const TWIN = "twin";
+const PONY = "pony";
+/** A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
+export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
+  const effect = waited(s, card, once);
+  const twin = cost <= 0 && holds(es, "twin_tail");
+  const pony = isPony(es.game) && s.tricksThisTurn === 0;
+  if ((!twin && !pony) || !printsNow(es, s, card)) return effect;
+  const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
+  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : [])];
 }
 
 /**
@@ -151,8 +172,8 @@ export const lineCardOp: {
     if (ev === "trick") return join(es, s, at.card, n);
     if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
-    if (ev === TWIN) {
-      if (ACTS.twice.apply(atNow(es, s, at.card), 1, { act: "twice", n: 1 })) partDid(es, "twin_tail", 1);
+    if (ev === TWIN || ev === PONY) {
+      if (ACTS.twice.apply(atNow(es, s, at.card), 1, { act: "twice", n: 1 }) && ev === TWIN) partDid(es, "twin_tail", 1);
       return;
     }
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
@@ -181,25 +202,30 @@ export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFac
 /**
  * Where a card goes as its play finishes, by her parts: a plain one Snaps under Razor Tail, a copy out of the Wood Chipper
  * is gone, and the worms have the fight's first out of the deck for good, but never the last card that adds to a line, as
- * at the shop. A Style stays in play for this fight and is gone after it.
+ * at the shop. A copy out of the Chipper is food as well, and costs the deck nothing: else the two parts starve each other.
+ * A Style stays in play for this fight and is gone after it.
  */
 export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo | null {
   s.plays = (s.plays ?? 0) + 1;
+  if (isSkin(es.game) && printsNow(es, s, card)) loseHealth(es, s, SKIN_COSTS);
   const face = faceOf(es.game, es.run, card);
   if (face === null) return null;
   const snaps = holds(es, "razor_tail") && plainCard(es, card);
   if (snaps) partDid(es, "razor_tail", 1);
   else if (holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
-  const eaten = s.plays === 1 && holds(es, "can_of_worms") && es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card);
+  const chip = isChip(s, card);
+  const eaten = s.plays === 1 && holds(es, "can_of_worms") && (chip || (es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card)));
   if (eaten) {
     const gone = es.run.deck[card]!;
-    s.lost = [...(s.lost ?? []), { card: gone.card, upgraded: gone.tier > 0 }];
     eats(es, s, card);
-    loseForRun(es, card);
+    if (!chip) {
+      s.lost = [...(s.lost ?? []), { card: gone.card, upgraded: gone.tier > 0 }];
+      loseForRun(es, card);
+    }
     partDid(es, "can_of_worms", barSize(s.company.eaten));
   }
   playedOnce(s, card);
-  return snaps || ((eaten || isChip(s, card)) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
+  return snaps || ((eaten || chip) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
 }
 
 /** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
@@ -215,6 +241,7 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   const says = clausesOf(es, card).filter((c) => c.on === "play");
   if (says.length === 0 || face.effect.some((op) => !(op.op === "mech" && op.id === LINE && op.ev === "fx"))) return null;
   const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
+  if (says.every(lands) && mustRide(es, s)) return RIDE_FIRST;
   if (says.every((c) => c.do.every((d) => d.act === "later")) && es.enc.piles.hand.every((h) => h.uid === card)) return "There is no other card in your hand.";
   if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
   if (!says.every((c) => priceNow(es, s, card, c) === null)) return null;
@@ -234,6 +261,8 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
+  if (isPony(es.game) && s.tricksThisTurn > 0 && printsNow(es, s, card)) return ONE_A_TURN;
+  if (skinned(es) && printsNow(es, s, card)) return NO_SKIN;
   return null;
 }
 

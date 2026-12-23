@@ -19,6 +19,7 @@ import { botOptions, makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 import { OpensLikeAPerson } from "./opening.ts";
+import { RoundTrip } from "./round-trip.ts";
 import type { RouteNumbers } from "./route-price.ts";
 import { signedFlags } from "./signed-table.ts";
 
@@ -162,7 +163,9 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const under = (g: Game): Bot => {
       if (Blind !== null) return new Blind(g);
       const held = makeBot(g, spec);
-      return (spec.omit ?? []).length === 0 ? held : new OpensLikeAPerson(held, makeBot(g, { ...spec, omit: [], prefer: [] }));
+      const { draft: drawn, ...own } = spec;
+      const passes = (spec.omit ?? []).length > 0 || (drawn?.kind === "random" && drawn.take > 0);
+      return passes ? new OpensLikeAPerson(held, makeBot(g, { ...own, omit: [], prefer: [] })) : held;
     };
     let bot = under(game);
     for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under, options: (g) => botOptions(spec, g) });
@@ -263,10 +266,12 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
   const until = cut === undefined ? Infinity : performance.now() + cut.ms;
   bot.reset();
   const record = new RunRecord(game, state);
+  const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > MOST_TURNS) break;
     const obs = core.observe(game, state);
-    const { key } = bot.decide(obs, saltedModel(publicModel(game, state), start.salt));
+    const said = bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
+    const key = state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
     const legal = core.legalAction(game, state, key);
     if (legal === null) throw new Error(`${bot.name} chose ${key}, which the game does not allow (act ${state.run.act}, day ${state.run.day}, action ${i + 1})`);
     const next = core.step(game, state, legal.action, { events: true });

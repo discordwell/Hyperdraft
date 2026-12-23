@@ -2,7 +2,7 @@
 // act's last free day with the midpoint open) or rule 132 (Hard's first elite by its day) forces a lead, the case file
 // and the map drew every lead's card with FOLLOW and all but one disabled: a chooser with one choice, and controls that
 // could not be pressed. Now every card reads as on any day (its days, its pay, its speech), the forced one ringed, none
-// carries FOLLOW, and the office's door takes the day on into the forced case, its name under it. The case file carries
+// in the file carries FOLLOW and on the map only the forced one, and the office's door takes the day on into the forced case, its name under it. The case file carries
 // the same way on at its foot (the Her Mark 4c look, finding 6: the file was a dead end), the door under it holding no
 // key while it is open. Rendered to markup in Node for each act's midpoint day and Hard's elite day.
 
@@ -13,6 +13,7 @@ import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import type { WayOn } from "../../src/run/hub/way-on.ts";
 import { dayWayOn } from "../../src/run/hub/way-on.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
@@ -25,13 +26,14 @@ function forcedDay(act: ActNo, rule: 120 | 132, before = 0): { readonly store: S
   const run = initialRun(noir, { seed: seed(7), difficulty, forced: {}, hp: content.economy.maxHp, gold: 0, relics: [], flags: [] });
   run.act = act;
   run.day = 1;
-  run.day = (rule === 120 ? lastFreeDay(noir, run) : firstEliteBy(noir, run)) - before;
+  const due = rule === 120 ? lastFreeDay(noir, run) : firstEliteBy(noir, run);
+  run.day = due - before;
   // The run's own midpoint and elites: an act with several deals each run one (core run/deal.ts).
   const dealt = dealtAct(def, run);
   const forced = rule === 120 ? dealt.midpoint : dealt.elites[0]!;
   const others = def.pool.filter((l) => l !== forced).slice(0, 2);
   const leads = [forced, ...others];
-  run.leads = leads.map((lead) => ({ lead, lastDay: run.day + 1, soured: false }));
+  run.leads = leads.map((lead) => ({ lead, lastDay: lead === forced ? due : run.day + 1, soured: false }));
   run.offered = [...leads];
   nobodyCalls(noir, run);
   run.actLog = { ...run.actLog, followed: 2, lastOffDuty: 0 };
@@ -48,6 +50,9 @@ const from = (markup: string, attr: string): string => {
   return at < 0 ? "" : markup.slice(markup.lastIndexOf("<", at));
 };
 
+/** The key the day's one way on sends. */
+const wayKey = (way: WayOn | null): string => (way === null || way.to === "own" ? "" : way.key);
+
 const DAYS: readonly { readonly act: ActNo; readonly rule: 120 | 132 }[] = [
   { act: 1, rule: 120 },
   { act: 2, rule: 120 },
@@ -56,9 +61,27 @@ const DAYS: readonly { readonly act: ActNo; readonly rule: 120 | 132 }[] = [
   { act: 2, rule: 132 },
 ];
 
+// Regression (a player's log, 2026-12-22): a day of study two days before such a day cost him a lead he had been promised,
+// "and nothing on the way said so": the pin of the lead that has to be followed wore the same dots as every other.
+describe("a day that will be forced", () => {
+  for (const { act, rule } of DAYS)
+    it(`act ${act}, rule ${rule}: is on the pin of the lead that forces it, in days before and on the day`, async () => {
+      await assets();
+      for (const before of [2, 0]) {
+        const { store, forced } = forcedDay(act, rule, before);
+        const day = store.getSnapshot().obs!.run.day;
+        store.goHub({ at: "map" });
+        const map = render(store);
+        const said = [...map.matchAll(/data-by-day="(\d+)"[^>]*>([^<]*)</g)].map((m) => [Number(m[1]), m[2]]);
+        expect(said).toEqual([[day + before, before === 0 ? "TODAY" : `BY DAY ${day + before}`]]);
+        expect(from(map, `data-pin-tag="${forced}"`).indexOf("data-by-day")).toBeGreaterThan(0);
+      }
+    });
+});
+
 describe("a forced day offers no chooser with one choice", () => {
   for (const { act, rule } of DAYS) {
-    it(`act ${act}, rule ${rule}: every lead readable, no FOLLOW on any card, the office's door into the forced case`, async () => {
+    it(`act ${act}, rule ${rule}: every lead readable, FOLLOW on the forced one's card on the map alone, the office's door into the forced case`, async () => {
       await assets();
       const { store, forced, leads } = forcedDay(act, rule);
       const obs = store.getSnapshot().obs!;
@@ -81,30 +104,30 @@ describe("a forced day offers no chooser with one choice", () => {
       expect(file).not.toContain('disabled=""');
       // The look's finding 6: the file is no dead end. Its foot carries the day's way on, the case's name, and it is the
       // one control in the file that sends anything; no card does.
-      const foot = tagsWith(file, { "data-action-key": way!.key });
+      const foot = tagsWith(file, { "data-action-key": wayKey(way) });
       expect(foot).toHaveLength(1);
       expect(foot[0]).toContain("file-way-on");
       expect(file.match(/data-action-key=/g) ?? []).toHaveLength(1);
       expect(from(file, `data-file-way-on="${forced}"`)).not.toBe("");
       // While the file is open the office's door under it holds no key: one control carries it.
-      expect(render(store).match(new RegExp(`data-action-key="${way!.key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "g")) ?? []).toHaveLength(1);
+      expect(render(store).match(new RegExp(`data-action-key="${wayKey(way).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "g")) ?? []).toHaveLength(1);
 
-      // The map, each lead's card turned up at its pin: readable, no FOLLOW, no control that sends anything.
+      // The map, each lead's card turned up at its pin: readable, and only the forced one's carries FOLLOW.
       for (const lead of leads) {
         store.goHub({ at: "map", lead });
         const map = render(store);
         const pop = from(map, `data-lead-pop="${lead}"`);
         expect(pop, lead).not.toBe("");
         expect(pop).toContain(`data-lead-id="${lead}"`);
-        expect(pop).not.toContain(">FOLLOW<");
+        expect(pop.includes(">FOLLOW<"), `FOLLOW on ${lead}`).toBe(lead === forced);
         expect(pop).not.toContain('disabled=""');
-        expect(map.match(/data-action-key=/g) ?? [], `the map on ${lead}`).toHaveLength(0);
+        expect(map.match(/data-action-key=/g) ?? [], `the map on ${lead}`).toHaveLength(lead === forced ? 1 : 0);
       }
 
       // The office: its door, lit, carries the forced lead's one way on under its case's name; nothing else sends it.
       store.goHub({ at: "office" });
       const office = render(store);
-      const keyed = tagsWith(office, { "data-action-key": way!.key });
+      const keyed = tagsWith(office, { "data-action-key": wayKey(way) });
       expect(keyed).toHaveLength(1);
       expect(keyed[0]).toContain("hot-lit");
       expect(keyed[0]).not.toContain("disabled");
@@ -132,7 +155,9 @@ describe("a forced day offers no chooser with one choice", () => {
     const lone = content.acts[1]!.pool.find((l) => content.leads[l]!.target.kind === "case")!;
     run.leads = [{ lead: lone, lastDay: 6, soured: false }];
     run.offered = [lone];
+    nobodyCalls(noir, run);
     run.actLog = { ...run.actLog, followed: 0, lastOffDuty: 0 };
+    nobodyCalls(noir, run);
     const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
     store.setSettings({ speed: "instant" });
     store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } }));
@@ -149,7 +174,7 @@ describe("a forced day offers no chooser with one choice", () => {
     expect(from(file, `data-file-way-on="${lone}"`)).not.toBe("");
     store.goHub({ at: "office" });
     const office = render(store);
-    const keyed = tagsWith(office, { "data-action-key": way!.key });
+    const keyed = tagsWith(office, { "data-action-key": wayKey(way) });
     expect(keyed).toHaveLength(1);
     expect(keyed[0]).toContain("hot-lit");
     expect(from(office, `data-way-on="${lone}"`)).not.toBe("");

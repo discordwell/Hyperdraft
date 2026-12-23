@@ -11,10 +11,11 @@ import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, 
 import { computeHit, evalAmount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
+import { outOfReach } from "./foes.ts";
 
 type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
 /** The fight as a place's words begin, and what is played there; `known` false where a number can no longer be told. */
-type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean; /** What each hit of the card lands for, where one foe takes them all. */ readonly hits: readonly number[] };
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean; /** What each hit of the card lands for, where one foe takes them all. */ readonly hits: readonly number[]; /** It happens on a later turn. */ readonly later?: true };
 
 const SLOT = /([$#@])([bt]?)(\d+(?:[.!]\d+)*)(?:~(\w+))?/g;
 
@@ -24,7 +25,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const data = card.mech?.[WICK] as unknown as CardData | undefined;
   if (data === undefined) return null;
   const printed = side === 1 ? card.upgraded : card.base;
-  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
+  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed, now?.inHand as never) ?? printed;
   const parts = now?.fight != null && now.inHand !== null ? partsInHand(now.fight, now.inHand) : null;
   const at = (k: number): Now | null => {
     const c = parts?.(k).combat;
@@ -36,7 +37,9 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const words = data.says[side].replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
     const steps = path.split(/(?=[.!])/);
     const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : face.effect, steps, card, side);
-    return fill({ how, of, path: steps, as: as ?? null }, op, of === "" ? at(Number(steps[0])) : of === "b" ? burning : null);
+    const waits = of === "" && steps.length > 1 && face.effect[Number(steps[0])]?.op === "delay";
+    const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
+    return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
   return [has(face, "pocket") ? "Stays." : "", words, has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
@@ -67,7 +70,7 @@ const EACH: Partial<Record<CountOf, string>> = {
 function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
   if (of.count === "energy") return "energy left";
-  if (of.count === "playedThisTurn") return "card you played this turn";
+  if (of.count === "playedThisTurn") return "other card you played this turn";
   if (of.count === "exhausted") return "card burned this fight";
   if (of.count === "differentStatusesOn") return "kind of mark on the foe";
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
@@ -92,7 +95,6 @@ function amount(a: Amount, noun: Noun, whom = "", again = ""): string {
   const word = noun(2).replace(/^2 /, "");
   if (of.count === "mech") {
     if (of.of === "doubled") return `${number(per, noun)}${whom}, doubled for each turn it stayed`;
-    if (of.of === "twelves") return `${number(per, noun)}${whom} for every 12 Block you have`;
     if (of.of === "keeper") return `${number(base, noun)}, 4 more for each light in your lantern and 1 for each Flame`;
     if (of.of === "brighter") return `${number(base, noun)}${whom}`;
   }
@@ -118,11 +120,13 @@ function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) =>
   return all.size === 1 ? [...all][0]! : null;
 }
 /** A hit of `n` from this card as it would land on a foe, or on one with no marks. */
-function lands(now: Now, n: number, foe: Now["ctx"]["target"]): number {
+function lands(now: Now, n: number, on: Now["ctx"]["target"]): number {
   const { es } = now;
-  const on = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
+  // Who has just come is out of reach this turn only: a line for later promised "0 damage" (a guest, 2026-12-22).
+  const foe = on !== null && now.later === true && outOfReach(es, on) ? null : on;
+  const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
-  const hit = computeHit(n + more, es.enc.player.statuses, on, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit);
 }
 
@@ -163,7 +167,7 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
 
 /** A line of the Next turn list: when it comes, and what it does. */
 export function lineWords(es: EncSim, line: DelayedEffect): string {
-  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true, hits: [] };
+  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true, hits: [], later: true };
   const does = and(line.effect.map((op) => clause(op, now)));
   const left = line.turns ?? 1;
   const when = left > 1 ? `Each of your next ${left} turns` : "Next turn";

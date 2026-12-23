@@ -19,7 +19,8 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ActionKey, CardFace, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { ActionKey, CardFace, Deal, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -40,6 +41,7 @@ import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
+import { awayWords } from "../mechanics/debt/away.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
@@ -50,6 +52,7 @@ import { RunBar } from "./bar.tsx";
 import { HandFace } from "./hand-face.tsx";
 import type { LineChip } from "./line.tsx";
 import { Chipper, feedOf } from "./chipper.tsx";
+import { BoardSign, NotYet } from "./board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
 import { Companion } from "./quits.tsx";
@@ -338,8 +341,8 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: put by
- * for the next fight, eaten for good if she plays it now, or free. And what came out of the Wood Chipper: free, once.
+ * it costs her. The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
+ * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   // Blood Tape: what it takes of her health, since her energy is short.
@@ -353,14 +356,17 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     if (m.sign !== null && kind === m.sign.kind) return { glyph: `no-${m.sign.kind}`, says: `\u2212${m.sign.hits}` };
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
+    if (m.long?.left === 0) return { glyph: "long", says: `\u2212${m.long.hits}` };
+    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0" };
     if (stale !== null && kind === stale) return { glyph: "heckled", says: "0" };
   }
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free" };
   const with_ = mech.line.company;
+  if (with_.waits?.uid === (h.uid as number)) return { glyph: "put_by", says: `\u00d7${with_.waits.turns + 1}` };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
   if (with_.feeds) return { glyph: "worm", says: null };
-  return with_.free.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
+  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
@@ -392,6 +398,8 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       return [{ by: GODS, text: OWNER_LINE }];
     case "seen":
       return [{ by: GODS, text: SEEN_LINE }];
+    case "away":
+      return [{ by: null, text: awayWords(KINDS[said.n]!) }];
     case "bailiff": {
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
       return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
@@ -420,8 +428,15 @@ export const PARK_RULE = {
 const lastWords = (by: "villain" | "holder"): readonly Line_[] =>
   spokenLines({ name: castName(by), says: (sceneOf(PARK).lines ?? []).filter((l) => l.by === by).map((l) => l.text).join(" ") });
 
-/** What is said over the stage until her first action: the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule. */
-export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn">, line: Pick<LineView, "crowd" | "cards"> | null): readonly Line_[] => {
+/** The board she has taken, said once, over the run's first fight. */
+export const boardLine = (o: Pick<SkateObs, "run">, deal: Deal | null): Line_ | null => (deal !== null && o.run.act === 1 && o.run.day === 1 ? { by: deal.name, text: deal.face } : null);
+
+/** Whether her line waits for a ride before it lands (Hold It). */
+export const notYet = (line: LineView): boolean => line.board?.on === "hold-it" && line.board.held && line.cards.length > 0;
+
+/** What is said over the stage until her first action: on the first fight the board she has taken; else the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule. */
+export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn">, line: Pick<LineView, "crowd" | "cards"> | null, board: Line_ | null = null): readonly Line_[] => {
+  if (board !== null) return [board];
   const crowd = line?.crowd ?? null;
   if (crowd === null) return spokenLines(enc.stage.line);
   return crowd.asks === null && enc.turn === 1 && line!.cards.length === 0 ? [{ by: null, text: PARK_RULE.start }] : [];
@@ -494,6 +509,7 @@ export function Fight(props: Props) {
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
+  const deal = useStore().deal();
   const o = pageObs(m);
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -507,7 +523,7 @@ export function Fight(props: Props) {
   const mech = mechOf(o);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
-  const opening = openingLines(enc, mech?.line ?? null);
+  const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
@@ -613,15 +629,17 @@ export function Fight(props: Props) {
             <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
+            {mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" && <NotYet rect={landRect(f)} />}
           </div>
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
-      {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: 16, top: BAR_H + 10 }} />}
+      {mech !== null && dealt && <NextIn next={mech.line.next} hits={mech.line.nextHits} style={{ right: 16, top: BAR_H + 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} />}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}
+      {mech !== null && dealt && <BoardSign line={mech.line} style={{ left: l.line.x + l.line.w + 14, top: l.line.y + (crowd === null ? 0 : 54) }} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />

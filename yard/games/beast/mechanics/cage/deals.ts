@@ -4,7 +4,7 @@
 
 import type { CardDef, CardId, CardUid, EncSim, Game } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards, defOf, drawCards, emitMech, faceOf, loseForRun, playsDeal, raiseTier, shuffleDiscardIntoDraw, toDiscard, topTier } from "../../../../packages/core/src/index.ts";
-import type { CageRun, CageState } from "../types.ts";
+import type { CageRun, CageState, Cell } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { STARTER, kindId } from "./cards.ts";
 
@@ -148,3 +148,26 @@ export function comesNext(es: EncSim): { readonly of: number; readonly stops: nu
 
 /** Whether a card that has come up ends his turn and bursts the cage. */
 export const stopsHim = (es: EncSim, card: CardUid): boolean => holdsOne(es.game) && isJunk(es, card);
+
+// ---------------------------------------------------------------------------
+// A Cell for Two: the heads in the cage pair off as they run in. A pair pushes only its panic, and whoever is left over
+// pushes twice as hard.
+
+/** Whether the heads in the cage pair off, and push by it (rules.ts `pairOf`). */
+export const pairsOff = (game: Game): boolean => playsDeal(game, "a-cell-for-two");
+
+// ---------------------------------------------------------------------------
+// Shush Storage: an intern and everyone he shut in last fight sleep in the cage, each a head for his cards. A loud card
+// wakes them for the turn, and then each pushes (rules.ts; tuning.ts `STORAGE`).
+
+/** Whether last fight's things sleep in this one's cage. */
+export const keepsSleepers = (game: Game): boolean => playsDeal(game, "shush-storage");
+
+/** Who sleeps in the cage as a fight starts: the intern, and everyone shut in the fight before. */
+export const sleepersOf = (es: EncSim, run: CageRun | null): Pick<CageState, "stored"> => (keepsSleepers(es.game) ? { stored: { who: run?.last ?? [], awake: false } } : {});
+
+/** How many heads sleep in the cage: the intern's, and one for each of them. */
+export const asleepIn = (s: CageState): number => (s.stored === undefined ? 0 : 1 + s.stored.who.length);
+
+/** As a fight ends: the things its doors shut in, who sleep in the next one's cage. */
+export const shutInLast = (es: EncSim, cells: readonly Cell[]): Pick<CageRun, "last"> => (keepsSleepers(es.game) ? { last: cells.flatMap((c) => c.kinds) } : {});

@@ -3,7 +3,7 @@
 //
 // The sum, in order (2.3): trick points times the line's multiplier (spin's figure, its spot curve at a
 // spin spot, the 720 its jump at four; and on top of it the additions for each trick and for the kinds, LN665 and LN666),
-// and plain points after; Trench Wheels' points for each ride she paid for, the Strongbox's for her coin and the Cleaver's for the landings before it; then Blood In and the Dark God's Wheels as shares of the whole; rounded down
+// and plain points after; Trench Wheels' points for each ride she paid for, the Strongbox's for her coin and the Cleaver's for the landings before it; then Blood In and the Dark God's Wheels as shares of the whole; then what the landing counts under Encore (`boards.ts`); rounded down
 // once; then the marks last, the Bought's fifth and the lord's sand. Edge counts one more spin. A part's or a blessing's flat points are no trick's, so spin does
 // not multiply them; a card's own (Shrine Nose, Cracked Deck) are its trick points, added as it is played (`cardop.ts`).
 //
@@ -18,6 +18,7 @@ import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
+import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
@@ -158,7 +159,10 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     sum *= n;
     items.push({ what: "part", n, words: `× ${said(n)} for the blessings`, by: "gods_wheels" });
   }
-  let deals = floorOf(sum);
+  // An encore is so many of the whole landing, rounded as it was.
+  const encore = encoreTimes(es.game, s);
+  if (encore > 1) items.push({ what: "board", n: encore, words: `× ${encore} for the encore` });
+  let deals = floorOf(sum) * encore;
   if (s.marked) {
     const before = deals;
     deals = floorOf(deals * (1 - MARK_TAKES));

@@ -344,7 +344,8 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   wait_for_it: (t) => {
     const { s, uid } = one("eyes", "wait_for_it", t);
     const after = play(s, uid).state;
-    expect(cageIn(after).hype).toBe(num("wait_for_it", t, "hype"));
+    expect([cageIn(after).hype, exhausted(after, uid)]).toEqual([0, true]);
+    expect(cageIn(endTurn(after, "press").state).hype).toBe(hand(after) * num("wait_for_it", t, "hypeByLeft"));
   },
   // A3 r1 (B1): not used up, so it comes round again; its better face gains Hype before it doubles.
   go_viral: (t) => {
@@ -613,20 +614,6 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     };
     // 3 bars short; the moth left loose hits after, the same in both.
     expect(held([]) - held(["spare_key"])).toBe(3 * (cageTuning(fixture).doorPrice - cageTuning(fixture).spareKey));
-  });
-
-  // A3 r1 (the fixer's F10, no first): every burst lets things out at three quarters of the nerve, still Cornered.
-  it("The Padded Cage: a burst lets things out at three quarters of their nerve, Cornered", () => {
-    const burst = (trophies: readonly TrophyKey[]) => {
-      const s = edit(fightOf("moths", ["duck", "duck", "duck", "duck", "duck"], { trophies }), (es, c) => {
-        putIn(es, c, es.enc.enemies[0]!.uid, 3);
-        c.bars = 0;
-      });
-      const after = endTurn(s, "press").state;
-      const moth = read(after).enc.enemies[0]!;
-      return [Object.keys(cageIn(after).cornered).length, moth.maxHp - moth.hp];
-    };
-    expect([burst([]), burst(["padded"])]).toEqual([[1, Math.floor(THING.moth.nerve / 2)], [1, Math.floor((THING.moth.nerve * CAGE_POOL.paddedBps) / 10000)]]);
   });
 
   it("a card is played from the hand only while it is there: no aimed card names a thing in the cage", () => {

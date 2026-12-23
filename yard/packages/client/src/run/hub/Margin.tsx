@@ -96,7 +96,10 @@ export function Margin() {
   const [placed, setPlaced] = useState<Placed | null>(null);
   // The note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
-  const off = snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
+  // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
+  // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
+  const away = snap.seam !== null || snap.cutscene !== null;
+  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
   const taught = snap.profile.taught;
   useLayoutEffect(() => {
     if (off) {
@@ -112,7 +115,8 @@ export function Margin() {
       const r = e.getBoundingClientRect();
       return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
     };
-    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0;
+    // A label that waits for the pointer is not there to point at: on a phone the arrow stopped at the map's, short of the map.
+    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     for (const n of NOTES) {
       if (taught.includes(n.id) || !n.on(snap)) continue;
       const el = find(n.at);

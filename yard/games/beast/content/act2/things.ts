@@ -23,8 +23,10 @@
 // `strings`), each with what it is known for as its rule. SCP-914, the one before the middle room (LN729), is the
 // smallest room:
 // - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its dial
-//   turns one setting a move, in that order, round and round. On 1:1 it copies what is put to it: a card he aims at it
-//   that turn puts out a wrong copy of him (a call), and left alone it rebuilds itself (a mend). Safe, as the wiki has it.
+//   turns one setting a move, in that order, round and round. It works on what is put to it, as in the entry: the last
+//   card he aims at it each turn is upgraded on Fine, two on Very Fine, gone on Rough and half on Coarse, for this fight
+//   (2026-12-22), and on 1:1 it puts out a wrong copy of him (a call), or left alone rebuilds itself (a mend). Safe, as
+//   the wiki has it.
 // - SCP-049, the Plague Doctor: he cures what he calls the Pestilence, and the cured get up as his patients. His second
 //   move cures one more, who comes into the fight; his touch is his big hit. Euclid.
 // - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every hit of his cuts bars off the cage,
@@ -126,9 +128,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // (mechanics/cage/foes/masked.ts). 2026-12-22: his push is 4, 8 before. The noise that brings him in has brought the two
   // Lab Specimens in and panics them, so Burned Open's door asked for 20 bars where players had 11 up, and took 17 health.
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 4, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
-  // The thing at the head of the table minutes it, then tables it. While it is loose no
+  // The thing at the head of the table calls the room to order, then brings its gavel down. While it is loose no
   // two aimed cards go in a row (mechanics/cage/foes/head.ts).
-  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
+  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Call to Order", "club", 7), hit("Bring It Down", "club", 11)] },
   // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Two cards a turn reach it
   // (mechanics/cage/foes/vents.ts), so its hits grow by 5 a turn and it is a race: 5, 10, 15 and 20, from 5, 8, 11 and 14;
   // its push is 12, from 14 (2026-12-22). It costs a reader 10 health on Hard, and 12 one who doesn't mind its rule.
@@ -144,8 +146,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, and its dial turns one setting a move, Fine, Very
-  // Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on 1:1 it rebuilds itself, or puts
-  // out a wrong copy of him where he aimed at it (mechanics/cage/foes/scp_914.ts). 0 on the first turn, then 9, 12, 8, 4.
+  // Fine, Rough, Coarse and 1:1, round and round. What each makes of the last card he aimed at it is its rule's
+  // (mechanics/cage/foes/scp_914.ts). On Coarse it takes the cage apart too; on 1:1, with no card in it, it rebuilds
+  // itself. 0 on the first turn, then 9, 12, 8, 4.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
   // 2026-12-22, the Hard tuning: 155 to 137 (151 on Hard, just past that turn), hits 14, 10 and 5 to 12, 8 and 4.
   // 50 arrivals: 86% won to 90%, 18 health lost to 17.
@@ -154,9 +157,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     moves: [{ name: "1:1", how: null, hit: 0, times: 1, mend: 8 }, hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3)],
     apart: [calls("A Wrong Copy", 0)],
   },
-  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. It pushes harder
+  // A wrong copy of the Beast, out of SCP-914: it says his own words back to him, flat, and holds out a hand with nothing in
+  // it (2026-12-22, the coordinator: a thing is never the joke; it had "Subscribe and Like!"). It pushes harder
   // for every card it copies (mechanics/cage/foes/copy.ts), so its own push is 3, from 6, and its hits 4 (2026-12-22).
-  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Everybody Back In", "fist", 4), hit("Hold Out a Hand", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.

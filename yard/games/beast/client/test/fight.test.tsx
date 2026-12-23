@@ -50,6 +50,7 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
+import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
 import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
@@ -733,13 +734,13 @@ describe("Hype in a deck that reads none", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin and Wait For It in a deck where no card read
   // Hype, no Hype count was on the page: Wait For It played, Block rose, and the Hype it gained showed nowhere.
   it("draws the Hype a card raised, says behind its hover what would turn it into something, and states it in the facts", () => {
-    let s = fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "duck", "surprise", "surprise", "hello"]);
+    let s = fightOf("moths", [...STARTER, "reaction_shot"], ["reaction_shot", "duck", "surprise", "surprise", "hello"]);
     expect(render(s).markup).not.toContain(`data-value-of="${VALUE.hype}"`);
-    s = play(s, "wait_for_it");
+    s = play(s, "reaction_shot");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    // The Hype Wait For It gives, by its own card (A3 r1: 3, where it gave 2).
-    const raised = KINDS.wait_for_it.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    // The Hype Reaction Shot gives with nothing in the cage, by its own card (Wait For It pays as the turn ends, 2026-12-22).
+    const raised = KINDS.reaction_shot.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
     expect(raised).toBeGreaterThan(0);
     expect(o.hype).toBe(raised);
     const { markup } = render(s);
@@ -865,21 +866,24 @@ describe("the cards Wait For It leaves", () => {
       most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
     }
     expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
-    expect(most.every((x) => x.exhausted === 0)).toBe(true);
+    // Wait For It alone is used up.
+    expect(most.every((x) => x.exhausted === 1)).toBe(true);
     expect(most[most.length - 1]!.box).toEqual([]);
   });
 });
 
 describe("a card a thing took", () => {
-  it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
+  it("is in the net at that thing's side, named by its hover, and is in no pile and not in the Cardboard Box", () => {
     const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
     const o = engine.observe(s) as BeastObs;
     const t = client.facts.truth(o);
     expect([t[VALUE.box], t[VALUE.exhausted], client.facts.where?.(o)[`card:${hand[4]}`]]).toEqual([0, 0, undefined]);
     const { markup } = render(s);
     expect(markup).not.toContain('data-card-zone="box"');
-    expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
-    expect(markup).toContain("He holds Put Up Bars.");
+    expect(markup).toContain('data-net="1"');
+    expect(markup).toContain("has Put Up Bars.");
+    // The net on his body is its one sign: his plate has no second (plate-signs.ts `wornBy`).
+    expect(markup).not.toContain(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`);
   });
 });
 
@@ -1208,13 +1212,19 @@ describe("a thing's hover", () => {
 
   // Regression (A4 r3, the fixer, 2026-12-21; LN746): the content gave the gate's things what A Hundred Days does to them,
   // and Act 1's boss his antimemetic field, as traits, and no page of the game drew a trait, so neither was on the screen.
-  it("says its traits after its moves: what A Hundred Days does to the Doorman, and the Grey Man's field", () => {
+  // The coordinator, 2026-12-22: ten lines at most (plate-signs.test.tsx), so of the Doorman's five the hover says the first
+  // and his wiki page says them all.
+  it("says what its kind does first: the Doorman's first trait, with every one on his page, and the Grey Man's field", () => {
     const g = gameAt(null);
     const doorman = g.content.enemies[BOSSES_LATER.enemies.doorman]!;
     expect(traitsLine(doorman.id as string)).toContain(HUNDRED_DAYS_ON.gate_one.says);
     // Regression (2026-12-22): a trait that ends in his own words had a second full stop after them.
     expect(traitsLine(doorman.id as string)).not.toMatch(/[.!?]"\./);
-    expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(HUNDRED_DAYS_ON.gate_one.says);
+    const [first] = doorman.traits!;
+    expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(`${first!.name}: ${first!.says}`.replaceAll('"', "&quot;"));
+    const page = foeRules(g, doorman).join("\n");
+    for (const t of doorman.traits!) expect(page).toContain(`${t.name}: ${t.says}`);
+    expect(page).not.toMatch(/[.!?]"\./);
     const boss = laterFight(fightId("boss"));
     const grey = encOf(boss).enemies.find((e) => g.content.enemies[e.enemy]!.traits?.some((t) => t.name === FIELD_NAME) === true);
     expect(grey, "the Grey Man stands in Act 1's boss room").toBeDefined();

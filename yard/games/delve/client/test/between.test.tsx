@@ -629,7 +629,7 @@ describe("the first morning's pairs", () => {
 
 describe("a keepsake offered", () => {
   // screens.json, Treasure and Combat rewards: "taken or left". The engine lets a find's keepsakes be left (core
-  // `leaveRelic`); a boss's three wait on the core (ask G2-keepsake-leave).
+  // `leaveRelic`), a boss's three too.
   it("is left by its own control where the engine lets it be, and every legal action has one", () => {
     const s = frame("reward");
     const o = engine.observe(s);

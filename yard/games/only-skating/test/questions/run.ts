@@ -383,9 +383,11 @@ export const PROOFS: Proofs = {
         const only = edit(game, x, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.uid === debtIn(game, x).standing[0]!.uid)));
         return hp(only) - hp(rides(only)) - viewOf(only).closing.next;
       };
-      const next = rides(s);
-      expect(his(s)).toBeGreaterThan(0);
-      expect(his(next)).toBe(2 * his(s));
+      // He takes aim on the fight's first turn, and swings from the second.
+      const first = rides(s);
+      expect(his(s)).toBe(0);
+      expect(his(first)).toBeGreaterThan(0);
+      expect(his(rides(first))).toBe(2 * his(first));
     },
   },
   "hand-a-blessing-back": {
@@ -441,8 +443,10 @@ export const PROOFS: Proofs = {
   },
   "two-bailiffs": {
     says: "no",
-    shows: "owing three, one stands as the fight starts and one more walks in each turn, in the order they were owed",
+    shows: "owing five, as many stand as the fight starts as the act's number and one more walks in each turn, in the order they were owed",
     run: () => {
+      const gods = ["flip", "spin", "hands", "grind", "flip"] as const;
+      for (const act of [1, 2, 3, 4] as const) expect(debtIn(game, owes(gods, false, act)).standing.map((x) => x.god)).toEqual(gods.slice(0, act));
       let s = owes(["flip", "spin", "hands"]);
       const seen = [1, 2, 3].map(() => {
         const now = debtIn(game, s).standing.map((x) => x.god);

@@ -127,6 +127,7 @@ export const PLAN_CSS = `
 .pl-ways { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0 0 14px; }
 .pl-row-of { display: flex; flex-wrap: wrap; gap: 6px; }
 .pl .pl-sum { margin: 0; font: 14px/1.4 var(--pl-num); color: var(--pl-soft); }
+.pl .pl-paid { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.4; }
 .pl-every { margin: 0 0 16px; }
 .pl .pl-every h2 { font: 700 16px/1.4 var(--pl-text); color: var(--pl-ink); margin: 0; border: 0; padding: 0; text-transform: none; }
 .pl .pl-every p { margin: 0; }
@@ -158,6 +159,13 @@ export const PLAN_CSS = `
 .pl .pl-crowd { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 15px; }
 .pl-crowd b, .pl-rar b, .pl-ends b, .pl-src td { font-family: var(--pl-num); font-variant-numeric: tabular-nums; }
 .pl-crowd b { font-size: 13px; }
+/* A fight a row, its foes beside its name. */
+.pl .pl-crowd.pl-with { display: block; }
+.pl-with li { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr); gap: 0 14px; padding: 4px 0; border-top: 1px solid var(--pl-line); }
+.pl-with li:first-child { border-top: 0; }
+.pl .pl-told dl { display: block; }
+.pl-told dt { font-weight: 600; margin-top: 10px; }
+.pl-foes { font-variant-numeric: tabular-nums; }
 .pl-shut { border: 1px dashed var(--pl-soft); border-radius: 4px; padding: 0 12px; }
 .pl-shut > div { padding-bottom: 6px; }
 .pl-shut dl, .pl-shut dd { margin: 0; }
@@ -190,6 +198,18 @@ export const PLAN_CSS = `
 .pl-find { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 8px; font: 15px/1.3 var(--pl-num); }
 .pl-find input, .pl-find select { border: 1px solid var(--pl-line); background: var(--pl-panel); border-radius: 4px; padding: 5px 8px; min-height: 34px; }
 .pl-shown-of { color: var(--pl-soft); }
+/* How many a run meets of those found, its columns over the rows' own. */
+.pl-met { margin: 0 8px 0 auto; }
+/* Of the way or the words before: dim, once working it out again takes long enough to see. */
+.pl-met[data-old], .pl-bars[data-old] { opacity: .45; transition: opacity 0s .15s; }
+/* With none to count it keeps its place, so that the list does not jump as he types. */
+.pl-met[hidden] { display: block; visibility: hidden; }
+.pl-met table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pl-met th, .pl-met td { border: 0; padding: 0; background: none; text-align: right; font: 14px/1.35 var(--pl-num); }
+.pl-met :is(td, thead th:not(:first-child)) { width: calc(200px / var(--n)); }
+.pl-met thead th { color: var(--pl-soft); font-size: 12px; }
+.pl-met tbody th { padding-right: 12px; }
+.pl-met td { font-size: 16px; font-weight: 600; white-space: nowrap; }
 .pl-list { list-style: none; margin: 0; padding: 0; }
 .pl-row { display: grid; grid-template-columns: 250px minmax(0, 1fr) 200px; gap: 4px 20px; padding: 10px 8px; border-top: 1px solid var(--pl-line); cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 92px; scroll-margin-top: calc(var(--pl-top) + 8px); }
 .pl-row[hidden] { display: none; }
@@ -230,6 +250,9 @@ export const PLAN_CSS = `
   .pl-ends { justify-content: start; grid-auto-columns: auto; gap: 0 22px; }
   .pl-ends small { display: inline; margin-right: 6px; }
   .pl-ends b { font-size: 16px; }
+  .pl-met { margin: 0; }
+  .pl-met tbody th { text-align: left; }
+  .pl-met :is(td, thead th:not(:first-child)) { width: 60px; }
 }
 @media (max-width: 640px) {
   .pl-main { padding: 10px 12px 40px; }
@@ -251,6 +274,7 @@ export const PLAN_CSS = `
   .pl-rh, .pl-crew { font-size: 12px; gap: 4px; }
   .pl-gh, .pl-n { font-size: 11px !important; }
   .pl-stops { columns: auto; }
+  .pl-with li { grid-template-columns: 1fr; }
 }
 /* In the wiki's frame: as wide as the map wants, and a picture without the wiki's own border. */
 main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 1660px; }

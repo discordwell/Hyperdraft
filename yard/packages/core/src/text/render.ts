@@ -413,6 +413,11 @@ function more(tc: TextCtx, then: Effect, prev: Op | null): string | null {
   const rest = then.length === 1 ? "" : ` and ${clauses(tc, then.slice(1))}`;
   if (op.op === "damage" && prev.op === "damage") {
     if (prev.times !== 1 || !sameJson({ ...op, times: 1 }, prev) || typeof op.times !== "number") return null;
+    // Hits that land otherwise than they read (Soldier Dace feels one a turn) are said as they land, not as the same again.
+    if (tc.combat?.landed !== undefined) {
+      const { landed: _landed, landedBy: _by, ...combat } = tc.combat;
+      if (opText(tc, op) !== opText({ ...tc, combat }, op)) return null;
+    }
     return `${opText(tc, { ...op, times: 1 })} ${op.times === 1 ? "again" : `${times(op.times)} more`}${rest}`;
   }
   const n = op.op === "block" ? op.amount : op.op === "draw" || op.op === "gainEnergy" || op.op === "gainGrit" ? op.n : null;
@@ -435,7 +440,9 @@ export function passivesText(tc: TextCtx, passives: Passives): string {
 }
 
 /** A trigger in words. What it does only on a condition is a sentence of its own: "..., gain 3 Block for each enemy about to attack. If no enemy is about to attack, draw 1 card." */
-export function triggerText(tc: TextCtx, trigger: Trigger): string {
+export function triggerText(now: TextCtx, trigger: Trigger): string {
+  // It counts the hand and the room of a turn to come, never the ones you are looking at.
+  const tc: TextCtx = trigger.on === "turnStart" && now.combat !== null ? { ...now, combat: { ...now.combat, countsUnknown: true } } : now;
   const at = trigger.effect.findIndex((op, i) => i > 0 && op.op === "if");
   if (at === -1) return triggerSentence(tc, trigger);
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
@@ -590,7 +597,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `Whoever comes in first comes ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":
@@ -647,7 +654,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
     case "anyStop":
       return "On the map, you can go to any stop on the next row.";
     case "goldTimes":
-      return `Fights pay ${mod.set ?? 1 + delta} times the ${moneyWord(w)}.`;
+      return `Fights pay ${(mod.set ?? 1 + delta) * 2 === 1 ? "half" : `${mod.set ?? 1 + delta} times`} the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":

@@ -640,6 +640,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "moved":
         lines.push(`${n.enemy(e.enemy)} moves to place ${e.at + 1} in the line.`);
         break;
+      case "keptOut":
+        lines.push(`Your ${blockWord(w)} keeps ${e.card === null ? "the rest of it" : `the ${e.card}`} out.`);
+        break;
       case "stoodUp":
         lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
         break;
@@ -713,10 +716,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "relic":
-        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
-        // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
+        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43), unless the case names it; an elite's
+        // is chosen of two on the reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
-        lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
+        lines.push(`${capital(relicWord(w))}${e.drawn === true ? ", drawn at random" : ""}: ${n.relic(e.relic)}.`);
         break;
       case "relicWorn":
         lines.push(`${n.relic(e.relic)} is used up.`);
@@ -814,8 +817,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(e.replaced === null ? `Kit: ${e.piece.name}.` : `Kit: ${e.piece.name}, in place of ${e.replaced.name}.`);
         break;
       case "pieceRefused":
-        // Rule 190: the kit did not take the case's find; its gold follows.
-        lines.push(`Your kit has no room for ${e.find.name}.`);
+        // Rule 190: the kit did not take the case's find, or you left it for what the full kit holds; its gold follows.
+        lines.push(before.screen.view === "study" ? `Left behind: ${e.find.name}.` : `Your kit has no room for ${e.find.name}.`);
         break;
       default:
         break;

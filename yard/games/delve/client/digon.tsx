@@ -168,6 +168,9 @@ export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: numb
   return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
 }
 
+/** The chip his health stands on: the sign of one about to come is gold, and is lost on the control's own yellow. */
+const HIS_CHIP: CSSProperties = { display: "flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 };
+
 /**
  * The control, `h` tall: `k` its key while it is open. `tight`, on a phone's column (150 px): smaller words,
  * and the health on a chip at the heads' feet. `room`: the dig is seen in the room behind the page (`useOpenRoom`).
@@ -187,7 +190,9 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const grows = useGrowing(f.grew, f.more.was ?? f.more.who);
   const who = more.who, was = f.grew === undefined ? more.was : grows.who;
   // 2026-12-22, asked for: the boss's own small head with what he has gained so far, and what this dig adds, a sign and a number.
-  // The health stands on his side of the button: beside the ore it read as hers.
+  // The health stands on his side of the button: beside the ore it read as hers. And it wears the sign of one about to come
+  // in, as he does in the fight (fight.tsx `Told`), never the heart: with the heart a fresh player read it as health for
+  // Wren there too (2026-12-22).
   const adds = who.hp - (more.was?.hp ?? 0);
   const px = tight ? 15 : Math.round(h * 0.4);
   const ore = (
@@ -208,9 +213,9 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   );
   const tally = (
     <span aria-hidden="true" data-wait-gained={was?.hp ?? 0} data-dig-adds={left > 0 ? adds : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: tight ? 2 : 3, fontSize: tight ? 12.5 : px, lineHeight: 1 }}>
-      <Glyph name="health" size={tight ? 12 : px} />
+      <Glyph name="arrive" size={tight ? 12 : px} />
       {was !== null && <span>{was.hp}</span>}
-      {left > 0 && <span style={{ color: INK.hot }}>{`+${adds}`}</span>}
+      {left > 0 && <span style={{ color: INK.hot }}>{more.was === null ? adds : `+${adds}`}</span>}
       {was !== null && was.rise > 0 && <Rise n={was.rise} size={tight ? 12 : px} />}
     </span>
   );
@@ -237,14 +242,14 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
           <span style={{ position: "relative", flex: "1 1 auto", height: h - 8 }}>
             {f.left > 0 && <span style={{ position: "absolute", left: 0, top: 2, display: "flex" }}>{ore}</span>}
             <span style={{ position: "absolute", right: 0, top: 0, display: "flex" }}>{heads}</span>
-            <span style={{ position: "absolute", right: -3, bottom: -1, display: "flex", padding: "1px 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 }}>{tally}</span>
+            <span style={{ ...HIS_CHIP, position: "absolute", right: -3, bottom: -1, padding: "1px 4px" }}>{tally}</span>
           </span>
         ) : (
           <>
             {f.left > 0 && ore}
             <span style={{ display: "inline-flex", alignItems: "center", gap: Math.round(h * 0.1) }}>
               {heads}
-              {tally}
+              <span style={{ ...HIS_CHIP, padding: "3px 7px" }}>{tally}</span>
             </span>
           </>
         )}
