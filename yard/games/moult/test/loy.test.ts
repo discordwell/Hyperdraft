@@ -7,6 +7,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, enemyDef, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { LEFT } from "../content/story.ts";
+import type { BeastsView } from "../mechanics/beasts.ts";
 
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
@@ -140,14 +141,28 @@ describe("a card that makes him move now", () => {
     });
   }
 
+  /** He is at this move in the King's shell, all but broken, and his hits land on himself. */
+  const turnedAt = (move: string): GameState => {
+    const state = at("drags", "over"), [loy] = enc(state).enemies;
+    enc(state).player.block = 0;
+    Object.assign(loy!, { hp: 12, intent: { action: move, hesitate: false } });
+    (enc(state).mech as unknown as { moult: { turned: object[] } }).moult.turned.push({ foe: loy!.uid, might: false });
+    return state;
+  };
+  const stands = (state: GameState) => (observe(game, state).screen as unknown as { mech: { moult: { beasts: BeastsView } } }).mech.moult.beasts.loy.stands;
+
   it("lets a shell come down that his own blow broke", () => {
     // Through His Legs and then Get It Over With: he fell out, and was in the next shell in the same breath (2026-12-23).
-    const state = at("drags", "over");
-    enc(state).enemies[0]!.hp = 12;
-    (enc(state).mech as unknown as { moult: { turned: object[] } }).moult.turned.push({ foe: enc(state).enemies[0]!.uid, might: false });
-    const out = act(state, "play");
+    const out = act(turnedAt("drags"), "play");
     expect(enc(out).enemies[0]).toMatchObject({ enemy: "loy_open", intent: { hesitate: true } });
+    expect(stands(out)).toBe("loy_king");
     const next = act(out, "endTurn");
     expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_open", intent: { action: "tumbles_king" } });
+    expect(stands(act(next, "endTurn"))).toBeNull();
+  });
+  it.each(["drags", "arm"].flatMap((move) => (["play", "endTurn"] as const).map((how) => [move, how] as const)))("breaks off a blow with the shell that strikes it: %s, by %s", (move, how) => {
+    const state = turnedAt(move), out = act(state, how);
+    expect(enc(out).enemies[0]!.enemy).toBe("loy_open");
+    expect(state.run.hp - out.run.hp).toBe(0);
   });
 });

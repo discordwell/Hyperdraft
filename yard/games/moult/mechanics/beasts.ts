@@ -254,8 +254,8 @@ export const stillToCome = (es: EncSim): readonly Coming[] => (es.enc.outcome ==
 
 // ---- round the moult ------------------------------------------------------------------------------------------------
 
-/** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, whether the next card she plays does nothing, since a foe has it, and whom the King's leg comes down on as things stand. */
-export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null };
+/** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, whether the next card she plays does nothing, since a foe has it, whom the King's leg comes down on as things stand, and which of Perkin Loy's shells has still to come down. */
+export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; readonly loy: { readonly stands: string | null } };
 
 const foeAt = (es: EncSim, uid: EnemyUid | null): EnemyState | null => (uid === null ? null : enemyByUid(es, uid));
 
@@ -450,7 +450,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     observe: (es, s) => {
       const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } };
       const smells = view.moult.smells.filter((uid) => { const e = foeAt(es, uid); return e !== null && !dataOf(es, e.enemy).blind.includes(shows(e) ?? ""); });
-      return { ...view, moult: { ...view.moult, smells, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s) } satisfies BeastsView } as unknown as Json;
+      return { ...view, moult: { ...view.moult, smells, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), loy: { stands: s.beasts.loy?.falls ?? null } } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

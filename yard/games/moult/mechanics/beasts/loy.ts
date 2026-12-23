@@ -6,7 +6,7 @@ import type { FallenFoe, FlagId, StatusKey } from "../../../../packages/core/src
 import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
-import type { At, Coming, DeedOf, Table } from "./own.ts";
+import type { At, Beasts, Coming, DeedOf, Table } from "./own.ts";
 import { becomes, might, pick, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
@@ -28,25 +28,29 @@ const broken = (a: At, of: readonly string[]): string => `loy_${of.find((id) => 
 
 /**
  * The shell he is in, or runs for, is broken. The one he was in comes down as that turn ends, and he gets into the next; out of the
- * King's he has a turn to run first, and out of a cast he runs at once. `falls`: one has still to come down; `far`: it is the King's.
+ * King's he has a turn to run first, and out of a cast he runs at once.
  */
-function out(a: At, fallen: FallenFoe, inCast: boolean, falls: boolean, far: boolean): void {
+function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const loy = a.s.beasts.loy!, running = (a.e.enemy as string) === OPEN;
   if (!inCast) loy.at += 1;
   const next = loy.shells[loy.at];
   if (next === undefined) {
+    delete loy.falls;
     const man = risesAs(a, fallen, MAN, "sits");
     Object.assign(man.mine, { n: a.es.enc.turn, done: true });
     return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
-  const hp = inCast ? loy.left : maxOf(a, next), up = risesAs(a, fallen, OPEN, falls ? comesDown(far) : "runs", hp);
+  // One that still comes down as he runs past the next is the only one that does: he had not got that one on.
+  if (!running && !inCast) loy.falls = a.e.enemy as string;
+  const hp = inCast ? loy.left : maxOf(a, next), up = risesAs(a, fallen, OPEN, comesDown(loy) ?? "runs", hp);
   up.e.maxHp = maxOf(a, next);
   // The rest of the blow that broke it is lost.
-  Object.assign(up.mine, { n: falls ? 1 : 0, in: far, done: yourTurn(a.es) });
+  up.mine.done = yourTurn(a.es);
   say(up, "shellBroken", loy.at, running ? "Loy runs past that one." : "It breaks, and Loy falls out of it.");
 }
 
-const comesDown = (kings: boolean): string => (kings ? "tumbles_king" : "tumbles");
+/** The move of a shell that has still to come down on her. */
+const comesDown = (loy: Beasts["loy"]): string | null => (loy?.falls === undefined ? null : loy.falls === SHELLS.king ? "tumbles_king" : "tumbles");
 /** What is left of a shell when he gets into it, whatever she did to him on the way: so she meets each of them. */
 const atLeast = (e: { readonly maxHp: number }): number => Math.ceil(e.maxHp / 4);
 
@@ -79,29 +83,29 @@ export const LOY: Table<LoyRule> = {
     words: { name: "Perkin Loy", says: (r) => (r.last === true ? "Break the shell. There is no next one." : r.light === true ? "Break it and Loy runs for the next one." : `Break the shell and it comes down on you. ${r.far === true ? "Then Loy runs for the next one." : "Loy goes straight into the next one."}`) },
     begins: comes,
     moulted: seesCast,
-    gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true, r.light !== true, r.far === true)),
+    gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
-  // n: the shell he fell out of has still to come down; in: it is the King's, and he runs after that; done: the rest of the
-  // blow that broke it is lost.
+  // done: the rest of the blow that broke his shell is lost.
   runs: {
     words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
     // ever striking (2026-12-23, by hand).
-    put: (a) => (a.mine.n > 0 ? comesDown(a.mine.in) : a.s.cast > 0 ? "takes_cast" : null),
+    put: (a) => comesDown(a.s.beasts.loy) ?? (a.s.cast > 0 ? "takes_cast" : null),
     takes: (a, _r, n) => (a.mine.done ? 0 : Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e)))),
     bears: (a, _r, n) => Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e))),
     settled: (a) => void (a.mine.done = false),
     turn: (a) => void (a.mine.done = false),
     moulted: seesCast,
-    gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false, a.mine.n > 0, a.mine.in)),
+    gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false)),
     // His health now is the next shell's: it is told as good as gone, for what it will do to her.
     toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
     acted(a, _r, move) {
-      a.mine.n = 0;
-      if (move !== comesDown(true)) dresses(a);
+      delete a.s.beasts.loy!.falls;
+      // Out of the King's he has a turn to run.
+      if (move !== "tumbles_king") dresses(a);
     },
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];

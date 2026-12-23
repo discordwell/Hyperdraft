@@ -39,8 +39,8 @@ export type Beasts = {
   last: CardUid | null; sham: boolean | null;
   /** The card a foe has just had in her stead: it goes to the discard pile, whatever it is. */
   eaten: CardUid | null;
-  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `big`: the biggest cast she has left him. */
-  loy: { readonly shells: readonly string[]; at: number; left: number; big?: number } | null;
+  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `big`: the biggest cast she has left him; `falls`: the shell that has still to come down on her. */
+  loy: { readonly shells: readonly string[]; at: number; left: number; big?: number; falls?: string } | null;
 };
 export type S = Fight & { beasts: Beasts };
 
@@ -197,6 +197,8 @@ export function risesAs(a: At, fallen: FallenFoe, as: string, move: string, hp?:
   const was: EnemyState = { ...fallen.was, enemy: def.id, maxHp: max, cursor: { ...cursor, taken: 0 }, intent: intent === null ? null : { ...intent, action: actionId(move), hesitate: false } };
   // One that Leaking felled as it was about to move makes no move: what it was is asked for it still.
   fallen.was.intent = null;
+  // What broke in the middle of its own blow does not finish it.
+  if (a.mine.moving === true) for (const f of es.stack) if (f.ctx.source.src === "enemy" && f.ctx.source.enemy === was.uid) f.next = f.effect.length;
   raiseFallen(es, { ...fallen, was }, { hp: hp ?? max, ...(yourTurn(es) && intent !== null ? { acts: true as const } : {}) });
   return a.anew(enemyByUid(es, was.uid)!);
 }
