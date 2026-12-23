@@ -68,7 +68,23 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     ["loose_thread+", "loose_thread+", "relic two_headed_coin"], ["loose_thread+", "loose_thread+", "lateral_thinking", "relic two_headed_coin"], ["loose_thread+", "loose_thread+", "relic matchbook"], ["loose_thread+", "loose_thread+", "connections"],
     ["night_owl", "night_owl", "relic two_headed_coin"], ["night_owl", "night_owl", "relic matchbook"], ["night_owl", "night_owl", "connections"],
     ["clean_slate+", "clean_slate+", "relic two_headed_coin"], ["clean_slate+", "clean_slate+", "relic matchbook"], ["clean_slate+", "clean_slate+", "connections"],
+    // One of each: On a Roll's three cards are behind every lap but the first.
+    ["on_a_roll+", "night_owl", "cheap_shot+"], ["on_a_roll+", "night_owl", "cheap_shot+", "relic two_headed_coin"], ["on_a_roll+", "on_a_roll+", "cheap_shot+"],
   ];
+  // Jimmy brings back what was spent last turn, which a turn dealt fresh does not have: these two were.
+  const SPENT = ["inside_man", "bad_alibi+"];
+  const jimmyGoes = (game: Game): boolean => {
+    const finder = new LoopFinder(game);
+    finder.measure(1);
+    const deal = finder.begin.bind(finder);
+    finder.begin = (pieces, seed) => {
+      const s = deal(pieces, seed);
+      if (s === null || s.screen.screen !== "encounter") return s;
+      s.screen.enc.spentLast = Object.values(s.run.deck).filter((c) => SPENT.includes(`${c.card}${c.tier > 0 ? "+" : ""}`)).map((c) => c.uid);
+      return s;
+    };
+    return [7, 8, 9].filter((seed) => finder.endless(["case_file+", "jab", "gumshoe", "snoop", "hangover", "jimmy+", ...SPENT, "spare_no_expense+"], 6, seed, 80) !== null).length >= 2;
+  };
   const goesRound = (game: Game): readonly string[] => {
     const finder = new LoopFinder(game);
     finder.measure(1);
@@ -78,14 +94,16 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
   };
 
   it("lets no set the search found go round and add something, now that a card which draws more than itself for nothing is played once a turn", { timeout: 120_000 }, () => {
-    expect(goesRound(harrow)).toEqual([]);
+    expect([goesRound(harrow), jimmyGoes(harrow)]).toEqual([[], false]);
   });
 
   it("would see one: most of them do where those cards come back in their turn", { timeout: 120_000 }, () => {
     const again = Object.values(harrow.content.cards).flatMap((c) =>
       c.type === "junk" ? [] : (["base", "upgraded"] as const).flatMap((f) => (c[f].keywords.includes("onceATurn") ? [{ path: ["cards", c.id, f, "keywords"], value: c[f].keywords.filter((k) => k !== "onceATurn") }] : [])));
     expect(again.length).toBeGreaterThan(0);
-    expect(goesRound(applyOverrides(harrow, { tuning: [], content: again })).length).toBeGreaterThan(FOUND.length / 2);
+    const before = applyOverrides(harrow, { tuning: [], content: again });
+    expect(goesRound(before).length).toBeGreaterThan(FOUND.length / 2);
+    expect(jimmyGoes(before)).toBe(true);
   });
 });
 

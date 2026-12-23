@@ -145,7 +145,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Dig In", "Gain 4 Block, plus 8 for each Dig In you've played this case.", "Gain 4 Block, plus 8 for each Dig In you've played this case. This goes on top of your draw pile."],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
-    ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
+    ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards. Once a turn.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards. Once a turn."],
     [
       "Ricochet",
       "Gain 6 Block. Whenever an Attack card misses, apply 3 Bleeding to all enemies.",

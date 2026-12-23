@@ -55,8 +55,8 @@ export const fixerCards: readonly CardDef[] = [
     // It takes back what you gave up: pitch the cards you want tomorrow, and they are a Paired hand. A turn is short of
     // pitches and not of cards (docs/yard/four-dollars/acts.md), so the room to pitch one of them again comes with them.
     id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "skill", symbols: ["wild"],
-    base: face(1, [{ op: "takeBack" }, raise]),
-    upgraded: face(1, [{ op: "takeBack", free: true }, raise]),
+    base: face(1, [{ op: "takeBack" }, raise], ["onceATurn"]),
+    upgraded: face(1, [{ op: "takeBack", free: true }, raise], ["onceATurn"]),
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
