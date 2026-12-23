@@ -157,7 +157,12 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-/* What stands over the board, on the open water. */
+/* What stands over the board, on the open water. 1 energy is what the game turns on, so its sign is the largest word there after the board's own. */
+.on-one { display: grid; justify-items: start; min-width: 166px; gap: 1px; font: 600 17px/1.24 var(--font-body); white-space: nowrap; color: var(--paper); cursor: default; }
+.on-one b { display: flex; align-items: center; gap: 6px; margin-left: -2px; font-weight: 400; font-size: 23px; line-height: 1.15; color: rgb(${LAMP}); }
+.on-one > span { display: flex; align-items: center; gap: 3px; }
+.on-one [data-now] { color: rgb(${LAMP}); }
+.on-one [data-on="other"] { font-size: 16px; color: var(--line); }
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
 [data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; border: 2px solid #b9803a; border-radius: 9px; background: linear-gradient(#1f3a70, #10224a); color: #fff6e2; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
 [data-form="desk"] [data-region="fight"] [data-control="undo"]:hover:not(:disabled) { filter: brightness(1.2); }
