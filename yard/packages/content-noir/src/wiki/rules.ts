@@ -26,6 +26,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   10: "Spending a card never does its text, only its Spent: text, so a spent Drink adds no Drunk and gives no energy.",
   11: "Every card has one upgraded version, printed in full. A card can be upgraded once.",
   151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch, nor where a card counts different symbols (rule 2).",
+  196: "**Once a turn:** once played, this card stays in your discard pile until your turn ends.",
 
   // The turn
   12: "Turn 1 is your first turn in a case. Each turn number covers your turn and the enemy turn after it.",
@@ -42,7 +43,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
-  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A scry a relic gives for a card you play is the last step of that card's text, so it comes before them.",
+  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A relic's scry for a card you play ends that card's text, so it comes before them.",
 
   // Spending
   22: "At the end of your turn you may spend cards from your hand, up to your spend limit.",
@@ -120,7 +121,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   75: "**Shaken:** its owner deals a third less attack damage.",
   76: "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, enemies' after the Scene acts. An enemy keeps the Exposed you put on it the first time.",
   77: "**Bleeding:** its owner loses HP equal to its stacks when its turn starts (for an enemy, when it acts), then Bleeding loses 1 stack. Block does not stop it.",
-  78: "The statuses are Grit, Exposed, Shaken and Bleeding. Statuses of the same name add their stacks together. Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172). A card's miss and dead symbols (rules 167 and 168) are shown on the card.",
+  78: "The statuses are Grit, Exposed, Shaken and Bleeding. Stacks of one status add up. Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172). A card's miss and dead symbols (rules 167, 168) show on the card.",
   79: "Each status an effect applies triggers whatever watches for it before the next status is applied. Applying 0 stacks applies nothing, and a status a rule adds triggers nothing.",
   156: "A status \"you apply\" is one from your cards, Habits or relics. An effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone, unless it names an enemy.",
 
@@ -166,7 +167,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
-  186: "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+  186: "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. A relic that stops a case's heal does not stop this one.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",
   104: "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold, or a day (rule 185), as each one says.",
   105: "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the case starts.",
@@ -208,7 +209,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics from those you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new on every visit.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new on every visit.",
   127: "Cards cost $50, $75 or $150 by rarity, relics $150, $250 or $300 (a shop-only relic $150), the boss relic $350, and a removal $75 plus $25 for each removal already bought this run.",
   128: "You start each run with $99.",
 

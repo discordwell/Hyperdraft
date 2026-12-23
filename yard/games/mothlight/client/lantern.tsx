@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
-import { beaconRule, carryRule, darkRule, darkShort, flameOf, neverRule } from "../mechanics/wick.ts";
+import { beaconRule, carryRule, darkBrief, darkRule, darkShort, flameOf, neverRule, stakeRule } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -40,7 +40,7 @@ export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "
 export function stakeTip(wick: WickView | null, act: number): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, beacon = (wick?.beacon ?? 0) > 0;
   const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
-  return { title: "Win with exactly 1 energy left", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule}${act > 1 ? ` ${darkRule}` : ""}`}${pays}` };
+  return { title: "Win with exactly 1 energy left", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${pays}` };
 }
 
 /**

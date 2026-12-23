@@ -230,8 +230,8 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         </span>
         {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ page: "t:scry", title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
-        {/* A phone's head is a tap high and narrower than the line: it stands on two (2026-12-21, at 750 by 340: "Drag to order: 1 i…"). */}
-        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, paddingBottom: 2, overflow: "hidden", ...(props.phone ? {} : { whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
+        {/* Where the head is narrower than the line, it stands on two (2026-12-21, at 750 by 340: "Drag to order: 1 i…"). */}
+        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, paddingBottom: 2 }}>
           <Words text={SCRY_LINE} />
         </span>
         <span className="keycap" aria-hidden="true" style={{ position: "static" }}>

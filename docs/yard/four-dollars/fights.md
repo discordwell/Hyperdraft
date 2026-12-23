@@ -1024,6 +1024,7 @@ Crale and Sons, the back room · a room of its own, `case/the_undertaker`
 - **Breaks:** clearing the room.
 - **Best:** Shake the pallbearers, leave them up, and hit Crale or ask. **Wrong:** Back Alley Rules and Mop the Floor, and a man who hits for 46.
 - **Cost** 20 · **Needs** own rule (men beaten); gets up (his)
+- **On Hard** Crale is up with your next turn while a Pallbearer stands. Read the register, and the bearers leave.
 - **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
@@ -1035,6 +1036,7 @@ The League's rest home on Crown Hill, after lights out · a room of its own, `ca
 - **Who:** four sleepers, 55 each, standing in their gowns. One who is woken hits for 7 (8 on Hard) as this turn ends, once, then sleeps again. Matron Edda Pruce, 143, *gets up*, walks the ward: from T2 18 and 16 in turn, *answer: key* on the 18.
 - **Asks:** *The linen room*, key or boot 5, and *The charts*, lens or book 4. Beat the Matron.
 - **Pays:** an elite's prize.
+- **On Hard** she locks the linen room on T1, *answer: boot*. Down, she is up with your next turn once no sleeper lives.
 - **Breaks:** playing every card you can. It is the one reason not to take the card that costs 1, draws 2 and gives 1 back.
 - **Best:** three good plays, two good pitches, and a fourth card only when it is worth 7. **Wrong:** a free card. "It costs nothing."
 - **Cost** 15 · **Needs** own rule (cards played); answer; gets up
@@ -1049,6 +1051,7 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 - **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
 - **Asks:** *The wheel*, lens or key 5, and *The house book*, book or lips 4. Beat Orr.
 - **Pays:** an elite's prize.
+- **On Hard** he stands you a drink on T1: 5 Drunk, and 1 more energy next turn, *answer: lips*.
 - **Breaks:** scrying only to throw junk away. A Hangover on top costs nothing, so on red it is the best card you own. Rewards Tip-Off, Palm a Card, Stack the Deck.
 - **Best:** a free card on red, a two-cost on black, turn about: drawing one card changes what lies there. **Wrong:** end a red turn with Haymaker on the table, for 36.
 - **Cost** little for a deck that looks, 18 to 36 a time for one that doesn't · **Needs** own rule (what the top card costs); gets up
@@ -1078,6 +1081,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 - **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
+- **On Hard** each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money
@@ -1120,7 +1124,7 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 *The announcer is crying, and he can't stop reading out your cards.*
 
 - **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
-- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4.
+- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*.
 - **Asks:** *Read them something else*, book or lips 6, and *Cut the tower*, key or boot 4.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
 - **Rewards:** decks whose good cards are worth spending.
@@ -1268,6 +1272,7 @@ Under the Kessler Viaduct to the mission door · plate `case/the_jungle_under_th
 - **Who:** Old Tuesday, 40, beside you, his health over his head. A Lamplighter, 58, *gets up*, swings for 13 from T2. One more of them on T3, and one more on T6.
 - **Asks:** *Keep walking*, boot or lips 6, then *The mission door*, key or boot 6.
 - **Pays:** 10 to 14 gold, a card, and Tuesday owes you one. If he falls you live, there is no pay, and he is gone from the rest of the run and from the last picture.
+- **On Hard** whoever shows a swing at Tuesday as the last step fills still lands it, then the case closes.
 - **Breaks:** "I can take 10 and close a turn sooner." It isn't you who takes it.
 - **Best:** tap each of them, and take it yourself when Block runs short. **Wrong:** race the last two symbols with 30 coming at an old man on 20.
 - **Cost** as much of his as you take on yourself · Comes as Neighbor's Trouble · **Needs** a second move; own rule (your Block covers him); gets up
@@ -1343,7 +1348,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 - **They stop arriving on the same turns.** 41 of 46 ordinary cases send their people on the same turns today.
   - *Somebody comes late,* on T4 or T5, as now: Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, The Ragman's Cart, Crates Off the Molly B., Rosa Hears Things, Glass Plates, The New Lamp, The Dead Cart. In the last two the masked gentleman rings for a Lamplighter of his own, so nobody else comes in on T2.
   - *Everybody is here when you walk in,* the biggest of the late ones with them, and nobody comes later: Down in the Wine Cellar, The Shell Game, The Paddy Wagon, Coffee in the Jungle, Dips on the Trolley, The Hill Account, The Numbers Man, The Man in the Rain, The Last Car Up the Hill. In Act 3 that is three people and no more: with four in the room from T1 the Man in the Rain cost 42 played carefully, and with three 6 (and 22 one turn ahead, 11 blind).
-  - *Your own step brings them,* one man as each step fills: The Ashworth Study, Chalk on the Water Tower, The Packard on Pier Nine, No Name on the Tag, The Steward's Report, Last Call at the Gilded Bell, The Bag Man, Coffee on the Picket Line, and until 2026-12-23 Stop the Presses.
+  - *Your own step brings them,* one man as each step fills: The Ashworth Study, Chalk on the Water Tower, The Packard on Pier Nine, No Name on the Tag, The Steward's Report, Last Call at the Gilded Bell, The Bag Man, Coffee on the Picket Line, and until 2026-12-23 Stop the Presses. On Hard the Steward's gang boss and his Torpedo come together, as the men walk out, so the survey is read with two of them there.
   - *What you do is in the paper:* Stop the Presses. Two of the League's men are there. As each turn ends an edition comes off the press. Hit anybody, and it says SLOANE RUNS WILD: one more of them comes in, two in all. Hit nobody, and it says NOTHING TO SEE: an open step asks 1 more. *Read the type backwards* (lens or book 3) comes first, then *Ask the foreman* (lips 2) and *Pull the column* (lens or key 3) together. The foreman asked, nothing more is printed. (Built, rule `headline`)
 - **"Asks more" goes.** These four trouble the fighter now, and give the thinker something to do:
 

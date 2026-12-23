@@ -28,6 +28,7 @@ export const glossary: readonly WikiTerm[] = [
   // Card words
   { id: "block", name: "Block", kind: "keyword", glyph: "shield", canonical: "block", short: "Absorbs damage. Removed when its owner's turn starts; yours lasts through turn 1.", rules: [72, 66] },
   { id: "exhaust", name: "Exhaust", kind: "keyword", glyph: "exhaust", canonical: "exhaust", short: "After you play it, the card leaves your deck until the case ends.", forms: ["Exhaust", "Exhausts", "Exhausted"], rules: [6, 97] },
+  { id: "once-a-turn", name: "Once a turn", kind: "keyword", short: "Once played, the card stays in your discard pile until your turn ends.", rules: [196, 19] },
   { id: "both", name: "Both", kind: "keyword", short: "When you play this card, its symbols are also spent at the end of the turn. It does not count toward your spend limit.", rules: [7] },
   { id: "pocket", name: "Pocket", kind: "keyword", canonical: "retain", short: "Stays in your hand at the end of your turn if you did not spend it.", rules: [8] },
   { id: "spent", name: "Spent:", kind: "keyword", short: "Text that happens when you spend the card, at the end of your turn. Spending does nothing else a card says.", forms: ["Spent:"], rules: [10, 21] },

@@ -227,7 +227,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain(p.n < (ctx.hp ?? p.n) ? "harm" : "case", String(p.n), { title: `${i.name} · You get ${p.n}`, line: `After everyone has swung, his health is yours, ${p.n}, and yours is his.` }));
         break;
       case "energy":
-        out.push(plain("case", `+${p.n}`, { title: `${i.name} · ${p.n} energy`, line: p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
+        out.push(plain(p.n < 0 ? "harm" : "case", `${p.n < 0 ? "−" : "+"}${Math.abs(p.n)}`, { title: `${i.name} · ${Math.abs(p.n)} ${p.n < 0 ? "less " : ""}energy`, line: p.n < 0 ? `You have ${-p.n} less energy next turn.` : p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
         break;
       case "tag":
         if (p.relic === null) break;

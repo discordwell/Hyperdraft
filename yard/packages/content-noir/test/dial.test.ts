@@ -21,7 +21,7 @@ describe("the dial", () => {
     expect(faces("snoop")).toEqual(["Scry 3. Draw 1 card.", "Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it."]);
     expect(faces("sweet_talk")).toEqual(["Apply 2 Shaken.", "Apply 2 Shaken."]);
     expect(faces("rough_up")).toEqual(["Deal 9 damage. Apply 1 Exposed.", "Deal 9 damage to all enemies. Apply 1 Exposed to all enemies."]);
-    expect(faces("case_file")).toEqual(["Draw 2 cards.", "Costs 0. Draw 3 cards."]);
+    expect(faces("case_file")).toEqual(["Draw 2 cards.", "Costs 0. Draw 3 cards. Once a turn."]);
     const amounts = (ops: readonly Op[]): number[] => ops.flatMap((op) => [op.op === "damage" || op.op === "block" ? op.amount : op.op === "draw" || op.op === "scry" ? op.n : op.op === "applyStatus" ? op.stacks : null].filter((n): n is number => typeof n === "number"));
     for (const id of new Set(noir.content.starterDeck)) {
       const d = def(id);

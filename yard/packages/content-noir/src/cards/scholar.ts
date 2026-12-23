@@ -64,8 +64,8 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("lateral_thinking"), name: "Lateral Thinking", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["book", "wild"],
-    base: face(1, [draw(2), { op: "if", cond: { cond: "compare", of: otherCards, atLeast: 4 }, then: [gainEnergy(1)], else: [] }]),
-    upgraded: face(1, [draw(2), ...ifThen(atLeast(otherCards, 4), gainEnergy(1), { op: "spendLimit", delta: 1, lasts: "turn" })]),
+    base: face(1, [draw(2), { op: "if", cond: { cond: "compare", of: otherCards, atLeast: 4 }, then: [gainEnergy(1)], else: [] }], ["onceATurn"]),
+    upgraded: face(1, [draw(2), ...ifThen(atLeast(otherCards, 4), gainEnergy(1), { op: "spendLimit", delta: 1, lasts: "turn" })], ["onceATurn"]),
   },
   {
     id: cardId("process_of_elimination"), name: "Process of Elimination", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["lens", "book"],

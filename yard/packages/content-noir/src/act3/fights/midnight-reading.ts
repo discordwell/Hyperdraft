@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, cycle, inOrder, says, step, symbols, wave } from "../../dsl.ts";
-import { LAMPLIGHTER, USHER } from "../enemies.ts";
+import { HOLDS_THE_LAMP, LAMPLIGHTER, USHER } from "../enemies.ts";
 
 const CASE = caseId("the_midnight_reading");
 const MERRILL = enemyId("guy_merrill");
@@ -23,7 +23,7 @@ export const midnightReading: Fight = {
     opening: null,
     people: [],
     enemies: [slot(USHER), slot(MERRILL)],
-    waves: [wave([slot(LAMPLIGHTER)], 4)],
+    waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }], 4)],
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
       step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),

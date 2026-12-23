@@ -79,14 +79,15 @@ export const steward: CaseDef = {
   opening: null,
   people: [],
   enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), cast(FLATFOOT, "the company cop")],
-  // Nobody watches the clock here: what you do brings them, one as each step fills.
+  // Nobody watches the clock here: what you do brings them, one as each step fills. On Hard both come once the men have
+  // left, so the survey is read with two new men in the cut.
   waves: [day9Torpedo, wave([cast(SANDHOG, "the gang boss")], null, undefined, { via: TRENCH_LADDER }), wave([slot(TORPEDO)], null, undefined, { via: TRENCH_LADDER })],
   scene: { name: "The Cut", pattern: null },
   // Together, then in order: the office and the men are two jobs in one yard; the survey is read at the telescope on the trench's edge.
   beats: [
     together(
-      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.12, pose: "key", subject: { thing: "the office door", at: { x: 0.21, lift: 0.42 } }, onFill: [call] }),
-      step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call] }),
+      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.12, pose: "key", subject: { thing: "the office door", at: { x: 0.21, lift: 0.42 } }, onFill: [call], hardOnFill: [] }),
+      step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call], hardOnFill: [fleeAll(SANDHOG), { op: "call", waves: 2 }] }),
     ),
     together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.36, pose: "book", subject: { thing: "the surveyor's telescope", at: { x: 0.49, lift: 0.42 } } })),
   ],
