@@ -136,7 +136,7 @@ test('in quiet water a card is refitted, hull is mended, a jam is cleared, and t
   assert.equal(D.see(press(D, s, 'mend')).then.hull, 5 + QUIET.mend.hull); const j = { ...s, deck: [...s.deck, 'jammed'] }; assert.equal(n(D.see(press(D, j, 'clear')).then, 'jammed'), 0); assert.deepEqual([...has(D, { ...s, hull: s.of }, 'mend'), ...has(D, s, 'clear')], [])
 })
 test('at the last of her hull there is a way back that costs something: a ship broken up, or plates for steel; and no watch goes into what turning her will cost', () => {
-  const s = { ...to(R, 'quiet', 2), hull: 2 }, ship = s.deck.find(R.isShip), { then } = R.see(press(R, s, `strip:${ship}`)); assert.equal(then.hull, 2 + QUIET.strip.hull); assert.equal(then.deck.length, s.deck.length - 1); assert.deepEqual(has(R, { ...s, hull: s.of }, 'strip:'), [])
+  const s = { ...to(R, 'quiet', 2), hull: 2 }, ship = s.deck.find(R.isShip), { then } = R.see(press(R, s, `strip:${ship}`)); assert.equal(then.hull, 2 + R.hullOf(ship)); assert.equal(then.deck.length, s.deck.length - 1); assert.deepEqual(has(R, { ...s, hull: s.of }, 'strip:'), [])
   const y = { ...to(R, 'yard', 2), hull: 2, steel: 2 * YARD.plates.price }, twice = press(R, y, 'plates:more', 'plates:more'), t = R.see(twice).then; assert.deepEqual([t.hull, t.steel], [2 + 2 * YARD.plates.hull, 0]); assert.deepEqual(has(R, twice, 'plates:'), ['plates:less'])
   for (let seed = 1; seed < 60; seed++) { const q = to(R, 'quiet', seed), other = has(R, q, 'next:')[0]; if (!other || q.hull < q.of) continue; assert.deepEqual(has(R, press(R, q, other), 'mend'), []); return }
 })

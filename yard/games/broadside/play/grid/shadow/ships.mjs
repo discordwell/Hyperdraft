@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, W, bayAt, berth, blocked, cell, course, free, gone, grid, her, hitHer, inRubble, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { B, D, IN, ROWS, W, bayAt, berth, blocked, cell, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, reach, say, smallOf, struck, sunk, under, wake } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -183,8 +183,8 @@ export function fights(s, i) {
       if (!m.f) say({ t: 'taken', id: sid(p), bay: m.q ? null : m.at }); if (K.bursts) bursts(s, p, m.id === 'him' ? null : m.f ? midOf(m.f) : [m.q.x, m.q.y], K.bursts)
     }]
   })))
-  // pushing: never a great ship
-  doIt(both(() => mine().flatMap((p) => { const K = CARDS[p.card], m = K.shoves && mark(s, p.on === 'him' ? { ...p, on: null } : p), t = m && (m.f ?? m.q ?? null); return !t || (m.f && FOES[m.f.kind].fixed) ? [] : [() => { if (m.f ? s.foes.includes(t) : s.him.ships.includes(t)) drives(s, p, t, K.shoves) }] })))
+  // pushing: whoever was sent to the great ship pushes that one, a space
+  doIt(both(() => mine().flatMap((p) => { const K = CARDS[p.card], m = K.shoves && mark(s, p), t = m && (m.f ?? m.q ?? null); if (m?.id === 'him') return [() => { if (s.ships.includes(p)) heaves(s, p) }]; return !t || (m.f && FOES[m.f.kind].fixed) ? [] : [() => { if (m.f ? s.foes.includes(t) : s.him.ships.includes(t)) drives(s, p, t, K.shoves) }] })))
   doIt(both(() => [() => leavesBehind(s)]))
 }
 /** What Pod p took blows up: n to the nearest of theirs. at: where it lay, null for a bay of the great ship. */
@@ -231,6 +231,16 @@ function leavesBehind(s) {
   for (const p of s.ships.filter((q) => q.bay === null)) { const K = CARDS[p.card]
     if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
     if (K.lays && p.left) { const [x, y] = p.left, [dx, dy] = D[p.face]; p.left = null; for (const [a, b] of K.lays > 1 ? [[x, y], [x - dy, y + dx], [x + dy, y - dx]] : [[x, y]]) if (IN(a, b) && !grid(s)[b * W + a]) { const q = { id: s.next++, kind: 'mine', x: a, y: b, face: p.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) }) } } }
+}
+/** The great ship in this chair is pushed a space, by a bow or by a Pusher: whatever lies there comes under it. false: there is no room for it. */
+export function budge(s, [dx, dy], by) {
+  const was = B.nums(her(s)), other = B.nums(her(s.him)), to = B.cells(her(s)).map(([x, y]) => [x + dx, y + dy]); if (to.some(([x, y]) => !IN(x, y) || inMass(s, x, y) || other.includes(y * W + x))) return false
+  s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was); return true
+}
+/** Pusher p at the great ship of the other side: one space, straight away from where it lies. */
+function heaves(s, p) {
+  const c = B.cells(her(s.him)).find(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y) === 1); if (!c) return
+  say({ t: 'work', id: sid(p), to: 'him', n: 1, how: 'shove' }); if (!them(s, () => budge(s, D[facing(c[0] - p.x, c[1] - p.y)], sid(p)))) say({ t: 'crash', id: 'him' })
 }
 /** A Tug shoves the foe beside it straight away from itself, a great one one space and not two; upgraded, it can pull it along instead. What it is shoved it cannot go this turn. */
 function drives(s, p, f, n) {
@@ -328,7 +338,7 @@ export function bays(s) {
   for (const p of s.ships.filter((q) => q.bay !== null)) { s.ships = s.ships.filter((q) => q !== p); s.bays[p.bay] = null; s.home.push(p.card); say({ t: 'home', id: sid(p), bay: p.bay, card: p.card }); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why: 'home' }) }
   const tenders = s.ships.filter((p) => CARDS[p.card].mends), tended = (p) => tenders.some((t) => t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)
   for (const p of s.ships.slice()) {
-    const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= 2)) p.load = K.loads }
+    const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
     if (K.heals && !p.struck) p.hull = p.of
     if (p.fuel !== null && !by && --p.fuel <= 0) lose(s, p, 'fuel')
   }

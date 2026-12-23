@@ -48,10 +48,12 @@ export const REFUSED = 2
 
 /** Found, unseen: one thing, and more for hull. `looks`: what each look costs. A card or a part can be left there. */
 export const WRECK = { odds: { card: 45, part: 25, steel: 30 }, card: { seldom: 1, old: 1 }, steel: 20, looks: [0, 2, 3] }
-/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates, and is out of the deck. */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 2 }, strip: { watches: 1, hull: 4 }, refit: { watches: 1 }, clear: { watches: 1 } }
-/** The foundry: bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so. */
-export const YARD = { parts: 3, price: { small: 40, great: 60 }, plates: { price: 15, hull: 3 }, rebuild: 25, strike: 20, more: 10, dearer: 10 }
+/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates: what hull it has is hers, and it is out of the deck.
+ *  (It was 4 for any ship against 2 for mending, and so always the poorest ship: an answer that is always right is none.) */
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1 }, refit: { watches: 1 }, clear: { watches: 1 } }
+/** The foundry: bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
+ *  (A run comes to one or two foundries and earns 400 steel. At 40 and 60 for a part it could buy all three every time and had 220 left at the end: nothing was a choice.) */
+export const YARD = { parts: 3, price: { small: 60, great: 90 }, plates: { price: 20, hull: 3 }, rebuild: 25, strike: 30, more: 10, dearer: 10 }
 
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
 export const NEXT = { tailed: 'one more of them, already behind her' }
@@ -62,11 +64,11 @@ export const NEXT = { tailed: 'one more of them, already behind her' }
  */
 export const SIGNALS = {
   dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom'] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
-  mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 2 }, { card: [2, 'seldom'] }], round: ['Go round', {}, {}] } },
-  convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 30 }], one: ['Break the last one', {}, { steel: 10 }] } },
+  mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 1 }, { card: [2, 'seldom'] }], round: ['Go round', {}, {}] } },
+  convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 45 }], one: ['Break the last one', {}, { steel: 10 }] } },
   workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 15 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
   frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 12 }] } },
-  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 3 }, { card: [1, 'old'] }], on: ['Go on', {}, {}] } },
+  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old'] }], on: ['Go on', {}, {}] } },
   hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'old'] }], cut: ['Cut up its hull', {}, { steel: 12 }] } },
   depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 35 }], on: ['Go on', {}, {}] } },
   berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }] } },

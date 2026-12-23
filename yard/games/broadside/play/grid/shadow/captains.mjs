@@ -25,7 +25,7 @@ export const CAPTAINS = [[
     asks: 'His flights stay home until a Torpedo of yours runs. What goes out one by one is lost: send all of it at once, or use guns.',
     deck: [...n(3, 'fighters'), ...n(2, 'corvette', 'guard', 'lead', 'torpedo'), 'decoy'] },
   { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 0.6, guns: 4, stern: 12, bow: 0, wish: { slow: 12, beyond: 8, closed: 8 } }), far: 2, at: [18, -10, 2], rubble: [...rock(7, -5), ...rock(12, 3)],
-    asks: 'He goes slow and shows a full side. Hold Fire is seen a turn before, and then it reaches eight spaces: be before or behind him by then.',
+    asks: 'He goes slow and shows a full side. Hold Fire is seen a turn before, and then it fires two turns running: be before or behind him by then.',
     deck: [...n(4, 'gun'), ...n(2, 'hold', 'corvette', 'decoy'), ...n(1, 'grapple', 'guard')] },
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 6, care: 16, guns: 2, stern: 14, wish: { closed: 14 } }), far: 2, at: [19, 8, 2], rubble: [...rock(8, -5), ...rock(9, 4)],
     asks: 'Behind five of armor nothing leaves his bays: save what is strong for the turn after.',
@@ -33,8 +33,8 @@ export const CAPTAINS = [[
   { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 9, pull: 0.3, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, far: 2, at: [13, 11, 0], rubble: [...rock(10, 6), ...rock(14, 5), ...rock(18, 6)],
     asks: 'He goes along behind rubble, with mines before it. Go round, or send something over it first.',
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },
-  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, -5), ...rock(12, -3)], stays: 1, last: LAST,
-    asks: 'You have to get to him, through what he sends.',
+  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
+    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
@@ -56,8 +56,8 @@ export const CAPTAINS = [[
   { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9, wish: { facing: 8, spear: 10 } }), far: 3, at: [24, 1, 2], rubble: [...rock(15, 1), ...rock(9, 5), ...rock(4, 8)], drift: 'port',
     asks: 'A Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him.',
     deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
-  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST,
-    asks: 'Everything arrives in one turn, on one side. Turn your bow to it, or empty his bays before.',
+  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
+    asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only.',
     deck: [...n(3, 'torpedo2'), ...n(2, 'slow2', 'rerun', 'spread2', 'bombers2', 'corvette2'), ...n(1, 'guard2', 'destroyer', 'decoy2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
