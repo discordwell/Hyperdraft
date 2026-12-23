@@ -1,6 +1,7 @@
 // The one seam between the game and her body. The game tells her what she is (`Told`) and asks her where things are
 // (`Answers`). Which body stands behind it is said at the end of this file, and no page, no chart and no fight knows.
 
+import type { Dead } from "../ship/dead.ts";
 import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
@@ -25,6 +26,8 @@ export type Told = {
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
   readonly view?: View;
+  /** She is dead, and how far it has come with her; null: she lives. */
+  readonly dead?: Dead | null;
   /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. `null`: the turn is over, and if she still swings she comes home at once. */
   readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number } | null;
   /** She beats her tail, once. */

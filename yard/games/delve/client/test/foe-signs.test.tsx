@@ -13,6 +13,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { KING } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
@@ -95,7 +96,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("Its shock runs the longest unbroken stretch of your row, 8 for each block.");
+        expect(page, box).toContain("longest unbroken stretch, 8 a block, and 3 a block from the card that fells it.");
       }
     }
   });
@@ -164,7 +165,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4 to its blow, up to 8.");
+      expect(page, box).toContain("It eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4, up to 8.");
       expect(page, box).toContain("This turn it uses Feed instead.");
       expect(page, box).not.toContain("Next is Reach.");
     }
@@ -248,38 +249,48 @@ describe("The King's staff on the page before Work", () => {
     return [...page.matchAll(/data-slab="(\w+)" data-over="(\d+)"[^>]*><span data-sign="(\w+)" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [m[1], Number(m[2]), Number(m[4]), m[5]!.includes("line-through")]);
   };
   const loses = (s: DelveState): number => engine.observe(s).turn!.after.hero.struck;
+  /** A wall of more health than his first blow takes, and what is left of that blow past any other thing that stands. */
+  const WALL = { kind: "wall", tier: 3 } as const, LEFT = 19 - KING.held;
 
   it("says on the slab what it takes, counts it in what she loses, and strikes it out as something that stands is laid there", () => {
-    const s = cracked(["wall", "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
+    const s = cracked([WALL, "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
     for (const box of ["desk", "phone"] as const) {
       expect(slab(s, box), box).toEqual([["open", 1, 19, false]]);
       expect(slab(lay(s, wall, 1), box), box).toEqual([["holds", 1, 19, true]]);
-      expect(slab(lay(s, cairn, 1), box), box).toEqual([["holds", 1, 19, true]]);
+      expect(slab(lay(s, cairn, 1), box), box).toEqual([["open", 1, LEFT, false]]);
       // A card that fires and is gone holds nothing, and the mark of what he takes does not hide the number.
       const over = lay(s, pick, 1);
       expect(slab(over, box), box).toEqual([["open", 1, 19, false]]);
       expect(render(over, box), box).toContain('data-sign="takes"');
     }
-    expect([s, lay(s, wall, 1), lay(s, cairn, 1), lay(s, pick, 1), lay(s, wall, 3)].map(loses)).toEqual([19, 0, 0, 19, 19]);
+    expect([s, lay(s, wall, 1), lay(s, cairn, 1), lay(s, pick, 1), lay(s, wall, 3)].map(loses)).toEqual([19, 0, LEFT, 19, 19]);
   });
 
-  it("shows that it would hold while a card that stands is picked up, and not for one that does not", () => {
-    const s = cracked(["wall", "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
-    expect(engine.observe(s).turn!.holders).toEqual([wall, cairn]);
-    for (const box of ["desk", "phone"] as const) expect([wall, pick, cairn].map((uid) => slab(s, box, uid)[0]!.slice(0, 4)), box).toEqual([["would", 1, 19, true], ["open", 1, 19, false], ["would", 1, 19, true]]);
+  it("shows what would be left of it while a card that stands is picked up, and nothing for one that does not", () => {
+    const s = cracked([WALL, "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
+    expect(engine.observe(s).turn!.holders).toEqual({ [wall]: 0, [cairn]: LEFT });
+    for (const box of ["desk", "phone"] as const) expect([wall, pick, cairn].map((uid) => slab(s, box, uid)[0]!.slice(0, 4)), box).toEqual([["would", 1, 19, true], ["open", 1, 19, false], ["less", 1, LEFT, false]]);
     // Nothing is left to hold once something does.
-    expect(engine.observe(lay(s, wall, 1)).turn!.holders).toEqual([]);
+    expect(engine.observe(lay(s, wall, 1)).turn!.holders).toEqual({});
+  });
+
+  // 2026-12-23: his blow gains each time he sets his staff again, and a thing that is no wall holds off only so much of it.
+  it("shows what is left of it for her under a thing that holds only a part, picked up and laid", () => {
+    const s = cracked(["cairn", "pick"], { before: (es, c) => void (Object.values(c.foes!)[0]!.own = { deep: 1 }) }), cairn = s.uids[0]!;
+    const up = 19 + KING.deeper[1], left = up - KING.held;
+    expect([engine.observe(s).turn!.holders, [s, lay(s, cairn, 1)].map(loses)]).toEqual([{ [cairn]: left }, [up, left]]);
+    for (const box of ["desk", "phone"] as const) expect([slab(s, box), slab(s, box, cairn), slab(lay(s, cairn, 1), box)], box).toEqual([[["open", 1, up, false]], [["less", 1, left, false]], [["open", 1, left, false]]]);
   });
 
   it("says in words what comes, what holds it, and where his staff goes next", () => {
-    const s = cracked(["wall", null, null, "pick"]), [wall, , , pick] = s.uids as [number, number, number, number];
+    const s = cracked([WALL, null, null, "pick"]), [wall, , , pick] = s.uids as [number, number, number, number];
     const says = (x: DelveState, at: number, uid: number | null) => {
       const m = { obs: engine.observe(x), shown: null, view: engine.present(x) };
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
-    expect(says(s, 1, null)).toEqual(["The King's blow comes up through block 2 at you for 19, past your walls and your Guard. Anything of yours that stands here holds it off you.", "The King's staff cracks block 2. His next blow comes up through it, unless something stands there."]);
-    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds The King's blow of 19 off you.");
-    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, unless something stands there.");
+    expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff cracks block 2. His next blow comes up through it, harder than the last, unless something stands there."]);
+    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
+    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, harder than the last, unless something stands there.");
   });
 
   it("leaves over his head only what comes over the course: of a move of one hit none", () => {

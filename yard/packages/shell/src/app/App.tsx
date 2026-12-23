@@ -8,8 +8,9 @@
 // over the stage, and the run's introduction drawn in the window.
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { DesignBox, FigureId, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import { lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
@@ -32,7 +33,7 @@ import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
 import { stagePart } from "../stage/Stage.tsx";
-import { PresenceContext } from "../ui/presence.ts";
+import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
@@ -53,7 +54,9 @@ import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Layer.tsx";
 import { wiki } from "../wiki/store.ts";
+import { CoachedLayer } from "../wiki/Coached.tsx";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
+import { BoardsLayer } from "./Boards.tsx";
 import { LessonLayer } from "../lesson/lesson.tsx";
 
 // A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
@@ -189,12 +192,17 @@ export function Page(props: { readonly box: DesignBox }) {
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
-function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly frame: WindowAt | null }) {
+function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly under: boolean; readonly frame: WindowAt | null }) {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
   // A stage that goes says nothing more of who stands where.
   useEffect(() => () => store.setPresent(null), [store]);
+  // Under the introduction nobody stands there yet, whom the stage drew there or not: the fight begins as that closes.
+  const stand = useRef<readonly FigureId[]>([]);
+  useLayoutEffect(() => {
+    if (!props.under) store.setPresent(stand.current);
+  }, [store, props.under]);
   useLayoutEffect(() => {
     store.scene = props.scene;
     return () => void (store.scene = null);
@@ -217,11 +225,20 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         {...(props.box.bleed === undefined || store.game.stage.bleeds !== true ? {} : { bleed: props.box.bleed })}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
+        under={props.under}
         onApi={(api) => {
           store.stageApi = api;
         }}
-        onPresent={(ids) => store.setPresent(ids)}
+        onPresent={(ids) => {
+          stand.current = ids;
+          store.setPresent(props.under ? [] : ids);
+        }}
+        onAway={(away) => {
+          carryParts(away);
+          store.setAlong(new Set(away.keys()));
+        }}
       />
+      <PartsStood scene={props.scene} />
     </div>
   );
 }
@@ -267,6 +284,36 @@ const FIGHT_ALONE: readonly PageKind[] = ["fight"];
  * introduction's pictures and were standing there when it closed.
  */
 export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
+
+/** How long the introduction's first picture stands alone before the stage of the page under it is built, in ms: a picture's own coming in, and a frame. */
+const FIRST_ALONE_MS = 400;
+
+/**
+ * Whether the stage may be built: under an introduction only once its first picture stands and the page has turned to it
+ * (app/turn.ts). Regression (played, 2026-12-23): START built the whole first fight before the first picture could be
+ * drawn, so on a slow machine the press was answered by nothing for as long as that took.
+ */
+function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
+  const [stands, setStands] = useState(false);
+  useEffect(() => {
+    if (!intro) return setStands(false);
+    let at: ReturnType<typeof setTimeout>;
+    const look = () => void (store.turning === null ? setStands(true) : (at = setTimeout(look, 50)));
+    at = setTimeout(look, FIRST_ALONE_MS);
+    return () => clearTimeout(at);
+  }, [store, intro]);
+  return !intro || stands || store.clock.frozen();
+}
+
+/**
+ * Whether the page's fight has begun, `was` as it was drawn last: every fighter of it has come to its place once. The
+ * guide's words wait for that. Regression (played, 2026-12-23): they stood where the plates came in half a second later,
+ * and moved out of their way.
+ */
+export function begun(was: boolean, page: PageKind, scene: Pick<StageScene, "figures"> | null, present: ReadonlySet<FigureId> | null): boolean {
+  if (page !== "fight") return false;
+  return was || present === null || scene === null || scene.figures.every((f) => f.kind !== "fighter" || present.has(f.id));
+}
 
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
 function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
@@ -457,23 +504,32 @@ export function App() {
     };
   }, [store]);
 
+  const first = useFirstAlone(store, intro !== null);
+  const began = useRef(false);
+
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
-  const scene = staged.includes(on) ? views.stage(snap.model, f, on) : null;
+  // A stage that stood on the page before stays where it is.
+  const scene = staged.includes(on) && (first || on !== kind) ? views.stage(snap.model, f, on) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
-  const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
+  // Under the introduction the fight has yet to begin, and nobody stands there, whether its stage is built already or not.
+  const before = intro !== null && on === kind;
+  const present = Stage === null || levelOf(s.settings.motion) === "off" || (scene === null && !before) ? null : before ? NONE : (store.stagePresent() ?? NONE);
+  began.current = !before && begun(began.current, kind, scene, present);
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
   const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
-  const inert = { page: under.page || wikiOpen, panel: under.panel || wikiOpen };
+  const coachedOver = s.coached !== null && s.coached.at >= (store.game.coached?.steps.length ?? 0);
+  const taughtBy = lessonOf(store.game);
+  const inert = { page: under.page || coachedOver || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
@@ -482,19 +538,21 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} frame={frame} />}
+          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
             <PresenceContext.Provider value={present}>
-              <Page box={f} />
+              <AlongContext.Provider value={store.stageAlong()}>
+                <Page box={f} />
+              </AlongContext.Provider>
             </PresenceContext.Provider>
             {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
           </div>
         </>
       )}
-      {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
+      {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
           <FxLayer fx={store.fx} glyphs={store.game.glyphs} />
         </div>
       )}
@@ -515,8 +573,11 @@ export function App() {
       )}
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || waits} />
-      <LessonLayer page={kind} covered={inert.page || waits} />
+      <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
+      {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
+      {taughtBy === "lesson" && <LessonLayer page={kind} covered={inert.page || waits} />}
+      {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
+      {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}
@@ -559,9 +620,9 @@ export function App() {
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
-        // Nor are the game's wiki, the Rules control that opens it (one press away at any moment) and the first fight's
-        // guide: reading them during the foe's turn skips nothing.
-        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-control=rules]") !== null) return;
+        // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
+        // and the lesson: reading them during the foe's turn skips nothing.
+        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules]") !== null) return;
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;

@@ -1,4 +1,5 @@
 import type { LayoutInput, Stand } from "./table.tsx";
+import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
 
 // How a row's room is shared among its figures: pure, read by the desk's layout (table.tsx) and the phone's
@@ -38,68 +39,132 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
 }
 
 /** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, the boss's part and the open door alone. */
-const placed = (i: LayoutInput, place: "front" | "back"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
+const placed = (i: LayoutInput, place: "front" | "back" | "door"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
 
 /**
  * How much of the room's side the row of the things he fights has, and how many stand in it at the most, so the floor
  * under them never moves while the fight goes on: five spiders come in SCP-3125's room (BRIEF 5.72, 2026-12-21), beside
- * its terminal; its part and the open door stand alone; every other room's row is its whole roster.
+ * its terminal; its part, the open door and the Doorman Unlocked have the row to themselves and whom he lets in, all fight
+ * long (2026-12-23: with one let in, his first cell went from the side to the middle); every other room's row is its whole roster.
  */
-export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "alone" | null } {
-  if (placed(i, "front") !== undefined || placed(i, "back") !== undefined) return { share: 0.8, most: 5, last: "script" };
-  const alone = i.roster.some((uid) => i.sizes.get(uid)?.place === "alone" && i.roster.every((u) => u === uid || i.stands.get(u) === "shut"));
-  return alone ? { share: 1, most: 1, last: "alone" } : { share: 1, most: i.roster.length, last: null };
+export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "part" | "alone" | null } {
+  const alone = (uid: number) => i.sizes.get(uid)?.place === "alone";
+  const front = placed(i, "front") !== undefined;
+  // SCP-3125's part, in its room: Ruth's desk stands there already (table.tsx `DESK`), and the floor is where it is for the spiders.
+  if (front && i.roster.some((uid) => alone(uid) && i.stands.get(uid) !== "shut")) return { share: 0.8, most: 5, last: "part" };
+  if (front || placed(i, "back") !== undefined) return { share: 0.8, most: 5, last: "script" };
+  if (placed(i, "door") !== undefined || i.roster.some(alone)) return { share: 1, most: 1, last: "alone" };
+  return { share: 1, most: i.roster.length, last: null };
 }
+
+/** How tall each place in the spiders' line is drawn, of the first: they stand one behind the other, back toward the star. */
+const RECEDES = [1, 0.74, 0.59, 0.49, 0.42] as const;
+/** A place in the line: the `nth` from the front, where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
+export type Place = { readonly nth: number; readonly start: number; readonly share: number; readonly x: number; readonly lift: number; readonly height: number };
+
+/**
+ * The spiders of SCP-3125's room stand in a line and not in a row (2026-12-23): the first one loose whole and large by the
+ * cage, the only one that reaches him, each other behind it, further back and smaller, seen past the one before it. The
+ * places stay where they are all fight, so as the first goes into the cage every other steps up one. In board order from
+ * the left, as the cards say it ("on its right"). One in the cage has its plate behind those still out.
+ */
+export function lineUp(i: LayoutInput, row: readonly number[], o: { readonly from: number; readonly to: number; readonly least: number; readonly most: number; readonly tall: number; readonly under: number }): ReadonlyMap<number, Place> {
+  const inCage = (uid: number) => i.stands.get(uid) === "cage";
+  const order = [...row.filter((uid) => !inCage(uid)), ...row.filter(inCage)];
+  const n = Math.max(places(i), order.length);
+  const wide = 2 * Math.max(0.3, ...order.map((uid) => i.sizes.get(uid)?.reach ?? 0));
+  const span = o.to - o.from;
+  const first = Math.min(span - (n - 1) * o.least, Math.max(o.least, wide * o.tall));
+  const each = Math.min(o.most, (span - first) / Math.max(1, n - 1));
+  // The first is as wide as leaves the second more than half seen past it, wider than its own plate where that is narrow.
+  const h = Math.min(o.tall, (first + each / 2) / (1 + 0.05 * RECEDES[1]) / wide);
+  const far = RECEDES[RECEDES.length - 1]!;
+  // How high the eye is over the floor: heads fall away toward the back, and the last one's sign stays under the cells.
+  const eye = Math.max(0, Math.min(h, (o.under - far * h) / (1 - far)));
+  return new Map(order.map((uid, k) => {
+    const share = k === 0 ? first : each;
+    const start = o.from + (k === 0 ? 0 : first + (k - 1) * each);
+    const by = RECEDES[Math.min(k, RECEDES.length - 1)]!;
+    return [uid, { nth: k, start, share, x: start + Math.max(share, k === 0 ? wide * h : 0) / 2, lift: (1 - by) * eye, height: by * h }];
+  }));
+}
+
+/** The things of a fight with the nearer of a line over those behind it, to the pointer and on the 2D stage too: back to front. */
+export const backToFront = <T extends { readonly nth?: number }>(things: T[]): T[] => things.sort((a, b) => (b.nth ?? 0) - (a.nth ?? 0));
+
+/** How many places the line has: five come, one a turn, and the star has closed behind the last. On a phone the star and four of them share the room the five have after. */
+const places = (i: LayoutInput): number => (placed(i, "back") !== undefined && i.box.form === "phone" ? 4 : 5);
 
 // After the Doorman, each earlier cell is still on stage. Give them one bank, with members of a cell adjacent,
 // so the row can belong to the current fight. The desk and phone pass the space between the cage and the far
 // edge, below the captions. The portal sits upstage and the computer keeps a clear corner at the apron.
+/** Where the star stands on the desk, as a share of the room's side: before the hole in the wall, short of the cells. */
+const STAR_AT = 0.385;
+
 export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0) {
   const spots = new Map<number, Stand>();
   const place = (uid: number, x: number, y: number, height: number) => {
     spots.set(uid, { id: thingFigure(uid), feet: { x, y }, height, intent: { x, y: y - height } });
   };
   const { last } = rowRoom(i);
-  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top };
-  const portal = placed(i, "back"), terminal = placed(i, "front"), script = last === "script";
+  const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
+  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top, door };
+  const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
-  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
-  // At four and five spiders, make room for each Fright bar (a tap on a phone) before sizing the desk.
+  const opened = placed(i, "door");
+  if (opened !== undefined && door !== null) place(opened, door.feet.x, door.feet.y, door.height);
+  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && uid !== opened && i.stands.get(uid) !== "shut");
+  // The line's room is kept from its first spider on (a tap for each on a phone), so the desk and the star stand still.
+  const stood = script ? Math.max(places(i), row.length) : row.length;
   const tear = portal === undefined ? 0 : tap;
   // Share the spare width with the tear on phones, keeping it taller than the seated figure.
   const gap = w * .025;
-  const spare = w - gap - row.length * lineShare;
+  const spare = w - gap - stood * lineShare;
   const share = tap && portal !== undefined && terminal !== undefined ? width(terminal) / (width(terminal) + width(portal) * 1.1) : 1;
-  const placeWidth = Math.max(w * .16, Math.min(w * .35, spare - tear, spare * share));
+  const placeWidth = Math.max(w * .16, Math.min(w * (tap ? .35 : .3), spare - tear, spare * share));
   const desk = terminal === undefined ? 0 : Math.min(Math.max(48, heroH * i.sizes.get(terminal)!.scale), placeWidth / width(terminal), h * .58);
   const edge = right - (terminal === undefined ? 0 : width(terminal) * desk + gap);
   if (terminal !== undefined) place(terminal, right - desk * width(terminal) / 2, ground, desk);
-  const margin = portal === undefined ? 0 : Math.min(.25 * w, Math.max(tear, edge - left - row.length * lineShare));
+  const margin = portal === undefined ? 0 : Math.min(.25 * w, Math.max(tear, edge - left - stood * lineShare));
   if (portal !== undefined) {
-    // Even with four spiders, leave the portal a clear tap beside the first spider's intent.
+    // At the far end of the line, which comes out of it: over the wall behind the last places, and on a phone past them,
+    // a clear tap beside the last one's sign.
     const room = tap ? margin : w * .29;
     const tall = Math.min(heroH, h * (margin ? .74 : .59), room / width(portal));
-    place(portal, left + Math.min(room / 2, tall * width(portal) / 2 + .025 * w), top + tall, tall);
+    place(portal, tap ? edge - room / 2 : left + STAR_AT * w, top + tall, tall);
   }
   const shut = i.roster.filter(uid => i.stands.get(uid) === "shut");
   const past = [...new Set([...(i.cells ?? []).flat().filter(uid => shut.includes(uid)), ...shut])];
   // On the shortest phones put the cells just behind the desk, clear of the attack chips.
   const short = h < 145;
-  const bank = !script ? w * .34 : short && terminal !== undefined ? right - edge : w * .54;
-  const slot = bank / Math.max(1, past.length);
+  const celled = (uid: number) => Math.max(.9, width(uid) + .15);
+  const bank = !script ? Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23)) : short && terminal !== undefined ? right - edge : w * .54;
+  // They hang where they will for the rest of the fight from his first step into the room, a place kept for its part
+  // (2026-12-23): they stood small on the floor until it was shut in, and were all under the ceiling in the same moment.
+  const slot = bank / Math.max(1, past.length + (part ? 1 : 0));
   const back = !script ? ground : short ? ground - desk - .035 * h : top + Math.min(h * .35, (h - 110) * .65);
   past.forEach((uid, k) => {
-    const height = Math.min(h * .23, (back - top) * .84, slot / Math.max(.9, width(uid) + .15));
+    const height = Math.min(h * .23, (back - top) * .84, slot / celled(uid));
     place(uid, right - bank + (k + .5) * slot, back, height);
   });
-  const from = left + margin;
-  const to = script || !past.length ? edge : right - bank - w * .02;
-  return { row, from, to, spots, ceiling: script && past.length && !short ? back + h * .02 : top };
+  const from = left;
+  // The part is as tall as the room, so it stands beside the cells and not under them.
+  const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - w * .02;
+  return { row, from, to, spots, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
 }
+
+/**
+ * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (art.tsx
+ * `openCage`). What is in the cage stands between the bars. Regression (a fresh player, 2026-12-23): the huddle was laid
+ * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
+ */
+export const CAGE_BODY = 0.8;
 
 /** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
 export const HUDDLE = 0.35;
+/** How far they overlap at the most, in a cage too narrow for them, before any of them is drawn smaller. */
+const CRUSH = 0.45;
 /** Two pairs in the cage stand this far apart, and the one left over has room for another of its own width by this share of it (A Cell for Two). */
 const PAIR_GAP = 0.12;
 export const SEAT = 0.4;
@@ -107,24 +172,31 @@ export const SEAT = 0.4;
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
  * the middle of each is: one huddle in board order, or, where they pair off, each pair a huddle of its own in the order
- * they ran in, the one left over with room beside it. `wide`: a thing's own width.
+ * they ran in, the one left over with room beside it. `room`: the width between the bars. `wide`: a thing's own width.
  */
 export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
   const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const told = (i.pairs ?? []).map((p) => ({ of: p.of.filter((uid) => inside.includes(uid)), over: p.over === true })).filter((p) => p.of.length > 0);
   const rest = inside.filter((uid) => !told.some((p) => p.of.includes(uid)));
   const groups = [...told, ...(rest.length === 0 ? [] : [{ of: rest, over: false }])];
-  const x = new Map<number, number>();
-  let at = 0;
-  groups.forEach((g, k) => {
-    if (k > 0) at += PAIR_GAP * wide(g.of[0]!);
-    g.of.forEach((uid, n) => {
-      if (n > 0) at -= HUDDLE * Math.min(wide(uid), wide(g.of[n - 1]!));
-      x.set(uid, at + wide(uid) / 2);
-      at += wide(uid);
+  const laid = (overlap: number): { readonly x: ReadonlyMap<number, number>; readonly at: number } => {
+    const x = new Map<number, number>();
+    let at = 0;
+    groups.forEach((g, k) => {
+      if (k > 0) at += PAIR_GAP * wide(g.of[0]!);
+      g.of.forEach((uid, n) => {
+        if (n > 0) at -= overlap * Math.min(wide(uid), wide(g.of[n - 1]!));
+        x.set(uid, at + wide(uid) / 2);
+        at += wide(uid);
+      });
+      if (g.over) at += SEAT * wide(g.of[0]!);
     });
-    if (g.over) at += SEAT * wide(g.of[0]!);
-  });
+    return { x, at };
+  };
+  const loose = laid(HUDDLE).at;
+  const tight = laid(CRUSH).at;
+  // The width falls evenly as they close up, so the overlap that just fits is read off the two.
+  const { x, at } = laid(loose <= room ? HUDDLE : tight >= room ? CRUSH : HUDDLE + ((CRUSH - HUDDLE) * (loose - room)) / (loose - tight));
   const fit = at <= room ? 1 : room / at;
   return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
 }
