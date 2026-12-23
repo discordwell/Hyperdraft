@@ -18,7 +18,7 @@
 .tb-right{position:absolute;right:20px;bottom:20px;width:212px;display:grid;gap:10px}.tb .tb-end{padding:15px 16px;--plate:#dfe9f7;--lit:#fff;--seam:#a9b4c4;--cut:12px;color:#1b1206;display:grid;gap:2px}.tb .tb-end:hover:not(:disabled){--plate:#fff}.tb-end b{font:700 25px/1 "Barlow Condensed"}.tb-end span{font-size:16px}.tb-end .bad{color:#8d0f1e}.tb-end .good{color:#0c5a34}
 
 /* a card is a window onto its deed (../pieces/cards.js): the picture is the whole card, the name lies on it in the color of its kind, the frame and the ground under the words are of that color too */
-.card{--ground:color-mix(in srgb,var(--tone) 30%,#0a1429);pointer-events:auto;position:relative;width:172px;height:150px;border-radius:8px;background:var(--pic,none) 50% 0/cover var(--ground);color:#f4f7ff;display:flex;flex-direction:column;box-shadow:0 6px 18px #0008;cursor:grab;overflow:hidden;transition:transform .12s;touch-action:none}
+.card{--ground:color-mix(in srgb,var(--tone) 30%,#0a1429);pointer-events:auto;position:relative;width:172px;height:150px;border-radius:8px;background:var(--pic,none) 50% 0/100% auto no-repeat var(--ground);color:#f4f7ff;display:flex;flex-direction:column;box-shadow:0 6px 18px #0008;cursor:grab;overflow:hidden;transition:transform .12s;touch-action:none}
 .card::after{content:'';position:absolute;inset:0;border:3px solid var(--tone);border-radius:inherit;pointer-events:none}
 
 .card header{align-self:flex-start;box-sizing:border-box;max-width:100%;background:var(--tone);color:#fff;font:700 20px/1 "Barlow Condensed";padding:7px 11px 6px;border-radius:0 0 9px;display:flex;gap:9px}
