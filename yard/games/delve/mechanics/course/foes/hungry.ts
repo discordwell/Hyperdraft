@@ -36,7 +36,7 @@ const held = (x: FoeCtx): readonly HeldLight[] => (x.me.own?.["held"] as unknown
 const burns = (x: FoeCtx): number => LIT[x.hard ? 1 : 0] * Math.min(LIT_MOST, held(x).length - (x.me.own?.["ate"] === x.es.enc.turn ? 1 : 0));
 
 export const hungry: Foe = {
-  says: (hard) => `Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds ${LIT[hard ? 1 : 0]} to its blow, up to ${LIT_MOST * LIT[hard ? 1 : 0]}.`,
+  says: (hard) => `It eats your newest light and grabs you; with none, twice as hard. Each light in it adds ${LIT[hard ? 1 : 0]}, up to ${LIT_MOST * LIT[hard ? 1 : 0]}.`,
   more: [
     "It eats on its turn, after your Work, so a light still does its work in the turn you set it. Of two set in one Work, the one further right is the newest.",
     "Your lights stay in it while it stands, and each adds to its blow from the turn after it was eaten. The moment it falls, each is lit again beside the course.",
