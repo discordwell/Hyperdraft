@@ -1,7 +1,7 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
 // sentence, CONTINUE when the slot holds a run this build loads, NEW RUN (which comes first over a run that is won:
-// going-on.ts), SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load
-// says why in one line; its profile is kept.
+// going-on.ts), the first lesson for a game with one, SETTINGS, RULES for a game with terms, and CREDITS for a game with
+// credits. A save this build cannot load says why in one line; its profile is kept.
 
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
@@ -14,6 +14,7 @@ import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
+import { LESSON_LABEL, LESSON_TIP, playLesson } from "../lesson/play.ts";
 
 /** The title's size on a phone, where the desk's 56 px would take a third of the page's height. */
 const PHONE_TITLE = 40;
@@ -53,6 +54,11 @@ export function Title() {
       </TipButton>
       {going?.first === false && onward}
       {!phone && past}
+      {store.game.lesson !== undefined && (
+        <TipButton words={LESSON_TIP} data-control="lesson" onClick={() => playLesson(store)}>
+          {LESSON_LABEL}
+        </TipButton>
+      )}
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>

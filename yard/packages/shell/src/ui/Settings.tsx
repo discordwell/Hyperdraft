@@ -14,11 +14,10 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
 import { RULES_TIP } from "./RunBar.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/Tutorial.tsx";
-import { playLesson } from "../lesson/play.ts";
+import { LESSON_LABEL, LESSON_TIP, playLesson } from "../lesson/play.ts";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
-const LESSON_TIP = { title: "Play the lesson", line: "A few steps on boards of their own. Your run waits." } as const;
 
 /** A choice of the drawer: its value, its words, and what it does in a sentence, its tooltip (ask T7-tip-shell-more). */
 type Option<T extends string> = { readonly v: T; readonly label: string; readonly line: string };
@@ -111,7 +110,7 @@ export function Settings() {
             )}
             {store.game.lesson !== undefined && (
               <TipButton words={LESSON_TIP} data-control="lesson" onClick={() => playLesson(store)} style={{ alignSelf: "flex-start" }}>
-                PLAY THE LESSON
+                {LESSON_LABEL}
               </TipButton>
             )}
           </Group>

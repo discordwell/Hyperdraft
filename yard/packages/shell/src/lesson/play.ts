@@ -4,6 +4,7 @@
 import type { Store } from "../app/store.ts";
 import type { ActionKey, GameShape, Namespace, ObsOf, StateOf } from "../game.ts";
 import { storageKey } from "../game.ts";
+import { readGuide } from "../wiki/Tutorial.tsx";
 import type { Step, Table, Turns } from "./lead.ts";
 import { lead } from "./lead.ts";
 
@@ -23,13 +24,18 @@ export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
   order(key: ActionKey): string | null;
 };
 
+/** What the lesson is asked for by, on the title and in Settings. */
+export const LESSON_LABEL = "PLAY THE LESSON";
+export const LESSON_TIP = { title: "Play the lesson", line: "A few steps on boards of their own. Your run waits." } as const;
+
 /** The lesson's mark on this device: how it was left. Absent until then. */
 export const lessonKey = (ns: Namespace): string => storageKey(ns, "lesson");
 /** The pages it was left on, for a device that keeps nothing. */
 const left = new WeakSet<object>();
 
-/** Whether this device has finished or skipped it. */
+/** Whether this device has finished or skipped it, or belongs to somebody who has played: a run is behind him, or the guide beside a fight was. */
 export function lessonLeft(store: Store<GameShape>): boolean {
+  if (store.past.last.length > 0 || readGuide(store.deviceStore(), store.game.ns) === "done") return true;
   try {
     return left.has(store) || (store.deviceStore()?.getItem(lessonKey(store.game.ns)) ?? null) !== null;
   } catch {
