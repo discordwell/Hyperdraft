@@ -34,7 +34,7 @@ const press = (s: State, key: string): State | null => {
 };
 const end = (s: State): State => (s.over === null ? (press(s, "end") ?? s) : s);
 
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 0.7, strike: 3, throw: 4, put: 2, drop: 0.5, use: 2, sit: 0.3 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 0.7, strike: 3, throw: 4, put: 2, stow: 2, drop: 0.5, use: 2, sit: 0.3 };
 /** Whole turns to choose from. `may` leaves out what a dull player never does. */
 function plans(from: State, n: number, d: Die, may: (key: string, s: State) => boolean = () => true): Plan[] {
   const out: Plan[] = [{ keys: [], s: from }];
