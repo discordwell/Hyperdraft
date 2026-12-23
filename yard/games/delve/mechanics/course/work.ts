@@ -263,6 +263,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     const most = n <= 0 ? 0 : (port.foesAsk?.most(f, hit) ?? Infinity);
     if (most <= 0) {
       w.stopped.add(f);
+      port.stopped?.(card, f, lift);
       return null;
     }
     w.stopped.delete(f);

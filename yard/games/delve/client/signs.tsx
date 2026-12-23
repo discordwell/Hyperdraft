@@ -498,11 +498,13 @@ export type Picked = { readonly left: number } | "other" | null;
 const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds"]);
 
 /** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
-export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true };
+export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true; /** What a foe stops of it is struck through on the card itself (course.tsx `stoppedOn`). */ readonly struck?: true };
+/** What a card's own stroke says. */
+const STRUCK: ReadonlySet<SignKind> = new Set<SignKind>(["sticks", "stops", "breaks"]);
 /** The one mark a thing wears, its own and those of the blocks it lies on, the worst of them; null for none. */
 export type Worn = { readonly sign: Sign; readonly n: string | undefined };
 export function wornBy(on: SignsOn, b: Bearer): Worn | null {
-  const signs = signsAt(on, b.at, b.uid, b.width);
+  const signs = signsAt(on, b.at, b.uid, b.width).filter((s) => b.struck !== true || !STRUCK.has(s.kind));
   const sign = tagOf(signs);
   return sign === null ? null : { sign, n: blowsOf(sign, signs) };
 }
