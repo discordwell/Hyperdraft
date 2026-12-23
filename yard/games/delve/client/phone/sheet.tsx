@@ -14,9 +14,9 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card } from "../card.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { tierName } from "../../mechanics/course/words.ts";
+import { markedNew } from "../listed.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
-import { withoutPeek } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
 import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
@@ -85,7 +85,7 @@ export function PhoneSheet(props: SheetProps) {
   const s = phoneCardSheet(props.room);
   const shown = up && props.raised !== null ? props.raised : props.faced;
   const tier = up && props.raised !== null ? props.raised.tier : props.tier;
-  const line = withoutPeek(shown.said.line);
+  const { line } = shown.said;
   const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
@@ -121,7 +121,7 @@ export function PhoneSheet(props: SheetProps) {
       </div>
       {props.raised !== null && (
         <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} data-peek-tier={String(props.raised.tier)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", ...cardFrame(props.raised.tier), outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
-          <Card face={props.raised.face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
+          <Card face={markedNew(props.raised, props.faced).face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
           <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -10, width: 22, height: 22, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
             <Glyph name="peek" size={14} />
           </span>

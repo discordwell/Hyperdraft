@@ -300,35 +300,21 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
 }
 
 /**
- * On the reward, the fight its choice opens at once, by name: the pack's step for the skip (or a take) lands on a fight
- * with no run page between (T7 r6 fixer, 2026-12-09, looker-first-timer F2: before the Great Tor a card taken began the
- * boss at once, and the forge's raise was lost). Null anywhere else, and when the run page comes next.
+ * On the reward, the fight its choice opens at once, by name: an act's first, which opens as the act does (T7 r6 fixer,
+ * 2026-12-09, looker-first-timer F2). Null anywhere else, and where the map comes next, as it does before every other stop
+ * (content/map.ts `waits`).
  */
 function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
-  // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
-  // by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss, which waits on the run
-  // page (ADDENDUM 10 item 7; content/map.ts `waits`), and the bunk, whose night is his to spend (2026-12-22), so the
-  // client takes no step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it
-  // stepped past, is gone with the board). No reward's choice opens the act's boss now.
   const r = step(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;
   if (next.view !== "encounter") return null;
-  // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
-  const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
-  if (r.state.run.act === state.run.act) {
-    // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
-    // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
-    const heal = Math.max(0, r.state.run.hp - state.run.hp);
-    // A fight the run goes straight on to says here that it is a harder one, or what it pays, where its way would have.
-    const pay = orePay(g, next.case.id);
-    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: true } : {}), ...(pay === null ? {} : { pay }) };
-  }
+  if (r.state.run.act === state.run.act) return { name: next.case.name, act: null };
   // A card taken changes no health, so what the step gives back is the heal between the acts.
-  return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
+  return { name: next.case.name, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
 }
 
 /** On the page after a fight won, what its winning Work made of him who waits with the act's boss. */

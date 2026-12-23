@@ -30,7 +30,8 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
-import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
+import { discardOf, drawPileOf } from "../deck.tsx";
+import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { PICK_KEYS } from "../hand.tsx";
@@ -1828,11 +1829,8 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
 
 describe("a reward whose choice opens the next fight at once", () => {
   // Looker-first-timer F2: after the Woken Bear, with 3 bluesilver ore and the forge offering Pick and Chisel, Sledge was
-  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. A1 r2
-  // (2026-12-12, LN162): on the map a row with one way on is gone straight on to only when the forge has nothing to
-  // raise (core run/days.ts `startDay`), so a raise on offer keeps the run page, and the raise is never lost.
-  /** A reward whose choice goes straight on into the act's middle fight: the run on Hard's (facts.tsx `script`). */
-  const beforeOneWay = (): DelveState => frame(FRAME.rewardOneWay);
+  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. The map
+  // comes before every stop after the act's first now (content/map.ts `waits`), so a raise is never lost.
   /** The same reward with `ore` bluesilver to spend at the forge. */
   const withOre = (s: DelveState, ore: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ...(s.inner.run.mech?.["course"] as object), ore: { 2: ore } } } } } });
 
@@ -1856,7 +1854,7 @@ describe("a reward whose choice opens the next fight at once", () => {
   });
 
   it("names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take", () => {
-    const s = withOre(beforeOneWay(), 9);
+    const s = withOre(frame("reward"), 9);
     const o = engine.observe(s);
     expect(forgeOffers(o, o.legal).length, "the forge offers a raise").toBeGreaterThan(0);
     expect(o.next).toBeNull();
@@ -2138,9 +2136,9 @@ describe("the draw and discard piles", () => {
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.drawers[name]!, { box: b.box, model, send: () => {} })));
     };
     const shown = drawer("discard", s);
-    for (const c of discardOf(o)) expect(shown).toContain(`data-card="${html(c.name)}"`);
+    for (const c of discardOf(o)) expect(shown).toContain(`>${html(c.name)}</span>`);
     const draw = drawer("draw", s);
-    for (const c of drawPileOf(o)) expect(draw).toContain(`data-card-uid="${c.uid}"`);
+    for (const c of drawPileOf(o)) expect(draw).toContain(`>${html(c.name)}</span>`);
     // An empty pile's drawer says so.
     expect(drawer("discard", s0)).toContain("No cards are in the discard pile.");
     // The shell titles each drawer by the game's words.

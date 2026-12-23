@@ -33,11 +33,12 @@ import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
+import { STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
 import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
-import { PEEK_LINE, cellAt, faceOf, layoutOfModel } from "../table.tsx";
+import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
 import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_TITLE, RIM_TITLE, figureBox, putsBack } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
@@ -49,7 +50,7 @@ import { acrossCentres } from "../phone/map.tsx";
 import { COL_W, FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { SMALL, smallTall } from "../phone/small.tsx";
-import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
+import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
@@ -134,12 +135,17 @@ const figOf = (tag: string, attr: string): string => new RegExp(`${attr}="([^"]*
 /** Where a foe's intent's foot stands on a phone page, and its centre. */
 const headFoot = (markup: string, fig: string): { readonly x: number; readonly foot: number } => (({ x, y }) => ({ x, foot: y }))(boxOf(tagsWith(markup, { "data-head-of": fig })[0]!));
 
-/** A button's markup without the lines that read a tapped word first (named.tsx `readsFirst`). */
+/**
+ * A button's markup without the lines that read a tapped word first (named.tsx `readsFirst`), and without what a card's own
+ * words say, on its face or in a list: no word of those looks like one to press (the shell's card/style.ts `data-worded`),
+ * and all of the card is pressed for it.
+ */
 const pressing = (button: string): string => {
-  const from = button.search(/<span[^>]*data-reads-first/);
-  if (from < 0) return button;
+  const line = /<(span|div)\b[^>]* data-(?:reads-first|worded)=/.exec(button);
+  if (line === null) return button;
+  const [, tag] = line, from = line.index;
   let depth = 0;
-  for (const m of button.slice(from).matchAll(/<span\b|<\/span>/g)) if ((depth += m[0] === "</span>" ? -1 : 1) === 0) return pressing(button.slice(0, from) + button.slice(from + m.index + 7));
+  for (const m of button.slice(from).matchAll(new RegExp(`<${tag}\\b|</${tag}>`, "g"))) if ((depth += m[0].startsWith("</") ? -1 : 1) === 0) return pressing(button.slice(0, from) + button.slice(from + m.index + m[0].length));
   throw new Error("an unclosed line");
 };
 /** Every button of a page's markup. */
@@ -359,7 +365,7 @@ describe("the run's pages on a phone", () => {
     for (const s of PHONES) {
       const { markup } = onPhone(frame("trader"), s);
       const fence = fenceOf(frame("trader"));
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, line: "", leftover: 0 });
       // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
       expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
       expect(tagsWith(markup, { "data-drop": DROP.takeOut }).length, at(s)).toBe(1);
@@ -548,21 +554,17 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
 describe("the words for the hand that plays", () => {
   it("pairs each mouse sentence with a finger's, and the desk's words still hold the mouse's", () => {
-    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([PEEK_LINE, HINTS.lay.words, "Drag a card here to lay it."]);
+    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([HINTS.lay.words, "Drag a card here to lay it."]);
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(/click|drag|hover|mouse/i);
   });
 
-  it("says a finger's gesture on touch and a mouse's for a mouse, on the hand's cards, the blocks and the hint", () => {
+  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks and the hint", () => {
     const s = { w: 844, h: 390 };
     const touched = onPhone(firstFight(), s, "touch");
     const touch = touched.markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
-    expect(touch).toContain(PEEK_LINE_TOUCH);
-    expect(touch).not.toContain(PEEK_LINE);
     expect(touch).toContain(BLOCK_LINE_TOUCH);
     expect(touch).not.toContain("Drag a card here to lay it.");
-    expect(mouse).toContain(PEEK_LINE);
-    expect(mouse).not.toContain(PEEK_LINE_TOUCH);
     expect(mouse).toContain("Drag a card here to lay it.");
     // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
     // turn, in a finger's words; the desk's for a mouse.
@@ -875,7 +877,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const st = rich(frame(FRAME.trader), 999);
       const fence = fenceOf(st);
       const { markup } = onPhone(st, s);
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, line: "", leftover: 0 });
       // Each card stands on its shelf's zone, at the read face (its rules at 12 px), every ware where the layout puts it.
       expect(tagsWith(markup, { "data-zone": "shop" }).length, at(s)).toBe(4);
       expect(tagsWith(markup, { "data-zone": "own" }).length, at(s)).toBe(2);
@@ -888,13 +890,11 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       for (const w of l.wares) expect(Math.min(w.r.w, w.r.h), at(s)).toBeGreaterThanOrEqual(TAP);
       // Every price is drawn, a keepsake's whether or not the gold reaches it.
       for (const r of fence.relics) expect(markup, `${at(s)} ${r.name}`).toContain(`<span>${r.price}</span>`);
-      // Every card of the pack stands in the column as a tab a finger tall, one of them dragged across, never pressed.
-      const tabs = tagsWith(markup, { "data-pack-card": null });
-      expect(tabs.length, at(s)).toBe(st.inner.run.deck === undefined ? 0 : Object.keys(st.inner.run.deck).length);
-      for (const t of tabs) {
-        expect(boxOf(t).h, at(s)).toBeGreaterThanOrEqual(TAP);
-        expect(t, at(s)).toContain("touch-action:pan-y");
-      }
+      // Every kind of card in the pack stands in the column at least a finger tall, dragged across onto a ware.
+      const pack = tagsWith(markup, { "data-pack-card": null });
+      expect(pack.flatMap((t) => /data-pack-card="([\d ]+)"/.exec(t)![1]!.split(" ")).length, at(s)).toBe(Object.keys(st.inner.run.deck).length);
+      for (const t of pack) expect(t, at(s)).toContain("touch-action:pan-y");
+      expect(STRIP.least).toBeGreaterThanOrEqual(TAP);
       // Where her shelf is wider than the room it scrolls across, inside the room.
       const shelf = tagsWith(markup, { "data-shelves": null });
       expect(shelf.length).toBe(1);
@@ -910,7 +910,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     // The longest keepsake's name and words of the game's whole pool stand in a ware at every phone.
     const relics = Object.values(gameForRun(game, {}).content.relics ?? {});
     for (const s of PHONES) {
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line: "", leftover: 0 });
       for (const r of relics) {
         const w = wrap(`${r.name} ${r.says ?? ""}`, 12, l.keepsake.w - 12);
         expect(w.fits && 6 + KEEPSAKE_PIC + 4 + w.lines * lineH(12) + 6 <= l.keepsake.h, `${at(s)} ${r.name}`).toBe(true);
@@ -918,11 +918,11 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     }
   });
 
-  it("captions her own shelf in one line over it", () => {
+  it("captions her own shelf in one line over the first of its cards, whole while the second is out of sight", () => {
     for (const s of PHONES) {
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line: "", leftover: 0 });
       expect(l.caption).not.toBeNull();
-      expect(wrap(OWN_CAPTION, 12, l.caption!.w).lines, at(s)).toBe(1);
+      expect(wrap(OWN_CAPTION, 12, l.face.w - 16).lines, at(s)).toBe(1);
     }
   });
 
@@ -949,7 +949,9 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const back = tagsWith(open, { "data-control": WAY_BACK });
       expect(back.length, at(s)).toBe(1);
       expect(back[0], at(s)).toContain(`min-height:${TAP}px`);
-      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(removeKeys(st).length);
+      // Cards just alike stand once.
+      const kinds = new Set(removeKeys(st).map((l) => { const g = client.gestures(l, engine.observe(st)); return g.kind === "click" ? g.via?.at(-1) : undefined; }));
+      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(kinds.size);
       // Regression (his phone, 2026-12-22; gfx/input/phone-play.touch.spec.ts): a second quick tap where the tile had been
       // landed on a card of the deck it opened, and took it out. No removal is on the page before a card is picked.
       expect(open, at(s)).not.toContain('data-action-key="inner:removeCard');
@@ -996,10 +998,10 @@ describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)"
       for (const s of PHONES) {
         const { markup } = onPhone({ ...base, inner }, s);
         // A stop that pays gold says how much (a fight's); the Trader's says what gold does there.
-        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip="[^"]*\d+ (to \d+ )?gold/.test(t));
+        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip-line="[^"]*\d+ (to \d+ )?gold/.test(t));
         expect(stops.length, `act ${act} ${at(s)}`).toBeGreaterThan(0);
         for (const t of stops) {
-          const tip = /data-tip="([^"]*)"/.exec(t)![1]!;
+          const tip = /data-tip-line="([^"]*)"/.exec(t)![1]!;
           expect(tip, `act ${act} ${at(s)}`).toMatch(/\b\d+ to \d+ gold/);
           expect(tip.replaceAll(/\d+ to \d+ gold/g, ""), `act ${act} ${at(s)}`).not.toMatch(/\d+ gold/);
           expect(Math.min(boxOf(t).w, boxOf(t).h), `act ${act} ${at(s)} ${t}`).toBeGreaterThanOrEqual(TAP);
@@ -1197,7 +1199,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   it("gives why a card trades for nothing the room it takes in the face it is drawn in, over the cards", () => {
     for (const s of PHONES)
       for (const line of STALL_WHYS) {
-        const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line, leftover: 0 });
+        const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line, leftover: 0 });
         const r = l.parts.find((p) => p.name === "line")!.r;
         expect(wrap(line, 12, r.w, "display").lines, `${at(s)} "${line}"`).toBe(1);
         expect(r.y + r.h, `${at(s)} "${line}"`).toBeLessThanOrEqual(l.wares[0]!.r.y);

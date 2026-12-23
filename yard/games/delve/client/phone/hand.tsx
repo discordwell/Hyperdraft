@@ -41,7 +41,7 @@ import { useSaid } from "./words.tsx";
 export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly order: number | null; readonly firing: boolean; readonly more?: boolean };
 
 /** What a tab's drag carries: the small card, standing over the finger so the finger hides none of it. */
-export const TAB_GHOST = { w: SMALL.held, h: 80 } as const;
+const TAB_GHOST = { w: SMALL.held, h: 80 } as const;
 
 /** How large the first thing a card does stands on a tab with `room` px across and `high` left under its name: its number is 1.3 times its letters. */
 function firstPx(first: string, room: number, high: number): number {

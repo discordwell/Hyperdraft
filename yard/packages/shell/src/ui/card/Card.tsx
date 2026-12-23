@@ -49,8 +49,8 @@ export type CardProps = {
   readonly zone?: string | undefined;
   /** False knocks the cost mark out: it cannot be played now. */
   readonly playable?: boolean | undefined;
-  /** Keyword tooltips on pointing; off where the card is too small to point at words. */
-  readonly tips?: boolean | undefined;
+  /** Keyword tooltips on pointing; off where the card is too small to point at words. "learned": of the words a worded face sets bold alone (card/style.ts). */
+  readonly tips?: Tipped | undefined;
   /** The kind's word on the face (default on); a hand may leave it to the tooltip to keep the words at rest few. */
   readonly kindWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
@@ -277,10 +277,13 @@ export function framePath(w: number, h: number, s: number, r: number): string {
   return `M${i + r} ${i}H${w - i - r}A${r} ${r} 0 0 1 ${w - i} ${i + r}V${h - i - r}A${r} ${r} 0 0 1 ${w - i - r} ${h - i}H${i + r}A${r} ${r} 0 0 1 ${i} ${h - i - r}V${i + r}A${r} ${r} 0 0 1 ${i + r} ${i}Z`;
 }
 
-function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+/** Which of a face's words explain themselves when pointed at (`CardProps.tips`). */
+type Tipped = boolean | "learned";
+
+function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; readonly tips: Tipped }) {
   // A game's term: drawn as every sentence's are (ui/Words.tsx), marked alone where the face is too small to point at.
   const term = useTerms()?.byId.get(props.keyword.term ?? "");
-  if (term !== undefined) return <TermWord text={props.text} term={term} way={props.tips ? "tip" : "mark"} />;
+  if (term !== undefined) return <TermWord text={props.text} term={term} way={props.tips === true || (props.tips === "learned" && term.learned === true) ? "tip" : "mark"} />;
   return <LegacyKeyword {...props} />;
 }
 
@@ -291,7 +294,7 @@ function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; 
  * 2026-12-20): on the stub a tap on "Block" in a hand card opened Block's words and took the tap from the card. Inside a
  * held explanation it goes on in, as a term does (`InWord`); it has no wiki page.
  */
-function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: Tipped }) {
   const at = useContext(ExplainContext);
   const tip = useTip({ title: props.keyword.name, line: props.keyword.meaning }, { focusable: false });
   if (at !== null)
@@ -389,7 +392,7 @@ export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined):
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
 }
 
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
+export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
   const { was, ...rest } = props;
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
   // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
@@ -413,7 +416,7 @@ export function RulesText(props: { readonly text: string; readonly size: number;
   return <PlainRules {...rest} />;
 }
 
-function PlainRules(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
+function PlainRules(props: { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined }) {
   const store = useStore();
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
@@ -792,7 +795,7 @@ function measured(text: HTMLElement, share: (words: Settable) => WordedFit): Wor
 }
 
 /** The first thing a card does, its number the largest thing said on it; new since `was`, the number is marked as a new word is. */
-export function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly stopped: boolean; readonly tips: boolean; readonly size: number }) {
+export function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly stopped: boolean; readonly tips: Tipped; readonly size: number }) {
   const had = props.was?.match(/\d+/)?.[0];
   return (
     <span className="card-first" data-card-first="" data-stopped={props.stopped ? "" : undefined}>
@@ -808,7 +811,7 @@ export function FirstSaid(props: { readonly words: string; readonly was: string 
 }
 
 /** A face's sentences under or after the first thing, the first `lines` of them drawn: one that goes on from it is told apart (`goesOn`), since it breaks there where it is too long. */
-export function RestSaid(props: { readonly first: string; readonly rest: string; readonly lines: number; readonly was: string | undefined; readonly size: number; readonly tips: boolean; readonly names: NamesOnFace }) {
+export function RestSaid(props: { readonly first: string; readonly rest: string; readonly lines: number; readonly was: string | undefined; readonly size: number; readonly tips: Tipped; readonly names: NamesOnFace }) {
   const { first, rest, lines, ...how } = props;
   if (rest === "") return null;
   return rest.split("\n").map((line, i) => (
@@ -1164,8 +1167,8 @@ export function Card(props: CardProps) {
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
             <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
-                {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} stopped={f.stopped === true} size={said.px} tips={props.tips === true} />}
-                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} size={said.px} tips={props.tips === true} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />}
+                {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
+                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} />}
               </div>
             </div>
           </div>
