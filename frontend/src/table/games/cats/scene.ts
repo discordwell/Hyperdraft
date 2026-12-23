@@ -1,5 +1,6 @@
 /** The small scenes of the room, each with its sound: a fight on the sill, a cat that comes down somewhere. The page calls them; what they draw is in `act.ts`. */
 import { say } from '../../audio';
+import { still } from '../../kit/motion';
 import { burst, flash, lands, moves, shakes, type Shape } from './act';
 import type { Bout } from './fight';
 import type { Layout } from './layout';
@@ -24,8 +25,9 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
   const loser: Who = winner === 'you' ? 'foe' : 'you', layer = layerOf(room), px = at.k * at.s, breed: Breed = best.breed;
   const from = at.stand[winner], to = at.stand[loser], way = Math.sign(to.x - from.x), mid = breed === 'scrappy' ? (from.x + to.x) / 2 : to.x, chest = to.y - 62 * at.standU * at.s;
   const pan = panOf(mid, at), theirs = winner === 'foe';
+  const on = still() ? 0 : 0.001; // where nothing moves nothing is waited for
   say('crouch', { pan: panOf(from.x, at), theirs });
-  say(breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] / 1000 - 0.11), pan, theirs, gain: -4 + 4 * hard });
+  say(breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard });
   bout.hits.forEach((ms, i) => {
     const last = i === bout.hits.length - 1, much = last ? hard : 0.2 + 0.2 * hard;
     flash(layerOf(room, true), mid - way * 20 * px, chest, (230 + 260 * much) * px, bout.hold * 3, ms - 12);
@@ -34,12 +36,12 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     if (last && hard > 0.3) burst(layer, { ...flies, shape: 'spark', n: Math.round(2 + 6 * hard), ink: ['#fff6d8', '#ffd978'], wide: 170, far: (110 + 130 * hard) * px, sinks: 10 * px, size: 0.55 * Math.max(0.6, px), ms: 420 });
     if (last && hard > 0.2) burst(layer, { x: to.x, y: to.y - 6 * px, way: -90, wide: 170, shape: 'puff', n: Math.round(2 + 4 * hard), ink: ['#fbf4e2', '#e6d6ba'], far: 80 * px, sinks: -12 * px, size: 0.8 * Math.max(0.6, px), ms: 620, after: ms + bout.hold + 250 });
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
-    say(breed === 'fluffy' ? 'flop' : 'hit', { after: ms / 1000, gain: last ? -7 + 7 * hard : -9, pan, theirs });
-    if (last && hard > 0.62) say('slam', { after: ms / 1000, gain: -6 + 6 * hard, pan, theirs });
+    say(breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -7 + 7 * hard : -9, pan, theirs });
+    if (last && hard > 0.78) say('slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs });
   });
   const decided = bout.hits[bout.hits.length - 1];
-  say(hard > 0.5 ? 'yowl' : 'mew', { after: decided / 1000 + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard });
-  if (loser === 'you' && hard > 0.4) say('hurt', { after: decided / 1000, gain: -6 + 5 * hard });
+  say(hard > 0.7 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard });
+  if (loser === 'you' && hard > 0.4) say('hurt', { after: decided * on, gain: -6 + 5 * hard });
   const curtain = room?.querySelectorAll('.cats-curtain')[loser === 'foe' ? 0 : 1];
   moves(curtain, [0, 1, -0.6, 0.35, -0.18, 0].map((n) => ({ transform: `rotate(${(-way * n * (0.5 + 2.3 * hard)).toFixed(2)}deg)` })), 1100, { delay: decided + bout.hold, easing: 'ease-in-out' });
   // Behind the hedge they duck when one of theirs is thrown, and look out further when it is one of yours.
@@ -99,6 +101,7 @@ export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
 export function turnScene(room: Element | null, yours: boolean): void {
+  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0 });
   if (!yours) {
     room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: i * 55, easing: 'ease-in-out' }));
     return;
