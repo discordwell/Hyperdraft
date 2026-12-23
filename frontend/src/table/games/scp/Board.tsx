@@ -46,7 +46,7 @@ function Asks() {
   if (q?.who === 'you' && table.yours) {
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
-      <div className="scp-asks">
+      <div className="scp-asks t-stuff">
         <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
         <div>
           <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
@@ -55,7 +55,7 @@ function Asks() {
       </div>
     );
   }
-  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
+  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
   return null;
 }
 

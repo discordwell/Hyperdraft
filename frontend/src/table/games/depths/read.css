@@ -2,6 +2,7 @@
 .t-table[data-game=depths] { --t-read-w: clamp(230px, 31vh, 320px); --t-read-words: 330px; --t-read-small: 220px; }
 .t-table[data-game=depths] .t-read { filter: drop-shadow(0 10px 13px rgb(1 5 9 / .62)); }
 .t-table[data-game=depths] .t-stuff {
+  --rim: 14px 24px 16px; --key: linear-gradient(#0f3141, #164558); --key-ink: #fff1cc; --key-edge: inset 0 3px 7px rgb(1 5 9 / .75), 0 0 0 2px #5e4717, 0 2px 0 2px rgb(255 243 200 / .7); --key-round: 3px;
   --slot: linear-gradient(38deg, transparent 41%, #3b2a0c 42% 58%, transparent 59%) no-repeat;
   --screw: radial-gradient(circle at 42% 36%, #f7e6b4 0 1px, #c4a256 3px 4.4px, #5e4717 5px 5.6px, rgb(60 42 12 / .35) 6px, transparent 6.6px) no-repeat;
   border-radius: 3px; color: #1d1507; text-shadow: 0 1px 0 rgb(255 243 200 / .55);
@@ -12,10 +13,10 @@
 }
 .t-table[data-game=depths] .t-read-words { gap: 5px; padding: 14px 24px 16px; }
 /* An open pile: on a chart table's plate of the same brass, sunk where they lie. */
-.t-table[data-game=depths] .t-sheet.t-stuff { gap: 26px; padding: 22px 38px 42px; border-radius: 5px; box-shadow: 0 0 0 3px #2a2210, inset 0 1px 0 1px #fbeec2, inset 0 -4px 0 rgb(84 58 14 / .55), 0 26px 50px rgb(1 5 9 / .7); }
+.t-table[data-game=depths] .t-stuff.t-large { gap: 26px; padding: 22px 38px 42px; border-radius: 5px; box-shadow: 0 0 0 3px #2a2210, inset 0 1px 0 1px #fbeec2, inset 0 -4px 0 rgb(84 58 14 / .55), 0 26px 50px rgb(1 5 9 / .7); }
 .t-table[data-game=depths] .t-stuff .t-sheet-body { scrollbar-color: #5e4717 transparent; background: linear-gradient(#0d2a36, #12384a); box-shadow: inset 0 5px 14px rgb(1 5 9 / .8), 0 0 0 2px #5e4717, 0 3px 0 1px rgb(255 243 200 / .7); border-radius: 3px; --out: 18px; }
 .t-table[data-game=depths] .t-stuff .dp-face-behind { overflow: clip; }
-.t-table[data-game=depths] .t-stuff .t-sheet-head { margin-top: -10px; font: 400 29px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; } .t-table[data-game=depths] .t-stuff .t-sheet-head strong { font: inherit; }
+.t-table[data-game=depths] .t-stuff :is(.t-sheet-head, .t-choice-head) { margin-top: -10px; font: 400 29px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; } .t-table[data-game=depths] .t-stuff .t-sheet-head strong { font: inherit; }
 .t-table[data-game=depths] .t-read[data-up] .t-read-words { border-radius: 0 0 3px 3px; margin-top: 4px; }
 .t-table[data-game=depths] .t-read .dp-face { box-shadow: 0 0 0 2px #2a2210, inset 0 0 0 2px #d9cfb4; }
 .t-table[data-game=depths] .t-read-name { font: 400 31px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
