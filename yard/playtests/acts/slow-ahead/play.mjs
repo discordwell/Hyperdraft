@@ -3,8 +3,10 @@ import { BLANK } from './build.mjs'
 import { ledger } from './ledger.mjs'
 
 const LONG = 40 // turns after which a fight has stalled, as in the build's own count
-/** The players. strongest: what the build itself measures with. simple: a person on a first evening: the player in a hurry by which the map guesses what a fight costs (one turn ahead, a few plans), and every card that lies there is taken. */
-export const PLAYERS = { strongest: { plan: 'best' }, simple: { plan: 'any', how: 'hurry', match: { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 } } }
+/** The players. strongest: what the build itself measures with. simple: a person on a first evening: the player in a hurry by which the map guesses what a fight costs (one turn ahead, a few plans), and every card that lies there is taken.
+ *  quick and hoarder are the two between them, for telling the fight from the way: quick thinks like the simple one and chooses like the strongest, hoarder thinks like the strongest and takes every card. */
+const QUICK = { how: 'hurry', match: { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 } }
+export const PLAYERS = { strongest: { plan: 'best' }, simple: { plan: 'any', ...QUICK }, quick: { plan: 'best', ...QUICK }, hoarder: { plan: 'any' } }
 /** The mind in her chair: mind(B, 'strongest')(s) gives the keys of a turn. */
 export function mind(B, who) { const { how, match } = PLAYERS[who], looks = B.player('looks', how && B.HURRY); return match ? (s) => (s.him ? B.answer(B.R.veiled(s), undefined, match) : looks(s)) : looks }
 /** The captain's: his keys, in his own chair. */

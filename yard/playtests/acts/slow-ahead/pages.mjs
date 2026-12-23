@@ -5,7 +5,7 @@ import * as T from './tables.mjs'
 const { f1, pc, sign } = T
 export function pages(B, runs, rows) {
   const out = [], put = (...l) => out.push(...l.flat()), again = came(runs, rows, B)
-  put('1. TURN BY TURN'); for (const p of ['strongest', 'simple']) { const l = runs.filter((r) => r.player === p); put(`${p}: ${l.length} runs, won ${pc(l.filter((r) => r.end === 'won').length, l.length)} of 100, ended in act 1, 2, 3: ${[1, 2, 3].map((a) => l.filter((r) => r.end !== 'won' && r.act === a).length).join(' ')}`) }
+  put('1. TURN BY TURN'); for (const p of ['strongest', 'simple', 'quick', 'hoarder']) { const l = runs.filter((r) => r.player === p); if (l.length) put(`${p}: ${l.length} runs, won ${pc(l.filter((r) => r.end === 'won').length, l.length)} of 100, ended in act 1, 2, 3: ${[1, 2, 3].map((a) => l.filter((r) => r.end !== 'won' && r.act === a).length).join(' ')}; captains beaten a run ${T.pm(l.map((r) => r.stops.filter((s) => s.tier !== 'fight' && s.how === 'won').length))}, steel at the end ${T.pm(l.map((r) => r.steel ?? r.choices.at(-1)?.steel ?? 0), 0)}`) }
   put('', T.turns(runs), '', T.leads(runs, 'strongest'), T.leads(runs, 'simple'), '', T.captains(runs, 'strongest'))
   put('', 'orders left over in matches', T.left(runs, 'strongest', 0), T.left(runs, 'simple', 0), T.left(runs, 'strongest', 1), 'and on the road (short fights)', T.left(runs, 'strongest', 0, ['fight']))
   const g = T.gap(runs); if (g) put('', `matches won: strongest ${Math.round(g.strongest)} of 100 (${g.n[0]}), simple ${Math.round(g.simple)} (${g.n[1]}); of the ${Math.round(g.all)} between them ${Math.round(g.acts)} go with the lead in acts after turn 6`); for (const [, l] of again.who) put(T.same(l))
