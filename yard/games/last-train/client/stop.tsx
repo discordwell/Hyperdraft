@@ -367,13 +367,13 @@ export const BILL_WORDS = { title: "The Devil's bill of sale", line: "He takes t
 export const BILL_IS_ON = `${BILL_WORDS.title} is on this card`;
 /**
  * One of his bills of sale nailed on a card, over the corner of its picture, clear of its name and words. `h`: the card's
- * height. Regression (a player's run, 2026-12-23): it hung below the picture of a card with many words, over the first two
+ * height; `low`: a phone's small card, whose name takes the row under its cost. Regression (a player's run, 2026-12-23): it hung below the picture of a card with many words, over the first two
  * lines of them.
  */
-export function BillOn(props: { readonly h: number; readonly tips?: false }) {
+export function BillOn(props: { readonly h: number; readonly tips?: false; readonly low?: boolean }) {
   const tip = useTip(BILL_WORDS);
   return (
-    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label={BILL_IS_ON} style={{ position: "absolute", right: "4%", top: "16%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
+    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label={BILL_IS_ON} style={{ position: "absolute", right: "4%", top: props.low === true ? "42%" : "16%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
       <Standing art={BILL} h={Math.round(props.h * 0.2)} />
     </span>
   );
@@ -579,7 +579,9 @@ export function footOf(o: Observation, given: readonly Given[], card: TakeOutCar
   const n = of === undefined ? 1 : o.run.deck.filter((c) => c.card === of.card && c.tier === of.tier).length;
   return [...(n > 1 ? [`×${n}`] : []), ...(pays === undefined ? [] : [pays])].join("  ");
 }
-const FOOT: CSSProperties = { position: "absolute", left: "50%", bottom: -9, transform: "translateX(-50%)", padding: "1px 8px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1px solid var(--game-ink-plum)", fontSize: 14, lineHeight: "18px", whiteSpace: "pre", pointerEvents: "none", zIndex: 1 };
+/** The room it has under a desk's card, whose words it leaves whole; the card's place is as much taller, since a list whose last row hangs out of it scrolls by that. */
+const FOOT_UNDER = 24;
+const FOOT: CSSProperties = { position: "absolute", left: "50%", bottom: -FOOT_UNDER + 2, transform: "translateX(-50%)", padding: "1px 8px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1px solid var(--game-ink-plum)", fontSize: 14, lineHeight: "18px", whiteSpace: "pre", pointerEvents: "none", zIndex: 1 };
 
 /** A card or a fitting of the page that asks which one: a card as the deck draws it, his bill on it where it has one, a fitting its picture and name, and its `foot`. */
 export function GivenThing(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly billed: boolean; readonly phone: boolean; readonly foot: string }) {
@@ -587,10 +589,11 @@ export function GivenThing(props: { readonly card: TakeOutCard; readonly at: Tak
   const { face } = card;
   const tip = useTip({ title: face.title, line: face.text }, { focusable: false });
   const foot = at.large || props.foot === "" ? null : <span className="display" data-given-foot={props.foot} style={props.phone ? { ...FOOT, bottom: 3 } : FOOT}>{props.foot}</span>;
+  const under = foot === null || props.phone ? 0 : FOOT_UNDER;
   if (card.uid < 0) {
     const px = at.large ? { name: props.phone ? 15 : 18, words: props.phone ? 12 : 13, picture: Math.round(at.h * 0.44) } : { name: props.phone ? 12 : 14, words: 0, picture: Math.round(at.w * 0.6) };
     return (
-      <span {...(at.large ? {} : tip)} style={{ position: "relative", width: at.w, height: at.h, boxSizing: "border-box", padding: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.phone ? 3 : 6, borderRadius: 8, background: "var(--game-ink-plum)", border: `2px solid ${at.selected ? "var(--focus)" : "var(--game-ink-steel)"}`, color: "var(--game-ink-bone)", textAlign: "center" }}>
+      <span {...(at.large ? {} : tip)} style={{ position: "relative", marginBottom: under, width: at.w, height: at.h, boxSizing: "border-box", padding: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.phone ? 3 : 6, borderRadius: 8, background: "var(--game-ink-plum)", border: `2px solid ${at.selected ? "var(--focus)" : "var(--game-ink-steel)"}`, color: "var(--game-ink-bone)", textAlign: "center" }}>
         <span style={{ flex: "none", width: px.picture, height: px.picture }}>
           <Art artKey={face.art!} w={px.picture} h={px.picture} fit="contain" alt="" />
         </span>
@@ -602,9 +605,9 @@ export function GivenThing(props: { readonly card: TakeOutCard; readonly at: Tak
   }
   const bare = props.phone && !at.large;
   return (
-    <span {...(at.large ? {} : tip)} style={{ position: "relative", display: "block" }}>
+    <span {...(at.large ? {} : tip)} style={{ position: "relative", display: "block", marginBottom: under }}>
       <Card face={bare ? { ...face, text: "\u200b" } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
-      {props.billed && <BillOn h={at.h} tips={false} />}
+      {props.billed && <BillOn h={at.h} tips={false} low={bare} />}
       {foot}
     </span>
   );

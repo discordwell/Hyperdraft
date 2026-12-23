@@ -6,6 +6,7 @@
 // and Daisy's at a loss.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import type { CardFaceView, EndingPanel, Observation } from "../../../packages/core/src/index.ts";
 import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -22,6 +23,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -216,14 +218,18 @@ const GUTTER = 15;
 
 /** A page's rows of piles, under its other parts: they take the room left, and scroll where they need more. */
 function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly gap: number; readonly rowGap: number; readonly children: (i: number) => ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
   return (
-    <div data-zone={props.zone} style={{ alignSelf: "stretch", flex: "0 1 auto", minHeight: 0, overflow: "auto", scrollbarGutter: "stable both-edges", display: "flex", flexDirection: "column", alignItems: "safe center", gap: props.rowGap }}>
-      {props.laid.rows.map((row, r) => (
-        <div key={r} className="row" style={{ gap: props.gap, flexWrap: "nowrap", flex: "none", alignItems: "center" }}>
-          {row.map((i) => props.children(i))}
-        </div>
-      ))}
-    </div>
+    <>
+      <div ref={list} data-zone={props.zone} style={{ alignSelf: "stretch", flex: "0 1 auto", minHeight: 0, overflow: "auto", scrollbarGutter: "stable both-edges", display: "flex", flexDirection: "column", alignItems: "safe center", gap: props.rowGap }}>
+        {props.laid.rows.map((row, r) => (
+          <div key={r} className="row" style={{ gap: props.gap, flexWrap: "nowrap", flex: "none", alignItems: "center" }}>
+            {row.map((i) => props.children(i))}
+          </div>
+        ))}
+      </div>
+      <ScrollMore list={list} name={props.zone} bare />
+    </>
   );
 }
 
@@ -736,7 +742,7 @@ function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; re
   return (
     <span {...(!at.large && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
       <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
-      {props.billed && !spine && <BillOn h={at.h - foot} tips={false} />}
+      {props.billed && !spine && <BillOn h={at.h - foot} tips={false} low={bare} />}
       {/* The card picked on a phone needs its whole height for its words: its mark is short, off the corner of its frame. */}
       {berth !== undefined && <BerthMark flatcar={berth} name={face.title} short={phone && at.large} at={!phone ? { right: 6, bottom: 2 - OUT_FOOT } : at.large ? { left: -14, bottom: -10 } : { right: -4, bottom: 6 }} />}
     </span>
@@ -1013,7 +1019,7 @@ export function TrainAtRest(props: { readonly cars: readonly string[]; readonly 
 }
 
 /** What an ending's page holds besides its picture, at its most: the heading or what beat her, the lines, the runs, the ways on. */
-const ENDING_REST = 440;
+const ENDING_REST = 472;
 
 /** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
 const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
@@ -1037,6 +1043,9 @@ export function trainBuilt(m: Model): readonly string[] {
   return rode.map((k) => { const kind = k ?? spare.shift() ?? null; return kind === null ? ART.empty : ART.car(kind); });
 }
 
+/** What a run won was, in a line on its last page. Regression (a player's run, 2026-12-23): the page was the same for every run. */
+export const wonSaid = (o: Observation): Said => ({ by: null, text: `Won on ${o.run.difficulty === "hard" ? "Hard" : "Regular"} with ${o.run.hp} of ${o.run.maxHp} health, ${o.run.deck.length} cards and ${o.run.relics.length} ${o.run.relics.length === 1 ? "fitting" : "fittings"}.` });
+
 /**
  * The run's end, won or lost, with the run bar still up: what beat her, what the run did to his wins in a row, and one
  * main control that starts the next run on the difficulty just played (2026-12-22); the other difficulty and the title
@@ -1048,7 +1057,7 @@ export function Ending(props: Props) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines: readonly Said[] = won
-    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
+    ? [...(panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), wonSaid(o)]
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },

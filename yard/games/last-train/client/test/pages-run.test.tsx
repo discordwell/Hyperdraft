@@ -282,6 +282,9 @@ describe("the run's end", () => {
     const html = draw(last, Ending);
     expectPage(last, html);
     expect(html).toContain('data-control="to-title"');
+    // Regression (a player's run, 2026-12-23): the last page was the same for every run won.
+    const { hp, maxHp, deck } = m.obs!.inner.run;
+    expect(html).toContain(`Won on Regular with ${hp} of ${maxHp} health, ${deck.length} cards`);
   });
 
   it("draws the run lost: the Devil's line and Daisy's answer, the money on screen and TITLE", () => {

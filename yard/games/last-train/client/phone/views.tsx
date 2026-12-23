@@ -31,7 +31,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, payWords, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import { trainWon } from "../road.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
@@ -564,7 +564,7 @@ export function PhoneEnding(props: Props) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines = won
-    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
+    ? [...(panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), wonSaid(o)]
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },
