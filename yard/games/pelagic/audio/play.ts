@@ -47,11 +47,6 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
   const heard = (c: Cue | null): PelagicSound | null => (c === null ? null : conduct(c));
   const hers = hand(now);
   let music: BedHand | null = null;
-  const told = (c: Cue | null): PelagicSound | null => {
-    // One more turn: it was not the end (the first lesson has her try again in the same water).
-    if (c === "turn.start") music?.again();
-    return heard(c);
-  };
   const ends = (b: Beat): void => {
     if (b.beat === "own" && Object.hasOwn(MUSIC_ENDS, b.move)) music?.end(b.ms * MUSIC_ENDS[b.move]!);
   };
@@ -59,13 +54,18 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
     sounds: SOUND_TABLE,
     beds,
     mix: MIX,
-    event: (e: EventOf<G>) => (hers.acted(), told(cueOf(e as GameEvent))),
+    event: (e: EventOf<G>) => (hers.acted(), heard(cueOf(e as GameEvent))),
     beat: (b) => (ends(b), heard(cueOfBeat(b))),
     bedHand: (h) => void (music = h),
     touch: hers.touch,
     page: (from, to) => (hers.acted(), turned(from, to)),
     over: overTurned,
-    model: (from, to) => hers.changed(held(from), held(to)),
+    model: (from, to) => {
+      const [was, is] = [held(from), held(to)];
+      // She has a turn again: it was not the end (the first lesson has her try once more in the same water).
+      if (is.turn !== null && is.turn !== was.turn) music?.again();
+      return hers.changed(was, is);
+    },
     at,
     bed: (page, where) => {
       const id = bedFor(page, where);

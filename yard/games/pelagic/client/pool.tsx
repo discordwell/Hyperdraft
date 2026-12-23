@@ -133,7 +133,7 @@ export function Sources(props: {
         <Falls key={b.id} bead={b} cup={cupAt} pace={pace} onIn={() => {
           answers(cupEl.current, b.colour, pace);
           // One of several is a little higher than the one before it.
-          landed("shows", Math.min(6, Math.round(b.after / MS.apart)));
+          landed("drips", Math.round(b.after / MS.apart));
           over(b.id);
         }} />
       ))}
