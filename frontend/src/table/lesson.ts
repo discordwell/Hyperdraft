@@ -32,7 +32,7 @@ export interface Told {
   say: string;
   do: Act;
   /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more). */
-  if?: Readonly<Record<string, string | number | boolean>>;
+  if?: Readonly<Partial<Record<string, string | number | boolean>>>;
 }
 export interface LessonStep extends Told {
   /** What does as well, though nothing points to it. */
