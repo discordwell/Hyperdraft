@@ -41,9 +41,6 @@ installPhoneCss();
 
 type Encounter = NonNullable<ReturnType<typeof encounterOf>>;
 
-/** Where a figure is seen to stand, Pip's wings and all: nothing is drawn there, and the first fight's guide keeps off it (guide.ts). */
-const bodyOf = (f: Placed, pip: boolean) => ((half) => ({ position: "absolute", left: f.feet.x - half, top: f.feet.y - f.height, width: 2 * half, height: f.height, pointerEvents: "none" }) as const)(f.height * (pip ? 0.8 : 0.42));
-
 /** A card for a foe let go over Pip goes back to the hand; one that needs none is played there as on the rest of the sea. */
 const onPip = (plays: Parameters<typeof aims>[0], target: string | null): string | null => (target === HERO && !aims(plays) ? "stage" : target);
 
@@ -224,7 +221,6 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
             {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
-            <div className="ph-body" aria-hidden="true" style={bodyOf(f, id === HERO)} />
             {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={yours === null || yours.you === 0 ? null : yours.you} gets={yours?.gets ?? []} /> : taken != null && <Loss at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
           </div>

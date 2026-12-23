@@ -1,7 +1,7 @@
 // The small things: cards, gold, a page turned, what is found, and a fight beginning.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
-import { bell, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
+import { bell, bubble, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
 /** One coin on another. */
@@ -154,6 +154,14 @@ export const THINGS = {
   oar: fx("effects", 900, -10, 2, (s) => {
     creak(s, 0, 0.32, 92, 0.35);
     slosh(s, 0.2, 0.6, 900, 340, 0.7, 5);
+  }),
+
+  // The lesson's tide: it runs up the page, lies there, and is drawn back over sand (skin/lesson.ts `TIDE`).
+  tide: fx("effects", 1700, -8, 2, (s) => {
+    s.burst({ at: 0, dur: 0.75, type: "bandpass", freq: s.vary(340, 0.06), to: s.vary(1150, 0.06), q: 0.7, attack: 0.46, peak: 0.9 });
+    s.burst({ at: 0.1, dur: 0.7, type: "lowpass", freq: 300, q: 0.6, attack: 0.4, peak: 0.9 });
+    s.burst({ at: 0.62, dur: 1, type: "bandpass", freq: s.vary(1700, 0.06), to: s.vary(620, 0.06), q: 0.6, attack: 0.3, peak: 0.5 });
+    for (let i = 0; i < 9; i++) bubble(s, s.between(0.5, 1.45), s.between(500, 1500), s.between(0.04, 0.1));
   }),
 
   // A fight: the water parts. A hard one, and a keeper, from further down.
