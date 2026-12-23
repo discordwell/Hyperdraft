@@ -58,7 +58,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     terms,
     keywords: {},
     kinds: KINDS,
-    hard: "Stronger foes, no healing after a fight, and a card in your deck that can't be played.",
+    hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
   wiki: { cardFace, thingPage, why },
