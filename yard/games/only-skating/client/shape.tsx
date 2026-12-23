@@ -236,7 +236,7 @@ export type Local = { readonly aim: number | null; readonly rest: { readonly hea
  * (views.tsx `overPictures`).
  */
 export type EndingKey = "a4-free" | "a4-down";
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene"; /** How many of the seam's pictures stand over the page (views.tsx `roadPictures`). Absent: all of them. */ readonly seam?: number } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
 
 export type Model = {
   /** The newest observation, and the one of the page presented now (a step's first, until a cut). */
