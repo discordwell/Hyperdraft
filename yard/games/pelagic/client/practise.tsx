@@ -103,7 +103,7 @@ export function Practise(props: ViewProps<Shape>) {
   );
   return (
     <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
-      <StepPairs cards={cards} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
+      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
     </StopPage>
   );
 }

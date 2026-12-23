@@ -1,0 +1,215 @@
+"""White cards of the Magic decks."""
+
+from src.cards.card_factories import make_instant, make_sorcery
+from src.cards.interceptor_helpers import (
+    exile_until_this_leaves, legal_target_ids, make_etb_trigger, map_token, topmost_spell,
+)
+from src.engine import (
+    CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
+    InterceptorResult, make_enchantment, new_id, ZoneType,
+)
+from src.engine.bending import make_waterbend_activated_ability
+from src.engine.queries import get_types, is_creature
+from src.engine.targeting import TargetFilter, TargetRequirement
+
+
+def aangs_iceberg_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: exile up to one other nonland permanent until this leaves.
+    Waterbend {3}: sacrifice this; if you do, scry 2."""
+    def sacrifice_and_scry(o: GameObject, st: GameState, targets) -> list[Event]:
+        if o.zone != ZoneType.BATTLEFIELD:
+            return []
+        return [Event(type=EventType.SACRIFICE, payload={'object_id': o.id, 'player': o.controller}, source=o.id),
+                Event(type=EventType.SCRY, payload={'player': o.controller, 'amount': 2}, source=o.id)]
+
+    make_waterbend_activated_ability(
+        obj, waterbend_cost="{3}", effect_fn=sacrifice_and_scry,
+        description="Waterbend {3}: Sacrifice this enchantment. If you do, scry 2.",
+    )
+    return exile_until_this_leaves(
+        obj, "Aang's Iceberg: exile up to one other target nonland permanent",
+        TargetRequirement(
+            filter=TargetFilter(
+                types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+                exclude_self=True,
+                custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+            ),
+            count=1, count_type='up_to', optional=True,
+            label="up to one other target nonland permanent",
+        ),
+        optional=True,
+    )
+
+
+AANGS_ICEBERG = make_enchantment(
+    name="Aang's Iceberg",
+    mana_cost="{2}{W}",
+    colors={Color.WHITE},
+    text="Flash\nWhen this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield.\nWaterbend {3}: Sacrifice this enchantment. If you do, scry 2. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)",
+    setup_interceptors=aangs_iceberg_setup,
+)
+
+
+def day_of_judgment_resolve(targets, state: GameState) -> list[Event]:
+    """Destroy all creatures."""
+    events: list[Event] = []
+    for obj_id, obj in list(state.objects.items()):
+        if obj.zone != ZoneType.BATTLEFIELD:
+            continue
+        if is_creature(obj, state):
+            events.append(Event(
+                type=EventType.OBJECT_DESTROYED,
+                payload={'object_id': obj_id},
+            ))
+    return events
+
+
+DAY_OF_JUDGMENT = make_sorcery(
+    name="Day of Judgment",
+    mana_cost="{2}{W}{W}",
+    colors={Color.WHITE},
+    text="Destroy all creatures.",
+    resolve=day_of_judgment_resolve,
+)
+
+
+def get_lost_resolve(targets: list, state: GameState) -> list[Event]:
+    """Destroy target creature, enchantment, or planeswalker. Its controller
+    creates two Map tokens (``map_token``: artifacts with "{1}, {T}, Sacrifice
+    this token: Target creature you control explores. Activate only as a
+    sorcery.").
+
+    The target was chosen as Get Lost was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing, so no Maps
+    are made."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    target = state.objects.get(ids[0]) if ids else None
+    if spell is None or target is None:
+        return []
+    return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target.id}, source=spell.id),
+            map_token(target.controller, spell.id), map_token(target.controller, spell.id)]
+
+
+GET_LOST = make_instant(
+    name="Get Lost",
+    mana_cost="{1}{W}",
+    colors={Color.WHITE},
+    text="Destroy target creature, enchantment, or planeswalker. Its controller creates two Map tokens. (They're artifacts with \"{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.\")",
+    resolve=get_lost_resolve,
+    target_requirements=[TargetRequirement(
+        filter=TargetFilter(types={
+            CardType.CREATURE, CardType.ENCHANTMENT, CardType.PLANESWALKER,
+        }),
+        count=1, label="target creature, enchantment, or planeswalker",
+    )],
+)
+
+
+def rest_in_peace_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """If a card or token would be put into a graveyard, exile it instead."""
+
+    # ETB: Exile all graveyards
+    def etb_effect(event: Event, state: GameState) -> list[Event]:
+        events = []
+        for player_id in state.players:
+            gy_key = f"graveyard_{player_id}"
+            gy = state.zones.get(gy_key)
+            if gy:
+                for card_id in list(gy.objects):
+                    events.append(Event(
+                        type=EventType.EXILE,
+                        payload={'object_id': card_id},
+                        source=obj.id,
+                        controller=obj.controller
+                    ))
+        return events
+
+    # make_etb_trigger returns a single Interceptor, not an iterable.
+    interceptors = [make_etb_trigger(obj, etb_effect)]
+
+    # Replacement effect: graveyard -> exile
+    def replace_filter(event: Event, state: GameState) -> bool:
+        if event.type != EventType.ZONE_CHANGE:
+            return False
+        to_zone = event.payload.get('to_zone_type')
+        return to_zone == ZoneType.GRAVEYARD
+
+    def replace_handler(event: Event, state: GameState) -> InterceptorResult:
+        new_event = event.copy()
+        new_event.payload['to_zone_type'] = ZoneType.EXILE
+        return InterceptorResult(
+            action=InterceptorAction.TRANSFORM,
+            transformed_event=new_event
+        )
+
+    interceptors.append(Interceptor(
+        id=new_id(),
+        source=obj.id,
+        controller=obj.controller,
+        priority=InterceptorPriority.TRANSFORM,
+        filter=replace_filter,
+        handler=replace_handler,
+        duration='while_on_battlefield'
+    ))
+
+    return interceptors
+
+
+REST_IN_PEACE = make_enchantment(
+    name="Rest in Peace",
+    mana_cost="{1}{W}",
+    colors={Color.WHITE},
+    text="When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead.",
+    rarity="mythic",
+    setup_interceptors=rest_in_peace_setup,
+)
+
+
+def seam_rip_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return exile_until_this_leaves(
+        obj, "Seam Rip: exile target nonland permanent an opponent controls with mana value 2 or less",
+        TargetRequirement(
+            filter=TargetFilter(
+                types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+                controller='opponent', mana_value_max=2,
+                custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+            ),
+            label="target nonland permanent an opponent controls with mana value 2 or less",
+        ),
+        optional=False,
+    )
+
+
+SEAM_RIP = make_enchantment(
+    name="Seam Rip",
+    mana_cost="{W}",
+    colors={Color.WHITE},
+    text="When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.",
+    setup_interceptors=seam_rip_setup,
+)
+
+
+def _ultima_resolve(targets, state):
+    """Destroy all artifacts and creatures. End the turn (the turn's driver does that: src/ai/mtg/port.py)."""
+    state.turn_data['end_the_turn'] = True
+    events: list[Event] = []
+    for obj in state.objects.values():
+        if obj.zone != ZoneType.BATTLEFIELD:
+            continue
+        types = get_types(obj, state)
+        if CardType.CREATURE in types or CardType.ARTIFACT in types:
+            events.append(Event(
+                type=EventType.OBJECT_DESTROYED,
+                payload={'object_id': obj.id},
+            ))
+    return events
+
+
+ULTIMA = make_sorcery(
+    name="Ultima",
+    mana_cost="{3}{W}{W}",
+    colors={Color.WHITE},
+    text="Destroy all artifacts and creatures. End the turn. (Exile all spells and abilities from the stack, including this card. The player whose turn it is discards down to their maximum hand size. Damage wears off, and \"this turn\" and \"until end of turn\" effects end.)",
+    resolve=_ultima_resolve,
+)

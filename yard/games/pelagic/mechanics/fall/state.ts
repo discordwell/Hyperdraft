@@ -17,6 +17,7 @@ import { floorNow, ownHears } from "./own.ts";
 import { oneThing } from "./queue.ts";
 import { stonesIn } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
+import { SHUT } from "./verbs/ground.ts";
 import { NEXT_GROW, RUN_GROW } from "./verbs/index.ts";
 import { join } from "./verbs/join.ts";
 
@@ -39,7 +40,7 @@ export function initFall(es: EncSim, _run: FallRun | null): FallState {
     playing: null,
     ledger: newLedger(),
     floorPump: { power: 0, toughness: 0 },
-    flags: {},
+    flags: { [SHUT]: 1 },
     kitWaiting: [],
     orders: [],
     touched: false,

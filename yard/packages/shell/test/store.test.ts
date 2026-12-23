@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { INERT_MS } from "../src/app/store.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
+import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const key = (s: string) => s as never;
@@ -113,7 +114,9 @@ describe("the store", () => {
   // that counts a scene's pictures gone through in its slice, where a step counts none of the next, drew a fight's
   // opening scene over the page again when its first play was undone: the core keeps a scene until the next action.
   it("undoes a step back to the page as it stood before it: the slice's state from then, step by step", () => {
-    const { store } = testStore();
+    // The fixture's one piece of state, kept as a scene's count is: nothing Escape lets go of.
+    const { cancel: _, ...slice } = tiny.slice;
+    const { store } = testStore({ game: { ...tiny, slice } });
     // A run whose first hand holds a Guard, so two plays stand to be undone (a second Hit fells the first foe).
     const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => {
       store.newRun("regular", { seed: n, mode: "fixture" });
@@ -134,6 +137,19 @@ describe("the store", () => {
     // A new session keeps nothing of the last one's.
     store.newRun("regular", { seed: 1, mode: "fixture" });
     expect(store.getSnapshot().model.picked).toBeNull();
+  });
+
+  // Regression (a player's look, 2026-12-22): a card played by a click and taken back stood picked up, with its places lit,
+  // and the next click on the table played it again.
+  it("undoes a play with its card back in the hand and not picked up", () => {
+    const { store } = testStore();
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    const play = store.getSnapshot().legal.find((l) => l.action.t === "play")!;
+    store.send({ kind: "local", msg: { t: "pick", uid: 1 } });
+    expect(store.press(play.key)).toBeNull();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().model.picked).toBeNull();
+    expect(store.getSnapshot().legal.some((l) => l.key === play.key)).toBe(true);
   });
 
   it("carries a finished run's profile into the next, and offers CONTINUE only for this game's save", () => {

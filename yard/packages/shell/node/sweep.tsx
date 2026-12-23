@@ -13,8 +13,8 @@
 //
 // What it reads of the client: its engine (with `pack.enter` when its state is not the pack's), its views through the
 // shell's Page, `facts.truth` for the numbers a claim names and `facts.where` for the things. It runs in a test (vitest
-// transforms the client) and in a check (pages.ts loads it through vite's module runner, as the build would). It lives
-// with the page checks, not in the shell: it builds the pack's states with the chassis, which the shell never imports.
+// transforms the client) and in a check (harness/run/first-pages.ts loads it through vite's module runner, as the build would). It builds
+// the pack's states with the engine, which nothing the shell sends to a page imports (test/no-game.test.ts `CHECKS`).
 // The check reads it whole (`whole`); a client's unit test reads its first place at the narrow size (sweep-types.ts).
 
 import { createElement } from "react";
@@ -215,6 +215,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
   const engine = client.engine;
   const enter = engine.pack === undefined ? (p: unknown) => p as StateOf<G> : (engine.pack.enter ?? null);
   const whole = opts.whole === true;
+  const reads = opts.drawOnly !== true;
   const sizes = opts.sizes ?? (whole ? SIZES : SIZES.slice(0, 1));
   const expand = opts.expand ?? 4;
   const every = placesOf(game, opts.places);
@@ -254,6 +255,14 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
   const claimsOn = (state: StateOf<G>, markup: string, at: Omit<SweepAt, "size">): void => {
     const before = engine.observe(state);
     const legal = new Set(engine.legal(before).map((l) => l.key as string));
+    // A page draws many claims on one action: each is taken and observed once.
+    const steps = new Map<string, ReturnType<typeof engine.step>>();
+    const seen = new Map<string, ObsOf<G>>();
+    const once = <V,>(of: Map<string, V>, key: string, make: () => V): V => {
+      const v = of.get(key) ?? make();
+      of.set(key, v);
+      return v;
+    };
     for (const c of saysIn(markup)) {
       if ("bad" in c) {
         says.push({ ...at, size: "-", claim: { what: "stays", of: "-", n: null, on: [] }, on: "-", message: c.bad });
@@ -266,13 +275,13 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           unreadWhy.add(`a claim names ${key}, which is not a legal action where it is drawn`);
           continue;
         }
-        const r = engine.step(state, key as ActionKey);
+        const r = once(steps, key, () => engine.step(state, key as ActionKey));
         if (!r.ok) {
           says.push({ ...at, size: "-", claim: c, on: key, message: `the page says ${verbLine(c)} on ${engine.name(before, key as ActionKey)}, and the engine refuses that action: ${r.reason}` });
           continue;
         }
         const paid = c.what === "costs" ? client.facts.paid?.(c.of, r.log) : undefined;
-        const v = paid === undefined ? heldTo(client, c, before, engine.observe(r.state))
+        const v = paid === undefined ? heldTo(client, c, before, once(seen, key, () => engine.observe(r.state)))
           : paid === c.n ? null : `the payment was ${paid} of ${c.of}`;
         if (v === null) held++;
         else if (typeof v === "object") {
@@ -297,7 +306,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
         const s0 = enter(pack);
         const at0 = { place: place.id, kind: label, how: "in hand" as const, step: null };
         const m0 = draw(s0, at0, kind.name);
-        if (m0 !== null) claimsOn(s0, m0, at0);
+        if (reads && m0 !== null) claimsOn(s0, m0, at0);
         if (m0 !== null && k.opening === null && !upgraded) {
           const words = drawnCards(m0).find((c) => c.name.includes(kind.name) && c.text !== "")?.text;
           if (words !== undefined) {
@@ -306,7 +315,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           }
         }
         const o0 = engine.observe(s0);
-        if (k.fate === null && pi === 0 && !upgraded && where !== undefined) k.fate = fateOf(client, s0, o0, where);
+        if (reads && k.fate === null && pi === 0 && !upgraded && where !== undefined) k.fate = fateOf(client, s0, o0, where);
         // Laid or played: each action from the hand that shows nothing hidden (the engine's own `undoable`), a few.
         const seen = new Set<string>([JSON.stringify(o0)]);
         let taken = 0;
@@ -321,7 +330,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           taken++;
           const at1 = { place: place.id, kind: label, how: "laid" as const, step: engine.name(o0, l.key) };
           const m1 = draw(r.state, at1, null);
-          if (m1 !== null) claimsOn(r.state, m1, at1);
+          if (reads && m1 !== null) claimsOn(r.state, m1, at1);
           if (m1 !== null) for (const c of drawnCards(m1)) if (c.name.includes(kind.name) && c.zone !== null && !OFF_BOARD.has(c.zone)) c.glyphs.forEach((g) => k.board.add(g));
         }
         if (!upgraded) draw(enter(offering(game, pack, kind)), { place: place.id, kind: label, how: "offered", step: null }, kind.name);
@@ -331,7 +340,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
   // The claims on each scripted frame's page, each held to its action's step from the frame's save; and each control the
   // page draws for one of the player's own actions whose step changes what the facts give, with no claim naming it.
   const unclaimed: Unclaimed[] = [];
-  for (const f of client.frames.scripted()) {
+  for (const f of reads ? client.frames.scripted() : []) {
     if (f.save === null || f.tags.some((t) => OFF_PAGE.test(t))) continue;
     const at = { place: "scripted frame", kind: f.id, how: "scripted" as const, step: null };
     let markup: string;

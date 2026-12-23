@@ -27,11 +27,11 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard, OpenDays, useCardWords } from "../LeadCard.tsx";
-import { dayWayOn, mustToday } from "./way-on.ts";
+import { mustToday } from "./way-on.ts";
 import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
-import type { Pin } from "./places.ts";
+import type { Pin, Tag } from "./places.ts";
 import { harrow } from "./city.ts";
 import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
@@ -198,23 +198,26 @@ function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act
   return (
     <>
       {midpoint !== null && midpoint.day > day && <AheadFace p={midpoint} act={props.act} what="midpoint" stripW={props.stripW} phone={props.phone} />}
-      <AheadFace p={boss} act={props.act} what="boss" stripW={props.stripW} phone={props.phone} />
+      <AheadFace p={boss} beside={midpoint !== null && midpoint.day > day ? midpoint : undefined} act={props.act} what="boss" stripW={props.stripW} phone={props.phone} />
     </>
   );
 }
 
-function AheadFace(props: { readonly p: AheadPerson; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly phone: boolean }) {
+function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at its left on the strip: its name keeps clear of it. */ readonly beside?: AheadPerson | undefined; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly phone: boolean }) {
   const { p, phone } = props;
   const boss = props.what === "boss";
   const name = p.who?.name ?? p.title;
   const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. The case comes on day ${p.day}.` });
-  const size = phone ? 34 : boss ? 62 : 48;
+  const sizeOf = (b: boolean) => (phone ? 34 : b ? 62 : 48);
+  const size = sizeOf(boss);
   // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
   const cell = props.stripW / DAYS_PER_ACT;
-  const right = 16 + (boss ? 0 : props.stripW - cell * (p.day - 0.5) - size / 2);
+  const rightOf = (d: number, s: number) => props.stripW - cell * (d - 0.5) - s / 2;
+  const right = 16 + (boss ? 0 : rightOf(p.day, size));
+  const room = props.beside === undefined ? undefined : rightOf(props.beside.day, sizeOf(false)) - size - 16;
   return (
-    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 48 : 60 }}>
-      <span className="ahead-name">{p.title}</span>
+    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 56 : 60 }}>
+      <span className="ahead-name" style={{ maxWidth: room }}>{p.title}</span>
       {p.who === null ? <Sym name="ko" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
     </div>
   );
@@ -280,11 +283,11 @@ export function CityMap(props: { readonly frame: Frame }) {
   // sees them, and the pins part by that. Regression (a player's log, 2026-12-22): a face with its case's name lay on
   // the pay of a pin at the map's foot.
   const map = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<{ readonly tags: readonly number[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] }>({ tags: [], faces: [] });
+  const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] }>({ tags: [], faces: [] });
   useLayoutEffect(() => {
     if (map.current === null) return;
     const all = (sel: string) => [...map.current!.querySelectorAll<HTMLElement>(sel)];
-    const now = { tags: all("[data-pin-tag]").map((e) => e.offsetWidth), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+    const now = { tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
   const obs = snap.shown;
@@ -311,7 +314,7 @@ export function CityMap(props: { readonly frame: Frame }) {
     const m = onPicture(pic, labelSpot(town, d));
     return phone ? { x: m.x, y: Math.max(m.y, PHONE.tap * 1.5 + 4) } : m;
   };
-  const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
+  const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
   const news = dayLine(snap.lastEvents, content);
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
@@ -323,11 +326,11 @@ export function CityMap(props: { readonly frame: Frame }) {
   const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...names, ...newsBox, ...days, ...drawn.faces],
+    [...fixed, ...newsBox, ...days, ...drawn.faces],
     // Kept 12 px in from the picture's sides, and on the screen where the picture runs past its foot.
     { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
     drawn.tags,
-    pins.some((p) => p.lead.job !== undefined),
+    names,
   );
   const city = noirCity.acts[act];
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
@@ -470,16 +473,12 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
   const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
   const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
-  // On a day the office's door takes on (a forced day's lead) that lead's card here carries FOLLOW too: somebody who
-  // came by the map, as on every other day, goes on from it.
-  const way = dayWayOn(props.obs, store.game.content);
-  const follow = way === null || (way.to === "case" && way.lead === props.lead.lead);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
       <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
       </div>
     </>
   );

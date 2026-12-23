@@ -212,6 +212,10 @@ describe("intent text forms", () => {
     expect(actionText(tc, action("Bite", [{ op: "attack", amount: 2, times: 1 }]), "enemy")).toBe("Bite 2");
     expect(actionText(tc, action("Two Swings", [{ op: "attack", amount: 7, times: 2 }]), "enemy")).toBe("Two Swings 7x2");
     expect(actionText(tc, action("Size Up", [apply("grit", 1, { sel: "self" })]), "enemy")).toBe("Size Up: gains 1 Grit");
+    const grows: Op = { op: "applyStatus", status: "grit", stacks: { base: 1, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "self" }, every: 6 } }, target: { sel: "self" } };
+    expect(actionText(tc, action("Size Up", [grows]), "enemy")).toBe("Size Up: gains 1 or more Grit");
+    const es = makeEs({ enemies: [{ statuses: { grit: 13 } }] });
+    expect(actionText({ ...tc, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: enemyUid(1) }) } }, action("Size Up", [grows]), "enemy")).toBe("Size Up: gains 3 Grit");
     expect(actionText(tc, action("Count the Money", [{ op: "gainBlock", amount: 10, target: { sel: "self" } }, apply("grit", 1, { sel: "self" })]), "enemy")).toBe(
       "Count the Money: gains 10 Block and 1 Grit",
     );

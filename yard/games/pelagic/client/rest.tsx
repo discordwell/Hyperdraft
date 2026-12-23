@@ -15,7 +15,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
-import { frame } from "../skin/stops/frame.ts";
+import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
@@ -43,6 +43,8 @@ const PLACES = {
 const TOP = 130;
 const FOOT = 936;
 
+/** How high the den stands in a page `w` by `h`: the whole of it, or on a page narrower than its bed and yard as much as shows both. */
+const denHigh = (w: number, h: number): number => Math.min(h, Math.round((w * frame.h) / den.w));
 /** A den's two places on this page, each cut to what the window shows of it. */
 export function denLayout(r: { readonly w: number; readonly h: number }) {
   const k = Math.max(r.w / frame.w, r.h / frame.h);
@@ -77,28 +79,30 @@ function Den(props: Props) {
   const study = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "study");
   const others = othersOf(m, new Set<string>([rest, study].flatMap((k) => (k === null ? [] : [k]))));
   const l = stopLayout(props.box, o, others.length > 0);
-  const d = denLayout(l.body);
+  // The page's part the den's picture has; what is left under it is the ground.
+  const body: Rect = { ...l.body, h: denHigh(l.body.w, l.body.h) };
+  const d = denLayout(body);
   const art = denArt(o, heal === 0);
   return (
     <>
       <style>{DRESS}</style>
-      <div data-region="rest" style={{ ...at(l.body), overflow: "hidden" }}>
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-          <Art artKey={ART.stop(art)} w={l.body.w} h={l.body.h} />
+      <div data-region="rest" style={{ ...at(l.body), overflow: "hidden", background: den.ground[o.run.act as 1 | 2 | 3] }}>
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h }}>
+          <Art artKey={ART.stop(art)} w={body.w} h={body.h} />
         </div>
         {/* Made ready here, unseen, for the moment after she lies down (`Slept`). */}
         {heal > 0 && (
-          <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0, pointerEvents: "none" }}>
-            <Art artKey={ART.stop(`${art}-asleep`)} w={l.body.w} h={l.body.h} />
+          <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h, opacity: 0, pointerEvents: "none" }}>
+            <Art artKey={ART.stop(`${art}-asleep`)} w={body.w} h={body.h} />
           </div>
         )}
         {rest !== null && (
-          <Choice k={rest} at={d.rest} body={l.body} box={props.box} lit={heal > 0 ? `${art}-sleep` : null} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} page={THING.term(TERM.rest)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
+          <Choice k={rest} at={d.rest} body={body} box={props.box} lit={heal > 0 ? `${art}-sleep` : null} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} page={THING.term(TERM.rest)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
             <Glyph name="health" size={props.box.form === "phone" ? 16 : 20} /> {STOP_WORDS.heal(heal)}
           </Choice>
         )}
         {study !== null && (
-          <Choice k={study} at={d.practise} body={l.body} box={props.box} lit={`${art}-practise`} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} page={THING.term(TERM.practised)} claim={{}}>
+          <Choice k={study} at={d.practise} body={body} box={props.box} lit={`${art}-practise`} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} page={THING.term(TERM.practised)} claim={{}}>
             {STOP_WORDS.practiseLine}
           </Choice>
         )}
@@ -166,7 +170,9 @@ export function Slept(props: { readonly m: Model; readonly o: PgObs; readonly bo
   return (
     <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top, width: w, height: h - top, overflow: "hidden", background: "var(--ink)", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
       <style>{DRESS}</style>
-      <Art artKey={ART.stop(`${denArt(props.o)}-asleep`)} w={w} h={h - top} />
+      <div style={{ height: denHigh(w, h - top) }}>
+        <Art artKey={ART.stop(`${denArt(props.o)}-asleep`)} w={w} h={denHigh(w, h - top)} />
+      </div>
     </div>
   );
 }
