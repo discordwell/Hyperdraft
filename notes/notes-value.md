@@ -282,3 +282,9 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - d27b24cda, bot foresees the Dazzle. Beside the Scrap (minus is better for the Rod). Hunts, 280 pairs: as it is +1.8 +-0.5, two +0.4 +-0.4, hit +1.0 +-0.4. Carmine, 98 pairs: as it is -3.6 +-3.4, two -1.8 +-3.5, hit -7.6 +-3.2. Act (4.4 hunts and Carmine): +4.2 +-4.1, 0.0 +-3.8, -3.3 +-3.7. Seeing against blind at Carmine: as it is -5.7 +-3.2, two +0.6, hit -5.2.
 - rod3-boss2 (98 more seeds from 25098, w3) running; /tmp/a1/rodread.py reads all.
 - Keepsakes one by one: /tmp/a1/ks.sh <worker> <act> <mid|boss>; ks-2-mid on w2 (58 ways, 4 hunts, 10 seeds from 28200).
+
+## 02:57 The hand players' runs beside the bot (the lead's question)
+- Landed 6283df731: foresight for Rod and Sail. The Rod stays as it is.
+- The four runs replayed to the letter from the orders in the players' transcripts: /tmp/a1/hand/ (parse.py, replay.mjs, fights.mjs, cut.mjs; copies in value-tools/hand). /tmp/handfights.json has the 81 fights with their start states; handfight.ts/hand.sh give them to the bot (seed 0 the hand's own draws).
+- ~/wt/value-base is now a scratch commit: fd66a6655 (their rules) with value.ts and keepsakes.ts of 6283df731.
+- Running: hand-exact (all 81), hand-ten (Glim, Carmine, four hunts of Act 3, ten shuffles) on w3; ks-2-mid on w2.
