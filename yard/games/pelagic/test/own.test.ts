@@ -193,7 +193,7 @@ describe("the Pram Bug", () => {
     expect(endAhead(w.es, `${small}:g>h`)!.crosses).toEqual([small]);
     w.end([["krill", "g>h"]]);
     expect([w.kin, w.floor.length]).toEqual([["kin-barrel-2 3/3"], 2]);
-    // It blocks in her turn: what sinks of that is no Barrel, and a guard that lives is none.
+    // It blocks in her turn: what sinks of that is no Pram, and a guard that lives is none.
     w.end([["grouper", "s"], ["rockfish", "g>h2"]]);
     expect([w.kin, w.floor.length]).toEqual([["kin-barrel-2 3/3"], 1]);
   });

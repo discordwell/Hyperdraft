@@ -747,7 +747,7 @@ function pramBug({ body, moves, material }: Rig) {
   })
 }
 
-// A Barrel. What was a fish is a clear skin, and something in it has two red eyes.
+// A Pram. What was a fish is a clear skin, and something in it has two red eyes.
 function barrel({ body, moves, material }: Rig) {
   const clear = '#b4ece0', gloom = '#241d3a'
   const shell = body.joint(), radius = (x: number) => 27 * sin(PI * min(1, max(0, (x + 47) / 108))) ** .62

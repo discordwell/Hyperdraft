@@ -430,10 +430,13 @@ function kinAction(m: KinMove, power: number, how: ActionDef["how"] = "bite"): A
   return { id: actionId("eat"), name: "Eat", effect: [{ op: "mech", id: FALL, ev: "eat", n: m.eat }] };
 }
 
+/** A kin's round in an act. */
+export const kinMoves = (kin: Kin, act: ActNumber): readonly [KinMove, ...KinMove[]] => KIN_SPECS[kin].movesIn?.[act] ?? KIN_SPECS[kin].moves;
+
 function kinFoe(kin: Kin, act: ActNumber): EnemyDef {
   const k = KIN_SPECS[kin];
   const [power, toughness] = k.bodies[act - 1]!;
-  const [first, ...more] = (k.movesIn?.[act] ?? k.moves).map((m) => kinAction(m, power, k.how));
+  const [first, ...more] = kinMoves(kin, act).map((m) => kinAction(m, power, k.how));
   const others = [...more, WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
   const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }) };
   return {

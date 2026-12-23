@@ -95,7 +95,7 @@ describe("a hunter's own rule on the page", () => {
     expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 15 } } });
   });
 
-  it("a guard the Pram Bug will sink stands opposite the turn after, as the Barrel the page showed", () => {
+  it("a guard the Pram Bug will sink stands opposite the turn after, as the Pram the page showed", () => {
     let over = 0;
     for (const { was, now } of turns({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" })) for (const f of was.fish) if (f.goes === "over") {
       over++;
