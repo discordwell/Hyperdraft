@@ -4,6 +4,8 @@
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useLively } from "./lively.ts";
+import { live } from "./skin/alive.ts";
 import { surface } from "./skin/paint.ts";
 import type { Raster } from "./skin/voxels.ts";
 
@@ -85,6 +87,7 @@ export const cellOf = (h: number, px: number, rows: number): number => Math.max(
  */
 export function Painted(props: { readonly region: string; readonly w: number; readonly h: number; readonly cell: number; readonly of: string; readonly parts: () => Generator<void, Raster>; readonly bare: string; readonly comes: "down" | "at once"; readonly children?: ReactNode }) {
   const { region, w, h, cell, of } = props, canvas = useRef<HTMLCanvasElement>(null);
+  const lively = useLively(), rests = useRef(() => {});
   const [shown, show] = useState(() => (made.get(region)?.of === of ? of : ""));
   useLayoutEffect(
     () =>
@@ -92,11 +95,13 @@ export function Painted(props: { readonly region: string; readonly w: number; re
         const el = canvas.current;
         if (el === null) return;
         [el.width, el.height] = [raster.w, raster.h];
-        el.getContext("2d")!.drawImage(surface(raster), 0, 0);
+        rests.current();
+        rests.current = live(el.getContext("2d")!, raster, 0, lively);
         show(of);
       }),
-    [region, of],
+    [region, of, lively],
   );
+  useLayoutEffect(() => () => rests.current(), []);
   const there = shown === of;
   const comes = props.comes === "down" ? { clipPath: `inset(0 0 ${there ? 0 : 100}% 0)`, transition: "clip-path calc(2 * var(--t-slow)) ease-out" } : { opacity: there ? 1 : 0 };
   return (

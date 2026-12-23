@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
+import { endMusic } from "../skin/quiet.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
@@ -15,6 +16,7 @@ import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, busOf } from "../../audio/cues.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { audioOf, bedsOf, eventSound } from "../audio.ts";
+import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
@@ -89,9 +91,12 @@ describe("block world's sound", () => {
     const beds = bedsOf({ "../audio/built/meadow.webm": "/m.webm", "../audio/built/meadow.m4a": "/m.m4a", "../audio/built/boss.m4a": "/b.m4a" });
     expect(beds).toEqual({ meadow: { files: ["/m.webm", "/m.m4a"] }, boss: { files: ["/b.m4a"] } });
     const a = audioOf(beds);
-    expect(a.bed("fight", { act: 1, boss: false })).toBe("meadow");
+    expect(a.bed("run", { act: 1, boss: false })).toBe("meadow");
+    // The King's miners are drawn in the page, so they are there with a fight's music or without it.
+    expect(a.bed("fight", { act: 1, boss: false })).toEqual(["meadow", "miners.far"]);
     expect(a.bed("fight", { act: 3, boss: true })).toBe("boss");
-    expect(a.bed("fight", { act: 2, boss: false })).toBeNull();
+    expect(a.bed("fight", { act: 2, boss: false })).toBe("miners.far");
+    expect(a.bed("run", { act: 2, boss: false })).toBeNull();
     expect(a.bed("title", { act: null, boss: false })).toBeNull();
   });
 });
@@ -132,6 +137,15 @@ describe("the beds block world asks the browser for", () => {
     return { store, world, press: () => press!(), asked };
   }
 
+  it("hears a harder fight's room off the observation, and an event apart from the stall", () => {
+    const frames = script(null).frames, at = (o: unknown) => heard.audio.at!(o as Parameters<NonNullable<typeof heard.audio.at>>[0]);
+    const fight = engine.observe(frames.find((f) => f.id === "fight")!.save as DelveState), harder = Object.values(game.content.cases).find((c) => c.tier === "elite")!;
+    const screen = fight.inner.screen as Extract<typeof fight.inner.screen, { readonly view: "encounter" }>;
+    expect(at(fight)).toMatchObject({ boss: false, hard: false, event: false });
+    expect(at({ ...fight, inner: { ...fight.inner, screen: { ...screen, case: { id: harder.id, name: harder.name } } } })).toMatchObject({ hard: true });
+    expect(at({ ...fight, event: {} })).toMatchObject({ event: true });
+  });
+
   it("asks for no bed before the first press, the title's alone on it, and the run's when a run starts", async () => {
     const p = title();
     expect(p.store.getSnapshot().shell.screen).toBe("title");
@@ -166,5 +180,23 @@ describe("the beds block world asks the browser for", () => {
     await flush();
     expect(p.asked()).toEqual(["home", "meadow"]);
     expect(p.world.bedsHeard()).toEqual(["/assets/home.webm"]);
+  });
+
+  // A fight's last blow ends its music, and the page after it asks for the same bed: what is over stays over while it is asked for, so the act would have gone on in silence.
+  it("begins the act's music again on the page after a fight, whose last blow ended it", async () => {
+    const p = title();
+    p.press();
+    p.store.newRun("regular", { seed: 1 });
+    p.store.settleNow();
+    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
+      p.store.send({ kind: "continue" });
+      p.store.settleNow();
+    }
+    await flush();
+    endMusic();
+    expect(p.world.bedsHeard()).toEqual([]);
+    heard.audio.page!("fight", "reward", null, null);
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["/assets/meadow.webm"]);
   });
 });

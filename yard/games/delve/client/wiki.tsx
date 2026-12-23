@@ -16,7 +16,8 @@ import { hintNow, hintsAfter } from "./hints.tsx";
 import { sayFor } from "./phone/words.tsx";
 import type { HintId, Model, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
-import { encounterOf, faceLine, pageObs, playedGame, windowGlyph } from "./table.tsx";
+import { pinnedOf } from "./skin.tsx";
+import { encounterOf, faceLine, pageObs, playedGame, signSize, windowGlyph } from "./table.tsx";
 
 type Game = typeof game;
 const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[id];
@@ -31,7 +32,8 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const t = courseTuning(g);
   const w = cardWidth(def, data, t);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
-  return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t, undefined, undefined, tier), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
+  const line = faceLine(data, shown, w, t, undefined, undefined, tier);
+  return { uid: 0, id: def.id, tier, title: def.name, text: line, kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown, signSize(line)) }) };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */

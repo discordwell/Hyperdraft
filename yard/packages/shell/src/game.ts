@@ -21,6 +21,7 @@ import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
+import type { NumberLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -693,8 +694,9 @@ export type Beat =
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `held`: what of it Block held, beside what went through or in all: a game with numbers of its own (`GameClient.numbers`) has it as one more number.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1 }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly held?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
@@ -730,10 +732,11 @@ export type Beat =
   | { readonly beat: "cut" }
   /**
    * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
-   * holds goes straight to its end, and what follows it is still seen. `real`: it waits for something that goes by the
+   * holds goes straight to its end ("ends": a moment before it, for the wind-up of what follows; "over": to its very end, where
+   * the page turns next), and what follows it is still seen. `real`: it waits for something that goes by the
    * page's own clock (a control's own move, a sound), which Fast does not hurry, so Fast does not shorten it.
    */
-  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends"; readonly real?: true }
+  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends" | "over"; readonly real?: true }
   /**
    * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
    * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
@@ -1591,8 +1594,11 @@ export type AudioMix = {
   readonly voices?: number;
 };
 
-/** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
-export type Touch = "over" | "press" | "lift" | "back" | "refused";
+/**
+ * What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). `down`: a control goes down, said of
+ * every one that takes a press: under a mouse as its button does, with a finger or a key as it is pressed, before `press`.
+ */
+export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
  * uid, with the `zone` it lies in.
@@ -1607,6 +1613,8 @@ export type BedHand = {
   end(over: number): void;
   /** They are not over after all, for what ended them was taken back: they begin again. */
   again(): void;
+  /** A sound of the page's own, at no step and no press: what is heard from behind a door on a page left standing. */
+  play(a: SoundAsk): void;
 };
 
 /**
@@ -1664,6 +1672,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
    */
   touch?(what: Touch, on: Touched): SoundAsk | null;
+  /**
+   * The far sounds, which nobody asks for (an owl, a drip): one each `every` ms, from the one to the other, off the page's
+   * kind, where the run stands and what the page shows of it; null for none there. It waits while a replay plays or anything else is heard, and there
+   * is none on a hidden page. All of a game's far sounds come through here, so no two fall together.
+   */
+  readonly far?: { readonly every: readonly [number, number]; sound(page: PageKind, at: BedAt, obs: ObsOf<G> | null): SoundAsk | null };
   /** Given once, as the game's sound is installed, to a game whose own board says when the beds give way or are over. */
   bedHand?(hand: BedHand): void;
   /**
@@ -1750,7 +1764,8 @@ export type GameClient<G extends GameShape> = {
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
    * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
-   * goes to where it acts in `plays`, and on to its pile. 0 for none of it. Absent: the shell's. `false`: each stands where
+   * goes to where it acts in `plays`, and on to its pile. One an undo brings back glides home in `undone` from where it lay,
+   * and is heard as a card put back is; the shell's is 0. 0 for none of it. Absent: the shell's. `false`: each stands where
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
@@ -1761,11 +1776,18 @@ export type GameClient<G extends GameShape> = {
    */
   readonly counts?: false | Partial<Counts>;
   /**
+   * The game's own numbers over a figure: how long one stands, where, and its picture (stage/fx/numbers.ts). Absent: the
+   * shell's, which rise from the plate and are gone after `POP_MS`.
+   */
+  readonly numbers?: NumberLook;
+  /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
    * the run, on its last. Absent: a run is remembered by its result alone.
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
+  /** Where a run stands, in a few words ("Act 1, stop 3"), for the shell's title to say under CONTINUE. Absent: CONTINUE says nothing more. */
+  readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
    * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
@@ -1909,13 +1931,14 @@ export type BoardSeen<G extends GameShape = GameShape> = {
 
 /**
  * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
- * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
+ * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
+ * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: BoardSeen<G>["input"]): string;
+  says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
 };

@@ -1,0 +1,361 @@
+// The stops of an event that are places (2026-12-23, as asked: "Places, not boxes": the place fills the page and one presses
+// the thing itself). Each is painted whole on the act's own ground, as the bunk is (bunkhouse.ts): what can be had there on
+// its own spot, side by side, and at the right the road that goes on. In texels, as world.ts.
+
+import { INK as I } from "../skin.tsx";
+import type { Place } from "../shape.tsx";
+import { card, type Glow, type Rooms } from "./bunkhouse.ts";
+import { fir, groundAt, heights, land, room, type Lamps } from "./land.ts";
+import { villager } from "./portraits.ts";
+import { noise, type Grain, type Raster } from "./voxels.ts";
+import { night, yard } from "./world.ts";
+
+/** The events that are painted so, by their ids (content/events.ts). */
+const STOPS = ["bench", "cottage", "tinker"] as const;
+export type Stop = (typeof STOPS)[number];
+export const stopOf = (id: string): Stop | null => STOPS.find((s) => s === id) ?? null;
+
+/** How each of a stop's three spots answers, from the left; the last is the road. */
+export type Glows = readonly [Glow, Glow, Glow];
+/** How what she tried went: well; ill; or she has it in her hands (place-scene.ts), and its place is empty. */
+export type How = "well" | "ill" | "gone";
+
+type Put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain?: Grain, light?: number) => void;
+
+/** `put`, moved by so much. */
+const from = (put: Put, x: number, y = 0, z = 0): Put => (a,b,c,...of) => put(a+x,b+y,c+z,...of);
+
+/** A spot's length, and from its near edge to the top of what stands on it, in its own units. */
+const LONG = 30, HIGH = 44;
+/** The room its page's name takes over it, in texels. */
+const OVER = 18;
+/** The texels to a unit: as large as fits its share of the page and the room over its words. */
+const unit = (h: number, { pitch, foot }: Rooms): number => Math.max(1,Math.floor(Math.min(pitch/36,(h-foot-OVER)/HIGH)*4)/4);
+
+/** From the page's foot to the top of what stands there, in texels, on a page `h` high. */
+export const topOf = (h: number, rooms: Rooms): number => rooms.foot+HIGH*unit(h,rooms);
+
+/** Where the spots stand on the ground, each in the middle of its share of the page and a step back from the one before it, so all are at one height. */
+const stands = (w: number, h: number, rooms: Rooms) => {
+  const { left, pitch, foot } = rooms, u = unit(h,rooms);
+  return [0,1,2].map((i) => groundAt({ w },left+i*pitch+(pitch*.95-LONG*u)/2,foot+LONG*u/4,1));
+};
+
+/** A stone with its corners off. */
+function stone(put: Put, a: number, b: number, c: number, w: number, h: number, d: number, ink: string, light = 0) {
+  put(a+.75,b,c,w-1.5,h,d,ink,"rock",light);
+  put(a,b+.5,c+.75,w,h-1,d-1.5,ink,"rock",light);
+}
+
+/** A lantern hung on a crook, its post's foot at the origin. */
+function crook(put: Put, high: number, glow: Glow) {
+  put(0,0,0,1.5,high,1.5,I.oak,"grain",-1);
+  put(-1,0,-1,3.5,1.5,3.5,I.stone,"rock",-2);
+  put(0,high,0,6,1,1.5,I.iron,"steel");
+  put(5,high-1.5,.25,1,1.5,1,I.iron,"steel");
+  put(3.5,high-2.5,-1.25,4,1,4,I.brass,"steel");
+  put(4,high-6.5,-.75,3,4,3,glow === "out" ? I.slate : I.lamp,"glass",glow === "up" ? 3 : 0);
+  put(3.5,high-7.5,-1.25,4,1,4,I.brass,"steel");
+}
+
+// ---- the stonecutter's bench -------------------------------------------------------------------------------------------
+
+/** One of his trestles, its top `high` up. */
+const TRESTLE = { w: 27, d: 11, high: 9 } as const;
+function trestle(put: Put) {
+  const { w, d, high } = TRESTLE;
+  for (const a of [2,w-4.5]) {
+    for (const c of [0,d-2.5]) put(a,0,c,2.5,high-2,2.5,I.wood,"grain",-1);
+    put(a+.5,2.5,1,1.5,1.5,d-2,I.wood,"grain",-2);
+  }
+  put(0,high-2,-1,w,2,d+2,I.oak,"grain",1);
+}
+
+/** Flat stones, each smaller than the one under it. */
+function cairn(put: Put) {
+  let b = 0;
+  for (const [i, [w,h,d]] of ([[15,4.5,10],[12.5,4,9],[10.5,4,8],[8,3.5,7],[6,3,5.5],[3.5,2.5,3.5]] as const).entries()) {
+    stone(put,(15-w)/2+(i%2 ? .75 : -.5),b,(10-d)/2,w,h,d,[I.slateLight,I.stone,I.granite][i%3]!,1-i%2);
+    b += h;
+  }
+}
+
+/** Three courses laid dry, and the row of stones on edge along their top. */
+function drystone(put: Put) {
+  const courses = [[7,5,8,4],[4,8,5,7],[6,7,4,7]] as const;
+  courses.forEach((row, j) => {
+    let a = 0;
+    for (const [i, w] of row.entries()) {
+      stone(put,a,4*j,j*.4,w-.25,4,8-j*.8,[I.stone,I.slateLight,I.granite,I.slate][(i+2*j)%4]!,(i+j)%2);
+      a += w;
+    }
+  });
+  for (let i=0;i<8;i++) stone(put,3*i,12,1.2,2.75,4+noise(i,5)%2*.75,6,i%3 ? I.stone : I.slateLight,1-i%2);
+}
+
+/** What he leaves for his money: an oak box with iron round it, a slit in its lid. */
+function moneybox(put: Put) {
+  put(0,0,0,7,6,6,I.bark,"grain",-1);
+  put(-.5,6,-.5,8,4.5,7,I.oak,"grain",2);
+  for (const a of [.5,5.5]) put(a,6,-.75,1,4.75,7.5,I.iron,"steel");
+  put(2,10.5,2.25,3,.25,1,I.soot,"rock",-6);
+  put(2.75,7.5,-1,1.5,1.75,.5,I.gold,"steel",1);
+}
+
+/** `sold`: the spot whose stone she has bought. */
+function bench(puts: readonly [Put, Put], glow: Glows, sold: number | null) {
+  puts.forEach((put, i) => {
+    // Behind each trestle stand the blocks not cut yet.
+    for (const [a,b,w] of [[8,0,9],[18,0,10],[11,7,10]] as const) put(a,b,16,w,7,8,b ? I.stone : I.slateLight,"bed",-4);
+    crook(from(put,-1,0,12),33,glow[i]!);
+    trestle(put);
+    const top = from(put,0,TRESTLE.high);
+    if (i !== sold) {
+      if (i === 0) cairn(from(top,5,0,.5));
+      else drystone(from(top,1.5,0,1.5));
+    }
+    // His tools, and what they knocked off.
+    if (i === 0) {
+      top(21.5,0,2,2,2,6,I.wood,"grain",1);
+      top(20.5,0,6,4,3,3.5,I.wood,"end");
+    }
+    for (const [a,c,n] of [[4,-3,1.5],[9,-5,2],[15,-3.5,1],[22,-4.5,1.5]] as const) put(a+i,0,c,n+1,n,n,I.slateLight,"rock",-1);
+  });
+  moneybox(from(puts[1],-6.5,0,-8));
+}
+
+/** Where what one pays goes at a stop, on a page `w` by `h`: its middle in texels from the page's left and top, and how wide it is. */
+export function paidAt(stop: Stop, w: number, h: number, rooms: Rooms) {
+  const [a, b, c] = stop === "tinker" ? [-3.5,3.5,-5] as const : [-3,10.75,-5.25] as const;
+  const u = unit(h,rooms), at = stands(w,h,rooms)[1]!, along = at.x+a*u, deep = at.z+c*u;
+  return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2), w: 3*u };
+}
+/** How high a trestle's top stands over the page's foot, in texels: where what she bought is seen first. */
+export const shelfOf = (h: number, rooms: Rooms): number => rooms.foot+14*unit(h,rooms);
+
+// ---- the flattened cottage ---------------------------------------------------------------------------------------------
+
+/** A foot from its heel to its toes, as rounds: each one's middle and half its size, along the foot and across it, in texels (world.ts `SOLE`, whose garden is this cottage's). */
+const SOLE = [[20,30,20,18],[40,33,18,14],[55,30,14,29],[80,8,9,9],[83,30,9,10],[78,53,9,9]] as const;
+const trod = (a: number, b: number): boolean => SOLE.some(([x,y,w,d]) => ((a-x)/w)**2+((b-y)/d)**2 < 1);
+
+/** The one footprint, pressed into the ground from (x, z): its far side in its own shade, its near lip in the light. */
+function print(r: Raster, x: number, z: number) {
+  const cut = 2;
+  for (let a=0;a<94;a+=cut) for (let b=0;b<64;b+=cut) {
+    if (!trod(a+1,b+1)) continue;
+    const near = !trod(a+1,b+1-cut), far = !trod(a+1,b+1+cut*2) || !trod(a+1-cut*2,b+1);
+    r.box(x+a,0,z+b,cut,.25,cut,near ? I.oak : I.bark,"rock",near ? 1 : far ? -8 : -4-noise(a,b,3)%2,noise(a,b,7));
+  }
+}
+
+/** A lantern set down, its foot at the origin. */
+function lantern(put: Put, glow: Glow) {
+  put(0,0,0,5,1,5,I.brass,"steel");
+  put(.75,1,.75,3.5,4.5,3.5,glow === "out" ? I.slate : I.lamp,"glass",glow === "up" ? 3 : 0);
+  put(0,5.5,0,5,1,5,I.brass,"steel");
+  put(1.5,6.5,1.5,2,1,2,I.peat,"steel");
+}
+
+/** The anvil: its foot, its waist, its face worn bright and its horn. */
+function anvil(put: Put) {
+  put(1.5,0,.5,11,3,7,I.slateDeep,"steel",-1);
+  put(4.5,3,2,5.5,3.5,4,I.slateDeep,"steel",-2);
+  put(0,6.5,1,15,3.5,6,I.slateDeep,"steel",1);
+  put(0,10,1,15,1,6,I.iron,"steel",-1);
+  put(-3,7.5,1.75,3,3.5,4.5,I.slateDeep,"steel",2);
+  put(-6,8.5,2.5,3,2.5,3,I.slateDeep,"steel",3);
+  put(-8,9.5,3.25,2,1.5,1.5,I.iron,"steel");
+  put(12.5,11,3,1,.25,1.5,I.soot,"rock",-6);
+}
+
+/** His money tin: `open`, its lid thrown back and what is left in it. */
+export function tin(put: Put, open: boolean) {
+  put(0,0,0,12,6,8,I.brass,"steel");
+  put(-.25,1,-.25,12.5,1,8.5,I.dress,"steel");
+  if (open) {
+    put(.5,6,.5,11,.25,7,I.soot,"rock",-8);
+    put(1.5,6,1.5,8,.75,4.5,I.gold,"glass",1);
+    put(-.5,6,8,13,7,1.5,I.brass,"steel",1);
+  } else {
+    put(-.5,6,-.5,13,2,9,I.brass,"steel",2);
+    put(5,4.5,-1,2.25,2.5,.75,I.gold,"steel",1);
+  }
+}
+
+/** The heaps are set back so far, and in the second the tin lies there, and stands there once it is open. */
+const BACK = 12, SHUT = [9,3.5,0] as const, OPEN = [9,0,-5] as const;
+
+/** Where things are dug there, on a page `w` by `h`, in texels from its left and its top: the stones before the anvil, the tin's foot in the heap and where it is set down, and her feet before the heap `i` as she stands at `x`. */
+export function digSpots(w: number, h: number, rooms: Rooms) {
+  const u = unit(h,rooms), at = stands(w,h,rooms);
+  const seen = (i: number, a: number, b: number, c: number) => {
+    const along = at[i]!.x+a*u, deep = at[i]!.z+c*u;
+    return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2) };
+  };
+  const floor = (i: number, x: number) => {
+    const deep = at[i]!.z+7*u;
+    return h-(deep/2-(x-Math.floor(w/2)-deep*5/8)/4);
+  };
+  return { unit: u, anvil: seen(0,14,7,BACK-2), tin: seen(1,SHUT[0]+6,SHUT[1],BACK+SHUT[2]), sets: seen(1,OPEN[0]+6,OPEN[1],BACK+OPEN[2]), floor };
+}
+
+/** The cottage's two heaps: what it stood on and had over it, and in each the thing that can be had. `how` it went with the one she tried. */
+function cottage(puts: readonly [Put, Put], glow: Glows, took: number | null, how: How) {
+  // Set back a little, so the print lies before them.
+  const [left, right] = puts.map((put) => from(put,0,0,BACK)) as [Put, Put];
+  const heap = (put: Put, seed: number, of: readonly (readonly [a: number, b: number, c: number, w: number, h: number, d: number])[]) =>
+    of.forEach(([a,b,c,w,h,d], i) => stone(put,a,b,c,w,h,d,[I.stone,I.slateLight,I.granite][(i+seed)%3]!,(i+seed)%2-1));
+  const roof = (put: Put, a: number, b: number, c: number, n: number) => {
+    for (let i=0;i<n;i++) put(a+5*i,b-i*.75+(i%2)*.5,c-(i%2),5.5,1.25,12,I.copper,"bed",i%2-1);
+  };
+  // What is left of its walls stands behind.
+  for (const [put, k] of [[left,0],[right,1]] as const) for (let i=0;i<6;i++) for (let b=0;b<[3,2,3,1,2,1][(i+3*k)%6]!;b++) stone(put,-3+6*i,b*4,18,6,4,5,b%2 ? I.stone : I.slateLight,-2-(i+b)%2);
+  heap(left,0,[[-1,0,9,9,6,7],[8,0,11,10,5,7],[18,0,9,9,6,8],[3,6,11,8,4,6],[15,5,12,9,4,6]]);
+  roof(left,3,11,11,4);
+  left(-4,2,-2,2.5,2.5,20,I.oak,"grain",-1);
+  if (took === 0) {
+    anvil(from(left,7,0,-4));
+    heap(left,1,[[-5,0,0,6,4,5],[23,0,-5,6,4,5],[-3,0,-6,4,2.5,4]]);
+  } else {
+    anvil(from(left,8,4,0));
+    heap(left,1,[[3,0,-1,6,4.5,6],[9,0,-2.5,8,5,6],[17,0,-1,6,4,6],[-3,0,3,6,3.5,5],[14,0,-6,3,2,3]]);
+  }
+  lantern(from(left,25,0,-3),glow[0]);
+  heap(right,2,[[-2,0,10,10,7,7],[8,0,12,9,8,7],[17,0,9,11,6,8],[2,7,12,9,4,6],[13,8,12,8,4,6]]);
+  roof(right,8,12.5,11,3);
+  // Its door, on its side, and a beam.
+  right(-3,1,3,2,11,9,I.wood,"grain",1);
+  right(-3.25,5,4.5,.5,1.5,1.5,I.brass,"steel");
+  right(4,8.5,7,20,2.5,2.5,I.oak,"grain",-1);
+  if (took === 1 && how === "ill") heap(right,0,[[3,0,-3,8,6,7],[11,0,-5,9,7,8],[19,0,-3,7,5,6],[7,6,-1,8,5,6],[14,7,-1,7,4.5,6],[1,0,-9,5,3.5,4],[17,0,-10,5,3,4],[24,0,-8,4,3,4]]);
+  else {
+    if (took === 1 && how === "well") {
+      tin(from(right,...OPEN),true);
+      for (const [a,c] of [[6,-6],[8,-9],[14,-8.5],[18,-7],[22,-4]] as const) right(a,0,c,1.75,.5,1.75,I.gold,"glass",2);
+    } else if (took !== 1) tin(from(right,...SHUT),false);
+    heap(right,1,took === 1 && how === "well" ? [[1,0,-1,6,4,5],[23,0,0,6,4,5]] : [[4,0,-2,7,4,5],[11,0,-4,6,3.5,5],[17,0,-2,8,5,6],[23,0,2,5,4,5]]);
+  }
+  lantern(from(right,24.5,took === 1 && how === "ill" ? 5 : 4,took === 1 && how !== "gone" ? 0 : 2),glow[1]);
+}
+
+// ---- the tinker --------------------------------------------------------------------------------------------------------
+
+/** What he has to sell, laid out on his blanket and hung on a rail behind it. `sold`: she has bought one. */
+function wares(put: Put, sold: boolean) {
+  put(0,0,-2,27,.5,14,I.hot,"weave");
+  for (const c of [-2,11]) put(0,.5,c,27,.25,1,I.gold,"weave");
+  // The rail, and a pan, a kettle and a horn on it.
+  for (const a of [2,24.5]) put(a,0,13,1.5,22,1.5,I.wood,"grain");
+  put(0,21,12.75,28,1.5,2,I.oak,"grain",1);
+  put(6,18.5,13,.75,3,.75,I.iron,"steel");
+  put(3.5,12,12.5,6,6.5,1.5,I.iron,"steel",-1);
+  put(4.25,12.75,12,4.5,5,.75,I.slateDeep,"steel",-2);
+  put(14,18,13,.75,3,.75,I.iron,"steel");
+  put(11.5,12,11.5,6,5,4,I.copper,"steel",2);
+  put(17.5,14,12.5,2,1.5,1.5,I.copper,"steel",2);
+  put(13,17,12.5,3,1,2,I.brass,"steel");
+  put(21,18.5,13,.75,3,.75,I.iron,"steel");
+  put(20,14.5,12.5,3,4,1.5,I.furPale,"hide");
+  put(20.5,12,12.5,2,2.5,1.5,I.furPale,"hide",-1);
+  // On the blanket: a brass lamp, a jar with a light in it, a bell, a box, a roll of cloth.
+  put(2,.5,4,4.5,1,4.5,I.brass,"steel");
+  put(2.75,1.5,4.75,3,4,3,I.amber,"glass",1);
+  put(2,5.5,4,4.5,1.25,4.5,I.brass,"steel");
+  put(9,.5,6,4.5,6,4,I.water,"glass",2);
+  put(9.75,1.5,5.75,3,2.5,.5,I.drip,"glass",2);
+  put(9.5,6.5,6.5,3.5,1,3,I.bark,"grain");
+  put(16,.5,6,6,4,5,I.scarf,"weave");
+  put(17.5,.5,5.75,1.25,4.25,5.5,I.paper,"weave");
+  put(4.5,.5,-1,4,3,3.5,I.gold,"steel");
+  put(5.5,3.5,-.25,2,1.25,2,I.brass,"steel");
+  if (sold) return;
+  put(13,.5,-1,7,4,5,I.oak,"grain",1);
+  put(12.75,4.5,-1.25,7.5,1.5,5.5,I.wine,"grain",2);
+  put(15.75,3.5,-1.5,1.5,2,.5,I.gold,"steel",1);
+}
+
+/** What he keeps for a swap: a chest on a stump, a card on it, for that is its price. `gone`: he has made one, and it stands empty. */
+function chest(put: Put, gone: boolean) {
+  put(1,0,1,9,5,8,I.bark,"grain",-1);
+  put(0,5,0,11,.75,10,I.oak,"end",1);
+  put(.5,5.75,1,10,5,7,I.wine,"grain",2);
+  for (const a of [1,8.5]) put(a,5.75,.75,1.25,5.25,7.5,I.gold,"steel");
+  if (gone) {
+    put(1.5,10.75,2,8,.25,5,I.soot,"rock",-8);
+    put(.5,10.75,7.5,10,6,1.5,I.wine,"grain",2);
+    return;
+  }
+  put(0,10.75,.5,11,2.5,8,I.wine,"grain",3);
+  put(0,11.5,.25,11,1,8.5,I.gold,"steel");
+  put(4.5,9.25,.25,2,3,.75,I.crown,"steel",2);
+  card(from(put,2.5,13.25,4),I.gold);
+}
+
+/** He stands between what he sells and what he swaps, where he can be paid. */
+function tinker(r: Raster, puts: readonly [Put, Put], at: { readonly x: number; readonly z: number }, u: number, glow: Glows, took: number | null) {
+  crook(from(puts[0],-2,0,11),33,glow[0]);
+  wares(puts[0],took === 0);
+  villager("tinker",true).place(r,at.x+Math.round(4*u),10,at.z+Math.round(5*u));
+  chest(from(puts[1],19,0,-1),took === 1);
+  crook(from(puts[1],26,0,9),30,glow[1]);
+  // The bowl for his pay.
+  const bowl = from(puts[1],-6.5,0,-7);
+  bowl(1,0,1,4,1,4,I.brass,"steel",-1);
+  bowl(0,1,0,6,2,6,I.brass,"steel",1);
+  bowl(1,3,1,4,.25,4,I.soot,"rock",-6);
+  bowl(2,3,2,1.5,.5,1.5,I.gold,"glass",2);
+}
+
+// ---- the road ------------------------------------------------------------------------------------------------------------
+
+/** The road on: from before the page to the back of the picture, which is `deep` off; a lamp beside it, and a board that points along it. */
+function road(put: Put, deep: number, place: Place, glow: Glow) {
+  const [ink, light] = place === "fell" ? [I.oak,-1] as const : [I.stone,-4] as const;
+  for (let c=-40;c<deep;c+=4) for (let a=0;a<4;a++) {
+    const seed = noise(a,c,4);
+    put(9+4*a+(c+40)%8/8,0,c,4,.4,4,ink,"rock",light-seed%2-(c > deep*.7 ? 1 : 0));
+  }
+  for (let c=-38;c<deep;c+=5) for (const a of [7,25.5]) {
+    const seed = noise(a,c,8);
+    if (seed%4) stone(put,a+seed%2,0,c+seed%3,2.5,1.5+seed%2,2.5,I.stone,-2);
+  }
+  crook(from(put,2,0,4),31,glow);
+  put(-1,17,3,9,4,.75,I.wood,"grain",1);
+  put(8,17.5,3,1.5,3,.75,I.wood,"grain",1);
+  put(9.5,18.25,3,1.25,1.5,.75,I.wood,"grain",1);
+}
+
+/** `took`: the choice already taken, by its spot, and `how` it went. */
+export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: Rooms, glow: Glows = ["lit","lit","lit"], took: number | null = null, how: How = "well"): Raster {
+  const u = unit(h,rooms), at = stands(w,h,rooms), deep = Math.max(11,Math.ceil((rooms.foot+18*u)/6));
+  const lights: NonNullable<Lamps["also"]> = at.flatMap(({ x, z }, i) => glow[i] === "out" ? [] : [[x+(i === 2 ? 7 : 5)*u,20*u,z+(i === 2 ? 0 : 6)*u,(glow[i] === "up" ? 32 : 22)*u] as const]);
+  const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },deep);
+  const foot = groundAt(r,rooms.left+rooms.pitch*.86-46,rooms.foot+4,1);
+  if (place === "fell") {
+    night(r,() => true,Math.round(w*.92));
+    heights(r,false);
+    for (const l of lights) r.lamp(...l);
+    // Nothing grows before what stands there, on the road, nor in the print.
+    yard(r,deep,undefined,(x,z) => at.some((s, i) => x > s.x-12*u && x < s.x+(LONG+4)*u && (i === 2 || (z > s.z-14*u && z < s.z+20*u))) || (stop === "cottage" && x > foot.x-12 && x < foot.x+94 && z > foot.z-12 && z < foot.z+64));
+    for (const [i, f] of [.02,.12,.34,.64,.98].entries()) {
+      const { x, z } = groundAt(r,w*f,6*deep-4-3*(i%2),2);
+      fir(r,x,0,z,i%3 ? 2 : 1.5,i,-4);
+    }
+  } else r.layer();
+  const puts = at.map(({ x, z }, i): Put => {
+    const lit = glow[i] === "out" ? -4 : glow[i] === "up" ? 2 : 0;
+    return (a,b,c,wide,high,deep,ink,grain = "grain",light = 0) => {
+      const box = [x+a*u,b*u,z+c*u,wide*u,high*u,deep*u] as const;
+      r.box(...box,ink,grain,light+lit,Math.abs(Math.round(a+b+c)));
+      if (ink === I.lamp) r.lives("lamp",...box);
+    };
+  }) as [Put, Put, Put];
+  road(puts[2],(12*(deep+1)-at[2]!.z+at[2]!.x/2)/u,place,glow[2]);
+  if (stop === "cottage") {
+    print(r,foot.x,foot.z);
+    cottage([puts[0],puts[1]],glow,took,how);
+  } else if (stop === "tinker") tinker(r,[puts[0],puts[1]],at[1]!,u,glow,took);
+  else bench([puts[0],puts[1]],glow,took);
+  return r.contact();
+}

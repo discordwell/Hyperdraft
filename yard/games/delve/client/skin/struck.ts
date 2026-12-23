@@ -6,6 +6,13 @@
 import { poseAt, type Motion } from "./motions.ts";
 import { REST, between, type Body } from "./wren.ts";
 
+/**
+ * A blow that Guard holds a part of (2026-12-23, as asked: "Blue blocks burst off, "−6" with the shield; 120 ms later the
+ * small white −2. Two sounds"): it was one white number, as if nothing had been held. Guard's part is first, and what went
+ * through comes this much later, ms.
+ */
+export const THROUGH = 120;
+
 /** Where a blow comes from; `held`: her Guard and her walls took all of it. */
 export type From = "front" | "behind" | "under" | "held";
 

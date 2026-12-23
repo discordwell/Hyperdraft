@@ -112,6 +112,15 @@ describe("the page's beds in the game's own hand", () => {
     expect(p.world.bedsHeard()).toEqual([]);
   });
 
+  it("come with a sound of its own to play, which no cue, page or touch asks for", async () => {
+    const p = await held();
+    p.press();
+    await flush();
+    p.hand.play({ sound: "blow" });
+    await flush();
+    expect(takes(p.world, SOUNDS.blow)).toHaveLength(1);
+  });
+
   it("go on where what ended them is taken back", async () => {
     const p = await held();
     p.press();

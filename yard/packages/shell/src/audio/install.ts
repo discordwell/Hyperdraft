@@ -6,7 +6,7 @@ import { pageKindOf } from "../app/App.tsx";
 import type { Snapshot, Store } from "../app/store.ts";
 import type { GameShape, ModelOf, PageKind, Touch, Touched, Views } from "../game.ts";
 import { playable } from "../game.ts";
-import { bedsSoon, bedsWanted, soundsOf } from "./pick.ts";
+import { bedsSoon, bedsWanted, farWanted, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
 import { AudioPlayer } from "./player.ts";
 import { watchTouch } from "./touch.ts";
@@ -41,6 +41,9 @@ export type Touches = (fn: (what: Touch, on: Touched) => void, store: Pick<Store
 /** The window's page. */
 export const pageTouched: Touches = (fn, store) => void watchTouch(document, drags, () => store.getSnapshot().shell.busy, () => store.getSnapshot().shell.revision, fn);
 
+/** A far sound whose time came while something else was heard is asked for again after so long, in ms. */
+const QUIET = 1000;
+
 /** The kind of page a snapshot of the store presents. */
 const pageOf = <G extends GameShape>(views: Views<G>, s: Snapshot<G>): PageKind => pageKindOf(s.shell, s.shell.screen === "game" ? views.route(s.model, s.shell) : { view: "run" as const });
 
@@ -59,7 +62,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   const audio = store.game.audio;
   if (!playable(audio)) return null;
   const player = new AudioPlayer<G>(audio, world, store.getSnapshot().shell.settings);
-  audio.bedHand?.({ sink: (dB, after) => player.giveWay(dB, after), end: (over) => player.endBeds(over), again: () => player.beginAgain() });
+  audio.bedHand?.({ sink: (dB, after) => player.giveWay(dB, after), end: (over) => player.endBeds(over), again: () => player.beginAgain(), play: (a) => player.onPage(a) });
   // A fault in sound never stops the replay the other listeners draw: it is noted, and the cue goes on.
   store.replayer.subscribe((d) => {
     try {
@@ -94,7 +97,23 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   };
   store.page.follow(follow);
   follow();
-  presses(() => player.unlock());
+  // The far sounds begin with the first press. One whose time comes while a replay plays or anything is heard waits for a quiet second.
+  const { far } = audio;
+  const waits = (ms: number) => void setTimeout(sounds, ms);
+  const next = () => waits(far!.every[0] + Math.random() * (far!.every[1] - far!.every[0]));
+  const sounds = () => {
+    if (store.replayer.progress() !== null || !player.quiet()) return waits(QUIET);
+    const s = store.page.getSnapshot(), a = farWanted(audio, pageOf(views, s), s.shell.screen === "game" ? s.shown : null);
+    if (a !== null) player.onFar(a);
+    next();
+  };
+  let begun = far === undefined;
+  presses(() => {
+    player.unlock();
+    if (begun) return;
+    begun = true;
+    next();
+  });
   if (audio.touch !== undefined)
     touched?.((what, on) => {
       const a = audio.touch!(what, on);
