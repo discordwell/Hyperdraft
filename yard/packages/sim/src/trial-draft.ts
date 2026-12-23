@@ -207,10 +207,10 @@ export class Luck {
 }
 
 /** The work of a fight's decision beside its search, in search steps: what makes a trial fight and one of the run's own cost alike by the clock (2026-12-22: 19 to 42 on two games, a third's about 0). */
-const LOOK = 20;
+export const LOOK = 20;
 
 /** A pilot that counts the work it does. */
-class Counted implements Bot {
+export class Counted implements Bot {
   readonly name: string;
   work = 0;
   private readonly bot: Bot;
