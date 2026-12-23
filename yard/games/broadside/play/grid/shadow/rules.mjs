@@ -262,11 +262,11 @@ export function losses(from, far = 3) {
   const out = []; let s = unsealed(from)
   for (let i = 0; i < far && !over(s); i++) {
     const kind = new Map([...s.chains.map((c) => [`f${c.by}`, c.kind]), ...s.foes.map((f) => [fid(f), f.kind]), ...(s.him?.ships ?? []).map((p) => [sid(p), p.kind])]), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map()
-    let r = step(s, 'end'); const lost = r.state.over === 'lost'; if (lost) r = step(afloat(s), 'end')
+    const named = new Set(); let r = step(s, 'end'); const lost = r.state.over === 'lost'; if (lost) r = step(afloat(s), 'end')
     for (const e of r.events) if (e.t === 'ram' && (e.to !== 'him' || e.cost)) { const n = e.to === 'him' ? e.cost : e.dmg, side = e.to === 'him' ? 'bow' : e.side, q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += n; q.by.push('ram') }
     else if (e.t === 'hit' && e.to === 'me') {
       const side = e.past === 'falls' ? `falls.${kind.get(e.by)}` : e.bay >= 0 ? (e.bay < 3 ? 'port' : 'starboard') : (e.cell[0] - me[0]) * dx + (e.cell[1] - me[1]) * dy > 0 ? 'bow' : 'stern'
-      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg) q.by.push(kind.get(e.by) ?? (CARDS[e.by]?.gun ? 'gun' : 'torpedo')); if (e.lost) q.out.push(e.card)
+      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg && !named.has(side + e.by)) { named.add(side + e.by); q.by.push(kind.get(e.by) ?? (CARDS[e.by]?.gun ? 'gun' : 'torpedo')) } /* a Gunship fires twice and is one Gunship */ if (e.lost) q.out.push(e.card)
     }
     const all = [...sides.values()]; out.push({ sides: all, n: all.reduce((a, q) => a + q.n, 0), lost }); s = r.state
   }

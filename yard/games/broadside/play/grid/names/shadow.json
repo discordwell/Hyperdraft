@@ -94,7 +94,7 @@
     "monitor": {"name": "Railgun", "size": 6, "hits": 6, "falls": "Its shot", "text": "One shot for 6 down the line you see, told two turns before. A ship in the line takes its own hull off it, and the rest goes on. Shove the Railgun and its line moves."},
     "minelayer": {"name": "Minelayer", "size": 3, "hits": 3, "acts": "leaves a mine", "text": "Runs ahead of her and leaves a mine where she will be in two turns. Each costs 3."},
     "screen": {"name": "Shield Ship", "size": 4, "hits": 0, "text": "Lies before the largest of them and takes what is meant for it. It never fires."},
-    "carrier": {"name": "Carrier", "size": 10, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
+    "carrier": {"name": "Carrier", "size": 8, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
     "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"}
  },
   "things": {
