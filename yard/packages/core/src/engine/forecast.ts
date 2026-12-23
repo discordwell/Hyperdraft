@@ -181,7 +181,7 @@ export type TurnForecast = {
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
   /** The hits on you as your turn ends, before any enemy comes to act, that no held card deals (a module's own: the car in Taken for a Ride, the beast's Third Chair): not in `hits` or `pastBlock`. */
   readonly early: { readonly hits: number; readonly pastBlock: number };
-  /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
+  /** Rule 39 (or a pass, rule 181): the encounter is won at the end of your turn, before anyone acts but those who land a last blow (content CaseDef `lastBlows`), whose hits are in `hits`. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -393,8 +393,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     if (sim.enc.outcome === "loss") fell = "turn";
     else for (const [e, theirs] of unheard) opts.listen?.(e, theirs);
     unheard = null;
-    // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
-    closes = !enemyTurn && sim.enc.outcome === "victory";
+    // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn), or as
+    // soon as those with a blow ready have landed it (content CaseDef `lastBlows`).
+    closes = sim.enc.outcome === "victory" && (!enemyTurn || sim.enc.closing === true);
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.

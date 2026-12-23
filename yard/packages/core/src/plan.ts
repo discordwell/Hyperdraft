@@ -121,7 +121,7 @@ export type EndTurnPlan = {
   /** The run ends on it (`TurnForecast.falls`). */
   readonly falls: boolean;
   readonly landing: SpendLanding;
-  /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
+  /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts but those who land a last blow (`total`; content CaseDef `lastBlows`). */
   readonly closes: boolean;
   /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in (just in, rule 54: they do not act), the Scene. */
   readonly actors: readonly PlanActor[];

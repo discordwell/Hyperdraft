@@ -684,6 +684,8 @@ export type EncounterState = {
   cuffs?: number;
   /** It takes no day: the morning it began on goes on after it (content `CallerGift` tonight). */
   tonight?: true;
+  /** Your turn is over with every step filled: those who had a blow ready land it, and the case closes (content CaseDef `lastBlows`). Absent before that. */
+  closing?: true;
   /** The fight cost you a day: you wake with so much more health. */
   lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */

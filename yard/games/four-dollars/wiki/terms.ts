@@ -546,7 +546,7 @@ export const terms: GameTerms = {
       short: "Every fight is a case. Fill its steps with symbols to close it.",
       page: [
         "The case is the row of steps along the top. Spend cards to put their symbols on it.",
-        "It closes the moment the last step fills, even with enemies still standing.",
+        "It closes the moment the last step fills, even with enemies still standing. On Hard, in an ordinary case from Act 2 on, whoever shows a blow lands it first.",
         "You can also close an ordinary case by beating everyone in it.",
         `In ${CASES_GROW.acts} the enemies of an ordinary case have more HP each day until day ${CASES_GROW.until}.`,
         `Closing it pays gold and a card: ${pays("normal")} gold for an ordinary case, ${pays("elite")} for an elite.`,
