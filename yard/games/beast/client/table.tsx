@@ -406,8 +406,6 @@ export function slotOf(size: { readonly w: number; readonly h: number }): SlotSi
   const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
   return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
 }
-/** The least size the words and the name of a grown hand card are drawn at, in design px (Card `textLeast`, `nameWraps`): a hand is read without hovering it, 16 px in a window 1728 wide (asked for so, 2026-12-23). */
-export const HAND_WORDS = 16;
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
  * chip's one digit is 38 px at its size, in a spine's room of its width less 5 px each side). Regression (T7 r10 p1,

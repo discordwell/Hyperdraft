@@ -25,6 +25,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
+import { script } from "./scripted.ts";
 
 /** An element of rendered markup: its tag, its attributes, the element it stands in, and its own words. */
 type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[]; text: string };
@@ -118,7 +119,7 @@ describe("the tips test's reading of markup", () => {
 });
 
 describe("every control this client draws", () => {
-  const frames = client.frames.scripted();
+  const frames = script().frames;
 
   it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
     const bare: string[] = [];

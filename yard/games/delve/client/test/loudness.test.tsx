@@ -1,0 +1,61 @@
+// How loud a session of the game is, as the page mixes it (tools/audio/session.ts): title, a new run, the first fight, its
+// reward, the map, a shop, a boss and the end, played once on the page and kept as the calls its sound was given
+// (audio/session.json). 2026-12-23, as asked: "One loudness for all games: a whole session at -20 LUFS, give or take 1.5,
+// its peak under -1 dB". What moves it is the master gain (client/audio.ts `mix`).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { LOUD, integrated, mix, moments, truePeak, type Session } from "../../../../tools/audio/session.ts";
+import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { BEDS } from "../../audio/beds.ts";
+import { SOUNDS, type DelveSound } from "../../audio/cues.ts";
+import { COURSE } from "../../mechanics/types.ts";
+import { audioOf } from "../audio.ts";
+import { heard, type Heard } from "../blow-sounds.ts";
+import type { DelveEvent } from "../shape.tsx";
+
+const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
+
+const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));
+
+it("is as loud as every game's, and never over its peak", async () => {
+  const mixed = await mix(AUDIO, PLAYED, PLAYED.settings);
+  expect(Math.abs(integrated(mixed) - LOUD.session)).toBeLessThan(LOUD.within);
+  expect(truePeak(mixed)).toBeLessThan(LOUD.peak);
+});
+
+// 2026-12-23, as asked: "What an act means decides how loud it is. The heaviest blow of a fight ... and a boss's fall stand on
+// top; then every blow; then what is won; then the hand and its paper; a wind-up is under its blow." A hand dealt was as
+// loud as the heaviest blow, and the chime of a fight won louder. A blow of 9 is a plain one; a smaller one is softer than
+// what is won, since a blow is heard by how much it takes.
+it("keeps its ladder: the heaviest blow, a heavy one, what is won, a plain blow, the hand, and a wind-up under its blow", async () => {
+  /** What stands over the blows because a run has it once or twice. */
+  const GREAT: readonly DelveSound[] = ["run.won", "run.lost", "act.deeper", "foe.arrive.boss", "course.toppled", "king.under"];
+  const WON: readonly DelveSound[] = ["fight.won", "keepsake.take", "keepsake.wake", "kit.take", "card.gain", "forge.raise"];
+  const at: Heard = { event: null, foe: () => "delve_wolf", lands: "edge", after: 0, run: null, walled: false, off: false };
+  const blow = (who: "hero" | "foe:1", amount: number) => heard([{ beat: "hit", who, amount, blocked: false, by: "medium" }], at);
+  const block = (step: number, last = false) => heard([], { ...at, event: { e: "mech", by: COURSE, ev: "fired", n: 1 } as unknown as DelveEvent, run: { step, last } });
+  const five = (sound: DelveSound): readonly SoundAsk[] => [0, 90, 180, 270, 360].map((after) => ({ sound, after }));
+  const loud = await moments(AUDIO, {
+    ...(Object.fromEntries(SOUNDS.map((sound) => [sound, [{ sound }]])) as unknown as Record<DelveSound, readonly SoundAsk[]>),
+    "hers of 30": blow("foe:1", 30), "his of 30": blow("hero", 30), "hers of 15": blow("foe:1", 15), "his of 15": blow("hero", 15), "hers of 9": blow("foe:1", 9), "his of 9": blow("hero", 9),
+    "block 1": block(0), "block 2": block(1), "block 4": block(3), "block 7": block(6), "last of 3": block(2, true), "last of 8": block(7, true),
+    "a hand dealt": [{ sound: "card.shuffle" }, ...five("card.draw")], "a hand put away": five("card.discard"),
+  }, PLAYED.settings);
+  const wrong: string[] = [];
+  const over = (a: keyof typeof loud, b: keyof typeof loud, dB: number) => void (loud[a] - loud[b] >= dB || wrong.push(`${a} is ${(loud[a] - loud[b]).toFixed(1)} dB over ${b}, not ${dB}`));
+  for (const id of SOUNDS) if (!GREAT.includes(id)) over("his of 30", id, 0);
+  over("his of 30", "last of 8", -0.5);
+  for (const heavy of ["hers of 15", "his of 15"] as const) for (const id of WON) over(heavy, id, 1.5);
+  for (const hand of ["a hand dealt", "a hand put away"] as const) {
+    for (const id of WON) over(id, hand, 2);
+    for (const plain of ["hers of 9", "his of 9"] as const) over(plain, hand, 1.5);
+  }
+  for (const id of ["swing.pick", "swing.throw", "swing.light"] as const) over("hers of 9", id, 1);
+  for (const id of ["wind.snarl", "wind.arm", "wind.stone", "wind.shell"] as const) over("his of 9", id, 1);
+  over("his of 15", "wind.boss", 1);
+  // Her work: each block over the one before it, the last the fullest, and none as soft as a card drawn.
+  over("block 2", "block 1", 0);
+  for (const [a, b] of [["block 4", "block 2"], ["block 7", "block 4"], ["last of 3", "block 2"], ["last of 8", "block 7"], ["last of 8", "last of 3"], ["block 1", "card.draw"]] as const) over(a, b, 0.5);
+  expect(wrong).toEqual([]);
+});

@@ -40,13 +40,6 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...last];
 }
 
-/** The same sizes for a game that keeps its titles large (`CardProps.nameWraps`): two lines at `px` or over come before one line under it. */
-export function nameStepsOver(narrow: boolean, words: boolean, px: number): readonly NameStep[] {
-  const steps = nameSteps(narrow, words);
-  const over = steps.filter((s) => !s.wrap && s.px >= px);
-  return [...over, ...(words ? [{ px, wrap: true }] : []), ...steps.filter((s) => !over.includes(s))];
-}
-
 /**
  * The title's sizes on a phone, where no title is under 11 px (`PHONE.text`): the steps at 11 or more, its words whole;
  * then those words with the display face's tracking taken out, then tightened, so one too wide for its line at 11 px
@@ -65,6 +58,25 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
   const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
   return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken)];
+}
+
+/**
+ * The title's sizes where a game keeps them at `least` or over on a desk's face too (skin `CardSlots.reads`): on one line,
+ * on two, then its letters closer, then on three lines, then a word broken at a syllable; and last, for a title that
+ * stands at none of those, the shell's own sizes under it, so no name is ever cut.
+ */
+export function keptNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
+  const at = (px: number, how: Omit<NameStep, "px" | "wrap"> & { readonly wrap?: true } = {}): NameStep => ({ px, wrap: false, ...how });
+  const tracks = [{}, { track: "0em" }, { track: "-0.05em" }];
+  return [
+    ...(narrow ? [16] : [18, 16]).filter((px) => px > least).map((px) => at(px)),
+    at(least),
+    ...tracks.flatMap((t) => (words ? [at(least, { ...t, wrap: true })] : t.track === undefined ? [] : [at(least, t)])),
+    ...tracks.map((t) => at(least, { ...t, wrap: true, three: true })),
+    at(least, { wrap: true, three: true, syllables: true }),
+    ...[14, 13, 12].filter((px) => px < least).map((px) => at(px, { wrap: true, three: true, track: "-0.05em" })),
+    ...nameSteps(narrow, words).slice(-3),
+  ];
 }
 
 /**
@@ -97,11 +109,13 @@ export const SOFT_HYPHEN = "­";
 
 const VOWEL = /[aeiouy]/i;
 const LETTER = /\p{L}/u;
+/** Two consonants a syllable opens with. */
+const ONSET = /^(s[cklmnptw]|[bcdfgkpt][lr]|[cstw]h)$/i;
 
 /**
  * A word with a soft hyphen at each syllable break a line may take: before a consonant that opens a syllable (a vowel,
- * then one consonant and a vowel: EVE-RY, BO-DY) and between two consonants between vowels (BAR-RIER), never leaving
- * fewer than three letters on either side. A word of six letters or fewer is left whole.
+ * then one consonant and a vowel: EVE-RY, BO-DY), between two consonants between vowels (BAR-RIER), and after the first
+ * of three where the other two open a word (MOON-STONE), never leaving fewer than three letters on either side. A word of six letters or fewer is left whole.
  */
 export function syllables(word: string): string {
   const letters = [...word];
@@ -113,7 +127,8 @@ export function syllables(word: string): string {
   const breaks = new Set<number>();
   for (let i = 1; i < letters.length; i++) {
     const opens = isC(i) && isV(i + 1) && (isV(i - 1) || (isC(i - 1) && isV(i - 2)));
-    if (opens && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
+    const opensTwo = isC(i) && isV(i + 2) && isC(i - 1) && isV(i - 2) && ONSET.test(letters.slice(i, i + 2).join(""));
+    if ((opens || opensTwo) && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
   }
   return letters.map((c, i) => (breaks.has(i) ? SOFT_HYPHEN + c : c)).join("");
 }

@@ -34,7 +34,7 @@ import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { NAME_INK, NAME_LINE, nameBox, nameSteps, nameStepsOver, phoneNameSteps, syllables } from "./name.ts";
+import { NAME_INK, NAME_LINE, keptNameSteps, nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -99,8 +99,6 @@ export type CardProps = {
   readonly wordsFirst?: boolean | undefined;
   /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
   readonly nameLeast?: number | undefined;
-  /** The size a title of two words or more takes two lines at, before it goes under it on one (name.ts `nameStepsOver`). */
-  readonly nameWraps?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
   readonly windowMost?: number | undefined;
   /**
@@ -795,21 +793,27 @@ export function Card(props: CardProps) {
   // is measured (markup with no page), a face is drawn at 13 px, 12 narrow, 11 for a long text.
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
   const phone = useForm() === "phone";
-  const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
   const under: readonly number[] = phone ? [] : TEXT_LAST;
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
-  const startPx = Math.max(props.textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
+  const labels = useSnap().shell.settings.labels;
+  // With Names on a face writes its signs' names too, and keeps the shell's sizes.
+  const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
+  // The size its words are kept at is one of them, whatever it is.
+  const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : kept === null ? TEXT_SIZES : [...TEXT_SIZES.filter((n) => n > kept.words), kept.words, ...TEXT_SIZES.filter((n) => n < kept.words)];
+  const rules = kept?.text ?? f.text;
+  const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
+  const wordsFirst = props.wordsFirst === true || kept !== null;
+  const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = f.title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names = nameLeast === undefined ? (props.nameWraps === undefined ? nameSteps(narrow, words) : nameStepsOver(narrow, words, props.nameWraps)) : phoneNameSteps(narrow, words, nameLeast);
+  const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
-  const labels = useSnap().shell.settings.labels;
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}|${props.wordsFirst === true}|${props.nameWraps ?? 0}|${band}|${grows}`;
+  const fitKey = `${f.title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -827,7 +831,7 @@ export function Card(props: CardProps) {
     let next: Fit = now;
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, props.textLeast, under, props.wordsFirst);
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst);
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
@@ -959,7 +963,7 @@ export function Card(props: CardProps) {
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
             <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
-                <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
+                <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
               </div>
             </div>
           </div>

@@ -112,6 +112,12 @@ export const FACES = {
   mono: "Menlo, Consolas, monospace",
 } as const;
 
+/**
+ * What one has to read, in design px: 16 on the screen in a window 1728 wide, whose page is drawn 1.0378 times its size
+ * (asked for, 2026-12-23: "nothing one has to read stands under 16 px at 1728 wide, in the hand too").
+ */
+export const READ = 15.5;
+
 export const gloss: Skin = {
   id: "gloss",
   title: "Gloss",
@@ -132,7 +138,7 @@ export const gloss: Skin = {
     chip: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink },
     // A plate is flat paper with the ink line (packet section 8); his health green, a thing's slate blue, a boss's
     // night blue, and Fright in his chalk where a bar shows it.
-    plate: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, trough: PALETTE.creamLight, back: PALETTE.paper, health: { hero: PALETTE.green, enemy: PALETTE.door, boss: PALETTE.nightLight, villain: PALETTE.dusk, fright: PALETTE.pink } },
+    plate: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, trough: PALETTE.creamLight, back: PALETTE.paper, health: { hero: PALETTE.green, enemy: PALETTE.door, boss: PALETTE.nightLight, villain: PALETTE.dusk, fright: PALETTE.pink }, least: READ },
     // A card is paper with the ink line; its back the Site's steel. A rare card's frame and tag are his pink.
     card: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, back: { fill: PALETTE.doorDark, text: PALETTE.paper }, rarity: { starter: PALETTE.ink, common: PALETTE.steelDark, uncommon: PALETTE.door, rare: PALETTE.pink, special: PALETTE.ink } },
     // A struck figure flashes toward paper, never red; the light under whoever acts is the floodlight's pale cyan. The
@@ -164,7 +170,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: loudOver, rarity: (f) => <Tag face={f} />, kind: "none" },
+  card: { over: loudOver, reads: readsAt, rarity: (f) => <Tag face={f} />, kind: "none" },
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
@@ -241,6 +247,13 @@ function loudOver(f: CardFace, room: number | null) {
   if (loudOf(f) === null || (room !== null && room < LOUD_ROOM)) return null;
   const chip = <Loud face={f} edged={room !== null} />;
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
+}
+
+/** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */
+const READ_FACE = { w: 128, h: 170 } as const;
+/** A card's name and its words are kept at a size that is read, before its picture. */
+export function readsAt(_f: CardFace, w: number, h: number): { readonly name: number; readonly words: number } | null {
+  return w < READ_FACE.w || h < READ_FACE.h ? null : { name: READ, words: READ };
 }
 
 /** Holes punched in a card's tag by rarity: none for a starter or a card given. */

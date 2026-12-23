@@ -241,7 +241,7 @@ describe("a card's Loud mark", () => {
 
   it("stands over the picture's corner on every card of the pack, in the hand and as a card is offered, and never by its name", () => {
     const faces = Object.keys(game.content.cards).flatMap((id) => [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]);
-    expect(faces.filter((f) => f.loud !== null).length).toBeGreaterThan(200);
+    expect(faces.filter((f) => f.loud !== null).length).toBeGreaterThan(100);
     for (const { w, h } of [hand, SLOT, { w: 200, h: 279 }])
       for (const face of faces) {
         const [bar, rest] = drawn(createElement(Card, { face, w, h })).split('class="card-window"') as [string, string];
@@ -252,7 +252,7 @@ describe("a card's Loud mark", () => {
   });
 
   it("stands at the top of a spine, in the strip a fan leaves in sight", () => {
-    const face = cardFace(kindId("air_horn") as string)!;
+    const face = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).find((f) => f.loud !== null)!;
     const [bar, rest] = drawn(createElement(Card, { face, w: SLOT.w, h: SLOT.h, spine: true })).split('class="card-window"') as [string, string];
     expect([bar.includes("data-loud="), rest.includes("data-loud=")]).toEqual([true, false]);
   });

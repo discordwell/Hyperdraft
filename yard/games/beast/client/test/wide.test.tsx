@@ -3,7 +3,7 @@
 // hand of five was read by hovering each card. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wide.test.tsx
 
-import { nameStepsOver } from "../../../../packages/shell/src/ui/card/name.ts";
+import { keptNameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -14,9 +14,11 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
+import { READ, readsAt } from "../skin.tsx";
 import { DECK_LEAST, deckFit } from "../views.tsx";
+import { cardFace } from "../wiki.tsx";
 import type { FightLayout } from "../table.tsx";
-import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, slotOf } from "../table.tsx";
+import { INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -57,12 +59,13 @@ describe("the hand in a wide window", () => {
 
   // Asked for so, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
   it("draws its words no smaller than 16 px of the window, and a name of two words on two lines before it goes under that", () => {
-    expect(HAND_WORDS * box.scale).toBeGreaterThanOrEqual(16);
-    const steps = nameStepsOver(false, true, HAND_WORDS);
-    const two = steps.findIndex((s) => s.wrap);
-    expect(steps.slice(0, two + 1).every((s) => s.px >= HAND_WORDS)).toBe(true);
-    expect(steps.slice(two + 1).every((s) => s.px < HAND_WORDS), "and all the smaller ones after").toBe(true);
-    expect(nameStepsOver(false, false, HAND_WORDS).slice(0, 2).map((s) => s.wrap), "one word stays on its line").toEqual([false, false]);
+    expect(READ * box.scale).toBeGreaterThanOrEqual(16);
+    const face = cardFace(Object.keys(game.content.cards)[0]!)!, { w, h } = slotOf(box.size);
+    expect(readsAt(face, w, h)).toEqual({ name: READ, words: READ });
+    const steps = keptNameSteps(false, true, READ), under = steps.findIndex((s) => s.px < READ);
+    expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
+    // A face too small to be read there keeps the shell's own sizes.
+    expect(readsAt(face, 50, 62)).toBeNull();
   });
 
   it("keeps every card at its size of before up to 1440 px wide", () => {
