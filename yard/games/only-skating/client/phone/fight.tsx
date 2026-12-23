@@ -43,6 +43,7 @@ import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { AIMED_LOOK, FEED_LINE, FallsMark, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
+import { spineFace } from "../hand-face.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { PayFlight, SpotBoard, SpotMoves, SpotThing, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
@@ -50,7 +51,7 @@ import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { endThen, useWould } from "../would.ts";
+import { endThen, fallsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
@@ -128,7 +129,7 @@ const intentW = (chips: number): number => chips * PHONE.tap + Math.max(0, chips
  * foe's stand on one plate and one press, which says them all: apart, nobody could tell whose chip was whose (the Last
  * Park, 2026-12-22).
  */
-function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly then: ReturnType<typeof endThen> }) {
+function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly name: string; readonly foe: FightLayout["foes"][number]; readonly joined: boolean; readonly falls: boolean | null }) {
   const { intent, foe: f } = props;
   const chips = intent?.chips ?? [];
   const joined = props.joined && chips.length > 1;
@@ -136,7 +137,7 @@ function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent |
   return (
     <span style={{ position: "absolute", left: joined ? f.intent.x : intentX(f, chips.length), top: f.intent.y + (joined ? JOINED_DROP : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
       <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} />
-      <FallsMark ends={props.then} size={18} />
+      <FallsMark falls={props.falls} size={18} />
     </span>
   );
 }
@@ -418,7 +419,7 @@ export function PhoneFight(props: Props) {
           <div key={uid}>
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
-            <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} then={then} />
+            <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} />
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: joined ? f.intent.x - 12 : f.plate.x, y: f.intent.y + (joined ? JOINED_DROP : 0) }} size={24} />}
             <FootStack rect={f.plate} box={box} ring={mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" ? <NotYet rect={phoneLandRect(f)} phone /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} then={then === undefined ? undefined : then.then} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
@@ -481,7 +482,7 @@ export function PhoneFight(props: Props) {
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <>
-                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                <Card spine face={spineFace(drawn)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
               </>
             );

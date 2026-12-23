@@ -3,6 +3,14 @@
 import { describe, expect, it } from "vitest";
 import type { Said, Step, Table } from "../src/lesson/lead.ts";
 import { END, lead } from "../src/lesson/lead.ts";
+import { lessonLeft } from "../src/lesson/play.ts";
+import type { Store } from "../src/app/store.ts";
+import type { GameShape } from "../src/game.ts";
+import { NO_PAST, withRun } from "../src/session/past.ts";
+import { memoryStore, writePast } from "../src/session/save.ts";
+import { guideKey } from "../src/wiki/Tutorial.tsx";
+import { tiny } from "./fixture/game.tsx";
+import { testStore } from "./helpers.ts";
 
 const tick = (): Promise<void> => new Promise((done) => setTimeout(done));
 
@@ -52,5 +60,19 @@ describe("who leads through it", () => {
       t.go(word);
     }
     expect(t.left).toEqual(["done"]);
+  });
+});
+
+describe("who is met by it", () => {
+  const left = (storage: ReturnType<typeof memoryStore>): boolean => lessonLeft(testStore({ storage }).store as unknown as Store<GameShape>);
+
+  it("is somebody new, and nobody who has played: a run ended, or the guide beside a fight was left", () => {
+    expect(left(memoryStore())).toBe(false);
+    const played = memoryStore();
+    writePast(played, tiny.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
+    expect(left(played)).toBe(true);
+    const guided = memoryStore();
+    guided.setItem(guideKey(tiny.ns), "done");
+    expect(left(guided)).toBe(true);
   });
 });

@@ -149,7 +149,7 @@ function comes(s: Synth, w: number): void {
   iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
 }
 
-/** How long before it lands each size of swing begins, ms: heard.ts asks for it so much before the blow. */
+/** The moment each size of swing is at its loudest, ms: heard.ts has it fall on the blow (`SoundAsk.lands`). */
 export const SWINGS = { 1: 100, 2: 100, 3: 180, 4: 220 } as const;
 
 /** What he swings, `w` of him: it comes up to her, and the blow is its end. */
@@ -613,10 +613,13 @@ export const PATCHES = {
     paper(s, 0, 0.05, 1500, 2300, 0.8);
     s.burst({ at: 0.03, dur: 0.018, type: "bandpass", freq: s.vary(1150, 0.07), q: 1, attack: 0.0008, peak: 0.9 });
   }),
-  // A point of it lost.
-  "energy.gone": fx(140, -18, (s) => {
-    struck(s, { at: 0, f: s.vary(390, 0.02), peak: 0.7, ring: 0.05, dull: 1.4 });
-    push(s, 0, 170, 96, 0.06, 0.6);
+  // A point of it lost: the wheel drags and stands.
+  "energy.gone": fx(200, -18, (s) => {
+    for (const [t, f, k] of [[0, 860, 1], [0.075, 610, 0.75]] as const) {
+      struck(s, { at: t, f: s.vary(f, 0.02), peak: 0.7 * k, ring: 0.035, modes: BAR, dull: 1.7 });
+      knock(s, t, 1200, 0.4 * k, 0.007, 1.2);
+    }
+    band(dark(s, 1500), { at: 0.02, dur: 0.14, freq: [[0.02, 620], [0.16, 260]], q: 2.2, loud: [[0.02, 0], [0.05, 0.9], [0.16, 0]], shake: { hz: 48, depth: 0.9 } });
   }, 2),
   // Her breath is back: a wheel flicked, one click of its bearing for each point.
   "energy.back": fx(90, -21, (s) => {

@@ -28,6 +28,8 @@ export function bowl(r: number, d: number, n: number, color: string, belly: stri
   return shape(`${lip}C${r} ${round(d*.62)} ${round(r*.6)} ${d} 0 ${d}S${-r} ${round(d*.62)} ${-r} 0Z`,coat(color,belly),6) + stroke(ribs,rib,6,.55) +
     stroke(`M${round(-r*.86)} ${round(d*.5)}Q0 ${round(d*1.02)} ${round(r*.86)} ${round(d*.5)}`,'#fff6e6',9,.3) + stroke(lip,'#fffbe9',8,.8)
 }
+/** What the hoops of each act's yard are bound in. */
+export const bound = { blue: ['#fff3d8','#e8743a'], sparks: ['#efe6ff','#5fd9c0'], bottom: ['#fff6e4','#c8463f'] } as const
 /** Half of a hoop bound in two colours, hung edge on: the side away from the eye, or the near one something goes through behind. */
 export function hoop(x: number, y: number, rx: number, ry: number, near: boolean, colors: readonly [string, string]) {
   const d = `M${x} ${y-ry}A${rx} ${ry} 0 0 ${near ? 1 : 0} ${x} ${y+ry}`

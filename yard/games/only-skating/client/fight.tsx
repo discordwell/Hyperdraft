@@ -68,8 +68,7 @@ import { godName } from "./offer.tsx";
 import { Yours } from "./yours.tsx";
 import type { Aside, N } from "./num.tsx";
 import { Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
-import type { EndNumbers } from "./would.ts";
-import { endThen, useWould } from "./would.ts";
+import { endThen, fallsWith, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -366,11 +365,11 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
 }
 
 /**
- * Over a foe's head beside what he is about to do, while a card is looked at: that a landing on him would put him down
- * with it, or no longer would.
+ * Over a foe's head beside what he is about to do, while a card is looked at: that he would go down with it, or that a
+ * landing on him no longer puts him down (would.ts `fallsWith`).
  */
-export function FallsMark(props: { readonly ends: { readonly now: EndNumbers; readonly then: EndNumbers | null } | undefined; readonly size: number }) {
-  const falls = fallsWith(props.ends);
+export function FallsMark(props: { readonly falls: boolean | null; readonly size: number }) {
+  const { falls } = props;
   if (falls === null) return null;
   return (
     <span aria-hidden="true" data-would-fall={String(falls)} style={{ position: "absolute", left: "calc(100% + 4px)", top: 0, bottom: 0, display: "flex", alignItems: "center", filter: "drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 2px var(--ink))", ...wouldCome(falls ? undefined : "var(--paper)") }}>
@@ -379,13 +378,6 @@ export function FallsMark(props: { readonly ends: { readonly now: EndNumbers; re
     </span>
   );
 }
-/** Whether the card changes that a landing on him puts him down: true where it does then, false where it does no more, null where nothing changes. */
-const fallsWith = (ends: { readonly now: EndNumbers; readonly then: EndNumbers | null } | undefined): boolean | null => {
-  if (ends === undefined) return null;
-  const then = ends.then?.down === true;
-  return then === (ends.now.down === true) ? null : then;
-};
-
 /** Whether she holds this part. */
 export const holdsPart = (o: Pick<SkateObs, "run">, k: PartKey): boolean => o.run.relics.some((r) => r.relic === (k as string));
 
@@ -689,7 +681,7 @@ export function Fight(props: Props) {
             <span style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
               {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={null} size={34} />}
               <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
-              <FallsMark ends={then} size={24} />
+              <FallsMark falls={fallsWith(would, uid)} size={24} />
             </span>
             <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}

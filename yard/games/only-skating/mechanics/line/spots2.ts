@@ -10,11 +10,12 @@ import { KINDS, emptyBar } from "../types.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
+import { lineEnemyOp } from "./foes.ts";
 import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, stepped, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -90,6 +91,10 @@ function reads(at: SpotAt, n: number): void {
 const front = ({ es }: SpotAt): number | null => kindOf(es, "bought")[0] ?? null;
 const LETTERS = 3;
 
+/** A Greedygut who has hold of her: the health a landing costs her with him on her jacket, and what the next one hits for as he steps in and takes hold. */
+const held = (hard: boolean): number => (hard ? 5 : 3);
+const grabs = (hard: boolean): number => (hard ? 13 : 8);
+
 /** Whether her two longest kinds are level, two or more each. */
 const LEVEL = 2;
 function level(s: LineState): boolean {
@@ -99,8 +104,8 @@ function level(s: LineState): boolean {
 
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
-    says: "Held by him? Ride on: you drag him, and he takes half your landing.",
-    rule: "While a Greedygut has hold of you, you can ride on without tearing loose: no Grip, no fall. He takes half of what your line would have landed on him for, and you keep the line. He still hits you.",
+    says: (h) => `Held? A landing costs you ${held(h)} health. Ride on: you drag him for half.`,
+    rule: (h) => `While a Greedygut has hold of you, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on without tearing loose: no Grip, no fall. He takes half of what your line would have landed on him for, and you keep the line. He still hits you. The next one has hold of you as he steps in.`,
     name: "Drag him",
     thing: "furrow",
     pays: [],
@@ -114,6 +119,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       return { n, foe: by as number, says: `You drag him along: he takes ${n}.` };
     },
     did: ({ es }, _, did) => placeHits(es, did.foe!, did.n),
+    landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: held(isHard(es)), says: `With him on your jacket: you lose ${held(isHard(es))} health.` }),
+    came: ({ es, s }, uid) => {
+      if (stepped(es, uid)) lineEnemyOp.apply(es, s, "grab", 1, uid as EnemyUid);
+    },
+    swings: ({ es }) => ({ n: grabs(isHard(es)), says: `Who steps in hits you for ${grabs(isHard(es))} and has hold of you.` }),
   },
   "a2-first-swarm": {
     says: "Each landing shuts one of three holes. Shut all three and it's over.",
