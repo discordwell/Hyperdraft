@@ -50,7 +50,7 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     return true;
   }
   if (k === "m") store.goHub(h.at === "map" ? { at: "office" } : { at: "map" });
-  else if (k === "f") store.goHub(h.at === "file" ? { at: "office" } : { at: "file" });
+  else if (k === "f" && (h.at === "file" || (snap.obs?.screen.view === "board" && snap.obs.screen.leads.length > 0))) store.goHub(h.at === "file" ? { at: "office" } : { at: "file" });
   else if (k === "d") store.openDrawer("deck");
   else if (k === "l") store.openDrawer("log");
   else if (k === "n") store.openDrawer("notebook");

@@ -85,7 +85,7 @@ export const WHERE_CSS = `
 .m-beside:not([data-drawn]) > .m-picture[data-of^="event/"] { object-fit: contain; }
 .m-beside > .b-floor + .m-picture { translate: 0 calc(-10 * var(--u)); } [data-form="phone"] .m-beside > .b-floor + .m-picture { translate: 0 -3px; } [data-form="phone"] .m-beside > .b-floor:has(+ .m-picture) { height: 26px; background-size: auto 26px; }
 .m-place { overflow: hidden; }
-.m-place > img { position: absolute; left: 50%; bottom: 0; width: auto; max-width: none; user-select: none; }
+.m-place > img { position: absolute; left: 50%; bottom: 0; width: auto; max-width: none; }
 /* Behind somebody a ground is washed pale (tools/plates.mjs). With nobody before it, most of that is taken off again. */
 .m-place[data-alone] > img { filter: brightness(.86) contrast(1.55); }
 .m-place > .m-who { translate: -50% 0; filter: ${RIM}; }
