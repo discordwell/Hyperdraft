@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Result
 from src.ai.draft import quick, registry
-from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, new_game, read
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, go_on, new_game, read
 from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS
 from src.cards.cube.plans import PLANS
@@ -73,6 +73,20 @@ def _said(game: DraftGame, a: Action, reader: int) -> str:
     return Words(g, reader).move(read(a.id))
 
 
+def _no_more(game: DraftGame, me: int) -> Optional[DraftGame]:
+    """A look ahead at the first of "up to two": as if nothing else were chosen, for what it does would not show before
+    the second is."""
+    g = game.g
+    if g.quiet != me or g.ask is None or g.ask.seat != me or None not in g.ask.options:
+        return None
+    waits = D.being_aimed(g, me) if g.ask.window == "trigger" else None
+    if waits is None or not waits.tg:
+        return None
+    then = game.copied()
+    go_on(then, ("pick", None))
+    return then
+
+
 class _BotPort(_Watched, DraftPort):
     pass
 
@@ -103,7 +117,10 @@ class DraftTable(TableGame):
         return Dealt(game, SEATS, bots)
 
     def board(self, game: DraftGame, seat: str) -> dict[str, Any]:
-        return view.board(game, seat)
+        board = view.board(game, seat)
+        if (then := _no_more(game, SEAT_INDEX[seat])) is not None:
+            board = {**view.board(then, seat), "ask": board["ask"]}
+        return board
 
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)

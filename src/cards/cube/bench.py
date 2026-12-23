@@ -36,7 +36,7 @@ rule("Satyr Wayfinder", etb(look_for(4, lambda card: card.land, "Take a land", "
 rule("Reclamation Sage", etb(lambda c: c.destroy(c.t()), aim(
     lambda g, s, src, o: "Artifact" in o.card.types or "Enchantment" in o.card.types,
     "Destroy an artifact or enchantment", optional=True)))
-rule("Briarpack Alpha", etb(lambda c: c.pump(c.t(), 2, 2), GOOD), stops="attack blocks end")
+rule("Briarpack Alpha", etb(lambda c: c.pump(c.t(), 2, 2), GOOD), stops=ANYTIME)
 
 
 def _strong(g, seat):

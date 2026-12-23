@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Optional
 
 from src.ai.draft import combat
-from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, still_placed, way_words, ways
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, on_table, still_placed, way_words, ways
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 from src.table.game import Happening
@@ -15,6 +15,7 @@ STEP = {"mulligan": "mulligan", "untap": "upkeep", "draw": "draw", "main1": "mai
         "attack": "attackers", "attacked": "attackers", "blocks": "blockers", "blocked": "blockers", "damage": "damage",
         "end of combat": "end_combat", "main2": "main2", "to end": "end", "end": "end", "cleanup": "cleanup"}
 FIGHTING = ("attacked", "blocks", "blocked", "damage", "end of combat")
+SIGNED = frozenset({"must attack", "stays tapped", "evoked"})     # marks of a creature that its board shows as words
 HIDDEN = {"too big for power 2": "can't be blocked by power 2 or less", "unblockable": "can't be blocked", "cannot block": "can't block"}
 ENDINGS = 24        # as many ways an open choice can go are played out for a preview of a fight
 
@@ -95,7 +96,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
             out["modes"] = [way_words(c, w) for w in found]
     if v is not None:
         out.update(power=v.p, toughness=v.t, base=[c.p, c.t] if c.creature else [v.p, v.t], sick=D.sick(g, o),
-                   keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & {"must attack"})))
+                   keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & SIGNED) | ({"regenerate"} if o.regen else set())))
     elif c.creature or "Vehicle" in c.subs:
         out.update(power=c.p, toughness=c.t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
     if o.zone == "bf":
@@ -119,7 +120,7 @@ def item(g: D.Game, it: D.Item, me: int, show: Any) -> dict[str, Any]:
     text = it.label or ("" if not spell else it.card.modes[it.mode].label if len(it.card.modes) > 1 else "")
     return {"id": it.src if spell else it.id, "card": show(it.src) if it.src in g.obj else None, "name": it.card.name,
             "by": "you" if it.ctl == me else "foe", "kind": it.kind if it.kind in ("spell", "ability") else "trigger",
-            "text": text or it.card.text, "targets": [t[0] for t in it.tg if t is not None], "x": it.x or None}
+            "text": text or it.card.text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x or None}
 
 
 def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
@@ -136,8 +137,10 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         options.append({"id": option if isinstance(option, str) else str(option), "label": words.pick(option),
                         "card": show(on) if on in g.obj else None})
     source = a.source if a.source in g.obj and visible(g, a.source, me) else None
+    waits = D.being_aimed(g, a.seat) if a.window == "trigger" else None        # its targets are asked for one after another
     return {"kind": "divide" if a.window == "order" else kind, "prompt": a.prompt, "source": show(source) if source else None,
-            "options": options, "picked": [], "least": 1, "most": 1}
+            "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [], "least": int(None not in a.options),
+            "most": len(waits.specs) if waits else 1}
 
 
 def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts: dict[str, Any]) -> Happening:
@@ -148,8 +151,9 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
     if "by" in facts:
         by = "you" if facts["by"] == me else "foe"
     if kind in ("cast", "act", "trigger"):
-        targets = tuple(t[0] for t in g.stack[-1].tg if t is not None)
-        label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind]
+        at = tuple(t[0] for t in g.stack[-1].tg if t is not None)
+        targets = tuple(on_table(g, t) for t in at)
+        label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind] + words.aimed(at)
     elif kind == "resolve":
         label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name}{'' if facts['spell'] else "'s ability"} happens"
         for s in (me, 1 - me):
