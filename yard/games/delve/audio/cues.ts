@@ -31,6 +31,8 @@ export const SOUNDS = [
   "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
+  // A night at the bunk, asked for by its own beats (client/nights.ts)
+  "night.bed", "night.lamp", "night.burn",
   // The interface
   "ui.full",
 ] as const;
@@ -49,7 +51,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardMoved: "picked",
   shuffled: ["card.shuffle"],
   cardGained: ["card.gain"],
-  cardRemoved: ["card.remove"],
+  // Asked for by its beat: a card taken out is torn (client/beats.tsx), one given to the bunk's fire burns (client/nights.ts).
+  cardRemoved: "silent",
   // The forge raises a card a tier: the one card upgrade the game has.
   cardUpgraded: ["forge.raise"],
   handFull: ["ui.full"],

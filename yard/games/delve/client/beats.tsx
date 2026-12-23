@@ -32,6 +32,8 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
 import { IN_HOLE, type LastBeat } from "./plan.ts";
+import { atBunk } from "./bunk.tsx";
+import { nightBeats } from "./nights.ts";
 import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -732,6 +734,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
+    case "cardRemoved":
+      return [{ beat: "sound", sound: "card.remove" }];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":
@@ -750,6 +754,8 @@ const whereSheIs = (beats: readonly Beat[]): readonly Beat[] =>
 
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
+    const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
+    if (night !== null) return night;
     if (cue.t === "event") return "level" in at && at.level !== "off" && !cue.within.some((x) => x.block === "enemyAct") ? whereSheIs(eventBeats(cue, at)) : eventBeats(cue, at);
     if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     return [];
