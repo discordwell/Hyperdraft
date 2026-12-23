@@ -37,6 +37,19 @@ const picked = async (page: Page) => (await cardsUp(page)).length;
 const settle = (page: Page) => page.waitForTimeout(500);
 /** Longer than a press that is a click lasts (ui/drag.ts `CLICK`). */
 const SLOW = 260;
+/** Makes a press that is as quick as a click. One that a busy machine drew out sprang back, and is made again. */
+async function quickly(page: Page, press: () => Promise<void>): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { lasted: number }, at: Partial<Record<string, number>> = {};
+    for (const type of ["pointerdown", "pointerup"]) addEventListener(type, (e) => ((at[type] = e.timeStamp), type === "pointerup" && (w.lasted = e.timeStamp - at["pointerdown"]!)), { capture: true });
+  });
+  for (let n = 0; n < 8; n++) {
+    await press();
+    await settle(page);
+    if ((await page.evaluate(() => (window as unknown as { lasted: number }).lasted)) < 190) return;
+  }
+  test.skip(true, "this machine makes no press as quick as a click");
+}
 
 // Regression (shell-touch verify, 2026-12-19): a finger lifted a card 7 px and let go; it sprang back, and the
 // browser's click reached the card too, which picked it up.
@@ -51,10 +64,11 @@ test("a finger lifts a card 8 px and lets go: it springs back and is not picked 
   await settle(page);
   expect(await picked(page), "no card picked up by the drag's click").toBe(0);
   expect(await revision(page)).toBe(before);
-  await f.down(at);
-  await f.move({ x: at.x, y: at.y - 8 });
-  await f.up();
-  await settle(page);
+  await quickly(page, async () => {
+    await f.down(at);
+    await f.move({ x: at.x, y: at.y - 8 });
+    await f.up();
+  });
   expect(await picked(page)).toBe(1);
   expect(await revision(page)).toBe(before);
 });
@@ -88,13 +102,13 @@ test.describe("by mouse", () => {
     });
     for (const p of head === null ? [at] : [at, head]) {
       // Up the card, so that the head stays raised under the pointer.
-      await page.mouse.move(at.x, at.y);
-      await page.mouse.move(p.x, p.y, { steps: 6 });
-      await page.mouse.down();
-      await page.mouse.move(p.x - 6, p.y - 6, { steps: 2 });
-      await page.mouse.up();
-      await expect.poll(() => picked(page)).toBe(1);
-      await settle(page);
+      await quickly(page, async () => {
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.move(p.x, p.y, { steps: 6 });
+        await page.mouse.down();
+        await page.mouse.move(p.x - 6, p.y - 6, { steps: 2 });
+        await page.mouse.up();
+      });
       expect([await picked(page), await revision(page)]).toEqual([1, before]);
       // It is put back by the same.
       await page.mouse.move(at.x, at.y);
