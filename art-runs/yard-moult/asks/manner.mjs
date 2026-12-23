@@ -1,9 +1,15 @@
 // The manner of every picture in Moult, chosen on 23 December from six samples (the owner: "if you have a unified aesthetic that's fine").
 // WHICH is the one switch; book.mjs turns every older list over into it. Nothing here says what is in a picture, only how it is made.
-export const WHICH = "wood";
+export const WHICH = "bestiary";
 const LIMBS = "What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest, nothing is cut off by the edge.";
 const FLAT = "Shade is made with cut lines only, never with grey wash, never with colour. The colour is flat and thin, laid on by hand afterwards in three or four areas a figure, a hair past the line here and there, with bare paper left for the lights; no gradient, no gloss, no airbrush, no photographic detail. Pigments: lobster blue, verdigris, horn yellow, umber, the green of a rose chafer; nothing red, pink or orange. Grave and exact, made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic. No text, no lettering, no signature, no border, no old-paper stains.";
+const TEMPERA = "a miniature from a great bestiary of about 1280, egg tempera on vellum: one firm dark brown-black contour of even weight, closed all the way round every form; inside it flat clear opaque colour in a few areas, with a few simple folds of one darker tone and a thin line of ochre or gold along the edges of plates; no photographic light, no soft shading, no cast shadow, no gloss, no fine texture of skin or hair. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, lead white and bone; nothing alive is red, pink or orange. The animals keep their true anatomy, number of legs and proportions exactly and could hurt somebody; the people are grown, tired and plain. These painters were in earnest: nothing cute, comic, friendly or fantastic. No text, no lettering, no signature, no border and no frame.";
 export const MANNERS = {
+  bestiary: {
+    sample: "bestiary",
+    hand: `The whole picture is one thing made by one hand in this manner: ${TEMPERA}`,
+    ground: "Trees, houses and rocks are patterned ornaments with the same firm contour, few and large, standing apart from each other. Everything between and behind them, where a painter of that time laid gold instead of a sky, is left fully transparent, with clean real alpha: the gold is laid in later. The lower third is one level band of floor from edge to edge, flat colour with a small sparse sprig pattern in a slightly darker tone of the same colour, quiet, never red, so that figures and cards can stand in front of it.",
+  },
   wood: {
     sample: "woodcut",
     hand: `A woodcut of about 1550, coloured by hand, like the beasts in Gessner's book and the best blocks after Dürer: a strong black contour, closed all the way round, that swells and thins as a knife cuts it, and inside it few, long, sure lines following the form; a black thing is solid black with white lines cut into it. ${FLAT}`,
