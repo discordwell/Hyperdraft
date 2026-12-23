@@ -1,4 +1,4 @@
-// The hand as this client lays it (the shell's ui/hand/lay.ts at layout.tsx `HAND_LAY`): a hand of the largest size the
+// The hand as this client lays it (the shell's ui/hand/lay.ts, by layout.tsx `handSpots`): a hand of the largest size the
 // game can hold (its content's `economy.handCap`) stands inside the hand's row at every size of the grid, and a card
 // with a name's room in sight keeps its name (asks T7-fan-names, T7-names-width). A slot a played card left draws
 // nothing (ask T7-hand-wells). The client template's hand test, on this client's fight page (fight.tsx), drawn
@@ -15,7 +15,6 @@ import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../pa
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
@@ -23,7 +22,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { HAND_LAY, trainLayout } from "../layout.tsx";
+import { handSpots, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { faceOf } from "../shape.tsx";
@@ -105,7 +104,7 @@ describe("a hand of the most cards the game holds", () => {
     for (const [w, h] of SIZE_GRID) {
       const l = trainLayout(box(w, h), { flatcars: 3, cars: {}, foes: [] }, aspectOf);
       const at = `${most} cards at ${w}x${h}`;
-      for (const s of layHand(most, l.hand.w, HAND_LAY)) {
+      for (const s of handSpots(most, l.hand.w)) {
         expect(s.x, at).toBeGreaterThanOrEqual(0);
         expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
       }

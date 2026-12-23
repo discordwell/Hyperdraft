@@ -11,7 +11,8 @@
 // the bottom 214 px.
 
 import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
-import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -201,8 +202,17 @@ export const HAND_X = 150;
  * picture to a strip or to nothing. At 134 by 196 one face keeps half its picture and every other three quarters or more.
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
-/** The hand's row: tickets (ticket.tsx) as wide as the row lets them, their sentences whole while they read at `WORDS_READ`, else signs and numbers. */
-export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 172, gap: 12 };
+/**
+ * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, their
+ * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
+ * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, four at 1024.
+ */
+export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, gap: 12 };
+/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
+export function handSpots(n: number, room: number): readonly HandSpot[] {
+  const spots = layHand(n, room, HAND_LAY);
+  return spots.some((s) => s.narrow) ? layHand(n, room, { ...HAND_LAY, w: HAND_LAY.whole }) : spots;
+}
 
 const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
