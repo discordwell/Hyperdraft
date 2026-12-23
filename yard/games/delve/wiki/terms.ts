@@ -660,7 +660,7 @@ export const terms: GameTerms = {
       name: "wall",
       kind: "term",
       forms: ["walls?"],
-      short: "It takes the hits on Wren after her Guard. It stands with its first number as its health and gains the second each turn after. With none left it breaks.",
+      short: "It takes what gets past your Guard. Its first number is its health, and it gains the second each turn after. With none left it breaks.",
       page: [
         "A wall stands with the health its card says when it first activates, and gains its second number each time after.",
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
