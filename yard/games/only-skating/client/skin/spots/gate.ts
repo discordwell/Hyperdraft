@@ -17,7 +17,7 @@ const set: SpotSet = {
     // ---- the gatehouse: one wall with an arch in it as high as a church, ribs round the arch, a tower at either side ----
     const gate = k.pin(U, .668, -.5), WIDE = 500, RISE = 452;
     const arch = (w: number, up: number, n = 16): XY[] => Array.from({ length: n+1 }, (_, i): XY => { const a = i/n*Math.PI; return [-w*Math.cos(a), up+w*.62*Math.sin(a)]; });
-    const face = new T.Shape(([[-700, -60], [-700, 900], [1000, 900], [1000, -60]] as const).map((p) => new T.Vector2(...p))); face.holes.push(new T.Path([[WIDE, -60] as XY, ...arch(WIDE, RISE-WIDE*.4).reverse(), [-WIDE, -60] as XY].map((p) => new T.Vector2(...p))));
+    const face = new T.Shape(([[-700, -60], [-700, 900], [1800, 900], [1800, -60]] as const).map((p) => new T.Vector2(...p))); face.holes.push(new T.Path([[WIDE, -60] as XY, ...arch(WIDE, RISE-WIDE*.4).reverse(), [-WIDE, -60] as XY].map((p) => new T.Vector2(...p))));
     mesh(gate, P.shadow, new T.ExtrudeGeometry(face, { depth: 60, bevelEnabled: false }), 0, 0, -70);
     for (const [w, d, dye] of [[WIDE+6, 24, P.stone], [WIDE+44, 38, P.slate]] as const) { const line = arch(w, RISE-WIDE*.4, 22); for (let i = 1; i<line.length; i++) { const [a, b] = [line[i-1]!, line[i]!], m = box(gate, i%5 === 2 ? P.steps : dye, (a[0]+b[0])/2, (a[1]+b[1])/2, d-30, Math.hypot(b[0]-a[0], b[1]-a[1])-3, 34, 40); m.rotation.z = Math.atan2(b[1]-a[1], b[0]-a[0]); } for (const s of [-1, 1]) for (let i = 0; i<5; i++) box(gate, i%2 ? dye : P.shadow, s*w, -30+i*46, d-30, 34, 43, 40); }
     for (let i = 0; i<54; i++) { const a = -690+r()*1660, b = -40+r()*860; if (Math.abs(a)<WIDE+80 && b<RISE+190) continue; box(gate, i%2 ? P.stone : P.dusk, a, b, -6, 52+r()*40, 30, 8); }
@@ -30,14 +30,15 @@ const set: SpotSet = {
     for (let i = 0; i<9; i++) box(iron, P.shadow, 0, 30+i*76, 6, 1000, 12, 12); for (let i = 0; i<17; i += 2) for (let j = 0; j<9; j += 2) egg(iron, P.nickel, -480+i*60, 30+j*76, 14, 9, 9, 6);
 
     // ---- the tower she sees whole, its slits, its torch; the other one is behind the wagon ----
-    const tower = k.pin(.428, .69, .6); loft(tower, P.shadow, [[-60, 156, 140], [30, 150, 132], [84, 128, 112], [900, 122, 106]]); for (const h of [330, 610]) loft(tower, P.stone, [[h, 126, 110], [h+8, 138, 122], [h+24, 138, 122], [h+32, 126, 110]]);
+    const towers = k.pin(U, .69, .6), tower = new T.Group(), right = new T.Group(); tower.position.x = -662; right.position.x = 782; towers.add(tower, right); // they keep to the arch, however wide the picture
+    loft(tower, P.shadow, [[-60, 156, 140], [30, 150, 132], [84, 128, 112], [900, 122, 106]]); for (const h of [330, 610]) loft(tower, P.stone, [[h, 126, 110], [h+8, 138, 122], [h+24, 138, 122], [h+32, 126, 110]]);
     for (let i = 0; i<34; i++) { const q = -1.5+r()*3, h = 100+r()*560, m = box(tower, i%2 ? P.stone : P.slate, Math.sin(q)*124, h, Math.cos(q)*108, 42+r()*18, 24, 6); m.rotation.y = q; }
     for (const [q, h] of [[-.5, 210], [.6, 430], [-.4, 520]] as const) { const m = box(tower, P.deep, Math.sin(q)*127, h, Math.cos(q)*111, 13, 74, 6); m.rotation.y = q; }
     // What it says over the way in, in stone; and who it says it to.
     box(tower, P.steps, 0, 292, 116, 190, 48, 14); letters(tower, P.deep, 'ALL PAY', 0, 292, 125, 25, 5.6);
-    const right = k.pin(1.0, .69, .6); loft(right, P.shadow, [[-60, 156, 140], [30, 150, 132], [84, 128, 112], [900, 122, 106]]); for (const h of [330, 610]) loft(right, P.stone, [[h, 126, 110], [h+8, 138, 122], [h+24, 138, 122], [h+32, 126, 110]]);
+    loft(right, P.shadow, [[-60, 156, 140], [30, 150, 132], [84, 128, 112], [900, 122, 106]]); for (const h of [330, 610]) loft(right, P.stone, [[h, 126, 110], [h+8, 138, 122], [h+24, 138, 122], [h+32, 126, 110]]);
     const flames: { readonly f: T.Group; readonly g: { on: number } }[] = [];
-    for (const [t, a] of [[tower, -36], [right, -64]] as const) { rod(t, P.iron, [a, 126, 116], [a-6, 206, 150], 8, 7, 6); ring(t, P.iron, a-6, 212, 151, 16, 4, true); loft(t, P.iron, [[196, 8, 8], [214, 19, 19], [222, 19, 19]]); t.children[t.children.length-1]!.position.set(a-6, 0, 151); const f = k.part(t, a-6, 222, 151); for (const [d, h, w] of [[0, 62, 15], [-9, 38, 10], [10, 44, 10]] as const) mesh(f, fire, new T.ConeGeometry(w, h, 6), d, h/2-3, d); flames.push({ f, g: glow(t, 560, 560, [a-6, 246, 160], '1.,.46,.14', 's=.52*pow(max(0.,1.-length(q)),2.3);') }); }
+    for (const [t, a] of [[tower, 34], [right, -64]] as const) { rod(t, P.iron, [a, 126, 116], [a-6, 206, 150], 8, 7, 6); ring(t, P.iron, a-6, 212, 151, 16, 4, true); loft(t, P.iron, [[196, 8, 8], [214, 19, 19], [222, 19, 19]]); t.children[t.children.length-1]!.position.set(a-6, 0, 151); const f = k.part(t, a-6, 222, 151); for (const [d, h, w] of [[0, 62, 15], [-9, 38, 10], [10, 44, 10]] as const) mesh(f, fire, new T.ConeGeometry(w, h, 6), d, h/2-3, d); flames.push({ f, g: glow(t, 560, 560, [a-6, 246, 160], '1.,.46,.14', 's=.52*pow(max(0.,1.-length(q)),2.3);') }); }
     for (const [a, l] of [[-470, 250], [470, 210]] as const) chain(gate, P.iron, [a, RISE+300, 40], [a*.97, RISE+300-l, 44], 17);
 
     // ---- under her: the toll bar, its weight at one end, and the other end where the last one through it left it ----
