@@ -72,7 +72,7 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
     case 'hurt': { // the board says it in the picture of the contact
       if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
-      if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: more(n), pan }] : []), ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
+      if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (beat.last) return [{ voice: 'slam', pan }, { voice: 'last' }];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];

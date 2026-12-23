@@ -93,7 +93,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
-  const seen = useMemo(() => foresee(board, preview as Preview | null, happening), [board, preview, happening]);
+  const seen = useMemo(() => foresee(board, preview as Preview | null), [board, preview]);
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');
