@@ -71,36 +71,34 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
   );
 }
 
-/** Up to so many pays stand in words; more of them stand as their marks, and the tip has the words. */
-const WORDED = 2;
-
 /** Once the fight is over: what comes on a page of its own, or is in her purse and on her line already. */
 const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["coin", "better", "card", "rare", "fixed", "fix", "throw", "double"]);
 
 /**
- * Who paid, on a page of the fight's pay: the place by its name, and what it paid for the trick, in the board's own words;
- * on the page that is there for one of them, that one alone. What she has now or has coming flies from here to where it
+ * Who paid, on a page of the fight's pay: the place by its name, and what it paid for the trick, as pictures, in words under
+ * the pointer; on the page that is there for one of them, that one alone. A part is there with its name. What she has now or has coming flies from here to where it
  * goes (takings.tsx).
  */
 export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; readonly phone?: boolean }) {
   const { paid } = props;
   const px = props.phone === true ? 16 : props.large === true ? 26 : 20;
+  const here = paid.pays.filter((_, i) => paid.here === null || paid.here === i);
+  const tip = useTip({ title: paid.place, line: `Its trick paid ${here.map((p) => payOf(p).words).join(" and ")}.` }, { focusable: false });
   let part = 0;
   return (
-    <span data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
+    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
       <span style={{ opacity: 0.7 }}>{paid.place}</span>
       {paid.pays.map((p, i) => {
         if (paid.here !== null && paid.here !== i) return null;
         const to = SEEN_ELSEWHERE.has(p.pays) ? null : goesTo(p);
         const id = p.pays === "part" ? paid.parts[part++] : undefined;
         const got = id === undefined ? undefined : game.content.relics[id as keyof typeof game.content.relics];
-        const few = paid.here !== null || paid.pays.length <= WORDED;
         return (
           <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <span {...(to === null ? {} : { "data-flies-to": to })} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-              {got !== undefined ? <ThingHeld thing={{ picture: ART.part(id!), name: got.name, text: "" }} size={px + 8} /> : few ? payMark(p).glyphs.map((g) => <Glyph key={g} name={g} size={px} />) : <PayMark pay={p} size={px} />}
+              {got !== undefined ? <ThingHeld thing={{ picture: ART.part(id!), name: got.name, text: "" }} size={px + 8} /> : <PayMark pay={p} size={px} />}
             </span>
-            {few && <span>{got?.name ?? payOf(p).short ?? payOf(p).words}</span>}
+            {got !== undefined && <span>{got.name}</span>}
           </span>
         );
       })}
