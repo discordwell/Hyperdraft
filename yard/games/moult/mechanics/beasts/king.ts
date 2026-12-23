@@ -285,8 +285,8 @@ export const KING: Table<KingRule> = {
     begun: (a) => void (a.mine.done = true),
     card(a, _r, card) {
       if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, STRIKES);
-      // Asked before this card is counted.
-      if (a.es.enc.turnState.played >= 3) breaks(a, THREE);
+      // Asked with this card counted already.
+      if (a.es.enc.turnState.played > 3) breaks(a, THREE);
     },
     gained: (a) => breaks(a, WEARS),
     moulted: (a) => breaks(a, CASTS),
