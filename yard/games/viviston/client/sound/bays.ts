@@ -1,6 +1,6 @@
-// Her hold in the new look, and what moves in it (asked for so, 2026-12-23): the hatches in her hide, a container that is let down into a bay or taken out of it, a piece of
-// a part that is set into her strip, and a bay that opens for good because the third piece is in. All of it is heard through her, from within: nothing hisses and nothing clangs.
-// What comes many times in a fight is quiet and has four takes. Each begins with the movement, at 0.
+// Her hold in the new look, and what moves in it (asked for so, 2026-12-23): the blast doors along her back, a container that is let down into its cubicle or taken out of it, a
+// piece of a part that is set into her strip, and a bay in which the third piece starts a machine. All of it is heard through her, from within: nothing hisses, squeaks or rings.
+// Each begins with the movement, at 0.
 
 import { rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
@@ -10,16 +10,12 @@ import { line } from "./kit.ts";
 import type { People } from "../peoples.ts";
 import { bolts, engine, flurry, grind, near, shutters, sings, skin, tock, tone } from "./them.ts";
 
-/** How long the two leaves of a hatch slide, s. */
-const SLIDES = 0.25;
-/** Two leaves of living hide slide, a hand thick and as heavy as a door: they are pulled, not pushed, and what they lie on is wet. `to`: how high they rub as they begin and as they stop. */
-function leaves(b: Bench, at: number, secs: number, [low, high]: readonly [number, number], loud: number, out: AudioNode): void {
-  for (const [late, l, r] of [[0, 1, 1], [0.028, 0.75, 1.13]] as const) {
-    const t = at + late;
-    rubs(b, [[t, 0], [t + 0.05, 0.6 * l * loud], [t + secs * 0.7, 0.5 * l * loud], [t + secs + 0.03, 0]], [[t, low * r], [t + secs + 0.03, high * r]], out, 16);
-  }
-  gust(b, [[at, 0], [at + secs * 0.4, 0.5 * loud], [at + secs + 0.06, 0]], "lowpass", [[at, low * 0.6], [at + secs, high * 0.6]], 0.7, out);
-  wet(b, at + 0.03, at + secs + 0.05, low * 0.9, high * 1.6, 0.28 * loud, out);
+/** Seconds in which the doors run, all of them, from the first plate to the lock. */
+const RUNS = 0.5;
+/** A plate of worn steel, thicker than a hand, falls against the one before it: it lies in her hide on both sides, so it is dull, and still before the next one falls. */
+function plate(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
+  thud(b, at, low, low * 0.7, 0.085, loud, out);
+  slab(b, at + 0.002, low * 1.72, 0.5 * loud, out, 0.035);
 }
 /** An empty container is a box of thin steel: what strikes it is dull, and a moment later all of its air answers. */
 function box(b: Bench, at: number, loud: number, out: AudioNode, off = 1): void {
@@ -29,37 +25,41 @@ function box(b: Bench, at: number, loud: number, out: AudioNode, off = 1): void 
   thud(b, at, 109 * off, 55, 0.2, 0.8 * loud, air);
 }
 
-/** A bay opens for good: both its hatches draw back, the lower a little after the upper, further than ever, and grow fast there. */
-const OPENS = 0.42;
-function opens(b: Bench, out: AudioNode, loud = 1): void {
-  leaves(b, 0, 0.36, [180, 330], 1.3 * loud, out);
-  leaves(b, 0.07, 0.36, [150, 270], 1.3 * loud, out);
-  thud(b, OPENS, 88, 40, 0.34, loud, out);
-  thud(b, OPENS + 0.05, 74, 37, 0.36, 0.8 * loud, out);
+/** A machine comes forward out of the depth of her into its bay, along the hide on both sides of it, and stands. */
+const STANDS = 0.42;
+function comes(b: Bench, out: AudioNode, loud = 1): void {
+  rubs(b, [[0, 0], [0.1, 0.8 * loud], [STANDS * 0.8, 0.6 * loud], [STANDS + 0.04, 0]], [[0, 150], [STANDS, 290]], out, 16);
+  wet(b, 0.03, STANDS + 0.05, 140, 460, 0.35 * loud, out);
+  thud(b, STANDS, 88, 40, 0.34, loud, out);
+  thud(b, STANDS + 0.05, 74, 37, 0.36, 0.8 * loud, out);
 }
 
 export const HOLD = {
-  /** The two leaves of a hatch draw back into her hide. */
-  "hatch.opens": {
-    bus: "effects", takes: 4, ms: 620, level: -9.5,
+  /** A fight begins, and the doors along her back run shut from her head to her tail: a row of heavy plates that fall into one another, each a little lower than the one before, and the last is the lock. Felt more than heard, and below the music. No door of a house, no squeak, no bell (asked for so, 2026-12-23). */
+  "doors.shut": {
+    bus: "effects", takes: 3, ms: 1300, level: -10,
     draw: (b, take, out) => {
-      const g = near(b, 0.2, out), f = 1 + (take - 1.5) * 0.045;
-      leaves(b, 0, SLIDES + take * 0.012, [190 * f, 345 * f], 1, g);
-      thud(b, SLIDES + take * 0.012, 96 * f, 62, 0.13, 0.4, g);
+      const g = b.filter("lowpass", 900, 0.6, near(b, 0.1, out)), n = 7 + (take % 2), f = 1 + (take - 1) * 0.04;
+      // What runs in its bed between the plates, and goes away from her head with them.
+      gust(b, [[0, 0], [0.06, 0.14], [RUNS * 0.85, 0.12], [RUNS, 0]], "lowpass", [[0, 210 * f], [RUNS, 95 * f]], 0.8, g);
+      for (let i = 0; i < n; i++) plate(b, 0.012 + ((RUNS - 0.075) * i) / (n - 1) + b.between(-0.005, 0.005), 148 * f * 0.45 ** (i / (n - 1)), (0.8 + 0.03 * i) * b.between(0.9, 1.08), g);
+      // The lock: all of her back is one piece from here on.
+      thud(b, RUNS, 60 * f, 31, 0.44, 1.25, g);
+      slab(b, RUNS + 0.002, 98 * f, 0.5, g, 0.12);
+      thud(b, RUNS + 0.03, 47 * f, 29, 0.36, 0.7, g);
     },
   },
-  /** And they meet: soft, two weights with nothing hard between them. */
-  "hatch.shuts": {
-    bus: "effects", takes: 4, ms: 700, level: -9,
+  /** It is won, and they open again: a breath of air as the lock lets go, and the same row the other way round, from her tail to her head, lighter, each a little higher and further off than the one before (asked for so, 2026-12-23). */
+  "doors.open": {
+    bus: "effects", takes: 3, ms: 1100, level: -11.5,
     draw: (b, take, out) => {
-      const g = near(b, 0.2, out), f = 1 + (take - 1.5) * 0.045, shut = SLIDES + take * 0.012;
-      leaves(b, 0, shut, [330 * f, 200 * f], 0.9, g);
-      thud(b, shut, 84 * f, 46, 0.2, 0.75, g);
-      thud(b, shut + 0.024, 71 * f, 44, 0.16, 0.4, g);
-      wet(b, shut, shut + 0.12, 190, 420, 0.3, g);
+      const g = b.filter("lowpass", 1000, 0.6, near(b, 0.12, out)), n = 7 + (take % 2), f = 1 + (take - 1) * 0.04;
+      gust(b, [[0, 0], [0.05, 0.5], [0.16, 0.26], [0.42, 0]], "bandpass", [[0, 330 * f], [0.12, 560 * f], [0.42, 380 * f]], 0.8, g);
+      thud(b, 0, 48 * f, 66, 0.13, 0.7, g);
+      for (let i = 0; i < n; i++) plate(b, 0.085 + ((RUNS - 0.085) * i) / (n - 1) + b.between(-0.005, 0.005), 72 * f * 2.15 ** (i / (n - 1)), (0.72 - 0.045 * i) * b.between(0.9, 1.08), g);
     },
   },
-  /** A container is let down into a bay: one lower edge of it touches first, then all of it stands, steel on steel, and she has its weight. Nobody drops it. */
+  /** A container is let down into its cubicle: one lower edge of it touches first, then all of it stands, steel on steel, and she has its weight. Nobody drops it. */
   "box.stands": {
     bus: "effects", takes: 3, ms: 1100, level: -7,
     draw: (b, take, out) => {
@@ -107,8 +107,8 @@ export const HOLD = {
     bus: "effects", takes: 1, ms: 2700, level: 0.5,
     draw: (b, _take, out) => {
       const g = near(b, 0.32, out), hold = b.filter("lowpass", 2600, 0.6, g);
-      opens(b, g, 0.8);
-      for (const [i, at] of [OPENS + 0.02, OPENS + 0.16].entries()) slab(b, at, 86 + i * 31, 0.7 - i * 0.2, hold, 0.24);
+      comes(b, g, 0.8);
+      for (const [i, at] of [STANDS + 0.02, STANDS + 0.16].entries()) slab(b, at, 86 + i * 31, 0.7 - i * 0.2, hold, 0.24);
       engine(b, 0.55, 2.4, [[0.55, 4], [0.9, 7], [1.5, 12], [2.4, 12]], [[0.55, 0.5], [0.9, 0.8], [1.5, 1.1], [1.9, 0.8], [2.4, 0]], hold);
       grind(b, [[0.7, 43], [1.35, 62], [1.6, 55], [2.4, 55]], [[0.7, 0], [1.2, 1.1], [1.6, 0.8], [2.4, 0]], hold);
       for (const [at, l, r] of [[0.74, 0.5, 0.8], [0.93, 0.7, 0.74], [1.32, 0.9, 0.66]] as const) hit(b, "chain", 0, at, l, hold, r);
@@ -121,7 +121,7 @@ export const HOLD = {
     bus: "effects", takes: 1, ms: 2700, level: 0.5,
     draw: (b, _take, out) => {
       const g = near(b, 0.32, out);
-      opens(b, g);
+      comes(b, g);
       flurry(b, 0.5, 1.3, 22, 0.6, g);
       // Each spring is wound a little further than the one before.
       for (const [i, at] of [0.58, 0.76, 0.91, 1.04, 1.15, 1.24].entries()) { tock(b, at, 196 * 1.122 ** (i * 1.5), 0.5 + i * 0.05, g); stretch(b, at + 0.01, 0.09, [[0, 240 + i * 45], [0.09, 330 + i * 70]], [[0, 80], [0.09, 200]], 0.35, g); }
@@ -136,7 +136,7 @@ export const HOLD = {
     bus: "effects", takes: 2, ms: 2700, level: 0.5,
     draw: (b, take, out) => {
       const g = near(b, 0.32, out), runs = b.gain(0, out);
-      opens(b, g, 0.55);
+      comes(b, g, 0.55);
       shutters(b, 0.62, 0.8, out);
       if (take === 1) shutters(b, 0.5, 0.5, out);
       line(runs.gain, [[0, 0], [0.7, 0], [1.4, 1], [1.8, 0.85], [2.6, 0]]);
@@ -150,7 +150,7 @@ export const HOLD = {
     bus: "effects", takes: 1, ms: 2700, level: 0.5,
     draw: (b, _take, out) => {
       const g = near(b, 0.36, out);
-      opens(b, g);
+      comes(b, g);
       stretch(b, 0.46, 0.86, [[0, 128], [0.86, 330]], [[0, 24], [0.6, 110], [0.86, 60]], 0.8, g);
       wet(b, 0.5, 1.35, 170, 640, 0.9, g);
       trembles(b, [[0.6, 0], [1.3, 0.9], [2, 0.3], [2.5, 0]], 55, g);

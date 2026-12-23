@@ -236,11 +236,11 @@ export const sound = {
   leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
   rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
-  /** A hatch in her hide opens, or shuts: said as its leaves begin to move, which takes them a quarter of a second (asked for so, 2026-12-23). */
-  hatch: (open: boolean, how?: How): void => say(open ? "hatch.opens" : "hatch.shuts", how),
+  /** The blast doors along her back run shut as a fight begins, or open when it is won: said as the first plate moves; half a second each way (asked for so, 2026-12-23). */
+  doors: (shut: boolean, how?: How): void => say(shut ? "doors.shut" : "doors.open", how),
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
   sits: (how?: How): void => say("piece.sits", how),
-  /** The third piece is in: both hatches of the bay beside it open for good, and the machine in it begins to run. Said as they begin to move; they stand at 0.42 s, and it runs at 1.4 (asked for so, 2026-12-23). */
+  /** The third piece is in: a machine comes into the bay beside it and begins to run. Said as it begins to come; it stands there at 0.42 s, and runs at 1.4 (asked for so, 2026-12-23). */
   bay: (whose: Make, how: How = {}): void => say(bayOf(whose), { dip: 6, ...how }),
   /** A craft pushes off from the station, so many ms from now. */
   undocks: (after: number): void => say("undocks", { after: Math.max(0, after - PUSH * 1000) }),

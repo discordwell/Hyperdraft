@@ -74,6 +74,7 @@ export type Machine = { readonly above: string; readonly below: string; readonly
 export const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
 /** Each is the whole opening of its storey, from wall to wall and from floor to ceiling, and goes on so many dots behind her walls. */
 const ROUND = 3;
-export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], mirrored: boolean): void {
-  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) { g.save(); g.translate(x, y); if (mirrored) g.scale(-1, 1); g.drawImage(im, -wide / 2 - ROUND, -h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND); g.restore(); }
+export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], { mirrored, far }: { readonly mirrored: boolean; readonly far: number }): void {
+  const s = 0.8 + 0.2 * (1 - (1 - far) ** 3);
+  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) { g.save(); g.translate(x, y); g.scale(mirrored ? -s : s, s); g.globalAlpha *= Math.min(1, 1.6 * far); g.drawImage(im, -wide / 2 - ROUND, -h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND); g.restore(); }
 }

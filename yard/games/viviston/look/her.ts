@@ -16,7 +16,6 @@ import { looseOf } from './parts.ts';
 import { type Hatch, hatchAt, hatchesOf, shut, slides, STAYS } from './hatch.ts';
 import { knot, machineIn, machineOf, painted, type Piece, piece } from './pieces.ts';
 import { sound } from '../client/sound/mouth.ts';
-import { begin } from './hatch.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
 import { FLANK as F, onBox, SITS } from './flank.ts';
 import { type Cargo, cargoOn } from './cargo.ts';
@@ -31,6 +30,8 @@ const SHOVES = 260;
 const COMES = 0.5;
 /** And after that until its foot touches her strip, and until her hide has closed round it. */
 const TOUCHES = 0.16, CLOSED = 0.78;
+/** Seconds in which a machine comes forward out of her depth into its bay: as long as that is heard (client/sound/bays.ts). */
+const STANDS = 0.42;
 /** A container that is lit so brightly is the one that is meant. */
 const MEANT = 0.9;
 /** Out of sight for now, or gone. */
@@ -134,19 +135,19 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
     canvas.dataset['her'] = 'here'; eye?.lies(ox, oy, k); eye?.step(performance.now() / 1000); eyes?.lies(ox, oy, k, w, h); shine();
   }
-  /** So many of her bays run as machines, their three pieces all in their seats; and when the last of them opens, ms of the page's clock: not before her hide has closed round its third piece (asked for so, 2026-12-23). */
+  /** So many of her bays run as machines, their three pieces all in their seats; and when the last of them comes into its bay, ms of the page's clock, 0 when it stands there: not before her hide has closed round its third piece (asked for so, 2026-12-23). */
   let ran = 0, wakes = 0; const sat = new Map<string, number>();
   const running = (): number => { const those = seated(), most = BAYS - laden(); let n = 0; while (n < most && !those.slice(n * SEATS, (n + 1) * SEATS).some(away)) n++; return n; };
-  /** What is heard of what has just joined her: its foot goes into her strip, and with the third the bay beside them opens for good. */
+  /** What is heard of what has just joined her: its foot goes into her strip, and with the third a machine comes into the bay beside them. */
   function joins(before: ReadonlySet<string> | null): void {
     const first = ran, fresh = seated().filter((q) => !away(q) && before?.has(q.id) === false && /* a page may tell her of it, take it back and tell her again at once */ performance.now() - (sat.get(q.id) ?? -Infinity) > 1500); ran = running(); for (const q of fresh) sat.set(q.id, performance.now()); if (F.bays === undefined || fresh.length === 0 || fresh.length > SEATS) return;
     // One that an arm has set in stands there already.
     const comes = fresh.some((q) => joined.has(q.id)); sound.sits({ after: comes ? 1000 * (COMES + TOUCHES) : 0 }); if (ran !== first + 1) return;
-    const after = 1000 * ((comes ? COMES : 0) + CLOSED); wakes = performance.now() + after; sound.bay(machineOf(seated().slice(first * SEATS, ran * SEATS).map((q) => q.what ?? '')), { after });
+    const after = 1000 * ((comes ? COMES : 0) + CLOSED); wakes = still ? 0 : performance.now() + after; sound.bay(machineOf(seated().slice(first * SEATS, ran * SEATS).map((q) => q.what ?? '')), { after });
   }
   /** How far this hatch is to be open. */
   function goal(h: Hatch): number {
-    if (allOpen || (h.rib >= laden() && (h.rib > laden() || performance.now() >= wakes)) || (busy.get(h.id) ?? 0) > performance.now()) return 1;
+    if (allOpen || (h.rib >= laden() && (h.rib > laden() || wakes === 0)) || (busy.get(h.id) ?? 0) > performance.now()) return 1;
     let to = asked[h.id] ?? 0; for (const rack of stowed(true)) { const id = `box:${rack}`, p = places.get(id); if (p !== undefined && hatchAt([h], p) !== undefined) to = Math.max(to, asked[id] ?? 0, (want[id] ?? 0) >= MEANT || (parts.find((q) => q.id === id)?.lit ?? 0) >= MEANT ? 1 : 0); }
     return to;
   }
@@ -155,13 +156,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (doors === null) return; const [c, q] = doors, d = c.width / Math.max(1, w); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(k * d, 0, 0, k * d, ox * d, oy * d);
     q.save(); q.clip(outline); for (const h of hatches) shut(q, h, closedHer, stowed().flatMap((rack) => { const id = `box:${rack}`, p = places.get(id); if (p?.half === undefined || hatchAt([h], p) === undefined) return []; const far = golden[id]; return [{ room: { x: p.x, y: p.y, wide: 2 * p.half[0], high: 2 * p.half[1] }, paint: boxPaint(rack, racks), lit: Math.max(lit.get(id) ?? 0, parts.find((o) => o.id === id)?.lit ?? 0), ...(far === undefined ? {} : { gold: far }) }]; })); q.restore();
   }
-  /** Each is heard as it begins to move, many at once as one; that of a machine is a part of what is heard of that (asked for so, 2026-12-23). */
-  function hears(): void {
-    const { opens, shuts } = begin(allOpen ? hatches : hatches.filter((h) => h.rib < laden()), goal), many = (n: number): { gain: number } => ({ gain: Math.min(5, n - 1) });
-    if (opens > 0) sound.hatch(true, many(opens)); if (shuts > 0) sound.hatch(false, many(shuts));
-  }
   /** They slide a little further in each picture. */
-  function slide(): void { const now = performance.now(), dt = (now - late) / 1000; late = now; if ([...shoved.values()].some((q) => now < q.t + SHOVES)) void anew(); if (doors !== null && seen()) hears(); if (doors !== null && seen() && slides(hatches, goal, still ? 9 : Math.min(0.05, dt))) { leaves(); shine(); } }
+  function slide(): void { const now = performance.now(), dt = (now - late) / 1000; late = now; if ([...shoved.values()].some((q) => now < q.t + SHOVES)) void anew(); if (wakes > 0 && now >= wakes) { if (now >= wakes + 1000 * STANDS) wakes = 0; void anew(); } if (doors !== null && seen() && slides(hatches, goal, still ? 9 : Math.min(0.05, dt))) { leaves(); shine(); } }
   /** A container is seen as far as its hatch is open. */
   const bared = (p: Spot): number => hatchAt(hatches, p)?.open ?? 1;
   /** What she carries, behind her ribs. */
@@ -191,7 +187,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     lamped(b);
     b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ const theirs: string[] = []; for (let n = 0; n < BAYS - laden(); n++) {
       const trio = those.slice(n * SEATS, (n + 1) * SEATS), whose = machineOf(trio.map((q) => q.what ?? '')), { above, below, mirrored } = machineIn(whose, theirs.filter((q) => q === whose).length); theirs.push(whose);
-      if (trio.some(away)) continue; const x = drawn(url(above)), y = drawn(url(below)); if (x !== null && y !== null) painted(b, bays.at[besideOf(n * SEATS)!]!, [x, y], mirrored);
+      const far = n < ran - 1 || wakes === 0 ? 1 : clamp((performance.now() - wakes) / (1000 * STANDS)); if (far <= 0 || trio.some(away)) continue; const x = drawn(url(above)), y = drawn(url(below)); if (x !== null && y !== null) painted(b, bays.at[besideOf(n * SEATS)!]!, [x, y], { mirrored, far });
     } b.restore();
     stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
   }
