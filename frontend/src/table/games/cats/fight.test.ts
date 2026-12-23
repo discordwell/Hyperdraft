@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boutOf, hardOf } from './fight';
+import { boutOf, hardOf, nears, stalks } from './fight';
 import type { Breed, Trick } from './types';
 
 const BREEDS: Breed[] = ['sleek', 'fluffy', 'scrappy', 'sneaky'];
@@ -22,6 +22,18 @@ describe('a fight on the sill', () => {
       const last = bout.hits[bout.hits.length - 1], [hit] = at(frames, last, bout.ms), [held] = at(frames, last + bout.hold, bout.ms);
       expect(hit.transform).toBe(held.transform);
     }
+  });
+
+  it('begins in the middle, where both have got to, and ends where each of them sat', () => {
+    const [bout] = bouts.map((b) => b.bout), home = bout.home(-134), last = home[home.length - 1], came = nears({ translate: '0px 0px', scale: '1' }, -134, 1, true, 1).goes.pop()!;
+    expect([home[0].translate, home[0].scale]).toEqual([came.translate, came.scale]);
+    expect([last.translate, last.scale]).toEqual(['0.0px 0px', '1.000']);
+    expect(home.filter((f) => (f.offset as number) * bout.ms < bout.hits[bout.hits.length - 1]).every((f) => f.translate === came.translate)).toBe(true);
+  });
+
+  it('stalks towards the other one and never back', () => {
+    const way = stalks(-83, 1.4).goes.map((f) => parseFloat(String(f.translate)));
+    expect(way).toEqual([...way].sort((a, b) => b - a));
   });
 
   it('throws who is hit away from the winner, further the harder it is hit', () => {
