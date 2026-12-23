@@ -7,14 +7,12 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../packages/shell/src/ui/Deals.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import type { MothObs, Shape } from "./engine.tsx";
+import type { MothObs } from "./engine.tsx";
 import { useLanternSaid } from "./lantern.tsx";
 import type { Flares, Gust, Hook, Line } from "./line.ts";
 import { LAMP_H, STIR_MS, drawnAt, hooksOf, lineOf, stirred } from "./line.ts";
@@ -26,7 +24,6 @@ import { topOf } from "./table.tsx";
 
 installStringCss();
 
-type Send = ViewProps<Shape>["send"];
 type Relic = MothObs["run"]["relics"][number];
 
 /** What comes as a page does: a breath of wind. */
@@ -159,10 +156,10 @@ function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Li
   );
 }
 
-function Quay({ line, high, send }: { readonly line: Line; readonly high: number; readonly send: Send }) {
-  const store = useStore(), rules = useTip(RULES_TIP), settings = useTip(SETTINGS_TIP), { press, quay, to } = line;
+function Quay({ line, high }: { readonly line: Line; readonly high: number }) {
+  const store = useStore(), { press, quay, to } = line;
   const phone = press < 48 || quay === 2 * press + 2, top = high - (phone ? 7 : 12), size = phone ? 32 : 42, post = phone ? 7 : 10;
-  const thing = (key: string, x: number) => ({ style: { left: x, width: press, height: press }, picture: <img src={aboardUrl(key)} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} /> });
+  const thing = (key: string, x: number) => ({ style: { left: x, width: press, minWidth: press, height: press, padding: 0 }, picture: <img src={aboardUrl(key)} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} /> });
   const book = thing("book", quay - 2 * press), wick = thing("burner", quay - press);
   return (
     <span className="string-quay" style={{ width: quay, height: high }}>
@@ -172,8 +169,8 @@ function Quay({ line, high, send }: { readonly line: Line; readonly high: number
         <path d={`M${24 - post} ${to.y - 6}H24V${top + 2}H${24 - post}Z`} fill={POST.body} /><path d={`M${24 - post} ${to.y - 6}h${post * 0.34}V${top + 2}h${-post * 0.34}Z`} fill={POST.top} /><path d={`M${22 - post} ${to.y - 8}H26V${to.y - 4}H${22 - post}Z`} fill={POST.dark} />
         <path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.wound} strokeWidth={3.6} /><path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.rope} strokeWidth={2} />
       </svg>
-      {store.game.words.terms !== undefined && <button type="button" {...rules} data-control="rules" aria-label="Rules" style={book.style} onClick={() => openWiki()}>{book.picture}</button>}
-      <button type="button" {...settings} data-control="settings" aria-label="Settings" style={wick.style} onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>{wick.picture}</button>
+      {store.game.words.terms !== undefined && <RulesButton style={book.style}>{book.picture}</RulesButton>}
+      <SettingsButton style={wick.style}>{wick.picture}</SettingsButton>
     </span>
   );
 }
@@ -188,7 +185,7 @@ function Plays({ name, phone }: { readonly name: string | null; readonly phone: 
 }
 
 /** `o`: what the page tells of the run so far. `gust`, `flares`: what a fight's replay tells the line of. */
-export function LightString({ box, o, send, gust = null, flares = {} }: { readonly box: DesignBox; readonly o: MothObs; readonly send: Send; readonly gust?: Gust | null; readonly flares?: Flares }) {
+export function LightString({ box, o, gust = null, flares = {} }: { readonly box: DesignBox; readonly o: MothObs; readonly gust?: Gust | null; readonly flares?: Flares }) {
   const line = lineOf(box), high = topOf(box), phone = box.form === "phone", snap = useSnap(), pace = paceOf(snap), deal = useStore().deal();
   // A deal's mark hangs at the far end.
   const { hooks, next } = hooksOf(line, o.run.relics.length, deal === null ? 0 : phone ? line.press : 230), loads = [line.low.x, ...hooks.map((h) => h.x)];
@@ -202,7 +199,7 @@ export function LightString({ box, o, send, gust = null, flares = {} }: { readon
       <PipsLantern o={o} line={line} pace={pace} />
       <Relics o={o} line={line} hooks={hooks} next={next} flares={flares} pace={pace} phone={phone} />
       <Plays name={o.run.tuning?.name ?? null} phone={phone} />
-      <Quay line={line} high={high} send={send} />
+      <Quay line={line} high={high} />
       {snap.shell.saveError !== null && <span className="string-unsaved" role="status" style={{ right: 12, top: high + 6 }}>Not saving: this browser blocked storage.</span>}
     </div>
   );

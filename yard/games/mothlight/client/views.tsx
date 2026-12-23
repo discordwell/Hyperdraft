@@ -14,6 +14,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { foesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
+import { SettingsPage } from "./lamp-room.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Boat } from "./boat.tsx";
@@ -50,7 +51,7 @@ function Bar({ box, model, send }: Dressed) {
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>
-      <LightString box={box} o={kept} send={send} />
+      <LightString box={box} o={kept} />
       <Boat box={box} send={send} gold={gold} cards={cards} health={{ hp, most }} chart={o.run.map === undefined ? null : { open: model.chart }} />
     </>
   );
@@ -163,6 +164,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
     drawers: { deck: Deck },
+    settings: SettingsPage,
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),

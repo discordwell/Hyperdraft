@@ -62,6 +62,11 @@ stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won h
 NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
 label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
 
+Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
+(`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
+`<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
+`[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
+
 ## A card's face
 
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
@@ -113,6 +118,8 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
   your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
+- A card UNDO gives back to the hand goes home in 170 ms, from where it lay on the page, or out of the discard pile where it
+  lay nowhere any more, and it is heard as a card put back is (`touch`: "back"). `handMoves: { undone: 0 }` for none of it.
 - `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
   moves with motion off or at Instant.
 

@@ -220,22 +220,15 @@ const CSS = `
   [data-form="phone"] .ph-dark-asks button.ph-answer { gap: 0; padding: 4px 14px 5px; line-height: 1.25; }
   [data-form="phone"] .ph-dark-asks button.ph-answer:has(> i) { min-height: 62px; }
 }
-.ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 24px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
+.ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 0 24px 20px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
 .ph-last > * { flex: none; }
-.ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
-.ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
-/* It begins under the ferry (road/ferry.tsx), and nothing stands over her or Pip until it is drawn up over them. */
-.ph-last[data-won] header { min-height: 0; }
-/* Who ended it stands under the Rules button of the page's corner. */
-.ph-last header > :nth-child(2) { align-self: end; margin-top: 54px; }
-.ph-last header p { margin: 0; font-size: 15px; line-height: 1.3; text-wrap: balance; }
-.shore .ph-last h1 { font-size: 34px; line-height: 1.05; }
+.ph-last header { display: flex; align-items: flex-end; gap: 20px; ${RIM} }
+.ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: 15px; }
+.ph-last header > :nth-child(2) { display: grid; justify-items: end; gap: 4px; font-size: 14px; }
+.ph-last header p { margin: 0; font-size: 15px; line-height: 1.25; }
+.shore .ph-last h1 { font-size: 28px; line-height: 1.05; }
 .ph-lost-to { display: grid; justify-items: center; gap: 2px; font-size: 16px; }
 .ph-lost-to > span { display: flex; gap: 6px; }
-.ph-way { position: relative; height: 50px; color: var(--paper); }
-.ph-way i { position: absolute; display: grid; place-items: center; border-radius: 50%; background: rgba(${NIGHT}, 0.9); }
-.ph-way i[data-bright] { background: none; filter: drop-shadow(0 0 7px rgb(${LAMP})); }
-.ph-way i[data-end] { color: #ff9aa4; box-shadow: 0 0 0 2px #ff9aa4; }
 .ph-last-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: ${TAP}; }
 
 /* The pages between fights. Pip's boat lies in the corner of each: what is pressed and read stands beside it. */

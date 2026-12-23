@@ -30,7 +30,7 @@ ${ART} { overflow: visible !important; }
 ${ART} > .card-window { flex: 1000 0 auto !important; }
 ${ART} > .card-window:has(+ [data-fit-art="5"]) { flex: none !important; }
 ${ART} > .card-text { flex: 1 1 auto !important; }
-${ART} > .card-window > [data-art] { position: absolute; max-width: none; object-position: 50% 20%; }
+${ART} > .card-window > [data-art] { position: absolute; max-width: none; object-position: 50% 6%; }
 ${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !important; }
 .card .card-text { padding: 0 5px !important; line-height: 1.12; text-wrap: balance; }
 /* A hand of nine or ten: the words of a card this narrow give before its picture does. */

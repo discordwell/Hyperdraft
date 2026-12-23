@@ -176,7 +176,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
       <div aria-hidden="true" data-shade="" className="ph-shade" style={{ top: l.bandTop - 26 }} />
-      <LightString box={box} o={o} send={send} gust={m.gust} flares={m.flares} />
+      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
       <Boat box={box} send={send} gold={o.run.gold} cards={o.owned.length} piles={hand} chart={o.run.map === undefined ? null : { open: false }} top={l.boat.y} />
 
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />

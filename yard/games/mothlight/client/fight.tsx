@@ -198,7 +198,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   });
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <LightString box={box} o={o} send={send} gust={m.gust} flares={m.flares} />
+      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
       <Boat box={box} send={send} gold={o.run.gold} cards={o.owned.length} piles={held} chart={o.run.map === undefined ? null : { open: false }} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />

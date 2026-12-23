@@ -28,6 +28,7 @@ import { skins, SIGNS_CSS } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
+import { ANSWERS_CSS } from "./answers.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
@@ -120,11 +121,11 @@ export const words: GameWords = {
 /** The notes a mouse opens are 17 px (2026-12-23, off a film). */
 const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 
-// The turns' dress, the blocks' look and the size of a card's signs and notes stand with the document, for every page.
+// The turns' dress, the blocks' look, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + SIGNS_CSS + NOTES_CSS;
+  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS;
   document.head.append(dress);
 }
 
@@ -162,8 +163,6 @@ export default defineGame<Shape>({
   settleMs: 500,
   // A blow's number in blocks, over the wound, as large as the blow (2026-12-23, as asked).
   numbers,
-  // A card taken back by UNDO glides home in 170 ms, and is heard (as asked, 2026-12-23).
-  handMoves: { undone: 170 },
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
   runSaid,

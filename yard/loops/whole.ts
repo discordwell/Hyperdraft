@@ -146,14 +146,18 @@ const PLANT_WHAT: Readonly<Record<PlantId, string>> = {
 export const kindOf = (page: Page): Promise<string> => page.evaluate(() => document.body.getAttribute("data-page-kind") ?? "title");
 export const revisionOf = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
-/** A panel drawn over the page, pressed anywhere to go on (not a drawer): pressed until none is left. */
+/**
+ * A panel drawn over the page, pressed anywhere to go on (not a drawer): pressed until none is left, or one asks for an act
+ * of the run. Last Train's last picture before its first stop offers three cards, and LEAVE THEM is an act.
+ */
 export async function pastPanels(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
     const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
     if (over === null || over.startsWith("drawer:")) return;
     // The panel is drawn after the page it stands over: its own control is the last that moves on, not the page's.
-    const own = page.locator("[data-move-on]:not([disabled])");
+    const own = page.locator("[data-move-on]:not([disabled]):not([data-action-key])");
     if ((await own.count()) > 0) await own.last().click();
+    else if ((await page.locator("[data-move-on][data-action-key]:not([disabled])").count()) > 0) return;
     else await page.mouse.click(5, 5);
     await still(page);
   }
