@@ -7,13 +7,13 @@ export const CARRIES = { all: 14, least: 10, hurt: 9, same: 2, help: 1, parts: 2
 const K = (id) => CARDS[id], hurts = (id) => !!(K(id).hits || K(id).boards || K(id).brings || K(id).sends) && !K(id).mine && !K(id).leads, flies = (id) => !!K(id).fly && hurts(id), torpedo = (id) => !!K(id).torp, gun = (id) => !!K(id).gun
 /** What lives off other cards comes when he has three of those, and what is not here lives off nobody. */
 const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun: torpedo, hold: gun, tender: (id) => K(id).ship && !K(id).fly }
-/** left: what she left, oldest first. first: the deck she began with. its: what he has when there is nothing. Gives { deck, parts }. */
+/** left: what she left, oldest first. first: the deck she began with. its: he as he stands in captains.mjs; its.carries, { cards, parts }: what he has of his own whatever she left, for what a good player leaves is weak (he cost her 1.8 of 12 and ends the run; 23 December). Gives { deck, parts }. */
 export function carried(left, first, its) {
-  const deck = [], many = (f) => deck.filter(f).length, of = (id) => many((q) => plain(q) === plain(id)), works = (id) => !NEEDS[plain(id)] || many(NEEDS[plain(id)]) > 2, news = left.toReversed(), cards = news.filter(K)
+  const own = its.carries, deck = [], many = (f) => deck.filter(f).length, of = (id) => many((q) => plain(q) === plain(id)), works = (id) => !NEEDS[plain(id)] || many(NEEDS[plain(id)]) > 2, news = left.toReversed(), cards = news.filter(K)
   for (const id of cards) if (hurts(id) && many(hurts) < CARRIES.hurt && of(id) < CARRIES.same) deck.push(id)
   for (const id of first) if (hurts(id) && many(hurts) < CARRIES.hurt && of(id) < CARRIES.same) deck.push(id)
   for (const id of cards) if (!hurts(id) && deck.length < CARRIES.all && of(id) < CARRIES.help && works(id)) deck.push(id)
   for (const id of first) if (deck.length < CARRIES.least) deck.push(id)
-  const parts = [...new Set(news.filter((id) => PARTS[id]))]
-  return { deck, parts: [...new Set([...parts, ...its.parts])].slice(0, Math.max(parts.length, CARRIES.parts)) }
+  const parts = [...new Set([...own.parts, ...news.filter((id) => PARTS[id])])]
+  return { deck: [...own.cards, ...deck], parts: [...new Set([...parts, ...its.parts])].slice(0, Math.max(parts.length, CARRIES.parts + own.parts.length)) }
 }

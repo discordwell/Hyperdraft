@@ -110,7 +110,7 @@
 .tb-say.opens{top:12px;right:16px;transform:none;max-width:none;text-align:left;background:none;padding:0;min-height:44px;display:grid;align-content:center;font-size:17px;line-height:1.25}.phone .tb-say.opens{top:4px;right:6px;font-size:11.5px;min-height:0;padding:2px 0}
 .looking>:is(.tb-shade,.tb-tags,.tb-top,.tb-left,.tb-info,.tb-right,.tb-hand,.tb-ghost,.tb-say,.tb-first){opacity:0}
 /* from the first page into the run (table.js `goes`): its last picture goes out over the first ones of the run, and the page comes when the eye has come */
-.tb-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.tb-last.leaves{animation:leave .45s linear forwards}.flies>:not(canvas){opacity:0!important}
+.tb-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.tb-last.leaves{animation:leave .45s linear forwards}.flies>:not(canvas){opacity:0!important}.leads>:not(canvas,.tb-top){opacity:0!important}.tb-panel:has(.ends){transition:opacity .35s}
 /* the last page of a run (table.js `ends`, road.css): nothing of the table is seen on it */
 .tb.last>:not(canvas,.tb-panel){visibility:hidden!important}.tb-panel:has(.ends){background:none;place-items:stretch}
 @keyframes leave{to{opacity:0}}@keyframes arrive{from{opacity:0}}

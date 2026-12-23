@@ -1,7 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RULES, W, cell } from './core.mjs'
+import { RULES, W, breaks, cell } from './core.mjs'
 import { SIDE, swap } from './duel.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
@@ -179,6 +179,7 @@ test('what fails leaves something behind: a torpedo breaks the block it runs int
   const s = begin(), [a, b] = cell(s, 0, 4); for (const d of [5, 6]) { const [x, y] = cell(s, 0, d); s.rubble.push(y * W + x) }
   s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 1, x: a, y: b, face: (s.face + 1) % 4, n: 4, run: 3, turns: 0, hull: 1 }]; assert.deepEqual([lies(s), lies(quiet(s))], [2, 1], 'one block, and not both')
   const t = begin(), f = put(t, 'fighters', cell(t, 0, 6), { fuel: 1, keep: [0, 6] }), end = quiet(t); assert.ok(!end.ships.length && lies(end) === 1); assert.equal(rules.see(t).ships.find((p) => p.id === `s${f.id}`).ends, 'fuel')
+  const is = (s) => rules.see(s).wrecks.map((w) => [w.kind, w.mine, rules.see(s).rubble.some((c) => String(c) === String(w.at))]), moves = { ...end, drift: [1, 0] }, on = quiet(moves); assert.deepEqual(is(end), [['fighters', true, true]], 'one sees whose it was'); assert.deepEqual([is(on), rules.see(on).wrecks[0].at[0] - rules.see(end).wrecks[0].at[0]], [[['fighters', true, true]], 1], 'and it goes where its block goes'); breaks(on, () => true); assert.deepEqual(is(on), [])
   const u = begin(); put(u, 'boat', cell(u.him, 0, 2), { on: 'him', keep: [0, 2] }); assert.equal(rules.see(u).him.bays.filter((c) => c.shut === 'boarded').length, 1)
 })
 
@@ -221,6 +222,15 @@ test('with as many ships out as may be, one more is laid and waits in its bay, a
   s = press(s, 'end'); assert.deepEqual([s.ships.length, s.bays[4], s.bays[5]?.card], [5, null, 'fighters'])
 })
 
+test('a ship that is out and does nothing is idle as long as there is somebody it could work on, and no longer when it is sent', () => {
+  let s = rules.start(3, 'match.heldfire', 'hard'), found = 0
+  for (let n = 0; n < 8 && !rules.over(s); n++) { if (s.waits) s = press(s, 'his:'); for (const q of rules.see(s).ships.filter((q) => q.mine && q.bay === null)) {
+      const can = rules.legal(s).filter((k) => k.kind === 'send' && k.ship === q.id), works = can.filter((k) => rules.see(press(s, k.key)).ships.find((r) => r.id === q.id)?.work.length)
+      if (q.idle) { found++; assert.equal(q.work.length, 0); assert.ok(works.length, 'it is called idle and could do nothing'); assert.equal(rules.see(press(s, works[0].key)).ships.find((r) => r.id === q.id).idle, false); assert.deepEqual(rules.see(press(s, works[0].key)).crew, rules.see(s).crew, 'to send it costs an order') }
+      else if (!q.sent && !q.work.length && !q.rests && /^(corvette|frigate|destroyer|fighters)/.test(q.card)) assert.equal(works.length, 0, `${q.card} could work and is not called idle`) }
+    for (const _ of [1, 2]) { const k = rules.legal(s).find((k) => k.kind === 'card' && /^card:[^:]+:\d$/.test(k.key)); if (k) s = press(s, k.key) } s = press(s, 'end') }
+  assert.ok(found, 'no idle ship was met')
+})
 test('whoever points at a torpedo of his is told every card, bay and ship that can still take it out', () => {
   const s = rules.now(rules.start(5, 'match.fuse', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], ships: [], helm: null, waits: 0 }); s.him.ships = []; const [x, y] = cell(s, 6, 1)
   s.hand = [{ uid: 'f', id: 'fighters' }, { uid: 'g', id: 'gun' }]; s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 2) % 4, n: 9, run: 3, turns: 3, hull: 1 }]
