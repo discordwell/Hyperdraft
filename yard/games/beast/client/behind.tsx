@@ -12,6 +12,7 @@ import type { CageView } from "../mechanics/cage/words.ts";
 import type { CageTold, PlayPreview } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { nameList } from "../mechanics/cage/words.ts";
+import { CHEST, InWall, PIT, RUST, useInWall } from "./in-wall.tsx";
 import { PALETTE } from "./skin.tsx";
 
 /** What he does at one card of the hand: he is there, he goes there next, or he would be there once the card held is played. */
@@ -29,7 +30,7 @@ export function behindAt(cage: CageView | null, preview: PlayPreview | null): Re
   return out;
 }
 
-const PIT = "#0b0715", RUST = "#9f502e", SKIN = "#3d3554", FOLD = "#7d7396", NAIL = "#cfc6e2";
+const SKIN = "#3d3554", FOLD = "#7d7396", NAIL = "#cfc6e2";
 
 /** The edge of a patch of rot `out` px past a box: a closed line that swells and sinks, the same for the same `turn`. */
 function rim(w: number, h: number, out: number, turn: number): string {
@@ -138,28 +139,37 @@ const has = (uid: number, holds: readonly number[], told: CageTold | null): read
 function holeOf(figure: Rect, cards: number, u: number): Rect {
   const w = (SUNK_W + 22 + Math.max(0, cards - 1) * SUNK_W * 0.55) * u;
   const h = 26 * u;
-  return { x: figure.x + figure.w * 0.5 - w / 2, y: figure.y + figure.h * 0.54 - h / 2, w, h };
+  return { x: figure.x + figure.w * 0.5 - w / 2, y: figure.y + figure.h * (1 - CHEST) - h / 2, w, h };
 }
 
 /**
- * The cards he has taken, up to their middle in a hole in his chest. With none it is only the place a card of the hand
- * sinks to. `small` draws a card of his, so wide.
+ * The cards he has taken, up to their middle in a hole in his chest, which goes where his chest goes; while he is in the
+ * wall, the sign of it where he went in (in-wall.tsx). A card of the hand sinks to him into the rot at his feet, for he is
+ * down in it then, and he comes up with it. `small` draws a card of his, so wide. `figure`: the box he stands in, on
+ * `stage`; `head`: where his next move hangs over him.
  */
-export function Sunk(props: { readonly who: string; readonly uid: number; readonly holds: readonly number[]; readonly told: CageTold | null; readonly small: (uid: number, at: { readonly w: number }) => { readonly name: string; readonly h: number; readonly drawn: ReactNode } | null; readonly figure: Rect; readonly u: number }) {
-  const { u } = props;
+export function Sunk(props: { readonly who: string; readonly uid: number; readonly holds: readonly number[]; readonly told: CageTold | null; readonly small: (uid: number, at: { readonly w: number }) => { readonly name: string; readonly h: number; readonly drawn: ReactNode } | null; readonly of: string; readonly figure: Rect; readonly stage: Rect; readonly head: { readonly y: number }; readonly u: number }) {
+  const { u, figure } = props;
+  const { chest, gone } = useInWall(props.of, figure.x + figure.w / 2 - props.stage.x, figure.h);
   const cards = has(props.uid, props.holds, props.told);
   const w = Math.round(SUNK_W * u);
   const held = cards.flatMap((c) => props.small(c, { w }) ?? []);
   const names = nameList(held.map((c) => c.name));
   const tip = useTip({ title: "Gone with him", line: `He has ${names} with him. You get ${held.length === 1 ? "it" : "them"} back as he runs into your cage.` });
-  const hole = holeOf(props.figure, held.length, u);
+  const hole = holeOf(figure, held.length, u);
   const at: CSSProperties = { position: "absolute", left: hole.x, top: hole.y, width: hole.w, height: hole.h };
-  if (held.length === 0) return <span data-zone={ZONE.wall} aria-hidden="true" style={{ ...at, pointerEvents: "none" }} />;
+  const rot = <span data-zone={ZONE.wall} aria-hidden="true" style={{ ...at, top: figure.y + figure.h * 0.94 - hole.h / 2, pointerEvents: "none" }} />;
+  const sign = gone && <InWall who={props.who} figure={props.of} box={figure} head={props.head} u={u} />;
+  if (held.length === 0) return <>{rot}{sign}</>;
   const tall = held[0]!.h;
   const up = tall * 0.72;
   const step = w * 0.55;
   return (
-    <span {...tip} data-zone={ZONE.wall} data-sunk={String(props.uid)} role="img" aria-label={`${props.who} has ${names}`} style={{ ...at, zIndex: "var(--z-live)" }}>
+    <>
+    {rot}
+    {sign}
+    <div ref={chest} style={{ position: "absolute", left: 0, top: 0, transformOrigin: `${hole.x + hole.w / 2}px ${hole.y + hole.h / 2}px`, pointerEvents: gone ? "none" : undefined }}>
+    <span {...tip} data-sunk={String(props.uid)} role="img" aria-label={`${props.who} has ${names}`} style={{ ...at, zIndex: "var(--z-live)" }}>
       <svg width={hole.w} height={hole.h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path d={rim(hole.w, hole.h, 9 * u, 1)} fill={RUST} />
         <path d={rim(hole.w, hole.h, 6 * u, 1)} fill={PIT} />
@@ -175,6 +185,8 @@ export function Sunk(props: { readonly who: string; readonly uid: number; readon
         <path d={lip(hole.w, hole.h, u)} fill={PIT} stroke={RUST} strokeWidth={2.5 * u} strokeLinejoin="round" />
       </svg>
     </span>
+    </div>
+    </>
   );
 }
 
