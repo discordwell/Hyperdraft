@@ -166,38 +166,28 @@ function Parts(props: PartsProps & { readonly parts: readonly Part[] }) {
   return props.parts.map((p, i) => <PartCell key={p.relic} {...props} part={p} nth={i} back={lit !== null && lit !== p.relic} onLit={(on) => setLit(on ? p.relic : null)} />);
 }
 
-/** The parts a fight pays, `wide` across; a press takes one. On a desk each hangs from a bolt in the wall (views.tsx `Wall`), its words on tape under it; on a phone they lie in a tray, one under another. */
+/** The parts a fight pays, `wide` across: each hangs from a bolt in the wall (views.tsx `Wall`), its words on tape under it. A press takes one. */
 export function PrizeTray(props: Omit<PartsProps, "wide" | "onLook"> & { readonly parts: readonly Part[]; readonly wide: number }) {
-  const { wide, ...rest } = props;
-  if (!props.phone)
-    return (
-      <div data-region="options" className="col" style={{ width: wide, flexShrink: 0, alignItems: "center", gap: 10 }}>
-        {props.parts.length > 1 && <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1, textShadow: "0 2px 0 var(--game-ink)" }}>{ONE}</span>}
-        <div style={{ display: "flex", width: "100%", gap: HUNG.gap }}>
-          <Parts {...rest} hung wide={(wide - HUNG.gap * (props.parts.length - 1)) / props.parts.length} />
-        </div>
-      </div>
-    );
+  const { wide, ...rest } = props, n = props.parts.length, { gap } = HUNG[props.phone ? "phone" : "desk"];
   return (
-    <div data-region="options" style={{ width: wide, flexShrink: 0, boxSizing: "border-box", borderRadius: "var(--radius)", overflow: "hidden", ...WHEELS_TRAY }}>
-      {props.parts.length > 1 && (
-        <TrayHead phone={props.phone} ink="var(--game-iron-edge)">
-          {ONE}
-        </TrayHead>
-      )}
-      <div style={{ display: "flex", flexDirection: props.phone ? "column" : "row" }}>
-        <Parts {...rest} wide={props.phone ? wide : wide / props.parts.length} />
+    <div data-region="options" className="col" style={{ width: wide, flexShrink: 0, alignItems: "center", gap: props.phone ? 6 : 10 }}>
+      {n > 1 && <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, textShadow: "0 2px 0 var(--game-ink)" }}>{ONE}</span>}
+      <div style={{ display: "flex", width: "100%", gap }}>
+        <Parts {...rest} hung wide={(wide - gap * (n - 1)) / n} />
       </div>
     </div>
   );
 }
 
-/** On the wall: a part's picture, the bolt it hangs from, how far that reaches into it, the room between two of them. */
-const HUNG = { px: 200, bolt: 56, over: 26, gap: 40 } as const;
+/** On the wall: a part's picture, the bolt it hangs from, how far that reaches into it, the room between two of them, and its words. */
+const HUNG = {
+  desk: { px: 200, rim: 5, bolt: 56, over: 26, gap: 40, tape: 14, name: "var(--fs-xl)", words: 18, pad: "10px 18px 12px" },
+  phone: { px: 86, rim: 3, bolt: 28, over: 13, gap: 14, tape: 6, name: "var(--fs-md)", words: 14, pad: "5px 10px 7px" },
+} as const;
 /** How each of them hangs askew, in degrees. */
 const HANGS = [-2, 1.4, -1.2, 2] as const;
 /** A strip of tape with a part's words on it. */
-const TAPED: CSSProperties = { boxSizing: "border-box", width: "100%", padding: "10px 18px 12px", background: "var(--game-tape)", color: "var(--game-tape-ink)", boxShadow: "0 3px 6px var(--shadow)", clipPath: "polygon(0 6%, 1.2% 0, 100% 0, 99% 30%, 100% 62%, 98.800% 100%, 0.6% 100%, 0 70%, 1% 38%)" };
+const TAPED: CSSProperties = { boxSizing: "border-box", width: "100%", background: "var(--game-tape)", color: "var(--game-tape-ink)", boxShadow: "0 3px 6px var(--shadow)", clipPath: "polygon(0 6%, 1.2% 0, 100% 0, 99% 30%, 100% 62%, 98.800% 100%, 0.6% 100%, 0 70%, 1% 38%)" };
 
 /** A part in a tray, the whole of its cell the control that brings it up close, where it is taken, or that takes it. */
 function PartCell(props: PartsProps & { readonly part: Part; readonly nth: number; readonly back: boolean; readonly onLit: (on: boolean) => void }) {
@@ -208,28 +198,30 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
   const px = phone ? 60 : small ? 104 : 160;
   const style: CSSProperties = { ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 10 : 8, padding: phone ? "2px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center", transition: "filter 120ms", ...(back ? { filter: "brightness(0.5)" } : {}) };
   const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
-  if (props.hung === true)
+  if (props.hung === true) {
+    const at = HUNG[phone ? "phone" : "desk"], askew = HANGS[props.nth % HANGS.length]!;
     return (
       <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
-        <ActionButton actionKey={k} tip={said} moveOn="relic" style={{ ...style, gap: 0, padding: 0 }}>
-          <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", rotate: `${on ? 0 : HANGS[props.nth % HANGS.length]}deg`, transformOrigin: `50% ${HUNG.bolt / 2}px`, transition: "rotate 120ms ease-out" }}>
-            <span style={{ position: "relative", zIndex: 1, width: HUNG.bolt, height: HUNG.bolt, marginBottom: -HUNG.over }}>
-              <Art artKey="thing/bolt" w={HUNG.bolt} h={HUNG.bolt} fit="contain" />
+        <ActionButton actionKey={k} tip={said} moveOn="relic" style={{ ...style, flexDirection: "column", textAlign: "center", gap: 0, padding: 0 }}>
+          <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", rotate: `${on ? 0 : askew}deg`, transformOrigin: `50% ${at.bolt / 2}px`, transition: "rotate 120ms ease-out" }}>
+            <span style={{ position: "relative", zIndex: 1, width: at.bolt, height: at.bolt, marginBottom: -at.over }}>
+              <Art artKey="thing/bolt" w={at.bolt} h={at.bolt} fit="contain" />
             </span>
-            <span style={{ ...picStyle(on, HUNG.px), borderRadius: 14, border: "5px solid var(--game-ink)", boxSizing: "border-box", boxShadow: "0 8px 14px var(--shadow)" }}>
-              <Art artKey={ART.part(p.relic)} w={HUNG.px - 10} h={HUNG.px - 10} fit="contain" />
+            <span style={{ ...picStyle(on, at.px), borderRadius: at.rim * 3 - 1, border: `${at.rim}px solid var(--game-ink)`, boxSizing: "border-box", boxShadow: "0 8px 14px var(--shadow)" }}>
+              <Art artKey={ART.part(p.relic)} w={at.px - 2 * at.rim} h={at.px - 2 * at.rim} fit="contain" />
             </span>
           </span>
-          <span style={{ ...TAPED, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, marginTop: 14, rotate: `${-HANGS[props.nth % HANGS.length]! / 2}deg` }}>
-            <span className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>{p.name}</span>{" "}
-            <span data-words="rules" style={{ fontSize: 18, lineHeight: 1.3 }}>
-              <RulesText text={p.text} size={18} tips />
+          <span style={{ ...TAPED, padding: at.pad, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 4, marginTop: at.tape, rotate: `${-askew / 2}deg` }}>
+            <span className="display" style={{ fontSize: at.name, lineHeight: 1.05 }}>{p.name}</span>{" "}
+            <span data-words="rules" style={{ fontSize: at.words, lineHeight: phone ? 1.2 : 1.3 }}>
+              <RulesText text={p.text} size={at.words} tips />
             </span>
-            <FitStrip fit={props.fit(p.relic)} />
+            <FitStrip fit={props.fit(p.relic)} phone={phone} />
           </span>
         </ActionButton>
       </div>
     );
+  }
   const inner = (
     <>
       <span aria-hidden="true" style={picStyle(on, px)}>

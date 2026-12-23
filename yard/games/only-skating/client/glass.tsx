@@ -18,7 +18,7 @@ type Four = readonly [x: number, y: number, w: number, h: number];
 /** Where everything stands on a page of `page`: a page of another size has it in the same shares. `ways`: the foot of the tapes, `rules` the first one's width. */
 type Plan = { readonly page: readonly [w: number, h: number]; readonly glass: Four; readonly board: readonly [y: number, w: number]; readonly said: number; readonly plinth: Four; readonly plate: Four; readonly tail: Four; readonly ways: { readonly x: number; readonly foot: number; readonly h: number; readonly rules: number; readonly gap: number }; readonly title: number; readonly line: number; readonly stop: number };
 const PLAN: Readonly<Record<"desk" | "phone", Plan>> = {
-  desk: { page: [1728, 934], glass: [228, 46, 1272, 546], board: [176, 1213], said: 70, plinth: [190, 590, 1348, 344], plate: [262, 622, 740, 232], tail: [1050, 744, 660, 150], ways: { x: 44, foot: 18, h: 46, rules: 112, gap: 18 }, title: 84, line: 19, stop: 28 },
+  desk: { page: [1728, 934], glass: [228, 46, 1272, 546], board: [176, 1213], said: 70, plinth: [190, 590, 1348, 344], plate: [262, 622, 740, 232], tail: [1050, 744, 660, 150], ways: { x: 44, foot: 18, h: 46, rules: 112, gap: 18 }, title: 84, line: 20, stop: 28 },
   phone: { page: [844, 390], glass: [105, 8, 635, 237], board: [48, 568], said: 14, plinth: [80, 243, 684, 147], plate: [96, 250, 350, 98], tail: [452, 290, 384, 90], ways: { x: 10, foot: 4, h: 36, rules: 66, gap: 8 }, title: 34, line: 13, stop: 16 },
 };
 /** The tail's picture, 660 by 368: its bolts and its round end keep their shape, and what lies between is as long as it takes. */
@@ -115,9 +115,9 @@ export function Glass(props: { readonly o: SkateObs; readonly box: DesignBox; re
       <img data-paint="" src={OVER_GLASS[phone ? "phone" : "desk"]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, maxWidth: "none", pointerEvents: "none" }} />
       <div data-region="glass-again" style={at(p.tail)}>
         {props.again({ position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, padding: 0, color: "transparent", fontSize: 1, boxSizing: "border-box", border: "1px solid transparent", borderRadius: 0, background: tailArt === null ? "var(--game-iron)" : "none", ...(tailArt === null ? {} : { borderImage: `url("${tailArt}") 0 ${TAIL.right} 0 ${TAIL.left} fill / 0 ${TAIL.right * part}px 0 ${TAIL.left * part}px stretch` }) })}
-        <span aria-hidden="true" style={{ position: "absolute", left: Math.round(TAIL.left * part + 4 * k), top: Math.round(tail * 0.05), pointerEvents: "none" }}>
+        <span aria-hidden="true" style={{ position: "absolute", left: Math.round(TAIL.left * part + 4 * k), top: phone ? 0 : Math.round(tail * 0.05), pointerEvents: "none" }}>
           <img src={DROP_IN_AGAIN} alt="" draggable={false} style={{ display: "block", width: Math.round(sprayed), height: Math.round((sprayed * AGAIN_SPRAYED.h) / AGAIN_SPRAYED.w), maxWidth: "none" }} />
-          <span className="display" style={{ display: "block", marginTop: Math.round(-14 * k), marginLeft: Math.round(18 * k), fontSize: Math.max(15, Math.round(28 * k)), lineHeight: 1, color: "var(--game-spray)", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: "0 1px 2px var(--game-night)" }}>{props.on}</span>
+          <span className="display" style={{ display: "block", marginTop: phone ? -2 : Math.round(-8 * k), marginLeft: Math.round(18 * k), fontSize: Math.max(14, Math.round(28 * k)), lineHeight: 1, color: "var(--game-spray)", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: "0 1px 2px var(--game-night)" }}>{props.on}</span>
         </span>
       </div>
       <div data-region="glass-ways" className="row" style={{ position: "absolute", left: p.ways.x + p.ways.rules + p.ways.gap, bottom: p.ways.foot, gap: p.ways.gap, flexWrap: "nowrap" }}>{props.ways}</div>

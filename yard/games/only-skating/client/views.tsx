@@ -333,8 +333,8 @@ const COIN_ROOM = 110;
 const PRIZE_W = 320;
 
 /** The wall of the place she has just cleared, from the bar to the page's foot (docs/yard/only-skating/frame.md 4). */
-export function Wall(props: { readonly w: number; readonly h: number; readonly top: number }) {
-  const { w, h, top } = props, wide = Math.round(w * WALL.wide);
+export function Wall(props: { readonly w: number; readonly h: number; readonly top: number; /** Its share of the width, where that is not the page's. */ readonly share?: number }) {
+  const { w, h, top } = props, wide = Math.round(w * (props.share ?? WALL.wide));
   return (
     <div data-region="reward-wall" aria-hidden="true" style={{ position: "absolute", left: Math.round((w - wide) / 2), top, width: wide, height: h - top, overflow: "hidden", pointerEvents: "none", boxShadow: "0 0 40px 10px var(--game-ink)" }}>
       <Art artKey="thing/wall" w={wide} h={h - top} fit="cover" style={{ width: "100%", height: "100%", scale: "1.03" }} />
@@ -387,7 +387,7 @@ function Reward(props: Props) {
       <Body region="reward" rect={body}>
         {/* The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
             looker-screen 10: a hard fight's part page had no heading). */}
-        {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} later={m.later ?? null} {...(plain && !coinOver ? { at: Math.round((body.w - n * size.w - (n - 1) * between) / 2 + size.w + between / 2) } : {})} />}
+        {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} later={m.later ?? null} {...(plain && !coinOver ? { at: { left: Math.round((body.w - n * size.w - (n - 1) * between) / 2 + size.w + between / 2), top: 40, translate: "-50% 0" } } : {})} />}
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
@@ -405,7 +405,7 @@ function Reward(props: Props) {
 export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: boolean }) {
   const [cut, setCut] = useState<readonly Kind[]>([]), here = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const page = here.current?.parentElement;
+    const page = here.current?.closest<HTMLElement>('[data-region="reward"]');
     if (page == null || !props.next) return;
     const point = (e: Event): void => {
       const on = (e.target as Element).closest(`[data-zone="${ZONE.reward}"] button`)?.querySelector("[data-cut]")?.getAttribute("data-cut") ?? "plain";
@@ -445,11 +445,11 @@ function Felled(props: { readonly enemy: string; readonly px: number }) {
  * The coin a fight paid, and which boss is down with the boss lying beside it. A fight that was no boss's says no more: its
  * words are there for who hears the page. `at`: where between two stickers it stands on the wall, in px from the page's body.
  */
-export function FightWon(props: { readonly coin: number; readonly at?: number; readonly boss?: Beaten | null; /** What its trick pays at a later stop, in the stamp every pay of a trick wears. */ readonly later?: string | null; readonly phone?: boolean }) {
+export function FightWon(props: { readonly coin: number; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** What its trick pays at a later stop, in the stamp every pay of a trick wears. */ readonly later?: string | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null, large = props.at !== undefined;
-  const glyph = props.phone === true ? 20 : large ? 34 : 24;
+  const glyph = props.phone === true ? (large ? 24 : 20) : large ? 34 : 24;
   return (
-    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", left: props.at, top: 40, margin: 0, fontSize: 44, lineHeight: 1, color: "var(--game-brass)", transform: "translateX(-50%) rotate(-5deg)" } : {}) }}>
+    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, color: "var(--game-brass)", rotate: "-5deg", ...props.at } : {}) }}>
       {boss !== null && <Felled enemy={boss.enemy} px={props.phone === true ? FELLED.phone : FELLED.desk} />}
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} is down`}
       {props.coin > 0 && (
