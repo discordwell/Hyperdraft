@@ -140,10 +140,42 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   feedback_loop: [(p) => { p.box(black, -20, -8, 0, 40, 62, 32); for (const [y, r] of [[-20, 15], [13, 8.4]] as const) { disc(p, foam, -20, y, 16, r, 3); p.ring(steel, -20, y, 17, r, 1.8); p.ball(ink, -20, y, 17, r * .42, r * .42, 4); } p.cord(chalk, 3.4, [0, 16, 0], [26, 40, 0], [50, 20, 0], [44, -16, 0], [22, -28, 0], [2, -18, 0]); p.shape(chalk, new THREE.CylinderGeometry(0, 9, 16, 20), 7, -20, 0, PI / 2 - .3); p.ball(steel, 49, 11, 0, 9.4, 11, 9.4); post(p, black, 49, -14, 0, 4, 6, 18); }, -.36, .14],
 };
 
+/** What stands in the Rest room's bays (rest-room.tsx), on its own floor: the bunk with his slippers by it, and the table where cards are made better. */
+export const ROOM_THINGS = {
+  "room/bunk": [(p) => {
+    for (const x of [-57, 57]) for (const z of sides) { post(p, steel, x, 0, z * 27, 3.2, 3.2, x < 0 ? 66 : 47); p.ball(gold, x, x < 0 ? 68 : 49, z * 27, 4.6); }
+    for (const [x, up] of [[-57, 60], [57, 41]] as const) { p.box(steel, x, up, 0, 5, 5, 54); for (const z of [-13, 0, 13]) post(p, steel, x, 20, z, 1.7, 1.7, up - 20); }
+    for (const z of sides) p.box(navy, 0, 20, z * 27, 114, 8, 5);
+    p.box(slate, 0, 19, 0, 110, 4, 50);
+    p.box(cream, 0, 29, 0, 108, 14, 51); for (let k = 0; k < 7; k++) p.box(blue, -48 + k * 16, 29, 0, 3.4, 14.5, 51.6);
+    p.box(white, -37, 41, 0, 27, 13, 43, .16); p.ball(cream, -36, 47.4, 2, 9, 2.4, 13, .16);
+    p.box(emerald, 21, 36, 0, 71, 12, 55); p.box(emerald, 21, 25, 27.6, 71, 27, 5); p.box(chalk, -12, 38, 0, 12, 12, 56); p.box(chalk, -12, 26, 28, 12, 28, 6);
+    p.box(lilac, 34, 24, 30.6, 17, 15, 2, .2); for (const [x, y] of [[-7, 5], [7, 5], [-7, -5], [7, -5]] as const) p.box(grape, 34 + x, 24 + y, 32, 5, 1.4, 1, x * y > 0 ? .7 : -.7);
+    p.ball(cream, -33, 56, 8, 7, 9, 6.4); for (const side of sides) { p.ball(lemon, -33 + side * 13, 58, 5, 11, 8.6, 2.6, side * .4); p.ball(pool, -33 + side * 14, 59, 7.4, 4.4, 4, 1.4); p.ball(ink, -33 + side * 3, 59, 13.6, 1.9); p.cord(ink, .8, [-33 + side * 2, 64, 8], [-33 + side * 5, 71, 9], [-33 + side * 9, 73, 9]); }
+    for (const side of sides) { p.ball(grape, 12 + side * 11, 5, 50, 8.6, 5.6, 14); p.ball(ink, 12 + side * 11, 8.6, 46, 6, 3, 8); p.ball(chalk, 12 + side * 11, 10.4, 58, 3.8); }
+  }, -.42, .3],
+  "room/table": [(p) => {
+    for (const x of [-52, 52]) for (const z of sides) post(p, steel, x, 0, z * 22, 3, 3, 41);
+    p.box(wood, 0, 43, 0, 120, 7, 58); p.box(card, 0, 46.4, 0, 112, 1.6, 50); p.box(wood, 26, 31, 3, 46, 17, 48); p.box(card, 26, 31, 27, 40, 12, 3); p.ball(gold, 26, 31, 30, 3);
+    for (const [k, face] of [pool, lemon, lilac].entries()) {
+      const x = -35 + k * 28, lean = (1 - k) * .07;
+      p.box(white, x, 66, -4 + k * 2, 25, 37, 3, lean); p.box(face, x + lean * -7, 72.6, -2 + k * 2, 20, 16, 1.6, lean); p.ball(grape, x + lean * -7, 71, -1 + k * 2, 6, 5.4, 1.6);
+      for (const [up, wide] of [[59, 17], [55, 13]] as const) p.box(slate, x + lean * 9, up, -2 + k * 2, wide, 1.8, 1.4, lean);
+      p.ball(chalk, x + 10, 84, 1 + k * 2, 7.4, 7.4, 2.6); for (const [w, h] of [[8.4, 2.4], [2.4, 8.4]] as const) p.box(white, x + 10, 84, 3.4 + k * 2, w, h, 1.4);
+    }
+    tube(p, chalk, -16, 50, 20, 3.4, 3.2, 27); p.ball(chalk, 11, 50, 20, 3.2); tube(p, white, -12, 50, 20, 3.7, 3.7, 10);
+    post(p, blue, -47, 47, 15, 6.6, 7.4, 14); p.ring(blue, -55, 54, 15, 4, 1.4); p.ball(grape, -47, 60.6, 15, 6, 1.4, 6);
+    post(p, black, 49, 47, -10, 11, 9, 4); p.cord(steel, 2, [49, 50, -10], [59, 74, -11], [49, 100, -9]); p.ball(steel, 49, 100, -9, 3.6);
+    p.shape(red, new THREE.CylinderGeometry(6, 16, 17, 30), 40, 98, -7, -.7); p.ball(glow, 35, 92, -6, 9, 7, 9, -.7);
+  }, -.3, .26],
+} as const satisfies Readonly<Record<string, Trophy>>;
+
+const rowOf = (name: string): Trophy | undefined => TROPHIES[nameOf(name)] ?? (ROOM_THINGS as Readonly<Record<string, Trophy>>)[name];
+
 const nameOf = (relic: string): string => relic.replace(/^beast_/, "");
 
-/** A picture's side, in pixels: the largest a locker shows a trophy at, on a sharp screen. */
-const SIDE = 512;
+/** A picture's side, in pixels: the largest a locker shows a trophy at, and a bay of the Rest room its thing, on a sharp screen. */
+const SIDE = 512, BAY_SIDE = 1024;
 
 type Studio = { readonly renderer: THREE.WebGLRenderer; readonly scene: THREE.Scene; readonly camera: THREE.OrthographicCamera; readonly material: THREE.Material };
 
@@ -151,15 +183,14 @@ function open(): Studio {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.debug.checkShaderErrors = false;
   renderer.setClearColor(0x000000, 0);
-  renderer.setSize(SIDE, SIDE, false);
   const scene = new THREE.Scene();
   light(scene, { rim: 0x84ffff, key: 0xffdcc8 });
   return { renderer, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 1000), material: gloss().material };
 }
 
-/** A trophy by its id, turned as its picture shows it; null for one with no build here. */
+/** A trophy by its id, or a thing of the Rest room by its name, turned as its picture shows it; null for one with no build here. */
 export function buildTrophy(relic: string, material: THREE.Material): THREE.Group | null {
-  const row = TROPHIES[nameOf(relic)];
+  const row = rowOf(relic);
   if (row === undefined) return null;
   const [build, turn = TURN, nod = NOD, lean = 0] = row;
   const it = typeof build === "string" ? buildProp(build) : new Piece();
@@ -173,28 +204,30 @@ export function buildTrophy(relic: string, material: THREE.Material): THREE.Grou
   return root;
 }
 
-/** Puts it before the camera, as large as the picture takes it, and draws it. */
-function shoot({ renderer, scene, camera }: Studio, root: THREE.Group): void {
+/** Puts it before the camera, as large as the picture takes it, and draws it; `stands`: on the picture's foot, and not in its middle. */
+function shoot({ renderer, scene, camera }: Studio, root: THREE.Group, stands: boolean): void {
+  const side = stands ? BAY_SIDE : SIDE;
+  if (renderer.domElement.width !== side) renderer.setSize(side, side, false);
   scene.add(root);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root, true), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const half = Math.max(size.x, size.y) * .51;
   Object.assign(camera, { left: -half, right: half, top: half, bottom: -half });
-  camera.position.set(middle.x, middle.y, box.max.z + 5);
+  camera.position.set(middle.x, stands ? box.min.y + half : middle.y, box.max.z + 5);
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   scene.remove(root);
   root.traverse((node) => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
 }
 
-/** Each trophy's picture by its id, drawn once for the page's life; `none` for one with no build here. */
+/** Each trophy's picture by its id, and each thing's of the Rest room by its name, drawn once for the page's life; `none` for one with no build here. */
 function makeTrophies(): Stills {
   let studio: Studio | null = null;
   const queue = pictureQueue(async (relic, pause) => {
     await pause();
     if (studio?.renderer.getContext().isContextLost()) studio = null;
     studio ??= open();
-    shoot(studio, buildTrophy(relic, studio.material)!);
+    shoot(studio, buildTrophy(relic, studio.material)!, relic in ROOM_THINGS);
     const blob = await new Promise<Blob | null>((then) => studio!.renderer.domElement.toBlob(then, "image/webp", .92));
     if (blob === null) throw new Error("the canvas gave no picture");
     // Decoded before a page has it, so its place is never empty for a frame.
@@ -203,7 +236,7 @@ function makeTrophies(): Stills {
     await image.decode();
     return { url };
   });
-  const none = (relic: string): boolean => unavailable() || TROPHIES[nameOf(relic)] === undefined;
+  const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
   return { of: (relic) => (none(relic) ? "none" : queue.of(relic)), ask: (relic, told) => (none(relic) ? () => {} : queue.ask(relic, told)) };
 }
 export const trophies = makeTrophies();

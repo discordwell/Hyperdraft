@@ -27,10 +27,11 @@ import { raisedOf } from "../raised.tsx";
 import { PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { useMoves } from "../door.tsx";
 import { Machine, machineInside } from "../machine.tsx";
+import { RestRoom } from "../rest-room.tsx";
 import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { MiniThing, SHORT, TrophyFace, lampOver, thingName, trayCards, trayName } from "../trays.tsx";
-import { gameAt, ruthHeld, studyCount } from "../acts.ts";
+import { gameAt, ruthHeld } from "../acts.ts";
 import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
@@ -40,15 +41,15 @@ import { CHALK, PALETTE } from "../skin.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import type { Offer, Offered, TakeOutState } from "../views.tsx";
-import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import type { Offered, TakeOutState } from "../views.tsx";
+import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, restOf, route, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
+import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -110,7 +111,7 @@ export function PhoneBar(props: Dressed) {
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
             <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
-            {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
+            {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
           </>
         }
         variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}
@@ -273,8 +274,7 @@ function SheetTake(props: { readonly words: ReactNode; readonly o: BeastObs; rea
 export const KEY_TIP = { title: "Key", line: "What the signs on the plan mean." } as const;
 
 /**
- * The run page on a phone: the row over the plan (the heal just taken, or what the Rest room offers, one or the other;
- * any plain action; the plan's key, a tap away), and the plan across under it, the whole width, on the Site's wall.
+ * The run page on a phone: the row over the plan (the heal just taken; any plain action; the plan's key, a tap away), and the plan across under it, the whole width, on the Site's wall.
  */
 export function PhoneRun(props: Dressed) {
   const m = props.model;
@@ -297,7 +297,7 @@ export function PhoneRun(props: Dressed) {
   const note = planNote(o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
-  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length, note: note !== null });
+  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, rested: heal !== null, plain: choice.plain.length, note: note !== null });
   const geometry = phonePlanGeometry(rows, l.plan);
   const keyR = rectOf(l, "key")!;
   const noteR = rectOf(l, "note");
@@ -312,20 +312,6 @@ export function PhoneRun(props: Dressed) {
           <span>+{heal}</span>
         </span>
       )}
-      {choice.things.map((t, i) => {
-        const r = rectOf(l, `offer ${t.what}`);
-        const or = i > 0 ? rectOf(l, `or ${i}`) : null;
-        return (
-          <span key={t.what}>
-            {or !== null && (
-              <span className="display" style={{ ...box(or), display: "grid", placeItems: "center", fontSize: 12 }}>
-                or
-              </span>
-            )}
-            {r !== null && <PhoneOffer offer={t} r={r} o={o} />}
-          </span>
-        );
-      })}
       {choice.plain.map((x, i) => {
         const r = rectOf(l, `plain ${i + 1}`);
         return r === null ? null : (
@@ -343,21 +329,18 @@ export function PhoneRun(props: Dressed) {
   );
 }
 
-/** One thing a Rest room offers, its control at its place in the row over the plan. */
-function PhoneOffer(props: { readonly offer: Offer; readonly r: Rect; readonly o: BeastObs }) {
-  const o = props.o;
-  const w = offerWords(props.offer.what, o.screen.view === "board" ? o.screen.restHeals : 0, studyCount(o));
-  const tip = useTip(w.tip);
+/** The Rest room on a phone, until he has chosen (rest-room.tsx). */
+export function PhoneRest(props: Dressed) {
+  const o = pageObs(props.model);
+  if (o === null) return null;
+  const rest = restOf(props.model, o);
+  const at = rectOf(phoneRestLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), things: rest.things.map((t) => t.what) }), "offer")!;
   return (
-    <ActionButton actionKey={props.offer.k} tip={tip} control={`choose-${props.offer.what}`} style={{ ...box(props.r), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", fontSize: 13, whiteSpace: "nowrap" }}>
-      <Glyph name={w.glyph} size={22} />
-      <span className="display">{w.label}</span>
-      {w.n !== null && (
-        <span className="display">
-          +<span data-value-of="rest-heal">{w.n}</span>
-        </span>
-      )}
-    </ActionButton>
+    <PhonePage {...props} region="rest">
+      <div style={box(at)}>
+        <RestRoom {...rest} w={at.w} h={at.h} form="phone" />
+      </div>
+    </PhonePage>
   );
 }
 

@@ -80,6 +80,7 @@ import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { DIMMED, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
+import { RestRoom } from "./rest-room.tsx";
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -92,7 +93,7 @@ import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers }
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -126,9 +127,9 @@ const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Mat
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
 /** Opens the plan over the page (the map drawer), from any page of the run; on the plan's own page it stands pressed. */
-export function MapButton(props: { readonly send: Props["send"]; readonly o: Observation }) {
+export function MapButton(props: { readonly send: Props["send"]; readonly here: boolean }) {
   // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.o.screen.view === "board"} tip={{ title: "The map", line: MAP_LINE }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.here} tip={{ title: "The map", line: MAP_LINE }} />;
 }
 
 /**
@@ -169,7 +170,7 @@ function Bar(props: Dressed) {
           <BehindItem o={o} />
           <OwedItem o={o} />
           <AheadItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
+          {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
         </>
       }
     />
@@ -524,8 +525,8 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
 export type Offer = { readonly what: "rest" | "study" | "fence"; readonly k: ActionKey };
 
 /**
- * The run page's controls beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, core
- * `choosingAt`: no way on until he does), each thing it offers; and any other action of the board, as a plain button.
+ * What the board offers beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, LN126, core
+ * `choosingAt`: no way on until he does), each thing it offers, on the room's own page; and any other action, on the run page as a plain button.
  */
 export function choiceParts(m: Model): { readonly things: readonly Offer[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
@@ -563,45 +564,6 @@ export const studyTip = (n: number): { readonly title: string; readonly line: st
 /** The field a Rest's heal is drawn under, as the client template's run layer and the facts name it. */
 export const REST_HEAL = "rest-heal";
 
-/** The height of a stop's choices on the plan. */
-const CHOICE_H = 52;
-
-/** The things a Rest room offers, one or the other, each its control, on the plan (LN126: no way on until one is taken). */
-function Choice(props: { readonly things: readonly Offer[]; readonly heal: number; readonly study: number }) {
-  return (
-    <div data-region="choice" className="row" style={{ height: CHOICE_H, gap: 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
-      {props.things.map((t, i) => (
-        <span key={t.what} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap" }}>
-          {i > 0 && (
-            <span className="display" style={{ ...RESTED_CHIP, fontSize: "var(--fs-md)" }}>
-              or
-            </span>
-          )}
-          <OfferButton offer={t} heal={props.heal} study={props.study} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function OfferButton(props: { readonly offer: Offer; readonly heal: number; readonly study: number }) {
-  const w = offerWords(props.offer.what, props.heal, props.study);
-  const tip = useTip(w.tip);
-  return (
-    <ActionButton actionKey={props.offer.k} tip={tip} control={`choose-${props.offer.what}`} style={{ display: "inline-flex", alignItems: "center", gap: 10, height: CHOICE_H, padding: "0 18px", textTransform: "none", fontSize: "var(--fs-lg)" }}>
-      <Glyph name={w.glyph} size={30} />
-      <span className="display">{w.label}</span>
-      {/* The heal as the facts give it (the template's `rest-heal`), its plus sign apart from the number. */}
-      {w.n !== null && (
-        <span className="display">
-          {/* "Sleep +11", never "Sleep+11" (the cold read, T7 r10). */}
-          <span style={UNSEEN}> </span>+<span data-value-of={REST_HEAL}>{w.n}</span>
-        </span>
-      )}
-    </ActionButton>
-  );
-}
-
 /** Where the plan hangs: the floor's corridor, as its fights and its other stops have it. A picture only: it takes no pointer and says nothing. */
 export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; readonly radius: number }) {
   return (
@@ -613,9 +575,8 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
 }
 
 /**
- * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; what a Rest room
- * offers, and after it what it healed, on the plan (grid.tsx `OverPlan`), which never moves for them. A Rest is the run page and not a page of its own: the shell declares the plan's map on the run
- * page alone (hooks.ts `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
+ * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; and what a Rest
+ * just taken healed, on the plan (grid.tsx `OverPlan`), which never moves for it.
  */
 function Run(props: Dressed) {
   const rest = props.model.rest;
@@ -624,8 +585,8 @@ function Run(props: Dressed) {
   const choice = choiceParts(props.model);
   return (
     <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
-      {(room, o) => {
-        const over = (heal !== null || choice.things.length > 0 || choice.plain.length > 0) && (
+      {(room) => {
+        const over = (heal !== null || choice.plain.length > 0) && (
           <>
             {heal !== null && (
               <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
@@ -633,7 +594,6 @@ function Run(props: Dressed) {
                 <span>+{heal}</span>
               </span>
             )}
-            {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} study={studyCount(o)} />}
             <Plain legal={choice.plain} />
           </>
         );
@@ -648,6 +608,21 @@ function Run(props: Dressed) {
     </Page>
   );
 }
+
+/**
+ * The Rest room, a page of its own while he has not chosen (rest-room.tsx): it draws no plan, which the bar's button opens
+ * over it. Regression (2026-12-23): its choices stood as two buttons on the foot of the plan, the one room of a run with no picture.
+ */
+function RestPage(props: Dressed) {
+  return (
+    <Page {...props} region="rest">
+      {(room, o) => <RestRoom {...restOf(props.model, o)} w={room.w} h={room.h} form="desk" radius={props.dress?.frame.radius ?? 0} />}
+    </Page>
+  );
+}
+
+/** What the Rest room shows, on both forms. */
+export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o) });
 
 // ---- the reward ---------------------------------------------------------------------------------------------------------
 
@@ -1068,7 +1043,7 @@ function Shop(props: Dressed) {
                 <Plain legal={parts.plain} />
               </div>
             </div>
-            {opened && <TakeOutDeck o={o} parts={parts} top={0} send={props.send} onTaken={setGone} />}
+            {opened && <TakeOutDeck o={o} parts={parts} top={0} radius={props.dress?.frame.radius ?? 0} send={props.send} onTaken={setGone} />}
           </>
         );
       }}
@@ -1129,6 +1104,9 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
   return offer === "open" ? button : <NotNow title={words.title} why={words.line}>{button}</NotNow>;
 }
 
+/** The shell's veil in the dark of the pages between fights, and not in the window's own ground. */
+const IN_THE_DARK = { position: "absolute", inset: 0, zIndex: 3, overflow: "hidden", "--back": "#050b14" } as CSSProperties;
+
 /**
  * His deck opened over the Shop for its take-out, on the desk and on a phone (LN539, 2026-12-19): the shell's `TakeOut`,
  * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. A card
@@ -1136,31 +1114,34 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
  * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
  * a drag over the deck scrolls it on a phone.
  */
-export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly radius?: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
   const { o, parts } = props;
   const g = gameAt(o);
   const anyOut = parts.remove.some((c) => c.k !== null);
   const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), view: c.card }));
   const cardOf = (uid: number) => cards.find((c) => c.uid === uid)!;
   return (
-    <TakeOut
-      cards={cards}
-      words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
-      price={<Price n={parts.removal ?? 0} />}
-      zone="remove"
-      top={props.top}
-      onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
-      onTaken={(uid) => props.onTaken(cardOf(uid).face.title)}
-      draw={({ uid, face, why }, at) =>
-        at.large ? (
-          <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
-            <Card face={small(face, at.w)} w={at.w} h={at.h} zone={at.zone} tips />
-          </LoudOver>
-        ) : (
-          <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
-        )
-      }
-    />
+    // The machine stands in the dark behind it, in the page's own window.
+    <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
+      <TakeOut
+        cards={cards}
+        words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
+        price={<Price n={parts.removal ?? 0} />}
+        zone="remove"
+        top={props.top}
+        onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
+        onTaken={(uid) => props.onTaken(cardOf(uid).face.title)}
+        draw={({ uid, face, why }, at) =>
+          at.large ? (
+            <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
+              <Card face={small(face, at.w)} w={at.w} h={at.h} zone={at.zone} tips />
+            </LoudOver>
+          ) : (
+            <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
+          )
+        }
+      />
+    </div>
   );
 }
 
@@ -1820,7 +1801,7 @@ function SceneOver(props: Dressed) {
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------
 
-/** Where the model says the page is: the presented observation's screen (a Rest just slept is the run page, `Run`). */
+/** Where the model says the page is: the presented observation's screen, and the Rest room until one of its things is taken (one just slept in is the run page, `Run`). */
 export function route(m: Model): Route {
   const o = pageObs(m);
   const v = o?.screen.view;
@@ -1837,7 +1818,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return { view: "run" };
+      return { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
   }
 }
 
@@ -1934,7 +1915,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     layer: layerOf,
     fight: at(Fight),
     reward: inPlace(Reward, PhoneReward),
-    rest: null,
+    rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(Study, PhoneStudy) },
     ending: at(Ending),
     deals: DEALS_DRESS,

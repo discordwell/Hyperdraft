@@ -158,6 +158,8 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   const moves = useMoves();
   const at = dress?.frame.window(box) ?? { x: 0, y: 0, ...box.size };
   const won = wonModel(props.model);
+  // Of the board's pages the Rest room alone has a place behind it (views.tsx `RestPage`).
+  const view = pageObs(props.model)?.screen.view;
   // The room's picture ends where the stage does; a place's fills the window.
   const stage = won === null ? null : (sceneOf(won, box)?.rect ?? null);
   const foot = stage === null ? at.h : Math.min(at.h, stage.y + stage.h - at.y);
@@ -165,7 +167,7 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
     <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={BEHIND}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
-      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${pageObs(props.model)?.screen.view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} comes={won !== null && moves} />
+      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} comes={won !== null && moves} />
     </div>
   );
 }
