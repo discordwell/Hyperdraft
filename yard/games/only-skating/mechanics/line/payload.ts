@@ -27,7 +27,7 @@ import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
 import { deal, dealAll, dealThing, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
-import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, velvetOf, weigh } from "./park.ts";
+import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { bringingIn, landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
@@ -374,7 +374,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     bolted.points *= t.parts.boltsTimes;
   }
   const keeping = staysNow(es, s);
-  const took = s.rising === true && !rose && es.enc.outcome === null ? keepsLanding(es, s, landed) : new Set<number>();
+  const rises = s.rising === true && !rose && es.enc.outcome === null;
+  const took = rises ? keepsLanding(es, s, landed) : new Set<number>();
   const stays = took.size === 0 ? keeping : { ...keeping, cards: new Set([...keeping.cards].filter((c) => !took.has(c.uid))) };
   if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
   if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
@@ -416,6 +417,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   stamps(es, s, landing.deals, stamped);
   // What the place asks comes last: a fight that anything the landing set off has won asks nothing.
   if (es.enc.outcome !== null || costs === null) return;
+  if (rises) throwsThem(es, took, costs.n);
   landCost(es, s, costs);
   if (es.enc.outcome === null) struck(es, s, costs.n);
 }
