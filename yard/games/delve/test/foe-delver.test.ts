@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { ACT3_FIGHTS, act3FightId } from "../content/act3/index.ts";
 import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
-import { courseIn, work } from "./helpers/course-fixture.ts";
+import { courseIn, edit, read, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, stateOfFoe } from "./helpers/foe-fight.ts";
 
@@ -84,32 +84,62 @@ describe("the Great Digger", () => {
   });
 });
 
-// 2026-12-23, as asked, for a second fight in the middle of Act 3: "It asks what a block is worth."
+// 2026-12-23, as asked, for a second fight in the middle of Act 3: "It asks what a block is worth." He goes under her
+// biggest pile and breaks out in her Work, right after that block has activated: after the whole Work his blow met all her
+// Guard, and took 1 health a meeting from the strongest decks.
 describe("the King's Great Digger and his Hod-carrier, in The Low Gallery", () => {
-  const FOES: readonly FoePut[] = [{ key: "delver2" }, { key: "hod" }];
   /** His two blows on Hard. */
-  const [HEAVE, UP] = [22, 16];
-  const gallery = (row: Row, more: Parameters<typeof foeFight>[2] = {}) => foeFight(FOES, row, { hard: true, lit: true, len: 5, room: act3FightId(307), ...more });
-  const second = (row: Row) =>
-    foeFight([{ key: "delver2", move: "Break Ground" }, { key: "hod", move: "Tip the Hod" }], row, {
-      hard: true, lit: true, len: 5, room: act3FightId(307),
-      before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }),
-    });
+  const [HEAVE, UP] = [22, 28];
+  const room = { hard: true, lit: true, len: 5, room: act3FightId(307) } as const;
+  const gallery = (row: Row, foes: readonly FoePut[] = [{ key: "delver2" }, { key: "hod" }]) => turnOf(foeFight(foes, row, room));
+  /** He is under block `at`, and the Hod-carrier strikes nobody. */
+  const rises = (row: Row, at: number, more: Partial<FoePut> = {}) =>
+    turnOf(foeFight([{ key: "delver2", move: "Break Ground", ...more }, { key: "hod", stilled: true }], row, { ...room, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at }) }));
+  const wall = (health: number) => ({ stands: { kind: "wall", health } }) as const;
 
-  it("is the two of them, on Hard as on Regular", () => {
+  it("is the two of them, on Hard as on Regular, he with 600 health and 300", () => {
     expect(ACT3_FIGHTS.find((f) => f.n === 307)).toMatchObject({ slot: "middle", foes: ["delver2", "hod"], hard: [] });
+    expect([true, false].map((hard) => read(foeFight([{ key: "delver2" }], [], { ...room, hard }).s, game).enc.enemies[0]!.hp)).toEqual([600, 300]);
   });
 
-  it("opens with his Heave, block 2 cracking, and a stone on each block she left empty, that one too", () => {
-    const t = turnOf(gallery(["pick", null, { stands: "cairn" }, "pick", null]));
-    expect([t.head, t.struck, signsOf(t), t.stones]).toEqual(["Heave", [0, 0], [["cracks", 1], ["stone", 1], ["stone", 4]], [1, 4]]);
-    expect(t.lost).toBe(HEAVE);
+  it("opens with his Heave, and goes under the block where the most health of hers stands, of two alike the one further right", () => {
+    const alone: readonly FoePut[] = [{ key: "delver2" }, { key: "hod", stilled: true }];
+    const under = (row: Row) => { const t = gallery(row, alone); return [t.head, t.lost, signsOf(t), t.me?.at]; };
+    expect(under([wall(400), null, wall(500), wall(90)])).toEqual(["Heave", 0, [["cracks", 2]], 2]);
+    // The one in front meets the Heave first.
+    expect(under([wall(500), null, wall(500 + HEAVE), "pick"])).toEqual(["Heave", 0, [["cracks", 2]], 2]);
+    expect(under([{ stands: "cairn" }, null, { stands: "cairn" }])).toEqual(["Heave", HEAVE, [["cracks", 2]], 2]);
+    expect(under(["pick"]), "nothing stands").toEqual(["Heave", HEAVE, [["cracks", 1]], 1]);
   });
 
-  it("then comes up past her walls through that block, throwing down what stands there, and only the Hod-carrier can be hit", () => {
-    const f = second(["pick", { stands: "cairn" }, { stands: { kind: "wall", health: 90 } }, "pick", "brace"]), t = turnOf(f);
-    expect([t.head, t.struck, signsOf(t), t.built, t.stones]).toEqual(["Break Ground", [1, 1], [["bursts", 1], ["throws", "card"], ["stone", 1]], [2], [1]]);
-    // The Hod-carrier's 18 is the wall's; the Digger's is hers, and his sign says how much.
-    expect([t.lost, t.signs[0]!.n]).toEqual([UP, UP]);
+  it("then comes up in her Work right after that block: his blow passes walls and meets the Guard she has by then, and what is right of it hits him", () => {
+    const t = rises(["pick", wall(400), "pick", "brace"], 1);
+    expect([t.head, t.struck, signsOf(t), t.built, t.stones]).toEqual(["Break Ground", [1, 0], [["erupts", 1], ["throws", "card"], ["stone", 1]], [], [1]]);
+    expect([t.lost, t.signs[0]!.n], "the Brace comes too late").toEqual([UP, UP]);
+    const guard = UP - rises(["brace", wall(400), "pick"], 1).lost;
+    expect(guard, "Guard from the left of him").toBeGreaterThan(0);
+    expect(UP - rises([null, "brace", "pick"], 1).lost, "and from the card on the block he comes up through").toBe(guard);
+  });
+
+  it("strikes once, is up for her next Work, and goes under again as he Heaves", () => {
+    let s = foeFight([{ key: "delver2" }], [], room).s;
+    const { hp } = s.run, seen = Array.from({ length: 5 }, () => {
+      const { under } = Object.values(courseIn(s, game).foes!)[0]!, next = work(s, "", game).state, lost = hp - next.run.hp;
+      s = edit(next, (es) => void (es.run.hp = hp), game);
+      return [under === true, lost];
+    });
+    expect(seen).toEqual([[false, HEAVE], [true, UP], [false, HEAVE], [true, UP], [false, HEAVE]]);
+  });
+
+  it("stays under when he loses his move, and strikes nothing", () => {
+    const t = rises([null, wall(90)], 1, { stilled: true });
+    expect([signsOf(t), t.lost, t.built, t.me]).toEqual([[], 0, [1], { ask: "delver2", at: 1, under: true }]);
+  });
+
+  it("says so", () => {
+    const f = foeFight([{ key: "delver2", move: "Break Ground" }], [null, null, wall(90)], { hard: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 2 }) });
+    expect(turnOf(f).said).toEqual([`Great Digger comes up through block 3 for ${UP}.`, "Great Digger throws down Drystone Wall.", "Great Digger leaves a stone on block 3."]);
+    expect(saysOf("delve_delver2", true, undefined, 2)).toBe("It is under block 3, out of reach. In your Work it comes up there, right after that block activates, and only the Guard you have by then meets its blow.");
+    expect(ruleOf("delve_delver2")).toHaveLength(5);
   });
 });

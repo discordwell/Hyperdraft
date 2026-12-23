@@ -311,9 +311,11 @@ describe("what a foe holds or does on the stage", () => {
     // It is a heap of earth, its block cracked, until it is up; then what stood there is down and its stone is there.
     const up = then.laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === COMES_UP))!, strikes = then.laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
     const kinds = (c: (typeof then.laid)[number]) => toldBy(c).map((s) => s.kind);
-    expect([kinds(up), kinds(strikes)]).toEqual([[], ["bursts", "throws", "stone"]]);
+    // The King's own does so in the Work: his sign itself brings him up.
+    expect([kinds(up), kinds(strikes)]).toEqual(key === "delver" ? [[], ["bursts", "throws", "stone"]] : [["erupts"], ["erupts", "throws", "stone"]]);
+    expect(strikes.at - up.at).toBeGreaterThanOrEqual(up.dur);
     expect(does({ ask: key, under: true })).toBe("under");
-    expect(does({ ask: key, under: true }, { done: [sign("bursts")] })).toBeNull();
+    expect(does({ ask: key, under: true }, { done: [sign(key === "delver" ? "bursts" : "erupts")] })).toBeNull();
     expect(seen(course([{ uid: 7, ask: key }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
   });
 

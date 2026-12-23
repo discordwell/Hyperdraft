@@ -753,6 +753,16 @@ function bossOf(foe: number, at: At): boolean {
   return was?.view === "encounter" && was.enemies.some((x) => (x.uid as unknown as number) === foe && BOSS_MOVES[x.enemy] !== undefined);
 }
 
+/** Whether the sign at `i` is a part of `foe` breaking out in the Work (`erupts`), before he strikes; `last`: and nothing more of it follows. */
+function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): boolean {
+  const his = (x: Log<DelveEvent>[number]): FoeSign | null => { const s = isBlock(x) || x.e !== "mech" ? null : signIn(x); return s?.foe === foe ? s : null; };
+  const over = (x: Log<DelveEvent>[number]): boolean => !isBlock(x) && (isFire(x) || isHeroHit(x));
+  const from = list.slice(0, i + 1).findLast((x) => over(x) || his(x)?.kind === "erupts");
+  if (from === undefined || his(from) === null) return false;
+  const then = last ? list.slice(i + 1).find((x) => over(x) || his(x) !== null) : undefined;
+  return then === undefined || his(then) === null;
+}
+
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
@@ -762,6 +772,16 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
     return list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
   };
+  const off = "level" in at && at.level === "off";
+  const strikesNow = (): Beat => {
+    const hits = hitsNext(), d = standing(sign.foe, at);
+    return { beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) };
+  };
+  // The King's Digger breaks out in the Work: up through the block, what stood there goes down and a stone lies there, and with the last of it he strikes.
+  if (brokeOut(list, i, sign.foe)) {
+    const rises: readonly Beat[] = off || sign.kind !== "erupts" || !("block" in sign.on) ? [] : [{ beat: "own", move: COMES_UP, who: foeFigure(sign.foe), n: sign.on.block, ms: HOLD.comesUp }];
+    return brokeOut(list, i, sign.foe, true) ? [...rises, strikesNow()] : rises;
+  }
   if (act !== undefined && sign.kind === "treads") return treadBeats(sign, act, hitsNext(), at);
   if (act !== undefined && openersOf(act, at).includes(sign) && opens(act, at)) return opened(act, sign, at);
   if (MOVES.has(sign.kind)) {
@@ -769,7 +789,6 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
     return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
   }
-  const off = "level" in at && at.level === "off";
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (stoppedBy(e) !== null) {
@@ -779,9 +798,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (!strikes(sign)) return [];
   // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
   if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return off ? [{ beat: "hold", ms: HOLD.moves }] : [];
-  const hits = hitsNext();
-  const d = standing(sign.foe, at);
-  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
+  return [strikesNow()];
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {

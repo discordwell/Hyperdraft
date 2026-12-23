@@ -58,6 +58,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} goes under. Next turn ${at} breaks open, and it comes up there.`;
     case "bursts":
       return `${foe} comes up through ${at}.`;
+    case "erupts":
+      return `${foe} comes up through ${at}${for_}.`;
     case "gnaws":
       return `${foe} brings down ${at}.`;
     case "past":

@@ -662,7 +662,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
+    | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "erupts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
@@ -759,6 +759,8 @@ export type FoesInWork = {
   readonly starts: (laid: readonly LaidAt[]) => void;
   readonly before: (at: AtBlock) => void;
   readonly fired: (at: AtBlock) => void;
+  /** The Work is done with a block, an empty one too. */
+  readonly passed: (block: number) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */

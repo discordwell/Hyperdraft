@@ -44,7 +44,7 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     // Those he came with are no card of hers, so the sack is counted by its number.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
     // Under the ground from its Heave until it comes up: a heap of earth is all there is to see.
-    case "delver": case "delver2": return (f.under === true && said(told.done, "bursts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
+    case "delver": case "delver2": return (f.under === true && said(told.done, "bursts") + said(told.done, "erupts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
     // His box holds up a card for each he has, and his hand is out while there is one in her hand he will take.
     case "toll": {
       const took = said(told.done, "takes");

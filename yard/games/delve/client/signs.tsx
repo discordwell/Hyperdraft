@@ -52,7 +52,7 @@ const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) =
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
 const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts", staffed: "heaves" };
 /** Whether `x` says `s` too: a card spent on a stone says that the stone breaks, but not what a step of the Mason's would have struck for. */
-const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe);
+const saidBy = (s: Sign, x: Sign): boolean => (s.kind === "cracked" && x.kind === "erupts" && x.foe === s.foe) || (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe);
 /** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
 const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
@@ -159,6 +159,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The pick's number stands on the block: this says why the wall there is no help.
   past: { as: "tag", glyph: "broken", title: "Dug under", rank: 41 },
   bursts: { as: "ground", glyph: "broken", title: "Breaks open", rank: 28 },
+  // 2026-12-23, as asked, on the King's Digger: "his 28 on it with the arc of a blow past walls".
+  erupts: { as: "ground", glyph: "reach", title: "Comes up here", rank: 62 },
   // The King's staff (2026-12-23): its number has a place of its own at the block's foot (`Slab`), so no other mark of the thing there hides it.
   heaves: { as: "ground", glyph: "broken", title: "His blow comes up here", rank: 89 },
   holds: { as: "ground", glyph: "broken", title: "Holds his blow", rank: 65, good: true },
@@ -291,7 +293,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
-const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
+const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", erupts: " It does so in your Work, right after this block activates, and only the Guard you have by then meets it.", heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
 export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly Listed[] =>
@@ -480,7 +482,7 @@ function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly co
   const { sign, phone } = props;
   if (!("block" in sign.on)) return null;
   // Nothing holds a digger's blow, and no light of the King's comes up with it (2026-12-23, as asked: "The block's own number says what would be lost there").
-  const quiet = sign.kind === "staffed", held = sign.kind === "holds", dug = sign.kind === "bursts";
+  const quiet = sign.kind === "staffed", held = sign.kind === "holds", dug = sign.kind === "bursts" || sign.kind === "erupts";
   // What the card picked up would leave of it for her: 0 for one that would hold it all (2026-12-23).
   const left = quiet || dug || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
   // Under a card picked up the hand's own card stands a little higher, so the number is within the block then.
@@ -508,7 +510,7 @@ const Spared = (props: { readonly at: number; readonly sign: Sign; readonly cour
 /** The card picked up out of her hand: what it would leave of The King's blow for her on the block it comes up through, "other" for one that holds none of it; null with none. */
 export type Picked = { readonly left: number } | "other" | null;
 /** What The King's staff does on a block, and a Great Digger as he comes up through one: a rim round it and the blow's number at its foot. */
-const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds", "bursts"]);
+const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds", "bursts", "erupts"]);
 
 /** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
 export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true; /** What a foe stops of it is struck through on it (course.tsx `stoppedOn`). */ readonly struck?: true };

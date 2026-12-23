@@ -211,11 +211,12 @@ const FOES = {
     moves: [move("Strike", "fist", hit([14, 20])), move("Close Ranks", null, { k: "guardFor", n: 15, foe: "stowe" })],
   },
   // The King's own digger (2026-12-23, as asked, for a second fight in the act's middle): Act 1's Great Digger at the Old
-  // Country's size, with his rule and his two moves (mechanics/course/foes/delver.ts). He comes up under what she built, as
-  // The King's staff does after him.
+  // Country's size, with his two moves and a rule of his own (mechanics/course/foes/delver.ts `kingsDelver`): he comes up
+  // in her Work, under her biggest pile. 600 health and 28 on Hard, as asked the same day: at 300 and 16, coming up after
+  // the Work through block 2, he cost the strongest decks 2 to 4 health a meeting.
   delver2: {
-    name: "Great Digger", hp: [150, 300], role: "regular",
-    moves: [move("Heave", "fist", hit([16, 22])), move("Break Ground", "earth", reach([11, 16]))],
+    name: "Great Digger", hp: [300, 600], role: "regular",
+    moves: [move("Heave", "fist", hit([16, 22])), move("Break Ground", "earth", reach([19, 28]))],
   },
   // The King. 2026-12-18, A4 (asks T5-king-idles; LN45, LN54, LN74): every turn of his strikes; see the header. What he
   // takes, and who comes to carry it, is his rule's and no move's (mechanics/course/foes/stowe.ts).

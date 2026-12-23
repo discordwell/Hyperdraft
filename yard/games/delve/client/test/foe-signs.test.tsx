@@ -346,8 +346,8 @@ describe("The King's staff on the page before Work", () => {
 // the ground moving under what stands on it as a card is held over that block) ... The block's own number says what would be lost there."
 describe("the Great Digger on the page before Work", () => {
   /** He is under block 2 of five and comes up through it this turn; `row` stands or is in her hand. */
-  const under = (key: string, row: Row): DelveState & { readonly uids: readonly number[] } => {
-    const f = foeFight([{ key, move: "Break Ground" }, { key: "hod" }], row, { hard: true, lit: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+  const under = (key: string, row: Row, hod: Partial<FoePut> = {}): DelveState & { readonly uids: readonly number[] } => {
+    const f = foeFight([{ key, move: "Break Ground" }, { key: "hod", ...hod }], row, { hard: true, lit: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
     return { inner: f.s, row: [], uids: f.uids.map(Number) };
   };
   const slabs = (page: string) => [...page.matchAll(/data-slab="(\w+)" data-over="(\d+)"[^>]*><span data-sign="(\w+)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2]), m[3], Number(m[4])]);
@@ -362,23 +362,22 @@ describe("the Great Digger on the page before Work", () => {
     }
   };
 
-  it.each([["delver", 8], ["delver2", 16]] as const)("says on the block he comes up through (%s) what she would lose there, whatever lies on it", (key, n) => {
-    const s = under(key, ["pick", { stands: { kind: "wall", health: 90 } }]);
+  it.each([["delver", 8, "bursts"], ["delver2", 28, "erupts"]] as const)("says on the block he comes up through (%s) what she would lose there, whatever lies on it", (key, n, kind) => {
     for (const box of ["desk", "phone"] as const) {
-      expect(slabs(render(s, box)), box).toEqual([["dug", 1, "bursts", n]]);
-      const r = engine.step(s, KEY.lay(s.uids[0]!, 1));
+      expect(slabs(render(under(key, ["pick", { stands: { kind: "wall", health: 90 } }]), box)), box).toEqual([["dug", 1, kind, n]]);
+      const s = under(key, ["pick"]), r = engine.step(s, KEY.lay(s.uids[0]!, 1));
       if (!r.ok) throw new Error(r.reason);
-      expect(slabs(render(r.state, box)), box).toEqual([["dug", 1, "bursts", n]]);
+      expect(slabs(render(r.state, box)), box).toEqual([["dug", 1, kind, n]]);
     }
   });
 
   // As asked: "that hits do not reach him while he is under ... If a card is held whose blow would find nobody, that shows as it does anywhere else."
-  it("says of a card whose blow would find nobody while he is under that it does nothing, and not where another foe stands", () => {
-    const why = (more: readonly FoePut[]) => {
-      const s = laid([{ key: "delver2", move: "Break Ground" }, ...more], ["pick"], { len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
-      return engine.observe(s).turn!.idle.map((x) => [x.at, x.why]);
+  it("strikes out the hit of a card that would find nobody while he is under, and not where another foe stands or, of the King's own, right of the block he comes up through", () => {
+    const struck = (at: number, more: readonly FoePut[] = []) => {
+      const s = laid([{ key: "delver2", move: "Break Ground" }, ...more], [...Array<null>(at).fill(null), "pick"], { len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+      return stoppedOn(engine.observe(s), s.row[0]!.uid);
     };
-    expect([why([]), why([{ key: "hod" }])]).toEqual([[[0, "nothing"]], []]);
+    expect([struck(0), struck(1), struck(2), struck(0, [{ key: "hod" }])]).toEqual(["hit", "hit", null, null]);
   });
 
   // Regression (2026-12-23, seen in The Low Gallery): "0" with a Guard mark was over the Hod-carrier's head where no Stair Watch stands for him to shore up.
@@ -389,6 +388,24 @@ describe("the Great Digger on the page before Work", () => {
       return intentOf(o.inner.screen.enemies[0]!.intent, false)!.chips.map((c) => [c.glyph, c.n]);
     };
     expect([hod("delver2"), hod("watch")]).toEqual([[["boulder", null]], [["guard", 10]]]);
+  });
+
+  // 2026-12-23, as asked, of the King's: "in the forecast what gets through, counted from the Guard she has by the time the row
+  // reaches that block. The words are behind the pointer: two sentences, about 30 words."
+  it("the King's own: the forecast takes off his 28 the Guard laid left of him and none laid right, a hit right of him finds him, and the block's hover says so", () => {
+    const s = under("delver2", ["brace", { stands: { kind: "wall", health: 90 } }, "pick"], { stilled: true }), [brace, , pick] = s.uids;
+    const lay = (...laid: readonly (readonly [number, number])[]) => laid.reduce<DelveState>((x, [uid, at]) => {
+      const r = engine.step(x, KEY.lay(uid, at));
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    }, { inner: s.inner, row: [] });
+    // The Hod-carrier strikes nobody here.
+    const loses = (...laid: readonly (readonly [number, number])[]): number => s.inner.run.hp - engine.observe(lay(...laid)).turn!.after.hero.next;
+    expect([loses(), loses([brace!, 0]) < 28, loses([brace!, 4])]).toEqual([28, true, 28]);
+    const left = (at: number) => engine.observe(lay([pick!, at])).turn!.after.foes[0]!.hp;
+    expect(left(0) - left(2)).toBeGreaterThan(0);
+    const m = { obs: engine.observe(lay()), shown: null, view: null } as never;
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."]]);
   });
 
   it("shakes the ground of that block as a card is held over it, and of no other", () => {

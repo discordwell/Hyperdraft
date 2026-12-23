@@ -1264,7 +1264,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const heads = headsOver(course);
   // The blocks a Great Digger comes up through this turn, and those of them a card is held over now: laid there as the page
   // shows it, or dragged over what stands there.
-  const cracked = new Set(fired > 0 ? [] : told.flatMap((s) => (s.kind === "bursts" && "block" in s.on ? [s.on.block] : [])));
+  const cracked = new Set(fired > 0 ? [] : told.flatMap((s) => ((s.kind === "bursts" || s.kind === "erupts") && "block" in s.on ? [s.on.block] : [])));
   const lifted = row.laid.filter((x) => handled(x.uid) === "held"), stirs = new Set([...cracked].filter((at) => overDrop === DROP.block(at) || lifted.some((x) => x.at <= at && at < x.at + widthOf(x.uid))));
   /** How many blocks the card laid from `at` lies on: 1 where a wall that stands does the hitting. */
   const firesWide = (at: number): number => { const x = cards.find((c) => c.laid.at === at); return x === undefined ? 1 : widthOf(x.laid.uid); };

@@ -196,6 +196,7 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   // What a Root Gnawer gnaws through comes down, and what digs under a block breaks out of it.
   gnaws: [ask("course.toppled")],
   bursts: [ask("course.broke", { rate: 0.85 })],
+  erupts: [ask("course.broke", { rate: 0.85 })],
   // A Hound of stone runs on along the course: four feet on it.
   nears: [0, 70, 160, 230].map((after) => ask("body.stone", { after, gain: -11, rate: 1.4 })),
 };
