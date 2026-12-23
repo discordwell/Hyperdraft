@@ -294,9 +294,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(10), light(5)], [heavy(14), light(7), light(4)], [light(9), heavy(10), light(6)], [heavy(15), light(8), light(5)]],
     frenzy: [[light(9), heavy(14), light(6)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
-  "a3-rattails": { name: "Rattails", health: 108,
+  "a3-rattails": { name: "Rattails", health: 115,
     own: { word: "smells", says: "Its strikes are 1 stronger for each food in the fall." },
-    turns: [[grow(1)], [light(5), light(3), stir(2)], [heavy(8), light(4), stir(2)], [light(6), light(4), stir(2)], [heavy(10), light(4), stir(2)]],
+    turns: [[grow(1)], [light(6), light(3), stir(2)], [heavy(9), light(4), stir(2)], [light(7), light(4), stir(2)], [heavy(10), light(4), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
     frenzy: [[light(7), heavy(10), stir(2)]], grows: 2 },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
