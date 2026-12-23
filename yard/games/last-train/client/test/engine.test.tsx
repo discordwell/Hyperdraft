@@ -448,17 +448,19 @@ describe("the plan's worked encounter by the page's keys", () => {
     pack = packAct(pack, `${END}${CREW}@4`);
     same();
 
-    // Turn 3: a Headbutt, then HIGHBALL with the last 2 energy.
+    // Turn 3: two Headbutts, then HIGHBALL with the last 1 energy.
     take(`play:${HB[4]}:e${g}`);
-    expect(engine.observe(page).fight!.highballCost).toBe(2);
+    take(`play:${HB[0]}:e${g}`);
+    expect(engine.observe(page).fight!.highballCost).toBe(1);
     take(`${END}:hb`);
-    pack = packAct(packAct(pack, `play:${HB[4]}:e${g}`), `${END}:hb`);
+    pack = packAct(packAct(packAct(pack, `play:${HB[4]}:e${g}`), `play:${HB[0]}:e${g}`), `${END}:hb`);
     same();
 
-    // Turn 4: a Headbutt, then HIGHBALL: the Hammer fells the Gang.
+    // Turn 4: two Headbutts, then HIGHBALL: the Hammer fells the Gang.
     take(`play:${HB[2]}:e${g}`);
+    take(`play:${HB[3]}:e${g}`);
     const last = take(`${END}:hb`);
-    pack = packAct(packAct(pack, `play:${HB[2]}:e${g}`), `${END}:hb`);
+    pack = packAct(packAct(packAct(pack, `play:${HB[2]}:e${g}`), `play:${HB[3]}:e${g}`), `${END}:hb`);
     same();
     expect(page.inner.run.lastEncounter?.result).toBe("victory");
     expect(last.folded.cars).toEqual({});

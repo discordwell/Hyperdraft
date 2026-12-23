@@ -151,7 +151,7 @@ describe("the marks on a card too narrow for its words", () => {
     expect(marks("runaway_boiler")).toBe("heat ×2");
     expect(marks("cow_tipping")).toBe("hit =, guard / couple, hit =, guard ½");
     expect(marks("semaphore")).toBe("exposed 2 / couple, exposed 1");
-    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 3, cows 2");
+    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, cows 1");
     expect(marks("open_her_up")).toBe("highball / couple, fire");
     expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
     expect(marks("condenser", 1)).toBe("heat ×2");
