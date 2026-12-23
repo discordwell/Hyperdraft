@@ -113,6 +113,8 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 - `left`: turns until he gets away; `null` when he does not.
 - `foes`: small foes that stand on his side.
 
+`WORDS.match`: what is new against a captain, in eight sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
+
 ### Events in a match
 
 The same as before. **Whatever he or a ship of his does carries `his: 1`, and he is called `'him'`** where she is called `'me'`: `go`, `turn`, `hit` (`to: 'him'`), `gun` (`id: 'him'`), `shut`, `new`, `home`, `work`, `use`, `order`. A `bay` in an event with `his: 1`, and in a `hit` with `to: 'him'`, is a bay of his. New:

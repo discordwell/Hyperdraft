@@ -59,7 +59,7 @@ const stuff = (deep) => new T.ShaderMaterial({ lights: true, toneMapped: false, 
         under = smoothstep(0.6, -0.6, lane(vP.xz).y);
       #endif
       vec3 N = normalize(cross(dFdx(vP), dFdy(vP))), V = normalize(cameraPosition - vP); if(dot(N, V) < 0.0) N = -N; if(inside) N = normalize(vec3(V.x, 0.0, V.z)); float top = inside ? 0.0 : smoothstep(0.35, 0.05, vK.x), wall = smoothstep(1.0, 2.0, vK.x);
-      vec3 al = vec3(0.042, 0.047, 0.056)*(0.85 + 0.30*vI.x); al = mix(al*4.4, al, top); al *= 1.0 - 0.72*wall; // the edge has been rubbed pale; further down it is dark
+      vec3 al = vec3(0.036, 0.040, 0.048)*(0.85 + 0.30*vI.x); al = mix(al*4.4, al, top); al *= 1.0 - 0.72*wall; // the edge has been rubbed pale; further down it is dark
       if(inside) al = vec3(0.085, 0.092, 0.105)*(0.65 + 0.5*soft(vP.xz*0.5));
       float nl = max(dot(N, uSun), 0.0), sun = nl > 0.0 ? sunOn(1) : 0.0; vec3 amb = mix(vec3(0.05, 0.06, 0.08), vec3(0.24, 0.26, 0.31), N.y*0.5 + 0.5); amb += vec3(0.16, 0.17, 0.19)*max(dot(N, uRim[0]), 0.0); vec3 col = al*(vec3(1.0, 0.97, 0.93)*1.75*nl*sun*(1.0 - 0.7*uHush) + amb);
       #ifdef DEEP

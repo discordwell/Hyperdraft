@@ -104,11 +104,11 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     }
   }
   // 2. ways: the other's answer is given once for each number of orders a swing leaves, for that is all it changes this turn
-  const table = (p, far) => {
+  const table = function* (p, far) {
     const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = []
     const ends = new Map(), ended = (w, h) => { const k = `${w ? 1 : 0}${h ? 1 : 0}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
     const other = M.turned(p.mid), theirs = SWINGS.filter((h) => M.maySwing(other, h))
-    for (const w of mine) A.push(theirs.map((h) => { const c = M.clone(ended(w, h)); if (c.over) return worth(M, c, T); M.swung(c, w, h); return on(c, far - 1) }))
+    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, w, h); row.push(on(c, far - 1)); yield } A.push(row) }
     return { mine, A }
   }
   /** Played on by the quick hand of both, whoever orders first first; at more than one turn the swings of that turn are weighed as well. */
@@ -120,11 +120,11 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
-  const judge = (p, far) => { const t = table(p, far), g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
-  for (const p of list) { judge(p, Math.min(2, how.far)); yield }
+  const judge = function* (p, far) { const t = yield* table(p, far), g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
+  for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
   // 3. deeper
-  if (how.far > 2 && how.last) { const few = list.slice(0, how.last); for (const p of few) { judge(p, how.far); yield } list.splice(0, few.length, ...few.sort((a, b) => b.v - a.v)) }
+  if (how.far > 2 && how.last) { const few = list.slice(0, how.last); for (const p of few) yield* judge(p, how.far); list.splice(0, few.length, ...few.sort((a, b) => b.v - a.v)) }
   // 4. one way
   const p = list[0], w = p.mine[drawn(M.mixed(s), p.odds.rows)]; return { keys: M.real(s, [...p.keys, ...(w ? [`wheel:${w}`] : [])]), v: p.v, plan: p, steps }
 }
