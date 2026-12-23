@@ -328,8 +328,10 @@ const nth = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`;
 
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
-  const { board, card } = usePlay<MagicBoard>();
-  const { stack } = board, spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
+  const { board, table, card } = usePlay<MagicBoard>();
+  // What one of theirs that stands there does by itself comes out of it: a second card for it lies there only while you may answer.
+  const there = (it: MagicBoard['stack'][number]) => !table.yours && it.by === 'foe' && it.kind !== 'spell' && !!it.card && stands.some((s) => s.id === it.card);
+  const stack = board.stack.filter((it) => !there(it)), spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
   if (!stack.length) return null;
   // Where it hides least, and least of all what the next one is aimed at.
   const far = l.phone ? 92 : 190, hides = (x: number) => Math.abs(x - spot.x) / far * 0.12 + stands.reduce((sum, s) => sum + Math.max(0, 1 - Math.abs(x - s.spot.x) / far) * (stack[0].targets.includes(s.id) ? 4 : s.who === 'you' ? 1 : 0.3), 0);
