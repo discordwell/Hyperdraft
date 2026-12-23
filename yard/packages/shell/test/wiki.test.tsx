@@ -20,7 +20,7 @@ import { termPages } from "../src/wiki/pages.ts";
 import { answerLocal, howLine, lineBeside, pagesTyped, rankPages } from "../src/wiki/search.ts";
 import { WHY_PAGE, WikiStore, openWhy, questionOf, wiki } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, writeGuide } from "../src/wiki/Tutorial.tsx";
+import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, targetOf, writeGuide } from "../src/wiki/Tutorial.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -461,6 +461,15 @@ describe("the first fight's guide", () => {
     expect(stepAt(steps, 0, seen("lay"))).toBe(1);
     expect(stepAt(steps, 0, seen("fire"))).toBe(0);
     expect(stepAt(steps, 1, seen("fire"))).toBe(2);
+  });
+
+  // Regression (a fresh player on Hard, 2026-12-22): a step whose words ask for one thing and then another ringed the second
+  // alone, so its words said "Put up 8 bars" beside END TURN.
+  it("points where a step's words ask for now, where they ask for one thing or another", () => {
+    const step: TutorialStep<GameShape> = { ...steps[0]!, at: (s) => (s.step === null ? "[data-card]" : "[data-control]") };
+    expect(targetOf(step, seen(null))).toBe("[data-card]");
+    expect(targetOf(step, seen("lay"))).toBe("[data-control]");
+    expect(targetOf(steps[0]!, seen("lay"))).toBe("[data-card]");
   });
 
   it("keeps its flag on this device, done for good until the settings ask for it again", () => {

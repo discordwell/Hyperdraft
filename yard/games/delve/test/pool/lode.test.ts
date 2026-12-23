@@ -296,11 +296,11 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
   const words = (op: CourseOp, tier: Tier = 1): string => (DIG_OPS[op.op as keyof typeof DIG_OPS].words as (op: CourseOp, s: Say) => string)(op, say(tier));
 
   it("each op says what it does at its tier, seamAdd its ore by D", () => {
-    expect(words({ op: "faceAt", at: "next" })).toBe("if the next card digs, it digs as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own");
-    expect(words({ op: "digAll" })).toBe("dig all the ore left in the seam, whatever its metal. It counts as ore beyond the seam's own");
+    expect(words({ op: "faceAt", at: "next" })).toBe("if the next card digs, it digs where it lies, as beyond the seam");
+    expect(words({ op: "digAll" })).toBe("dig all the ore left in any seam. It counts as beyond the seam");
     expect([words({ op: "seamAdd", d: 1 }, 1), words({ op: "seamAdd", d: 1 }, 4)].map((w) => w.split(";")[0])).toEqual(["the seam gains 2 ore", "the seam gains 7 ore"]);
     expect(words({ op: "oreExtra", n: 1 })).toContain("puts one more in your pack");
-    expect([1, 2, 3].map((n) => words({ op: "oreAgain", n }).split(" counts ")[1])).toEqual(["once more, as ore beyond the seam's own", "twice more, as ore beyond the seam's own", "3 more times, as ore beyond the seam's own"]);
+    expect([1, 2, 3].map((n) => words({ op: "oreAgain", n }).split(" counts ")[1])).toEqual(["once more, as beyond the seam", "twice more, as beyond the seam", "3 more times, as beyond the seam"]);
   });
 
   it("the cards whose ops are all the dig's read whole, each within the words a face holds (target cards.words)", () => {

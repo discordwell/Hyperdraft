@@ -227,20 +227,20 @@ describe("the quarry's cards, at every tier", () => {
 
 describe("the faces, at stone, as the game says them", () => {
   const FACES: Partial<Record<KindKey, string>> = {
-    drawedge: "The next card is an edge this Work. It counts as one edge more, and gains a tier.",
+    drawedge: "The next card is an edge this Work, counts as one more and gains a tier.",
     hatchet: "Edge. Hit the farthest foe for 10. If that fells it, the Hatchet fires again.",
-    sledge: "Edge. Hit every foe for 15. It counts as two edges.",
-    crowbar: "Edge. Hit the front foe for 15. What it deals past that foe's health and Guard hits the next foe twice as hard, and so on.",
-    hone: "The next card gains a tier each time it fires, for the rest of the fight.",
-    mark: "Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.",
-    wedge: "The front foe gains 5 Cracks. Each hit of the next card gives the foe it lands on 5 more.",
-    scoring: "Edge. Hit the front foe for 5. The next card's first hit gives the foe as many Cracks as it deals.",
-    bar: "Stays on its block. The front foe gains 2 Cracks. Edges to its right hit for 1 more for each Cracks on the foe.",
-    drillline: "Every foe gains 2 Cracks for each edge you lay this Work.",
-    featherplug: "Every foe gains 5 Cracks, then the Cracks on every foe double. It makes 3 noise as it fires.",
-    shatter: "Hit the front foe once for 3 times its Cracks. It loses them all.",
+    sledge: "Edge. Hit every foe for 15. Counts as two edges.",
+    crowbar: "Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.",
+    hone: "The next card gains a tier each fire, all fight.",
+    mark: "Stays. After a Work with an edge to its right, your edges fire a tier higher all fight. Noise 2.",
+    wedge: "The front foe gains 5 Cracks. Each hit of the next card gives its foe 5 more.",
+    scoring: "Edge. Hit the front foe for 5. The next card's first hit gives as many Cracks as it deals.",
+    bar: "Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.",
+    drillline: "Every foe gains 2 Cracks per edge you lay this Work.",
+    featherplug: "Every foe gains 5 Cracks, then its Cracks double. Noise 3.",
+    shatter: "Hit the front foe for 3 times its Cracks. It loses them all.",
     runcrack: "The front foe gains 2 Cracks, then every other foe gains as many as it holds.",
-    sap: "The front foe gains 2 Undermined. Hit it once for 5 for each Undermined it holds.",
+    sap: "The front foe gains 2 Undermined. Hit it for 5 per Undermined.",
     peg: "The front foe loses all its Rise, and you gain it. Then hit it for 5.",
   };
   it.each(Object.entries(FACES))("%s", (key, face) => {

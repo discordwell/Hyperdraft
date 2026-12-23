@@ -19,7 +19,7 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
-import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
+import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
@@ -129,6 +129,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
 
   paintOwnUnder(g, s, act);
+  paintBottomWater(g, s);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {
@@ -201,15 +202,24 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
 
   // Her clear runs at the hunter.
   for (const [id, r] of s.runs) {
-    if (r.way === null || r.n <= 0) continue;
-    const w = width(r.n, 1) * 0.94;
+    if (r.way === null || Math.max(r.n, r.cut ?? 0) <= 0) continue;
     const { len } = r.way;
+    const { cut } = r;
+    const swells = s.runSwells(id).map((u) => u * len);
+    // One that is stopped, or loses some of itself on its way, sets out as broad as it is.
+    if (r.stop !== null || r.steps.length > 0) {
+      const wide = r.steps.length > 0 ? thins(r) : undefined;
+      const all = width(cut ?? r.n, 1) * 0.94;
+      const w = wide?.(r.stop ?? len) ?? all;
+      current(g, r.way, 0, (r.stop ?? len) * smooth(0, 0.8, r.open), all * 0.6, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), blunt: r.stop !== null, swells, ...(wide === undefined ? {} : { wide }) });
+      continue;
+    }
+    const w = width(r.n, 1) * 0.94;
     // One that throws more than a hit may take sets out as broad as it is, and little of it gets there.
-    const cut = b.fish.find((f) => f.id === id)?.cut ?? null;
-    current(g, r.way, 0, len * smooth(0, 0.8, r.open), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
+    current(g, r.way, 0, len * smooth(0, 0.8, r.open), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells });
   }
 
-  paintBottomUnder(g, s);
+  paintBottomUnder(g, s, act);
 
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
@@ -482,7 +492,8 @@ function ink(g: G, s: Scene): void {
     const t = clock - q.at;
     const on = smooth(0, 0.1, t) * (1 - smooth(0.5, 0.9, t));
     const big = q.who === s.board.hunter?.fig;
-    if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
+    if (q.kind === "off") slidesOff(g, a, t / 0.76);
+    else if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
     else scald(g, a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {

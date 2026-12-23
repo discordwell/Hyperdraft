@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { costNow } from "../mechanics/fall/mana.ts";
 import type { Given } from "./helpers/water.ts";
-import { Water } from "./helpers/water.ts";
+import { Water, saidAs } from "./helpers/water.ts";
 
 const at = (given: Given): Water => new Water(given);
 const SAFE = ["source-heat", "nip", "nip", "nip", "nip", "nip"];
@@ -89,5 +89,18 @@ describe("mana off a card", () => {
     const full = cost(w, "coelacanth") + 2;
     w.ink("coelacanth").end().cast("the-bones-rise", { name: ["coelacanth"] }).cast("undertow", { name: ["coelacanth"] });
     expect(cost(w, "coelacanth")).toBe(full - 2);
+  });
+});
+
+describe("a strike given to one that is striking", () => {
+  const strikes = (floor: readonly string[]): number => {
+    const w = at({ floor });
+    return saidAs(w, () => w.end([["beaked-whale+", "s"]])).filter((l) => l.includes("strikes the hunter")).length;
+  };
+  it("is made: the Shrimp joins again as the Whale strikes, and it strikes once more", () => expect(strikes(["beaked-whale+", "cleaner-shrimp"])).toBe(2));
+  // Regression (run 5201, played by hand, 2026-12-23): a Moray and a practised Beaked Whale called each other for as long as the hunter lived.
+  it("ends: a practised Beaked Whale has the others join again at its first strike of a turn alone", () => {
+    expect(strikes(["beaked-whale+", "moray"])).toBe(2);
+    expect(strikes(["beaked-whale+", "moray+", "cleaner-shrimp"])).toBe(3);
   });
 });
