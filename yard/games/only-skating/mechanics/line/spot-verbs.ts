@@ -48,6 +48,8 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
+  /** A hard fight's: the spot keeps its bonus by kind beside it. */
+  readonly hard?: true;
   /** A thing in the row she can land on, by its name: every one of them gets this share of the landing. */
   readonly target?: { readonly name: string; readonly share: number };
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
@@ -182,7 +184,7 @@ export function useMark(s: LineState, m: ActMark): void {
 }
 
 /** What the place does, as the source of its blows. */
-const PLACE: EffectSource = { src: "module", id: LINE };
+export const PLACE: EffectSource = { src: "module", id: LINE };
 
 /** The place hits one of them, or her. Block meets it as it meets any hit. */
 export const placeHits = (es: EncSim, uid: number, n: number): void => {
