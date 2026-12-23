@@ -43,6 +43,8 @@ describe("the orders", () => {
     const shown = { followers: [{ id: 1, name: "Bosun" }, { id: 2, name: "Whisk" }, { id: 4, name: "Fry" }, { id: 5, name: "Fry" }], kin: [{ uid: 3, name: "Squid" }], hunter: { name: "Blue Shark" } } as unknown as Json;
     const typed = (text: string) => fallEndTurn.read!(`End turn: ${text}`, () => null, shown);
     expect([typed("Bosun strikes, Whisk and Fry 4 guard the hunter's strike"), typed("whisk guards Squid's strike"), typed("Bosun and Whisk guard Blue Shark's strike")]).toEqual(["1:s,2:g>h,4:g>h", "2:g>3", "1:g>h,2:g>h"]);
+    // Guards are named in the order they meet the strike, and may be typed so.
+    expect(typed("Whisk 2, then Fry 4 guard the hunter's strike, Bosun strikes")).toBe("1:s,2:g>h,4:g>h");
     expect([typed("all strike"), typed("all guard Squid's strike")]).toEqual(["1:s,2:s,4:s,5:s", "1:g>3,2:g>3,4:g>3,5:g>3"]);
     expect([typed("Fry strikes"), typed("Grouper eats"), typed("Bosun dances")]).toEqual([
       { refused: "2 called Fry stand on your floor: say which by its number." },

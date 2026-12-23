@@ -25,7 +25,7 @@ export type ManualBlock =
   | { readonly kind: "p"; readonly text: string }
   /** Numbered rules, quoted from the rules data. `unmarked`: no *(Order)* mark, in a list of timing rules only. */
   | { readonly kind: "rules"; readonly rules: readonly Rule[]; readonly unmarked?: true }
-  | { readonly kind: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] }
+  | { readonly kind: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[]; /** Its first column names foes. */ readonly foes?: true }
   /** A definition list: [term, definition]. */
   | { readonly kind: "terms"; readonly items: readonly (readonly [string, string])[] }
   | { readonly kind: "h3"; readonly text: string };
@@ -126,7 +126,7 @@ export function enemiesSection(model: Model, lede: string, ordinary = true): Man
     title: "Act 1 enemies",
     blocks: [
       { kind: "p", text: lede },
-      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => (ordinary || e.def.role === "elite" || e.def.role === "boss" ? enemyRow(model, e) : [...enemyRow(model, e).slice(0, 3), ""])) },
+      { kind: "table", foes: true, head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => (ordinary || e.def.role === "elite" || e.def.role === "boss" ? enemyRow(model, e) : [...enemyRow(model, e).slice(0, 3), ""])) },
     ],
   };
 }

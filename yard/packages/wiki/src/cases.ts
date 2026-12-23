@@ -620,7 +620,8 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
     for (const e of Object.values(content.enemies)) {
       // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
       // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
-      const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
+      // Each name once: a move may stand under two ids (behaviour.ts `movesOf`).
+      const reads = [...new Set(e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`))];
       if (reads.length > 0) say(changes, met(e), `what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
       // A foe's own rule, which its game's module plays and no move's effect holds, that names the thing you hold
       // (2026-12-22: the King's call for one more miner went from his move into his rule, and the horn changed nothing).

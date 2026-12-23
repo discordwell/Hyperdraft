@@ -622,19 +622,20 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-push",
-    title: "In The Service Lift the shut cage's push is the prize: a chair in a panic and a moth push 12, sixteen bars hold them, and that wins what the first two signs pay",
+    title: "In The Service Lift the shut cage's push is the prize: a chair in a panic and a moth push 10, twelve bars hold them, and that wins what the first two signs pay",
     teaches: [],
     setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Chair: 1, Moth: 2, Guard: 3 } }),
     script: [
-      { expect: [seen("bars", 10), seen("oneHand.rungs.0.push", 7), seen("oneHand.rungs.1.push", 12), seen("oneHand.rungs.2.push", 17)] },
+      { expect: [seen("bars", 6), seen("oneHand.rungs.0.push", 4), seen("oneHand.rungs.1.push", 9), seen("oneHand.rungs.2.push", 14)] },
+      // The chair in front has 3 Fright from its dream: this one runs it in, and every noise after it is panic.
       play("SurpriseA", "Chair"),
       play("SurpriseB", "Moth"),
-      // The chair is at 7 of its 8 by now and the moth too, so this one runs both in, the chair 5 past its nerve.
-      play("SurpriseC", "Chair"),
+      // The moth is at 7 of its 8 by now, so the noise of this one runs it in too. It wakes the guard, who hits for 6.
+      play("SurpriseC", "Guard"),
       play("Bars"),
-      { expect: [seen("push", 12), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
+      { expect: [seen("push", 10), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
       end(),
-      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 64 }, { check: "gold", is: 10 }] },
     ],
   },
   {

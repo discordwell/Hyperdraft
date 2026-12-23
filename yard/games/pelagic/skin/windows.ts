@@ -6,7 +6,8 @@ import { stamp } from './marks.ts'
 import { p, sequence, type Act } from './palette.ts'
 import { animalOf } from './roster.ts'
 import { floor, gradient, oval, path, sea } from './sea.ts'
-import { portrait } from './profile.ts'
+import type { Animal } from './figures.ts'
+import { eyeOf, portrait, profile } from './profile.ts'
 import { sceneOf } from './scenes/index.ts'
 
 const depth: Record<Colour,Act> = { glow: 'blue', drift: 'sparks', heat: 'bottom' }
@@ -174,6 +175,17 @@ function trick(rule: readonly string[], act: Act) {
   return found === undefined ? portrait('maren',act,800,400,990,660) : found[1](act,lines)
 }
 
+/** The middle of the drawing that the tallest frame shows (a card of the reward page is 222 by 172): this far to each side of 800. */
+const SHOWN = 516
+
+/** Where a follower lies in its picture. One too long for the tallest frame keeps its head there and lets its tail run out. */
+function laid(animal: Animal, act: Act) {
+  const art = profile(animal,act), width = Math.min(1240,661*art.w/art.h), out = width/2-SHOWN
+  const head = eyeOf(animal)?.x ?? .5
+  if (out <= 0) return { x: 800, width }
+  return Math.abs(head) < .2 ? { x: 800, width: 2*SHOWN } : { x: 800-Math.sign(head)*out, width }
+}
+
 export function windowArt(id: string, colours: readonly Colour[]) {
   const drawn = sceneOf(id,colours)
   if (drawn !== undefined) return drawn
@@ -182,7 +194,8 @@ export function windowArt(id: string, colours: readonly Colour[]) {
   const a = sea(act,true) + floor(act,532)
   if (!data) return a + silt()
   if (data.kind === 'follower') {
-    return a + oval(827,679,440,37,p.plum,.23) + portrait(animalOf('follower',id),act,800,380,1380,661)
+    const animal = animalOf('follower',id), { x, width } = laid(animal,act)
+    return a + oval(x+27,679,440,37,p.plum,.23) + portrait(animal,act,x,380,width,661)
   }
   if (data.kind === 'source') {
     return a + colours.map((c,i) => stamp(c,800-(i-(colours.length-1)/2)*330,395,300)).join('')

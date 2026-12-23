@@ -160,14 +160,16 @@ function barracudinas({ body, moves }: Rig) {
     for (const s of [1, -1]) fish.fin(web, [[-long + 5, s * 1.4], [-long - 6, s * 7], [-long - 15, s * 12], [-long - 9, s * 3.6], [-long - 5, 0], [-long + 3, 0]], 0, 1)
     fish.fin(web, [[-51, 4], [-57, 10], [-63, 12.4], [-65, 9], [-64, 3]], 0, 1)
     fish.fin(web, [[-73, -2], [-81, -8.4], [-89, -9.4], [-92, -6], [-93, -1]], 0, 1)
-    return { fish, lie, up, near, own, i }
+    return { fish, lie, up, near, size, own, i }
   })
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n }: Told) => {
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n, then }: Told) => {
     const left = clamp(n ?? ALL, 0, ALL), live = 1 - sink, mid = (left - 1) / 2
-    for (const { fish, lie, up, near, own, i } of shoal) {
+    for (const { fish, lie, up, near, size, own, i } of shoal) {
       // The nearest goes first: it rolls belly up and sinks away.
       const gone = clamp(i + 1 - left, 0, 1), first = i === Math.ceil(left) - 1
-      const over = max(gone, sink, first ? recoil * (n === undefined ? .8 : .45) : 0)
+      // One the plan will take off hangs back from the rest, half rolled, and does not strike.
+      const fated = clamp(i + 1 - (then ?? left), 0, 1) * (1 - gone) * live
+      const over = max(gone, sink, .3 * fated, first ? recoil * (n === undefined ? .8 : .45) : 0)
       const k = max(0, Math.ceil(left) - 1 - i), dart = ease(strike, .07 * k, .5 + .1 * k) * (1 - over)
       const side = i - mid, sway = .055 * sin(t * 1.1 + own) + .035 * sin(t * 1.9 + own * 2)
       // Now and then one of them turns end over end, and hangs head down, and turns again.
@@ -177,10 +179,11 @@ function barracudinas({ body, moves }: Rig) {
       fish.rotation.x = PI * ease(over, .05, .6)
       const x = side * 29 * (1 - .24 * coil + .16 * recoil), y = up + 2.4 * sin(t * .9 + own) * live - 7 * coil
       fish.position.set(
-        lerp(x, 40 + 15 * (i % 3) + 6 * side, dart) + 9 * over,
-        lerp(y, 6 + (2.5 - i) * 17, dart) - 92 * over * over,
+        lerp(x, 40 + 15 * (i % 3) + 6 * side, dart) + 9 * over - 13 * fated,
+        lerp(y, 6 + (2.5 - i) * 17, dart) - 92 * over * over - 24 * fated,
         near)
-      fish.visible = gone < 1
+      fish.visible = gone < .97
+      fish.scale.setScalar(size * (1 - .7 * ease(gone, .6, 1)))
       const bow = (.2 + .1 * sin(t * 1.3 + own)) * (1 - dart) * (i % 2 ? 1 : -1) + .5 * coil
       lie.turn(long * .42, 0, u => bow * (u - .4) + .1 * sin(t * 3 + own - u * 5) * live * u * (1 - .7 * dart) + .9 * over * (u - .4))
     }
