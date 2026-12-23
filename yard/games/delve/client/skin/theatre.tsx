@@ -10,6 +10,8 @@ import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.
 import { INK as I, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
+import { useLively } from "../lively.ts";
+import { live } from "./alive.ts";
 import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
@@ -19,12 +21,12 @@ import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
 import { cached, type Raster } from "./voxels.ts";
+import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
 import { knocks } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
-import { useLively } from "../lively.ts";
 
 /**
  * The voxel stage's buffer for a box `w` by `h` at the app's `scale`, on a screen of `dpr`. On a phone it takes the shell's
@@ -46,8 +48,8 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, and The King's hall. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "king";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, and The King's hall. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -57,28 +59,26 @@ export const texelsAcross = (w: number, h: number): number => Math.round(ROWS*w/
 
 function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Painting; light?: Lighting; wears?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const form = useForm();
+  const form = useForm(), lively = useLively();
   useLayoutEffect(() => {
     const el = canvas.current!;
+    let rests = () => {};
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
       fitCanvas(el, w, h, 1, form);
       const ctx = el.getContext("2d")!;
-      ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      const stamp: Stamp = (image, x, y, width, height, opacity = 1) => {
-        ctx.globalAlpha = opacity;
-        ctx.drawImage(image, x, y, width, height);
-      };
-      const world = paints(texelsAcross(w, h), ROWS);
-      stamp(surface(world, light), 0, 0, w, h);
+      rests();
+      rests = live(ctx, paints(texelsAcross(w, h), ROWS), light, lively);
     }
     paint();
     const resize = new ResizeObserver(paint);
     resize.observe(el);
-    return () => resize.disconnect();
-  }, [scene, paints, light, form]);
+    return () => {
+      resize.disconnect();
+      rests();
+    };
+  }, [scene, paints, light, form, lively]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
@@ -279,15 +279,40 @@ export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms;
     const of = (i: number, glow: Glow): Glow => out.includes(String(i)) ? "out" : glow;
     return (["lit", "up"] as const).map((glow) => bunkPaints(place, { left, pitch, foot }, [of(0, glow), of(1, glow), of(2, glow)], day)) as [Painting, Painting];
   }, [place, left, pitch, foot, out, day]);
-  // Painted when a room first answers, and kept: the next answers show its own part of the same painting.
+  return <Answers scene="rest" place={place} left={left} pitch={pitch} up={up} lit={lit} bright={bright} />;
+}
+
+/** A place in three parts side by side, in shares of its page's width: as it is `lit`, and over the part `up` the same place `bright`. */
+function Answers({ scene, place, left, pitch, up, lit, bright }: { readonly scene: Scene; readonly place: Place; readonly left: number; readonly pitch: number; readonly up: number | null; readonly lit: Painting; readonly bright: Painting }) {
+  // Painted when a part first answers, and kept: the next answers show its own part of the same painting.
   const answered = useRef(false);
   if (up !== null) answered.current = true;
   const at = (n: number): string => `${(100*(left+n*pitch)).toFixed(2)}%`;
   const shows = up === null ? "none" : `linear-gradient(to right, transparent ${at(up-.05)}, #000 ${at(up+.05)}, #000 ${at(up+.95)}, transparent ${at(up+1.05)})`;
   return <>
-    <Behind scene="rest" place={place} paints={lit} />
-    {answered.current && <div data-up={up ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1, visibility: up === null ? "hidden" : "visible", maskImage: shows }}><Scenery scene="rest" paints={bright} /></div>}
+    <Behind scene={scene} place={place} paints={lit} />
+    {answered.current && <div data-up={up ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1, visibility: up === null ? "hidden" : "visible", maskImage: shows }}><Scenery scene={scene} paints={bright} /></div>}
   </>;
+}
+
+const stops = cached(8, key => wayside(...JSON.parse(key) as Parameters<typeof wayside>));
+/** Paints how a place of an event may stand once a choice there is taken, on a page `w` by `h` px once that stands still: it is not waited for at the press. */
+export function useStopAhead(stop: Stop, place: Place, { left, pitch, foot }: Rooms, w: number, h: number, ways: readonly (readonly [took: number, how: How])[]) {
+  const key = JSON.stringify(ways);
+  useEffect(() => {
+    const wide = texelsAcross(w, h), waits = ways.map(([took, how], i) => setTimeout(() => surface(stops(JSON.stringify([stop, place, wide, ROWS, inTexels({ left, pitch, foot }, wide, ROWS), LIT, took, how]))), 400+250*i));
+    return () => waits.forEach(clearTimeout);
+  }, [stop, place, left, pitch, foot, w, h, key]);
+}
+
+/** An event's place (wayside.ts), its spots as `Bunkhouse`'s rooms: `out`, those that can't be had now; `took`, the one she has had, and `how` it went. */
+export function Wayside(props: { readonly stop: Stop; readonly place: Place; readonly rooms: Rooms; readonly out: readonly number[]; readonly up: number | null; readonly took: number | null; readonly how: How }) {
+  const { stop, place, rooms: { left, pitch, foot }, up, took, how } = props, out = props.out.join();
+  const [lit, bright] = useMemo(() => (["lit", "up"] as const).map((glow): Painting => {
+    const glows = [0, 1, 2].map(i => out.includes(String(i)) ? "out" : glow) as unknown as Glows;
+    return (w, h) => stops(JSON.stringify([stop, place, w, h, inTexels({ left, pitch, foot }, w, h), glows, took, how]));
+  }) as [Painting, Painting], [stop, place, left, pitch, foot, out, took, how]);
+  return <Answers scene="event" place={place} left={left} pitch={pitch} up={up} lit={lit} bright={bright} />;
 }
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */

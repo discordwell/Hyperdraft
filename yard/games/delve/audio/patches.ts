@@ -357,6 +357,13 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     glow(s, 0.12, 659.3, 0.3, 0.5);
   }),
   // A foe rises: a growl that climbs.
+  // Her heart with little health left (2026-12-23): two low beats, soft, heard under everything.
+  "hero.heart": fx(560, -13, (s) => {
+    for (const [at, f, peak] of [[0, 104, 0.8], [0.23, 92, 0.55]] as const) {
+      s.tone({ type: "sine", freq: f, to: f * 0.62, at, dur: 0.2, peak, attack: 0.012 });
+      s.tone({ type: "triangle", freq: f * 1.9, to: f * 1.2, at, dur: 0.16, peak: peak * 0.75, attack: 0.012 });
+    }
+  }, 1),
   "status.rise": fx(440, -5, (s) => {
     s.burst({ at: 0, dur: 0.35, type: "bandpass", freq: 240, to: 700, q: 5, attack: 0.01 });
     rumble(s, 0, 0.35, 110, 175, 0.6);
