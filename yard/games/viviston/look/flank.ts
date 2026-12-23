@@ -4,8 +4,6 @@ import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
 import { BODY } from './body/table.ts';
 import type { Tones } from './hide.ts';
 
-/** One of her eyes: the outline of a dark pane of hers, point after point round it, some equal way apart. All else is read from that (asked for so, 2026-12-23). */
-export type Pane = readonly (readonly [number, number])[];
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
   /** by rib, from the bow on: the strip where a blow lands and her wound opens */ wounds: readonly Room[];
@@ -13,7 +11,6 @@ export type Flank = {
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
   /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
-  /** her eyes, where she has panes: the great one at the side of her head, those at her brow, and the small ones, each of which belongs to an arm (asked for so, 2026-12-23) */ eyes?: { readonly side: readonly Pane[]; readonly brow: readonly Pane[]; readonly arm: readonly Pane[] };
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
   /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;

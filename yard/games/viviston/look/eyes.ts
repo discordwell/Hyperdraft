@@ -3,7 +3,8 @@ import type { Dead } from '../ship/dead.ts';
 import type { Sees } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { clamp, hash, layer } from './art.ts';
-import type { Flank, Pane } from './flank.ts';
+import type { Pane } from './bays.ts';
+import type { Flank } from './flank.ts';
 import { Gaze, type Kind, type Look } from './gaze.ts';
 
 /** The iris: brown, and little light on it, which comes from below. Never as bright as her hands (asked for so, 2026-12-23). */
@@ -18,7 +19,7 @@ export type Eyes = {
   readonly canvas: HTMLCanvasElement;
 };
 export function eyesOn(host: HTMLElement, still: boolean, { w: wide, h: high, eyes: given }: Pick<Flank, 'w' | 'h' | 'eyes'>): Eyes | null {
-  if (given === undefined) return null;
+  if (given === undefined || (['side', 'brow', 'arm'] as const).every((k) => given[k].length === 0)) return null;
   const kinds: readonly Kind[] = (['side', 'brow', 'arm'] as const).flatMap((k) => given[k].map(() => k)), panes = [...given.side, ...given.brow, ...given.arm].map(glazed);
   const [canvas, g] = layer(host), gaze = new Gaze(kinds, still), drawn = panes.map(() => ''), iris = painted(); let ox = 0, oy = 0, k = 0, d = 1, sees: Sees | null = null, pointer: Spot | null = null, was: Dead | null = null;
   const now = (): number => performance.now() / 1000, at = (): (Spot & { readonly wide: number })[] => panes.map((e) => ({ x: ox + e.x * k, y: oy + e.y * k, wide: 2 * e.run * k }));

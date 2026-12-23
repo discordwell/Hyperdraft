@@ -12,13 +12,15 @@ export type Place = Room & { readonly deck: boolean };
 export type Root = Spot & { readonly wide: number };
 /** From her stern on, the roots over her back, out of which arms stand, and those under her, out of which they hang. No box ever stands before one. */
 export type Roots = { readonly above: readonly Root[]; readonly below: readonly Root[] };
-/** A pane she looks out of, by its outline, and what she watches there: whatever goes on, or one place of hers. */
-export type Pane = { readonly outline: readonly (readonly [number, number])[]; readonly sees: 'all' | `rib:${number}` | `arm:${number}` };
+/** One of her eyes: the outline of a dark pane of hers, point after point round it, some equal way apart. All else is read from that (`eyes.ts`). */
+export type Pane = readonly (readonly [number, number])[];
+/** The great one at the side of her head, those at her brow, and the small ones, each of which belongs to an arm (asked for so, 2026-12-23). None: they are painted, or she has none. */
+export type Panes = { readonly side: readonly Pane[]; readonly brow: readonly Pane[]; readonly arm: readonly Pane[] };
 /** A painted body in numbers, as `body/make.py` writes them. `across`: how many containers stand beside one another in a storey. `back`: the line of her back, over a bay that is open there from wall to wall. `columns`: by rib, 0 at her bow: its two storeys, the strip where a blow opens her, and how far down her belly is. */
 export type Painted = {
   readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
-  readonly hatch: Room; readonly eyes: readonly Pane[]; readonly tones: Tones;
+  readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones;
 };
 /** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, in the order they are filled. `closed`: her back goes on over it, and bears what stands there. */
 export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
