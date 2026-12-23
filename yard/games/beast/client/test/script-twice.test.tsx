@@ -15,14 +15,16 @@ import { FIGHT_TURNS, ON_ENTER, SCRIPT } from "../../content/act3/script.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { audio } from "../audio.ts";
 import { DRESS } from "../dress.tsx";
 import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
 import { ScriptOver } from "../script-stage.tsx";
-import { STANDS } from "../script-lines.ts";
+import { CLOSE, NOTHING, STANDS } from "../script-lines.ts";
 import { cutOf } from "../script-shots.ts";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
+import { stanced } from "../skin/foe-acts.ts";
 import { lidNow, lidOf } from "../skin/lid.ts";
 import { enterDown, mouthOf } from "../skin/saying.ts";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
@@ -45,7 +47,7 @@ function caughtPart(): BeastState {
 }
 
 /** What the script shows at a moment: its words, the lid, their mouths and the key, and the room as the stage is told to draw it. */
-type Shown = { readonly turn: number; readonly at: number; readonly says: readonly string[]; readonly lid: string; readonly key: number; readonly mouths: number; readonly room: string };
+type Shown = { readonly turn: number; readonly at: number; readonly says: readonly string[]; readonly lid: string; readonly key: number; readonly mouths: number; readonly room: string; readonly sounds: readonly string[] };
 type Heard = { readonly turn: number; readonly at: number; readonly event: GameEvent };
 
 const box = boxFor({ w: 1728, h: 934 }, "desk");
@@ -78,9 +80,12 @@ describe("the last room's script, played through", () => {
       });
       /** The machine's own line is on the page and not whole yet. */
       const typing = (t: number): boolean => at.having("data-by").some((x) => x.attributes.get("data-by") === "terminal" && !x.textContent.includes(SCRIPT[t]!.at(-1)!.text));
+      let last: Model | null = null;
       const look = (): void => {
         const m = store.getSnapshot().model as Model;
-        shown.push({ turn, at: clock.now() - began, says: at.having("data-script-line").map((x) => x.textContent), lid: JSON.stringify(lidNow()), key: enterDown(), mouths: mouthOf("him", 1) + mouthOf("her", 1), room: JSON.stringify(sceneWith(DRESS)(m, box.box)) });
+        const sounds = last === null ? [] : [audio.model!(last as never, m as never) ?? []].flat().map((x) => x.sound);
+        last = m;
+        shown.push({ sounds, turn, at: clock.now() - began, says: at.having("data-script-line").map((x) => x.textContent), lid: JSON.stringify(lidNow()), key: enterDown(), mouths: mouthOf("him", 1) + mouthOf("her", 1), room: JSON.stringify(sceneWith(DRESS)(m, box.box)) });
       };
       store.loadFixture(JSON.parse(JSON.stringify(from)) as BeastState);
       await draw();
@@ -124,6 +129,17 @@ describe("the last room's script, played through", () => {
       expect(dealt.length, `T${turn}`).toBeGreaterThan(0);
       expect(dealt[0]!.at, `T${turn}`).toBeGreaterThan(lands);
     }
+  });
+
+  // Regression (the last fight, filmed whole, 2026-12-23): they stood whole in the room it came back to, and were all half gone at
+  // once, unheard, when his hand had been dealt.
+  it("has the spiders thin as the close is over, heard once, and before his hand is dealt", () => {
+    const at8 = first.shown.filter((x) => x.turn === 8), thin = stanced("", "thins");
+    const closes = when(first.heard, 8, (e) => e.e === "mech" && e.ev === "script");
+    const begins = at8.find((x) => x.room.includes(thin))!.at;
+    expect(begins).toBeGreaterThan(closes + CLOSE.down + NOTHING - FRAME);
+    expect(begins).toBeLessThanOrEqual(when(first.heard, 8, (e) => e.e === "cardMoved" && e.to === "hand") + FRAME);
+    expect(first.shown.filter((x) => x.sounds.includes("spider.gone")).map((x) => [x.turn, x.at])).toEqual([[8, begins]]);
   });
 
   it("goes on at once where he presses while a line is typed, with the line whole", async () => {
