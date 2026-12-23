@@ -10,7 +10,7 @@ import type { Hauling } from '../client/ship.ts';
 import { wanted } from './wanted.ts';
 
 /** From where it comes: so far beside its place and so far over her back, in halves of its palm; and how long the board has to be there, ms. */
-const FROM = { x: 3, y: 8 }, WAITS = 4000;
+const FROM = { x: 1.2, y: 9 }, WAITS = 4000;
 const NONE: readonly string[] = [];
 /** The last of her racks: nothing stands on it. A boss has its own way to come. */
 const last = (see: Fight, containers: number, phone: boolean): readonly string[] => (wanted && !phone && containers > 0 && untouched(see) && !meets(see) && pace() > 0 && !calm() ? [boxPart(containers - 1)] : NONE);
