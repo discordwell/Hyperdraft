@@ -22,7 +22,7 @@ import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
-import { behindLights, farOff, glareAt, jets, jetted, newSparks, stepSparks } from "./sparks.ts";
+import { behindLights, farOff, glareAt, jets, jetted, newSparks, races, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
@@ -704,7 +704,9 @@ export class Scene {
         if (!this.past.fed.has(b.who)) {
           const mine = this.claimed(b.who);
           for (const p of mine) p.by = b.who;
-          mine.forEach((p, i) => this.after(this.calm ? 0 : i * 0.09, () => {
+          // On the end of a long arm it has the way back before it is in the mouth.
+          const back = this.sparks.grabs.has(b.who) ? 0.2 : 0;
+          mine.forEach((p, i) => this.after(this.calm ? 0 : back + i * 0.09, () => {
             p.gone = true;
             p.alpha = 0.9;
             a.swell = 0.17;
@@ -1956,7 +1958,10 @@ export class Scene {
       const eaten = k.eaten !== null;
       const doomed = k.dies !== null && !eaten;
       const holding = holdOf.get(k.uid);
-      const spent = past.struck.has(k.uid) || (k.does === "eat" && past.fed.has(k.fig));
+      // One that was quicker at the food than hers is up again with what it ate, awake, and can still hold one of them.
+      const ate = k.does === "eat" && past.fed.has(k.fig);
+      const up = ate && races(b.hunter);
+      const spent = past.struck.has(k.uid) || (ate && !up);
       const g = { ...still(h.x, h.y), f: -1, dead: doomed ? 1 : 0, w: 8, z: 2 };
       const sway = (hz: number, by: number): number => (this.calm ? 0 : by * Math.sin(this.clock * hz + c.seed));
       if ((k.tapped && !past.hunt) || (spent && !doomed)) {
@@ -1991,7 +1996,8 @@ export class Scene {
         g.tense = eaten ? 0 : 1;
         g.beside = atItsSide(b, k);
         g.x += sway(3.1, 4);
-      } else if (k.does === "eat") g.rot = -0.5 - (this.calm ? 0 : 0.08 * Math.sin(this.clock * 4 + c.seed));
+      } else if (up) Object.assign(g, { x: g.x - 34 + sway(1.3, 5), y: g.y - (b.kin.indexOf(k) % 2 === 0 ? 60 : 104) + sway(1.9, 4), rot: 0.06, tense: 1, reach: 0.7, z: 3 });
+      else if (k.does === "eat") g.rot = -0.5 - (this.calm ? 0 : 0.08 * Math.sin(this.clock * 4 + c.seed));
       else if (k.dazzled) g.rot = -0.12 + sway(2.4, 0.05);
       // Whoever could still defend watches the fish in the hand.
       if (hand !== null && k.view.canBlock && holding === undefined && !doomed && k.does !== "strike" && this.fish(hand.id)?.fresh !== true) {
@@ -2006,7 +2012,7 @@ export class Scene {
         g.rot += holding !== undefined ? -0.22 : strikes ? -0.12 : -0.9;
         g.y += sway(1.6, 4);
       }
-      g.s *= grown(k.view.growth);
+      g.s *= grown(k.view.growth) * (up ? 1 + 0.07 * k.ate : 1);
       if (k.ate > 0) g.s *= 1 + 0.04 * Math.min(4, k.ate);
       this.hung(c, g);
       c.goal = g;
@@ -2239,16 +2245,18 @@ export class Scene {
     return loose.filter((_, i) => i >= stay && claims[loose.length - 1 - i]?.id === id);
   }
 
-  /** The food spoken for, a bite at a time in the order it will be eaten: hers, then the hunt's. */
+  /** The food spoken for, a bite at a time in the order it will be eaten: hers, then the hunt's; of one whose kin are quicker, those first. */
   private claims(): { readonly id: FigureId; readonly i: number }[] {
     const { board: b, past } = this;
     const out: { id: FigureId; i: number }[] = [];
     const take = (id: FigureId, n: number): void => {
       if (!past.fed.has(id)) for (let i = 0; i < n; i++) out.push({ id, i });
     };
+    const first = races(b.hunter);
+    if (first) for (const k of b.kin) take(k.fig, k.ate);
     for (const f of b.fish) if (f.order.kind === "e") take(f.fig, f.ate);
     for (const f of b.fish) if (f.order.kind !== "e") take(f.fig, f.ate);
-    for (const k of b.kin) take(k.fig, k.ate);
+    if (!first) for (const k of b.kin) take(k.fig, k.ate);
     if (b.hunter !== null) take(b.hunter.fig, b.hunter.ate);
     return out;
   }
@@ -2471,7 +2479,7 @@ export class Scene {
     this.mood.heap = stay;
     // A squid holds its food in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23).
     const armed = (e: Actor): boolean => e.id !== b.hunter?.fig && /squid/.test(e.art);
-    const atMouth = (e: Actor): Pt => (e.side === "hers" || armed(e) ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e));
+    const atMouth = (e: Actor): Pt => this.sparks.grabs.get(e.id)?.pts.at(-1) ?? (e.side === "hers" || armed(e) ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e));
     for (const p of this.pearls) if (p.by !== null && !p.gone) {
       const e = this.actor(p.by);
       if (e === undefined) continue;

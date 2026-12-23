@@ -12,7 +12,7 @@ import type { Actor, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { redEyes } from "./skin-own.ts";
 import type { G } from "./skin-paint.ts";
-import { WATER, dots } from "./skin-paint.ts";
+import { WATER, dots, tentacle } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
 import { PRAMS, farOff, glareAt, takesPrams, taker } from "./sparks.ts";
 import { byHunter, den, fishSize, hunterSize, hunterTag } from "./stand.ts";
@@ -379,10 +379,16 @@ function prams(g: G, s: Scene, H: Actor, act: Act): void {
   g.restore();
 }
 
+/** The arms of the Squids that are at the food before hers are. */
+function grabs(g: G, s: Scene): void {
+  for (const q of s.sparks.grabs.values()) if (q.pts.length > 1) tentacle(g, q.pts, 15, 8, "arm", smooth(0.02, 0.14, q.way));
+}
+
 /** In the water behind everything. */
 export function paintSparksWater(g: G, s: Scene, act: Act): void {
   const H = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (H !== undefined && s.sparks.crowd.size > 0) looks(g, s, H);
+  grabs(g, s);
   if (H !== undefined && takesPrams(s.board.hunter)) prams(g, s, H, act);
 }
 

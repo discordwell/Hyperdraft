@@ -1,6 +1,7 @@
 // What moves of the rules of the Sparks' hunts besides the animals (the owner, 2026-12-21: "I want to make the mechanic
 // something that a human will infer, without text, simply from how the visual elements work"): the teeth round each that
-// strikes the Daggertooth. State and motion only, as scene.ts is; what they look like is skin-sparks.ts's.
+// strikes the Daggertooth, the ink of the Long Arms, the lights before the Loosejaw, whom the Fangtooth counts, the hook of the
+// Pram Bug, the arms of the Cold Squid's kin on the food. State and motion only, as scene.ts is; what they look like is skin-sparks.ts's.
 
 import { subjectOf } from "../../skin/cast.ts";
 import { FIG } from "../shape.tsx";
@@ -8,7 +9,9 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish, Hunter, Kin, Lane } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Moving, Scene } from "./scene.ts";
+import { clamp, lerp } from "./measure.ts";
 import { follow } from "./scene.ts";
+import { strand } from "./skin-paint.ts";
 import { byHunter, struckAt } from "./stand.ts";
 
 /** The teeth round one of hers that strikes: how many, how far they stand out, and how far they have shut on it. */
@@ -19,6 +22,8 @@ export type Beam = Moving & { open: number; cross: number };
 export type Seen = Moving & { readonly art: string; open: number; lit: number };
 /** The Pram Bug's long hook, out of the strike that reaches Maren: where it points, how far it has got there, and how far it is shut on whom it takes. */
 export type Hook = Moving & { who: FigureId | null; x: number; y: number; way: number; shut: number };
+/** The long arm of a Squid that is quicker at the food than hers: how far it is out, and where its end is. */
+export type Grab = Moving & { way: number; pts: readonly Pt[] };
 export type SparksNow = {
   readonly bites: Map<number, Bite>;
   /** Whom they have shut on, as far as the replay has told, and when. */
@@ -31,8 +36,10 @@ export type SparksNow = {
   /** Whom of hers the Fangtooth has before its eyes, by their ids, in the order they came. */
   readonly crowd: Map<number, Seen>;
   hook: Hook;
+  /** By the figure of each Squid that reaches for the food. */
+  readonly grabs: Map<FigureId, Grab>;
 };
-export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map(), hook: { v: {}, who: null, x: 0, y: 0, way: 0, shut: 0 } });
+export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map(), hook: { v: {}, who: null, x: 0, y: 0, way: 0, shut: 0 }, grabs: new Map() });
 
 const wordOf = (h: Pick<Hunter, "own"> | null): string | undefined => h?.own?.word;
 /** One that cuts whoever strikes it, by as many as strike. */
@@ -60,6 +67,11 @@ export const takesPrams = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) 
 export const PRAMS = 2;
 /** The strike of its that takes somebody by the plan: the first that gets to Maren. */
 export const taker = (b: Pick<Board, "lanes">): Lane | undefined => b.lanes.find((l) => byHunter(l.ref) && l.comes && l.reaches > 0);
+
+/** One whose kin eat before hers do, and are not tapped by it. */
+export const races = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "races";
+/** Who of them has an arm on the food: each that gets some and holds nobody with its arms. */
+const grabbers = (b: Pick<Board, "kin" | "hunter">): readonly Kin[] => (races(b.hunter) ? b.kin.filter((k) => k.does === "eat" && k.ate > 0 && k.holds === null) : []);
 
 /** One that nobody finds while so many of its kin shine before it; whether that is so now; and whether that kin shines. */
 export const behindLights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "lights";
@@ -112,6 +124,31 @@ export function stepSparks(s: Scene, dt: number): void {
   follow(now.hook, "way", prey === undefined ? 0 : taken || s.calm ? 1 : 0.94 + 0.04 * Math.sin(s.clock * 2.2), prey === undefined ? 9 : 7, dt);
   follow(now.hook, "shut", taken ? 1 : 0, taken ? 30 : 8, dt);
   if (prey === undefined && now.hook.way < 0.04) now.hook.who = null;
+  // Out along the seabed over whoever of hers waits there, onto the heap; with what it has it comes back faster than it went.
+  const on = grabbers(b);
+  on.forEach((k, i) => {
+    const a = s.actor(k.fig);
+    if (a === undefined || a.gone) return;
+    let q = now.grabs.get(k.fig);
+    if (q === undefined) now.grabs.set(k.fig, (q = { v: {}, way: s.calm ? 1 : 0, pts: [] }));
+    const fed = s.past.fed.has(k.fig);
+    follow(q, "way", fed ? 0 : 1, fed ? 21 : 9 - i, dt, fed ? 1 : 0.8);
+  });
+  for (const [fig, q] of now.grabs) {
+    const a = s.actor(fig);
+    const i = on.findIndex((k) => k.fig === fig);
+    if (i < 0) follow(q, "way", 0, 16, dt);
+    if (a === undefined || a.gone || (q.way < 0.03 && (i < 0 || s.past.fed.has(fig)))) {
+      now.grabs.delete(fig);
+      continue;
+    }
+    const A = { x: a.x + a.f * a.w * 0.34 * Math.cos(a.rot), y: a.y + a.f * a.w * 0.34 * Math.sin(a.rot) };
+    const nth = Math.max(0, i);
+    const T = { x: s.m.food.x + 24 + 34 * (nth - (Math.max(1, on.length) - 1) / 2), y: s.m.food.y - 4 };
+    const way = Math.max(0, q.way);
+    const B = { x: lerp(A.x, T.x, way), y: lerp(A.y, T.y, way) };
+    q.pts = strand(A, B, { sag: -(84 + 20 * nth) * way, wave: s.calm ? 0 : 5 + 10 * (1 - clamp(way)), phase: s.clock * 2.6 + nth, loops: 1.3 });
+  }
   const seen = crowdOf(b);
   for (const f of seen) if (!now.crowd.has(f.id)) now.crowd.set(f.id, { v: {}, art: f.art, open: 0, lit: 0 });
   for (const [id, q] of now.crowd) {
