@@ -23,8 +23,6 @@ const ALL: Readonly<Record<1 | 2 | 3, Arranged>> = {
   3: { free: 'under', works: 'back', back: 436, row: { y: 326, high: 60, lies: false } },
 };
 export const ARRANGED = ALL[HANDS];
-/** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back. Where the others rest in a row over her back it comes up between two of them (asked for so, 2026-12-23). `seat`: where it is when it rests; `room`: from there to the next; `over`: how high the hand is over her line. */
-export const slides = (seat: number, hand: number, over: number, room: number, u: number): number => { const far = over < 40 * u ? 74 * u : Math.max(30 * u, 0.42 * over), to = hand - Math.max(-far, Math.min(far, hand - seat)); return ARRANGED.free === 'back' && Math.abs(to - seat) > 0.3 * room ? seat + (Math.round((to - seat) / room - 0.8) + 0.8) * room : to; };
 /** How long she is in a fight, on such a page. */
 export const LONG = 960; const PAGE = { w: 1440, h: 800, /** her middle */ x: 713 } as const;
 /** How many pixels of a window are one of those. */
@@ -34,6 +32,11 @@ export const rowIn = (size: { readonly w: number; readonly h: number }): { reado
 /** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, and under her over that where her belly is level, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
 const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.215, to: 0.815 } } as const;
 export const footAt = (i: number, many: number, side: 'back' | 'under' = 'back'): number => { const { from, to } = FEET[side]; return from + ((to - from) * (i + 0.5)) / Math.max(1, many); };
+/** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back; but never beyond the first pane by her tail or the one before the stone of her brow, and from there it leans. Where the others rest in a row over her back it comes up between two of them (asked for so, 2026-12-23). `i` and `many`: its seat, and `seat` where its foot is when it rests; `hand`: where its hand is, and `over` how high over her line. */
+export const slides = (i: number, many: number, seat: number, hand: number, over: number, u: number): number => {
+  const room = (footAt(1, many) - footAt(0, many)) * LONG * u, far = over < 40 * u ? 74 * u : Math.max(30 * u, 0.42 * over), to = hand - Math.max(-far, Math.min(far, hand - seat)), at = ARRANGED.free === 'back' && Math.abs(to - seat) > 0.3 * room ? seat + (Math.round((to - seat) / room - 0.8) + 0.8) * room : to, is = footAt(i, many);
+  /* two of them never come up in the one place */ const least = 0.15 + 0.035 * i, most = 0.86 - 0.035 * (many - 1 - i); return Math.max(seat + (least - is) * LONG * u, Math.min(seat + (most - is) * LONG * u, at));
+};
 /** Where there are so many that they would stand in one another, all of them are smaller together: 1 as they are (asked for so, 2026-12-23). */
 export const smaller = (many: number): number => Math.max(0.72, Math.min(1, (((FEET.under.to - FEET.under.from) / Math.max(1, many)) * LONG) / 84));
 /** Half of a palm of so many hands, in lengths of hers. */
@@ -41,7 +44,7 @@ export const palmOf = (many: number): number => ((KNUCKLES / 2) * smaller(many))
 /** Where the palm of a hand is that has nothing to do, from where its arm leaves her, in pixels of that page: it hangs straight down, and the finger tips of one over her back are just over that. The one next to her brow lies along her back, for there it has room (asked for so, 2026-12-23). */
 const RESTS = { back: { x: 68, y: -62 }, brow: { x: 106, y: -13 }, under: { x: 46, y: 88 } } as const;
 /** The same for the arm in this seat, in lengths of hers. */
-export const restOf = (side: 'back' | 'under', i: number, many: number): { readonly x: number; readonly y: number } => { const { x, y } = RESTS[side === 'back' && i === many - 1 ? 'brow' : side]; const k = smaller(many) / LONG; return { x: x * k, y: y * k }; };
+export const restOf = (side: 'back' | 'under', i: number, many: number, /** It has nothing in it. */ bare = true): { readonly x: number; readonly y: number } => { const { x, y } = RESTS[side === 'back' && bare && i === many - 1 ? 'brow' : side]; const k = smaller(many) / LONG; return { x: x * k, y: y * k }; };
 /** How much the wrist of each gives that has nothing to do, 0 to 1, by its seat: they are all alike, and none is another's copy. */
 export const GIVES = [0.05, 0.3, 0.12, 0.38, 0.2] as const;
 /** In a fight on a desk. The line of her back is where this arrangement has it. */
