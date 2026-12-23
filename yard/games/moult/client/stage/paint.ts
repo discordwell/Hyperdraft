@@ -8,7 +8,7 @@ import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
 import type { Look, Made, Seen } from "./company.ts";
-import { imageOf } from "./ahead.ts";
+import { imageOf, sheetOf } from "./fetched.ts";
 import { onPins } from "./limbs.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
@@ -337,7 +337,7 @@ type Tex = { readonly t: WebGLTexture; ready: boolean };
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
-export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Where the picture begins under its border. */ readonly top: number };
+export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Where the picture begins under its border. */ readonly top: number; /** And where it begins and ends across the page. */ readonly sides: readonly [number, number] };
 export type Painter = {
   /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
   size(w: number, h: number, per: number, head?: number, ruled?: number): void;
@@ -348,6 +348,8 @@ export type Painter = {
   has(pic: string): boolean;
   /** Whether every picture asked for is in. */
   ready(): Promise<void>;
+  /** Keeps no picture but these: the beasts of the last fight go when another begins. */
+  keeps(those: (pic: string) => boolean): void;
   /** Triangles and pictures of the last frame, for whoever counts the work. */
   work(): { readonly draws: number; readonly triangles: number; readonly pixels: number };
   destroy(): void;
@@ -420,7 +422,8 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
   function upload(tex: Tex, src: TexImageSource): void {
     const g = gl!;
     g.bindTexture(g.TEXTURE_2D, tex.t);
-    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    // A sheet is unpacked with its colours multiplied already (fetched.ts).
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !(src instanceof ImageBitmap));
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     g.generateMipmap(g.TEXTURE_2D);
@@ -442,10 +445,10 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       if (!pic.startsWith("ground/")) upload(tex, standIn(pic).canvas);
       return tex;
     }
-    const img = imageOf(url);
-    const wait: Promise<void> = img.decode().then(() => {
+    const wait: Promise<void> = sheetOf(url).catch(() => imageOf(url).decode().then(() => imageOf(url))).then((sheet) => {
       if (dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
-      upload(tex, img);
+      upload(tex, sheet);
+      if (sheet instanceof ImageBitmap) sheet.close();
       if (pic === "leaf") for (const k of [gl!.TEXTURE_WRAP_S, gl!.TEXTURE_WRAP_T]) gl!.texParameteri(gl!.TEXTURE_2D, k, gl!.REPEAT);
       again();
     }).catch(() => undefined).finally(() => waits.delete(wait));
@@ -677,6 +680,12 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.uniform1f(kit.figure.u("uLid"), l.hung === true ? ground.top : -100000);
       if (l.wings !== undefined) g.uniform4f(kit.figure.u("uEdge"), ...l.wings.low);
       g.uniform1f(kit.figure.u("uWide"), (def.tall * def.w * l.tall) / def.h);
+      // Who is walking on comes out from behind the border.
+      if (l.comes !== undefined) {
+        const [from, to] = ground.sides, out = 400 * l.comes ** 6;
+        g.enable(g.SCISSOR_TEST);
+        g.scissor(Math.round((from - out) * per), 0, Math.round((to - from + 2 * out) * per), canvas.height);
+      }
       if (BOOK) {
         made(l, t);
         if (l.aim !== undefined) {
@@ -692,6 +701,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
         g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, 0);
       }
       pieces(l);
+      if (l.comes !== undefined) g.disable(g.SCISSOR_TEST);
     }
     lies(seen, t, false);
     g.bindVertexArray(null);
@@ -702,6 +712,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     want: (pic) => void whole(pic),
     has: whole,
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },
+    keeps: (those) => { for (const [pic, tex] of texes) if (pic !== "leaf" && !those(pic.split("#")[0]!)) { gl.deleteTexture(tex.t); texes.delete(pic); } },
     work: () => count,
     destroy: () => {
       dead = true;

@@ -14,7 +14,7 @@ import { atOyster } from "./audio/cues.ts";
 import type { Shape } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
-import { LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
+import { COMES, HERS, LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
@@ -23,8 +23,8 @@ import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 import { SLEEPS, TAKES_MS, WALK_MS } from "./pages/times.ts";
 
-/** How long the hand waits for the foes as a fight opens. */
-const OPENS_MS = 430;
+/** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
+const OPENS_MS = COMES.from + COMES.ms - 330, CLIMBS_MS = 170;
 /** How long an oyster's page stays once she has taken one of its things: it shuts (pages/oyster.tsx). */
 const SHUTS_MS = 480;
 
@@ -193,6 +193,21 @@ function kills(e: GameEvent, uid: number, within: Within): boolean {
   return next?.e === "defeated" && next.how === "killed";
 }
 
+/** Whether she has died in the step by then: nothing more is told of it but the end. */
+function gone(e: GameEvent, within: Within, at: At): boolean {
+  if (!lost(at) || within[0] === undefined) return false;
+  const all = flat(within[0]);
+  return all.slice(0, all.indexOf(e)).some((x) => x.e === "hp" && x.unit.unit === "player" && x.after <= 0);
+}
+const lost = (at: At): boolean => at.obs?.screen.view === "over" && at.obs.screen.result === "lost";
+/** She goes down: at the hit that ends her, or where she loses the last of her health without one. */
+const dies = (at: At): readonly Beat[] => [own("dies", HERO, 0), { beat: "hold", ms: at.level === "off" ? HERS.lies : HERS.holds + HERS.down + HERS.lies, press: "ends" }];
+function endsHer(e: Hit, within: Within, at: At): boolean {
+  if (!lost(at) || e.target.unit !== "player" || within[0] === undefined) return false;
+  const all = flat(within[0]), next = all.slice(all.indexOf(e) + 1).find((x) => (x.e === "hit" && x.target.unit === "player") || (x.e === "hp" && x.unit.unit === "player"));
+  return next?.e === "hp" && next.after <= 0;
+}
+
 /** Whether the same card strikes somebody else after this: the blow goes on, and does not wait for the one that falls. */
 function goesOn(e: GameEvent, within: Within): boolean {
   const play = within.find((b) => b.block === "play"), all = play === undefined ? [] : flat(play);
@@ -202,6 +217,7 @@ function goesOn(e: GameEvent, within: Within): boolean {
 /** At a rest: what a night does, up to the next day. */
 const sleeps = (within: Within): boolean => within.some((b) => b.block === "day" && b.label === "offDuty");
 function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
+  if (gone(e, within, at)) return [];
   switch (e.e) {
     case "hit": {
       const again = resumes(e, within, at);
@@ -210,23 +226,25 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       // What her cast had all of is said there.
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return again;
       const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
+      if (endsHer(e, within, at)) return [hit, ...dies(at)];
       if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit, ...again];
       const up = risesIn(e.target.uid, e, within) !== null, held = up ? LAST.breaks : weightAt(enemyId(e.target.uid), at) === "boss" ? LAST.boss : LAST.else;
       return [hit, own(up ? "last" : "ends", enemyId(e.target.uid), held, { n: held })];
     }
     case "block":
-      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }];
+      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
       // The last of it knocked off: she is bare from here, or its own is broken.
       // What she climbs out of goes with the moult, which has a picture of its own.
       return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") || (e.unit.unit === "player" && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "moult"))) ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
+      if (e.unit.unit === "player" && e.after <= 0 && lost(at)) return within[0] !== undefined && hitsIn(within[0]).some((h) => endsHer(h, within, at)) ? [] : dies(at);
       // What a night heals is counted up while she sleeps (pages/rest.tsx), not told by itself.
       return e.cause === "heal" && e.delta > 0 && !sleeps(within) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
       // The fight opens: they come on together, each shows what it means to do, and the hand is dealt as they draw back from it.
-      const opens = within[0]?.block === "encounterStart" ? flat(within[0]).filter((x) => x.e === "arrived") : [];
+      const start = within.find((b) => b.block === "encounterStart"), opens = start === undefined ? [] : flat(start).filter((x) => x.e === "arrived");
       if (opens.length > 0 && at.level !== "off") return e === opens.at(-1) ? [own("opens", enemyId(e.enemy), OPENS_MS)] : [];
       if (flat(within[0] ?? { t: "none" } as never).some((x) => x.e === "defeated" && x.enemy === e.enemy)) return [];
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];

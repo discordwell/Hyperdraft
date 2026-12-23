@@ -6,7 +6,7 @@ import { BOOK } from "./bestiary.ts";
 import { lay } from "./bits.ts";
 import type { Look, Seen } from "./company.ts";
 import type { Ground, Painter } from "./paint.ts";
-import { imageOf } from "./ahead.ts";
+import { imageOf } from "./fetched.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
 
@@ -129,6 +129,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
       if (h === null || l.made?.fell !== undefined || (l.made?.scraped ?? 0) >= 2) continue;
       g.save();
       if (l.s.sink > 0) { g.beginPath(); g.rect(l.x - l.tall * 3, l.y - l.tall * 3, l.tall * 6, l.tall * 3); g.clip(); }
+      if (l.comes !== undefined) { const [from, to] = ground.sides, out = 400 * l.comes ** 6; g.beginPath(); g.rect(from - out, -1000, to - from + 2 * out, 9000); g.clip(); }
       const at = stand(l, false);
       if (l.ring !== undefined) {
         g.beginPath();
@@ -157,6 +158,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     want: (pic) => void has(pic),
     has: (pic) => has(pic) !== null,
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },
+    keeps: () => undefined,
     work: () => ({ draws: 0, triangles: 0, pixels: canvas.width * canvas.height }),
     destroy: () => { dead = true; },
   };
