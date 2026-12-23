@@ -308,7 +308,7 @@ export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.ha
 const DEPTH = { 1: { calm: "blue", fight: "blue-fight", boss: "broadbill" }, 2: { calm: "sparks", fight: "sparks-fight", boss: "glim" }, 3: { calm: "bottom", fight: "bottom-fight", boss: "carmine" } } as const satisfies Record<number, Record<"calm" | "fight" | "boss", BedId>>;
 
 /** The beds of the bosses who share a depth with its first, by the enemy's key. */
-const OTHER: Readonly<Record<string, BedId>> = { hunter_boss_2b: "holdfast" };
+const OTHER: Readonly<Record<string, BedId>> = { hunter_boss_1b: "gloves", hunter_boss_2b: "holdfast" };
 
 /** The water at the depth the run stands at: calm between fights, tenser in one, and each boss's own. Before a run, the top's. */
 export function bedFor(page: PageKind, at: BedAt): BedId {
