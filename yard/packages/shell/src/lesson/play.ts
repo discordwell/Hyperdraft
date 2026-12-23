@@ -27,6 +27,16 @@ export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
 export const LESSON_LABEL = "PLAY THE LESSON";
 export const LESSON_TIP = { title: "Play the lesson", line: "A few steps on boards of their own. Your run waits." } as const;
 
+/** The same, where the story's opening waits to be asked for again too (game.ts `Intro.once`). */
+export const lessonTip = (store: Store<GameShape>): { readonly title: string; readonly line: string } =>
+  store.game.words.intro?.once === true ? { ...LESSON_TIP, line: `${LESSON_TIP.line} The next run opens with its pictures again.` } : LESSON_TIP;
+
+/** A press on the control: the lesson, and from the next run on the story from its beginning. */
+export function askLesson(store: Store<GameShape>): void {
+  store.tellAgain();
+  playLesson(store);
+}
+
 /** The lesson's mark on this device: how it was left. Absent until then. */
 export const lessonKey = (ns: Namespace): string => storageKey(ns, "lesson");
 /** The pages it was left on, for a device that keeps nothing. */
