@@ -296,7 +296,7 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   thumb: {
     go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: PROUD, hit: PROUD, hold: PROUD,
     more: (s, m) => {
-      const u = (m.t - 0.33) / 0.2, hop = u > 0 && u < 1 ? sin(u * PI) : 0;
+      const u = (m.t - 0.15) / 0.18, hop = u > 0 && u < 1 ? sin(u * PI) : 0;
       s.up += 0.05 * hop; s.near[1] += 7 * hop; s.near[2] += 4 * hop; s.jaw += 0.2 * hop;
     },
   },

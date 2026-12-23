@@ -405,6 +405,9 @@ export type CageTold = {
   readonly shut?: number;
   /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
   readonly won?: true | undefined;
+  /** How many bars went up or came down since the step began, and how much Hype, but for what a door took: the count goes with the sound of it (`cageNow`). */
+  readonly bars?: number;
+  readonly hype?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
@@ -413,8 +416,8 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
-  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, and what is in there is `there`. */
-  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there";
+  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`. */
+  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands";
   readonly gateAt?: number;
   /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
@@ -936,7 +939,7 @@ export type ThingLineProps = {
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };

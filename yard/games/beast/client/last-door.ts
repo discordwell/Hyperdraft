@@ -13,13 +13,13 @@ import { slamOf } from "./skin/foe-bodies.ts";
 
 export type LastDoor = "plain" | "boss";
 
-/** In ms at Normal: how long it is still from the slam, and from there to the page's turn. */
+/** In ms at Normal: from the slam until he turns to his camera (a plain door's is its fall's own 400: it is still for 160 of them, then he runs home), and from there to the page's turn. */
 export const LAST_DOOR: Readonly<Record<LastDoor, { readonly still: number; readonly won: number }>> = {
-  plain: { still: 160, won: 1140 },
+  plain: { still: 400, won: 1300 },
   boss: { still: 1500, won: 1300 },
 };
 /** From the end of the stillness: how long he has his thumb up for his camera (skin/acts.ts `THUMB`), and when he is there with it, which is when the win is heard and the first lamp comes up. */
-export const THUMB_MS = 1140, THUMB_AT = 400;
+export const THUMB_MS = 1300, THUMB_AT = 220;
 
 /** Which kind the door is that wins the fight on this observation; null for the front gate's fight, and off a fight. */
 export function lastDoor(o: BeastObs | null | undefined): LastDoor | null {

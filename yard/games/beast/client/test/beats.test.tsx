@@ -16,9 +16,9 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, COUNTED } from "../../content/keys.ts";
+import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { carries, cues } from "../beats.tsx";
+import { blowForce, carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
@@ -27,6 +27,7 @@ import { BURSTS, FLEES } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { LANDS } from "../skin/motions.ts";
+import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, STANDS_EMPTY, UNFOLDS } from "../room-door.ts";
 import { ROOM_ACTS, ruthAt } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { standing } from "../table.tsx";
@@ -257,11 +258,25 @@ describe("beast's cue table on the cage", () => {
     const { view, obs } = handOpen();
     const came = (them: string) => {
       const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: them, intent: null }] } } as unknown as BeastObs;
-      const arrived = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.scp3125, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      const arrived = { e: "arrived", enemy: 9, def: thingId("moth"), hp: 10, cast: null, from: null } as unknown as BeastEvent;
       return all(layOut(view, [block("enemyAct", arrived, cage("arrived", 1, 9))], room, room), "arrive").map((x) => x.b);
     };
     expect(came(BOSSES_LATER.enemies.unlocked)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", out: expect.objectContaining({ of: thingFigure(1) }) }]);
     expect(came(BOSSES_LATER.enemies.doorman)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right" }]);
+  });
+
+  // 2026-12-23, asked for so: the white lifts from an empty room, and what is in it comes out, with its sound, and is out before
+  // his hand goes.
+  it("lets the light fall on the empty room, then has SCP-3125 unfold with its sound, and waits for it", () => {
+    const { view, obs } = handOpen();
+    const { scp3125 } = BOSSES_LATER.enemies;
+    const arrived = { e: "arrived", enemy: 9, def: scp3125, hp: 1, cast: null, from: null } as unknown as BeastEvent;
+    const gone = { e: "defeated", enemy: 8, how: "fled" } as unknown as BeastEvent;
+    const laid = layOut(view, [block("endTurn", arrived, cage("entered", 1, 9), gone)], obs, obs);
+    const after = LIGHT_FALLS + STANDS_EMPTY;
+    expect(all(laid, "pose").map((x) => x.b)).toEqual([{ beat: "pose", who: thingFigure(9), pose: "unfolds", ms: UNFOLDS, after }]);
+    expect(all(laid, "sound").filter((x) => x.b.sound === "thing.arrive.boss").map((x) => x.b.after)).toEqual([after]);
+    expect(all(laid, "hold").map((x) => x.b.ms)).toEqual([INTO_THE_LIGHT, LIGHT_FULL, after + UNFOLDS]);
   });
 
   // Regression (seen on film, 2026-12-23): as SCP-3125's part was shut in, Ruth, her desk and her laptop were there in the
@@ -351,7 +366,7 @@ describe("beast's cue table on the cage", () => {
     const { f, thing, price } = shortCage();
     const { laid } = f.act("hold");
     const held = cageCue(laid, "held");
-    expect(beatsOf(held, "hit")).toEqual([{ beat: "hit", who: HERO, amount: price, blocked: false, by: null }]);
+    expect(beatsOf(held, "hit")).toEqual([{ beat: "hit", who: HERO, amount: price, blocked: false, by: null, force: blowForce(price) }]);
     // His health lost is told once: the player's own `hp` gives no beat of its own.
     expect(all(laid, "hit").filter((x) => x.b.who === HERO && x.c.seq < cageCue(laid, "shut").seq)).toHaveLength(1);
     const cell = all(laid, "defeat");
@@ -492,7 +507,7 @@ describe("beast's cue table on the cage", () => {
       };
     };
     const plain = told(room("beast_moth"));
-    expect(plain).toMatchObject({ door: DOOR_WINS, heard: ["door.shut", "door.quake"], thumb: 160, wins: 1, won: true });
+    expect(plain).toMatchObject({ door: DOOR_WINS, heard: ["door.shut", "door.quake"], thumb: 400, wins: 1, won: true });
     expect(plain.force).toBeGreaterThanOrEqual(0.5);
     expect(plain.win).toBeGreaterThan(plain.thumb);
     expect(plain.page).toBeGreaterThan(plain.win + 500);
