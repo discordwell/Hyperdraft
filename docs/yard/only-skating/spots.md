@@ -13,9 +13,10 @@ cards tried. **Tried**: the rule laid over the engine in a throwaway script, and
 fight with 60 health, played by a plain chooser that looks one turn ahead. In Act 1 that is 19 arrivals with nine
 different decks (the starter in the three opening fights), 13 or 14 decks in Act 2 and 9 in Act 3, where they are thin,
 3 to 9 cards, because that is what the test players arrive with. **Played**: by hand, with one deck or two. Anything
-else is a sum or a guess, and says so. **Rows**: the fight as it is in the game, on Hard, by the careful player from eight
-boards that whole runs came to an ordinary fight of the act with (`players/spots.ts`); health it cost without the trick
-and with it. He doesn't know a trick is there and looks one turn ahead, so he does it only where it helps him at once.
+else is a sum or a guess, and says so. **Rows**: the fight as it is in the game, on Hard, by the careful player from
+twelve boards that whole runs came to an ordinary fight of the act with (`players/spots.ts`); health it cost without the
+trick and with it. He doesn't know a trick is there and looks one turn ahead, so he does it only where it helps him at
+once.
 
 An entry with **Rows** is in the game, and its sentence and rule are the ones the page shows. The others are still to
 be built.
@@ -431,7 +432,7 @@ in the drain says nothing about them:
 - **Clears on turn 1:** the first never gets hold of it. The second does.
 - **Tried:** 9.1 health today, 9.1 with it there, 9.9 for a player who drags whenever he can. The same fight, another
   way.
-- **Rows:** 4 without, 4 with. In a fight of three turns he drags for nothing but the line he keeps.
+- **Rows:** 4 without, 4 with. In a fight of three turns he drags for nothing but the line he keeps: five of twelve.
 
 ### 2. The Teeming (`a2-first-swarm`, ramp; an opening fight)
 > **Each landing shuts one of three holes. Shut all three and it's over.**
@@ -449,7 +450,8 @@ in the drain says nothing about them:
   up. A deck of 40 a turn shuts one place a turn, and it is over on turn 3 with most of them never beaten. So it is
   where, and not how much.
 - **Clears on turn 1:** 108, one hole, two more. Turn 2 ends it.
-- **Rows:** 5 without, 5 with; 3.0 turns and then 2.5. The third hole was shut in three fights of eight.
+- **Rows:** 2 without, 3 with. The third hole was shut in four fights of twelve, on turn 3; in six by a player who goes
+  for it, for 2.
 
 ### 3. The Long Trench (`a2-trench`, ramp)
 > **Ride on two turns running and you're away: the fight is over.**
@@ -468,7 +470,7 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 216, and then 144 more. Or two turns with its line up, for a card.
 - **Played:** 12 health for it, 4 without. **Tried:** 9.5 today and 9.1 with it; a player who only counts health took it
   in two fights of ten.
-- **Rows:** 10 without, 9 with. Away in two fights of eight.
+- **Rows:** 7 without, 5 with; 3.1 turns and then 2.5. Away in three fights of twelve, on turn 2.
 
 ### 4. The Licensed (`a2-seal`, ledges)
 > **Land on a Privateer and leave him standing: you take his licence.**
@@ -485,8 +487,8 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 192, or a licence. The act may have two more fights with Privateers in them, and the map shows
   which.
 - **Played:** 1.5 health for it, a little more than nothing without.
-- **Rows:** 5 without, 6 with. Taken once in eight by a player who doesn't look for it; for one who takes it on turn 1
-  whatever else is there, 19.
+- **Rows:** 4 without, 5 with. Taken in three of twelve by a player who doesn't look for it; for one who takes it
+  whatever else is there, 15.
 
 ### 5. More Licences (`a2-bigger`, rail; comes back after The Licensed)
 > **He reads for two turns, then hits twice. Land on him: he starts again.**
@@ -505,8 +507,8 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 264, and he never gets to the end of a line.
 - **Tried:** 5.5 health today, 8.9 with the paper and the second Trooper. With one Trooper it cost nothing: she lands on
   the reader every turn anyway.
-- **Rows:** 4 before, with one Trooper and no paper; 3 with the paper and the second Trooper. With the second Trooper
-  and no paper it would be 9.
+- **Rows:** 4 before, with one Trooper and no paper; 4 with the paper and the second Trooper. With the second Trooper
+  and no paper it would be 8.
 
 ### 6. The Crater (`a2-bowl`, bowl)
 > **Ride before you land: one ride, a card comes Fixed; two, a part.**
@@ -522,8 +524,8 @@ in the drain says nothing about them:
   nothing but nerve.
 - **Clears on turn 1:** 256. It is one ride away from a card made better, and it knows.
 - **Played:** 19 health for one link and 29 for two; 4 or 5 without.
-- **Rows:** 9 without, 9 with. He never rides for it, since a part is worth nothing to a player who looks one turn
-  ahead.
+- **Rows:** 6 without, 8 with. He never rides for it, since a part is worth nothing to a player who looks one turn
+  ahead. One who rides for it whatever is coming gets it in eleven of twelve, for 25, and falls in five.
 
 ### 7. The Floating Man (`a2-air`, bowl)
 > **Land four tricks running, each worth more than the last: 25 coin.**
@@ -541,7 +543,7 @@ in the drain says nothing about them:
   use here on turn 1, and worth everything last.
 - **Clears on turn 1:** 224, and gets the third to fight.
 - **Counted:** never by itself. Three rising can be had 70 times in 100 and four 20, so it is mostly one ride.
-- **Rows:** 8 without, 6 with. Done twice in eight.
+- **Rows:** 6 without, 4 with. Done twice in twelve.
 
 ### 8. The Bought (`a2-debt`, ramp; comes back after The Floating Man)
 > **End your turn on his trick and he doesn't hit. Three times and he's out.**
@@ -549,7 +551,8 @@ in the drain says nothing about them:
   `letters` O, W and E, cut in its barrel. They catch fire one after another.
 - **The rule:** all fight. Each turn the front one does a trick, of a kind she has in her hand, and its sign stands over
   him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. At the E he is out of
-  the fight, and her oldest debt goes with him: nobody comes for it any more. If she owes nothing he leaves 40 coin.
+  the fight, and her oldest debt goes with him, as if she had paid it: its Bailiff is on her side from then on. If she
+  owes nothing he leaves 40 coin.
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
 - **There:** two of the Bought (112), then one more, as now.
@@ -558,7 +561,8 @@ in the drain says nothing about them:
   to be two.
 - **Clears on turn 1:** 224, and may beat him or play him. With three debts on the bill it plays.
 - **Tried:** 9.3 health today, 5.9 with the game there, 7.0 for a player who plays it every time. 3.6 turns, then 4.4.
-- **Rows:** 15 without, 7 with. The game is its own Block: a turn that ends on his trick is a turn he doesn't hit.
+- **Rows:** 8 without, 3 with. The game is its own Block: a turn that ends on his trick is a turn he doesn't hit. He
+  spells it out once in twelve; a player who goes for it, in six, for 5.
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
@@ -575,8 +579,8 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 256. The pot is then for whoever comes in to ask about dinner.
 - **Counted:** four cards in 74 turns of 100, five in 26, eight in 2.
 - **Tried:** 9.1 health today, 9.4 with this, 4.0 turns and then 3.5. With nothing of it on her it was 4.3.
-- **Rows:** 9 without, 13 with and one of eight lost; 3.5 turns and then 3.0. The dearest place of the act, and the
-  player who counts his cards is the one who doesn't pay for it.
+- **Rows:** 12 without, 11 with and two of twelve lost, one of them come to with 1 health; 3.7
+  turns and then 3.1. A dear place, and the player who counts his cards is the one who doesn't pay for it.
 
 ### 10. Two Licences (`a2-fees`, stairs)
 > **End a turn with your two longest kinds level: Privateers can't touch you.**
@@ -595,8 +599,7 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 240, and does it level for the coin if it can.
 - **Counted:** level by itself 20 times in 100, can be 61, for an eighth of the landing.
 - **Tried:** 10.9 health today; 3.6 with this, 6.9 once they have 40 more health each. 3.3 turns, then 4.6.
-- **Rows:** 9 without, 8 with. It pays its coin once in eight by itself, three times in eight for a player who goes for
-  it.
+- **Rows:** 4 without, 1 with. It pays its coin in three of twelve, on turn 1, whether he goes for it or not.
 
 ### 11. The Larder (`a2-larder`, ledges)
 > **Land tricks all of one kind and that shelf comes down.**
@@ -613,8 +616,8 @@ in the drain says nothing about them:
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.
 - **Counted:** by itself 13 times in 100, can 87, for a third of the landing. **Played:** 15 health for it, 6 without.
-- **Rows:** 11 without, 12 with. He never does it: what it gives comes after the fight. For a person it is the easiest
-  of the act to do, and the dearest in landing.
+- **Rows:** 9 without and one of twelve lost, 8 with and two. He never does it: what it gives comes after
+  the fight. For a person it is the easiest of the act to do, and the dearest in landing.
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
 > **Land on the pots: half on each of them, and nobody else comes.**
@@ -630,7 +633,7 @@ in the drain says nothing about them:
   left, and nobody else is coming. *A grind deck* has 119, so 59 each. The first man down, or the second one never.
 - **Clears on turn 1:** 216, and the next one walks in. 288 on the pots is the whole kitchen in one.
 - **Played:** 2 health for it, 4 without. It is the cheaper road, for whoever sees it.
-- **Rows:** 12 without, 11 with; 3.8 turns and then 2.3. He lands on the pots in every one: it is the cheaper road for
+- **Rows:** 8 without, 7 with; 3.1 turns and then 2.0. He lands on the pots in every one: it is the cheaper road for
   him too.
 
 ### 13. Acquired (`a2-rubble`, stairs)
@@ -650,8 +653,8 @@ in the drain says nothing about them:
   grind deck* 166, and either fells him now, and that is an ordinary fight with an ordinary card. To wait, the grind
   deck puts up Block and lands on nobody who eats. The flip deck has to spend three turns being careful, and isn't.
 - **Clears on turn 1:** 200, and is through in two turns. The rope is for whoever waits.
-- **Rows:** 8 without, 8 with. The rope once in eight; for a player who waits for it every time seven in eight, for 17
-  health.
+- **Rows:** 6 without, 5 with. He never takes the rope; a player who waits for it every time has it in ten of twelve,
+  for 13.
 
 ### 14. The Flyover (`a2-gap`, gap)
 > **Land for 90 to 120 and you're over the gap. More is too far.**
@@ -667,7 +670,7 @@ in the drain says nothing about them:
   Five-O left out. *A grind deck* has 287, or 116. A weak deck has 85, and looks for 5.
 - **Clears on turn 1:** 216, and then 144 more. Or 118, with two of these still up, and nobody.
 - **Counted:** by itself 6 times in 100, can 70, for half the landing. **Played:** 9 health for it, 2 without.
-- **Rows:** 19 without and one of eight lost, 16 with and none. Over in five of eight.
+- **Rows:** 11 without, 12 with; 3.3 turns and then 2.4. Over in ten of twelve, mostly on turn 1.
 
 ## Act 3
 
