@@ -761,6 +761,12 @@ export class Scene {
         });
         return;
       }
+      case "spent": {
+        const go = secs * 0.55;
+        this.own({ ...b, move: "lunge" }, go);
+        this.after(go, () => this.own({ ...b, move: "land" }, secs - go));
+        return;
+      }
       case "land": {
         if (at === undefined) return;
         // What the kin it met gives back.

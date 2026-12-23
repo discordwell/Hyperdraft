@@ -42,6 +42,8 @@ const MS = {
   eat: { on: 210, off: 160 },
   lunge: { on: 320, off: 0 },
   land: { on: 260, off: 300 },
+  // A strike of which nothing lands is told in one event: its way there and its end are one beat.
+  spent: { on: 580, off: 300 },
   leave: { on: 340, off: 0 },
   // What answers it, and what a card, an Act or the ink does.
   die: { on: 90, off: 0 },
@@ -317,10 +319,14 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   for (const c of strikes) {
     const who = FIG.follower(c.fish);
     const [first, ...rest] = c.blows.map((x) => ({ ...x, on: lands(x.i, x.foe) }));
+    if (c.hunter !== null && c.kin === null && c.past === 0) {
+      put(first!.on, own(lv, "spent", who, { to: FIG.foe(c.hunter), n: 0 }, k));
+      continue;
+    }
     put(first!.on, own(lv, "lunge", who, { to: FIG.foe(first!.foe) }, k));
     const past = rest.find((x) => x.ev === "strike");
     if (c.kin !== null) put(first!.on + 1, own(lv, "land", who, { to: FIG.foe(c.kin), n: c.dealt }, past === undefined ? k : k * 0.6), ...(c.back > 0 ? [own(lv, "land", FIG.foe(c.kin), { to: who, n: c.back }, 0)] : []));
-    if (c.hunter !== null) put((past ?? first!).on + 1, own(lv, "land", who, { to: FIG.foe(c.hunter), n: c.past }, k));
+    if (c.hunter !== null) put((past ?? first!).on + (c.past === 0 ? 0 : 1), own(lv, "land", who, { to: FIG.foe(c.hunter), n: c.past }, k));
     if (c.cut !== null) put(rest.at(-1)!.on, own(lv, "hurt", who, { to: FIG.foe(c.hunter!), n: c.cut }, k));
   }
 

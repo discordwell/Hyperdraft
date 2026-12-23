@@ -117,17 +117,19 @@ describe("a turn's end", () => {
       const ev = st.laid.flatMap((c) => (c.cue.t === "event" && c.cue.within.at(-1)?.block === "endTurn" ? [c.cue.event] : []));
       // Each blow on a kin, and each strike on the hunter, in the order they were told.
       const met = ev.flatMap((e) => (e.e === "mech" && (e.ev === "strike" || e.ev === "blow") && e.about?.block !== undefined && e.about.foe !== undefined ? [`${FIG.follower(e.about.block)} on ${FIG.foe(e.about.foe as number)} ${e.n}`] : []));
-      const lunges = own(st).filter((x) => x.b.move === "lunge");
+      const moves = own(st);
+      const lunges = moves.filter((x) => x.b.move === "lunge" || x.b.move === "spent");
       const hunter = st.before.screen.view === "encounter" ? st.before.screen.enemies.filter(isHunter).map((e) => FIG.foe(e.uid as number)) : [];
-      const lands = own(st).filter((x) => x.b.move === "land" && x.b.who.startsWith("f") && ((x.b.n ?? 0) > 0 || hunter.includes(x.b.to!)));
+      // One of which nothing lands comes in and ends in one beat.
+      const lands = moves.filter((x) => x.b.move === "spent" || (x.b.move === "land" && x.b.who.startsWith("f") && ((x.b.n ?? 0) > 0 || hunter.includes(x.b.to!))));
       expect(lands.map((x) => `${x.b.who} on ${x.b.to} ${x.b.n}`), st.key).toEqual(met);
       strikes += lunges.length;
       lunges.forEach((x, i) => {
         const next = lunges[i + 1];
-        const mine = lands.filter((y) => y.i > x.i && (next === undefined || y.i <= next.i));
+        const mine = lands.filter((y) => y === x || (y.i > x.i && y !== next && (next === undefined || y.i <= next.i)));
         for (const y of mine) {
           expect(y.b.who, `${st.key}: who goes in is who lands`).toBe(x.b.who);
-          expect(st.laid[y.i]!.at, `${st.key}: it has come in as it lands`).toBeGreaterThanOrEqual(st.laid[x.i]!.at + st.laid[x.i]!.dur);
+          if (y !== x) expect(st.laid[y.i]!.at, `${st.key}: it has come in as it lands`).toBeGreaterThanOrEqual(st.laid[x.i]!.at + st.laid[x.i]!.dur);
         }
         if (next === undefined) return;
         after++;
