@@ -93,6 +93,26 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   "card.discard": SHARED["card.discard"],
   "card.shuffle": SHARED["card.shuffle"],
   "card.remove": SHARED["card.rip"],
+  // Under the pointer: a thumb over the card's edge, barely there.
+  "card.over": fx(60, -17, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(3000, 0.08), q: 1.4, attack: 0.002 });
+    s.burst({ at: 0.012, dur: 0.02, type: "bandpass", freq: s.vary(1700, 0.08), q: 1.2, attack: 0.003, peak: 0.5 });
+  }),
+  // Picked up: its paper flexes as it leaves the fan.
+  "card.lift": fx(130, -10, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(2600, 0.06), q: 1.3, attack: 0.0006, peak: 0.7 });
+    swish(s, 0.004, 0.11, 1300, 3600, 0.7);
+  }),
+  // Back in the hand: it slides in among the others and taps home.
+  "card.home": fx(170, -10, (s) => {
+    swish(s, 0, 0.12, 3000, 1100, 0.6);
+    s.burst({ at: 0.115, dur: 0.014, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.1, attack: 0.0006 });
+  }),
+  // Taken up off the table: the paper slides, and is drawn away.
+  "card.take": fx(220, -8, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006, peak: 0.6 });
+    swish(s, 0.005, 0.19, 900, 3400, 0.8);
+  }),
   "card.gain": fx(340, -4, (s) => {
     swish(s, 0, 0.1, 2600, 900);
     glow(s, 0.03, 1320, 0.26, 0.6);
@@ -391,7 +411,34 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     grit(s, 0.3, 0.6, 30, 200, 1500, [-20, -8], 0.8);
   }, 1),
 
+  // ---- Going on
+  // A boot on turf and stone: its heel, then its sole, and a little grit under it.
+  "walk.step": fx(150, -7, (s) => {
+    s.footfall(0, 1, s.vary(560, 0.1));
+    s.footfall(0.034, 0.5, s.vary(1150, 0.1));
+    grit(s, 0.01, 0.07, 6, 900, 2600, [-20, -10]);
+  }),
+  // Into a place: two steps on a stone floor, the second farther in, and the air of the room.
+  "page.in": fx(620, -6, (s) => {
+    s.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 320, to: 180, q: 0.8, attack: 0.09, peak: 0.35 });
+    s.footfall(0.02, 1, s.vary(520, 0.06));
+    knock(s, 0.02, 170, 0.09, 0.5);
+    s.footfall(0.24, 0.6, s.vary(470, 0.06));
+    knock(s, 0.24, 150, 0.1, 0.28);
+  }, 2),
+  // Back to the map: a breath of air going up, and the board of stone under it set down.
+  "page.out": fx(420, -9, (s) => {
+    s.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 260, to: 720, q: 0.9, attack: 0.08, peak: 0.6 });
+    knock(s, 0.2, 230, 0.08, 0.6);
+    grit(s, 0.21, 0.12, 7, 700, 2200, [-20, -10]);
+  }, 2),
+
   // ---- The interface
+  // A control pressed: a small stone pushed home.
+  "ui.press": fx(110, -8, (s) => {
+    knock(s, 0, 430, 0.045, 0.8);
+    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2600, q: 1.3, attack: 0.0005, peak: 0.45 });
+  }),
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });

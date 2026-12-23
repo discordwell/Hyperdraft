@@ -7,7 +7,7 @@
 // over `DelveSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
+import type { Beat, PageKind, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
@@ -18,7 +18,7 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // Cards
-  "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  "card.over", "card.lift", "card.home", "card.take", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
@@ -31,8 +31,10 @@ export const SOUNDS = [
   "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
+  // Going on (2026-12-23): her steps over the map, into a place and back to the map
+  "walk.step", "page.in", "page.out",
   // The interface
-  "ui.full",
+  "ui.full", "ui.press",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
@@ -324,3 +326,38 @@ export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
   rest: bedFor("rest", { act: null, boss: false }),
   ending: bedFor("ending", { act: null, boss: false }),
 };
+
+/**
+ * The sound of one page turning into the next (2026-12-23, as asked: "every sound that is missing or late"): she steps into
+ * the mine as a run starts, and into every place but a fight, which has its own (`fight.start`); the map comes back under
+ * her. The ending's own sound is the run's.
+ */
+export function pageSound(from: PageKind, to: PageKind): DelveSound | null {
+  if (to === "title" || to === "newRun" || to === "fight" || to === "ending" || from === "fight" || from === "title") return null;
+  return to === "run" ? "page.out" : "page.in";
+}
+
+/** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
+const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|move|work)\b/;
+
+/**
+ * The sound of the player's own hand on the page (the shell's `GameAudio.touch`; 2026-12-23, as asked: "every sound that is
+ * missing or late"): a control pressed is a small stone pushed home, but for one whose press is heard by what it does. A
+ * card of the hand is heard under the pointer, taken up, laid back in the hand and refused; one laid on a block is the
+ * course's (`row.lay`).
+ */
+export function touchSound(what: Touch, on: Touched): DelveSound | null {
+  const card = on.kind === "card";
+  switch (what) {
+    case "press":
+      return !card && !HEARD.test(on.id) ? "ui.press" : null;
+    case "over":
+      return card ? "card.over" : null;
+    case "lift":
+      return card ? "card.lift" : null;
+    case "back":
+      return card ? "card.home" : null;
+    case "refused":
+      return "ui.full";
+  }
+}
