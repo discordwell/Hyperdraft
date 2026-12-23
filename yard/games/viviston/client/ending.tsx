@@ -43,15 +43,18 @@ function useTale(boxes: number, lights: number): Tale {
     add(TOLD.rest, { rest: true });
     return k === 0 ? [{ at: 0, tale: out.at(-1)!.tale }] : out;
   });
-  const [n, setN] = useState(pace() === 0 ? 1 : 0), word = useRef(-Infinity);
+  const [n, setN] = useState(pace() === 0 ? 1 : 0), began = useRef(0), word = useRef(-Infinity);
+  useEffect(() => { began.current = performance.now(); }, []);
   useEffect(() => {
     const next = steps[n];
     if (next === undefined) return;
     const wait = setTimeout(() => {
+      // It is told by the clock: where pictures are slow, what is late comes at once, and the tale is no longer for it.
+      const now = performance.now() - began.current, to = Math.max(n + 1, steps.filter(({ at }) => at <= now).length);
       // Now and then a quarter that comes on is heard over the radio: with every one of them it would be a rattle.
-      if (next.tale.lights > (steps[n - 1]?.tale.lights ?? 0) && next.at - word.current > TOLD.word * pace()) { word.current = next.at; sound.word({ gain: -7 }); }
-      setN(n + 1);
-    }, next.at - (steps[n - 1]?.at ?? 0)), all = (): void => setN(steps.length);
+      if (steps[to - 1]!.tale.lights > (steps[n - 1]?.tale.lights ?? 0) && now - word.current > TOLD.word * pace()) { word.current = now; sound.word({ gain: -7 }); }
+      setN(to);
+    }, next.at - (performance.now() - began.current)), all = (): void => setN(steps.length);
     addEventListener("pointerdown", all);
     addEventListener("keydown", all);
     return () => { clearTimeout(wait); removeEventListener("pointerdown", all); removeEventListener("keydown", all); };
@@ -128,14 +131,14 @@ export function EndPage(props: Props) {
   const lit = won ? tale.lights : obs.lights, sum = (n: number, words: string): ReactNode => <li><b>{n}</b><span>{words.replace(/^\d+ /, "")}</span></li>;
   return (
     <Page {...props} at="end" dead={!won} place={won ? (obs.lights > 0 ? "arrived" : "dark") : "end"} last stand={lies(box, won)} hidden={Array.from({ length: tale.boxes }, (_, i) => boxPart(i))} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
-      <City box={box} {...city} lit={lit} of={obs.lightsMax} />
+      <City box={box} {...city} far={!won} lit={lit} of={obs.lightsMax} />
       <div className="hf-end" data-won={won}>
         <h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
         <ul className="hf-sums">
           {sum(count, (won ? END.arrived : END.carried)(all))}
           {sum(lit, END.lights(lit))}
         </ul>
-        {won && <div className="hf-landed" style={{ top: base }}>{Array.from({ length: tale.boxes }, (_, i) => <Landed key={i} i={i} racks={obs.racks.all} comes={i === tale.boxes - 1} style={spot(i, across, wide)} />)}</div>}
+        {won && <div className="hf-landed" style={{ top: base }}>{Array.from({ length: tale.boxes }, (_, i) => <Landed key={i} i={i} racks={obs.racks.all} comes={tale.lights === 0} style={spot(i, across, wide)} />)}</div>}
         <figure className="hf-before" style={{ top: limb.y(0) - h * (phone ? 0.09 : 0.065) }}>{before !== null && <img src={before} alt="" />}<figcaption>{END.before}</figcaption></figure>
         <Road obs={obs} box={box} won={won} told={tale.road} />
         <div className="hf-became" data-told={tale.rest}>

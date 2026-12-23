@@ -8,12 +8,13 @@ import type { Engine } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { LEFT } from "../../content/story.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
-import type { Owed } from "../../mechanics/road.ts";
+import type { CameAt, Owed, Told } from "../../mechanics/road.ts";
 import type { Tally } from "../../mechanics/tally.ts";
 import { tallyOf } from "../../mechanics/tally.ts";
 import type { JarOnShelf } from "../../mechanics/things.ts";
 import { ONCE, jarShelf } from "../../mechanics/things.ts";
-import type { Shape } from "../engine.tsx";
+import type { Model, Shape } from "../engine.tsx";
+import { CUTS, TRADES } from "./times.ts";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
 /** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what; who stood there as she died, that one first; and whether she wore any Shell. */
@@ -83,3 +84,14 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
     return { ...(run.relics.includes(ONCE) ? free(seen) : seen), more } as Observation;
   },
 });
+
+/** The deck is open to take a card out of, and there is one to be had for the gold she has. */
+export function takesOut(m: Model): boolean {
+  const o = m.shown ?? m.obs, f = o?.screen;
+  return m.taking && f?.view === "fence" && !f.removalUsed && o!.run.gold >= f.removalPrice;
+}
+
+/** Whether this, of what an answer at an event does, is a card that is cut out of her deck. */
+export const isCut = (x: Told, paid: boolean): boolean => x.card !== undefined && (x.glyph === "remove" || (paid && game.content.cards[x.card.id]?.type !== "junk"));
+/** How long what an answer takes, or what it gives, is on its way. */
+export const sideMs = (t: Partial<Pick<CameAt, "pays" | "gets">>, side: "pays" | "gets"): number => ((t[side]?.length ?? 0) === 0 ? 0 : t[side]!.some((x) => isCut(x, side === "pays")) ? CUTS.cut + CUTS.falls : TRADES[side]);

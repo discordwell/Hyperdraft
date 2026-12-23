@@ -1,11 +1,12 @@
-// The small event at a signal, put before her and under the page's words. It takes no clicks and holds nobody up: whoever
-// answers ends it. It happens once: whoever comes back to the page from the wiki finds it as it was left.
+// The small event at a signal, put before her and under the page's words, so that nothing of it lies over a button (asked
+// for by the lead, 2026-12-23). It takes no clicks and holds nobody up: whoever answers ends it. It happens once: whoever
+// comes back to the page from the wiki finds it as it was left.
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Reach } from "../fight/arms-types.ts";
-import { her, placeOf, under } from "../her-layer.tsx";
+import { bear, her, placeOf, under } from "../her-layer.tsx";
 import { pace as moves, quick } from "../move/pace.ts";
 import { usePoint } from "../point.ts";
 import { body } from "../ship.ts";
@@ -74,7 +75,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
       if (early && !sits) return;
       if (!early && from < 0) {
         from = t;
-        void ship.tell({ hang: false });
+        bear({ hang: false });
         waits = says(cues(told), when);
       }
       const [w, h] = [innerWidth, innerHeight], as = `${w}x${h}x${dots}`;
@@ -121,7 +122,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
         layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GOES * moves(), fill: "forwards" }).finished.then(() => layer.remove(), () => layer.remove());
       } else layer.remove();
       arms.dispose();
-      void her()?.tell({ hang: true });
+      bear({ hang: true });
     };
   }, [told, when, kinds.join(), box, container.id]);
   return null;
