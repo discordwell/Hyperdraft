@@ -37,7 +37,7 @@ minion(N, "wandering_healer", "Wandering Healer", 3, 3, 3,
        target="any:character", play=lambda g, me, m, t: g.heal(t, 4, me),
        ember=lambda g, me, card, t: g.heal(own_hero(g, me), 3, me), aim="own")
 
-minion(N, "smoke_drinker", "Smoke Drinker", 2, 1, 4, "After either player burns a card, gain +1 Attack.",
+minion(N, "smoke_drinker", "Smoke Drinker", 2, 1, 3, "After either player burns a card, gain +1 Attack.",
        "kamigawa/devouring_greed", on={"burned": lambda g, me, m, seat, info: g.buff(m, 1)}, worth=1.5)
 
 

@@ -366,7 +366,12 @@
 .yg-guess small { font-size: 12.5px; opacity: .75; }
 .t-choice:has(.yg-guess:not(.yg-turns-up) small)::before { content: 'What does it answer?'; font: 700 18px var(--t-display); }
 .t-choice:has(.yg-guess:not(.yg-turns-up) small)::after { content: var(--yg-guess); font-size: 14px; }
-.yg-guessed { position: absolute; z-index: 16; display: flex; gap: .2em; padding: .16em .24em; transform: translate(-50%, -50%); background: #a81f33; color: #fff3df; font-size: calc(76 * var(--s)); box-shadow: 0 .1em 0 #641020, 0 .3em .4em rgb(20 20 50 / .5); animation: yg-stamp .36s cubic-bezier(.3, 0, .2, 1.6); pointer-events: none; }
+.yg-verdict { position: absolute; z-index: 16; width: 0; height: 0; pointer-events: none; }
+.yg-shown { position: absolute; left: calc(var(--shown) / -2); top: calc(var(--shown) * -.66); width: var(--shown); height: calc(var(--shown) * 1.32); --shown: calc(230 * var(--s)); filter: drop-shadow(0 calc(14 * var(--s)) calc(18 * var(--s)) rgb(20 16 40 / .5)); }
+.yg-shown > .yg-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.yg-shown-back { display: grid; place-items: center; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); color: var(--cut); opacity: 0; }
+.yg-verdict[data-shown] .yg-guessed { top: calc(20 * var(--s)); } /* its name is read under the stamp */
+.yg-guessed { position: absolute; display: flex; gap: .2em; padding: .16em .24em; transform: translate(-50%, -50%); background: #a81f33; color: #fff3df; font-size: calc(76 * var(--s)); box-shadow: 0 .1em 0 #641020, 0 .3em .4em rgb(20 20 50 / .5); }
 .yg-guessed[data-right] { background: #1c7a5e; box-shadow: 0 .1em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .5); }
 
 /* ---- cards held out to be picked from */
@@ -430,12 +435,14 @@
 @keyframes yg-from-above { from { transform: translateY(calc(-120 * var(--s))); opacity: 0; } }
 @keyframes yg-from-below { from { transform: translateY(calc(120 * var(--s))); opacity: 0; } }
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
-@keyframes yg-stamp { from { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
+.yg[data-phone] .yg-shown { --shown: 128px; }
+.yg[data-phone] .yg-guessed { font-size: 34px; }
+.yg[data-phone] .yg-verdict[data-shown] .yg-guessed { top: 12px; }
 .yg[data-phone] .yg-stops { font-size: 13px; }
 .yg[data-phone] .yg-question .yg-says { max-width: 100%; text-align: center; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
@@ -458,7 +465,7 @@
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
 .yg[data-phone] .yg-life:has(.yg-danger) { z-index: 3; }
-.yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
+.yg[data-phone] .yg-loss { left: 0; top: 96%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life:has(.yg-loss) { z-index: 15; }
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-pad { z-index: 5; }

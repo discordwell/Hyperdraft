@@ -106,6 +106,7 @@ export function splinters(at: Spot, { n, colours, u, way = 0, spread = TAU, spee
 
 const HOT = ['#fffbe0', '#ffe08a', '#ffb040', '#ff7a26', '#e0401c'] as const;
 const COLD = ['#ffffff', '#d8f0ff', '#9fd4ff', '#5fa4f4', '#3a6fe0'] as const;
+const BLUE = ['#e8f6ff', '#8fcbff', '#4a9cf0', '#2466d0', '#1c3c9c'] as const;
 /** Sparks out of a fire: they shoot up, hang, drift and go out. `cool`: theirs burns blue. */
 export function embers(at: Spot, n: number, u: number, t0: number, { ms = 900, up = 420, wide = 1, cool = false, from = 0 } = {}): Act {
   const tone = cool ? COLD : HOT, all = Array.from({ length: n }, () => {
@@ -271,6 +272,56 @@ export function molten(from: Spot, bed: Spot, picture: Picture | null, size: rea
       x.rotate((1 - t) * (bed.x < from.x ? 1 : -1) * 2.2);
       x.scale(k, k);
       heated(x, picture, size[0], size[1], 1 - 0.35 * t, cool);
+    },
+  };
+}
+
+/** A pane that was held up to be read burns where it is, runs together into a stone and drops into its bed: one thing all the way. */
+export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Picture | null, size: readonly [number, number], t0: number, ms: number): Act {
+  const start = { x: from.x + from.w / 2, y: from.y + from.h / 2 }, high = Math.max(size[1], from.h * 0.12);
+  const trail = Array.from({ length: 40 }, () => ({ at: rnd(0.16, 0.96), x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(0.03, 0.07) }));
+  const way = (t: number) => clamp((t - 0.12) / 0.88) ** 2.1, wide = (t: number) => { const s = out(clamp(t / 0.66)), big = 1.9 - 0.9 * clamp((t - 0.55) / 0.45) ** 2; return [from.w + (size[0] * big - from.w) * s, from.h + (size[1] * big - from.h) * s] as const; };
+  return {
+    t0, ms, draw(x, t) {
+      x.save(); // blue, or it is lost before the bright window
+      for (const e of trail) {
+        const age = (t - e.at) / 0.3;
+        if (age < 0 || age > 1) continue;
+        const p = bow(start, bed, high, way(e.at)), [w, h] = wide(e.at);
+        x.globalAlpha = 0.9 * (1 - age);
+        x.fillStyle = BLUE[Math.min(4, Math.floor(age * 5))];
+        x.beginPath();
+        x.arc(p.x + e.x * w * 0.4, p.y + e.y * h * 0.3 + size[1] * 0.8 * age * age, size[0] * e.r * (1.5 - age), 0, TAU);
+        x.fill();
+      }
+      x.restore();
+      const p = bow(start, bed, high, way(t)), [w, h] = wide(t), cut = 0.5 - 0.25 * clamp(t / 0.45), turns = clamp((t - 0.3) / 0.35), hot = clamp(t / 0.16) * (1 - 0.8 * clamp((t - 0.3) / 0.35));
+      x.translate(p.x, p.y);
+      const deep = x.createRadialGradient(0, 0, 0, 0, 0, Math.max(w, h) * 0.95);
+      deep.addColorStop(0, `rgba(36,102,208,${0.85 * hot})`);
+      deep.addColorStop(0.5, `rgba(48,120,226,${0.45 * hot})`);
+      deep.addColorStop(1, 'rgba(48,120,226,0)');
+      x.fillStyle = deep;
+      x.fillRect(-w, -h, 2 * w, 2 * h);
+      x.beginPath(); // its corners run in to the edges of the stone
+      for (const [a, b] of [[0, -0.5], [cut, -cut], [0.5, 0], [cut, cut], [0, 0.5], [-cut, cut], [-0.5, 0], [-cut, -cut]]) x.lineTo(a * w, b * h);
+      x.closePath();
+      x.lineWidth = Math.max(2, w * 0.05); // its lead
+      x.strokeStyle = '#1d2747';
+      x.globalAlpha = turns;
+      x.stroke();
+      x.globalAlpha = 1;
+      x.clip();
+      if (pane) { x.globalAlpha = stone ? 1 - turns : 1; x.drawImage(pane, -w / 2, -h / 2, w, h); }
+      if (stone) { x.globalAlpha = turns; x.drawImage(stone, -w / 2, -h / 2, w, h); }
+      x.globalCompositeOperation = 'lighter';
+      x.globalAlpha = 0.85 * hot;
+      const g = x.createLinearGradient(0, h / 2, 0, h / 2 - h * (0.5 + 1.2 * t)); // from its foot up
+      g.addColorStop(0, '#d5ecff');
+      g.addColorStop(0.5, '#3f8ef0');
+      g.addColorStop(1, '#3f8ef000');
+      x.fillStyle = g;
+      x.fillRect(-w / 2, -h / 2, w, h);
     },
   };
 }

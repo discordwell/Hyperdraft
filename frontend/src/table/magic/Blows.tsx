@@ -97,9 +97,9 @@ export function Blows() {
     draw(hits.flatMap(([from, to, n], nth) => {
       const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to);
       if (!b) return [];
-      if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: Math.min(3, n * 0.5 - 2) });
-      else say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
-      if (last && !whom) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 });
+      if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
+      else if (whom || !last) say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
+      if (last && !whom) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); // the last blow is one
       const size = last && !whom ? 1.9 : Math.min(1.5, 0.8 + n * 0.09), mine: Omit<Drawn, 'key'>[] = [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, size, late: lands, flew: lands - wind }];
       if (!a || still()) return mine;
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;

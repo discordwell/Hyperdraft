@@ -197,12 +197,12 @@ it('an attack that has hit nobody yet does not go for their Active', async () =>
 it('what an attack will leave stays foreseen until it hits', async () => {
   await sit('fight');
   const { board } = recorded.fight, foe = board.foe.active, cards = board.cards as Record<string, { hp_left?: number }>;
-  const after = { ...board, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30 } } }, whole = String(cards[foe].hp_left);
+  const after = { ...board, you: { ...board.you, hand: [...board.you.hand, 'drawn'] }, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30 } } }, whole = String(cards[foe].hp_left);
   foreseen = after;
   then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
     beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
-  const said: string[] = [];
-  const look = () => { const bar = document.querySelector('.pk-front[data-who=foe] .pk-hp')!, will = bar.querySelector('em:not([data-went])'), now = bar.querySelector('b')!.textContent! + (will ? ` then ${will.textContent}` : ''); if (said[said.length - 1] !== now) said.push(now); };
+  const said: string[] = [], early: string[] = []; // backs of cards that have not been drawn yet, once it is let go
+  const look = () => { const bar = document.querySelector('.pk-front[data-who=foe] .pk-hp')!, will = bar.querySelector('em:not([data-went])'), now = bar.querySelector('b')!.textContent! + (will ? ` then ${will.textContent}` : ''); if (said[said.length - 1] !== now) said.push(now); if (sent.length) early.push(...[...document.querySelectorAll<HTMLElement>('.pk-hand [data-ghost]')].map((e) => e.dataset.thing!)); };
   look();
   const watch = setInterval(look, 10);
   const attack = document.querySelector('.pk-strike[role=button]:not([aria-disabled])')!;
@@ -212,5 +212,7 @@ it('what an attack will leave stays foreseen until it hits', async () => {
   press(attack, 'mouse');
   await waitFor(() => expect(said[said.length - 1]).toBe('30'), { timeout: 5000 });
   clearInterval(watch);
-  expect(said).toEqual([whole, `${whole} then 30`, '30']);
+  expect(said.slice(0, 2)).toEqual([whole, `${whole} then 30`]);
+  expect(said.slice(2)).not.toContain(whole); // it only counts down now
+  expect(early).toEqual([]);
 });
