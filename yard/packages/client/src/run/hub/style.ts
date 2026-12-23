@@ -61,7 +61,7 @@ export const HUB_CSS = `
 @keyframes dawn-pool { 0%, 24% { opacity: 0; } 34% { opacity: 0.9; } 40% { opacity: 0.9; } 100% { opacity: 0; } }
 @keyframes dawn-lamp { 0%, 24% { opacity: 1; } 34%, 100% { opacity: 0; } }
 @keyframes dawn-glass { 0%, 26% { opacity: 1; } 62%, 100% { opacity: 0; } }
-@keyframes dawn-grey { 0%, 26% { opacity: 0; } 55% { opacity: 0.5; } 100% { opacity: 0; } }
+@keyframes dawn-grey { 0%, 26% { opacity: 0; } 55% { opacity: 0.6; } 100% { opacity: 0; } }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
 /* A lead that came today: its pin falls onto the wall map from the hand that pins it, one after another, and rings once. */

@@ -38,7 +38,7 @@ import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { MAP_GOES } from "./Carry.tsx";
-import { DAWN, Dawn } from "./Dawn.tsx";
+import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
@@ -491,8 +491,9 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const snap = useSnap();
   const pace = usePace();
   const run = snap.shown?.run;
-  const [dawn] = useState(props.dawn === true);
-  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, dawn ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
+  const [fromNight] = useState(props.dawn === true);
+  const dawn = useDawn(fromNight);
+  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, fromNight ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
   const [calendar, setCalendar] = useState(false);
   // How often the telephone has rung.
   const [rings, setRings] = useState(0);
@@ -531,7 +532,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
         inert={props.file || calendar || atDoor}
-        behind={<WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />}
+        behind={
+          <>
+            <WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />
+            {dawn && <FirstLight window={inPic(pic, layout.window)} />}
+          </>
+        }
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <ShakingPhone ring={telephone ? rings : 0} act={act} />

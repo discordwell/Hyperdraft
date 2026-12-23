@@ -12,31 +12,47 @@ import { useHold } from "./parts.tsx";
 /** In ms at Normal: how long it takes from the office's first frame, and when in it there is light enough for the day's leaf to be torn. */
 export const DAWN = { lasts: 840, leaf: 400 } as const;
 
-/** `pic` the office's painting, `window` the window's glass in it. */
-export function Dawn(props: { readonly pic: Rect; readonly window: Rect }) {
+/** Whether the night still ends: from the office's first frame, where he comes to it out of a night. */
+export function useDawn(night: boolean): boolean {
   const pace = usePace();
-  const [day, setDay] = useState(false);
-  useHold(day ? null : DAWN.lasts * pace, () => setDay(true));
+  const [ends, setEnds] = useState(night);
+  useHold(ends ? DAWN.lasts * pace : null, () => setEnds(false));
   useEffect(() => {
-    const press = () => setDay(true);
+    if (!ends) return;
+    const press = () => setEnds(false);
     window.addEventListener("pointerdown", press, true);
     window.addEventListener("keydown", press, true);
     return () => {
       window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("keydown", press, true);
     };
-  }, []);
-  if (day || pace === 0) return null;
+  }, [ends]);
+  return ends && pace !== 0;
+}
+
+const LIGHTS = { "--dawn": `${DAWN.lasts}ms`, "--night": NIGHT, "--lamplight": LAMPLIGHT, "--first-light": FIRST_LIGHT } as CSSProperties;
+const at = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
+
+/** The first of the day in the window's glass (`window`), behind the painted bars. */
+export function FirstLight(props: { readonly window: Rect }) {
+  return (
+    <span className="dawn" aria-hidden="true" style={LIGHTS}>
+      <span className="dawn-grey" style={at(props.window)} />
+    </span>
+  );
+}
+
+/** The dark over the office's painting (`pic`), its lamp, and the dark in the window, which goes first. */
+export function Dawn(props: { readonly pic: Rect; readonly window: Rect }) {
   const { pic, window: w } = props;
-  const [l, t, r, b] = [(w.x / pic.w) * 100, (w.y / pic.h) * 100, ((w.x + w.w) / pic.w) * 100, ((w.y + w.h) / pic.h) * 100].map((v) => `${v}%`);
+  const [l, t, r, b] = [w.x / pic.w, w.y / pic.h, (w.x + w.w) / pic.w, (w.y + w.h) / pic.h].map((v) => `${v * 100}%`);
   const room = { clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l} ${t}, ${l} ${b}, ${r} ${b}, ${r} ${t}, ${l} ${t})` };
   return (
-    <span className="dawn" data-dawn="true" aria-hidden="true" style={{ ["--dawn" as string]: `${DAWN.lasts}ms`, ["--night" as string]: NIGHT, ["--lamplight" as string]: LAMPLIGHT, ["--first-light" as string]: FIRST_LIGHT } as CSSProperties}>
+    <span className="dawn" data-dawn="true" aria-hidden="true" style={LIGHTS}>
       <span className="dawn-room" style={room} />
       <span className="dawn-pool" style={room} />
       <span className="dawn-lamp" />
-      <span className="dawn-glass" style={{ left: w.x, top: w.y, width: w.w, height: w.h }} />
-      <span className="dawn-grey" style={{ left: w.x, top: w.y, width: w.w, height: w.h }} />
+      <span className="dawn-glass" style={at(w)} />
     </span>
   );
 }
