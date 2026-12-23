@@ -40,6 +40,8 @@ type Read = {
   bail: number;
   /** What the end itself had taken off her before their turn, whatever they then do. */
   own: number;
+  /** What of that was a price and no hit: the place's for the landing, a gift's. */
+  price: number;
   /** Their turn ran (not when the landing ended the fight). */
   theirs: boolean;
   /** The fight ended with nobody of theirs left. */
@@ -67,6 +69,7 @@ function readEvent(r: Read, e: GameEvent): void {
     case "hp":
       if (e.unit.unit === "player") {
         r.hers += e.delta;
+        if (!r.theirs && e.delta < 0 && e.by !== undefined && e.by.src !== "enemy") r.price -= e.delta;
         if (e.after <= 0) r.down = true;
         else if (r.down) {
           r.down = false;
@@ -120,7 +123,7 @@ function readEvent(r: Read, e: GameEvent): void {
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[]): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, wipe: 0, closes: 0, held: 0, stops: new Set() };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, wipe: 0, closes: 0, held: 0, stops: new Set() };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -157,7 +160,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
   const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.goes && !f.falls ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
-  const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.wipe > 0 ? { wipe: r.wipe } : {}), ...(r.closes > 0 && r.blocked === 0 ? { closes: r.closes } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
+  const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.wipe > 0 ? { wipe: r.wipe } : {}), ...(r.price > 0 && r.price < -r.hers ? { price: r.price } : {}), ...(r.closes > 0 && r.blocked === 0 ? { closes: r.closes } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
   const thing = end.t === "thing" ? (line?.thing ?? null) : null;
@@ -181,6 +184,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     letsGo: (land ?? thing)?.letsGo ?? 0,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
+    ...(land?.collected === undefined || r.won ? {} : { collects: { n: land.collected, blow: land.nextBlow ?? null } }),
     brings: land?.brings ?? false,
     wins: r.won,
     took,

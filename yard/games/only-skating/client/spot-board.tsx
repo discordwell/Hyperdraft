@@ -143,7 +143,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const p = props.phone === true;
   const look = p ? TOUCH : DESK;
   const row = rowOf(trick.key);
-  const pays = row?.pays ?? [];
+  const pays = trick.still ? [] : (row?.pays ?? []);
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
@@ -151,6 +151,9 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const then = props.then ?? null;
   const gone = trick.state === "gone";
   const spoilt = !gone && then?.state === "gone";
+  // Where a price of the place outlives its trick, the sign says that alone and stays as bright. Regression (2026-12-23, a
+  // fresh player at The Play, Again): it went dark as the first man fell, and each landing took her 6 health as before.
+  const dim = (gone && !trick.still) || spoilt;
   const lit = then === null ? props.lit : then.does === true || then.state === "done";
   const note = then === null ? trick.note : then.note;
   /** How far the thing is, for a trick that takes more than one: "two left". */
@@ -184,7 +187,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN + r.drop, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
     <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN) + r.drop, width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
-      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: gone || spoilt ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
+      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: dim ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
         {under && (

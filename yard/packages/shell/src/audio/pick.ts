@@ -3,8 +3,8 @@
 
 import type { AudioMix, Beat, BedAt, Delivered, EventOf, FallAhead, GameAudio, GameShape, HeardAs, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
 
-/** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, the page's turning, or the player's hand on it. */
-export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" };
+/** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, the page's turning, the player's hand on it, or nobody's asking. */
+export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" | "far" };
 
 /**
  * The sounds a delivered cue plays: every one its cue table asks for by a `sound` beat, as it asks; then, unless one of
@@ -66,6 +66,21 @@ export function heardAs<G extends GameShape>(audio: GameAudio<G>, page: PageKind
 /** The drawn beds to have ready from here (`GameAudio.soon`): none before a run. */
 export function bedsSoon<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): readonly string[] {
   return obs === null || audio.at === undefined ? [] : (audio.soon?.(page, audio.at(obs)) ?? []);
+}
+
+/** The far sound of a page now (`GameAudio.far`); null for none. */
+export function farWanted<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): SoundAsk | null {
+  return audio.far?.sound(page, obs === null || audio.at === undefined ? NO_RUN : audio.at(obs), obs) ?? null;
+}
+
+/** A middling blow, as a game's beats name the sound of one. */
+const A_BLOW: Beat = { beat: "hit", who: "", amount: 8, blocked: false, by: null };
+
+/** The blow a volume is tried by as it is let go in the settings (`GameAudio.blow`); null for none. */
+export function triedBy<G extends GameShape>(audio: GameAudio<G>): SoundAsk | null {
+  if (audio.blow !== undefined) return audio.blow;
+  const sound = audio.beat?.(A_BLOW) ?? null;
+  return sound === null ? null : { sound };
 }
 
 /** The mix a game plays with: its own parts over the first game's (packages/client skin-a.ts `audio`). */

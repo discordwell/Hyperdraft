@@ -17,6 +17,7 @@ import { VALUE } from "../shape.tsx";
 import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { script } from "./scripted.ts";
 
 type C = typeof client;
 const PLANT = "plant:wrong-claim";
@@ -34,7 +35,7 @@ function planted(): C {
       </>
     );
   };
-  const scripted = (v?: string | null) => client.frames.scripted(v).filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names)/.test(t))).slice(0, 1).map((f) => ({ ...f, id: `${f.id}+planted`, tags: [...f.tags, PLANT] }));
+  const scripted = (v?: string | null) => script(v).frames.filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names)/.test(t))).slice(0, 1).map((f) => ({ ...f, id: `${f.id}+planted`, tags: [...f.tags, PLANT] }));
   return {
     ...client,
     views: { ...client.views, fight },

@@ -34,7 +34,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
@@ -125,6 +125,8 @@ export type End = {
   readonly longest?: number;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
+  /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
+  readonly collects?: { readonly n: number; readonly blow: Blow | null };
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */
@@ -151,6 +153,8 @@ export type End = {
     readonly wipe?: number;
     /** What of `takes` they close in with; absent where Block of hers met any of it, since nobody can say which. */
     readonly closes?: number;
+    /** What of `takes` the end costs her by itself, no hit (the place's price for a landing, a gift's); absent where that is all of it or none. */
+    readonly price?: number;
     readonly bail?: number;
   } | null;
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */

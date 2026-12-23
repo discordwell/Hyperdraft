@@ -26,7 +26,7 @@ vi.mock("../../content/index.ts", async (actual) => {
   const cards = real.game.content.cards;
   const card = Object.entries(cards).find(([id]) => id === RENAMED)![1];
   const content = { ...real.game.content, cards: { ...cards, [RENAMED]: { ...card, name: `${card.name} (renamed)` } } };
-  return { ...real, game: { ...real.game, content, tunings: delveTunings(content) } };
+  return { ...real, game: { ...real.game, content, tunings: { ...real.game.tunings, ...delveTunings(content) } } };
 });
 
 const HOSTED = hostedFolders();

@@ -27,7 +27,7 @@ import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
 import { deal, dealAll, dealThing, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
-import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, velvetOf, weigh } from "./park.ts";
+import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { bringingIn, landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
@@ -418,7 +418,9 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   }
   stamps(es, s, landing.deals, stamped);
   // What the place asks comes last: a fight that anything the landing set off has won asks nothing.
-  if (es.enc.outcome === null) landCost(es, s, costs);
+  if (es.enc.outcome !== null || costs === null) return;
+  landCost(es, s, costs);
+  if (es.enc.outcome === null) struck(es, s, costs.n);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

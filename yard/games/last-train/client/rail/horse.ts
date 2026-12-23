@@ -58,8 +58,6 @@ const RIDERS: Readonly<Record<string, Horse>> = {
   },
 };
 
-export const gallops = (id: string): boolean => RIDERS[id] !== undefined;
-
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 /** How a leg stands at `u` of a bound (0 stretched out in the air), its reach `long` times the cruise's. */

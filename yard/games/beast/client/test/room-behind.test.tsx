@@ -22,8 +22,9 @@ import type { Shape } from "../engine.tsx";
 import { BESIDE, FADES, LEFT, placeOfStop, shadeOver, stageScene } from "../room-behind.tsx";
 import { ART } from "../shape.tsx";
 import { PALETTE } from "../skin.tsx";
+import { script } from "./scripted.ts";
 
-const frames = client.frames.scripted(null);
+const frames = script(null).frames;
 const saved = (id: string): GameState => {
   const f = frames.find((x) => x.id === id);
   if (f?.save == null) throw new Error(`no frame ${id}`);
@@ -104,6 +105,33 @@ describe("the page of what a won fight pays", () => {
         expect(pageOf(store, PHONE)).toContain('data-behind="won"');
       });
 
+  // Regression (Act 2 by eye, 2026-12-23): the Snack Bag's heal was heard over the lockers, where no health is drawn.
+  for (const speed of ["normal", "instant"] as const)
+    it(`says what a trophy healed him as the fight was won, with his health, once it is told: ${speed}`, () => {
+      const hurt = (trophies: string[]): GameState => {
+        const s = nearlyWon("encounter-beast_a3_dogs");
+        s.run.relics = trophies as typeof s.run.relics;
+        s.run.hp = 40;
+        return s;
+      };
+      const { store, clock } = storeOf(hurt(["beast_snack_bag"]), speed);
+      const heals = (): string | undefined => /data-won-heal="(\d+)"/.exec(pageOf(store))?.[1];
+      const key = store.obs()!.legal.find((l) => l.key === "endTurn:press")!.key;
+      expect(store.send({ kind: "act", key: key as never })).toBeNull();
+      if (speed === "normal") {
+        for (let t = 0; t < 400 && modelOf(store).shown?.screen.view === "encounter"; t++) clock.advance(50);
+        // The page is there before the heal is told, and says nothing of it yet.
+        expect(heals()).toBeUndefined();
+      }
+      store.settleNow();
+      const o = modelOf(store).obs!;
+      expect(heals()).toBe("4");
+      expect(pageOf(store)).toContain(`Healed 4. Health ${o.run.hp} of ${o.run.maxHp}`);
+      const none = storeOf(hurt([]), speed).store;
+      win(none);
+      expect(pageOf(none)).not.toContain("data-won-heal");
+    });
+
   it("leaves the room as the run goes on, and stands in the corridor where the page was opened from a save", () => {
     const { store } = storeOf(nearlyWon("encounter-beast_moths"));
     win(store);
@@ -123,9 +151,9 @@ describe("the page of what a won fight pays", () => {
 });
 
 describe("a stop between fights", () => {
-  it("stands in its place: Nan's block for her shop in every act, else the corridor of its floor", () => {
+  it("stands in the corridor of its floor, the Shop's too", () => {
     const placeAt = (id: string): string => placeOfStop(modelOf(storeOf(saved(id)).store));
-    expect(["shop", "shop-act2"].map(placeAt)).toEqual([ART.home, ART.home]);
+    expect(["shop", "shop-act2"].map(placeAt)).toEqual([ART.hall, "bg/offices/filing"]);
     expect(["study", "study-held"].map(placeAt)).toEqual([ART.hall, "bg/offices/filing"]);
     const third = storeOf(nearlyWon("encounter-beast_a3_dogs")).store;
     win(third);

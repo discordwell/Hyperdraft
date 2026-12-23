@@ -9,7 +9,8 @@
  * by placeNote itself.
  */
 export const KEEP_CLEAR = [
-  '[data-region="run-bar"]',
+  '[data-region="run-bar"]:not(.his)',
+  ".his > *",
   '[data-region="caption"]',
   '[data-region="day-line"]',
   ".hot-label",
@@ -17,6 +18,8 @@ export const KEEP_CLEAR = [
   '[data-thing="calendar"]',
   "[data-pin]",
   "[data-pin-tag]",
+  // The two faces over the day strip, each with its case's name (on a phone "Each pin is a lead." lay over the boss's).
+  "[data-ahead]",
   // The map's signs and the district names it shows (the words build's look, 2026-12-09: the map's first note stood over
   // the pawnshop's sign and the office's boot).
   ".building .sign",

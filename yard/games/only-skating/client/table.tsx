@@ -1028,8 +1028,8 @@ const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ??
 const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
   glyph: "grows",
   n: g.to,
-  times,
-  tip: `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.`,
+  times: g.times ?? times,
+  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
 });
 
 /** A call for people who are all here already: nobody comes, so it has no sign. */

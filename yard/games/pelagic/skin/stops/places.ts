@@ -3,7 +3,7 @@ import { alive, hangs, moves, still, type Box, type Piece, type Way } from '../a
 import { actor, asleep, at, bubbles, faint, line, octopus, oval, p, path, stand, standHer, stroke, type At, type Laid } from '../unknowns/kit.ts'
 import { rising } from '../story/water.ts'
 import type { Den } from './rest.ts'
-import { bowl, fan, hoop, lids } from './things.ts'
+import { bowl, fan, hoop } from './things.ts'
 
 /** The two places every den has, each in its act's own colours: a great shell for a bed, and a yard to practise in. */
 type Bed = { readonly shell: readonly [string, string], readonly shut: string, readonly rib: string, readonly soft: readonly [string, string], /** What lies on its back, behind her. */ readonly on?: string, /** What she has pulled up over her. */ cover(): string }
@@ -36,8 +36,8 @@ export function sleeper(act: Act, { shell, shut, rib, soft, on = '', cover }: Be
   const over = moves(cover(),[236,510,596,206],breathes(1.055,[530,700]))
   if (!d.asleep) return [back, alive(standHer(act,maren.x,maren.y,maren.w,{ arms: { ...tucked, ...arms<Laid>(reaching,under) } }),{ ms: 10600, blinks: 21000, from: 3000, dozes: true, ways: [breathes(1.02,[520,640],-.7)] }), over, front,
     ...rising((x,y,r) => bubbles([x,y,r]),[[676,402,9],[688,398,14]],{ up: 260, ms: 11800 }).map(b => ({ ...b, only: true as const }))]
-  const x = maren.x-10, y = maren.y+44, lying = { angle: -10, arms: { ...tucked, ...arms<Laid>({ to: [[640,600],[700,640],[730,700]] },under) } } as const
-  return [back, still(octopus(act,x,y,maren.w,lying) + faint(octopus(act,x,y,maren.w,{ ...lying, ink: '#f3e2ea' }),.42) + lids(x,y,maren.w,lying.angle),[120,200,760,560]), over, front, still(bubbles([700,372,16],[738,312,24],[728,240,32]),[680,200,90,200])]
+  const x = maren.x-10, y = maren.y+44, lying = { angle: -10, shut: 1, arms: { ...tucked, ...arms<Laid>({ to: [[640,600],[700,640],[730,700]] },under) } } as const
+  return [back, still(octopus(act,x,y,maren.w,lying) + faint(octopus(act,x,y,maren.w,{ ...lying, ink: '#f3e2ea' }),.42),[120,200,760,560]), over, front, still(bubbles([700,372,16],[738,312,24],[728,240,32]),[680,200,90,200])]
 }
 
 const hoops = [[1210,300],[1420,318],[1630,302]] as const

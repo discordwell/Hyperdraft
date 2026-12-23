@@ -25,6 +25,9 @@ const knot = round(45, ...LOOP) + round(-45, ...LOOP) + round(45, -26, -14, 0, -
 const over0 = (s: string): string => `<g transform="scale(-1 1)">${s}</g>`;
 const SHELL = [10, 40, 10, 40, 18, 18, 48, 6, 78, 18, 86, 40, 86, 40] as const, UNDER = [12, 54, 12, 54, 84, 54, 84, 54, 74, 78, 48, 91, 22, 78] as const;
 
+const PLATE_EATEN = drop("green", 28, 26, 0.68) + drop("green", 66, 26, 0.68) + k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90);
+const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 9) + m(paint, 36, 91, 36, 91, 42, 70, 58, 58, 78, 62, 90, 76, 91, 91, 91, 91);
+
 /** The quiet moves (glyphs.tsx `MOVES`). */
 const MOVES: Readonly<Record<string, string>> = {
   // The hit's own jaws thrown wide, and no colour on them yet.
@@ -125,7 +128,8 @@ const RULES: Readonly<Record<string, string>> = {
   // The copper, and the fire under it.
   cooks: sign(...[22, 48, 74].map((x) => m("red", x, 58, x + 11, 76, x + 7, 91, x - 7, 91, x - 11, 76)), m("ochre", 14, 20, 14, 20, 82, 20, 82, 20, 80, 46, 64, 58, 32, 58, 16, 46), k("umber", 6, 8, 90, 8, 90, 24, 6, 24)),
   // Drops, and what they do to a plate.
-  sours: sign(drop("green", 28, 26, 0.68), drop("green", 66, 26, 0.68), k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90)),
+  sours: sign(PLATE_EATEN),
+  squirts: sign(PLATE_EATEN),
   // A drop, and what drinks it.
   drinks: sign(drop("green", 38, 56, 1.1), w("umber", 13, 90, 8, 46, 60)),
   // An eye, and then on.
@@ -181,6 +185,9 @@ const STATES: Readonly<Record<string, string>> = {
   counted: sign(...[18, 38, 58, 78].map((x) => L(10, x, 14, x, 82)), z("red", 10, 6, 70, 90, 26)),
   dry: sign(drop("bone", 48, 52, 1.36), z("red", 11, 12, 86, 84, 10)),
   thirsty: sign(drop("bone", 48, 50, 1.4)),
+  // Its tail up, and nothing out of it yet; and what has come out at the root of it.
+  unhit: sign(TAIL("bone")),
+  sprayed: sign(TAIL("umber"), drop("green", 44, 42, 0.62), drop("green", 17, 26, 0.52), drop("green", 17, 66, 0.62)),
   sees: sign(L(7, 12, 22, 40, 8, 78, 14), m("bone", 4, 52, 4, 52, 24, 34, 48, 28, 72, 34, 92, 50, 92, 50, 72, 70, 48, 77, 24, 70), o("ochre", 48, 51, 17), dot("ink", 48, 51, 9)),
   shutDoor: sign(m("umber", 12, 91, 12, 91, 12, 44, 24, 16, 48, 6, 72, 16, 84, 44, 84, 91, 84, 91), l(48, 8, 48, 90), k("slate", 12, 40, 38, 38, 38, 46, 12, 48), k("slate", 12, 70, 38, 68, 38, 76, 12, 78), dot("ink", 64, 54, 7), L(8, 64, 54, 64, 70)),
   // A door that stands open.

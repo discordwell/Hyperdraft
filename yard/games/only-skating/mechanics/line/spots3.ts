@@ -436,6 +436,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-rewrite": {
     says: (h) => `Landing with any Grip left costs ${heldOn(h)} health. Wipe out: the fight is over.`,
+    still: (h) => `Landing with any Grip left costs ${heldOn(h)} health.`,
     rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight. Each Critic who steps in cuts a card out of your next hand for every trick you landed that was of the same kind as the one before it.`,
     name: "The new ending",
     thing: "curtain",

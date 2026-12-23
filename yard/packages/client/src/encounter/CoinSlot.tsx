@@ -33,7 +33,7 @@ export function CoinSlot(props: { readonly m: EncounterModel; readonly step: str
       onClick={(ev) => {
         ev.stopPropagation();
         if (sale.enough) store.press(`mech:case:buy:${props.step}`);
-        else store.setStatus(`That is ${sale.price} ${sale.pays}. You have not got it.`);
+        else store.refuse(`That is ${sale.price} ${sale.pays}. You have not got it.`);
       }}
       style={{
         ...chipColours("board"),

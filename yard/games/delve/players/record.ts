@@ -22,7 +22,7 @@ import type { CourseCardData, CourseState, CourseTuning, Laid, Place, WorkRules 
 import { COURSE } from "../mechanics/types.ts";
 // The Work's rules as the module passes them in play (data.ts `workRules`), so a recorder's dry run reads what the
 // engine reads (the T4 r4 verifier's break D6: a copy here let a test hold the copy and not the module's).
-import { workRules } from "../mechanics/course/data.ts";
+import { cardWidth, workRules } from "../mechanics/course/data.ts";
 import { oreCount } from "../mechanics/course/forge.ts";
 import { faceOf, freeBlocks } from "../mechanics/course/work.ts";
 import { isLight } from "../mechanics/course/ops/counts.ts";
@@ -47,7 +47,7 @@ export type TurnRecord = {
   /** Cards in hand the course can lay: with course data and not in the tuning's `dead`. */
   readonly layable: number;
   readonly laid: number;
-  /** Blocks the row takes (a spike its `spikeWidth`). */
+  /** Blocks the row takes (`cardWidth` of each card). */
   readonly widths: number;
   /** Something stands on the course at the turn's start, a flat wall not counted as standing. */
   readonly standing: boolean;
@@ -121,11 +121,10 @@ export function courseData(game: Game, card: string): CourseCardData | undefined
   return def?.type === "junk" ? undefined : def?.mech?.["course"] as CourseCardData | undefined;
 }
 
-/** A card's width on the course: its face's cost, a spike the tuning's `spikeWidth`. */
+/** A card's width on the course, as its words say it (mechanics/course/data.ts `cardWidth`). */
 export function widthOn(game: Game, t: CourseTuning, card: string): number {
   const def = game.content.cards[card as CardId];
-  if (courseData(game, card)?.kind === "spike") return t.spikeWidth;
-  return def !== undefined && def.type !== "junk" && def.type !== "habit" ? def.base.cost : 1;
+  return def !== undefined && def.type !== "habit" ? cardWidth(def, courseData(game, card) ?? null, t) : 1;
 }
 
 /** The card is a light (Lampstone, Light the Room): the one test of a light (ops/counts.ts `isLight`; A4 r2, LN444). */

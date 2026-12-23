@@ -78,6 +78,8 @@ export const PILOTS: Readonly<Record<string, () => Pilot>> = {
       road: keen,
     };
   },
+  later: knowing({ ...KNOWS, later: true }, PLAIN),
+  first: knowing({ ...KNOWS, first: true }, PLAIN),
   bold: knowing(KNOWS, { ...PLAIN, bold: 1.9 }),
   meek: knowing(KNOWS, { ...PLAIN, bold: -1 }),
   // Those that break the rule of the game: no moult at all, every turn, only when nothing is coming, and sitting at a full shell. And the shiniest card with the best hands.

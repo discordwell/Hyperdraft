@@ -37,8 +37,15 @@ export function Plate(props: {
   readonly u?: number | undefined;
   /** The key a press on it sends (a target), or null. */
   readonly actionKey?: string | null | undefined;
+  /** A press on it does nothing and opens no page, for one who presses among others whose press acts (ui/Tip.tsx `TipOpts.acts`). */
+  readonly acts?: true | undefined;
   /** Every tooltip stands clear of it (`data-tip-clear`, ui/Tip.tsx `placeTip`): its numbers are what the player weighs. */
   readonly clear?: boolean | undefined;
+  /**
+   * Whether the statuses' row under the bar stands while it holds none (a desk's: a phone's plate is one row). Absent, it
+   * does. False: the plate is one row high until a status comes, and the row opens under the bar, which stays where it is.
+   */
+  readonly emptyRow?: boolean | undefined;
   /** Whose plate it is is down for good: it goes once its bar has run out, so nothing of him stands over his body. */
   readonly over?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
@@ -50,7 +57,7 @@ export function Plate(props: {
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
   // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }) });
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const hpRow = (
@@ -67,7 +74,7 @@ export function Plate(props: {
   );
   const after = p.after === undefined ? null : <HpAfter figure={p.figure} after={p.after} u={u} />;
   // On a phone an empty row is none: a narrow plate wrapped it under the health, and stood taller than its neighbours.
-  const statuses = phone && p.statuses.length === 0 ? null : <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
+  const statuses = (phone || props.emptyRow === false) && p.statuses.length === 0 ? null : <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
   // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
   // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
   // desk, under it.

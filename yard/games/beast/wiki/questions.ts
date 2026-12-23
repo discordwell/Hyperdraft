@@ -16,18 +16,10 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, listedOr, manyHits, numberWord, readMakes, removal, restHeals, share, waiting } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
-/** What a trophy waits for, by the one thing it acts on (mechanics/cage/offers.ts): everything that brings it by name where those are few, else what they do and some of them. */
-const BRINGS: Readonly<Record<(typeof waiting)[number]["mark"], (all: string, some: string) => string>> = {
-  "Special Guest": (all) => `${all}, which can make a thing a Special Guest`,
-  Jittery: (all) => `${all}, which can make a thing Jittery`,
-  "Creeped Out": (_all, some) => `a card or a trophy that makes things Creeped Out, such as ${some}`,
-  "Used up": (_all, some) => `a card that is used up or uses up others, such as ${some}`,
-  Hype: (_all, some) => `a card or a trophy that uses Hype, such as ${some}`,
-};
 const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
 /** What three Loud 1 cards and one of the big noise's least have in common. */
 const big = cage.bigLoud;
@@ -236,7 +228,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "call-sign",
       q: "What does the door with an arrow over a thing mean?",
-      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones.",
+      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure at the door is who comes next, and the number by its hourglass is what it hits for first.",
       also: ["Why did another one come in?", "What is the arrow and door sign?"],
     },
   ],
@@ -349,7 +341,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "get-trophies",
       q: "How do I get trophies?",
-      a: `You get trophies from Nan after your first fight, from Hard fights, from Stores on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
+      a: `You get trophies from the open lockers after your first fight, from Hard fights, from Stores on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
       also: ["Where do trophies come from?", "How do I get more trophies?"],
     },
   ],
@@ -357,22 +349,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, each boss and each Hard fight's big thing has ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
+      a: `On Hard, each boss and each Hard fight's big thing has at least ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],
-  // 2026-12-22: these come only to a run that holds something they act on, and nothing on their pages said so.
+  // 2026-12-23: a trophy of Act 2 or 3 is not in Act 1's offers, and nothing on its page said so.
   ...Object.fromEntries(
-    waiting.map(({ key, id, name, mark, makers, some }) => [
+    inSomeActs.map(({ id, name, from }) => [
       `r:${id}`,
-      [
-        {
-          id: `${key.replaceAll("_", "-")}-comes`,
-          q: `When can I be offered ${name}?`,
-          a: `${name} is offered only once you have ${BRINGS[mark](listedOr(makers), listedOr(some))}.`,
-          also: [`Where do I get ${name}?`, `Why do I never see ${name}?`],
-        },
-      ],
+      [{ id: `${id.replace(/^beast_/, "").replaceAll("_", "-")}-comes`, q: `When can I be offered ${name}?`, a: `${name} is offered ${from}.`, also: [`Where do I get ${name}?`, `Why do I never see ${name}?`] }],
     ]),
   ),
 };

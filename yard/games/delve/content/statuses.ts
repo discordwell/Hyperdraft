@@ -52,14 +52,14 @@ export const takesMoreWords = (bps: number): string => `${shareWords(bps / ONE_B
 export const dealsLessWords = (bps: number): string => `${shareWords(1 - bps / ONE_BPS)} less`;
 
 /** When a status that spares a fresh stack loses one (rule 76), said. */
-const FALLS = "It loses a point at the end of each of its turns, but not the first after you put it on";
+const FALLS = "It loses a point a turn, from its second turn on";
 
 const DELVE: readonly StatusDef[] = [
   // In a person's words (T5 r4 looker-rules R8, looker-screen S32): "adds 1 to each of its owner's hits a stack".
   { id: RISE, behaviour: "hitBonus", ticks: "never", name: "Rise", note: "Rise: each point adds 1 to every hit its holder makes, for the rest of the fight" },
   { id: RAVENOUS, behaviour: "hitBonus", ticks: "never", name: "Ravenous", note: "Ravenous: each point adds 1 to every hit this foe makes while it stands unlit in the caves' dark" },
   // A3 r1 (synthesis 5; L122): core's damage over time with no drop (`ticks` never), so it carries a build.
-  { id: CRACKS, behaviour: "overTime", ticks: "never", name: "Cracks", note: "Cracks: as its turn starts, this foe loses 1 health for each point, and Guard does not stop it. Cracks never wear off" },
+  { id: CRACKS, behaviour: "overTime", ticks: "never", name: "Cracks", note: "Cracks: as its turn starts, this foe loses 1 health a point, past Guard. Cracks never wear off" },
   // A3 r1 (synthesis 5; L116): each spares the stack you put on, so it outlasts the turn it is put on.
   { id: UNDERMINED, behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Undermined", note: `Undermined: hits on this foe deal ${takesMoreWords(RULE_FACTORS.exposed)}. ${FALLS}` },
   { id: BLINDED, behaviour: "dealsLess", ticks: "sideEnd", sparesFresh: true, name: "Blinded", note: `Blinded: this foe's hits deal ${dealsLessWords(RULE_FACTORS.shaken)}. ${FALLS}` },

@@ -817,7 +817,8 @@ function Harm(props: { readonly after: End["after"]; readonly own?: number | und
 
 /**
  * At the foot of a landing's button, in RIDE ON's own iron: what those it leaves standing do to her this turn (`Harm`), or
- * that it leaves none. Where her turn goes on, what the place asks for the landing, or nothing. Regression (2026-12-23, a fresh player): a landing said what it did
+ * that it leaves none. Where the place or a gift takes a price for the landing and they hit her too, the two stand
+ * after the whole (`twoOf`). Regression (2026-12-23, a fresh player): a landing said what it did
  * to them alone, and one that stopped at Velvet's 1 let the four beside her kill the player unsaid.
  */
 export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "after" | "own">; readonly hp: number | null; readonly phone: boolean; readonly wide: number; readonly then?: EndNumbers | null | undefined }) {
@@ -827,16 +828,20 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
   const wins = props.then == null || props.then.wins === UNSURE ? e.wins : props.then.wins;
   const thenOwn = props.then == null || props.then.own === UNSURE ? undefined : props.then.own;
   const now = harmOf(e.after, props.hp, e.own);
-  if (e.goesOn === true && (e.after?.takes ?? 0) === 0 && !e.wins) return null;
   const look: CSSProperties = wins && e.wins ? {} : { background: "var(--game-iron)", color: "var(--paper)" };
   // What it takes off her though nobody is left to do it (Blood In). Regression (2026-12-23, a fresh player): the seal
   // said that all of them were down, and the landing took the last of her health.
   const asks = (then ?? e.after)?.takes ?? 0;
-  const size = phone ? 11 : 15;
+  const size = phone ? 11 : 16;
+  const wide = props.wide - (phone ? 14 : 22);
+  // The two are written as large as the whole, and only where the row holds all three: while a card changes it, it says that change.
+  const parts = then === undefined || harmOf(then, props.hp, thenOwn).says === now.says ? twoOf(e.after, props.hp) : null;
+  const besides = parts === null ? 0 : (parts.join("").length * EM.digit + 1) * size + glyph;
+  const two = glyph + 4 + now.says.length * EM.digit * size + besides <= wide ? parts : null;
   const says = ALL_DOWN.length * EM.letter + (asks === 0 ? 0 : 1.4 + String(asks).length * EM.digit);
   const fits = Math.min(1, (props.wide - (phone ? 10 : 18)) / (says * size));
   return (
-    <span className="display" data-land-takes={e.wins && e.after?.takes === 0 ? "none" : (e.after?.takes ?? (e.own === undefined ? "unknown" : `${e.own}+`))} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "1px 3px 0" : "2px 5px 0", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, ...look }}>
+    <span className="display" data-land-takes={e.wins && e.after?.takes === 0 ? "none" : (e.after?.takes ?? (e.own === undefined ? "unknown" : `${e.own}+`))} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "1px 3px 0" : "2px 5px 0", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: size, lineHeight: 1, ...look }}>
       {wins ? (
         <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...(fits < 1 ? { transform: `scale(${fits})` } : {}), ...(e.wins ? {} : wouldCome()) }}>
           {ALL_DOWN}
@@ -844,13 +849,22 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
           {asks > 0 && `−${asks}`}
         </span>
       ) : (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, phone ? 11 : 15, props.wide - (phone ? 14 : 22)) }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, size, wide, two === null ? 0 : besides) }}>
           <Harm after={e.after} own={e.own} thenOwn={thenOwn} hp={props.hp} glyph={glyph} then={then} />
+          {two !== null && (
+            <span data-land-two={two.join("+")} style={{ display: "inline-flex", alignItems: "center", marginLeft: 3, opacity: 0.8 }}>
+              {two[0]}+<Glyph name="hit" size={glyph} />
+              {two[1]}
+            </span>
+          )}
         </span>
       )}
     </span>
   );
 }
+
+/** What an end's harm is made of, where that is two things she reads in two places: the price of the landing itself, and their hits. Not where it ends her. */
+const twoOf = (a: End["after"], hp: number | null): readonly [price: number, hits: number] | null => (a?.price === undefined || a.bail !== undefined || (hp !== null && a.takes >= hp) ? null : [a.price, a.takes - a.price]);
 
 /** An end's harm as it can be known: null where a move of theirs, or a card nobody has seen, decides it. */
 export const sureAfter = (a: EndNumbers["after"]): End["after"] => (a === UNSURE || a === null || (Object.values(a) as readonly unknown[]).includes(UNSURE) ? null : a);
@@ -948,11 +962,28 @@ export function LandMark(all: LandProps) {
   return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
 }
 
+/** How much higher a landing's button is for the row that says what the Receiver takes, in px. */
+const COLLECTS_H = { desk: 21, phone: 15 } as const;
+/** Under what a landing costs her: the Block it leaves her that the Receiver takes, and what its next turn hits for then, in the signs that stand over its head. */
+function LandCollects(props: { readonly of: NonNullable<End["collects"]>; readonly phone: boolean; readonly style?: CSSProperties }) {
+  const { of, phone } = props;
+  const glyph = phone ? 11 : 15;
+  return (
+    <span className="display" data-land-collects={of.n} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "0 3px" : "0 5px", padding: phone ? "0 2px" : "1px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, background: "var(--game-iron)", color: "var(--paper)", ...props.style }}>
+      <Glyph name="collect" size={glyph} />
+      {figure(of.n)}
+      {of.blow !== null && <Glyph name="grows" size={glyph} style={{ marginLeft: phone ? 2 : 6 }} />}
+      {of.blow !== null && `${of.blow.times === 1 ? "" : `${of.blow.times}×`}${of.blow.n}`}
+    </span>
+  );
+}
+
 type LandProps = { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly rect: Rect; readonly foeHp: number; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ready?: boolean; readonly phone?: boolean; /** How many words there is room for over it, under what its foe is about to do. */ readonly tags?: number; /** Its place among them, the nearest foe first. */ readonly nth?: number };
 function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { readonly current: HTMLSpanElement | null } }) {
   const e = props.end;
   const deals = e.deals ?? 0;
   const took = tookWords(e.took, props.name);
+  const more = e.collects === undefined ? 0 : props.phone === true ? COLLECTS_H.phone : COLLECTS_H.desk;
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
   const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
@@ -987,14 +1018,16 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
   // The words on its top edge, the lowest first; where they have no room for all of them, what all landings share goes first.
   const words = [e.ultimates.length > 0 && "ultimate", e.trick !== undefined && "trick", bestLine(e, then) > 0 && "best"].filter((x) => x !== false);
-  const tags = words.length <= (props.tags ?? words.length) ? words : [...words.filter((x) => x === "trick"), ...words.filter((x) => x === "best"), ...words.filter((x) => x === "ultimate")].slice(0, props.tags);
+  // What the Receiver takes has the height of one of them.
+  const room = props.tags === undefined ? words.length : Math.max(1, props.tags - (more > 0 ? 1 : 0));
+  const tags = words.length <= room ? words : [...words.filter((x) => x === "trick"), ...words.filter((x) => x === "best"), ...words.filter((x) => x === "ultimate")].slice(0, room);
   return (
     <ActionButton
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
       attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at(props.rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
+      style={{ ...at({ ...props.rect, y: props.rect.y - more, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {props.ready === true && <style>{PULSE}</style>}
       <span ref={props.mark} hidden />
@@ -1028,6 +1061,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
         )}
       </span>
       <LandHarm end={e} hp={props.hp ?? null} phone={phone} wide={props.rect.w} then={then} />
+      {e.collects !== undefined && <LandCollects of={e.collects} phone={phone} style={gone} />}
       {(e.letsGo > 0 || (then !== null && then.letsGo !== 0 && then.letsGo !== UNSURE)) && (
         <span aria-hidden="true" {...(e.letsGo > 0 ? { "data-lets-go": "" } : { "data-would-let-go": "" })} style={{ position: "absolute", right: -crack / 2, top: -crack / 2, display: "inline-flex", ...(e.letsGo > 0 ? {} : wouldCome()), color: "var(--game-uv)", ...(then?.letsGo === 0 ? { opacity: 0.35 } : {}) }}>
           <Glyph name="debt" size={crack} />

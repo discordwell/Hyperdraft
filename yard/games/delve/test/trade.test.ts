@@ -1,4 +1,4 @@
-// Tansy trades (2026-12-22; BRIEF 5.103, own.md; content/index.ts `fence`): a card of Wren's pays for one of hers of the
+// The trader's stall (2026-12-22; BRIEF 5.103, own.md; content/index.ts `fence`): a card of Wren's pays for one on it of the
 // same rarity, which comes in the metal of the card given; a card of the first pack pays for a common with gold on top.
 // The core's rule is held in packages/core/test/run/fence-trade.test.ts. Here: the pack's numbers, the words the text game
 // says it in, and the players that measure the game, who must trade (a player that never does would measure another game).
@@ -10,13 +10,14 @@ import { actionNames, parseCommand, renderObservation } from "../../../packages/
 import { loadTable, runChoice } from "../../../packages/sim/src/index.ts";
 import { fileURLToPath } from "node:url";
 import { game } from "../content/index.ts";
+import { wikiData } from "../wiki/index.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 
 const table = loadTable(fileURLToPath(new URL("../players/run-policy.json", import.meta.url)));
 const ECO = game.content.economy;
 
-/** Wren at Tansy's stall with the first pack and `more` of the forge's `tier`, her stock `shelf` where given. */
+/** Wren at a stall with the first pack and `more` of the forge's `tier`, its stock `shelf` where given. */
 function stall(more: readonly KindKey[], o: { readonly gold: number; readonly tier?: number; readonly shelf?: readonly KindKey[]; readonly n?: number }): GameState {
   const s = structuredClone(newRun(game, { seed: seed(o.n ?? 1), difficulty: "hard", deck: [...STARTER, ...more].map((k) => ({ card: kindId(k), upgraded: false })) }));
   for (const c of Object.values(s.run.deck)) if (more.some((k) => kindId(k) === c.card)) (c as { tier: number }).tier = o.tier ?? c.tier;
@@ -30,7 +31,27 @@ function stall(more: readonly KindKey[], o: { readonly gold: number; readonly ti
 const trades = (s: GameState): readonly LegalAction[] => observe(game, s).legal.filter((l) => l.action.t === "tradeCard");
 const tierOf = (s: GameState, k: KindKey): number | undefined => Object.values(s.run.deck).find((c) => c.card === kindId(k))?.tier;
 
-describe("Tansy's stall", () => {
+describe("the stall", () => {
+  // 2026-12-23, as asked: nobody stands at it. The story's trader is a reason in the bible that nobody says.
+  it("names nobody: not in the pack, not in the wiki's data, not in the text game", () => {
+    const said: string[] = [];
+    const seen = new Set<object>();
+    const read = (x: unknown): void => {
+      if (typeof x === "string") said.push(x);
+      else if (typeof x === "object" && x !== null && !seen.has(x)) {
+        seen.add(x);
+        Object.values(x).forEach(read);
+      }
+    };
+    read(game.content);
+    read(wikiData);
+    expect(said.length).toBeGreaterThan(1000);
+    expect(said.filter((x) => /\bTansy\b/.test(x))).toEqual([]);
+    const s = stall(["wedge"], { gold: 400, tier: 2 });
+    const text = [renderObservation(observe(game, s)), ...actionNames(observe(game, s)).map((n) => n.name)].join("\n");
+    expect(text.match(/.*\b(?:Tansy|[Ss]he|[Hh]ers?)\b.*/g)).toBeNull();
+  });
+
   it("holds four cards to trade for and takes for a common, with a first card, what she takes to put that card out", () => {
     expect(economyFaults(game.content)).toEqual([]);
     expect(ECO.fence).toMatchObject({ cards: 4, relics: 3, halfPrice: 0, trade: { starter: ECO.removal.base } });
