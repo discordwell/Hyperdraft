@@ -223,11 +223,12 @@ export function model(r: Rig, id: Animal, act: Act, reach: boolean | Arms = fals
   }
 }
 
-export function figure(id: Animal, act: Act = 'blue', detail = false, reach = false, torn = act !== 'blue', fighting = false) {
+/** `water`: whose ink it is drawn with, where it is not the act it looks as it does in. */
+export function figure(id: Animal, act: Act = 'blue', detail = false, reach = false, torn = act !== 'blue', fighting = false, water: Act = act) {
   const r = rig(detail)
   model(r, id, act, reach, torn, fighting)
   r.body.build(r.material)
-  if (id !== 'whale') outlineHull(r.body, outline[act])
+  if (id !== 'whale') outlineHull(r.body, outline[water])
   r.pose('idle')
   return r
 }

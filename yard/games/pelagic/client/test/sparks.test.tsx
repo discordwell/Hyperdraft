@@ -61,8 +61,11 @@ describe("the Sparks' rules in the water", () => {
     }
   });
 
-  it("the Long Arms are far off as soon as they have had 20, and back for their own turn", () => {
-    const [t] = ends({ hunt: "a2-giant", floor: ["wreckfish^6", "wreckfish^6", "wreckfish^6"], health: 80 }, 1, strikes);
+  it.each([
+    ["the Long Arms are far off as soon as they have had 20, and back for their own turn", { hunt: "a2-giant", floor: ["wreckfish^6", "wreckfish^6", "wreckfish^6"], health: 80 }, 1, 20],
+    ["and Carmine as soon as he has had 45, once he has risen", { hunt: "boss-3", floor: ["sperm-whale^60", "krill", "krill", "krill", "krill", "krill"], health: 30 }, 3, 45],
+  ] as const)("%s", (_, given, turn, most) => {
+    const t = ends(given, turn, strikes).at(-1);
     const { fig, hp } = t!.board.hunter!;
     let lost = 0;
     const went: number[] = [];
@@ -75,7 +78,7 @@ describe("the Sparks' rules in the water", () => {
     }, (b) => {
       if (b.beat === "own" && b.move === "land" && b.to === fig) lost += b.n ?? 0;
     });
-    expect([went.length > 0, Math.min(...went), lost]).toEqual([true, 20, 20]);
+    expect([went.length > 0, Math.min(...went), lost]).toEqual([true, most, most]);
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.some((x) => x)).toBe(false);
   });

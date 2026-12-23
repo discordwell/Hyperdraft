@@ -131,7 +131,7 @@ function draftsAt(s: PgState, seed: number): FallPayload[] {
 }
 
 /** The rules by which a hunter takes less of a hit than is thrown at it. */
-const TAKES_LESS: ReadonlySet<string | undefined> = new Set<OwnWord>(["cap", "jets", "wards", "curls"]);
+const TAKES_LESS: ReadonlySet<string | undefined> = new Set<OwnWord>(["cap", "jets", "smallest", "wards", "curls"]);
 const ownWordOf = (es: ReturnType<typeof quiet>): string | undefined => es.enc.enemies.map((e) => foeOf(es.game, e.enemy)?.own?.word).find((w) => w !== undefined);
 
 describe("the numbers on the board before END TURN", () => {

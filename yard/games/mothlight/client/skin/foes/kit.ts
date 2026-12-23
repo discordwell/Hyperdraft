@@ -6,7 +6,7 @@ import type { Act } from "../../../../../packages/shell/src/stage/director.ts";
 
 /** A colour, how much a metal it is, how rough, how much light it gives of itself, and which of the body's lamps that light is (0: always on). */
 export type Finish = readonly [color: string, metal: number, roughness: number, glow: number, lamp?: number];
-/** One finish running into another along an axis, between two places on it. */
+/** One finish running into another along an axis, between two places on it. From one lamp to another, it is lit by both on the way. */
 export type Fade = { readonly from: Finish; readonly to: Finish; readonly along: "x" | "y" | "z"; readonly start: number; readonly end: number };
 export type Paint = Finish | Fade;
 export type Knot = readonly [x: number, y: number, z: number, radius: number];
@@ -80,7 +80,7 @@ function enamel(ragged: boolean, inside: boolean) {
     Object.assign(shader.uniforms, { lamps, flash, thin, clock, hole, line });
     shader.vertexShader = `attribute vec4 finish; uniform float lamps[${LAMPS}]; varying vec3 coating; varying float high; ${ragged ? "varying vec4 weft;" : ""}\n${shader.vertexShader}`
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        coating = vec3(finish.xy, finish.z * lamps[int(finish.w + .5)]); high = (modelMatrix * vec4(position, 1.)).y;${ragged ? "weft = vec4(position, step(10.5, finish.w));" : ""}`);
+        int lamp = int(finish.w + .001); coating = vec3(finish.xy, finish.z * mix(lamps[lamp], lamps[min(lamp + 1, ${LAMPS - 1})], max(0., finish.w - float(lamp)))); high = (modelMatrix * vec4(position, 1.)).y;${ragged ? "weft = vec4(position, step(10.5, finish.w));" : ""}`);
     shader.fragmentShader = `varying vec3 coating; varying float high; uniform float flash; uniform vec2 line;
       ${ragged ? `varying vec4 weft; uniform float thin, clock; uniform vec3 hole;
       float knit(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 k = vec4(1., 57., 113., 0.); float n = dot(i, k.xyz);
@@ -136,7 +136,7 @@ export class Part extends THREE.Group {
       this.positions.push(x, y, z);
       this.normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
       this.colors.push(mix(a.r, b.r, k), mix(a.g, b.g, k), mix(a.b, b.b, k));
-      this.finishes.push(mix(from[1], to[1], k), mix(from[2], to[2], k), mix(from[3], to[3], k), from[4] ?? to[4] ?? 0);
+      this.finishes.push(mix(from[1], to[1], k), mix(from[2], to[2], k), mix(from[3], to[3], k), mix(from[4] ?? to[4] ?? 0, to[4] ?? from[4] ?? 0, k));
     }
     if (shape.index !== null) for (const i of shape.index.array) this.indices.push(offset + i);
     else for (let i = 0; i < position.count; i++) this.indices.push(offset + i);
@@ -300,14 +300,14 @@ export class Part extends THREE.Group {
 
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
-  | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks"
+  | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks" | "calls" | "hushed" | "withdraws" | "drawn" | "swallows" | "belly" | "caged"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising" | "down"
   /** The Block it stands behind. */
   | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
-  /** It has lost its move; it has just fed; it has just gained Block; it has just got up; it is going down. */
-  | "stops" | "fed" | "braced" | "fresh" | "fallen";
+  /** It has lost its move; it has just fed; its mouth is open; it has just gained Block; it has just got up; it is going down. */
+  | "stops" | "fed" | "gapes" | "braced" | "fresh" | "fallen";
 /** The move it shows: one of these at 1. */
 type Shown = `next${number}`;
 export type Tell = Said | Shown;
@@ -471,7 +471,8 @@ export function assemble(key: string, act: number, build: Build, options: { read
   build(kit);
   for (const part of parts) part.bake(skin.material);
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
-    const { wind, strike, blow } = phase(move), tell = (name: Tell) => tells[name] ?? kit.rest[name] ?? 0;
+    // A fight tells every body its health, and leaves out a rule that is over.
+    const { wind, strike, blow } = phase(move), rest = tells.health === undefined ? kit.rest : REST, tell = (name: Tell) => tells[name] ?? rest[name] ?? 0;
     const now: Now = { time, wind, strike: max(attack, strike), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
     skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.strike * 1.6;
     skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.strike * 1.2) * (1 - tell("fallen"));

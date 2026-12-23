@@ -28,6 +28,8 @@ export type Own = {
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
   readonly wears: number;
   readonly will: number;
+  /** Of one that takes only so much in a turn and then jets off, while that holds: the share of it that it has had, now and by the plan. */
+  readonly jet: { readonly had: number; readonly will: number } | null;
   /** Of a boss, whose rule turns its fight once: how, and what comes then, until it has; whether it has; and whether this plan turns it. */
   readonly later: string | null;
   readonly turned: boolean;
@@ -61,16 +63,17 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
   const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" || own.word === "crowds" ? (toldAs(own.word, foe, out) ?? end?.figure ?? wears) : null;
-  // What the turn costs it by the plan: the count itself begins again before the plan's end. It wears that as a share of all it takes.
-  if (own.word === "jets") {
+  // What the turn costs it by the plan: the count itself begins again before the plan's end. Its body wears that as a share of all it takes; his wears his meals.
+  if ((own.word === "jets" || own.word === "smallest") && most !== null) {
     const hp = out?.after.foes[foe.uid as number]?.hp ?? key?.foes[foe.uid as number]?.hp ?? foe.hp;
-    const cost = Math.min(most!, n + Math.max(0, foe.hp - hp));
-    return { ...says, then: cost === n ? null : cost, wears: n / most!, will: cost / most! };
+    const cost = Math.min(most, n + Math.max(0, foe.hp - hp));
+    const jet = { had: n / most, will: cost / most };
+    return { ...says, then: cost === n ? null : cost, ...(own.word === "jets" ? { wears: jet.had, will: jet.will } : { wears, will: end?.figure ?? wears }), jet };
   }
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };

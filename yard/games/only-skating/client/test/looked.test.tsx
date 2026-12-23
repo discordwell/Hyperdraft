@@ -261,14 +261,14 @@ describe("a foe's intent", () => {
   const hitOf = (flags?: readonly string[]) => ({ part: "hit", how: "club", hits: 1, perHit: 5, byThen: [], ...(flags === undefined ? {} : { flags }) }) as never;
 
   // First-timer 4: a plain Rifle Butt was headed "Takes coin", a Grab "Bite", a Wright's hit "Blast".
-  it("heads a plain hit of every party 'Hit', and a loot's hit 'Takes coin'", () => {
+  it("heads a plain hit of every party 'Hit', and a loot's hit that it takes coin", () => {
     for (const enemy of Object.keys(FOES)) {
       const e = { ...base(), enemy, intent: { action: "x", name: "Swing", text: "", hesitate: false, nothing: null, parts: [hitOf()] } } as unknown as EnemyView;
       const chip = intentOf(e, { intentsHidden: false })!.chips[0]!;
       expect(client.glyphs[chip.glyph]?.title, `${enemy}'s plain hit, as ${chip.glyph}`).toBe("Hit");
     }
     const loot = { ...base(), intent: { action: "x", name: "Bayonet", text: "", hesitate: false, nothing: null, parts: [hitOf(["loot"])] } } as unknown as EnemyView;
-    expect(client.glyphs[intentOf(loot, { intentsHidden: false })!.chips[0]!.glyph]?.title).toBe("Takes coin");
+    expect(client.glyphs[intentOf(loot, { intentsHidden: false })!.chips[0]!.glyph]?.title).toBe("Hit, and takes coin");
     expect(client.glyphs["wheel"]?.title).toBe("Seize");
     expect(client.glyphs["bell"]?.title).not.toBe(client.glyphs["bell_hit"]?.title);
   });

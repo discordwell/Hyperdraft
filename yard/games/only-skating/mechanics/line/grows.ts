@@ -5,8 +5,8 @@
 // order, and the habit's `n`. A hit that grows by what she does or by who stands (a ride past Bedtime, a Trooper beside a
 // Trooper) is not one of these: its foe's trait says it.
 
-import type { ActionDef, EncSim, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, computeHit, enemyDef, foeDeals, hitFactors, intentHidden, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
+import { actionDef, computeHit, enemyByUid, enemyDef, foeDeals, hitFactors, intentHidden, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { DUES, hitAfter } from "../debt/bailiff.ts";
 import type { LineState, LineView } from "../types.ts";
 import { FOE_STATUS } from "./foes.ts";
@@ -31,6 +31,14 @@ function nextOf(es: EncSim, e: EnemyState, shown: ActionDef): ActionDef {
   const from = Math.max(0, e.cursor.taken - pattern.opener.length);
   const ahead = [...round, ...cycle.map((_, i) => cycle[(from + i) % cycle.length]!)].map((id) => actionDef(pattern, id, es.run.difficulty));
   return ahead.find((a) => a.name === shown.name) ?? shown;
+}
+
+/** What each hit of the move a foe has lost for this turn would be, or of the one he shows: null for one that is no hit. */
+export function wouldHit(es: EncSim, uid: EnemyUid): number | null {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.intent === null) return null;
+  const n = hitOf(actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty));
+  return n === null ? null : computeHit(foeDeals(es, { src: "enemy", enemy: uid }, n), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
 }
 
 /** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. */

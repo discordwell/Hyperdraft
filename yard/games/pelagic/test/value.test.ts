@@ -86,6 +86,17 @@ describe("a position's worth", () => {
     expect(worth(carmine(1), alone(false))).toBeLessThan(worth(carmine(60), alone(true)));
   });
 
+  it("one that takes only so much in a turn has a turn more of its own for each time that is spent, however strong she is", () => {
+    const far = (hunt: string): number => {
+      const at = (health: number): number => worth({ hunt, health, floor: ["grouper^40", "rockfish^40", "grouper^40"] }, (w) => {
+        w.es.enc.enemies.splice(1);
+        w.s.risen = hunt === "boss-3";
+      });
+      return at(44) - at(92);
+    };
+    expect(Math.min(far("boss-3"), far("a2-giant"))).toBeGreaterThan(far("boss-1") + 10);
+  });
+
   it("the fight's progress does not fall as a hunter rises again", () => {
     const at = (health: number, risen: boolean): number => {
       const w = new Water({ ...BASE, hunt: "boss-3", health }, every);

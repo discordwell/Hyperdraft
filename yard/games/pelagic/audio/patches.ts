@@ -328,8 +328,8 @@ const heart = (s: Sea, at: number, peak: number): void => {
 const ONE: { readonly [K in One]: Patch } = {
   // ---- her turn
   "turn.start": fx(620, -9, (s) => { s.rush(0, 0.42, 350, 1100, 0.45, 0.5); s.drop(0.05, D4, 0.2, 0.8, 1.1); s.drop(0.17, up(D4, 7), 0.24, 0.8, 1.1); }, 2),
-  // The light goes: a fifth falls to its root and the water closes in.
-  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.16, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
+  // The light goes: a fifth falls to its root and the water closes in. It begins a moment in: the press of END TURN lands first.
+  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0.07, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.23, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
   "card.play": fx(280, -9, (s) => { s.rush(0, 0.12, 900, 2300, 0.7, 0.4); s.boom(0.015, 150, 0.11, 0.6); s.drop(0.05, 440, 0.07, 0.5); }),
   // A stone set down in silt, and what it gives opening.
   lay: fx(820, -8, (s) => { s.shell(0, 196, 0.16, 0.9); s.boom(0, 95, 0.16, 0.5); s.grains({ at: 0.02, span: 0.22, count: 22, dur: [0.006, 0.02], freq: [500, 1800], q: 1.2, db: [-22, -12] }); for (const [f, a] of [[D3, 0.5], [up(D3, 7), 0.42], [D4, 0.3]] as const) s.chain(s.osc("triangle", f, 0.04, 0.62), s.swell(0.04, 0.2, 0.08, 0.34, a)); }),
@@ -508,6 +508,8 @@ const ONE: { readonly [K in One]: Patch } = {
   "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
   // It goes in with a soft thud, the mud closes, and there was nobody there.
   "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It draws the water in, and all of it goes out behind it at once: a thud, a long rush that is soon far off, and ink that boils where it was.
+  "hunt.jets": fx(1300, -4, (s) => { s.rush(0, 0.09, 420, 2700, 0.7, 0.92, 1.2); s.boom(0.08, 82, 0.26, 1.1, 0.7); s.rush(0.08, 0.72, 2600, 170, 1, 0.05, 0.8); s.glup(0.14, 118, 0.28, 1.1); s.bubbles(0.2, 0.95, 22, 190, 980, 0.6); }, 1, 0.4),
   // It lets go of its last breath, turns, and all that weight goes straight up to the light.
   "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
   // ---- the run
@@ -571,6 +573,12 @@ const HAND: { readonly [K in Hand]: Patch } = {
   // A page of water passes over: down, long and darker as it goes, and up, shorter and into the light.
   "ui.down": fx(1650, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.rush(0.12, 1, 420, 120, 0.55, 0.45, 0.7); s.bubbles(0.3, 0.7, 8, 300, 1000, 0.24); }, 2, 0.6, 0.6),
   "ui.up": fx(900, -7, (s) => { s.rush(0, 0.62, 290, 1650, 1, 0.55, 0.6); s.bubbles(0.18, 0.36, 6, 480, 1500, 0.22); }, 2, 0.55, 0.45),
+  // Down from the page to the whale: the water goes by, she sinks with a long breath out, and her last air goes up.
+  "ui.whale": fx(3600, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.call(0.7, 2.5, [[0, 185], [0.3, 220], [1, 78]], 1.1); s.bubbles(0.5, 2.2, 16, 240, 980, 0.24); s.rush(1, 2.2, 240, 90, 0.4, 0.4, 0.7); }, 2, 0.8, 1),
+  // A great slow body comes past, one beat of its tail behind it.
+  "ui.hollis": fx(2500, -7, (s) => { s.rush(0, 0.95, 620, 260, 1, 0.42, 0.7); s.rush(0.3, 1.6, 130, 330, 0.8, 0.55, 0.8); s.chain(s.osc("triangle", D3, 0.1, 1.9), s.swell(0.1, 0.7, 0.2, 1, 0.24)); s.chain(s.osc("sine", up(D2, 7), 0.3, 1.9), s.swell(0.3, 0.7, 0.2, 1, 0.3)); s.boom(1.25, 58, 0.4, 0.45, 0.1); }, 2, 0.7, 0.8),
+  // Carmine draws himself up and flashes (skin/story/carmine.ts `FLUSH`: 800 ms after he is there), and the flash runs on through his pack.
+  "ui.pack": fx(2300, -5, (s) => { s.rush(0, 0.8, 520, 240, 0.8, 0.4, 0.7); s.voice(0.15, 0.7, D2, D2 * 1.5, 0.7, 6, 0.88); s.boom(0.8, 74, 0.34, 0.9, 0.4); s.voice(0.8, 0.6, D2 * 1.5, D2 * 1.06, 0.55, 12, 0.08); s.grains({ at: 0.92, span: 0.6, count: 54, dur: [0.004, 0.014], freq: [1100, 3600], q: 5, db: [-20, -9] }); s.rush(0.9, 0.9, 700, 2100, 0.35, 0.4, 0.8); }, 2, 0.6, 0.7),
 };
 
 export const PATCHES = {

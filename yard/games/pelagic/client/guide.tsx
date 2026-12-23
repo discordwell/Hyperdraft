@@ -35,7 +35,7 @@ const by = (drag: string, keys: string) => (s: Seen): string => (s.input === "ke
  * two ways a card may come in: the words never stand on one. Regression (the player of 2026-12-22): "Now a follower" lay
  * over the whole and the young, and "Drag a follower up here" over the strike it had just made.
  */
-const CLEAR = "[data-tip-clear], [data-plate-of], [data-figure-of], [data-lane] [data-tip], [data-zone], [data-drop^='place:g'], [data-drop^='way:'], [data-strikes-way]";
+const CLEAR = "[data-tip-clear], [data-plate-of], [data-figure-of], [data-lane] [data-tip], [data-zone], [data-drop^='place:g'], [data-way], [data-strikes-way]";
 const place = (drop: string): string => `[data-drop^="${drop}"]`;
 
 export const tutorial: readonly TutorialStep<Shape>[] = [
@@ -50,7 +50,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
   {
     id: "follower",
     // One she can pay for: a card no play takes now lies under a shade (fight.tsx), and can be lifted all the same, for ink.
-    at: '[data-slot]:not(:has(> [data-shade])) [data-card-zone="hand"][data-card-kind="follower"]',
+    at: '[data-hand-card]:not([data-cant]) [data-card-zone="hand"][data-card-kind="follower"]',
     clear: CLEAR,
     says: () => "Now a follower. It is new this turn: it can guard, and it strikes from the next.",
     done: (s) => (fallOf(s)?.followers.length ?? 0) > 0 || roundOf(s) > 2,

@@ -238,7 +238,8 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "keeps") return ["One it has swallowed has not sunk, so it leaves no food. Only what hurts the hunter while it holds one counts, and the biggest it holds comes out first: it joins again, unhurt, with all it had grown.", `It has room for ${numberWord(own.most)}. While it is full, whoever it would swallow sinks as in any hunt. The cards of those inside are yours again when the fight is over.`];
   if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, and one with no toughness left sinks."];
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
-  if (own.word === "jets") return ["Tricks, Vents and Sting count as strikes do. What is more than it takes is lost, and a strike that comes after finds nothing."];
+  if (own.word === "jets") return [jetMore("it")];
+  if (own.word === "smallest") return [`${jetMore("he")} He is back for his own turn.`];
   if (own.word === "races") return ["They go for the food as you end your turn, before any of yours eats or strikes. What sinks after that lies there for your next turn, and theirs. A meal does not tap them, so they may block that same turn, as big as it made them."];
   if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
   if (own.word === "lights") return ["A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine. Tricks, Vents and Sting find the hunter as ever, and a kin that blocks is struck as ever."];
@@ -246,6 +247,8 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever. It has to come out of the mud to strike, so one of yours that strikes back in its turn finds it too."];
   return [];
 }
+/** Of one that takes only so much in a turn. */
+const jetMore = (who: "it" | "he"): string => `Tricks, Vents and Sting count as strikes do. What is more than ${who} takes is lost, and a strike that comes after finds nothing.`;
 /** A mark on a hunter's health as it is on Regular. */
 const onRegularHealth = (hard: number): number => Math.round((hard * EASIER.health) / 100);
 /** Its own rule; of a boss also how that turns the hunt, and the body one rises in. */
