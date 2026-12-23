@@ -34,6 +34,8 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
 type Beast = {
   readonly hp: number;
+  /** Its health on Regular, where that is not 85 in 100 of Hard's. */
+  readonly regular?: number;
   readonly moves: readonly ActionDef[];
   /** The order they come round in; absent, every move in turn. */
   readonly order?: Order;
@@ -79,7 +81,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: Math.round(b.hp * 0.85), hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * 0.85), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }

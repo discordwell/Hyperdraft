@@ -29,8 +29,7 @@ const WORDS: readonly GameTerm[] = [
   word("limb", "limb", "You have four and can lose three. Each one lost is a card fewer drawn each turn.", ["A moult grows them all back."], { forms: ["limb", "limbs"], rules: ["moult.limb"] }),
   word("cast", "cast", "The last shell you shed, with the Shell that was in it.", ["It lies there until a card uses it.", "A standing cast takes the hits before you do.", "Moult again and the new cast takes the place of the one lying there."], { forms: ["cast"], rules: ["moult.cast"] }),
   word("energy", "energy", `Pays for the cards you play. You have ${eco.energy} each turn.`, ["What you do not use is lost when the turn ends."]),
-  word("goes", "Gone once played", "Once you play it the card is out until the fight ends."),
-  word("stays", "Stays", "It stays in your hand when your turn ends."),
+  word("goes", "Gone once played", "Once you play it the card is out until the fight ends.", ["With the Bill of Fare that is every card."]),
 ];
 
 /** The stops of the map. */

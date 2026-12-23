@@ -68,7 +68,7 @@ ${FLOOR_CSS}
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
 ${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
-button { border-radius: 0; box-shadow: none !important; }
+button { border-radius: 0 !important; box-shadow: none !important; }
 .m-counter > button:first-child { border-image: ${line} !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
@@ -93,7 +93,7 @@ button[data-control="moult"] { text-transform: none; }
 [data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
 
 /* A page's name begins with a painted letter. */
-.m-page h1::first-letter, [data-region^="drawer-"] h2::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
+.m-page h1::first-letter, [data-region^="drawer-"] h2::first-letter, [data-region="wiki"] [role="dialog"] h2::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
 /* A card is a small leaf: its cost a painted initial, its miniature in a frame, and as much gold as it is rare. */
 .card.card.card { --head: none; --from: 0px; }
 .card.card.card::before, .card.card.card > div::before { display: none; }
@@ -113,8 +113,7 @@ ${NAMES_CSS}
 [data-region="rack"] > span { opacity: .42 !important; }
 .card.card .card-window::after { content: ""; position: absolute; inset: 0; border-image: ${frame([[ink, 1.6]])}; pointer-events: none; }
 .card.card[data-rarity="uncommon"] .card-window::after, .card.card[data-rarity="rare"] .card-window::after { border-image: ${filleted}; }
-.card.card.card.card > div > .card-window > [data-art] { inset: 0; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; mix-blend-mode: multiply; }
-.card.card .card-window > [data-art-status="drawn"] { mix-blend-mode: normal; }
+.card.card.card.card > div > .card-window > [data-art] { inset: 0; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
 .card.card .card-window > svg, .card.card .card-window > [data-glyph] { filter: none; }
 .card.card .card-text { font-weight: 500; margin-bottom: 2px; }
 ${kinds}

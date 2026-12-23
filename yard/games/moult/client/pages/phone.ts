@@ -93,6 +93,7 @@ ${P} .m-end-deck { width: 412px; padding: 10px 8px 0; }
 ${P} .m-end-deck header { height: 44px; gap: 10px; padding-right: 90px; }
 ${P} .m-end-deck h2 { font-size: 20px; }
 
+[data-region="drawer-deck"][data-sheet], [data-region="drawer-relics"][data-sheet], [data-region="drawer-draw"][data-sheet], [data-region="drawer-discard"][data-sheet] { padding: 8px 14px 0 !important; }
 [data-region^="drawer-"]:has(.m-map${P}) { padding: 0 !important; }
 [data-region^="drawer-"]:has(.m-map${P}) > .row:first-child { padding-left: 16px; }
 `;

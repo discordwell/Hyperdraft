@@ -1,9 +1,10 @@
 // The grounds of the book, which stand on a field of their own (Field.tsx) and are cut clear where the sky would be.
+// Where one is not painted yet: the wood, for a place of the wood; the floor of its act, for the others (places.tsx).
 
 import { beasts3 } from "../../content/foes/act3.ts";
+import { PLACES } from "./grounds.ts";
 
-const at = (name: string): string => new URL(`./pic/${name}.webp`, import.meta.url).href;
-export const GROUNDS: Readonly<Record<string, string>> = Object.fromEntries(["hanger-wood", "hollow-beech", "fallen-oak", "sand-pit", "chalk-hole"].map((g) => [`ground/${g}`, at("hanger-wood")]));
+export const GROUNDS: Readonly<Record<string, string>> = { ...Object.fromEntries(["hollow-beech", "fallen-oak", "sand-pit", "chalk-hole"].map((g) => [`ground/${g}`, PLACES["ground/hanger-wood"]!])), ...PLACES };
 
 const LAST = new Set(beasts3.map((e) => `enemy/${e.id}`));
 /** Whether one of these is a foe of the last act, by the names the stage has for them. */
