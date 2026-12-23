@@ -12,7 +12,7 @@ export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 4
 /** the light of what flies at a great ship and of what strikes it: blows.js, hurt.js, boom.js. `ice`: what a light gives to what lies round it */
 export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
 /** the light of the small ships: what burns in their engines, and what they shoot */
-const OURS = { lamp: INK.fire, drive: INK.star, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foe, ice: INK.foeToo }
+const OURS = { lamp: INK.fire, drive: INK.hersShot, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foeShot, ice: INK.foeToo }
 // how much it shines by itself: g
 const hue = (g, c, shine = 0) => { g.K = { c: new T.Color(c), r: 0, m: 0, g: shine, d: 0, t: 0 }; return g }
 const SHAPES = shapes(hue), HIS = shapes(hue, PAINT.theirs) // he has the same small ships as she has, in the paint of his side
@@ -25,7 +25,13 @@ export const SIZE = 1.8, CELL = 47
 
 export const SUN = { value: new T.Vector3(0, 1, 0) }
 export const sunAt = (v) => SUN.value.copy(v)
-const V = (rim) => `varying vec3 vN, vP, vC; varying float vS; void main(){ vec3 p = position, n = normal; ${rim ? 'vec2 o = n.xz; p.xz += o/max(length(o), 0.35)*0.62; p.y -= 0.6;' : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
+/** the outline: a little wider all round, and where it is light (uLit) wider towards the sun and thin on the other side */
+const RIM = `vec2 o = n.xz; vec3 to = transpose(mat3(modelMatrix))*uSun;
+  #ifdef USE_INSTANCING
+    to = transpose(mat3(instanceMatrix))*to;
+  #endif
+  p.xz += o/max(length(o), 0.35)*mix(0.62, 0.22, uLit) + uLit*0.55*normalize(to.xz); p.y -= mix(0.6, 0.1, uLit);`
+const V = (rim) => `uniform vec3 uSun; uniform float uLit; varying vec3 vN, vP, vC; varying float vS; void main(){ vec3 p = position, n = normal; ${rim ? RIM : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
   #ifdef USE_INSTANCING
     p = (instanceMatrix*vec4(p, 1.0)).xyz; n = mat3(instanceMatrix)*n;
   #endif
@@ -38,9 +44,9 @@ const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun
   void main(){ if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // on the other side of the break
     vec3 c; float broken = 0.0;
     if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; broken = step(g - k, 0.12); }
-    ${rim ? 'c = back(uEdge)*(1.0 - 0.7*uDark);' : 'vec3 N = normalize(vN); c = tone(back(vC), N, uSun, 1.0); c = mix(c, c*0.35, uDark); c += (c*0.8 + 0.10)*min(uWarm, vec3(1.0))*(0.45 + 0.55*step(0.2, dot(N, uTo)));'}
+    ${rim ? 'c = back(uEdge)*(1.0 - 0.7*uDark);' : 'vec3 N = normalize(vN); c = vS > 6.0 ? back(vC) : tone(back(vC), N, uSun, 1.0); c = mix(c, c*0.35, uDark); c += (c*0.8 + 0.10)*min(uWarm, vec3(1.0))*(0.45 + 0.55*step(0.2, dot(N, uTo)));'}
     gl_FragColor = vec4(mix(c, ${vec(INK.fire)}, broken), 1.0); }`
-const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
+const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uLit: { value: edge === PAINT.theirs.edge ? 1 : 0 }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
 const edgeOf = (it) => (it.ours ? PAINT.ours : PAINT.theirs).edge
 const geo = (name, thin, his) => shape(`boat ${name}${his ? ' his' : ''}${thin ? ' rim' : ''}`, (g) => { if (thin) { g.thin = g.rim = true; const tri = g.tri; g.tri = function (...a) { if (!this.rim) tri.apply(this, a) } } (his ? HIS : SHAPES)[name](g) }, 5)
 /** Where she stands before it: its shape in its own light, seen through her. It is drawn only where something at least thirty units nearer hides it, so it never lies over the ship itself. */

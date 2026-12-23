@@ -36,6 +36,8 @@ function arriving(M, torps, b, then) {
 }
 /** What small ships could bring to one side of b next turn, past the armor of a long side: one alone does nothing, and three that are out together do. */
 const pressing = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (k && (p.fuel === null || p.fuel > 1) && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) <= K.go + 4) n += k } return Math.max(0, n - 2) }
+/** How far those that can hit are from where they could: a ship that is on its way is worth more than one that waits beside its own. */
+const apart = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0) || K.takes; if (k) n += Math.min(3, k) * Math.max(0, Math.abs(p.x - b.x) + Math.abs(p.y - b.y) - K.go - 3) } return n * 0.1 }
 function posture(M, a, b, T) {
   const g = bears(M, a, b), e = bears(M, b, a); let v = rams(M, a, b) * T.ram - rams(M, b, a) * T.care * 0.6
   if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
@@ -47,7 +49,8 @@ export function worth(M, s, T) {
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = s.lights * T.care - h.lights * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, M.torps(s, 1), h, M.next(h)), b = arriving(M, M.torps(s, 0), s, M.next(s)); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
-  v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
+  for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies
+  v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
   let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * posture(M, me, you, T); me = M.next(me); you = M.next(you) }
   return v
@@ -104,11 +107,11 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     }
   }
   // 2. ways: the other's answer is given once for each number of orders a swing leaves, for that is all it changes this turn
-  const table = (p, far) => {
+  const table = function* (p, far) {
     const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = []
     const ends = new Map(), ended = (w, h) => { const k = `${w ? 1 : 0}${h ? 1 : 0}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
     const other = M.turned(p.mid), theirs = SWINGS.filter((h) => M.maySwing(other, h))
-    for (const w of mine) A.push(theirs.map((h) => { const c = M.clone(ended(w, h)); if (c.over) return worth(M, c, T); M.swung(c, w, h); return on(c, far - 1) }))
+    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, w, h); row.push(on(c, far - 1)); yield } A.push(row) }
     return { mine, A }
   }
   /** Played on by the quick hand of both, whoever orders first first; at more than one turn the swings of that turn are weighed as well. */
@@ -120,11 +123,11 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
-  const judge = (p, far) => { const t = table(p, far), g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
-  for (const p of list) { judge(p, Math.min(2, how.far)); yield }
+  const judge = function* (p, far) { const t = yield* table(p, far), g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
+  for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
   // 3. deeper
-  if (how.far > 2 && how.last) { const few = list.slice(0, how.last); for (const p of few) { judge(p, how.far); yield } list.splice(0, few.length, ...few.sort((a, b) => b.v - a.v)) }
+  if (how.far > 2 && how.last) { const few = list.slice(0, how.last); for (const p of few) yield* judge(p, how.far); list.splice(0, few.length, ...few.sort((a, b) => b.v - a.v)) }
   // 4. one way
   const p = list[0], w = p.mine[drawn(M.mixed(s), p.odds.rows)]; return { keys: M.real(s, [...p.keys, ...(w ? [`wheel:${w}`] : [])]), v: p.v, plan: p, steps }
 }

@@ -59,3 +59,12 @@ test('rubble: whoever is sent into it stays there and no shot reaches it; a swin
     assert.equal(losses(s)[0].n, costs, `told, ${by} ${o}`); assert.equal(s.lights - step(s, 'end').state.lights, costs, `is, ${by} ${o}`)
   }
 })
+
+test('a captain, his friends and the ground lie as the data puts them, whichever way about the seed turns the field', () => { // 23 December: each had a coin of its own, and half the time they were on the wrong side of him
+  const about = new Set()
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = newFight(seed, [[0, 'chaser', 1, -8, 2]], { deck: Array(8).fill('gun'), place: [[4, -8]], captain: { deck: Array(8).fill('gun'), at: [15, -8, 2] } }), [f] = s.foes
+    assert.equal(Math.sign(s.him.y - s.y), Math.sign(f.y - s.y), `seed ${seed}: he and his friend`); assert.equal(s.him.y, Math.floor(s.rubble[0] / W), `seed ${seed}: he and the ground`); about.add(Math.sign(s.him.y - s.y))
+  }
+  assert.equal(about.size, 2, 'both ways about come up')
+})

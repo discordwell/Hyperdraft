@@ -105,9 +105,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** The eye follows her, a little late, so that she is seen to set off and to come round. True while it moves. */
   function follow(dt) {
     const p = on.get('me'); if (!(B?.open || B?.turns) || !p) return false
-    const x = p.position.x, z = p.position.z, a = -p.rotation.y, near = 1 - Math.exp(-dt * 2.6), turn = 1 - Math.exp(-dt * 2), dx = x - eye.x, dz = z - eye.z; let da = wrap(a - eye.a)
+    const x = p.position.x, z = p.position.z, a = -p.rotation.y, ends = arrivals.size && !loose.size && !p.act, near = 1 - Math.exp(-dt * (ends ? 7 : 2.6)), turn = 1 - Math.exp(-dt * (ends ? 6 : 2)), dx = x - eye.x, dz = z - eye.z; let da = wrap(a - eye.a)
     if (B.slip) { B.slip.x -= Math.cos(eye.a) * dt * 7; B.slip.y -= Math.sin(eye.a) * dt * 7 }
     if (goes) { const { from, to, t0, t1 } = goes, k = t1 > t0 ? slowly((clock - t0) / (t1 - t0)) : 1; for (const q in to) eye[q] = from[q] + (to[q] - from[q]) * k; if (k >= 1) goes = null; lens() }
+    else if (!comes && ends && (dx || dz || da) && Math.hypot(dx, dz) < 1.5 && Math.abs(da) < 0.003) { eye.x = x; eye.z = z; eye.a = a; sky(); return true }
     else if (!comes && Math.hypot(dx, dz) < 0.05 && Math.abs(da) < 0.0004) { if (eye.k !== 1) sky(); return false }
     eye.x += dx * near; eye.z += dz * near; if (comes) { const q = (clock - comes.t0) / (comes.t1 - comes.t0); eye.a = wrap(comes.from + comes.by * slowly(q)); da = 1; if (q >= 1) comes = null } else eye.a = wrap(eye.a + da * turn)
     if (Math.abs(da) < 0.0006) eye.a = a
@@ -115,6 +116,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     stand(); return true
   }
   const v = new T.Vector3()
+  /** Whoever waits until the picture has come to where it goes. It moves while a turn is shown and never while somebody gives orders: a drop would miss (a stranger, 23 December). */
+  const arrivals = new Set(), arrived = () => (B?.open && !guest && on.has('me') ? new Promise((go) => arrivals.add(go)) : Promise.resolve())
+  const arrives = (moves) => { if (arrivals.size && (!moves && !goes && !comes || guest || !on.has('me'))) { for (const go of arrivals) go(); arrivals.clear() } }
+  /** The cell under a place on the screen. */
+  const cellUnder = (x, y) => { const a = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, -1).unproject(cam), b = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, 1).unproject(cam), k = a.y / (a.y - b.y); return cellAt([a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k]) }
   /** a place of the board on the screen, in pixels; h above it */
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   /** Where the middle of the free part of the page looks at, on an open board. */
@@ -139,12 +145,12 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const { far, u, v } = at(hi); return { far, u, v }
   }
   /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. The camera comes as near as they let it, in s seconds, and never moves while nothing
-   *  has changed. places: [{ at, pad }], pad: the room round it for what is written there, in pixels: left, over, right, under. */
+   *  has changed. calm: 'plays', only as far as something would lie outside it, or it is much too far away. places: [{ at, pad }], pad: the room round it for what is written there, in pixels: left, over, right, under. */
   function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), c = Math.cos(face(her.face)), n = Math.sin(face(her.face))
     wants = [...HULL.map(([a, b, h]) => ({ x: a * S, z: b * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad } })]
-    if (guest) return; const now = goes?.to ?? eye; if (calm && s && holds(now) && now.far < nearest().far * (calm === 'thinks' ? 9 : 1.3)) return // calm: it stays where it is as long as everything is in it; 'thinks': and does not come nearer either
+    if (guest) return; const now = goes?.to ?? eye; if (calm && holds(now) && now.far < nearest().far * 1.3) return
     airy = calm ? 1.05 : 1; nears(s)
   }
   let airy = 1 // how much farther than the nearest the camera stands
@@ -303,7 +309,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'fuel' && p) { say('gone', { id: a.id, why: 'fuel' }); go(p, 'spent', {}); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
       else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(0.5) }
       else if (a.do === 'held') await wait(0.25)
-      else if (a.do === 'new') { const q = put(a.piece), h = rest(a.piece), [cx, cz] = [h.x - Math.cos(h.turn) * S, h.z - Math.sin(h.turn) * S]; pose(q, h); go(q, 'launch', { from: [cx, cz], to: [h.x, h.z] }); await wait(list[i + 1]?.do === 'new' ? 0.12 : 0.4) }
+      else if (a.do === 'new') { if (a.bay >= 0) ship.leaves(on.get(a.of), a.bay); const q = put(a.piece), h = rest(a.piece), [cx, cz] = [h.x - Math.cos(h.turn) * S, h.z - Math.sin(h.turn) * S]; pose(q, h); go(q, 'launch', { from: [cx, cz], to: [h.x, h.z] }); await wait(list[i + 1]?.do === 'new' ? 0.12 : 0.4) }
       else if (a.do === 'gone' && p) { const f = p.at0.turn; go(p, 'move', { to: [p.at0.x + Math.cos(f) * S, p.at0.z + Math.sin(f) * S] }); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
       else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(0.18) }
       await goes
@@ -328,7 +334,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const w of [...waits]) if (clock >= w.t) { waits.delete(w); w.go() }
     for (const l of loose) { const u = l.ease((clock - l.t0) / (l.t1 - l.t0)), [x, z] = l.arc ? l.arc(u) : [l.a[0] + (l.b[0] - l.a[0]) * u, l.a[1] + (l.b[1] - l.a[1]) * u]; pose(l.p, l.turn ? { x, z, turn: l.turn[0] + l.turn[1] * u } : { x, z }); if (clock >= l.t1) loose.delete(l) }
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
-    hover(dt); const moved = [follow(dt), leaning()].some(Boolean)
+    hover(dt); const follows = follow(dt), moved = leaning() || follows; arrives(follows)
     ship.frame(cam, clock); for (const p of on.values()) if (p.rides?.turn !== undefined && !p.act) aboard(p)
     pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me')); if (show) space.render(cam); return moved
   }
@@ -341,7 +347,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, chain, heaps, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
-    cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
+    arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
     info: () => R.info.render, TAU, get still() { return guest ? !!guest.still : !goes && eye.k === 1 && !blows.busy() && !boom.busy() && !ridges.busy() }, // the picture has come to where it is going
   }
