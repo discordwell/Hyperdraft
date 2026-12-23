@@ -1403,10 +1403,6 @@ function PhoneParts(props: {
   return (
     <>
       <PhoneBandGround l={l} />
-      <GroundCount r={p.gauge}>
-        <Gauge n={props.energy} full={props.full} />
-        {props.left !== null ? <EnergyLeft n={props.left} corner /> : props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
-      </GroundCount>
       <GroundCount r={p.piles[0]}>
         <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
         {props.next !== null && <NextTurn of="draw" n={props.next.draw} corner />}
@@ -1419,6 +1415,11 @@ function PhoneParts(props: {
           <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line={CINDERS_LINE} valueOf={VALUE.cinders} />
         </GroundCount>
       )}
+      {/* After the piles over it, so that what a card would leave of it, on its corner, lies over their feet. */}
+      <GroundCount r={p.gauge}>
+        <Gauge n={props.energy} full={props.full} />
+        {props.left !== null ? <EnergyLeft n={props.left} corner /> : props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
+      </GroundCount>
       {props.choice !== null && <PhoneChoice r={p.prompt} choice={props.choice} />}
       {props.done !== null && <PhoneDone r={p.done} actionKey={props.done} />}
       {props.comes !== null && <PhoneDetails room={p.sheet} rows={props.comes} close={props.onDetails} />}
