@@ -980,8 +980,8 @@ function Reward(props: Props) {
   return o !== null && rewardKind(o.inner) === "fight" ? <WonReward {...props} o={o} /> : <OpeningReward {...props} />;
 }
 
-/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 7.5. */
-const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 7.5) / (w - 32));
+/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
+const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
 /** The most a card stands in the rock across. */
 const SLAB_MOST = 200;
 
