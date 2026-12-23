@@ -10,7 +10,7 @@ import { board, lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), out = process.argv[2], cache = join(homedir(), '.cache/ms-playwright')
-const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
+const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const keyOf = (l, right) => rules.legal(l.state).map((k) => k.key).filter(l.open).find((k) => !!l.right(k) === right)

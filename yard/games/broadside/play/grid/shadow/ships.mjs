@@ -1,7 +1,8 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, fuel, load, guard, sent, on: the id of the foe it stays with, keep: [ahead, to starboard] beside her, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { D, FOES, IN, ROWS, W, berth, cell, cellsOf, fid, free, gone, grid, hitHer, midOf, reach, say, sizeOf, smallOf, sunk, trips, wideOf } from './core.mjs'
+import { D, IN, ROWS, W, berth, cell, free, gone, grid, hitHer, reach, say, smallOf, sunk } from './core.mjs'
+import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 
 export const sid = (p) => `s${p.id}`
 const has = (s, part) => s.parts.includes(part)
@@ -41,15 +42,17 @@ export function load(s, id, b) {
 }
 /** Who leaves its bay: a ship lies beside it and keeps that place, a torpedo runs out of it, a mine lies on the ice. */
 function leaves(s, b) {
-  const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b); s.bays[b] = null
+  const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
+  if (!K.ship && s.ships.some((p) => p.bay === null && p.x === x && p.y === y)) return // a ship of hers lies before it: it waits, as a gun does
+  s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
     const at = near(grid(s), x, y); if (!at) return
     const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, fuel: K.fuel ? K.fuel + (has(s, 'bunkers') ? PARTS.bunkers.fuel : 0) : null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
-    s.ships.push(p); say({ t: 'new', piece: shipOf(p) })
+    s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
   } else {
     const [ax, ay] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), more = K.torp && has(s, 'magazine')
     const p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: ax, y: ay, face, mine: 1, card: c.card, n: K.hits + (more ? PARTS.magazine.hits : 0), run: K.run ? Math.max(1, K.run + (more ? PARTS.magazine.run : 0)) : 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
-    s.torps.push(p); say({ t: 'new', piece: smallOf(p) }); if (!c.part) s.pile.push(c.card)
+    s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay: b }); if (!c.part) s.pile.push(c.card)
     if (K.mine) { const v = grid(s)[y * W + x]; p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); if (v >= 10 && v < 40) trips(s, s.foes[v - 10]) }
     else run(s, p, 1)
   }
