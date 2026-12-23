@@ -75,3 +75,16 @@ describe('a card they hold up', () => {
     expect(under(l, over, heads(l)).row).toEqual(l.row);
   });
 });
+
+// On 2026-12-23 the first picture of every match had its sentence across the cards and the first card on your flag.
+describe('the first hand', () => {
+  it.each([[1728, 894], [1440, 860], [1920, 1040], [390, 800], [430, 888], [360, 596]])('%i by %i: the sentence over the cards, the answers under them, your flag whole beside them', (w, h) => {
+    const { first, life, hem, phone, W, H } = layout(w, h), foot = H - first.foot, head = foot - first.card * 1.36 - (phone ? 130 : 0), half = phone ? 10 : 17;
+    expect(first.says - half).toBeGreaterThan(hem.foe.y + hem.foe.hang);
+    expect(first.says + half).toBeLessThan(head - 4);
+    expect(first.answers).toBeGreaterThan(foot + 8);
+    expect(first.answers + (phone ? 68 : 84)).toBeLessThan(H - 20);
+    const left = phone ? W / 2 - 94 * (first.aside ? 0.5 : 1) - 45 : (W - first.wide) / 2;
+    expect(left > life.you.x + 200 * life.you.s || foot < life.you.y + 14).toBe(true);
+  });
+});

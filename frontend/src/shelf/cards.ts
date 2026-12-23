@@ -28,7 +28,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Fresh minions stay bright; fire marks who can attack', at: '2026-12-23T17:26:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Creatures step aside for their card', at: '2026-12-23T19:04:29Z' } },
+    news: { said: 'Your first hand lies clear, its question above it', at: '2026-12-23T19:07:29Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'What is given is ringed in green', at: '2026-12-23T19:10:21Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
