@@ -572,9 +572,9 @@ export function drawnOf(game: Game, inner: GameState, payload: string): Record<n
 /** The course as a row lays it, block by block, for what counts its edges (ops/edges.ts). */
 const edgeSlots = (c: CourseState, r: WorkRules, laid: ReturnType<typeof laidCards>) => onBlocks(c.len, [...c.built.map((b) => ({ uid: b.uid, at: b.at, tier: b.tier, width: b.width, data: r.data(b.card) })), ...laid]);
 
-export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
+export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
   if (!waits(inner)) return null;
-  const o = observe(game, inner);
+  const o = made ?? observe(game, inner);
   if (o.screen.view !== "encounter") return null;
   const course = o.screen.mech?.[COURSE] as CourseView | undefined;
   if (course === undefined) return null;

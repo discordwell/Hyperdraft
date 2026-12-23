@@ -847,6 +847,8 @@ function nextOfSlab(es: EncSim, s: Fight): void {
 export type MoultView = {
   /** `old`: how much of her Shell is still on from last turn. `idle`: how much of it gives no Might this turn. */
   readonly holds: number; readonly shell: number; readonly old: number; readonly idle: number; readonly soft: boolean;
+  /** Shell she has hung up until her turn ends. */
+  readonly hung: number;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
   readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; /** And what the foes take of it. */ readonly taken?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; readonly fewer: number;
@@ -1193,7 +1195,7 @@ const mechanic: Mechanic<Fight & Json> = {
   wonValue: () => 0,
   turnsLeft: (es) => Math.min(6, Math.max(1, es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0) / ([20, 38, 65][es.run.act - 1] ?? 65))),
   observe: (es, s): Json => ({
-    holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es),
+    holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es), hung: s.hung ?? 0,
     moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,

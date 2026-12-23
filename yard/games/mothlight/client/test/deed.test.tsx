@@ -90,7 +90,7 @@ describe.each(places)("%s", (id, act) => {
       expect(total, key).toBeGreaterThanOrEqual(600);
       expect(total, key).toBeLessThanOrEqual(1500);
       expect(cues.flatMap(c => c.beats).filter(b => b.beat === "pace"), key).toEqual([{ beat: "pace", rate: 1, press: "ends" }]);
-      // A number of the run bar changes as its thing gets there.
+      // A number in the boat changes as its thing gets there.
       for (const c of cues) if (c.cue.t === "event" && c.cue.event.e === "hp") expect(deed.parts.some(p => (p.kind === "health" || p.kind === "most") && p.at === c.at), key).toBe(true);
       // Still, only a heal has its moment, as everywhere.
       expect(lay("off").total, `${key}, motion off`).toBeLessThanOrEqual(300);

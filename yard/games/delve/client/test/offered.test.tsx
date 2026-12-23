@@ -10,12 +10,12 @@ import { TALL_STEPS, tallWindow, windowWhole } from "../../../../packages/shell/
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { engine, pagesNext } from "../engine.tsx";
-import { frames } from "../facts.tsx";
 import client from "../index.tsx";
 import { offeredOn, stillAt, wantedOn } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { stillKey, stillSize } from "../skin/stills.ts";
+import { script } from "./scripted.ts";
 
 const box = (viewport: Size, form: "desk" | "phone") => {
   const b = boxFor(viewport, form);
@@ -23,7 +23,7 @@ const box = (viewport: Size, form: "desk" | "phone") => {
   return b.box;
 };
 const DESK = box({ w: 1280, h: 800 }, "desk"), PHONE = box({ w: 844, h: 390 }, "phone");
-const scripted = frames.scripted(null);
+const scripted = script(null).frames;
 const save = (id: string): DelveState => structuredClone(scripted.find((f) => f.id === id)!.save as DelveState);
 
 describe("the cards offered next", () => {
