@@ -77,6 +77,8 @@ export const HOLD = {
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
   comes: 560,
+  /** A foe takes a card of her next hand: until it is in his (lifted.tsx). */
+  lifts: 520,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
@@ -593,6 +595,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case FOE_EV.collected:
       // The Block she had left goes over to the Receiver: how much, on it, before it moves again.
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
+    case FOE_EV.lifted:
+      return e.about?.foe === undefined ? [] : [hold(HOLD.lifts, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
     case FOE_EV.aimBroken:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "aim")];
     case FOE_EV.gotUp:

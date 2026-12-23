@@ -245,7 +245,7 @@ describe("The Licensed", () => {
     const alone = (s: GameState) => edit(game, s, (es) => es.enc.enemies.filter((e) => (e.uid as number) !== him).forEach((e) => (e.intent!.hesitate = true)));
     const rich = edit(game, S, (es) => void (es.run.gold = 100));
     const rides = (s: GameState) => endTurn(game, alone(lineFor(s, 10)), "ride").state;
-    expect(rides(rich).run.gold).toBe(100 - 8);
+    expect(rides(rides(rich)).run.gold).toBe(100 - 8);
     const taken = endTurn(game, alone(lineFor(rich, 40)), `land:${him}`).state;
     expect(rides(rides(taken)).run.gold, "both his moves, and he charges for neither").toBe(100);
     // The two of the next fight, as it opens.

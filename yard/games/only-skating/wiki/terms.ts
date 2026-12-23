@@ -185,6 +185,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:penance": [reads("trick")],
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
   "line:heckle": [{ term: "heckled", role: "makes", on: "you", way: "puts" }, reads("trick")],
+  "line:lift": [{ term: "shorthanded", role: "makes", on: "you", way: "puts" }],
   "line:frame": [{ term: "framed", role: "makes", on: "you", way: "puts" }, reads("ride"), reads("land")],
   "line:aim": [reads("land")],
   "debt:sign": [makes("bailiff")],
@@ -426,6 +427,7 @@ export function termsFor(g: Game): GameTerms {
     mark("whistled", "Whistled"),
     mark("marked", "Marked"),
     mark("heckled", "Heckled"),
+    mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
