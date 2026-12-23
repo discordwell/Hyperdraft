@@ -881,20 +881,19 @@ const flagpole: Build = kit => {
 };
 
 const hide = coat(0xb6cfc2, .04, .08), belly = coat(0xd4e4d8, .02, .1);
-const crease = coat(0x587d72, .12, .07), bottomIris = coat(0x35e4dc, .03, .22), pupil = coat(0x103f37, .12, .04);
+const crease = coat(0x587d72, .12, .07), bottomIris = coat(0x4fa9a4, .03, .04), bottomWhite = coat(0xccd3c4, .02, .05), pupil = coat(0x103f37, .12, .04);
 
-// Each fold carries a row of eyes. The whites can squeeze shut behind the
-// crease in the hide, and a separate heavy upper lid slides down over the iris.
+// Each fold carries a row of eyes, all of them wide open and on him. The whites can squeeze shut behind the crease in the
+// hide, and a lid of its own comes down over each under a blow.
 function bottomEye(fold: Piece, eyes: Piece, lids: Piece, x: number, y: number, z: number, r: number) {
   const slope = x < 0 ? -.34 : .34;
   fold.shape(crease, new THREE.SphereGeometry(1, 16, 9).scale(1.31 * r, 1.27 * r, .84 * r), x, y, z);
   fold.cord(0x47685f, .79, [x - r, y, z + .55 * r], [x, y - 1, z + .85 * r], [x + r, y, z + .55 * r]);
-  eyes.shape(white, new THREE.SphereGeometry(1, 18, 10).scale(r, r, .73 * r), x, y, z + .46 * r);
+  eyes.shape(bottomWhite, new THREE.SphereGeometry(1, 18, 10).scale(r, r, .73 * r), x, y, z + .46 * r);
   const look = x - r * .19;
   eyes.shape(0x127a75, new THREE.SphereGeometry(1, 14, 7).scale(.76 * r, .77 * r, .29 * r), look, y, z + r);
   eyes.shape(bottomIris, new THREE.SphereGeometry(1, 14, 7).scale(.7 * r, .71 * r, .25 * r), look, y, z + 1.1 * r);
   eyes.ball(pupil, look - .095 * r, y, z + 1.33 * r, .205 * r, .23 * r, .11 * r);
-  eyes.ball(white, look + .12 * r, y + .23 * r, z + 1.32 * r, .125 * r);
   const lid = new THREE.SphereGeometry(1, 16, 8);
   const p = lid.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -917,16 +916,16 @@ function bottomArms(kit: Kit, fold: Piece) {
     tip.ball(belly, -side * 3, 23, 19, 8, 11.1, 5.3, side * .31);
     kit.move((time, attack, hit) => {
       arm.rotation.set(-.68 * attack - .55 * hit, (side < 0 ? .07 : -.32) * attack,
-        side * (.08 * cos(time * 3.2) + .77 * attack + .39 * hit));
-      tip.rotation.set(.08 + .12 * sin(time * 2.7 + side) + .72 * attack, -.42 * attack,
-        side * (.12 + .12 * sin(time * 6) - .46 * hit) + .32 * attack);
+        side * (.77 * attack + .39 * hit));
+      tip.rotation.set(.08 + .72 * attack, -.42 * attack,
+        side * (.12 - .46 * hit) + .32 * attack);
       tip.scale.y = 1 + .24 * attack + .5 * hit;
     });
   }
 }
 
 // The Thing from the Bottom — a dropped sack of pale sage hide, fifteen pool-cyan eyes and two blunt folded arms.
-// Cringes behind both arms, rears into a glaring wave that curls left, collapses in ripples with arms flung high.
+// It lies quite still and looks, every eye on him (2026-12-22); rears into a wave that curls left, collapses in ripples with arms flung high.
 const bottom: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.22);
@@ -960,17 +959,15 @@ const bottom: Build = kit => {
     for (const [x, y, r] of row) bottomEye(fold, eyes, lids, x, y, front(x) - .2 * r, r);
     if (i === 1) bottomArms(kit, fold);
     move((time, attack, hit) => {
-      const ripple = sin(time * 4 - i * 1.24);
+      const ripple = sin(time * 1.2 - i * 1.24);
       const height = 25 + i * (25 + 10 * attack);
       fold.position.set(i * 3 - 4 * i * attack + (3 * i + ripple * 2.4) * hit,
         height * (1 - .42 * hit) + hit + i * ripple * .42, -2 * i + i ** 2 * 3 * attack);
       fold.scale.set(1 + .08 * hit + .02 * attack * i, 1 - .4 * hit, 1);
       fold.rotation.set(.08 * i * attack, 0, -.02 * i + .05 * i * attack + .012 * ripple);
-      // Half-lidded, sidelong eyes in fear. The attack restores their full
-      // height and hard forward stare.
-      eyes.scale.y = (.46 + .54 * attack) * (1 - .94 * hit);
-      eyes.position.set(.82 * sin(3.7 * time - i) - 1.15, 0, -5 * hit ** 3);
-      lids.position.set(0, -2.2 - 2.8 * hit + 4.8 * attack, 3.8 * attack);
+      eyes.scale.y = 1 - .94 * hit;
+      eyes.position.set(-1.15, 0, -5 * hit ** 3);
+      lids.position.set(0, 2.6 - 7.6 * hit, 3.8 * (1 - hit));
     });
   });
 };

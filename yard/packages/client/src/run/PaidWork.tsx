@@ -1,5 +1,5 @@
 // Work on the deck a closed case paid (core run/off-duty.ts doWork), taken at once and costing no day: a card made better,
-// a card gone, a second one like it. And who to let go, when a fourth comes to owe you. Study's grid of faces, over the
+// a card gone, a second one like it. And who to let go, when a fourth comes to owe you, or what a full kit leaves. Study's grid of faces, over the
 // room the case was in: a press on a face picks it up, and a second one does the work (PickedUp.tsx).
 
 import { useRef } from "react";
@@ -12,10 +12,11 @@ import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
+import { LeavePiece } from "./LeavePiece.tsx";
 import { PickTile, PickedUp, useFitted } from "./PickedUp.tsx";
 import { RunScreen, STUDY_K, STUDY_LEAST, faceScaleAt } from "./parts.tsx";
 
-type Work = NonNullable<StudyView["does"]>;
+type Work = Exclude<NonNullable<StudyView["does"]>, "leavePiece">;
 
 const cards = (n: number, held: boolean): string => `${n === 1 ? "A CARD" : `${n} CARDS`}${held ? " YOU STILL HELD" : ""}`;
 
@@ -40,12 +41,17 @@ function Pick(props: { readonly title: string; readonly now: CardFaceView; reado
 type Tile = { readonly id: string; readonly attrs: Readonly<Record<string, string | number>>; readonly title: string; readonly key: string | null; readonly now: CardFaceView; readonly up?: CardFaceView };
 
 export function PaidWork(props: { readonly frame: Frame }) {
+  const s = useSnap().shown?.screen;
+  return s?.view === "study" && s.pieces !== undefined ? <LeavePiece frame={props.frame} pieces={s.pieces} /> : <DeckWork frame={props.frame} />;
+}
+
+function DeckWork(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const grid = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
   const obs = snap.shown;
   const s = obs?.screen.view === "study" ? obs.screen : null;
-  const does = s?.does ?? "upgrade";
+  const does = s?.does === undefined || s.does === "leavePiece" ? "upgrade" : s.does;
   const words = WORK[does];
   const tiles: readonly Tile[] =
     obs === null || s === null

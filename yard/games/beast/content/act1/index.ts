@@ -393,7 +393,7 @@ function beforeTheFight(s: Scene): StoryLine[] {
 
 /**
  * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One at row 1, Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
+ * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
  * Ninety at the Rest row under the stair), and the middle room's and the last guard post's ways in. The call is not
  * among them: the bible tells it once, as the intro's third picture.
  * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;

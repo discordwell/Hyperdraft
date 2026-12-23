@@ -1,10 +1,12 @@
 // Knock Three Times (fights.md 42): each knock is one symbol, and the door does not say which. Every symbol you pitch is
 // tried on the knock that is open until one is right, one knock a turn; a wrong one is crossed off, and the man on the
-// step swings harder for it.
+// step swings harder for it. Put him down, and his head hits the door: that is a knock too, whichever it was, and the
+// next man opens to see who it is.
 
 import type { EncSim, EnemyId, Json, Sym, SymbolsGoal } from "@yard/core";
-import { SYMBOLS, emitMech, foundOutLater, progressSteps, rngKeys, shuffled } from "@yard/core";
+import { SYMBOLS, addEnemy, arrivalOrigin, emitMech, foundOutLater, progressSteps, rngKeys, shuffled } from "@yard/core";
 import { rewriteStep } from "../../progress.ts";
+import { fillStep } from "../../steps.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -12,9 +14,11 @@ import type { RoomRule } from "../rule.ts";
 type Data = { readonly enemy: EnemyId; readonly more: number };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
-/** How many knocks were wrong, this fight. */
-type Wrong = { readonly wrong: number };
+/** How many knocks were wrong, this fight, and the last turn a card of yours filled one. */
+type Wrong = { readonly wrong: number; readonly filled?: number };
+const openKnock = (es: EncSim) => progressSteps(es.enc.progress).find((x) => !x.filled);
 const wrongOf = (s: Json): number => (s as Wrong | null)?.wrong ?? 0;
+const knocked = (es: EncSim, s: Json): boolean => (s as Wrong | null)?.filled === es.enc.turn;
 
 /**
  * The symbol a knock wants: the first of a dealt order that is not crossed off. It is worked out when it is needed and
@@ -26,12 +30,19 @@ function wants(es: EncSim, at: number, left: readonly Sym[]): Sym {
 
 export const knocksRule: RoomRule = {
   id: "knocks",
+  // A card that fills is one knock like any other, and it is the turn's.
+  fills: (es, s, n) => {
+    if (knocked(es, s)) return 0;
+    keep(es, { wrong: wrongOf(s), filled: es.enc.turn });
+    return Math.min(1, n);
+  },
   tries: (es, s, pool) => {
     // A try is something done at the door, whatever comes of it, so no Floor opens it for you.
     es.enc.turnState.placed = true;
     const at = progressSteps(es.enc.progress).findIndex((x) => !x.filled);
     const step = progressSteps(es.enc.progress)[at];
     if (step === undefined) return pool;
+    if (knocked(es, s)) return { symbols: [], wilds: 0 };
     const goal = step.def.goals.find((g): g is SymbolsGoal => g.goal === "symbols")!;
     let left: readonly Sym[] = goal.accepts;
     // The screen's own look ahead does not know what the door wants, unless there is one thing left it can be.
@@ -61,6 +72,18 @@ export const knocksRule: RoomRule = {
       const { enemy, more } = dataOf(es);
       const he = es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy);
       return he ? { amount: as.amount + more * wrongOf(s), times: as.times } : null;
+    },
+    gone: (es, _s, _foe, { was }) => {
+      const { enemy } = dataOf(es);
+      const knock = openKnock(es);
+      if (was.enemy !== enemy || was.hp > 0 || knock === undefined) return;
+      emitMech(es, "case", "head", 1, () => "His head hits the door. It counts as a knock.");
+      fillStep(es, knock.key, false);
+      if (openKnock(es) !== undefined && es.enc.outcome === null) addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null });
+    },
+    traits: (es, _s, foe) => {
+      const { enemy } = dataOf(es);
+      return es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy) ? [{ id: "hard_head", name: "Hard head", says: "Put him down, and his head knocks for you: the knock that is open is done. The next man comes out to see who it is." }] : [];
     },
   },
 };

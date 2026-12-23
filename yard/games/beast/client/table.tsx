@@ -44,7 +44,7 @@ import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { sleeps } from "./one-hand.tsx";
 import type { RoomNow } from "./one-hand.tsx";
-import { DOORMAN_READY, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -842,7 +842,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
@@ -868,7 +868,8 @@ function asleepInside(stored: NonNullable<CageView["stored"]>, cage: { readonly 
   // Inside the bars, clear of the gate that stands open at their right.
   const each = (cage.w * 0.66) / stored.who.length;
   const back = stored.who.map((enemy, k): StageFigure => ({ ...still, id: `asleep:${k}`, art: stanced(look.figureArt(enemy), stored.push > 0 ? "shoves" : "sleeps"), feet: { x: cage.x + cage.w * 0.1 + (k + 0.5) * each, y: ground - tall * 0.05 }, height: tall * 0.34 }));
-  return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.38, y: ground - tall * 0.04 }, height: tall * 0.17 }];
+  // Alone he lies as long as the cage, on a phone too, where everybody else is small.
+  return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.42, y: ground - tall * 0.04 }, height: stored.who.length === 0 ? cage.w * 0.2 : tall * 0.17 }];
 }
 
 /** How far a thing that comes nearer goes with each step, in its own heights. */

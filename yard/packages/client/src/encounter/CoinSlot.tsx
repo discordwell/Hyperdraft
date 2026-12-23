@@ -20,7 +20,7 @@ export function CoinSlot(props: { readonly m: EncounterModel; readonly step: str
   const sale = (m.enc.mech?.["case"] as CaseView | undefined)?.sale;
   const pays = sale?.pays ?? "gold";
   const blood = pays === "health";
-  const words = { title: `${sale?.price ?? 0} ${pays} puts 1 on this`, line: sale?.enough !== true ? "You have not got it." : blood ? "Press to give a pint. The next one costs more." : "Press to pay, as often as you like." };
+  const words = { title: `${sale?.price ?? 0} ${pays} puts 1 on this`, line: sale?.enough !== true ? "You have not got it." : blood ? "Press to give a pint. The next one costs more." : sale.left !== undefined ? `Press to pay, ${sale.left} more ${sale.left === 1 ? "time" : "times"}.` : sale.onceATurn === true ? "Press to pay, once a turn." : "Press to pay, as often as you like." };
   const tip = useTip(words, { reduced: props.reduced, acts: true });
   const pad = useTapPad(true);
   if (sale === undefined || !sale.steps.some((s) => s.key === props.step)) return null;
