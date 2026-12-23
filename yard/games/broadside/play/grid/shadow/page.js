@@ -46,8 +46,15 @@ function ahead(t, f) {
   was = { rubble: [f.seen.rubble, next.after.rubble], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
   ice(t, was.rubble, me)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
+  const swung = f.turns.findIndex((q, i) => q.after.me.face !== (i ? f.turns[i - 1].after.me : me).face); if (swung >= 0) hull(t, f.turns[swung].after.me, /^wheel/.test(t.over ?? '') || !!t.held && t.over ? 1 : 0.62)
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
   const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', root.classList.contains('phone') || last.face !== after.face) // in its own strip where there is room for the words
+}
+/** Where she lies when she has swung, as a drawn hull: a player reads a ship sooner than an area. (The lead, 2026-12-23.) k: how much of it there is: all while the order is pointed at. */
+function hull(t, g, k) {
+  const { low, flat } = t.scene, at = (list) => list.map(([a, o]) => flat(from(g, a, o))), form = at([[-3.45, -0.95], [-3.2, -1.3], [1.7, -1.3], [3.5, -0.16], [3.5, 0.16], [1.7, 1.3], [-3.2, 1.3], [-3.45, 0.95]])
+  low.poly(form, EDGE, 0.2 * k, 1.3); low.line([...form, form[0]], 2.6, EDGE, k, { y: 1.5 }); low.line(at([[-3, 0], [3.1, 0]]), 1.3, EDGE, 0.55 * k, { y: 1.5 })
+  for (const o of [-1, 1]) for (const a of [-2.3, -0.3, 1.5]) low.line(at([[a - 0.6, o * 1.3], [a - 0.6, o * 0.72], [a + 0.4, o * 0.72], [a + 0.4, o * 1.3]]), 1.5, EDGE, 0.75 * k, { y: 1.5 })
 }
 function ice(t, rubble, me) {
   const { low } = t.scene
