@@ -133,6 +133,7 @@
 /* ---- the drain */
 .t-table:has(.scp) .t-float { font-size: calc(46 * var(--u, 1px)); -webkit-text-stroke-width: 5px; }
 .t-table:has(.scp) .t-float[data-of$='you.money'] { margin-top: calc(-58 * var(--u, 1px)); } /* over the coin */
+.t-table:has(.scp[data-side=guards]:not([data-phone])) .t-float[data-of$='foe.money'] { margin: calc(-112 * var(--u, 1px)) 0 0 calc(-22 * var(--u, 1px)); } /* before their box: there is no other room between the signs and the one in front */
 .t-table:has(.scp) .t-float[data-of$='.heat'] { margin-top: calc(-92 * var(--u, 1px)); } /* over the flame, its number and the name, not on them */
 .scp-person img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .55)); pointer-events: none; }
 .scp-person[data-theirs] img { filter: brightness(.72) saturate(.8) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .6)); }
