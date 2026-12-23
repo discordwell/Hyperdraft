@@ -6,7 +6,7 @@ import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
-import type { Step } from "./lesson.ts";
+import type { Miss, Step } from "./lesson.ts";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
@@ -88,6 +88,9 @@ export function lessonLine(step: Step, kind: InputKind, now: { readonly highball
       return "WIDE OPEN: twice now, twice next turn, then burns up.";
   }
 }
+/** What the turn just ended was ended without, beside AGAIN. */
+export const MISSED: Readonly<Record<Miss, string>> = { lay: "Nothing on the train: nothing activated.", foe: "Energy left over: no card played on a foe." };
+export const TURN_AGAIN = { word: "AGAIN", tip: { title: "Play that turn again", line: "The same hand, the same foes." } } as const;
 export const SKIP_LESSON = { word: "SKIP", tip: { title: "Skip the lesson", line: "It can be shown again from the rules." } } as const;
 /** The line in the rules that has the lesson again. */
 export const LESSON_AGAIN = { title: "Show the first steps again", says: "Six of them, in the fight itself." } as const;
