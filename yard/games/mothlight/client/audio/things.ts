@@ -141,8 +141,10 @@ export const THINGS = {
   }),
   "card.better": fx("effects", 1500, -7, 1, (s) =>
     room(s, 1.2, 2600, -9, (d) => {
-      flame(d, 0, 0.45, 120, 0.45);
-      [["D5", 0.06], ["E5", 0.16], ["A5", 0.28]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.5 - i * 0.07));
+      flame(d, 0.05, 0.5, 120, 0.4);
+      // The thread is pulled through before each note (sewn.ts `NOTES`).
+      for (const at of [0.09, 0.23, 0.37]) d.burst({ at, dur: 0.07, type: "bandpass", freq: 2300, to: 4300, q: 2.2, attack: 0.03, peak: 0.34 });
+      [["D5", 0.13], ["E5", 0.27], ["A5", 0.41]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.5 - i * 0.07));
     }),
   ),
   "card.gone": fx("effects", 1300, -7, 1, (s) => {

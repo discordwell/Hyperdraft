@@ -46,10 +46,10 @@ export const pickedAt = (): DOMRect | null => lay;
 
 /**
  * `pressed`: the control of an action of the game's, as it is pressed. `page`: the page it stands on, which may be about to
- * go. `over`: what the thing flies over, where it does not lie on the page itself (a phone's sheet), and whether it is
- * sewn first.
+ * go. `over`: what the thing flies over, where it does not lie on the page itself (a phone's sheet), and, where it is sewn
+ * first, the card as it was.
  */
-export function takeAway(pressed: Element, page: HTMLElement, pace: number, over?: { readonly home: HTMLElement; readonly sews: boolean }): void {
+export function takeAway(pressed: Element, page: HTMLElement, pace: number, over?: { readonly home: HTMLElement; readonly sews: HTMLElement | null }): void {
   const thing = thingOf(pressed), home = over?.home ?? page.parentElement;
   if (page.dataset["region"] === "dark") { lay = thing?.getBoundingClientRect() ?? null; return; }
   if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
@@ -58,14 +58,21 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   const at = burns ? page.querySelector(FIRE) : document.querySelector(card ? '[data-value-of="deck"]' : `${HOOK}, [data-value-of="deck"]`);
   const k = home.offsetWidth === 0 ? 1 : home.getBoundingClientRect().width / home.offsetWidth, r = thing.getBoundingClientRect(), from = middle(thing, home);
   const w = r.width / k, h = r.height / k, big = thing.offsetWidth === 0 ? 1 : w / thing.offsetWidth;
-  const copy = copyOf(thing), held = document.createElement("div");
+  /** A copy in its own px, drawn as large as the thing lies there. */
+  const drawn = (el: HTMLElement): HTMLElement => {
+    const copy = copyOf(el);
+    Object.assign(copy.style, { position: "absolute", left: "0", top: "0", margin: "0", width: `${thing.offsetWidth}px`, height: `${thing.offsetHeight}px`, transform: `scale(${big})`, transformOrigin: "0 0" });
+    return copy;
+  };
+  const held = document.createElement("div"), face = document.createElement("div"), was = over?.sews ?? null;
   held.setAttribute("aria-hidden", "true");
   held.className = burns ? "taken taken-burns" : "taken";
   Object.assign(held.style, { position: "absolute", left: `${from.x - w / 2}px`, top: `${from.y - h / 2}px`, width: `${w}px`, height: `${h}px`, zIndex: over === undefined ? "4" : "calc(var(--z-dialog) + 2)", pointerEvents: "none" });
-  Object.assign(copy.style, { position: "absolute", left: "0", top: "0", margin: "0", width: `${thing.offsetWidth}px`, height: `${thing.offsetHeight}px`, transform: `scale(${big})`, transformOrigin: "0 0" });
-  held.append(copy);
+  Object.assign(face.style, { position: "absolute", inset: "0" });
+  face.append(drawn(thing));
+  held.append(face);
   home.append(held);
-  const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = over?.sews === true && sew(held, pace).length > 0;
+  const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = was !== null && sew(face, drawn(was), pace, TURNS.sews).length > 0;
   const sum = card ? "deck" : "relics", lands = sewn ? () => {} : holds(sum, saidOf(sum));
   const lamp = card || burns ? null : asLamp(at, r.width);
   const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : lamp ?? 0.1, sewn ? TURNS.sews * pace : 0, lamp !== null);

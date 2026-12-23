@@ -30,7 +30,7 @@ type Spot = { readonly x: number; readonly y: number };
  * stood still for a quarter of a second, and the chart cut in).
  * The trading boat comes `alongside` by herself, so her page is there sooner, and falls `astern` as it is left.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 410, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
@@ -316,7 +316,7 @@ function go(over: HTMLElement | null): readonly Animation[] {
       // It grows small about what is seen of it: about the middle of a lantern and its words, it came down beside Pip's hand.
       const about = middle(shown, piece);
       piece.style.transformOrigin = `${about.x}px ${about.y}px`;
-      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, pace) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
+      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, piece.querySelector<HTMLElement>(".deal-was > .deal-face"), pace, TURNS.sews) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
       const lamp = thing!.matches(".thing") && handOf(copy) === null ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
       const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
       ends.push(...sewn, way);

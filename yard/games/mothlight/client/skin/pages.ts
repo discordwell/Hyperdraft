@@ -192,6 +192,9 @@ ${cornerStyle}
 .beside [data-struck] .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .beside-drawer { position: absolute; top: 74px; bottom: 74px; display: flex; align-items: center; pointer-events: none; }
 /* The thread that sews it (sewn.ts). */
+.deal-was { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.sewn-was { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.sewn-was > .deal-face { position: absolute; left: 0; top: 0; transform: none !important; }
 .seam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .seam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
 .seam-under { stroke: #7a4a10; stroke-width: 4.4; }
