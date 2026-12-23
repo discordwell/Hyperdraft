@@ -23,7 +23,7 @@ import { windMs } from "../blow.ts";
 import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
-import { newWorks, stepWorks, works } from "./works.ts";
+import { isHeld, newWorks, stepWorks, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
@@ -755,7 +755,7 @@ export class Scene {
       this.bits.push({ kind: "spark", x, y, vx: Math.cos(t) * s, vy: Math.sin(t) * s, r: 4.5, life: 0.4 + 0.2 * this.rand(), age: 0, col });
     }
   }
-  private fizz(x: number, y: number, n = 8): void {
+  fizz(x: number, y: number, n = 8): void {
     if (this.calm) return;
     for (let i = 0; i < n; i++) this.bits.push({ kind: "bubble", x: x + (this.rand() - 0.5) * 40, y: y + (this.rand() - 0.5) * 26, vx: (this.rand() - 0.5) * 60, vy: -40 - 60 * this.rand(), r: 2.5 + 4 * this.rand(), life: 1.2, age: 0 });
   }
@@ -869,11 +869,12 @@ export class Scene {
           rushes(this, a, () => this.runWay(a, at), secs, (go) => this.clawed(id, a.x, this.runEnd(id, at).x, go));
           return;
         }
-        // The kin that holds it comes to meet it.
-        const M = this.between(a, at);
-        if (!this.calm) at.play = { coil: 1, lie: 0, sleep: 0 };
+        // The kin that holds it comes to meet it, but one Maren has hold of.
+        const kept = isHeld(this, at.id);
+        const M = kept ? { x: at.x - at.w * 0.42, y: at.y } : this.between(a, at);
+        if (!this.calm) at.play = kept ? { hit: 0.5, lie: 0, sleep: 0 } : { coil: 1, lie: 0, sleep: 0 };
         rushes(this, a, () => straight(this.nose(a), M), secs, (go) => {
-          if (this.calm) return;
+          if (this.calm || kept) return;
           at.play = { strike: 1, coil: 0 };
           this.glide(at, { x: M.x + at.w * 0.42, y: M.y }, go, quick);
         });
