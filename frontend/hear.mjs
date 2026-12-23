@@ -184,7 +184,8 @@ for (const { name, ms: long, variants } of voices.filter(wanted)) {
     const lost = got.heard.most - got.left.most;
     const popped = clicks(x, got.rate, peak);
     rows.push([label, long, ms(first, got.rate), top, one(got.heard.peak), one(got.heard.most), got.level, one(Math.max(0, lost)), popped.length || '', `${one(got.set)}/${Math.round(got.took)}`]);
-    if (ms(first, got.rate) > 12) say(label, `starts ${ms(first, got.rate)} ms late`);
+    const swells = top - ms(first, got.rate) > 25; // it comes up slowly, and is meant to
+    if (ms(first, got.rate) > (swells ? 60 : 12)) say(label, `starts ${ms(first, got.rate)} ms late`);
     if (lost > 9) say(label, `a laptop does not play this: ${one(lost)} dB of it are under 200 Hz`);
     if (popped.length) say(label, `clicks at ${popped.slice(0, 4).map((s) => `${Math.round(s * 1000)} ms`).join(', ')}`);
     const tail = Math.max(...env.slice(-5, -1));
