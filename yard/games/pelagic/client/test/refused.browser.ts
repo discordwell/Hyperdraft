@@ -23,6 +23,7 @@ import type { Shape } from "../shape.tsx";
 const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" } } });
 const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManifest("pelagic"), join(import.meta.dirname, "../play.ts"))).client as unknown as GameClient<Shape>;
 type Win = { __yard: ShellHooks };
+type Seen = { readonly parts: readonly string[]; readonly far: number; readonly threads: number; readonly left: number };
 
 /** At the cleaners' with next to nothing. */
 function poor(): GameState {
@@ -52,12 +53,12 @@ for (const motion of ["full", "off"]) {
     await still(page, 120_000);
   };
   /** Presses the first of these, and tells what a script moves meanwhile: names of parts, how far the thing goes, and what is left after a second. */
-  const pressed = async (sel: string, watched: string): Promise<{ readonly parts: readonly string[]; readonly far: number; readonly threads: number; readonly left: number }> => {
+  const pressed = async (sel: string, watched: string): Promise<Seen> => {
     const at = (await page.locator(sel).first().boundingBox())!;
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.waitForTimeout(400);
-    const seen = page.evaluate(async (q) => {
-      await new Promise((r) => document.addEventListener("pointerdown", r, { once: true }));
+    const looks = async (q: string): Promise<Seen> => {
+      await new Promise((r) => document.addEventListener("pointerdown", r, { once: true, capture: true }));
       await new Promise((r) => setTimeout(r));
       const el = document.querySelector(q)!;
       const parts = new Set<string>();
@@ -77,10 +78,12 @@ for (const motion of ["full", "off"]) {
       at(0);
       await new Promise((r) => setTimeout(r, 900));
       return { parts: [...parts].sort(), far, threads, left: document.querySelectorAll('[data-fx="carried"]').length };
-    }, watched);
+    };
+    // It looks before it is pressed: a press may come to the page sooner than a question asked before it.
+    await page.evaluate(`window.__seen = (${looks.toString()})(${JSON.stringify(watched)}), 0`);
     await page.mouse.down();
     await page.mouse.up();
-    return seen;
+    return page.evaluate(() => (window as unknown as { __seen: Promise<Seen> }).__seen);
   };
 
   await load(poor());
