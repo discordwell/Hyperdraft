@@ -135,7 +135,7 @@ const ROWS: readonly Row[] = [
   { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 2 * 5 }, better: { him: 3 * 1 + 3 * 5, noise: 3 * 5 } },
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
-  { card: "look_behind", plain: { him: 7 + 1 }, better: { him: 7 + 1 } },
+  { card: "look_behind", from: { creep: 3 }, plain: { him: 5 + 1, creep: 6 }, better: { him: 9 + 1, creep: 6 } },
   { card: "boo", from: { creep: 5 }, plain: { him: 4 + 2 * 5 + 2 }, better: { him: 4 + 3 * 5 + 2 } },
   // The moth holds 4, and 1 more from the card; a scare runs it in, and it copies all of its 5, or one and a half times it.
   { card: "contagious", from: { caged: [0], moth: 6, mothCreep: 4 }, then: ["surprise"], plain: { creep: 1 + 5 }, better: { creep: 1 + 7 } },
@@ -225,11 +225,11 @@ describe("each better face the round changed by number, played in a fight beside
     expect({ plain: readAs(board(row, 0), row.plain), better: readAs(board(row, 1), row.better) }).toEqual({ plain: row.plain, better: row.better });
   });
 
-  it("Look Behind You puts its Creeped Out on every other loose thing, twice as much", () => {
-    const others = ([0, 1] as const).map((tier) => {
-      const s = board({ card: "look_behind", plain: {}, better: {} }, tier);
+  it("Look Behind You doubles the Creeped Out on every loose thing, at both faces", () => {
+    const room = ([0, 1] as const).map((tier) => {
+      const s = board({ card: "look_behind", from: { creep: 3, mothCreep: 2 }, plain: {}, better: {} }, tier);
       return [0, 1, 2].map((i) => creepOf(cageIn(s), thingAt(s, i)));
     });
-    expect(others).toEqual([[0, 2, 2], [0, 4, 4]]);
+    expect(room).toEqual([[6, 0, 4], [6, 0, 4]]);
   });
 });

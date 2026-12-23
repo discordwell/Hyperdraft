@@ -18,9 +18,10 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, guestMakers, hardCard, hardMore, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -185,8 +186,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudAsTop: NONE,
   creep: CREEP,
   creepLoose: CREEP,
-  creepOthers: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
+  doubleCreepLoose: { makes: [T.creeped], reads: [T.creeped] },
   haunt: { later: [T.creeped] },
   hauntTwo: { later: [T.creeped] },
   // The stack lands as Fright now, and then the thing has none.
@@ -375,7 +376,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   pleaser: HYPE,
   stunt_mat: NONE,
   double: { makes: [T.hype], reads: [T.hype] },
-  mixed_bag: NONE,
+  mixed_bag: { makes: [T.block, T.bars, T.hype] },
   boombox: { makes: [T.noise] },
   creepy_doll: CREEP,
   bedtime: CREEP,
@@ -390,7 +391,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   clipboard: NONE,
   night_vision: { makes: [T.bars], reads: [T.creeped] },
   whistle: BARS,
-  laugh_track: { makes: [T.hype], reads: [T.panic] },
+  laugh_track: { makes: [T.fright, T.hype], reads: [T.panic] },
   catch_release: HYPE,
   foam_finger: HYPE,
   velvet_rope: { reads: [T.guest] },
@@ -751,7 +752,7 @@ export const terms: GameTerms = {
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming takes panic off what is in the cage. Duck takes half, and any other calm takes it all.",
+      short: "Calming takes panic off what is in the cage. Duck leaves half of it, rounded down, and any other calm leaves none.",
       page: [
         "Calming the cage takes panic off everything in it. There, There calms one thing: the one that pushes hardest.",
         "Duck leaves each thing half its panic, rounded down.",
@@ -902,7 +903,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Special Guests?"],
       short: "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
-      page: [`${listedAnd(makersOf("Special Guest"))} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
+      page: [`${listedAnd(guestMakers)} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
       rules: [],
     }),
     // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.
@@ -924,8 +925,9 @@ export const terms: GameTerms = {
       name: "Used up",
       kind: "keyword",
       forms: ["used up", "use up"],
-      short: "Once played, it is out until the fight ends.",
-      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played."],
+      // 2026-12-23: what stays of a hand used up left Empty the Warehouse's face for this tip.
+      short: `Once played, it is out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
+      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played.", `A card that uses up your hand leaves ${keptNames()} in it.`],
       rules: ["dare.bet"],
     }),
     row({
@@ -934,7 +936,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["dares?"],
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
-      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
+      short: `A bet on your next door, and its card is used up. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
       page: [
         "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare.",
         "The next door that shuts after you take it judges it, held or not.",
@@ -1057,14 +1059,14 @@ export const terms: GameTerms = {
       page: [`At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`],
       rules: [],
     }),
-    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.
+    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the Shop does.
     row({
       id: T.shop,
       name: "Shop",
       kind: "term",
       forms: ["Shop", "shop"],
-      short: "Nan's hatch: buy a tray of two things, or pay to take a card out of your deck.",
-      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
+      short: "SCP-261, a vending machine in the corridor: buy a tray of two things, or pay to take a card out of your deck.",
+      page: ["The Shop is SCP-261, a vending machine that gives something else each time. It sells trays for prize money, two things on each: a trophy or a card only it sells, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
       rules: [],
     }),
     // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last
@@ -1103,6 +1105,7 @@ export const terms: GameTerms = {
         `On Hard, bosses and other big things have ${hardNerve} more nerve.`,
         `On Hard, your deck starts with ${hardCard}, a card that can't be played.`,
         `On Hard, you heal ${bossHeals("hard")} your missing health after an act's boss, not all of it.`,
+        ...hardMore.map((l) => `On Hard, ${l[0]!.toLowerCase()}${l.slice(1)}`),
       ],
       rules: [],
     }),
@@ -1125,7 +1128,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]ponsors?"],
       short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
-      page: ["Win a run on Hard, and sponsors' deals are laid out each time you start one on Hard. You take one or none.", "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
+      page: [`Win a run on Hard, and three sponsors' deals are laid out each time you start one there. Until then, each run on Hard you lose in Act ${game.tunings!.asks!.lostIn} adds one, up to three. You take one or none.`, "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
   ],
