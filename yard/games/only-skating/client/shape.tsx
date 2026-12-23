@@ -128,6 +128,8 @@ export type End = {
   readonly wins: boolean;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
+  /** Those who lose their turn by it, by uid; absent where nobody does. */
+  readonly stops?: readonly number[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), what
    * her Block took (`blocked`), the

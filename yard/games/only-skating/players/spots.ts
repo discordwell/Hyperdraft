@@ -35,7 +35,7 @@ import { debtRunOf, lineOf, lineView } from "./record.ts";
 import { playerOf } from "./rows.ts";
 
 type Board = { readonly seed: number; readonly by?: string; readonly act: number; readonly from: string; readonly run: GameState["run"] };
-type Row = { readonly fight: string; readonly board: number; readonly player: string; readonly arm: "with" | "without" | "goes"; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number; readonly state: SpotNow["state"] | null; readonly won: number; readonly doneAt: number | null; readonly from?: Took; readonly most?: number; readonly unseen?: number; readonly shown?: number; readonly made?: number };
+type Row = { readonly fight: string; readonly board: number; readonly player: string; readonly arm: "with" | "without" | "goes"; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number; readonly state: SpotNow["state"] | null; readonly won: number; readonly doneAt: number | null; readonly from?: Took; readonly most?: number; readonly unseen?: number; readonly shown?: number; readonly made?: number; /** What the gods' Bailiffs took, turn by turn. */ readonly gods?: readonly number[] };
 /** The health a fight took, by who took it: a foe by his name, the line ("closing in", a fall), the place. */
 type Took = Readonly<Record<string, number>>;
 
@@ -154,6 +154,7 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
   const from: Record<string, number> = {};
   let [most, unseen, shown, made] = [0, 0, 0, 0];
   let opened = 0;
+  const gods: number[] = [];
   while (state.screen.screen === "encounter" && state.screen.enc.turn <= TURNS) {
     now = lineOf(state)?.spot.trick ?? now;
     turn = state.screen.enc.turn;
@@ -167,7 +168,9 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
       most = Math.max(most, lost);
       unseen = Math.max(unseen, lost - told.lost);
     }
+    const paid = from[GODS] ?? 0;
     tookIn(g, state, events, from);
+    gods[turn - 1] = (gods[turn - 1] ?? 0) + (from[GODS] ?? 0) - paid;
     // A trick is done by an end of her turn; what a place does by itself may come of a card, and so may a fall.
     if (doneAt === null && now !== null && (action.t === "endTurn" || rowOf(now.key)?.place === true || rowOf(now.key)?.falls !== undefined)) {
       if (trickIn(g, state, action, rowOf(now.key)?.place === true)) (doneAt = turn), (door.state = state), (door.key = pressed), (door.at = keys.length - 1);
@@ -175,7 +178,7 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
     state = to;
   }
   const lost = state.screen.screen === "over" ? state.screen.result !== "won" : state.screen.screen === "encounter";
-  return { hp, took: hp - (lost ? 0 : state.run.hp), lost, turns: turn, state: doneAt === null ? (now?.state ?? null) : "done", won: now?.won ?? 0, doneAt, from, most, unseen, shown, made };
+  return { hp, took: hp - (lost ? 0 : state.run.hp), lost, turns: turn, state: doneAt === null ? (now?.state ?? null) : "done", won: now?.won ?? 0, doneAt, from, most, unseen, shown, made, gods };
 }
 
 /** What the page foretells of an end of her turn, from the engine's own forecast. */

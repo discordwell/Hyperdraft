@@ -48,6 +48,8 @@ type Read = {
   grip: number;
   wipeOut: boolean;
   held: number;
+  /** Who lost the turn he was about to have, before anyone moved. */
+  readonly stops: Set<number>;
 };
 
 const foeAt = (r: Read, uid: number) => {
@@ -88,6 +90,9 @@ function readEvent(r: Read, e: GameEvent): void {
     case "hit":
       if (e.target.unit === "player") r.blocked += e.absorbed;
       return;
+    case "intent":
+      if (e.hesitate && !r.theirs && e.actor !== null) r.stops.add(e.actor);
+      return;
     case "arrived":
       if (r.foes.get(e.enemy)?.falls === true) foeAt(r, e.enemy).up = e.hp;
       return;
@@ -107,7 +112,7 @@ function readEvent(r: Read, e: GameEvent): void {
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[]): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0 };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, stops: new Set() };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -164,6 +169,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     brings: land?.brings ?? false,
     wins: r.won,
     took,
+    ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: !r.theirs ? known : planHides(endTurnPlan(g, state, l.action.payload)) ? null : known,
   };
@@ -219,7 +225,7 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], waits: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
