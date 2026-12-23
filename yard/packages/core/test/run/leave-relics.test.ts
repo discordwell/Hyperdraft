@@ -44,7 +44,7 @@ describe("a relic offered and left", () => {
     if (open?.choice !== "bossRelic") throw new Error(`a ${open?.choice} choice`);
     return { options: open.options, before };
   }
-  const drawnAsEver = (g: Game, s: GameState): readonly RelicId[] => rollRelics(s.run, key, relicPool(g, s.run, ["boss"]), 3, 0);
+  const drawnAsEver = (g: Game, s: GameState): readonly RelicId[] => rollRelics(g, s.run, key, relicPool(g, s.run, ["boss"]), 3, 0);
 
   it("is not offered again while the others are enough, whether none was taken or one", () => {
     for (const n of SEEDS) {

@@ -38,6 +38,8 @@ export const ATTR = {
   /** A control by its name, a control that takes an action by the action's key, a control that moves the game on. */
   control: "data-control",
   actionKey: "data-action-key",
+  /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
+  whyNot: "data-why-not",
   moveOn: "data-move-on",
   /** A thing that answers a pointer over it, whether or not it takes a press, by a figure's id: it is heard (audio/touch.ts), and the figure looks at it (cinema/stage.tsx). */
   points: "data-points",
