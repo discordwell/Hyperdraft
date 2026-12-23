@@ -26,7 +26,7 @@ const SIDE = 20;
 /** The battery's body; its nub stands out to its right. */
 const BATTERY = { w: 244, h: 40, nub: 9 } as const;
 /** The tape's counter, and the stack of tapes under it. */
-const TAPE = { w: 128, h: 36, gap: 9 } as const;
+const TAPE = { w: 102, h: 36, gap: 9 } as const;
 
 /** Where the things of the four corners stand on a desk: the same on every page. */
 export function corners(size: Size): { readonly battery: Rect; readonly money: Rect; readonly deck: Rect; readonly route: Rect } {
@@ -40,8 +40,11 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
   };
 }
 
-/** What the hand's band gives the corner at its left, how far the snapshots hang under the rail, and the gap between many. */
-export const HANG = { left: SIDE + TAPE.w + 8, drop: 27, tight: 5, many: 8 } as const;
+/**
+ * What the hand's band gives the corner at its left, and takes back at its right, so that a hand of eleven hangs as wide
+ * as it lay; how far the snapshots hang under the rail, and the gap between many.
+ */
+export const HANG = { left: SIDE + TAPE.w + 6, right: 8, drop: 27, tight: 2, many: 8 } as const;
 
 /** The angle a snapshot hangs at, in degrees: its own, from its card, and less for a narrow one, whose words are small. */
 export function tiltOf(uid: number, w: number): number {

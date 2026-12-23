@@ -637,6 +637,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const tried = LOOK !== null;
   const head = tried ? HEAD : CAPTION_ROOM;
   const handX = tried ? HANG.left : HAND_X;
+  const endColumn = tried ? END_COLUMN - HANG.right : END_COLUMN;
   const corner = tried ? corners(i.box.size) : null;
   // The band grows with its cards.
   const bandH = BAND_H + slot.h - SLOT.h;
@@ -798,11 +799,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const cageMost = Math.round(heroH * CAGE_MOST);
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), camera, ...homes], cage: { x: Math.round(cageFrom), y: ground + 2 - cageMost, w: Math.round(cageTo - cageFrom), h: cageMost } };
   const fallen = fallenLaid(i.fallen, floor, { right: to + GAP / 2, w: column });
-  const handW = w - handX - END_COLUMN;
-  const endsX = win.x + w - END_COLUMN;
+  const handW = w - handX - endColumn;
+  const endsX = win.x + w - endColumn;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
-  const ends: Rect = { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: endColumn - 8 - UNDO_W, h: bandH - 42 };
   const disc = endDisc(ends);
   const layout: FightLayout = {
     size: { w: W, h: H },
@@ -828,7 +829,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     hand: { x: win.x + handX, y: bandTop + (tried ? HANG.drop : 18), w: handW, h: slot.h + 8 },
     ends,
     undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
-    choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
+    choice: { x: endsX + 8, y: bandTop + 30, w: endColumn - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
     done: { x: endsX + 24, y: bandTop + 34 + (bandH - 42) - ENDS_UNDER, w: END_COLUMN - 48 - UNDO_W, h: ENDS_UNDER },
@@ -837,7 +838,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
     ...(corner === null ? {} : { battery: corner.battery }),
     piles: corner !== null ? pilesOver(corner.money, bandTop) : { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
-    exhausted: corner !== null ? { x: corner.money.x + 66, y: bandTop + 70, w: corner.money.w - 66, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
+    exhausted: corner !== null ? { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
@@ -846,13 +847,13 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   return { layout, floor };
 }
 
-/** The piles in the look that is being tried: over the tape's counter, the draw pile beside the discard pile, the cards out under them. */
+/** The piles in the look that is being tried: one under the other between the rail and the tape's counter. */
 function pilesOver(money: Rect, bandTop: number): FightLayout["piles"] {
-  const half = money.w / 2 + 4;
+  const { x, w } = money;
   return {
-    draw: { x: money.x, y: bandTop + 14, w: half, h: 34 },
-    discard: { x: money.x + half, y: bandTop + 14, w: half - 8, h: 34 },
-    played: { x: money.x, y: bandTop + 56, w: 62, h: OUT_CARD.h + 4 },
+    draw: { x, y: bandTop + 13, w, h: 32 },
+    discard: { x, y: bandTop + 46, w, h: 32 },
+    played: { x, y: money.y - 4 - OUT_CARD.h - 2, w: 54, h: OUT_CARD.h + 2 },
   };
 }
 
