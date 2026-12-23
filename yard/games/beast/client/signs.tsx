@@ -476,7 +476,7 @@ export function NewBars(props: { readonly n: number; readonly old: number; reado
   const { n, old, who, faint, cage, u } = props;
   const tip = { title: `${n} ${n === 1 ? "counts" : "count"} next turn`, line: `${old === 0 ? "No bar" : `Only ${old}`} stood before this turn, and nothing newer holds ${who}.` };
   return (
-    <Said tip={tip} attrs={{ "data-too-new": String(n), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w / 2 - 80 * u, y: cage.y + cage.h * 0.6, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+    <Said tip={tip} attrs={{ "data-too-new": String(n), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w / 2 - 80 * u, y: cage.y + Math.min(cage.h * 0.6, cage.h - 44 * u), w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
       <Tag faint={faint} u={u}><Glyph name="bars" size={18 * u} />{n} NEXT TURN</Tag>
     </Said>
   );
