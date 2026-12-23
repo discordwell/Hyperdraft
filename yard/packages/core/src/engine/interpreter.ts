@@ -34,7 +34,7 @@ import { blowsOf } from "./blows.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
-import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
+import { caseDef, defOf, enemyDef, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 import { mechCount, runTurnBegun } from "../mechanic.ts";
 
@@ -326,8 +326,12 @@ export function selectEnemies(es: EncSim, sel: Sel, ctx: EffectCtx): EnemyUid[] 
       const left = i > 0 ? row[i - 1] : undefined;
       return left === undefined ? [] : [left.uid];
     }
-    case "subject":
-      return ctx.subject !== null && ctx.subject.subj === "enemy" ? onBoard(es, ctx.subject.uid) : [];
+    case "subject": {
+      // One who is not yours to hit is passed by here too: a relic that hits whoever hit you, hits nobody.
+      const subject = ctx.subject;
+      const passed = subject?.subj === "enemy" && actorOf(ctx)?.unit === "player" && row.some((e) => e.uid === subject.uid && enemyDef(es.game.content, e.enemy).untouchable === true);
+      return subject?.subj === "enemy" && !passed ? onBoard(es, subject.uid) : [];
+    }
     case "named":
       return row.filter((e) => e.enemy === sel.enemy && (sel.cast === undefined || e.cast === sel.cast)).map((e) => e.uid);
   }

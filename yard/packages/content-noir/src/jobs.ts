@@ -58,7 +58,7 @@ const kinds: readonly JobDef[] = [
     inKind: KIND_EXHIBITS.map((flag) => ({ grant: "exhibit" as const, flag })),
   },
   {
-    id: ERRAND, name: "Crook's Errand", says: "A {man} of his stands beside this act's boss.", sends: [MUGGER, TORPEDO, USHER],
+    id: ERRAND, name: "Crook's Errand", says: "{A man} of his stands beside this act's boss.", sends: [MUGGER, TORPEDO, USHER],
     pays: ([[45, 60], [55, 70], [65, 85]] as const).map((g) => [way("For the parcel", range(g))]),
   },
   {
