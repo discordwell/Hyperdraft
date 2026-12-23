@@ -153,7 +153,7 @@ export class Calling {
     this.arms.draw(reaches, t / 1000, how.calm);
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const near = (id: string): number => this.near.get(id) ?? 0, { behind } = this;
-    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; moment.behind(behind, (name) => this.art.get(name)!, near); }
+    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ behind.beginPath(); behind.rect(0, 0, innerWidth, placeOf('rib:2')?.y ?? innerHeight); behind.clip(); moment.behind(behind, (name) => this.art.get(name)!, near); behind.restore(); }
     moment.draw?.(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near);
     for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
