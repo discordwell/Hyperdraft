@@ -32,7 +32,7 @@ import { RIM_PX, SHADE } from "./figure-shade.ts";
 import { raster } from "./raster.ts";
 import { tieFilter } from "./tie.ts";
 import type { Reach } from "./body.ts";
-import { bodyOf, canAct, isMade, reachIn } from "./body.ts";
+import { bodyOf, bodyState, canAct, isMade, reachIn } from "./body.ts";
 import type { Body, Sample, Stride, Wound } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -317,6 +317,8 @@ export class ActorView {
   private loading = "";
   /** He fights in a body made of the painting he stands in. */
   private solid = false;
+  /** The pose he is in, and whether his joints do it (`acts`), as it was when he began it. */
+  private begun: { readonly pose: string; readonly joints: boolean } = { pose: "", joints: false };
   destroyed = false;
 
   constructor() {
@@ -347,6 +349,7 @@ export class ActorView {
     this.arts.clear();
     this.asked.clear();
     this.idle = null;
+    this.begun = { pose: "", joints: false };
     // Whoever fights in a body with a painting of his rest alone does the rest by his joints: nothing else is fetched for him.
     this.solid = needs === "measures" && poseShape(id, "idle", act) !== null && isMade(paintingFile(id, role, "idle"));
     const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act) !== null);
@@ -557,9 +560,15 @@ export class ActorView {
     return own !== undefined && !this.acts(pose) ? own : this.idle;
   }
 
-  /** Whether his standing body does `pose` by its joints: it has no painting of its own. */
+  /**
+   * Whether his standing body does `pose` by its joints: it has no painting of its own, or the body painted for it has not
+   * come yet (they are fetched last). What he began by his joints he ends by them, though it comes meanwhile. Regression (a
+   * player's film, 2026-12-23): the giant, struck soon after the start, took 70 upright, stood there with no health and
+   * turned black, for his painted fall was still on its way.
+   */
   acts(pose: string): boolean {
-    return this.solid && !this.hasArt(pose) && canAct(pose, bodyOf(paintingFile(this.id, "", "idle")));
+    if (this.begun.pose === pose) return this.begun.joints;
+    return this.solid && canAct(pose, bodyOf(paintingFile(this.id, "", "idle"))) && !(this.hasArt(pose) && bodyState(paintingFile(this.id, "", pose)) === "ready");
   }
 
   /** How far his standing body reaches as it does `pose` by its joints, or null where a painting shows it. */
@@ -703,8 +712,9 @@ export class ActorView {
    * a fighter with one keeps his rest pose until a blow's has come, and comes back to rest by his joints.
    */
   stance(r: Rig, s: Sample, body?: (file: string) => boolean): Stance | null {
-    const can = this.arts.has(s.pose) && (body === undefined || body(paintingFile(this.id, r.role, s.pose)));
-    const act = !can && this.acts(s.pose);
+    if (this.begun.pose !== s.pose) this.begun = { pose: s.pose, joints: this.acts(s.pose) };
+    const act = this.begun.joints;
+    const can = !act && this.arts.has(s.pose) && (body === undefined || body(paintingFile(this.id, r.role, s.pose)));
     const pose = can ? s.pose : "idle";
     const solid = body?.(paintingFile(this.id, r.role, pose)) === true;
     const art = this.arts.get(pose) ?? this.idle;
