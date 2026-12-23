@@ -46,7 +46,7 @@ function louder(was: Foe, is: Foe, caught: boolean): string {
   return most(was) > 0 && most(is) > most(was) ? `. Its shots grow to ${most(is)}.` : "";
 }
 
-const THINGS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "shell", plate: "plate" };
+const THINGS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug", plate: "plate" };
 /** What a hand that goes over to something else leaves behind, in a sentence of its own: whoever it had caught is free. */
 function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
   const a = handOf(before, m.who), all = a === undefined ? [] : [a.on, ...(a.also ?? [])].flatMap((x) => (x == null ? [] : [x]));

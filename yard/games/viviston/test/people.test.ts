@@ -45,8 +45,8 @@ describe("what everybody says", () => {
       const asks = tongue.personAsks(id);
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
-    expect(tongue.personGives("tam")).toBe("The third turn of a fight ends: every foe is hurt by 9.");
-    expect(tongue.personAsks("tam")).toBe("Then hands on foes let go.");
+    expect(tongue.personGives("tam")).toBe("When the third turn of a fight ends, every ship is hurt by 9.");
+    expect(tongue.personAsks("tam")).toBe("Then hands on ships let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
 });

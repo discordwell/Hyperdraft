@@ -47,17 +47,17 @@ test("the parts of a long run show their words on the pages of many parts", () =
   expect(Math.min(...faces.map((f) => lettersAt(table, f)))).toBeGreaterThan(0);
 });
 const everyFace = PART_IDS.flatMap((id) => ([null, "own", "metal"] as const).map((way) => faceOf({ id, way })));
-// Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Loose One.
+// Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Second Lance.
 test("the words of every part, in every way, stand on every card and strip that shows them", () => {
   const cut = (fits: (f: (typeof everyFace)[number]) => boolean): string[] => everyFace.filter((f) => !fits(f)).map((f) => `${f.name}: ${f.way}`);
   // The strips at the foot, a card of its own, a card beside the pointer.
   expect(cut((f) => lettersOf(f, 430 - (f.places > 1 ? 62 + 17 * f.places : 62) - 20, 92 - 40) > 0)).toEqual([]);
   for (const [w, h] of [[300, 426], [250, 355], [210, 298], [206, 268], [150, 213]] as const) expect(cut((f) => letters(f, w, h, 9) > 0), `${w} by ${h}`).toEqual([]);
 });
-// In letters of 14 its name takes a second line, as the browser drew it, and the last of its words lay under the edge.
-test("the Loose One on a small card is written small enough for all of its lines", () => {
-  const it = everyFace.find((f) => f.way === "Swings Round");
-  expect(it?.name).toBe("The Loose One");
+// In letters of 14 it takes a line more, as the browser drew it, and the last of its words lay under the edge.
+test("the Second Lance on a small card is written small enough for all of its lines", () => {
+  const it = everyFace.find((f) => f.way === "Answers Fire");
+  expect(it?.name).toBe("Second Lance");
   if (it !== undefined) expect(letters(it, 152, 215, 9)).toBeLessThan(14);
 });
 test("equal parts lie as one, and apart where going home would leave something else", () => {

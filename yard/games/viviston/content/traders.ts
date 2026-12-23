@@ -1,4 +1,4 @@
-// Stand-in traders: who wants containers in a port, and for what. Nobody is met in two ports.
+// Stand-in traders: who wants containers at a dock, and for what. Nobody is met at two docks.
 
 import type { Trader } from "../rules/types.ts";
 
