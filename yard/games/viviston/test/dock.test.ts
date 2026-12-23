@@ -9,19 +9,22 @@ import { portals, readsStores } from "../../../packages/shell/node/marked.ts";
 import { faceOf } from "../client/face.ts";
 import { highIn } from "../client/fit.ts";
 import { CARDS } from "../content/cards.ts";
-import { OVER_HER, clear, needOf, shapeOf, standing } from "../look/dock-lay.ts";
-import { FLANK, onBox } from "../look/flank.ts";
+import { HANGS, clear, needOf, shapeOf, standing } from "../look/dock-lay.ts";
+import { FLANK, SITS, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
 import { partIn, partOf } from "../look/parts.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
 
-it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1728x934", 1665, 900]] as const)("in a window of %s the longest words of a dock end above her arms, and all of her is on the page", (_, w, h) => {
-  for (const words of [20, 60, 110, 167, 190]) {
-    const { high, stand } = clear({ form: "desk", size: { w, h } } as never, words);
-    // The bar, the row's own room, the hand, the station with a name, and the words.
-    expect(54 + 6 + high + 58 + words).toBeLessThanOrEqual(stand.y - OVER_HER * stand.w);
-    expect(stand.y + 0.234 * stand.w).toBeLessThanOrEqual(h);
+it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1440x900", 1440, 900], ["1728x934", 1665, 900]] as const)("in a window of %s the words of a dock end above her back, wherever the longest are, and all of her is on the page with the hands under her", (_, w, h) => {
+  const wide = (w - 80) / 7, back = SITS.y - FLANK.h / FLANK.w / 2;
+  for (const longest of [20, 60, 110, 150]) for (let nth = 0; nth < 7; nth++) {
+    const words = Array.from({ length: 7 }, (_, i) => ({ from: 40 + i * wide, to: 40 + (i + 1) * wide, deep: i === nth ? longest : 44 })), { high, stand } = clear({ form: "desk", size: { w, h } } as never, words);
+    for (const { from, to, deep } of words) for (const [x, y] of FLANK.back) {
+      // The bar, the row's own room, the hand, the station with a name, and the words.
+      const at = stand.x + (x / FLANK.w - 0.5 + SITS.x) * stand.w; if (at > from && at < to) expect(54 + 6 + high + 58 + deep).toBeLessThanOrEqual(stand.y + (back + y / FLANK.w) * stand.w);
+    }
+    expect(stand.y + HANGS * stand.w).toBeLessThanOrEqual(h);
     expect(high).toBeGreaterThanOrEqual(150);
     expect(stand.w).toBeGreaterThanOrEqual(w * 0.5);
   }
