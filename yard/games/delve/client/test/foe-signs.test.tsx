@@ -88,7 +88,7 @@ describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 
   it("has the number of its Shock on its head and under the stretch, both the fight's, and both change with the row", () => {
-    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 40], [["pick", "pick", null, "pick", "pick"], 16]] as const) {
+    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 30], [["pick", "pick", null, "pick", "pick"], 12]] as const) {
       const s = laid([EEL], row);
       expect(head(s)).toEqual([["hit", n], ["stretch", null]]);
       expect(engine.observe(s).turn!.after.signs.map((x) => x.n)).toEqual([n]);
@@ -96,7 +96,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 8 a block, and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch, 6 a block, and 3 a block from the card that fells it.");
       }
     }
   });
