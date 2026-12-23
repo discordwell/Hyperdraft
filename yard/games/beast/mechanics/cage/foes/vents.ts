@@ -2,10 +2,11 @@
 // Before, every card that frightened it swelled its push: it cost 17 health on Hard whether you minded it or not, and 3
 // with no rule.
 
-import type { Foe } from "./foe.ts";
+import type { Foe, FoeSelf } from "./foe.ts";
 
 /** How many of a turn's cards reach it. */
 const REACH = 2;
+const left = ({ s }: Pick<FoeSelf, "s">): number => Math.max(0, REACH - (s.fam?.turn?.plays ?? 0));
 
 export const vents: Foe = {
   says: () => "Only your first two cards a turn reach it: then it's up in the vent, and the rest miss.",
@@ -15,7 +16,8 @@ export const vents: Foe = {
     "It's the same in the cage, so there your third card's noise adds nothing to its push.",
     "Fright that no card gives still lands on it, as Creeped Out's does.",
   ],
-  misses: ({ s }) => (s.fam?.turn?.plays ?? 0) >= REACH,
+  finds: left,
+  misses: (x) => left(x) === 0,
   done: (x, { missed }) => {
     if (missed?.includes(x.uid) === true) x.sign("misses", { thing: x.uid });
   },
