@@ -5,6 +5,8 @@ export interface Bit {
   /** ms from now until it is seen, and how long it is. */
   after: number;
   lives: number;
+  /** Drawn before the others, whenever it came. */
+  over?: boolean;
   /** `t`: ms since it began; `left`: from 1 to 0. */
   draw(c: CanvasRenderingContext2D, t: number, left: number): void;
 }
@@ -20,6 +22,7 @@ export class Bits {
     if (still() || !bits.length) return;
     const now = performance.now();
     this.flying.push(...bits.map((b) => ({ ...b, at: now + b.after })));
+    this.flying.sort((a, b) => Number(a.over ?? false) - Number(b.over ?? false));
     if (this.on) return;
     const { sheet } = this, w = sheet.clientWidth, h = sheet.clientHeight;
     this.k = Math.min(w < 700 ? 1.6 : 1.2, devicePixelRatio || 1);

@@ -136,6 +136,14 @@
 .dp-rack > b { position: absolute; right: 0; top: 50%; translate: 0 -50%; min-width: 1em; text-align: center; font: 400 56px/1 var(--dp-face); text-shadow: 0 2px 5px #04101a, 0 0 2px #04101a; }
 .dp-tubes i { position: absolute; left: calc(var(--c) * 22px + var(--o) * 8px); bottom: calc(var(--i) * 19px); width: 84px; height: 21px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 40' preserveAspectRatio='none'%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23f0d493'/%3E%3Cstop offset='.3' stop-color='%23cda253'/%3E%3Cstop offset='1' stop-color='%236b4a1c'/%3E%3C/linearGradient%3E%3Cg stroke='%23241704' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M22 8L13 1H5L11 14V26L5 39H13L22 32Z' fill='%2386612a'/%3E%3Cpath d='M20 5H60C74 5 82 13 82 20S74 35 60 35H20Z' fill='url(%23b)'/%3E%3C/g%3E%3Cpath d='M64 6C76 7 81 14 81 20S76 33 64 34Z' fill='%238f3423'/%3E%3Cpath d='M25 11H60' stroke='%23fff6d6' stroke-opacity='.7' stroke-width='2.4'/%3E%3C/svg%3E") center / 100% 100%; transition: opacity .15s; }
 .dp-tubes i[data-gone] { opacity: .2; }
+.dp-tubes i[data-paid] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) { /* what is paid leaves by the nose, what comes is pushed in from behind, one after another */
+  .dp-tubes i { animation: dp-racked .26s calc(var(--i) * 40ms) cubic-bezier(.2, .9, .3, 1) backwards; }
+  .dp-tubes i[data-paid] { animation: dp-paid .3s calc(var(--n) * 40ms) ease-in backwards; }
+  .dp-dial b, .dp-rack > b { animation: t-counts .24s ease-out; }
+}
+@keyframes dp-racked { from { opacity: 0; transform: translateX(-34px); } }
+@keyframes dp-paid { from { visibility: visible; opacity: 1; } to { visibility: visible; opacity: 0; transform: translateX(64px); } }
 .dp-piles { --s: 34px; display: flex; flex-direction: column; gap: 12px; }
 
 /* ---- the hand: its tips, until you come near */
