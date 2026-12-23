@@ -58,7 +58,7 @@ import { OwnDoor } from "../own-door.tsx";
 import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesOn, openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
+import { goesOn, openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
 import { Fear, lowPlate } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
@@ -1175,8 +1175,9 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
   const room = b.l.phone.band;
   const face = faceOf(props.card, props.card.uid, b.o);
   const dead = props.card.playable && playsOf(b.m.legal, props.card.uid).length > 0 ? null : deadLine(props.card, gameAt(b.o));
-  // A card that can't be played keeps the play's place for WHY?, which opens the wiki on the engine's own reason.
-  const r = phoneReadBand(room, props.play !== null || dead !== null);
+  // A card that can't be played, and whose line gives no reason, has WHY? in the play's place: the wiki on the engine's own.
+  const why = props.play === null && dead !== null && asksWhy(dead);
+  const r = phoneReadBand(room, props.play !== null || why);
   const now = dead === null && props.play !== null ? playNow(b.cage, b.pick, b.preview) : null;
   const text = [face.text, dead?.line ?? now].filter((w) => w !== null).join(" ");
   const px = bandHolds(r.words, face.title, text) ?? 12;
@@ -1203,7 +1204,7 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
           PLAY
         </ActionButton>
       )}
-      {props.play === null && dead !== null && r.play !== null && (
+      {why && r.play !== null && (
         <button type="button" {...whyTip} data-control="band-why" onClick={() => openWhy(whyReason(props.card, gameAt(b.o)), `Play ${props.card.name}`)} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
           WHY?
         </button>

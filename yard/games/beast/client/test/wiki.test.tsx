@@ -40,7 +40,7 @@ import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { CONTROL, TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
-import { deadLine, whyReason } from "../fight.tsx";
+import { asksWhy, deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
 import { PALETTE } from "../skin.tsx";
 import { cardFace, foePage, tipPage, tutorial, upgradesFor, upgradesOf } from "../wiki.tsx";
@@ -580,6 +580,12 @@ describe("a refused play's Why", () => {
   it("opens on a never-played card's whole line, and on any other refusal's engine reason unchanged", () => {
     expect(whyReason({ type: "junk", why: game.words?.junkRefused ?? "nothing plays it" })).toBe(deadLine({ type: "junk", why: null }).line);
     expect(whyReason({ type: "attack", why: "it needs a target, and none can be aimed at now" })).toBe("it needs a target, and none can be aimed at now");
+  });
+
+  // Regression (a first fight by finger, 2026-12-23): WHY? stood beside the reason and opened a page that said it again.
+  it("is offered only where the card's own line gives no reason", () => {
+    for (const card of [{ type: "junk", why: null }, { type: "attack", why: "it needs a target, and none can be aimed at now" }] as const) expect(asksWhy(deadLine(card))).toBe(false);
+    expect(asksWhy(deadLine({ type: "skill", why: "some rule of the room" }))).toBe(true);
   });
 });
 

@@ -833,8 +833,15 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   if (own !== undefined) return { never: false, line: own };
   if (/target|aim/i.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
   if (/played \d+ cards? this turn|already played/i.test(why)) return { never: false, line: "You can't play another card this turn." };
-  return { never: false, line: "You can't play it right now." };
+  return { never: false, line: NOT_NOW };
 }
+const NOT_NOW = "You can't play it right now.";
+
+/**
+ * Whether a refused card's Why has anything to add: only where its line gives no reason. Regression (a first fight by
+ * finger, 2026-12-23): beside "Nothing is loose to aim it at right now." WHY? opened a page that said the same again.
+ */
+export const asksWhy = (dead: { readonly line: string }): boolean => dead.line === NOT_NOW;
 
 /**
  * The reason a refused play's Why opens the wiki on: the engine's own, unchanged (the ask endpoint picks its pages by it),
@@ -877,8 +884,8 @@ export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | nu
 /** A hand card that cannot be played: faded, with why behind its hover. */
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly g: Game; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card, props.g);
-  // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
-  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } });
+  // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why), where the line has none.
+  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), ...(asksWhy(dead) ? { more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } } : {}) });
   // With its hover open the words stand there already, and the press only has his No (seen on film, 2026-12-23: twice).
   const at = useRef<HTMLSpanElement>(null);
   useEffect(() => {
