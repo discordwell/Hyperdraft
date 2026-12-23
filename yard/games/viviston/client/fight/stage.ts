@@ -30,7 +30,7 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { golden, letsGo, noted, sinks, wide } from "./ends.ts";
+import { GIVES_WAY, golden, letsGo, noted, sinks, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
@@ -67,7 +67,7 @@ const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns}
 
 /** What the board needs of her: what her body answers and is told (`../ship.ts`), her arms, and what is on her back. */
 export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms"> & {
-  tell(what: Pick<ToHer, "wounds" | "struck" | "dead">): void;
+  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
   /** These of them are not on her back any more. */
@@ -1579,11 +1579,14 @@ export class Stage {
   hush(): void { this.hushed = true; if (this.o.calm) this.legible = 0; this.host.dataset["over"] = "lost"; }
   private hushed = false;
   /** She dies: her hands let go one after another, and what is seen of her goes down and loses its light. */
-  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); const arms = this.host.querySelector<HTMLElement>(".hff-arms"); if (arms !== null) dims(arms, "goes", this.o.calm); }
-  private dying: number | null = null; /** How far down her hands are for that. */ private sunk = 0;
+  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); const arms = this.host.querySelector<HTMLElement>(".hff-arms"); if (arms === null) return; dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity .55s ease-in ${GIVES_WAY}s`; arms.style.opacity = "0"; } }
+  private hangs = false; private dying: number | null = null; /** How far down her hands are for that. */ private sunk = 0;
   private lets(v: Fight): void {
     if (this.dying === null) return;
-    const t = this.now - this.dying, row = v.arms.toSorted((a, b) => (this.roots.get(a.id) ?? 0) - (this.roots.get(b.id) ?? 0)), go = new Set(row.filter((a, i) => (!a.limp || a.on !== null) && t >= letsGo(i, row.length)).map((a) => a.id));
+    const t = this.now - this.dying;
+    // The arms she fought with go into the dark, and there her own hang under her again: nobody sees one for the other.
+    if (t >= GIVES_WAY && !this.hangs) { this.hangs = true; this.o.her.tell({ hang: true }); }
+    const row = v.arms.toSorted((a, b) => (this.roots.get(a.id) ?? 0) - (this.roots.get(b.id) ?? 0)), go = new Set(row.filter((a, i) => (!a.limp || a.on !== null) && t >= letsGo(i, row.length)).map((a) => a.id));
     this.sunk = 130 * this.k * sinks(t);
     if (go.size > 0) { for (const id of go) this.opens(id); v.arms = v.arms.map((a) => (go.has(a.id) ? { ...a, on: null, limp: true } : a)); }
   }

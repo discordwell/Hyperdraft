@@ -6,7 +6,9 @@ export const STILL = { last: 0.16, boss: 0.3 } as const;
 export type Leaves = keyof typeof STILL;
 
 /** She dies: milliseconds after her last wound has bled. Her heart beats twice, then nothing is heard and nothing moves for 800, and then she goes. */
-export const DEATH = { beats: [80, 780], goes: 2080, over: 3280 } as const;
+export const DEATH = { beats: [80, 780], goes: 2080, over: 3480 } as const;
+/** Seconds after she went until the arms she fought with begin to go into the dark. */
+export const GIVES_WAY = 0.8;
 /** Seconds in which her hands open, from the stern to the bow: when the nth of so many does. */
 export const letsGo = (n: number, all: number): number => n * Math.min(0.11, 0.7 / Math.max(1, all - 1));
 
