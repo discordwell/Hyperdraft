@@ -364,8 +364,12 @@ export function plotted(map: MapFacts, laid: Laid, stood: Stood, marks: readonly
 
 // ---- the run along a way -----------------------------------------------------------------------------------------
 
-/** The run to a stop pressed, in ms: she starts, she stops, and the page goes on (beats.tsx holds it as long). */
-export const RUN = { go: 70, end: 600, all: 650 } as const;
+/**
+ * The run to a stop pressed, in ms: she starts, she stops, and the page goes on (beats.tsx holds it as long). At a
+ * station the page comes as she comes to a stand (`brakes`), so that what it gives can be taken as soon as on the
+ * chart's own board, where it stood before.
+ */
+export const RUN = { go: 70, brakes: 540, end: 600, all: 650 } as const;
 
 /** How far into it a replay stands, in ms at Normal: Fast and a press hurry her as they do all the replay plays. */
 export const ranMs = (p: ReplayProgress | null): number => (p === null ? 0 : Math.min(RUN.all, p.t / p.factor));

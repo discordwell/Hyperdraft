@@ -922,6 +922,12 @@ export type StageFigure = {
    */
   readonly rides?: FigureId;
   /**
+   * How one that comes to ride from the ground gets there: in a leap of `leap` ms; or, where it has just struck the train,
+   * on from its blow over these places on the way (a roof, a load), each where its feet come down, and it is there `after`
+   * ms from the blow (ms at Normal). Absent: in one leap at a walk's pace.
+   */
+  readonly climbs?: { readonly over: readonly Point[]; readonly after: number; readonly leap: number };
+  /**
    * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
    * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
    * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.
@@ -1060,9 +1066,16 @@ export type StageTable = {
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
      * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
      * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
-     * under it, and back to its own the same way: past whoever stands on its line, never through them.
+     * under it, and back to its own the same way: past whoever stands on its line, never through them. `springs`: one that
+     * stands on a thing of its own (a man on a handcar), which springs off it to its victim and back onto it in one arc
+     * each way, and never sets a foot beside it.
      */
-    readonly leaps?: true | "swerves";
+    readonly leaps?: true | "swerves" | "springs";
+    /**
+     * A thing and no body (a machine on its wheels): it goes from one of its pictures into the next where it stands, with no
+     * lean or stretch between them.
+     */
+    readonly rigid?: true;
     /**
      * Its attack picture is of the blow as it lands, the burst painted in: it stands this many ms from the contact, and the
      * figure goes there, winds up and comes home in its rest picture. Absent: it is held through the wind-up and the blow.

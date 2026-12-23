@@ -1,12 +1,14 @@
 // Where everything stands on the pages whose things lie on a flatcar drawn close by along the page's foot: the Cash
-// Cow's shop, her deck laid out there to have a card taken or sold, and the engine shed. Pure: rectangles in the page's own
-// px for a desk and for a phone held sideways, for the page, the stage (scene.tsx `nearScene`) and the tests alike.
+// Cow's shop, her deck laid out there to have a card taken or sold, and the engine shed; and the station, whose platform
+// runs there in the car's place. Pure: rectangles in the page's own px for a desk and for a phone held sideways, for the
+// page, the stage (scene.tsx `nearScene`) and the tests alike.
 //
 // A page is a place on the line seen from beside the train: the land and her own train on the far rail over it, and what
 // can be taken on the deck's planks, its price on the deck's edge. The measures are those of the page as it was drawn,
 // 1728 by 934 and 844 by 390; a page goes with its height, and a row with its width.
 
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
+import { CARD_ASPECT } from "./clopper.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER, leverPlace } from "./layout.tsx";
 import { phoneLeverPlace } from "./phone/fight.tsx";
@@ -75,6 +77,8 @@ export type ShopLay = Near & {
   readonly sell: Rect;
   /** How far the car drops back while the way on is pointed at. */
   readonly back: number;
+  /** Her card with what she has to spend on it, its foot under the page's; null where there is no room for it (a phone's bar says it close by). */
+  readonly purse: Rect | null;
 };
 
 /** What a fitting says on its plate. */
@@ -133,7 +137,7 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[]): S
   const sell = { ...side, y: remove.y + remove.h + 4, h: TAP };
   const over = lever.y - (sell.y + sell.h);
   const row = (width: number, tall: number) => Array.from({ length: cards }, (_, i): Rect => ({ x: x0 + i * (width + 4), y: top, w: width, h: tall }));
-  const laid = (all: readonly Rect[], tall: number) => ({ ...near, deck: top + tall + 2, car: carAt(box, top + tall + 2), cards: all, prices: all.map((r) => ({ x: r.x + r.w / 2, y: top + tall - 3 })), remove, sell, trader: over < 60 ? null : { x: w - 196, y: lever.y - over + 4, w: 190, h: 88 }, back: 34 * near.s });
+  const laid = (all: readonly Rect[], tall: number) => ({ ...near, deck: top + tall + 2, car: carAt(box, top + tall + 2), cards: all, prices: all.map((r) => ({ x: r.x + r.w / 2, y: top + tall - 3 })), remove, sell, purse: null, trader: over < 60 ? null : { x: w - 196, y: lever.y - over + 4, w: 190, h: 88 }, back: 34 * near.s });
   const fits = (to - x0 - 4 * (cards - 1)) / Math.max(1, cards);
   // The fittings under the cards on the car's side, as tall as the words of the longest need.
   const across = (to - x0 - PLATES * (fittings.length - 1)) / Math.max(1, fittings.length);
@@ -177,11 +181,15 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
   const button = { y: h - 16 * s - press, h: press };
   // The fittings hang on the car's side between the cards' prices and the row under them, and end before the lever.
   const [from, foot, apart] = [deck + 12 * s + 46, button.y - 12 * s, 14 * u];
-  const pw = Math.min(500 * s, (leverAt(box).r.x - 14 * s - x0 - apart * (fittings.length - 1)) / Math.max(1, fittings.length));
+  const to = leverAt(box).r.x - 14 * s;
+  const pw = Math.min(500 * s, (to - x0 - apart * (fittings.length - 1)) / Math.max(1, fittings.length));
   const column = Math.min(m.column * s, pw * 0.36);
   // As large as they have room for, the words before the names over them.
   const sizes = m.words.flatMap((words) => m.name.map((n) => ({ words, name: Math.max(16, Math.round(n * s)) })));
   const px = sizes.find((p) => fittings.every((f) => plateNeeds(f, pw, p.words, m, column, p.name) <= foot - from)) ?? { words: 11, name: 16 };
+  // Her card is taken out beside the two that are paid with it: held up from the page's foot, its balance over the edge.
+  const sell = { x: x0 + 344 * s, ...button, w: 204 * s };
+  const purse = { x: sell.x + sell.w + 26 * s, y: foot + 6 * s, w: 190 * s, h: (190 * s) / CARD_ASPECT };
   return {
     ...near,
     deck,
@@ -192,7 +200,8 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
     prices: row.map((r) => ({ x: r.x + r.w / 2, y: deck + 12 * s })),
     fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (pw + apart), y: from, w: pw, h: foot - from }, ...onPlate(foot - from, m, column, px.name, px.words) })),
     remove: { x: x0, ...button, w: 326 * s },
-    sell: { x: x0 + 344 * s, ...button, w: 204 * s },
+    sell,
+    purse,
     back: 90 * s,
   };
 }
@@ -306,4 +315,51 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, by: { readon
 export function shedLay(box: DesignBox): { readonly rail: number; readonly x: number; readonly w: number } {
   const { s, u, phone } = nearOf(box);
   return phone ? { rail: PHONE_BAR + 178 * s, x: 150 * u, w: 1164 * 0.4 * s } : { rail: 470 * s, x: 250 * u, w: Math.min(1164 * 0.94 * s, box.size.w - 280 * u) };
+}
+
+// ---- the station -------------------------------------------------------------------------------------------------------
+
+/** What stands on the platform, from the left: its width and height as drawn, and how large it stands on a desk's page and on a phone's. The first and the last are what she can take. */
+export const ON_PLATFORM = {
+  tower: { w: 344, h: 480, desk: 1, phone: 0.42 },
+  shelter: { w: 680, h: 410, desk: 0.98, phone: 0.47 },
+  reader: { w: 132, h: 440, desk: 0.95, phone: 0.44 },
+  shed: { w: 472, h: 412, desk: 0.97, phone: 0.44 },
+} as const;
+export type Stands = keyof typeof ON_PLATFORM;
+
+export type StationLay = Near & {
+  /** The platform's edge toward whoever looks, and how far behind it its stones go. */
+  readonly deck: number;
+  readonly deep: number;
+  readonly at: { readonly [K in Stands]: Rect };
+  /** Each of the two she can take, from the top of what stands there to the foot of its words, and those words' place in it. */
+  readonly ways: { readonly [K in "rest" | "study"]: { readonly r: Rect; readonly plate: Rect; readonly px: number } };
+};
+
+const DRAWN_AT = { desk: { deck: 800, deep: 46, stands: 15, edge: 30, plate: { w: 330, h: 84, y: 836, px: 29 } }, phone: { deck: 318, deep: 20, stands: 7, edge: 8, plate: { w: 192, h: 50, y: 334, px: 17 } } } as const;
+
+export function stationLay(box: DesignBox): StationLay {
+  const near = nearOf(box);
+  const { w, h } = box.size;
+  const form = near.phone ? "phone" : "desk";
+  const of = DRAWN_AT[form];
+  // As large as the page's height and its width both allow; what is left of the width lies between them.
+  const k = Math.min(near.s, near.u);
+  const tall = Math.max(near.phone ? TAP : 0, of.plate.h * near.s);
+  const y = near.phone ? h - FOOT - tall : of.plate.y * near.s;
+  const deck = Math.round(near.phone ? y - (of.plate.y - of.deck) * near.s : of.deck * near.s);
+  const feet = deck - of.stands * k;
+  const edge = of.edge * near.u;
+  const size = (n: Stands) => ({ w: ON_PLATFORM[n].w * ON_PLATFORM[n][form] * k, h: ON_PLATFORM[n].h * ON_PLATFORM[n][form] * k });
+  const plate = of.plate.w * k;
+  // The two she can take stand at the page's two sides, each over its own words; the rest between them.
+  const [tower, shed, shelter, reader] = [size("tower"), size("shed"), size("shelter"), size("reader")];
+  const [rest, study] = [Math.max(plate, tower.w), Math.max(plate, shed.w)];
+  const [from, to] = [edge + (rest + tower.w) / 2, w - edge - (study + shed.w) / 2];
+  const gap = (to - from - shelter.w - reader.w) / 3;
+  const stand = (r: { readonly w: number; readonly h: number }, x: number): Rect => ({ x, y: feet - r.h, ...r });
+  const at = { tower: stand(tower, from - tower.w), shelter: stand(shelter, from + gap), reader: stand(reader, to - gap - reader.w), shed: stand(shed, to) };
+  const way = (left: number, wide: number, top: number) => ({ r: { x: left, y: top, w: wide, h: y + tall - top }, plate: { x: (wide - plate) / 2, y: y - top, w: plate, h: tall }, px: Math.max(near.phone ? 14 : 20, of.plate.px * k) });
+  return { ...near, deck, deep: of.deep * k, at, ways: { rest: way(edge, rest, at.tower.y), study: way(w - edge - study, study, at.shed.y) } };
 }

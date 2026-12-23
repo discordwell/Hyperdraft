@@ -130,7 +130,7 @@ describe("the facts of a fight", () => {
 });
 
 describe("the facts between fights", () => {
-  it("say the run's money and health on every page of a run, and the water tower's heal on the board", () => {
+  it("say the run's money and health on every page of a run, and a station's heal on its page", () => {
     for (const f of all) {
       if (f.save === null) continue;
       const o = obsOf(f.save as LtState);

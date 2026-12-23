@@ -49,7 +49,7 @@ export function wayOn(m: Model): WayOn | null {
   }
   if (screen.view === "fence") return on(keyOf("leaveFence"), "leave", said(W.leaveShop));
   if (screen.view === "study") {
-    // Nothing made better yet, the way out of the shed goes back to the water (shed.tsx).
+    // Nothing made better yet, the way out of the shed goes back to the station (shed.tsx).
     if (screen.back === true) return null;
     return on(keyOf("finishStudy"), "done", screen.does === undefined ? said(W.finishUpgrades) : screen.does === "remove" ? "Keep the rest, and roll on." : "Keep the rest as they are, and roll on.");
   }

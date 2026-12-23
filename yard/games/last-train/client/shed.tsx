@@ -106,7 +106,7 @@ export function Shed(props: Props) {
   if (takesOut(m)) return <TakenOut {...props} />;
   const o = lt.inner;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
-  // Nothing made better yet, the way out goes back to Water's choice (core `StudyView.back`), and no way on is there.
+  // Nothing made better yet, the way out goes back to the station (core `StudyView.back`), and no way on is there.
   const back = o.screen.view === "study" && o.screen.back === true ? (m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null) : null;
   const given = givenWork(o) !== null;
   return (
@@ -128,7 +128,7 @@ export function Shed(props: Props) {
           // Its place is kept where a second card may be made better: with the first one done, she may go on.
           lever={lever !== null || (o.screen.view === "study" && o.screen.left > 1)}
           leaves={leaves}
-          back={back === null ? null : { word: "BACK", tip: { title: "Back", line: "Back to the water, with no card upgraded." }, key: back }}
+          back={back === null ? null : { word: "BACK", tip: { title: "Back", line: "Back to the station, with no card upgraded." }, key: back }}
         />
       </div>
       {lever}

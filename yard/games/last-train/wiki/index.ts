@@ -96,7 +96,7 @@ export const wikiData: PackWikiData = {
       "Foes show what they will do before they act. Block takes a hit before you do, and what is left of it goes when your next turn starts.",
       `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some money, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them.`,
       "Fittings are this game's relics: each one changes a rule for the rest of the run. You find them in hard fights, at a Wreck and in the shop.",
-      "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Wreck, Water, a Shop or an Unknown. If you lose all your health the run is over.",
+      "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Wreck, a Station, a Shop or an Unknown. If you lose all your health the run is over.",
     ],
     different: [
       {

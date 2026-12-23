@@ -41,7 +41,7 @@ describe("the way on", () => {
     }
   });
 
-  it("goes back from the shed to the water while no card is made better, and that is no way on", () => {
+  it("goes back from the shed to the station while no card is made better, and that is no way on", () => {
     const { markup, model } = drawnAt("shed", DESK, "desk");
     expect(wayOn(model)).toBeNull();
     expect(markup).not.toContain('data-region="lever"');

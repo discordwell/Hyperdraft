@@ -21,6 +21,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import { TrainBar } from "./chart.tsx";
+import { Clopper } from "./clopper.tsx";
 import { GOES, paceOf } from "./going.ts";
 import { Tag, PriceTag, press } from "./kit.tsx";
 import { kindsOf } from "./bench.tsx";
@@ -105,6 +106,11 @@ export function Shop(props: Props) {
                 const f = L.fittings[i]!;
                 return <FittingWare key={r.relic} relic={r} r={f.r} picture={f.picture} words={f.words} tag={f.price} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} px={f.px} phone={L.phone} />;
               })}
+              {L.purse !== null && (
+                <span aria-hidden="true" style={{ ...placed(L.purse), pointerEvents: "none" }}>
+                  <Clopper w={L.purse.w} balance={gold} />
+                </span>
+              )}
               {removal !== null ? (
                 <Opens r={L.remove} {...side} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} onOpen={() => props.send(OPEN_REMOVAL)}>
                   <span>REMOVE A CARD</span>

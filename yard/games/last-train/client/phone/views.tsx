@@ -8,7 +8,7 @@ import { PhoneRunBody } from "./chart.tsx";
 
 type Props = ViewProps<Shape>;
 
-/** A drink just taken at Water, on a phone: the chart whose ways go on, and the board beside her (pages.tsx `Rest`). */
+/** A drink just taken at a station, on a phone: the chart whose ways go on, and the board beside her (pages.tsx `Rest`). */
 export function PhoneRest(props: Props) {
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>

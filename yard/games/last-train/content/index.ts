@@ -43,11 +43,11 @@ const economy: Economy = {
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Health carries from fight to fight; Water heals (section 11). Between acts the heal is full on Regular and near-full
+  // Health carries from fight to fight; a station heals (section 11). Between acts the heal is full on Regular and near-full
   // on Hard (the story's seams).
   healAfterCase: { regular: 6, hard: 3 },
   bossHealMissing: { regular: 10000, hard: 9000 },
-  // Section 11: Water heals a third, or takes one card a tier.
+  // Section 11: a station heals a third, or takes one card a tier.
   restHeal: 3333,
   // LN286: a plain fight pays 15 scrip, what a rider brings a train at its cap in place of a carriage, as each tier's middle.
   gold: { normal: 15, elite: 30, boss: 100 },

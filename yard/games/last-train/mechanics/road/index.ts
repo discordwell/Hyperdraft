@@ -68,7 +68,7 @@ export const roadHub: HubActs<TrainRun> = {
     if (key === "deal") return { name: titleOf(`a${run.act}-deal`)!, says: "the Devil, with two offers" };
     // One of each name: a choice worded by what the run did is one choice.
     if (key !== null) return { name: titleOf(key)!, says: [...new Map(EVENTS[key].choices.map((c) => [c.key, c.name])).values()].join(", or ") };
-    // Regression (a player's run, 2026-12-23): the last Water had turned into a fight, and nothing said whose or why.
+    // Regression (a player's run, 2026-12-23): the last station had turned into a fight, and nothing said whose or why.
     if (roadOf(r).laid?.[stop.id]?.why === "tab") return { name: "The Repossession men, for what you owe the Company Store. Beat them, and you owe it nothing", says: "the Repossession men" };
     // The Lookout has seen the Trestle Gang, and says which stop it is.
     return stop.case === fight(CAST_FIGHTS.trestle_gang) && (r?.riders ?? []).includes("lookout") ? { name: titleOf("a3-saws")!, says: "the Trestle Gang, by what the Lookout saw" } : null;

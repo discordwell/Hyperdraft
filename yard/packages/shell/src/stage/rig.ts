@@ -161,6 +161,8 @@ export type Sample = {
   readonly whole: number;
   /** The body's deformation, or null for none (the drawing as it is). */
   readonly body: Body | null;
+  /** It is turned round for now, to go the way it does not face: its drawing is seen from its other side. */
+  readonly about?: boolean;
   readonly pose: string;
   /**
    * The drawing it just left and how much of the way back it still has to come (`left`, 1 on the cut to 0), or null:
@@ -312,6 +314,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * whole * (idle?.grow ?? 1),
     whole,
     body: quiet ? null : body,
+    about: r.about.at(t) > 0,
     pose,
     from,
     ink: r.ink.at(t),

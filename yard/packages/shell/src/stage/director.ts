@@ -137,11 +137,11 @@ const SLACK = 1.25;
 export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
 
 /**
- * One that climbs onto a carrier from less than `up` of its height below its place there is up already: it runs over to it
- * in `steps` strides, `run` of its time, `under` its place by that share of its height; then it jumps onto it. Its head is
- * never over where it will be: a carrier stands high on the page, and there may be no more room than that.
+ * One that climbs onto a carrier: how far each leap rises over the higher of its two ends, and how low it crouches in the
+ * air, so its head is never over where it will be (shares of its height; a carrier stands high on the page, and there may be
+ * no more room than that), how far it leans the way it goes, and how it comes down.
  */
-const CLIMBS = { up: 0.6, steps: 2, run: 0.7, under: 0.07 } as const;
+const CLIMBS = { rise: 0.05, duck: 0.07, lean: 8 * (Math.PI / 180), lands: 0.13 } as const;
 
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
@@ -336,6 +336,8 @@ export type Rig = {
   readonly knock: Channel;
   /** Up is negative. */
   readonly lift: Channel;
+  /** 1 while it is turned round, to go the way it does not face. */
+  readonly about: Channel;
   /** Up at a victim on higher ground (StageTable.looks `leaps`): px, up is negative. One that `swerves` has its ground go with it. */
   readonly leap: Channel;
   /** Positive squashes (shorter, wider), negative stretches. */
@@ -419,6 +421,10 @@ export type Rig = {
    * other.
    */
   coil: { readonly from: number; readonly blow: number; readonly raise: number } | null;
+  /** Its last blow: when it landed, and when its pause is over. */
+  blew: { readonly t: number; readonly till: number } | null;
+  /** Where it goes aboard once its attack's last blow has landed (`climb`), or null. */
+  boards: StageFigure | null;
   /** When the stage first drew it, on the page's clock: its breath starts from there, so a room starts out of step. */
   born: number;
   /** When it gets home from a blow struck away from its place (stage time), -Infinity when it is not on its way; and when it set out. */
@@ -525,6 +531,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     knock: new Channel(0),
     lift: new Channel(0),
     leap: new Channel(0),
+    about: new Channel(0),
     squash: new Channel(0),
     tilt: new Channel(0),
     spin: new Channel(0),
@@ -562,6 +569,8 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     struck: null,
     walked: null,
     coil: null,
+    blew: null,
+    boards: null,
     born: Number.NaN,
     fall: null,
     lowUntil: Number.NEGATIVE_INFINITY,
@@ -601,6 +610,16 @@ const FALLS_OFF = { ms: 640, hop: 130, up: 0.1, far: 1.6, turn: 38 * (Math.PI / 
 /** Whether a figure goes up to a victim on higher ground on its wheels, its shadow under it, rather than in a leap. */
 const swerves = (r: Pick<Rig, "looks">): boolean => r.looks.leaps === "swerves";
 
+/**
+ * One that stands on a thing of its own (looks `leaps: "springs"`) crouches on it for this share of its way to a blow, by
+ * `sinks`, and is in the air for the rest; `home`: how long it is in the air on its way back, how far it `rise`s first, and how it `lands`.
+ * `least`: how high it springs at least, a share of its height.
+ */
+const SPRINGS = { crouch: 0.35, sinks: 0.11, home: 380, rise: 0.12, lands: 0.09, least: 0.25 } as const;
+
+/** Whether a figure springs to its victim from what it stands on and back onto it: never one that rides on another. */
+const springs = (r: Pick<Rig, "looks" | "rides">): boolean => r.looks.leaps === "springs" && r.rides === null;
+
 /** How long a figure on wheels takes to a place on the line at `y`. */
 function rollMs(r: Pick<Rig, "feetY">, y: number): number {
   return Math.abs(r.feetY - y) > 1 ? beat.roll : beat.shunt;
@@ -613,7 +632,7 @@ function shook(u: number): number {
 
 /** Every channel a move runs on, for pruning, stillness and a snap. */
 function moves(r: Rig): readonly Channel[] {
-  return [r.lunge, r.knock, r.lift, r.leap, r.squash, r.tilt, r.spin, r.rise, r.nod];
+  return [r.lunge, r.knock, r.lift, r.leap, r.squash, r.tilt, r.spin, r.rise, r.nod, r.about];
 }
 
 /** Every channel a rig has. */
@@ -946,7 +965,7 @@ export class Director {
   /**
    * A figure that rides on another (StageFigure.rides): it stands where the scene puts it on its carrier, at once, and
    * every move of the carrier carries it (`sampleOf`), so it never walks in or across on its own. One that stood on the
-   * ground climbs on: it goes to its place there with a spring, or, up there already from its blow, runs over to it.
+   * ground climbs on (`climb`), once the blow it leaves with has landed.
    */
   private ride(f: StageFigure, t: number, playing: boolean): void {
     let r = this.rigs.get(f.id);
@@ -964,34 +983,51 @@ export class Director {
     r.kind = f.kind;
     const moves = !fresh && !this.reduced && !this.snapped && r.leaveAt === null;
     const climbs = moves && r.rides === null;
+    r.boards = climbs && playing && r.coil !== null && r.coil.blow > t ? f : null;
+    if (r.boards !== null) return;
     if (moves && r.art === was && Math.abs(r.height - f.height) > 0.5) this.resized.set(r, (r.height * r.grow.at(t)) / Math.max(1, f.height));
     r.rides = f.rides ?? null;
     if (!fresh) this.rimTo(r, f.dark, t);
     if (!fresh && !playing) this.turnTo(r, f.turned === true, t);
-    if (climbs) {
-      const ms = Math.max(beat.slide, walkMs(Math.hypot(r.slot.final() - f.feet.x, r.feetY - f.feet.y), this.width));
-      // It sets out from where its blow has it: what is left of its lunge and its leap is part of the way.
-      const low = r.feetY + r.dy.at(t) + r.lift.at(t) + r.leap.at(t) - f.feet.y;
-      r.slot.set(t, r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)));
-      r.dy.set(t, low);
-      for (const c of [r.lunge, r.knock, r.lift, r.leap]) c.set(t, 0);
-      r.walk = null;
-      r.homing = Number.NEGATIVE_INFINITY;
-      if (low < CLIMBS.up * f.height) {
-        const run = ms * CLIMBS.run;
-        r.slot.to(t, ms, f.feet.x, strides(CLIMBS.steps + 1));
-        r.dy.to(t, run / 2, CLIMBS.under * f.height, ease.inOut).to(t + run, ms - run, 0, ease.out);
-        this.stride(r, t, run, CLIMBS.steps);
-      } else {
-        r.slot.to(t, ms, f.feet.x, ease.inOut);
-        r.dy.to(t, ms, 0, ease.inOut);
-        r.lift.to(t, ms * 0.35, -0.12 * f.height, ease.out).to(t + ms * 0.35, ms * 0.35, 0, ease.inOut);
-      }
-      r.squash.set(t + ms, 0.05).to(t + ms, 220, 0, ease.out);
-    } else if (moves && !r.slot.still(t)) r.slot.retarget(f.feet.x);
+    if (climbs) this.climb(r, f, t);
+    else if (moves && !r.slot.still(t)) r.slot.retarget(f.feet.x);
     else r.slot.place(f.feet.x);
     r.height = f.height;
     r.feetY = f.feet.y;
+  }
+
+  /**
+   * From the ground to its place on its carrier: in one leap; or, up at the train already from its blow, on from there once
+   * the blow's pause is over, a foot down on each place on its way (`StageFigure.climbs`), turned the way it goes. It comes
+   * down with its weight, and looks again where it looked.
+   */
+  private climb(r: Rig, f: StageFigure, t: number): void {
+    const { over, after, leap } = f.climbs ?? { over: [], after: 0, leap: Math.max(beat.slide, walkMs(Math.hypot(r.slot.final() - f.feet.x, r.feetY - f.feet.y), this.width)) };
+    const blew = r.blew !== null && t < r.blew.t + after - leap / 2 ? r.blew : null;
+    const sets = Math.max(t, blew?.till ?? t);
+    const ends = blew === null ? sets + leap : blew.t + after;
+    // On the ground the scenery carried it, and up there its carrier does.
+    const sway = this.env.sway?.(r.who) ?? null;
+    r.slot.set(t, r.slot.at(t) + (sway?.dx ?? 0));
+    r.dy.set(t, r.feetY + r.dy.at(t) + (sway?.dy ?? 0) - f.feet.y);
+    r.slot.set(sets, r.slot.at(sets) + r.side * (r.lunge.at(sets) - r.knock.at(sets)));
+    r.dy.set(sets, r.dy.at(sets) + r.lift.at(sets) + r.leap.at(sets));
+    for (const c of [r.lunge, r.knock, r.lift, r.leap]) c.set(sets, 0);
+    r.walk = null;
+    r.homing = Number.NEGATIVE_INFINITY;
+    const way = Math.sign(f.feet.x - r.slot.at(sets));
+    if (blew !== null) {
+      r.pose.cut(sets, r.rest);
+      if (way !== r.side) r.about.set(sets, 1).set(ends, 0);
+    }
+    const stops = [...(blew === null ? [] : over), f.feet];
+    const ms = (ends - sets) / stops.length;
+    for (const [i, p] of stops.entries()) {
+      r.slot.to(sets + i * ms, ms, p.x, ease.linear);
+      this.arc(r.dy, sets + i * ms, ms, p.y - f.feet.y, CLIMBS.rise * f.height);
+    }
+    r.tilt.to(sets, 80, way * r.side * this.lv(CLIMBS.lean), ease.out).to(ends - 60, 120, 0, ease.inOut);
+    r.squash.to(sets, 60, CLIMBS.duck, ease.out).to(ends, 50, CLIMBS.lands, ease.out).to(ends + 50, 200, 0, ease.out);
   }
 
   /** Where a figure's feet stand at `t`, on its way to its place too, and how tall it is drawn: its own moves (a blow, a jolt) left out. */
@@ -1429,7 +1465,8 @@ export class Director {
       const pose = this.aimPose(r, r.throws);
       r.approach = this.approachOf(r, v, pose);
       const want = stepOutMs(r.weight, this.wayTo(r, v, pose) / this.scale());
-      if (want > 0) {
+      if (springs(r)) from = Math.max(t, at - lead - want);
+      else if (want > 0) {
         // Its steps out, then its wind-up from there; with less time than both need, they share what there is.
         const k = Math.min(1, (at - t) / (want + lead));
         from = at - lead * k;
@@ -1437,7 +1474,7 @@ export class Director {
       }
     }
     // A raise pose shows from the wind-up, or while it steps out (never held still before either).
-    r.coil = { from, blow: at, raise: r.approach > 0 ? t : from };
+    r.coil = { from, blow: at, raise: springs(r) ? from + SPRINGS.crouch * (at - from) : r.approach > 0 ? t : from };
     this.windUp(r);
   }
 
@@ -1466,8 +1503,9 @@ export class Director {
     return r.poses.includes(pose);
   }
 
-  /** How long a change from pose `from` to `to` is blended: by how far its head travels (`BLEND`). */
+  /** How long a change from pose `from` to `to` is blended: by how far its head travels (`BLEND`); a thing's is a cut (`rigid`). */
   private blendMs(r: Rig, from: string, to: string): number {
+    if (r.looks.rigid === true) return 0;
     const a = this.env.head?.(r.who, from) ?? null;
     const b = this.env.head?.(r.who, to) ?? null;
     if (a === null || b === null) return BLEND.unknown;
@@ -1659,14 +1697,7 @@ export class Director {
       r.lunge.to(t, walk, 0, strides(steps));
       this.stride(r, t, walk, steps);
     }
-    r.homing = t + walk;
-    r.homeFrom = t;
-    // The move it struck in is home when it is.
-    const move = this.moveAt(r, t - 1);
-    if (move !== undefined && !move.even) {
-      move.end = r.homing;
-      move.t1 = move.cut ? Math.min(move.t1, r.homing) : r.homing;
-    }
+    this.comesHome(r, t, t + walk);
     this.home(r, t, ms);
   }
 
@@ -1710,7 +1741,7 @@ export class Director {
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
     const up = melee(r.throws ?? "blow") ? this.leapOf(r, v) : 0;
-    if (up !== r.leap.final()) r.leap.to(Math.max(t, c.blow - LEAP_MS), Math.min(lead, LEAP_MS), up, ease.out);
+    if (up !== r.leap.final() && !springs(r)) r.leap.to(Math.max(t, c.blow - LEAP_MS), Math.min(lead, LEAP_MS), up, ease.out);
     const over = up !== 0 && reach < 0;
     switch (r.throws) {
       case "shot": {
@@ -1749,6 +1780,10 @@ export class Director {
         if (r.throws === "raise") r.pose.cut(Math.max(c.raise, c.blow - RAISE_MS), this.raisePose());
         // A pictured attack is held through the wind-up into the blow, where the figure has one (`pictureAttack`).
         else if (r.looks.bursts === undefined) this.pictureAttack(r, c.raise);
+        if (up !== 0 && springs(r)) {
+          this.spring(r, t, c.blow, up, over ? reach : toward);
+          return;
+        }
         const big = r.weight === "heavy" || r.weight === "boss";
         // Drawn back fast to most of the way, then creeping the rest until the travel: still moving when it strikes.
         const fast = go * 0.6;
@@ -1769,10 +1804,54 @@ export class Director {
     }
   }
 
+  /** A crouch from `t` on what it stands on, then off it, `up` and `toward` its victim in one arc, there as its blow lands. One in the air already goes on from where it is. */
+  private spring(r: Rig, t: number, blow: number, up: number, toward: number): void {
+    const off = r.leap.at(t) === 0 ? t + SPRINGS.crouch * (blow - t) : t;
+    if (off > t) {
+      r.lunge.to(t, off - t, 0, ease.out);
+      r.squash.to(t, off - t, SPRINGS.sinks, ease.out);
+      r.tilt.to(t, off - t, -this.lv(3 * DEG), ease.out);
+    }
+    r.lunge.to(off, blow - off, toward, ease.linear);
+    r.leap.to(off, blow - off, up, ease.soft);
+    r.squash.to(off, (blow - off) / 2, -0.05, ease.out);
+    r.tilt.to(off, blow - off, this.lv(5 * DEG), ease.out);
+  }
+
+  /** `c`, px up negative, goes to `to` over `ms` as a thing thrown does: `rise` over the higher of its two ends, then down. */
+  private arc(c: Channel, t: number, ms: number, to: number, rise: number): void {
+    const from = c.at(t);
+    const top = Math.min(from, to) - rise;
+    const up = Math.sqrt(from - top) / (Math.sqrt(from - top) + Math.sqrt(to - top));
+    c.to(t, ms * up, top, ease.soft).to(t + ms * up, ms * (1 - up), to, ease.gains);
+  }
+
+  /** From its victim back onto what it sprang from, in one arc from `t`, no foot set down on the way. */
+  private springHome(r: Rig, t: number): void {
+    const lands = t + SPRINGS.home;
+    this.home(r, t, SPRINGS.home);
+    r.lunge.to(t, SPRINGS.home, 0, ease.linear);
+    this.arc(r.leap, t, SPRINGS.home, 0, SPRINGS.rise * r.height);
+    r.squash.to(lands, 60, SPRINGS.lands, ease.out).to(lands + 60, 150, 0, ease.smooth);
+    this.comesHome(r, t, lands);
+  }
+
+  /** On its way home from a blow from `t` until `at`, and the move it struck in is home when it is. */
+  private comesHome(r: Rig, t: number, at: number): void {
+    r.homing = at;
+    r.homeFrom = t;
+    const move = this.moveAt(r, t - 1);
+    if (move !== undefined && !move.even) {
+      move.end = at;
+      move.t1 = move.cut ? Math.min(move.t1, at) : at;
+    }
+  }
+
   /** How far up a figure leaps to a victim on higher ground, its head at its victim's (`leaps`; px, up is negative); 0 for none. */
   private leapOf(r: Rig, v: Rig | undefined): number {
     if (r.looks.leaps === undefined || v === undefined) return 0;
     const up = v.feetY - 0.5 * v.height - (r.feetY - 0.62 * r.height);
+    if (springs(r)) return Math.min(up, -SPRINGS.least * r.height);
     return up < -0.2 * r.height ? up : 0;
   }
 
@@ -1784,10 +1863,24 @@ export class Director {
   private roomBack(r: Rig, pull: number, lean: number, base: number): number {
     const back = Math.max(...[r.rest, this.raisePose()].map((p) => this.env.back?.(r.who, p) ?? 0.3 * r.height));
     // Its back at rest, against the stage's edge behind it: what it may still move that way.
-    const edge = r.side === -1 ? this.width : 0;
+    const edge = this.edge(r);
     const room = (edge - (r.slot.final() - r.side * back)) * -r.side + base;
     const need = pull + Math.tan(lean) * r.height * 0.8;
     return need <= 0 || room >= need ? 1 : Math.max(-1, room / need);
+  }
+
+  /** The edge of the stage behind a figure, as far as it is drawn (`bleed`). */
+  private edge(r: Rig): number {
+    return r.side === 1 ? -this.bleed.left : this.width + this.bleed.right;
+  }
+
+  /**
+   * That edge for a figure that has its place at `t`, `shown` in this pose: what is done to it, and what it does, takes its
+   * drawing no further (actors.ts `inside`). Null for one on its way in, along or out, for one that rides, and for the
+   * drawing of its stride (scenery.ts `Carry.pose`), which comes and goes at every bound.
+   */
+  edgeBehind(r: Rig, t: number, shown: string): number | null {
+    return r.kind === "fighter" && r.leaveAt === null && r.rides === null && r.pose.at(t) === shown && r.slot.at(t) === r.slot.final() ? this.edge(r) : null;
   }
 
   /**
@@ -1804,7 +1897,7 @@ export class Director {
     // The hit's squash widens the drawing by up to 4%.
     const back = (this.env.back?.(v.who, pose) ?? 0.3 * v.height) * 1.04;
     const feet = v.slot.at(t) + v.side * v.lunge.at(t);
-    const edge = v.side === 1 ? 0 : this.width;
+    const edge = this.edge(v);
     // A stand-in leans as its pose would (rig.ts STAND_IN_LEAN): that lean is the pose's, not the hit's.
     const own = v.pictured.has(pose) ? 0 : Math.max(0, -(STAND_IN_LEAN[pose] ?? 0));
     const room = (feet - v.side * back - edge) * v.side - Math.sin(own) * v.height - shake - KNOCK_MARGIN;
@@ -1998,6 +2091,7 @@ export class Director {
       a.hits++;
       a.blows++;
       a.coil = null;
+      a.blew = { t, till: t + hs };
       pose = this.strikePose(a);
       a.pose.cut(t, pose);
     }
@@ -2033,6 +2127,7 @@ export class Director {
       else if (a.throws !== "sweep" || !more) a.pose.cut(t + (a.looks.bursts === undefined ? dur : Math.min(dur, Math.max(hs, a.looks.bursts))), a.rest, a.looks.bursts === undefined ? this.blendMs(a, a.pose.final(), a.rest) : 0);
     }
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
+    if (a !== undefined && a.boards !== null && a.strikes === 0) this.ride(a.boards, t, true);
   }
 
   /**
@@ -2154,6 +2249,11 @@ export class Director {
       if (a.approach > 0) a.approach = Math.max(a.approach, far - this.fullReach(a));
       return;
     }
+    if (!more && a.leap.at(t) !== 0 && springs(a)) {
+      a.lunge.set(t, reach);
+      this.springHome(a, recoilAt);
+      return;
+    }
     const back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
     a.lunge.set(t, reach);
     // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of
@@ -2234,7 +2334,9 @@ export class Director {
       // One that comes back through its recover pose gets its feet back as it comes into its rest pose, one move.
       const recover = Math.max(c.recover, home - end);
       const e = recover > c.recover ? ease.soft : ease.out;
-      v.knock.set(t, knock).to(end, recover, 0, e);
+      // A step in from the edge is held for as long as it is drawn struck: that drawing needs it. Regression (a player's
+      // look, 2026-12-23): it ran out under the first foe of the line, and he stood half out of the page.
+      v.knock.set(t, knock).to(knock < 0 ? Math.max(end, back) : end, recover, 0, e);
       v.tilt.set(t, lean).to(end, recover, 0, e);
     }
     if (!own) v.squash.set(t, 0.06).to(end, c.hold, 0, ease.out);
@@ -2948,6 +3050,8 @@ export class Director {
       r.chain = { by: null, n: 0, until: Number.NEGATIVE_INFINITY };
       r.took = null;
       r.coil = null;
+      r.blew = null;
+      if (r.boards !== null) this.ride(r.boards, 0, false);
       r.fall = null;
       r.lowUntil = Number.NEGATIVE_INFINITY;
       r.fellAt = null;

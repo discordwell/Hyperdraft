@@ -11,8 +11,8 @@ import { newRunLayout, titleLayout } from "./front.ts";
 
 import { FIG } from "./shape.tsx";
 
-/** How long each takes, in ms at Normal. */
-export const TURNS = { won: 420, opens: 420, /** As long as the stage takes to roll her on (stage/director.ts `roll`). */ rolls: 700, leaves: 420, cab: 320 } as const;
+/** How long each takes, in ms at Normal. A station's two choices stood on the chart itself until it had a page: it opens as fast as they came out there. */
+export const TURNS = { won: 420, opens: 420, station: 240, /** As long as the stage takes to roll her on (stage/director.ts `roll`). */ rolls: 700, leaves: 420, cab: 320 } as const;
 
 /** The pages that are the act's chart, by the names the shell gives a page (its route and its part). */
 const CHART: ReadonlySet<string> = new Set(["run", "rest"]);
@@ -34,7 +34,7 @@ export function turn(from: string, to: string): { readonly ms: number } | null |
   if (CHART.has(to)) return CHART.has(from) || from === "reward" || stops(from) ? null : undefined;
   if (CHART.has(from) && (to === "fight" || stops(to))) {
     she();
-    return { ms: TURNS.opens };
+    return { ms: to === "service:station" ? TURNS.station : TURNS.opens };
   }
   return undefined;
 }
