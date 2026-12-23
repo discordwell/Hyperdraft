@@ -17,6 +17,8 @@ import { ROOT, openStudio } from "./studio.ts";
 const SIZE = 320, MOST = 14_000;
 /** A thing of a Stash stands larger, a third of its hole wide. */
 const LARGE = { size: 480, most: 24_000 } as const;
+/** The frame's things lie across half a page and more. */
+const WIDE = { size: 1400, most: 60_000 } as const, FRAME = /^thing\.(her_board|wall|plinth|brass_plate)$/;
 /** The file a picture is kept in: a part's by its key, a cut-out's by its own name. */
 const fileOf = (id: string): string => `${id.includes(".") ? id : `relic.${id}`}.webp`;
 const FINAL = process.env["PARTS_OUT"] ?? join(ROOT, "art-runs/yard-only-skating/final/vigil"), SHEETS = process.env["PARTS_SHEET"] ?? "/tmp/parts";
@@ -33,7 +35,7 @@ try {
   const cells: string[] = [];
   for (const id of ids) {
     if (!all.includes(id)) throw new Error(`no such part: ${id}`);
-    const url = (await page.evaluate(`window.__parts.draw(${JSON.stringify(id)}, ${/^thing\.(hide|hang)_/.test(id) ? `${LARGE.size}, ${LARGE.most}` : `${SIZE}, ${MOST}`})`)) as string;
+    const url = (await page.evaluate(`window.__parts.draw(${JSON.stringify(id)}, ${FRAME.test(id) ? `${WIDE.size}, ${WIDE.most}` : /^thing\.(hide|hang)_/.test(id) ? `${LARGE.size}, ${LARGE.most}` : `${SIZE}, ${MOST}`})`)) as string;
     const file = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
     if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, fileOf(id)), file); }
     console.log(`${id}: ${(file.length / 1000).toFixed(1)} KB`);
