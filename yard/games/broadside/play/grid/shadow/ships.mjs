@@ -281,7 +281,7 @@ export function fights(s, i) {
     return [() => {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n: p.boarded, how: 'board' }); if (p.boarded < K.boards) return
-      p.boarded = 0; if (m.f) gone(s, m.f, 'taken'); else if (m.q) them(s, () => lose(s, m.q, 'taken')); else them(s, () => takes(s, m.at))
+      p.boarded = 0; if (m.f) gone(s, m.f, 'taken', K.bursts && { burst: 1 }); else if (m.q) them(s, () => lose(s, m.q, 'taken')); else them(s, () => takes(s, m.at))
       if (!m.f) say({ t: 'taken', id: sid(p), bay: m.q ? null : m.at }); if (K.bursts) bursts(s, p, m.id === 'him' ? null : m.f ? midOf(m.f) : [m.q.x, m.q.y], K.bursts)
     }]
   })))
@@ -322,7 +322,7 @@ export function work(s, i = 0) {
   for (const p of mine()) {
     const K = CARDS[p.card], f = K.boards && target(s, p); if (!f) { p.boarded = 0; continue } if (sizeOf(f) > K.upto) continue
     if (p.boards !== f.id) { p.boards = f.id; p.boarded = 0 } p.boarded++; on(p, f); say({ t: 'work', id: sid(p), to: fid(f), n: p.boarded, how: 'board' })
-    if (p.boarded >= K.boards) { p.boarded = 0; gone(s, f, 'taken'); if (K.bursts) bursts(s, p, midOf(f), K.bursts) }
+    if (p.boarded >= K.boards) { p.boarded = 0; gone(s, f, 'taken', K.bursts && { burst: 1 }); if (K.bursts) bursts(s, p, midOf(f), K.bursts) }
   }
   for (const p of mine()) { const K = CARDS[p.card], f = K.shoves && target(s, p); if (f && !FOES[f.kind].fixed) { on(p, f); drives(s, p, f, K.shoves) } }
   leavesBehind(s, i)
