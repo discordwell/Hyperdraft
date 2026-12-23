@@ -104,9 +104,12 @@ export class Berths {
         }).sort((a, b) => a.x - b.x);
         // Bows and sterns may cross a little; past that the row lies in files, and then it is drawn smaller.
         const files = Math.min(3, Math.ceil(row.length / (m.phone ? 2 : 3)));
-        const tuck = [0.88, 0.52, 0.42][files - 1];
-        const gap = (i: number) => ((row[i - 1].long + row[i].long) / 2) * tuck;
-        const need = row.reduce((sum, _, i) => sum + (i ? gap(i) : 0), (row[0].long + row[row.length - 1].long) / 2);
+        const half = (i: number) => (row[i - 1].long + row[i].long) / 2;
+        const ends = (row[0].long + row[row.length - 1].long) / 2;
+        const between = row.reduce((sum, _, i) => sum + (i ? half(i) : 0), 0);
+        const tuck = files === 1 ? clamp((to - from - ends) / (between || 1), 0.88, 1.08) : [0, 0.52, 0.42][files - 1]; // water between them, while there is any
+        const gap = (i: number) => half(i) * tuck;
+        const need = between * tuck + ends;
         const k = Math.min([1, 0.86, 0.76][files - 1], (to - from) / need);
         // At Crush the last file keeps to the middle line: below it lies the hand.
         row.forEach((b, i) => { b.y = ((i % files) - (d === 4 ? files - 1 : (files - 1) / 2)) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
@@ -124,6 +127,8 @@ export class Berths {
         settle(right, 'up');
         settle(left, 'down');
         row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
+        // Neighbours lie a little higher and lower, so that a fleet is seen and not one long hull.
+        if (files === 1 && d) row.forEach((b, i) => { if ([i, i + 1].some((n) => n > 0 && n < row.length && row[n].x - row[n - 1].x < half(n) * k * 1.3)) b.y = ((i % 2) - (d === 4 ? 1 : 0.5)) * 0.32 * m.pitch; });
         for (const b of row) {
           const long = b.long * k;
           out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, grip: long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });
