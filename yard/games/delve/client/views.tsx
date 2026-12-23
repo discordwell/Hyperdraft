@@ -1146,8 +1146,9 @@ function Ending(props: Props) {
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
+          {/* The way on without a wager comes first to the keys, and stands under them to the eye. */}
+          <div style={{ order: 1 }}>{ways(credits)}</div>
           {deals({ alignSelf: "stretch" })}
-          {ways(credits)}
         </div>
       </Page>
     );
@@ -1157,8 +1158,8 @@ function Ending(props: Props) {
       <div {...ending} style={{ position: "absolute", inset: 0 }}>
         <DigPicture dug={dug} {...measure} />
         <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (laid ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
         <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
         <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>
