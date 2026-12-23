@@ -344,7 +344,7 @@ function land(what, d, t) {
   return false
 }
 
-/** A plate comes off a bow: the word stands there and goes with it, whatever else the blow did. The slab is the ship's own (scene.js), its sound her voice's (above). */
+/** A plate comes off a bow: the word stands there and goes with it, whatever else the blow did. The slab is the ship's own, and scene.js says it to her voice at the moment the slab begins to tear. */
 function sheds(t, d) {
   const sc = t.scene, [x, y] = sc.cellOf(d.to) ?? d.cell, [u, v] = [d.cell[0] - x, d.cell[1] - y], ahead = Math.abs(u) > Math.abs(v) ? [Math.sign(u), 0] : [0, Math.sign(v)]
   t.fly([d.cell[0] + ahead[0] * 1.6, d.cell[1] + ahead[1] * 1.6], '−1<i>plate</i>', `shed ${d.to === 'me' ? 'harm' : 'good'}`)

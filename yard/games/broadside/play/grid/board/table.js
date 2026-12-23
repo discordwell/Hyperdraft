@@ -116,7 +116,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (gaze !== null) { look3(null); cool = true }
     during = V.turn; sc.sound(a.kind === 'end' ? 'turn' : 'laid')
     if (road && !road.plays(key)) return // who holds the run plays it first
-    const end = a.kind === 'end', before = bodies(V), { state, events } = rules.step(S, key)
+    const end = a.kind === 'end', before = bodies(V), { state, events } = rules.step(S, key); if (events.some((e) => e.t === 'holds' && e.id === 'me')) sc.voice.holds() // it waits for his end
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     S = state; lifted = null; focus = null; laid = a.card ?? null; if (!guide) tape.push({ key, state })
