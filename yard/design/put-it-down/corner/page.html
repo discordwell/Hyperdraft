@@ -116,7 +116,7 @@ function sideArt(plan) {
     a += `<g opacity="${ok ? 1 : .45}"><rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="14" fill="#fbf8f1" stroke="${up ? '#ffd95e' : '#14171b'}" stroke-width="${up ? 7 : 3}"/><path d="M${X + 14} ${Y + 1} H${X + 74} V${Y + h - 1} H${X + 14} a13 13 0 0 1 -13 -13 V${Y + 14} a13 13 0 0 1 13 -13" fill="${hue}"/>`
     if (!C.cost) a += txt(X + 38, Y + h / 2 + 12, '0', 34, '#fff'); for (let k = 0; k < C.cost; k++) a += `<circle cx="${X + 38}" cy="${Y + h / 2 + (k - (C.cost - 1) / 2) * 32}" r="12" fill="#fff"/>`
     a += txt(X + 90, Y + 33, C.name, 27, HUE.ink, 'start') + txt(X + w - 18, Y + 32, i + 1, 22, '#8a857a', 'end')
-    lines(C.text, 48).forEach((l, k) => { a += txt(X + 90, Y + 59 + k * 23, l, 21, '#454a52', 'start') }); a += '</g>'
+    lines(C.text, 41).forEach((l, k) => { a += txt(X + 90, Y + 58 + k * 22, l, 20, '#454a52', 'start') }); a += '</g>'
     hit(X, Y, w, h + 8, () => {}, { card: i, ok }) })
   y = VH - bottom - 12
   const can2 = past.length && !busy

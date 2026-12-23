@@ -14,7 +14,8 @@ export const LANDS = [
   ['...........', '...........', '...........', '.....#.....', '....###....', '#a#######z#', '#a#######z#'],
   ['###........', '...........', '...........', '...........', '...##......', '#a#######z#', '#a#######z#'],
   ['........###', '...........', '...........', '...........', '......##...', '#a#######z#', '#a#######z#'],
-  ['...........', '...........', '...........', '...#...#...', '...#...#...', '#a#######z#', '#a#######z#'],
+  ['...........', '...........', '...........', '.......#...', '....####...', '#a#######z#', '#a#######z#'],
+  ['.....#.....', '...........', '...........', '...........', '....###....', '#a#######z#', '#a#######z#'],
 ].map((rows) => { const floor = new Uint8Array(NOWHERE + 1); rows.forEach((line, r) => [...line].forEach((ch, c) => { if (ch !== '#') floor[cellAt(c, r)] = 1 })); return { rows, floor } })
 const IN = cellAt(1, 4), OUT2 = cellAt(9, 6), LANE = new Set([cellAt(1, 5), cellAt(1, 6), cellAt(9, 5), cellAt(9, 6)])
 export const tiles = (s, d) => { const m = NB[s][d]; return [s, m, NB[m][d]] }
@@ -83,11 +84,11 @@ export const DECKS = {
 // ---------- the people ----------
 // Each wants it put down for a reason of his own, and the reason is his rule.
 export const KINDS = {
-  rug: { name: 'WANTS IT HERE', hp: 5, feet: 2, text: 'Pulls the piano one move nearer the rug. If it stands on the rug, it stays there.' },
-  quiet: { name: 'WANTS QUIET', hp: 4, feet: 2, n: 4, text: 'Goes up to one of the two and argues: breath lost.' },
-  leg: { name: 'WANTS A RIDE', hp: 4, feet: 3, n: 2, text: 'Takes hold of an end: a notch of that end costs 1 more, and 2 breath go each turn. Every notch shakes them.' },
-  seat: { name: 'WANTS A SEAT', hp: 4, feet: 1, text: 'Puts a chair in the way out. QUICK is stopped by a chair that has nowhere to go; STRONG breaks it.' },
-  big: { name: 'OWNS THE FLOOR', hp: 13, feet: 3, n: 5, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
+  rug: { name: 'WANTS IT HERE', hp: 8, feet: 3, text: 'Pulls the piano one move nearer the rug. If it stands on the rug, it stays there.' },
+  quiet: { name: 'WANTS QUIET', hp: 6, feet: 3, n: 5, text: 'Goes up to one of the two and argues: breath lost.' },
+  leg: { name: 'WANTS A RIDE', hp: 5, feet: 3, n: 3, text: 'Takes hold of an end: a notch of that end costs 1 more, and 3 breath go each turn. Every notch shakes them.' },
+  seat: { name: 'WANTS A SEAT', hp: 6, feet: 1, text: 'Puts a chair in the way out. QUICK is stopped by a chair that has nowhere to go; STRONG breaks it.' },
+  big: { name: 'OWNS THE FLOOR', hp: 18, feet: 4, n: 7, text: 'Is not knocked aside: the piano stops at him. Stands in the way out, rolls out the rug beside you, pulls twice.' },
 }
 export const FIGHTS = {
   first: { people: ['rug', 'quiet'], chairs: 1 },
@@ -131,7 +132,7 @@ export function start({ seed = 1, fight = 'first', deck = 'plain', health = 26, 
 }
 
 function deal(st) {
-  st.turn++; st.eff = { q: 3 + st.helpers, s: 2 + st.helpers }; st.guard = 0; st.planted = false; st.hit = []
+  st.turn++; st.eff = { q: 2 + st.helpers, s: 2 + st.helpers }; st.guard = 0; st.planted = false; st.hit = []
   st.gone.push(...st.hand); st.hand = []
   while (st.hand.length < 5) { if (!st.draw.length) { if (!st.gone.length) break; st.draw = shuffle(st, st.gone); st.gone = [] } st.hand.push(st.draw.pop()) }
   for (const p of st.people) { p.off = false; p.plan = plan(st, p) }
@@ -201,23 +202,27 @@ function move(st, end, way, extra, ev) {
   st.s = g.s; st.d = g.d
   if (end !== 'w') { st.spin = way === st.way ? st.spin + 1 : 0; st.way = way }
   ev.push({ t: 'move', end, way, from: was, to: { s: g.s, d: g.d } }, ...here)
-  const n = (end === 's' ? 2 : 1) + extra + (end !== 'w' && st.stays.momentum ? st.spin * st.stays.momentum : 0)
+  const n = (end === 's' ? 1 : 0) + extra + (end !== 'w' && st.stays.momentum ? st.spin * st.stays.momentum : 0)
   for (const p of st.people.slice()) {
     const met = how.met.has(p.id) || (p.hold && p.hold === end); if (!met) continue
     if (!st.hit.includes(p.id)) st.hit.push(p.id)
-    hurt(st, p, n + (how.flat.has(p.id) ? 2 : 0), ev, how.flat.has(p.id) ? 'wall' : 'piano')
+    const all = n + (how.flat.has(p.id) ? 2 : 0) + (p.hold ? 1 : 0); if (all) hurt(st, p, all, ev, how.flat.has(p.id) ? 'wall' : 'piano')
   }
   finish(st, ev); return true
 }
 function finish(st, ev) {
   if (st.over) return
-  if (wayOut(st) === 0) { st.over = 'won'; ev.push({ t: 'out' }) } else if (!st.people.length) { st.over = 'won'; ev.push({ t: 'clear' }) }
+  if (wayOut(st) === 0) { st.over = 'won'; ev.push({ t: 'out' }) }
 }
 
 // ---------- what one can do ----------
 const holders = (st, end) => st.people.filter((p) => p.hold === end).length
 const price = (st, end) => 1 + holders(st, end)
-const can = (st, end, way) => { const c = copy(st); return move(c, end, way, 0, []) }
+const can = (st, end, way) => {
+  const g = go(st.s, st.d, end, way); if (!fits(LANDS[st.land].floor, g) || (end !== 'w' && g.first === NOWHERE)) return false
+  const met = (x) => !x.hold && (x.cell === g.first || g.then.includes(x.cell))
+  return !(st.people.some(met) || st.chairs.some(met)) || move(copy(st), end, way, 0, [])
+}
 const pays = (st, C) => (C.who === 'b' ? st.eff.q >= C.cost && st.eff.s >= C.cost : st.eff[C.who] >= C.cost)
 function aims(st, id) {
   const C = CARDS[id], on = tiles(st.s, st.d)
