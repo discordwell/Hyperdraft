@@ -103,12 +103,13 @@ test("one that names what is no longer there is refused, whatever it is", () => 
 });
 
 // Parts off the ships with new rules since 23 December 2026, with what their old rules had left behind in a fight.
+// The Reprisal is among them: for some hours of that day it had another rule, and a fight can have been saved under it.
 const REMADE = ["goodSilver", "politeCough", "looseOne", "halfABridge", "bigLoudOne", "dinnerGong", "longNose", "dogLead", "doorstop", "bagOfBolts"];
-const LEFT = { swung: 3, struck: 1, rung: 2, carrying: 0, cuts: 2, cut: 3 };
+const LEFT = { swung: 3, struck: 1, rung: 2, "hush f2": 3, quick: 0, carrying: 0, cuts: 2, cut: 3 };
 test.each([null, "own", "metal"] as const)("a run saved with the parts of old rules in play, and one of their throws in the air, goes on: %s", (way) => {
   for (const by of [0, 4]) {
     const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place, at = (i: number): string => REMADE[(i + by) % REMADE.length]!;
-    for (const [i, a] of fight.arms.entries()) Object.assign(a, { card: at(i), way, memo: { ...LEFT } });
+    for (const [i, a] of fight.arms.entries()) Object.assign(a, { card: at(i), way, grip: 4, memo: { ...LEFT } });
     for (const [i, c] of fight.deck.entries()) Object.assign(c, { card: at(i + fight.arms.length), way });
     Object.assign(fight.things[0], { home: null, land: "f2", air: 1, words: { card: "bigLoudOne", way } });
     Object.assign(fight.things[1], { home: null, rib: 2, stands: true });

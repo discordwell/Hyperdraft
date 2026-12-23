@@ -199,7 +199,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Quick Spur (`politeCough`), off an Eider
 - **Was:** three of the thousand loose blades of an Eider, on the spring that lets them give.
 - **Joined:** the spring stands in a small collar. Three thin muscles, one to each blade.
-- **Moves:** as the hand closes on a ship, and again as the turn ends, the three blades go out and back one after the other, top, middle, bottom, and leave three short cuts side by side.
+- **Moves:** as the hand closes on a ship, the upper and the lower blade go out and back, and as the turn ends all three do, one after the other, top, middle, bottom, and leave short cuts side by side.
 - **Outline:** three narrow bars, square at the end, one above the other.
 - **Own, In Step:** a nerve comes in from each other hand on that ship, and for each one there is a stroke more.
 - **Metal, Passing Cuts:** every blade has a slate joint of its own, and the three go to three ships.
@@ -249,9 +249,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Reprisal (`dinnerGong`), off a Curfew
 - **Was:** the plate on which a Curfew's weight ends its swing.
 - **Joined:** the square plate hangs free on four tendons, one from each corner, and each goes to other shoulders.
-- **Moves:** a blow lands on what it holds. The plate is driven in, the tendons snap tight, and the grip of every other hand goes into the ship that struck.
+- **Moves:** a blow lands on what it holds. The plate is driven in, the tendons snap tight, and every hand on a ship squeezes in the same moment.
 - **Outline:** a square on its point in the middle of a large X.
-- **Own, Every Wound:** thinner tendons go to the hands on her wounds, and they close in the same moment.
+- **Own, Every Wound:** thinner tendons go to the hands on her wounds, and they close with the others.
 - **Metal, Silenced:** the plate folds shut on the weapon that struck, and the ship hangs there and does nothing more.
 
 ### Command (`oneWithButtons`), off an Auditor
