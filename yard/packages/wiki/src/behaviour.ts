@@ -291,7 +291,12 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
   const swapped = new Set(pattern.swaps.map((w) => w.to));
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id) && !openings.flat().includes(a.id));
-  if (actor === "enemy") for (const when of new Set(setByFight.map((a) => called(a.id)))) sentences.push([when, ...setByFight.filter((a) => called(a.id) === when).flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
+  // One that is the same as a move said already, or as one before it here, is no news. Regression (2026-12-22): "Every
+  // turn: Swings Wide 8. When the fight calls for it, instead: Swings Wide 8.", and four foes of Delve! with a move kept
+  // under its old id for the fights saved on it.
+  const said = pattern.actions.filter((a) => told.has(a.id) || swapped.has(a.id) || some.flat().includes(a.id));
+  const news = setByFight.filter((a, i) => ![...said, ...setByFight.slice(0, i)].some((b) => sameMove(a, b)));
+  if (actor === "enemy") for (const when of new Set(news.map((a) => called(a.id)))) sentences.push([when, ...news.filter((a) => called(a.id) === when).flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack, setByFight: setByFight.map((a) => a.id) };
 }
 
@@ -303,11 +308,11 @@ function opensWith(game: Game, pattern: PatternDef): readonly (readonly ActionId
   return [...new Map(lists.map((ids) => [ids.join(" "), ids])).values()];
 }
 
-/** A pattern's moves, each once: two ids that name one move (an old id a save may still hold, 2026-12-22) are one. */
-export function movesOf(pattern: PatternDef): readonly ActionDef[] {
-  const same = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
-  return pattern.actions.filter((a, i, all) => all.findIndex((b) => same(a, b)) === i);
-}
+/** Whether two ids name one move: an old id a save may still hold (2026-12-22), or one move at two places of an order. */
+const sameMove = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
+
+/** A pattern's moves, each once. */
+export const movesOf = (pattern: PatternDef): readonly ActionDef[] => pattern.actions.filter((a, i, all) => all.findIndex((b) => sameMove(a, b)) === i);
 
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */
 export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = "enemy"): { readonly intent: string; readonly name: string } | null {
