@@ -71,7 +71,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
-      <InWreck.Provider value={at === "wrecks" || at === "graveyard"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
+      <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.says !== null && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>

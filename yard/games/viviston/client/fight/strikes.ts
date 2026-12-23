@@ -35,6 +35,8 @@ export function stand(aim: Omit<Aim, "id">, home: Spot, z: number): Spot & { rea
 const LANDED = 0.08, SEEN = 0.4;
 /** A ship that strikes with itself hangs back this share of its way from the turn before, its bow on what it means to strike. */
 const BACK = 0.07;
+/** Wider than the ship that has them: held ready through a whole turn they hide it, its name and her. They are seen as they come. */
+const AS_IT_FALLS: ReadonlySet<Weapon> = new Set<Weapon>(["press", "guillotine"]);
 
 export class Strikes {
   private all: Strike[] = []; private readonly held = new Map<string, Held>();
@@ -77,7 +79,7 @@ export class Strikes {
   draw(g: CanvasRenderingContext2D, now: number, runs: number, at: Home, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     for (const [id, h] of this.held) {
       const mine = this.all.filter((s) => s.id === id).map((s) => ({ s, ...this.state(s, now) })).reduce<{ readonly s: Strike; readonly p: Pose; readonly to: Spot; readonly has: number } | null>((a, b) => (a === null || b.has > a.has ? b : a), null);
-      const aim: Aim = mine?.s ?? h.aim, b = blowOf(aim); if (aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
+      const aim: Aim = mine?.s ?? h.aim, b = blowOf(aim); if (mine === null && AS_IT_FALLS.has(aim.weapon)) continue; if (aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
       const m = metal(id), p = mine?.p ?? b.pose(-99), q = at(id), bow = turn(aim.bow, away.get(id)?.lean ?? 0), one = z * aim.size, side = aim.bow.x <= 0 ? 1 : -1, tip = { x: q.x + bow.x, y: q.y + bow.y }, to = mine?.to ?? aim.to, down = to.y >= q.y ? 1 : -1;
       g.save(); g.globalAlpha *= h.how * seen(id);
       if (b.by === "flies") {

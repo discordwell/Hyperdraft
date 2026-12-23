@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Box, Hand } from "../marks.tsx";
 import { ink } from "../theme.ts";
 import type { Spot } from "./place.ts";
-import { alone, BOX, change, gains, H, HOME, PALM, SHIP, spare, stand, ups, W, written } from "./place.ts";
+import { alone, beside, BOX, change, gains, H, HOME, PALM, SHIP, spare, stand, ups, W, written } from "./place.ts";
 import type { Body, Frame } from "./play.ts";
 import type { Role } from "./scenes.ts";
 
@@ -52,20 +52,28 @@ const Blood = ({ n, by, at: { x, y } }: { readonly n: number; readonly by: numbe
 /** The places for her hands, as the small hands on a card have them, and how many of them are taken. */
 const Places = ({ n, of }: { readonly n: number; readonly of: number }) => <g>{Array.from({ length: Math.max(n, of) }, (_, i) => <g key={i} transform={`translate(${W / 2 + (i - Math.max(n, of) / 2) * 14} ${H - 7})`} color={ink("flesh")}><Hand size={13} open={i >= n} /></g>)}</g>;
 
+/** A rib of hers, a piece of her side; and one with a wound, as deep as its number. */
+const Rib = ({ body: b, at: { x, y } }: { readonly body: Body; readonly at: Spot }) => (
+  <g><path d={`M${x - 27} ${y + 5}Q${x} ${y - 5} ${x + 27} ${y + 5}`} fill="none" stroke={ink("flesh")} strokeWidth={8} strokeLinecap="round" />
+    {b.is === "wound" && <><path d={`M${x} ${y - 21}Q${x + 23} ${y} ${x} ${y + 21}Q${x - 23} ${y} ${x} ${y - 21}Z`} fill={ink("blood")} stroke={ink("panel")} strokeWidth={2.4} />{text(x, y, 14, ink("chalk"), written(b).n)}</>}</g>
+);
+/** Somebody aboard. */
+const Person = ({ at: { x, y } }: { readonly at: Spot }) => <g fill={ink("bone")}><circle cx={x} cy={y - 8} r={7} /><path d={`M${x - 14} ${y + 15}Q${x - 14} ${y + 2} ${x} ${y + 2}Q${x + 14} ${y + 2} ${x + 14} ${y + 15}Z`} /></g>;
+
 /** How far from its middle an arrow leaves a thing or comes to it. */
 const EDGE = { ship: SHIP.r + 3, hand: 16, box: 11, wreck: 13, rib: 14, wound: 14, person: 15 } as const;
-function Arrow({ from, to, a, b, hurts }: { readonly from: Body; readonly to: Body; readonly a: Spot; readonly b: Spot; readonly hurts: boolean }) {
+function Arrow({ from, to, a, b, tone }: { readonly from: Body; readonly to: Body; readonly a: Spot; readonly b: Spot; readonly tone: string }) {
   const long = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = { x: (b.x - a.x) / long, y: (b.y - a.y) / long };
   const p = { x: a.x + u.x * EDGE[from.is], y: a.y + u.y * EDGE[from.is] }, q = { x: b.x - u.x * (EDGE[to.is] - (to.is === "ship" ? 8 : 0)), y: b.y - u.y * (EDGE[to.is] - (to.is === "ship" ? 8 : 0)) }, k = 6;
   const head = `M${q.x - u.x * k - u.y * k * 0.7} ${q.y - u.y * k + u.x * k * 0.7}L${q.x} ${q.y}L${q.x - u.x * k + u.y * k * 0.7} ${q.y - u.y * k - u.x * k * 0.7}`;
-  return <path d={`M${p.x} ${p.y}L${q.x} ${q.y}${head}`} fill="none" stroke={hurts ? ink("hurt") : ink("heat")} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />;
+  return <path d={`M${p.x} ${p.y}L${q.x} ${q.y}${head}`} fill="none" stroke={tone} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
 function Drawing({ frame, of: most, middle, top }: { readonly frame: Frame; readonly of: number; readonly middle: boolean; /** So much of it is left out above, where in none of the three there is anything. */ readonly top: number }) {
   const { bodies, says } = frame, at = stand(frame, most, middle), of = (r: Role): Body | undefined => bodies.find((b) => b.role === r), spot = (r: Role): Spot => at.get(r) ?? { x: 0, y: 0 };
   // What a hand has on its palm is held as plainly as can be, without an arrow.
   const arrow = frame.arrow === null || of(frame.arrow[0])?.on.includes(frame.arrow[1]) && !["ship", "hand", "wound", "person"].includes(of(frame.arrow[1])?.is ?? "") ? null : frame.arrow;
-  const [from, to] = arrow === null ? [] : [of(arrow[0]), of(arrow[1])], struck = (to?.hits.length ?? 0) > 0, steep = arrow !== null && Math.abs(spot(arrow[0]).x - spot(arrow[1]).x) < 20;
+  const [from, to] = arrow === null ? [] : [of(arrow[0]), of(arrow[1])], struck = (to?.hits.length ?? 0) > 0;
   // What flies at a ship is the end of a chain.
   const end = (b: Body): Body => { const next = b.on[0] === undefined || arrow?.[1] === b.on[0] ? undefined : of(b.on[0]); return next === undefined || next.is === "ship" || !struck ? b : end(next); };
   const up = (b: Body): boolean => b.is !== "hand" && b.is !== "box" && b.is !== "wreck";
@@ -73,15 +81,20 @@ function Drawing({ frame, of: most, middle, top }: { readonly frame: Frame; read
     <svg viewBox={`0 ${top} ${W} ${H - top + (frame.places === null ? 0 : 8)}`} role="img" aria-label={says}>
       {bodies.flatMap((b) => b.on.map((r) => {
         const held = arrow !== null && arrow[0] === b.role && arrow[1] === r ? undefined : of(r);
-        if (held === undefined || held.is === "box" || held.is === "wreck") return null;
-        const p = spot(b.role), q = spot(r), r2 = held.is === "ship" ? SHIP.r + 2 : 14;
+        if (held === undefined) return null;
+        const p = spot(b.role), q = spot(r);
+        if (held.is === "box" || held.is === "wreck") return Math.abs(p.x - q.x) < 8 ? null : <path key={`${b.role}${r}`} d={`M${p.x + 6 * Math.sign(q.x - p.x)} ${p.y - 16}L${q.x - 11 * Math.sign(q.x - p.x)} ${q.y + 4}`} stroke={ink("ash")} strokeWidth={1.6} strokeLinecap="round" />;
+        const r2 = held.is === "ship" ? SHIP.r + 2 : 14;
         return <path key={`${b.role}${r}`} d={up(held) ? `M${p.x} ${p.y - 16}L${q.x + (p.x - q.x) * 0.4} ${q.y + r2}` : `M${p.x + 15 * Math.sign(q.x - p.x)} ${p.y}L${q.x - 15 * Math.sign(q.x - p.x)} ${q.y}`} stroke={ink("ash")} strokeWidth={1.6} strokeLinecap="round" />;
       }))}
-      {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b} at={p} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : null; })}
-      {from !== undefined && to !== undefined && <Arrow from={end(from)} to={to} a={spot(end(from).role)} b={spot(to.role)} hurts={struck} />}
-      {bodies.flatMap((b) => b.hits.map((n, i) => { const p = spot(b.role), two = most > 1, right = p.x >= W / 2; return <g key={`${b.role}${i}`}>{text(p.x + (b.is !== "ship" ? 25 : two ? (right ? 1 : -1) * 24 : steep ? -26 : 14), p.y + (b.is !== "ship" ? 0 : two ? 14 : 28) + i * 17, 17, gains(b, n) ? ink("gain") : ink("hurt"), change(n), { halo: true })}</g>; }))}
-      {frame.hands > 0 && <Fresh n={frame.hands} at={{ x: spare(at, [W - 22, 22, W / 2, W / 2 - 32, W / 2 + 32], 30), y: HOME }} />}
-      {frame.blood !== null && <Blood {...frame.blood} at={{ x: spare(at, [20, W - 34, W / 2], 38), y: HOME }} />}
+      {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b.hits.length > 0 || from === b ? { ...b, blows: [] } : b} at={p} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : b.is === "person" ? <Person key={b.role} at={p} /> : <Rib key={b.role} body={b} at={p} />; })}
+      {from !== undefined && to !== undefined && <Arrow from={end(from)} to={to} a={spot(end(from).role)} b={spot(to.role)} tone={ink(!struck ? "heat" : from.is === "person" && gains(to, to.hits[0] ?? 0) ? "gain" : "hurt")} />}
+      {bodies.flatMap((b) => {
+        const p = beside(b, at, most, arrow === null || arrow[1] !== b.role ? null : spot(arrow[0])), all = new Set(b.hits).size === 1 && b.hits.length > 2 ? [`${change(b.hits[0] ?? 0)} ×${b.hits.length}`] : b.hits.map(change);
+        return all.map((says, i) => <g key={`${b.role}${i}`}>{text(p.x, p.y + i * 17, 17, gains(b, b.hits[i] ?? 0) ? ink("gain") : ink("hurt"), says, { halo: true })}</g>);
+      })}
+      {frame.hands > 0 && <Fresh n={frame.hands} at={{ x: spare(at, [W - 18, 22, W / 2, W / 2 - 32, W / 2 + 32], 27), y: HOME }} />}
+      {frame.blood !== null && <Blood {...frame.blood} at={{ x: spare(at, [20, W - 34, 56, W / 2], 34), y: HOME }} />}
       {frame.places !== null && <Places {...frame.places} />}
     </svg>
   );

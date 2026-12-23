@@ -70,8 +70,8 @@ export function useWhole(name: string, parts: () => Part[], w: number, h: number
   }, [key]);
   return url;
 }
-/** A part's picture. `ground`: it has a ground of its own, as those made before the painted ones do. Null for what is only words. */
-export function partPicture({ id, way }: Pick<CardOffer, "id" | "way">): { readonly url: string; readonly ground: boolean } | null {
+/** A part's picture, on nothing. `shows`: the way it has grown further can be seen in it. Null for what is only words. */
+export function partPicture({ id, way }: Pick<CardOffer, "id" | "way">): { readonly url: string; readonly shows: boolean } | null {
   const url = (way === null ? null : painted(`part/${id}-${way}`)) ?? painted(`part/${id}`);
-  return url === null ? null : { url, ground: organ(`part/${id}`) === undefined };
+  return url === null ? null : { url, shows: organ(`part/${id}`) === undefined };
 }

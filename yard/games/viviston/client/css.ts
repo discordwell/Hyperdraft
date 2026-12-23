@@ -246,6 +246,7 @@ export const CSS = `
 .hf-scene { margin: 0; flex: 0 0 auto; aspect-ratio: 3 / 2; height: 100%; max-width: 47%; box-sizing: border-box; background: #10151b center / cover; border: 1px solid ${T("bone", 24)}; }
 /* What was painted in the old dress, until it is painted anew: its colours held back. */
 .hf-signal > div { flex: 1; display: flex; flex-direction: column; } .hf-signal h1 { font-size: 38px; } .hf-signal p { font-size: 18px; line-height: 1.5; margin-top: 12px; }
+.hf-near { position: absolute; pointer-events: none; } .hf-near > img { width: 100%; height: 100%; object-fit: contain; } .hf-near[data-is="like her"] > img { transform: scaleX(-1) rotate(9deg); filter: brightness(.55) saturate(.4); }
 .hf-story { position: absolute; top: 14px; bottom: 92px; right: 5%; width: 37%; display: flex; flex-direction: column; justify-content: center; } .hf-story::before { content: ""; position: absolute; z-index: -1; inset: 4% -14%; background: radial-gradient(closest-side, ${T("night", 90)} 62%, transparent); } .hf-story h1 { font-size: 44px; } .hf-story p { font-size: 19px; line-height: 1.5; margin-top: 14px; } .hf-story .hf-seen { order: 1; font-family: var(--font-display); font-style: italic; color: var(--game-ash); margin-top: 10px; } .hf-story h1 ~ * { order: 2; } .hf-story .hf-choices { order: 3; margin-top: 30px; } .hf-story .hf-why { font-size: 15px; }
 .hf-choices { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 9px; } .hf-choices .hf-choice { display: block; } .hf .hf-answer { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; text-align: left; padding: 11px 18px 12px; font-size: 19px; ${PANE} transition: background .14s, border-color .14s; } .hf .hf-answer:hover:not(:disabled) { ${PANE_HOT} } .hf-answer > span { font-weight: 400; font-size: 17px; line-height: 1.3; } .hf-answer em { display: block; } .hf .hf-answer:disabled { background: none; border-color: ${T("bone", 12)}; color: var(--game-ash); } .hf-choices .hf-why { text-align: left; }
 .hf-mends { font-size: 19px; margin-top: 14px; }
@@ -264,6 +265,13 @@ export const CSS = `
 
 /* The shell's own sheets and its tips. */
 .tip { font-family: var(--font-body); border: 1px solid ${T("bone", 26)} !important; border-radius: 0 !important; background: rgb(12 16 23 / .97) !important; box-shadow: 0 8px 24px rgb(0 0 0 / .6) !important; } .tip .display { font-family: var(--font-display); font-weight: 600; text-transform: none !important; letter-spacing: 0 !important; }
+
+/* Its drawer in the dress of the pages: words as they are written, thin lines, and what is chosen lit from behind instead of ringed. */
+[data-region^="drawer-"] { background: rgb(8 11 16 / .98) !important; border-left: 1px solid ${T("bone", 22)} !important; font-family: var(--font-body); }
+[data-region^="drawer-"] :is(h2, legend, button) { text-transform: lowercase !important; letter-spacing: 0 !important; } [data-region^="drawer-"] :is(h2, legend, button)::first-letter { text-transform: uppercase; }
+[data-region^="drawer-"] h2 { font-family: var(--font-display); font-weight: 600; font-size: 28px; } [data-region^="drawer-"] legend { font-family: var(--font-display); font-weight: 600; font-size: 17px !important; }
+[data-region^="drawer-"] button { display: inline-block; font-family: var(--font-body); font-weight: 600; font-size: 15px; color: var(--game-bone); background: transparent; border: 1px solid ${T("bone", 24)}; border-radius: 0; box-shadow: none; outline: none; }
+[data-region^="drawer-"] button:hover { background: ${T("bone", 9)}; border-color: ${T("bone", 50)}; } [data-region^="drawer-"] button[aria-checked="true"] { background: ${T("bone", 20)}; border-color: var(--game-bone); box-shadow: none; outline: none; } [data-region^="drawer-"] button:focus-visible { outline: 2px solid var(--game-bone); outline-offset: 2px; }
 
 /* A phone on its side. */
 .hf[data-form="phone"] { font-size: 12px; }

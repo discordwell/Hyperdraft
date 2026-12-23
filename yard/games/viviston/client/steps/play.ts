@@ -65,7 +65,8 @@ const poise = (s: State, ids: Readonly<Ids>, blow: Blow | null): State => {
   const f = new Fight(K, s);
   for (const x of f.s.foes) {
     if (blow?.by !== x.id) { Object.assign(x, { acts: [], next: null, still: 99, has: [] }); continue; }
-    const at = blow.at === null ? undefined : ids[blow.at], rib = f.s.things.find((y) => y.id === at)?.rib ?? f.s.foes.find((y) => y.id === at)?.rib ?? 0;
+    // At what it is meant for, or where nothing is.
+    const at = blow.at === null ? undefined : ids[blow.at], there = [...f.s.things, ...f.s.foes].find((y) => y.id === at)?.rib, rib = there ?? [3, 2, 1, 0].find((q) => f.front(q) === undefined && f.s.wounds[q]?.n === 0) ?? 0;
     Object.assign(x, { acts: blow.ns.map((n): Act => ({ t: "shot", rib, n })), next: null, has: [] });
   }
   f.look();
@@ -90,6 +91,8 @@ function plain(card: Me, cast: Cast): Board {
     if (r === "me" && cast.lies === true) { f.s.deck = f.s.deck.filter((c) => c !== of); f.s.gone = [of]; } else f.fetch(of);
   }
   for (const r of ["f", "g"] as const) if (cast[r] !== undefined) ids[r] = enter(f, cast[r]);
+  // Without a ship there is no fight. This one is not in the picture.
+  if (f.s.foes.length === 0) enter(f, [99, 99]);
   // The one that is taken first lies on top.
   for (const [i, r] of [...boxes].reverse().entries()) { const x = f.s.things[i]; if (x !== undefined) { x.n = cast[r] as number; ids[r] = x.id; } }
   if (cast.w !== undefined) { ids.w = "w4"; f.s.wounds[4] = { n: cast.w, was: cast.w, by: null }; }
@@ -105,7 +108,7 @@ function* moments(s: State, me: string, cast: Cast): Generator<Board> {
   if (mine === undefined || mine.out > 0 || mine.grip < 1) return;
   // The strongest hands and the largest ships last longest, so there is most to see of them.
   const others = s.arms.filter((a) => a.id !== me && a.stuck === null && a.out === 0 && a.grip > 1).sort((a, b) => b.grip - a.grip).slice(0, 4);
-  const ships = [...s.foes].sort((a, b) => b.hull - a.hull).slice(0, 4), crates = s.things.filter((x) => x.kind === "crate" && x.land === null && x.home !== null).reverse().slice(0, 3);
+  const ships = [...s.foes].sort((a, b) => b.hull - a.hull).slice(0, 4), crates = s.things.filter((x) => x.kind === "crate" && x.land === null && x.home !== null).reverse();
   const front = new Set(s.things.map((x) => x.rib)), ribs = s.wounds.map((w, i) => ({ id: `w${i}`, n: w.n, bare: w.n === 0 && !front.has(i) })).filter((x) => (cast.w === 0 ? x.bare : x.n > 0)).sort((a, b) => b.n - a.n).slice(0, 1);
   const pool = (r: Role): readonly { readonly id: string }[] => (isHand(r) ? others : r === "f" || r === "g" ? ships : r === "w" ? ribs : r === "p" || r === "q" ? s.people.map((p) => ({ id: `q${p.id}` })) : crates.slice(["box", "s", "t"].indexOf(r)).slice(0, 1));
   function* fill(at: number, ids: Ids): Generator<Ids> {
@@ -122,8 +125,8 @@ function* moments(s: State, me: string, cast: Cast): Generator<Board> {
     const arms = t.arms.filter((a) => there.has(a.id)).map((a): Arm => ({ ...a, on: null, also: [], turns: 0, acted: false, threw: false, limp: false, waits: null, fresh: false, memo: {} })), it = arms.find((a) => a.id === me);
     Object.assign(t, {
       arms: cast.lies === true ? arms.filter((a) => a !== it) : arms,
-      foes: t.foes.filter((x) => there.has(x.id)).map((x): Foe => ({ ...x, tame: false, kept: 0, turns: 0, lost: 0, bleeds: 0, rib: null })),
-      things: t.things.filter((x) => there.has(x.id)).map((x): Thing => ({ ...x, home: x.home ?? 0, rib: null, left: null, stands: false, held: 0 })),
+      foes: t.foes.filter((x, i) => there.has(x.id) || i === 0 && cast.f === undefined && cast.g === undefined).map((x): Foe => ({ ...x, tame: false, kept: 0, turns: 0, lost: 0, bleeds: 0, rib: null })),
+      things: t.things.filter((x) => there.has(x.id) || cast.all === true && crates.includes(x)).map((x): Thing => ({ ...x, home: x.home ?? 0, rib: null, left: null, stands: false, held: 0 })),
       wounds: t.wounds.map((w, i) => (ids.w === `w${i}` ? w : { n: 0, was: 0, by: null })), people: t.people.filter((p) => there.has(`q${p.id}`)),
       deck: drawn(cast), gone: cast.lies === true && it !== undefined ? [it] : [], later: [], dice: 1, city: 0, over: null, ...(cast.blood === undefined ? { blood: t.max } : {}),
     });
@@ -149,41 +152,46 @@ function look(s: State, ids: Readonly<Ids>): Look {
   }
   return there;
 }
-type Ev = { readonly t: string; readonly id?: string | null; readonly n?: number | null; readonly rib?: number | null; readonly wreck?: string | null; readonly by?: string | null };
+type Ev = { readonly t: string; readonly id?: string | null; readonly n?: number | null; readonly rib?: number | null; readonly wreck?: string | null; readonly by?: string | null; readonly at?: number | string | null };
 /** What the last act did to the number of this one, one after another. */
 const done = (events: readonly Ev[], id: string | undefined, by?: string): readonly number[] => events.flatMap((e) => {
   if (by !== undefined && e.by !== by) return [];
   const n = e.n ?? 0, its = e.id === id, rib = id !== undefined && id === `w${e.rib}`;
   return n === 0 ? [] : its && (e.t === "hurt" || e.t === "block") || rib && e.t === "knit" ? [-n] : its && e.t === "grow" || rib && e.t === "wound" ? [n] : [];
 });
-/** The next fight: her deck again, with what was kept for it, and another ship. */
-function next(s: State, ids: Readonly<Ids>, cast: Cast): { readonly s: State; readonly ids: Ids } {
-  const me = s.arms.find((a) => a.id === ids.me) as Arm, f = new Fight(K, laid([me], 0, { carry: s.carry, deck: [{ id: "a0", uid: me.uid, card: me.card, way: me.way, plus: 0, learned: [], ever: {} }] }));
+/** The next fight: what was kept for it, and another ship. */
+function next(s: State, ids: Readonly<Ids>): { readonly s: State; readonly ids: Ids } {
+  // Down the chain from her hand: the others are in the deck, and not in the picture.
+  const chain = s.arms.filter((a) => a.id === ids.me);
+  for (let on = chain[0]?.on ?? null; on !== null; on = chain.at(-1)?.on ?? null) { const b = s.arms.find((a) => a.id === on); if (b === undefined) break; chain.push(b); }
+  const deck = chain.map((a, i): Card => ({ id: `a${i}`, uid: a.uid, card: a.card, way: a.way, plus: 0, learned: [], ever: {} }));
+  const f = new Fight(K, laid([], s.things.filter((x) => x.kind === "crate").length, { carry: s.carry, deck }));
   f.begin([]);
-  const at: Ids = { me: "a0", f: enter(f, cast.f ?? [24, 9]) }, held = f.s.arms.find((a) => a.id === "a0")?.on ?? null, on = ROLES.find((r) => ids[r] === me.on);
-  if (held !== null && on !== undefined) at[on] = held;
-  const below = f.s.arms.find((a) => a.id === held)?.on ?? null, under = s.arms.find((a) => a.id === me.on)?.on, deep = ROLES.find((r) => under !== undefined && ids[r] === under);
-  if (below !== null && deep !== undefined) at[deep] = below;
+  const role = (id: string | null | undefined): Role | undefined => ROLES.find((r) => id !== undefined && ids[r] === id), at: Ids = { f: enter(f, [24, 9]) };
+  chain.forEach((a, i) => { const r = role(a.id), now = f.hand(`a${i}`), thing = role(a.on); if (r !== undefined) at[r] = `a${i}`; if (thing !== undefined && now?.on != null) at[thing] = now.on; });
   return { s: copy(f.s), ids: at };
 }
 
 /** Plays the steps on this board; null: here they cannot be done, or show nothing. */
 function plays({ cast, steps }: Scene, { s, ids: first, blow }: Board): readonly Frame[] | null {
   const ids: Ids = { ...first }, become = new Map<Role, "gone" | "wreck">(cast.lies === true ? [["me", "gone"]] : []);
-  let at = s, was = look(s, ids), old = s, events: readonly Ev[] = [];
+  let at = s, was = look(s, ids), old = s, before: Readonly<Ids> = first, events: readonly Ev[] = [];
   const frames: Frame[] = [];
   for (const { says, acts, during = false, arrow, hits = [], caught = [], now = {}, hands = false, lost, since, by: who } of steps) {
     let last: Frame["arrow"] = null;
     for (const act of acts) {
       was = look(at, ids);
       old = at;
-      if (act === "next") { const it = next(at, ids, cast); for (const r of ROLES) if (it.ids[r] === undefined) delete ids[r]; Object.assign(ids, it.ids); at = poise(it.s, ids, blow); events = []; continue; }
+      before = { ...ids };
+      if (act === "next") { const it = next(at, ids); for (const r of ROLES) if (it.ids[r] === undefined) delete ids[r]; Object.assign(ids, it.ids); at = poise(it.s, ids, blow); events = []; continue; }
       const [verb = "", ...who] = act.split(":") as [string, ...Role[]], [from, to] = who;
       const key = [verb, ...who.map((r) => (r === "w" && look(at, ids).get("w")?.is === "rib" ? `r${ids.w?.slice(1)}` : ids[r]))].join(":");
       if (!can(K, at, key)) return null;
       const it = step(K, at, key);
       events = it.events as readonly Ev[];
       for (const e of events) if (e.t === "break" && typeof e.wreck === "string") for (const r of ROLES) if (ids[r] === e.id) ids[r] = e.wreck;
+      // A container made anew in place of one that is gone takes its part.
+      for (const e of events) if (e.t === "stow" && typeof e.id === "string" && !Object.values(ids).includes(e.id)) { const r = (["s", "t", "box"] as const).find((q) => ids[q] !== undefined && !it.state.things.some((x) => x.id === ids[q])); if (r !== undefined) ids[r] = e.id; }
       at = poise(it.state, ids, blow);
       if (from !== undefined && to !== undefined) last = [from, to];
     }
@@ -192,18 +200,20 @@ function plays({ cast, steps }: Scene, { s, ids: first, blow }: Board): readonly
     // A hand or a ship that is lost on the way shows something else than the card, unless the card is about that.
     for (const r of ROLES) if (first[r] !== undefined && !isBox(r)) { const x = is.get(r), it = x === undefined ? "gone" : x.is === "wreck" ? "wreck" : undefined; if (it !== become.get(r)) return null; }
     if (caught.some((r) => is.get(r)?.caught !== true)) return null;
-    const doer = who === undefined ? undefined : ids[who], heard = since === undefined ? events : events.slice(events.findIndex((e) => e.t === since) + 1), by = new Map(hits.map((r) => [r, done(heard, ids[r], doer)] as const));
+    const doer = who === undefined ? undefined : ids[who], came = during && acts.at(-1) === "end", heard = since === undefined ? events : events.slice(events.findIndex((e) => e.t === since) + 1), by = new Map(hits.map((r) => [r, done(heard, before[r], doer)] as const));
     if ([...by.values()].some((x) => x.length === 0)) return null;
     const bodies = [...(during ? was : is).values()].map((b): Body => {
       const its = by.get(b.role) ?? [];
-      return { ...b, n: b.n === null || during ? b.n : b.n - its.reduce((p, q) => p + q, 0), hits: its, changed: !during && its.length === 0 && done(events, ids[b.role]).length > 0 };
+      // As a turn ends, the blows that did come.
+      const blows = came && b.is === "ship" ? events.flatMap((e) => (e.t === "aim" && e.by === before[b.role] ? (old.foes.find((x) => x.id === e.by)?.acts[Number(e.at)]?.n ?? []) : [])) : b.blows;
+      return { ...b, ...(blows === undefined ? {} : { blows }), n: b.n === null || during ? b.n : b.n - its.reduce((p, q) => p + q, 0), hits: its, changed: !during && its.length === 0 && done(events, ids[b.role]).length > 0 };
     });
     const out = lost === undefined || is.has(lost) ? undefined : was.get(lost);
     if (out !== undefined) bodies.push({ ...out, on: [], gone: true });
     const f = new Fight(K, copy(during ? old : at));
     frames.push({
       says, bodies, arrow: arrow === undefined ? last : arrow, hands: hands ? events.filter((e) => e.t === "draw").length : 0,
-      blood: cast.blood === undefined ? null : { n: during ? old.blood : at.blood, by: during ? at.blood - old.blood : 0 },
+      blood: cast.blood === undefined ? null : { n: during ? old.blood : at.blood, by: during ? events.reduce((n, e) => n - (e.t === "bleed" ? (e.n ?? 0) : 0), 0) : 0 },
       places: cast.places === true ? { n: f.taken(), of: f.s.places.length } : null,
     });
     if (hands && frames.at(-1)?.hands === 0) return null;
@@ -220,6 +230,8 @@ export function steps(card: string, way: Face): readonly Frame[] | null {
   if (it === undefined) { const scene = sceneOf(card, way); known.set(key, (it = scene === null ? null : plays(scene, plain({ card, way }, scene.cast)))); }
   return it;
 }
+/** What happens, without the numbers: who is there, what holds what, who is hurt. */
+const course = (frames: readonly Frame[]): string => JSON.stringify(frames.map((f) => [f.hands > 0, f.bodies.map((b) => [b.role, b.is, b.on, b.limp, b.gone === true, b.hits.length > 0]).sort()]));
 /** So many boards of a moment are tried before the plain example is shown. */
 const TRIES = 12;
 const seen = new WeakMap<object, Map<string, readonly Frame[] | null>>();
@@ -230,11 +242,12 @@ export function stepsNow(s: object, hand: string): readonly Frame[] | null {
   let it = all.get(hand);
   if (it === undefined) {
     const f = s as State, a = f.arms.find((x) => x.id === hand), scene = a === undefined ? null : sceneOf(a.card, a.way);
-    it = null;
-    if (a !== undefined && scene !== null) {
+    it = a === undefined ? null : steps(a.card, a.way);
+    if (it !== null && scene !== null && scene.cast.me === undefined) {
+      // The numbers are of the moment, and what happens is what the card is about: with much blood, for one, hers does not run out.
+      const wanted = course(it);
       let n = 0;
-      if (scene.cast.me === undefined) for (const b of moments(f, hand, scene.cast)) if ((it = plays(scene, b)) !== null || ++n >= TRIES) break;
-      it ??= steps(a.card, a.way);
+      for (const b of moments(f, hand, scene.cast)) { const now = plays(scene, b); if (now !== null && course(now) === wanted) { it = now; break; } if (++n >= TRIES) break; }
     }
     all.set(hand, it);
   }
