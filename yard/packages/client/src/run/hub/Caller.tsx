@@ -6,6 +6,7 @@ import type { BoardView } from "@yard/core";
 import { noirCity } from "@yard/content-noir";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import { Art } from "../../shared/ui/Art.tsx";
+import { Calls } from "../../shared/ui/Calls.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { Face } from "./parts.tsx";
 
@@ -19,6 +20,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
   const there = at !== undefined && PAINTED_THERE.has(at) ? "" : undefined;
   return (
     <div className="hub" data-region="caller">
+      <Calls by="knock" />
       <div className="caller-room" data-there={there} aria-hidden="true">
         <Art assetKey={at ?? noirCity.office.picture} act={props.act} fit="cover" />
       </div>
