@@ -13,7 +13,7 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS } from "../../content/keys.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, FRAME_TAKE_OUT, REMOVING_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
+import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, FRAME_TAKE_OUT, REMOVING_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, madeFor } from "../facts.tsx";
 import { BOSSES_LATER, RUTH_HELD, ruthHeld } from "../acts.ts";
 import { INTRO } from "../intro.ts";
 import { seamAt, seamPictures } from "../seam.ts";
@@ -22,7 +22,8 @@ import type { BeastObs, BeastState, Msg } from "../shape.tsx";
 import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "../shape.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
-const scripts = new Map(variants.map((v) => [v, script(v)]));
+/** The frames as the page itself makes them and keeps them, so `frames.place` below makes none again. */
+const scripts = new Map(variants.map((v) => [v, madeFor(v)]));
 const all = scripts.get(null)!.frames;
 
 const byId = (id: string): FrameRecord => {
@@ -31,7 +32,14 @@ const byId = (id: string): FrameRecord => {
   return f;
 };
 const stateOf = (id: string): BeastState => byId(id).save as BeastState;
-const obsOf = (id: string): BeastObs => engine.observe(stateOf(id));
+/** What the page shows of a save, read once: many tests here ask every frame, and none changes one (2026-12-23). */
+const looked = new WeakMap<BeastState, BeastObs>();
+const look = (s: BeastState): BeastObs => {
+  const o = looked.get(s) ?? engine.observe(s);
+  looked.set(s, o);
+  return o;
+};
+const obsOf = (id: string): BeastObs => look(stateOf(id));
 type Fight = Extract<Observation["screen"], { view: "encounter" }>;
 const fightOf = (id: string): Fight => {
   const s = obsOf(id).screen;
@@ -90,12 +98,14 @@ describe("the scripted frames", () => {
       for (const f of scripts.get(v)!.frames) {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as BeastState;
-        expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as BeastState));
+        const o = engine.observe(back), c = engine.counted!(back);
+        expect(o, f.id).toEqual(look(f.save as BeastState));
+        expect([facts.truth(c), facts.where!(c)], `${f.id}, by its counts alone`).toEqual([facts.truth(o), facts.where!(o)]);
         // The sponsors' frames play a deal of the game's; every other plays the variant asked for.
         expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
         const over = back.screen.screen === "over";
-        expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
+        expect(engine.legal(o).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
       }
   });
 
@@ -132,7 +142,7 @@ describe("the scripted frames", () => {
   // B5.14-scene-shown: a frame of each scene the run plays, each picture a frame, on the step that comes to its row.
   // A later act's first row's scenes play after its seam, in the seam's frames ("draw each seam ..." below holds them).
   it("draw every scene of the plan, each picture a frame, on the step that comes to its row", () => {
-    const shown = all.flatMap((x) => (x.save === null || x.tags.includes(INTRO_TAG) || x.tags.includes(SEAM_TAG) ? [] : [{ ...x, scenes: engine.observe(x.save as BeastState).run.map?.scenes ?? [] }]));
+    const shown = all.flatMap((x) => (x.save === null || x.tags.includes(INTRO_TAG) || x.tags.includes(SEAM_TAG) ? [] : [{ ...x, scenes: look(x.save as BeastState).run.map?.scenes ?? [] }]));
     for (const sc of game.content.map!.scenes!.filter((x) => x.act === 1 || x.row > 0)) {
       const f = shown.filter((x) => x.scenes.some((y) => y.id === sc.id));
       expect(f.length, sc.id).toBe(sc.panels.length);
@@ -208,7 +218,7 @@ describe("the scripted frames", () => {
     expect(cageOf("eyes-laid").things.some((t) => t.inCage)).toBe(true);
     // The plan from a stop past the middle room, the way taken behind it.
     const run = all.find((f) => f.tags.includes(composeTag("run")))!;
-    const map = engine.observe(run.save as BeastState).run.map!;
+    const map = look(run.save as BeastState).run.map!;
     expect(map.stops.find((x) => x.id === map.at)!.row).toBeGreaterThanOrEqual(5);
   });
 });
@@ -258,7 +268,7 @@ describe("the screen list's frames beyond Act 1", () => {
   // gate, Day One and the end card, none of which draws it, so screen.scene-shown read three pages that play a scene and
   // draw none. A seam is stated where a frame draws it, and nowhere else.
   it("state a seam only on a frame that keeps it on the page", () => {
-    const stated = saved.filter((f) => facts.scenes!(engine.observe(f.save as BeastState)).some((x) => x.id.startsWith("seam:")));
+    const stated = saved.filter((f) => facts.scenes!(look(f.save as BeastState)).some((x) => x.id.startsWith("seam:")));
     expect(stated.length).toBeGreaterThan(0);
     for (const f of stated) expect(f.tags, f.id).toContain(SEAM_TAG);
   });
@@ -269,7 +279,7 @@ describe("the screen list's frames beyond Act 1", () => {
     for (const v of variants) for (const f of scripts.get(v)!.frames) if (f.save !== null && f.tags.some((t) => t.startsWith("page:") && t !== "page:rest")) expect(f.tags, `${v} ${f.id}`).toContain(pageOf(f.save as BeastState));
   });
 
-  it("walk Act 2: its plan with no seam over it, Nan's hatch, a Rest room while Ruth is held, and the Director's room", () => {
+  it("walk Act 2: its plan with no seam over it, the Shop, a Rest room while Ruth is held, and the Director's room", () => {
     const plan = obsOf(FRAME.runAct2);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([2, "board", null]);
     expect([obsOf(FRAME.shopAct2).run.act, obsOf(FRAME.shopAct2).screen.view]).toEqual([2, "fence"]);
@@ -399,7 +409,7 @@ describe("the facts", () => {
   it("give a number for every field a fight's page draws: the plates, the piles, the cage, each thing, the ends, the dares, the hits", () => {
     expect(fightFrames.length).toBeGreaterThan(40);
     for (const f of fightFrames) {
-      const o = engine.observe(f.save as BeastState);
+      const o = look(f.save as BeastState);
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
@@ -495,7 +505,7 @@ describe("the facts", () => {
     let hits = 0;
     let cuts = 0;
     for (const f of fightFrames) {
-      const o = engine.observe(f.save as BeastState);
+      const o = look(f.save as BeastState);
       const e = o.screen as Fight;
       const held = facts.figures!(o);
       expect(held.map((x) => x.figure), f.id).toEqual([HERO, ...e.enemies.map((x) => thingFigure(x.uid as number))]);
@@ -532,7 +542,7 @@ describe("the facts", () => {
   });
 
   it("name the pending choice only where the engine waits on one: Give It Away's card back on top, Cardboard Box's card, and Sneak Peek's look", () => {
-    const pending = saved.filter((f) => facts.pending(engine.observe(f.save as BeastState)) !== null).map((f) => f.id);
+    const pending = saved.filter((f) => facts.pending(look(f.save as BeastState)) !== null).map((f) => f.id);
     expect(pending).toEqual(["fight-choice", "fight-box", "fight-look"]);
     expect(facts.pending(obsOf("fight-choice"))).toBe("topdeck");
     expect(facts.pending(obsOf("fight-look"))).toBe("scryPlace");
@@ -544,7 +554,7 @@ describe("the facts", () => {
     for (const f of staged) {
       expect(f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:play:`)), f.id).toBe(true);
       expect(f.tags.some((t) => t.startsWith(`${MOTION_TAG}:`)), f.id).toBe(true);
-      const o = engine.observe(f.save as BeastState);
+      const o = look(f.save as BeastState);
       const e = o.screen as Fight;
       expect(facts.staging!(o), f.id).toEqual({ actor: "the Beast", on: [...new Set(e.enemies.map((x) => game.content.enemies[x.enemy]!.name))], by: [] });
     }
@@ -557,7 +567,7 @@ describe("the facts", () => {
 
   it("state the scenes the run plays now, each with its lines", () => {
     const f = all.find((x) => x.tags.includes(`${SCENE_PAST_TAG}:0`))!;
-    const o = engine.observe(f.save as BeastState);
+    const o = look(f.save as BeastState);
     expect(facts.scenes!(o).length).toBeGreaterThan(0);
     expect(facts.scenes!(o)[0]!.lines.length).toBeGreaterThan(0);
     expect(facts.scenes!(obsOf("fight"))).toEqual([]);
@@ -577,7 +587,7 @@ describe("the facts", () => {
     const uid = Number(aim.slice(AIM_TAG.length + 1));
     expect(fightOf("fight-aim").hand.find((h) => (h.uid as number) === uid)?.name).toBe("Surprise!");
     expect(sent([aim])).toEqual([{ kind: "local", msg: { t: "aim", card: uid } satisfies Msg }]);
-    // His deck opened over Nan's hatch (LN539): a shop he can pay her take-out at, the deck opened as her offer opens it.
+    // His deck opened over the Shop (LN539): one he can pay the take-out at, the deck opened as its offer opens it.
     const takeOut = byId(FRAME_TAKE_OUT);
     const shop = obsOf(FRAME_TAKE_OUT).screen;
     expect(shop.view === "fence" && !shop.removalUsed && obsOf(FRAME_TAKE_OUT).run.gold >= shop.removalPrice).toBe(true);
@@ -596,5 +606,6 @@ describe("the facts", () => {
 
   it("hand every reader of the page the same frames", () => {
     expect(frames.scripted(null)).toBe(frames.scripted());
+    expect(frames.scripted()).toBe(all);
   });
 });

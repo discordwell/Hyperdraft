@@ -27,7 +27,7 @@ import { INTRO } from "./intro.ts";
 import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { pileOf } from "./pages/deck.tsx";
+import { pileOf, seeBetter } from "./pages/deck.tsx";
 import { installArrows } from "./pages/arrows.ts";
 import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
@@ -67,6 +67,8 @@ const client: GameClient<Shape> = {
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
+  // What a slip lies over is not seen beside it (fight.tsx), so nothing makes way for it.
+  handMoves: { way: 0 },
   forms: ["desk", "phone"],
   turn,
   // What a phone held upright shows until it is turned.
@@ -96,8 +98,11 @@ const client: GameClient<Shape> = {
       const key = obs.legal.find((x) => x.action.t === "removeCard" && (x.action.card as unknown) === uid)?.key ?? l.key;
       return { kind: "click", at: `[data-action-key="${key}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(uid)].map((c) => `[data-control="${c}"]`) };
     }
-    // Like cards stand as one tile.
-    if (a.t === "upgrade" && obs.screen.view === "study") return { kind: "click", at: `[data-action-key="upgrade:${tileOf(obs.screen.upgrades, a.card as unknown as number)}"]` };
+    // Like cards stand as one tile, and it is laid beside what it becomes first.
+    if (a.t === "upgrade" && obs.screen.view === "study") {
+      const uid = tileOf(obs.screen.upgrades, a.card as unknown as number);
+      return { kind: "click", at: `[data-action-key="upgrade:${uid}"]`, via: [`[data-control="${seeBetter(uid)}"]`] };
+    }
     // On a phone one of the goods is looked at before it can be bought.
     return { kind: "click", at: `[data-action-key="${l.key}"]`, ...(obs.screen.view === "fence" ? { via: [`[data-see="${l.key}"]`] } : {}) };
   },

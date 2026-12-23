@@ -10,6 +10,17 @@ be written for it, and `GameClient.turn: false` puts the cut back.
 - The picture goes only once the page that comes is on the glass, however long its first frame took, and so does whatever else
   the turn moves. The page's clock stands until then, so its replay and its stage begin at their beginning too.
 - `__yard.idle()` is false until the turn is over.
+- **A page that is being left shows none of the next one's moves.** While a step plays that leads to another page, the
+  model's `legal` holds only what stood on this page already and does the same on both (the other cards of a shop). The rest
+  comes as the picture changes: with a `cut` beat, else at the end of the step. In a fight that goes on every move is there
+  at once, for the next card is played in the middle of the last one's blow. A page that lists whatever else is legal needs
+  no rule of its own for it.
+- After a step that is not the player's own (END TURN, a stop of the map), what commits holds still for 300 ms, so that a press
+  meant for the turn that played does not land in the next one. The moment counts from when the page it led to came, or from
+  the press that last hurried it, and a mouse that came from elsewhere, a card and a drawer are taken in it, as they are while
+  the step plays. A control a game draws without its `data-action-key` meanwhile is still known by its `data-control`.
+- In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
+  at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
 
 ## A turn in the game's own manner
 
@@ -20,7 +31,7 @@ turn: (from, to) => (from === "run" && to === "fight" ? { ms: 420 } : to === "en
 ```
 
 `null` is a cut, `undefined` the shell's own. The names: a page's kind (`title`, `newRun`, `run`, `fight`, `reward`, `rest`,
-`ending`), a service's own (`service:shop`), and what lies over a page (`intro`, `over:<panel>`, `drawer:<name>`).
+`ending`), a service's own (`service:shop`), and what lies over a page (`intro`, `lesson`, `over:<panel>`, `drawer:<name>`).
 
 A page that shows one thing after another, as a fight's card and then its trophy, turns between them once its route says
 which part stands there: `route: () => ({ view: "reward", part: "trophy" })` is the page `reward:trophy`.
@@ -39,6 +50,9 @@ html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation
 
 - `--turn-ms` is the turn's time at the player's speed. `--turn-x` and `--turn-y` are where in the window the last press was
   made, for a page that opens out of the place he pressed.
+- Both names are there from the moment the page that comes is, so a rule for it never bends the page that goes. Until then,
+  while the browser takes its picture of that one, the two ends stand on `<html>` as `data-goes-from` and `data-goes-to`: a
+  sheet that gives a piece of the page that goes a `view-transition-name` in some turns only asks for these.
 - `[data-region="app"]` has a `transform` of its own. Move it with `translate`, `scale`, `rotate`, `opacity` or `clip-path`.
 - There is no `::view-transition-new(root)`: a page drawn as a picture takes no press, so only the page that goes is one.
 - A piece that stands on both pages moves from one place to the other when it has the same `view-transition-name` on both.

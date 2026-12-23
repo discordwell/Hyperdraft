@@ -174,6 +174,15 @@ export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty
   return DIFFICULTIES.find((d) => d === kept) ?? "regular";
 }
 
+/** Whether somebody has played here before: a run was started or kept in this browser, or its first steps were shown. */
+export function playedBefore(store: KeyValueStore, ns: Namespace): boolean {
+  try {
+    return [KEY.last, KEY.save, KEY.aside, KEY.past, KEY.device, KEY.lesson, "guide"].some((k) => store.getItem(storageKey(ns, k)) !== null);
+  } catch {
+    return true;
+  }
+}
+
 export function writeLast(store: KeyValueStore | null, ns: Namespace, difficulty: Difficulty): void {
   try {
     store?.setItem(storageKey(ns, KEY.last), JSON.stringify({ difficulty }));

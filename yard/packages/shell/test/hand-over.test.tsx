@@ -14,7 +14,7 @@ import type { HandCard } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
 
 /** The least of a store a hand asks for. */
-const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [] };
+const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [], offered: [] };
 const store = {
   fx: { subscribe: () => () => {}, flying: () => false },
   skin: { card: { band: () => "tall" }, fonts: { faces: {} } },
@@ -67,4 +67,21 @@ it("leaves a card's place faint until the card is home", () => {
   const at = (uid: number): string => /style="([^"]*)"/.exec(html.slice(html.indexOf(`data-hand-card="${uid}"`)))![1]!;
   expect([at(1), at(2), at(3)].map((s) => s.includes("opacity:0.35"))).toEqual([false, true, false]);
   expect(drawn(3)).not.toContain("opacity:0.35");
+});
+
+// Regression (Moult, 2026-12-23): a card a second press plays is an answer while it is up, and an answer said nowhere that it
+// was up, so it was lifted without its sound, and nothing that looks for the lifted card found it.
+it("says of the card that is up that it is, though a second press on it plays it", () => {
+  const card = (uid: number, answer?: ActionKey): HandCard => ({ uid, face: face(uid), ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }], ...(answer === undefined ? {} : { answer }) });
+  const up = (html: string): readonly (string | undefined)[] => html.split("data-hand-card=").slice(1).map((c) => /<button[^>]*data-selected="(\w+)"/.exec(c)?.[1]);
+  expect(up(markup({ cards: [card(1), card(2, "play:2" as ActionKey)], up: 2 }))).toEqual([undefined, "true"]);
+  expect(up(markup({ cards: [card(1), card(2)], up: 1 }))).toEqual(["true", undefined]);
+  // A question's answers are not up.
+  expect(up(markup({ cards: [card(1, "discard:1" as ActionKey), card(2, "discard:2" as ActionKey)] }))).toEqual([undefined, undefined]);
+});
+
+it("leans the cards a game gives a lean, but for the one that is up, and lays nothing round the others", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const html = markup({ cards, up: 2, spots: lay(3).map((s, i) => (i === 2 ? s : { ...s, lean: 3 })) });
+  expect(html.match(/data-lean="\d"/g)).toEqual(['data-lean="3"', 'data-lean="0"']);
 });

@@ -24,7 +24,7 @@ import { lastOpenDay } from "./leads.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { relicText } from "../text/render.ts";
-import { encounterWord, wordsOf } from "../text/words.ts";
+import { encounterWord, sumSaid, wordsOf } from "../text/words.ts";
 import type { CardId, CaseId, RelicId } from "../ids.ts";
 
 // ---- who is in the chair --------------------------------------------------------------------------------------------
@@ -69,6 +69,8 @@ function comes(game: Game, run: RunState, c: CallerDef): boolean {
 }
 
 const reached = (run: RunState, act: number, day: number): boolean => run.act > act || (run.act === act && run.day >= day);
+/** The act a run begins in: a deal may begin it past the first (content `DealRules` opens). */
+const began = (game: Game): number => dealRule(game, "opens")?.act ?? 1;
 
 /** Who is in the chair this morning and has had no answer yet, or null. One sent for by an earlier answer comes first. */
 export function callerNow(game: Game, run: RunState): CallerDef | null {
@@ -76,7 +78,7 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   if (callers === undefined) return null;
   const met = run.called ?? [];
   const fresh = callers.list.filter((c) => !met.some((m) => m.id === c.id) && comes(game, run, c));
-  const due = fresh.find((c) => c.on !== undefined && reached(run, c.on.act, c.on.day) && (c.on.answered === undefined || met.some((m) => m.id === c.on!.answered!.caller && m.way === c.on!.answered!.way)));
+  const due = fresh.find((c) => c.on !== undefined && reached(run, c.on.act, c.on.day) && (c.on.answered === undefined ? c.on.act >= began(game) : met.some((m) => m.id === c.on!.answered!.caller && m.way === c.on!.answered!.way)));
   if (due !== undefined) return due;
   const byDay = (id: string): boolean => callers.list.find((c) => c.id === id)?.on === undefined;
   if (!callers.days.includes(run.day) || met.some((m) => m.act === run.act && m.day === run.day && byDay(m.id))) return null;
@@ -85,6 +87,9 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   const place = (c: CallerDef): number => (order.includes(c.id) ? order.indexOf(c.id) : order.length + mine.indexOf(c));
   return [...mine].sort((a, b) => place(a) - place(b))[0] ?? null;
 }
+
+/** Who will be in the chair tomorrow if today passes as it stands: for a page that fetches his picture the evening before. */
+export const callerTomorrow = (game: Game, run: RunState): CallerDef | null => callerNow(game, { ...run, day: run.day + 1 });
 
 /** Nobody else comes in this run: everybody who might has been. For an example that is about the board itself. */
 export function nobodyCalls(game: Game, run: RunState): void {
@@ -119,7 +124,9 @@ function canGive(game: Game, run: RunState, g: CallerGift): boolean {
   if ("leftBehind" in g) return (g.leftBehind === "cards" ? cardsLeft(game, run) : relicsLeft(run)).length > 0;
   return true;
 }
-const canTake = (game: Game, run: RunState, w: CallerWay): boolean => (w.pays ?? []).every((p) => canPay(game, run, p)) && w.gets.every((g) => canGive(game, run, g));
+/** An answer that gives all his health back and nothing else, to a man who has it. */
+const wasted = (run: RunState, w: CallerWay): boolean => run.hp >= run.maxHp && w.gets.length > 0 && w.gets.every((g) => "heal" in g && g.heal === "all");
+const canTake = (game: Game, run: RunState, w: CallerWay): boolean => (w.pays ?? []).every((p) => canPay(game, run, p)) && w.gets.every((g) => canGive(game, run, g)) && !wasted(run, w);
 
 function drop(sim: Sim, cards: readonly CardInstance[]): void {
   for (const c of cards) {
@@ -187,11 +194,11 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
 
 /** Told one after another; one that is a whole clause with a comma of its own stands apart from the last. */
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")}${xs.length === 2 && xs.every((x) => x.length < 40) ? "" : ","} and ${xs.at(-1)}`);
-const a = (name: string): string => `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`;
+const a = (name: string): string => (/^(the|a|an)\s/i.test(name) ? name : `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`);
 const WORK = { upgrade: "upgrade a card", remove: "remove a card", copy: "a second copy of a card" } as const;
 
 function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
-  if ("gold" in p) return `${p.gold} gold`;
+  if ("gold" in p) return sumSaid(wordsOf(game), p.gold);
   if ("maxHp" in p) return `${p.maxHp} of your max health`;
   if ("hp" in p) return `${p.hp} health`;
   if ("days" in p) return p.days === 1 ? "a day" : `${p.days} days`;
@@ -220,14 +227,14 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
 export function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
   if (owedInstead(game, g)) return "somebody owes you one";
   if ("cuts" in g) return `remove ${run === null ? "the oldest card in your deck and the newest" : and(oldAndNew(game, run).map((c) => a(cardDef(game.content, c.card).name)))}`;
-  if ("gold" in g) return `${g.gold} gold`;
+  if ("gold" in g) return sumSaid(wordsOf(game), g.gold);
   if ("heal" in g) return g.heal === "all" ? "all your health back" : `heal ${g.heal}`;
   if ("maxHp" in g) return `${g.maxHp} more max health`;
   if ("exhibit" in g) return `an exhibit, ${game.content.flags[g.exhibit]?.name ?? g.exhibit}`;
   if ("sends" in g) return `${a(game.content.enemies[g.sends]?.name ?? g.sends)} in this act's boss fight`;
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
   // Said before he pays for it: with a full kit he gets gold and not the piece.
-  if ("piece" in g && noRoom(run, g.piece) !== null) return `${noRoom(run, g.piece)} gold, for you have one in your kit`;
+  if ("piece" in g && noRoom(run, g.piece) !== null) return `${sumSaid(wordsOf(game), noRoom(run, g.piece) ?? 0)}, for you have one in your kit`;
   if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, ${pieceDoes(game, run, pieceFor(run, g.piece).kind)}`;
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;

@@ -269,9 +269,9 @@ describe("the probe pack", () => {
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
     // A4 (2026-12-18): the simulation's seventeen and fourteen new; twenty fights an act in the meadow, fifteen in the
-    // caves, twelve in the Old Country.
+    // caves, twelve in the Old Country. 2026-12-23: two more middles in the meadow, and in the caves.
     expect(FOE_KEYS).toHaveLength(31);
-    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([20, 15, 12]);
+    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([22, 17, 12]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);
@@ -292,10 +292,8 @@ describe("the probe pack", () => {
       // Ask T7-width-opening (A1): the words open on what the card does and end on its width, said of a card wider than
       // one block (2026-12-23, as asked for shorter words). A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      // 2026-12-22: a card with one text at every tier says the forge can't raise it.
-      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " The forge can't raise it." : "";
       const wide = KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`;
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${never}${wide}`]);
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${wide}`]);
     }
   });
 
@@ -315,7 +313,7 @@ describe("the probe pack", () => {
   });
 
   // Whole runs: a machine with other work on it needs minutes, and running out of time says nothing of the game (2026-12-22).
-  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", { timeout: 300_000 }, () => {
+  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", () => {
     const screens = new Set<string>();
     for (const difficulty of ["regular", "hard"] as const) {
       const run = playInText(2, difficulty);

@@ -17,6 +17,8 @@ export type ClientProfile = Profile & {
    * play while it is below the content's version, so a new intro reaches every profile once.
    */
   readonly introSeen: number;
+  /** The pictures between two acts already shown, each as `sceneKey` names it: a scene plays while one of its pictures is new. */
+  readonly scenesSeen?: readonly string[];
   /** First-time teaching lines already shown, by id (§8); each shows once a profile. */
   readonly taught: readonly string[];
   /**
@@ -26,7 +28,14 @@ export type ClientProfile = Profile & {
   readonly named: readonly string[];
   /** The last run won as each witness tells it, by who tells it (the game's deal). */
   readonly signed?: Readonly<Record<DealId, Statement>>;
+  readonly lately?: Lately;
 };
+
+/**
+ * Who told the last two runs, newest first (null for Augie), and whom Strand called: over the newest of them (`called`),
+ * and the last time before it (`before`). He says no remark twice in a row, and sends nobody back where he has just been.
+ */
+export type Lately = { readonly tellers: readonly (DealId | null)[]; readonly called?: DealId; readonly before?: DealId };
 
 /** A run a witness has signed: its cases, those closed by beating everybody, its cards, and the kind of deck it mostly was, if it was one. */
 export type Statement = { readonly cases: number; readonly byHand: number; readonly cards: number; readonly mostly?: string };
@@ -56,7 +65,10 @@ export function afterRunEnded(profile: ClientProfile, state: GameState, result: 
   const core = profileAfterRun(profile, state, game);
   const witness = result === "won" ? dealNamed(game, state.run.tuning) : null;
   const signed = witness === null ? {} : { signed: { ...profile.signed, [witness.id]: statementOf(game, state) } };
-  return { ...profile, ...core, ...signed, beatenBy: result === "lost" ? beatenBy : undefined, deaths: result === "lost" ? [...profile.deaths, { act: state.run.act }] : profile.deaths };
+  const was = profile.lately;
+  const before = was?.called ?? was?.before;
+  const lately: Lately = { tellers: [dealNamed(game, state.run.tuning)?.id ?? null, ...(was?.tellers ?? [])].slice(0, 2), ...(before === undefined ? {} : { before }) };
+  return { ...profile, ...core, ...signed, lately, beatenBy: result === "lost" ? beatenBy : undefined, deaths: result === "lost" ? [...profile.deaths, { act: state.run.act }] : profile.deaths };
 }
 
 /** The share of a deck, in ten, that one kind must hold before it is "mostly" that. */
@@ -81,6 +93,12 @@ function parseSigned(raw: unknown): Readonly<Record<DealId, Statement>> {
   );
 }
 
+function parseLately(raw: unknown): { readonly lately?: Lately } {
+  const l = raw as Partial<Lately> | null | undefined;
+  if (!Array.isArray(l?.tellers)) return {};
+  return { lately: { tellers: l.tellers.map((t: unknown) => (typeof t === "string" ? t : null)).slice(0, 2), ...(typeof l.called === "string" ? { called: l.called } : {}), ...(typeof l.before === "string" ? { before: l.before } : {}) } };
+}
+
 /** A profile read from storage, with any missing field filled in. */
 export function parseProfile(raw: unknown): ClientProfile {
   if (typeof raw !== "object" || raw === null) return NEW_CLIENT_PROFILE;
@@ -91,11 +109,13 @@ export function parseProfile(raw: unknown): ClientProfile {
     ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}),
     ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }),
     ...(r.signed === undefined ? {} : { signed: parseSigned(r.signed) }),
+    ...parseLately(r.lately),
     deaths: Array.isArray(r.deaths) ? r.deaths : [],
     ...(typeof r.beatenBy?.enemy === "string" ? { beatenBy: { enemy: r.beatenBy.enemy, cast: r.beatenBy.cast ?? null } } : {}),
     room9Seen: Array.isArray(r.room9Seen) ? r.room9Seen : [],
     // A profile saved before the intro had versions stored `true`, for the first intro.
     introSeen: introSeenOf(r.introSeen),
+    ...(Array.isArray(r.scenesSeen) ? { scenesSeen: r.scenesSeen.filter((t): t is string => typeof t === "string") } : {}),
     taught: Array.isArray(r.taught) ? r.taught.filter((t): t is string => typeof t === "string") : [],
     named: Array.isArray(r.named) ? r.named.filter((t): t is string => typeof t === "string") : [],
   };

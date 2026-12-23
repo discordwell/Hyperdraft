@@ -33,6 +33,9 @@ const swells = quiet({ wind: 620, stay: 300, draw: { sy: 0.95 }, hit: { sx: 1.08
 const feet = point({ wind: 260, wait: 60, go: 70, stop: 50, stay: 40, back: 420, step: 0.6, draw: { rear: 0.08, shake: 0.01 }, hit: { reach: 0.14, shake: 0.03 }, mark: "rake", at: 0.4, force: 0.45 });
 const tongueLunge = rush({ wind: 130, wait: 0, go: 170, stop: 200, back: 620, step: 0.85, draw: {}, hit: { reach: 0.4, lean: 0.1, rot: 0.03 }, poses: ["rest", "strike"], mark: "press", at: 0.6, force: 0.95 });
 
+/** They come past it, and it only draws back for them. */
+const guards = rush({ wind: 120, wait: 0, go: 110, stop: 170, back: 320, step: 0, draw: { reach: -0.04 }, hit: { reach: -0.08, sy: 1.02 }, poses: ["rest", "rest"], mark: "press", at: 0.7, force: 0.9 });
+
 /** With a stick, from the elbow; hit, she remarks on it. Broken, she comes out of herself larger. */
 const dowager = (size: number): Beast => ({
   ...PLAIN, breath: [3600 + 700 * size, 0.012], heavy: 0.8 / size, hurt: { x: -0.05, rear: 0.03, bend: -0.05 }, falls: { ms: 1300 + 260 * size, reels: { lean: -0.05 }, to: { sy: 0.72, bend: 0.2, lean: 0.1 }, pose: "dead", lands: 0.65, force: 0.3 * size, how: "sits", stays: true },
@@ -45,16 +48,19 @@ const dowager = (size: number): Beast => ({
   },
 });
 /** What she came out of: nobody is in it, and it rings. */
-const empty: Beast = { ...PLAIN, breath: [6000, 0.002], heavy: 0.6, hurt: { rot: -0.08, shake: 0.016 }, falls: { ms: 900, reels: { rot: 0.1 }, to: { sy: 0.5, sx: 1.12, rot: 0.16 }, pose: "dead", lands: 0.6, force: 0.7, how: "sinks", stays: true }, moves: { stands: quiet({ wind: 160, stay: 0, back: 120, draw: { shake: 0.003 }, hit: { shake: 0.003 }, poses: ["rest", "rest"] }) } };
+const empty: Beast = { ...PLAIN, breath: [6000, 0.002], heavy: 0.6, hurt: { rot: -0.08, shake: 0.016 }, falls: { ms: 900, reels: { rot: 0.1 }, to: { sy: 0.5, sx: 1.12, rot: 0.16 }, pose: "husk", lands: 0.6, force: 0.7, how: "sinks", stays: true }, moves: { stands: quiet({ wind: 160, stay: 0, back: 120, draw: { shake: 0.003 }, hit: { shake: 0.003 }, poses: ["rest", "rest"] }) } };
+
+/** Where the Vinegaroon's spray leaves it, at the root of its tail: of its front, and of its height. */
+export const GLAND = [-0.32, 0.62] as const;
 
 export const ACT3: Readonly<Record<string, Beast>> = {
   // Closes the ring; the spray comes from the wrong end, over its back. Hit, the wire whips round; dead, the arms open.
   vinegaroon: {
-    ...PLAIN, breath: [3000, 0.01], heavy: 0.8, hurt: { x: -0.1, rot: -0.07, shake: 0.012 }, falls: { ms: 720, to: { sy: 0.7, sx: 1.12 }, pose: "dead", lands: 0.55, force: 0.35 },
+    ...PLAIN, strikes: 0.68, breath: [3000, 0.01], heavy: 0.8, hurt: { x: -0.1, rot: -0.07, shake: 0.012 }, falls: { ms: 720, to: { sy: 0.7, sx: 1.12 }, pose: "dead", lands: 0.55, force: 0.35 },
     moves: {
       claws: bite({ wind: 280, wait: 140, go: 110, stop: 130, stay: 120, back: 420, draw: { x: -0.06, sx: 1.06, sy: 0.94 }, hit: { reach: 0.16, sx: 0.94, lean: 0.05 }, mark: "crush", at: 0.4, force: 0.7 }),
       lifts: quiet({ wind: 560, stay: 280, draw: { rear: -0.12, sy: 0.96 }, hit: { rear: -0.18, sy: 0.95, shake: 0.004 } }),
-      sprays: point({ wind: 220, wait: 140, go: 200, stop: 60, stay: 240, back: 420, step: 0, draw: { rear: -0.2, bend: -0.08 }, hit: { rear: -0.26, bend: -0.12, shake: 0.03 }, mark: "splash", at: 0.65, force: 0.6, flies: "spray", from: [-0.95, 0.96] }),
+      sprays: point({ wind: 220, wait: 140, go: 200, stop: 60, stay: 240, back: 420, step: 0, draw: { rear: -0.2, bend: -0.08 }, hit: { rear: -0.26, bend: -0.12, shake: 0.03 }, mark: "splash", at: 0.65, force: 0.6, flies: "vinegar", from: GLAND }),
       lunge: bite({ wind: 70, wait: 0, go: 130, stop: 110, draw: {}, hit: { reach: 0.18, lean: 0.08, rot: 0.04 }, poses: ["rest", "strike"], mark: "crush", force: 0.6 }),
     },
   },
@@ -79,7 +85,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // A click, everything jumps, and then the noise. Hit, he looks round as if somebody had spoken.
   master_gunner: {
-    ...PLAIN, breath: [3400, 0.013], heavy: 0.75, hurt: { x: -0.06, rot: 0.05, bend: 0.06 }, falls: { ms: 900, reels: { rear: 0.2 }, to: { rot: -1.4, sy: 0.92 }, pose: "dead", lands: 0.6, force: 0.7 },
+    ...PLAIN, breath: [3400, 0.013], heavy: 0.75, hurt: { x: -0.06, rot: 0.05, bend: 0.06 }, falls: { ms: 900, reels: { rear: 0.2 }, to: { rot: -1.4, sy: 0.92 }, pose: "dead", lands: 0.6, force: 0.7, how: "flat" },
     moves: {
       loads: quiet({ wind: 560, stay: 260, draw: { bend: 0.14, lean: 0.04 }, hit: { rear: 0.08, reach: -0.06 } }),
       fires: point({ wind: 260, wait: 420, go: 30, stop: 130, stay: 60, back: 520, step: 0, draw: { lean: 0.05, sy: 0.98 }, hit: { x: -0.16, rear: 0.14, shake: 0.02 }, mark: "butt", at: 0.6, force: 1, flies: "dart" }),
@@ -88,7 +94,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // One snip, and he hands it to her. Hit, he wipes the tongs; dead, he puts everything down in the right order first.
   barber_surgeon: {
-    ...PLAIN, breath: [3300, 0.011], heavy: 1.1, hurt: { x: -0.08, bend: 0.12, rot: -0.03 }, falls: { ms: 1300, reels: { bend: 0.1 }, to: { sy: 0.58, bend: 0.2 }, pose: "dead", lands: 0.75, force: 0.1, how: "sits" },
+    ...PLAIN, breath: [3300, 0.011], heavy: 1.1, hurt: { x: -0.08, bend: 0.12, rot: -0.03 }, falls: { ms: 1300, reels: { bend: 0.1 }, to: { sy: 0.58, bend: 0.2 }, pose: "dead", lands: 0.75, force: 0.1, how: "flat" },
     moves: {
       trims: point({ wind: 300, wait: 240, go: 50, stop: 120, stay: 260, back: 420, step: 0.75, draw: { lean: 0.08, rear: 0.04 }, hit: { lean: 0.14, reach: 0.1 }, mark: "none", at: 0.6, force: 0.2 }),
       razor: point({ wind: 340, wait: 260, go: 70, stop: 160, stay: 120, back: 460, step: 0.85, draw: { rear: 0.1, lean: -0.1 }, hit: { lean: 0.2, reach: 0.12, rot: 0.03 }, mark: "rake", at: 0.8, force: 0.85 }),
@@ -97,10 +103,10 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // Leans in and prods, as if to see whether it is done. Hit, it spits something out; dead, it looks thoughtful, and sits.
   taster: {
-    ...PLAIN, breath: [3100, 0.014], heavy: 1, hurt: { x: -0.07, lean: -0.12, bend: -0.08 }, falls: { ms: 1100, reels: { rear: 0.06 }, to: { sy: 0.68, bend: 0.12 }, pose: "dead", lands: 0.65, force: 0.12, how: "sits" },
+    ...PLAIN, breath: [3100, 0.014], heavy: 1, hurt: { x: -0.07, lean: -0.12, bend: -0.08 }, falls: { ms: 1100, reels: { rear: 0.06 }, to: { sy: 0.68, bend: 0.12 }, pose: "dead", lands: 0.65, force: 0.12, how: "flat" },
     moves: {
-      fork: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.7, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
-      forks: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.7, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
+      fork: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.95, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
+      forks: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.95, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
       whets: quiet({ wind: 460, stay: 300, draw: { bend: 0.1, reach: -0.04 }, hit: { bend: 0.04, reach: 0.05 }, poses: ["rest", "rest"] }),
       wipes: quiet({ wind: 420, stay: 260, draw: { bend: 0.12 }, hit: { bend: 0.08, rear: 0.04 }, poses: ["rest", "rest"] }),
       lunge: point({ wind: 60, wait: 0, go: 100, stop: 90, draw: {}, hit: { lean: 0.28, reach: 0.14 }, poses: ["rest", "strike"], at: 0.5, force: 0.55 }),
@@ -118,7 +124,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // Is not where it was, and is on her arm. Hit, the same; dead, it unhooks, one jaw and then the other.
   petitioner: {
-    ...PLAIN, sheds: "wet", breath: [1200, 0.02], heavy: 1.5, hurt: { x: -0.36, sy: 0.86 }, falls: { ms: 700, to: { sy: 0.44, sx: 1.1, rot: -0.3 }, pose: "dead", lands: 0.6, force: 0.05 },
+    ...PLAIN, sheds: "wet", breath: [1200, 0.02], heavy: 1.5, hurt: { x: -0.36, sy: 0.86 }, falls: { ms: 700, to: { sy: 0.44, sx: 1.1, rot: -0.3 }, pose: "dead", lands: 0.6, force: 0.05, how: "flat" },
     moves: {
       waves: quiet({ wind: 420, stay: 260, draw: { rot: 0.1, rear: 0.06 }, hit: { rot: -0.1, rear: 0.06 }, poses: ["rest", "rest"] }),
       sucks: bite({ wind: 80, wait: 60, go: 60, stop: 60, stay: 220, back: 260, leap: 0.4, draw: { sy: 0.8, bend: 0.2 }, hit: { sy: 1.1, bend: -0.1 }, at: 0.6, force: 0.25 }),
@@ -166,7 +172,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   kings_tongue: {
     ...PLAIN, sheds: "wet", breath: [4400, 0.014], heavy: 0.15, hurt: { reach: -0.05, sy: 0.97 }, falls: { ms: 2400, reels: { reach: -0.06, shake: 0.01 }, to: { sy: 0.6, sx: 1.1, bend: 0.14 }, pose: "dead", lands: 0.6, force: 0.9, how: "sinks", stays: true },
-    moves: { licks, licks_g: licks, swells, swells_g: swells, laps, laps_g: laps, feet, feet_g: feet, lunge: tongueLunge, lunge_g: tongueLunge },
+    moves: { licks, licks_g: licks, swells, swells_g: swells, laps, laps_g: laps, feet, feet_g: feet, lunge: tongueLunge, lunge_g: tongueLunge, guards },
   },
   dowager_1: dowager(1), dowager_2: dowager(2), dowager_3: dowager(3), dowager_empty_1: empty, dowager_empty_2: empty,
   // Each part on time and none of them together. Hit, it rings; dead, it comes down a joint at a time.

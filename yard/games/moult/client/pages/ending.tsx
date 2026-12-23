@@ -1,19 +1,18 @@
-// The end of a run: what killed her and where, the hardest blow she struck and the one there is to beat, the deck it was
-// done with, and the next run in one press. A run that is won is told to its end first.
+// The end of a run: a leaf that is whoever's who beat her, with their name over it and their picture on it, how far she
+// came and the next run in one press; along its foot the run itself (run.tsx), and the deck it was done with as a line of
+// initials that opens her own leaf. A run that is won is told to its end first (views.tsx `over`).
 
-import type { ReactNode } from "react";
-import { useState } from "react";
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
 import { groundOf } from "../stage/scene.ts";
-import { faceOf } from "../table.tsx";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
 import { Fallen } from "./fallen.tsx";
@@ -24,66 +23,75 @@ import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
-import { Scene, tells } from "./scene.tsx";
-import { frontAt } from "./title.tsx";
+import { tells } from "./scene.tsx";
+import { Run, runOf } from "./run.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
 
-export function Ending(props: Props) {
+/** `under`: the story's pictures lie over it. */
+export function Ending(props: Props & { readonly under: boolean }) {
   const store = useStore();
   useSnap();
-  const [at, setAt] = useState(0);
-  const o = pageObs(props.model);
-  const over = o?.screen.view === "over" ? o.screen : null;
-  const u = unitOf(props.box);
-  const phone = onPhone(props.box);
-  const won = over?.result === "won";
-  const told = over === null ? [] : panelsOf(over.ending);
-  if (at < told.length) return <Scene box={props.box} pictures={told} at={at} onGo={() => setAt(at + 1)} onSkip={() => setAt(told.length)} />;
+  const { box } = props, o = pageObs(props.model), over = o?.screen.view === "over" ? o.screen : null;
+  const phone = onPhone(box), u = phone ? 1 : unitOf(box), won = over?.result === "won";
   const { last, tally } = moreOf(o);
   // Nobody struck her down: it was her own card, a jar or a leak. Her shell is dug in, and nobody stands over it.
   const alone = !won && (last?.by ?? null) === null;
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
-  const deck = o?.run.deck ?? [];
-  const relics = o?.run.relics ?? [];
+  const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
-  const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], piles = pilesOf(deck);
+  const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
+  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side);
+  const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
   return (
-    <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
-      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={frontAt(props.box)} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * (phone ? 1 : u)} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
+    <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
+      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
       <div className="m-end-side">
         <section className="m-end-how">
-          <h1>{won ? "Won" : "Dead"}</h1>
-          <p className="m-where">{lineOf(won, last, o === null ? "" : howFar(o, { one: "stop", many: "stops" }))}</p>
+          <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Rules</button>
+          {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
+          <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />
+          <p className="m-where">{lineOf(won, last, o === null ? "" : `${howFar(o, { one: "stop", many: "stops" })} of ${ACTS[game.content.acts.length] ?? game.content.acts.length}`)}</p>
           <EndLine />
         </section>
-        {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} />}
-        <section className="m-end-deck" data-many={piles.length > ONE_ROW ? "" : undefined}>
-          <h2>{deck.length} cards</h2>
+        {tally !== null && <p className="m-sum" data-region="beat">{sumOf(tally)} {tally.blow.n > 0 && <span>{hardestOf(tally.blow, featsOf(props.model))}</span>}</p>}
+        <section className="m-end-deck">
+          <button type="button" className="m-initials" data-control="deck" aria-label={`${deck.length} cards`} onClick={() => props.send({ kind: "drawer", open: "deck" })}>
+            <span>{deck.length} cards</span>
+            {cards.map((card, i) => { const next = cards[i + 1]; return <i key={i} data-kind={card.type} data-same={(next?.type === card.type && next.cost === card.cost) || undefined}>{card.cost ?? ""}</i>; })}
+          </button>
           {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
-          <ul>{piles.map(({ card, n }) => <Named key={`${card.card} ${card.tier}`} card={card} n={n} />)}</ul>
         </section>
-        <nav className="m-foot">
+        <nav>
           <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
           <ChooseButton send={props.send} className="m-way" />
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
         </nav>
       </div>
+      {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
     </div>
   );
 }
-/** So many different cards stand in one column. */
-const ONE_ROW = 7;
+/** Of how many acts, as the line before it counts them. */
+const ACTS = ["", "one", "two", "three", "four"];
 
-/** What happened, in one line: who, with what, on which turn, and how far along the road. */
+/** How long a word stands in the display letter, in em. */
+const longOf = (word: string): number => [...word].reduce((n, c) => n + (/[MWmw]/.test(c) ? 0.95 : /[A-Z]/.test(c) ? 0.66 : /[fijlrt',\- ]/.test(c) ? 0.33 : 0.6), 0);
+/** Whose leaf it is, as large as its room takes the name with a letter's room after it: on one line, or on two beside a taller initial. */
+function Name(props: { readonly of: string; readonly wide: number; readonly most: number; readonly least: number }) {
+  const { of, wide, most, least } = props, words = of.split(" "), as = (long: number, more: number): number => Math.min(most, wide / (long + more)), one = as(longOf(of), 1);
+  if (one >= least || words.length === 1) return <h1 style={{ fontSize: one }}>{of}</h1>;
+  return <h1 data-lines="2" style={{ fontSize: Math.min(1.3 * least, as(Math.min(...words.map((_, i) => Math.max(longOf(words.slice(0, i + 1).join(" ")), longOf(words.slice(i + 1).join(" "))))), 2)) }}>{of}</h1>;
+}
+
+/** What happened: how far along the road, on which turn, and the blow it was. */
 export function lineOf(won: boolean, last: Last | null, far: string): string {
   if (last === null) return won ? "" : `You died ${far}.`;
   const { by, fight, turn } = last;
   if (won) return last.went ? `${fight} walked out on turn ${turn}.` : `${fight} was the last of them, on turn ${turn}.`;
-  if (by === null) return `You died on turn ${turn} of ${fight}, ${far}.`;
-  // Its name as it stands: some of them are people, and "a" and "the" are wrong before half the rest.
-  return by.move === null ? `${by.name}. You died on turn ${turn}, ${far}.` : `${by.name}: ${by.move}. You died on turn ${turn}, ${far}.`;
+  // Whose blow it was, or whose fight, stands over the line.
+  return `You died ${far}, on turn ${turn}.${by === null || by.move === null ? "" : ` The last blow: ${by.move}${by.blow === null ? "" : `, for\u00a0${by.blow.n}`}.${by.blow === null || by.blow.shell === 0 ? "" : ` Your Shell stopped\u00a0${by.blow.shell}.`}`}`;
 }
 
 /** She on her feet, and behind her the cast she had last. */
@@ -91,20 +99,13 @@ const victor = (cast: Tally["cast"]): readonly Stands[] => [...painted("her", "h
 /** She on the ground, as the fight left her: in what Shell she wore, mostly none. */
 const down = (worn: boolean): readonly Stands[] => painted("her", worn ? "hero/down" : "hero/soft-down");
 
-/** What the run comes to, side by side: nothing there was none of. The hardest blow last and largest, with the one there is to beat. */
-function Numbers(props: { readonly tally: Tally; readonly feats: ReturnType<typeof featsOf> }) {
-  const { blow, ...tally } = props.tally, { best, was } = props.feats;
-  const cell = (n: number, one: string, many: string): ReactNode => n > 0 && <div key={many}><b>{n}</b><span>{n === 1 ? one : many}</span></div>;
-  const beat = was.n === 0 ? "" : blow.n < best.n ? `Your hardest is ${best.n}${withCard(best)}` : `Your hardest yet${was.n < blow.n ? `: it was ${was.n}` : ""}`;
-  return (
-    <div className="m-numbers" data-region="beat">
-      <div><b>{tally.fights}</b><span>{tally.fights === 1 ? "fight won" : "fights won"}</span></div>
-      {cell(tally.turns, "turn", "turns")}
-      {cell(tally.moults, "moult", "moults")}
-      {cell(tally.might, "Might at once", "Might at once")}
-      {blow.n > 0 && blow.card !== null && <div data-blow=""><b>{blow.n}</b><span>hardest blow{withCard(blow)}{beat !== "" && <small>{beat}</small>}</span></div>}
-    </div>
-  );
+const some = (n: number, one: string, many = `${one}s`): readonly string[] => (n > 0 ? [`${n} ${n === 1 ? one : many}`] : []);
+/** What the run comes to, in a line: nothing there was none of. */
+const sumOf = (t: Tally): string => `${[...(t.fights === 0 ? ["No fight won"] : some(t.fights, "fight won", "fights won")), ...some(t.turns, "turn"), ...some(t.moults, "moult"), ...some(t.might, "Might at once", "Might at once")].join(", ")}.`;
+/** The hardest blow, and the one there is to beat. */
+function hardestOf(blow: Blow, { best, was }: ReturnType<typeof featsOf>): string {
+  const beat = was.n === 0 ? "" : blow.n < best.n ? ` Your hardest is\u00a0${best.n}${withCard(best)}.` : was.n < blow.n ? ` Your hardest before:\u00a0${was.n}.` : "";
+  return `Hardest blow ${blow.n}${withCard(blow)}.${beat}`;
 }
 
 /** ", with Drag One Over+", or nothing for a blow no card struck. */
@@ -125,12 +126,6 @@ function pilesOf(deck: readonly Card[]): readonly { readonly card: Card; readonl
   }
   const kind = (c: Card): number => (KINDS.indexOf(c.type) + KINDS.length + 1) % (KINDS.length + 1);
   return [...piles.values()].sort((a, b) => kind(a.card) - kind(b.card) || (a.card.cost ?? 9) - (b.card.cost ?? 9) || a.card.name.localeCompare(b.card.name));
-}
-
-/** One of her cards: its painting, its cost in the initial of its kind, its name. */
-function Named({ card, n }: { readonly card: Card; readonly n: number }) {
-  const face = faceOf(card), tip = useTipOn({ title: face.title, line: face.text }, face.text);
-  return <li {...tip} data-kind={face.kind} data-rarity={face.rarity}><Art artKey={`card/${card.card}`} w={96} h={64} style={{ width: "auto", height: "100%", aspectRatio: "3 / 2" }} /><i>{card.cost ?? ""}</i><span>{face.title}{face.upgraded ? "+" : ""}</span>{n > 1 && <b>×{n}</b>}</li>;
 }
 
 function Kept(props: { readonly id: string; readonly name: string; readonly says: string }) {

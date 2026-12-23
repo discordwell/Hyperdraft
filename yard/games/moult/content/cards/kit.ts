@@ -56,7 +56,8 @@ export const gone: Count = { count: "exhausted" };
 export const blow: Count = { count: "blow", target: { sel: "chosen" } };
 export const blows: Count = { count: "blows" };
 export const isSoft: Condition = exactly(own("soft"), 1);
-export const kill: Condition = { cond: "targetDefeated" };
+/** Its foe has fallen to it, or the shell round him has broken and lies there (Perkin Loy). */
+export const kill: Condition = { cond: "compare", of: { count: "mech", id: MOULT, of: "aimFell" satisfies CountOf }, atLeast: 1 };
 /** `base` and `per` for each of what is counted; or `per` for each alone. */
 export const scale = (of: Count, base: number, per = 1): Amount => ({ base, per, of });
 export const just = (of: Count, per = 1): Amount => ({ base: 0, per, of });

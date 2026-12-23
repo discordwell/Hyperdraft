@@ -16,6 +16,8 @@
 
 import type { CSSProperties } from "react";
 import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
+import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -23,7 +25,8 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
-import { ON_LAST_TURN } from "../content/act3/script.ts";
+import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
+import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
@@ -39,21 +42,28 @@ import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
-import { gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { sleeps } from "./one-hand.tsx";
-import type { RoomNow } from "./one-hand.tsx";
-import { DOORMAN_READY, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
+import type { Feet, RoomNow } from "./one-hand.tsx";
+import { atSideDoor, sideDoor } from "./side-door.ts";
+import { ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
+import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
+import { DOORMAN_READY, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
+import { lastDoor } from "./last-door.ts";
+import type { LastDoor } from "./last-door.ts";
+import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands } from "./script-shots.ts";
+import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -102,13 +112,17 @@ export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.thi
 /** A thing's line in the cage's view, by uid. */
 export const lineOf = (cage: CageTurn["cage"] | null, uid: number): CageThing | null => cage?.things.find((x) => x.uid === uid) ?? null;
 
-/** The things the presented view holds, in board order: until the replay folds a fight's start in, none. */
+/**
+ * The things the presented view holds, in board order: until the replay folds a fight's start in, none. Ruth, who came in
+ * for the last fight's script, sits at her laptop until the page turns: she goes only as the fight itself ends. Regression
+ * (seen on film, 2026-12-23): she and her desk faded out of the still room before the ending.
+ */
 export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
   const enc = encounterOf(pageObs(m));
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
   const woke = wokeNow(m);
-  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
 }
 
 /**
@@ -182,12 +196,58 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
  * has not reached), a thing on the board is loose.
  */
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
-  const told = m.told ?? null;
-  const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && (told.burst || told.out?.includes(uid) === true) ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
+  const inCage = inTheCage(m, uid);
   if (uid >= COMING_UID) return "coming";
-  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && wonByThisStep(m) ? "cage" : "shut";
+  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && !carriedOff(m)) || ownKey(m)?.out === false) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
+
+/** Whether a thing stands in the open cage as the replay has told it, or stood in it as the door shut. */
+function inTheCage(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): boolean {
+  const told = m.told ?? null;
+  if (told?.ran.includes(uid) === true) return true;
+  return told?.burst !== true && told?.out?.includes(uid) !== true && lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
+}
+
+/**
+ * The Doorman's first form once he is shut in, by its uid, and whether he is `out` of that cell again (mechanics/cage/gate.ts):
+ * until he changes, the cell stands where the door shut on him, with him in it; from then on it is open and empty. Null before he is caught.
+ * `loose`: his own door shut on him where he stood (rules.ts `shutByItsDoor`), and not the cage's with him in it.
+ */
+export function ownKey(m: Pick<Model, "obs" | "shown" | "view" | "told">): { readonly uid: number; readonly out: boolean; readonly loose: boolean } | null {
+  const him = cagedOf(m).find((c) => c.enemy === BOSSES_LATER.enemies.doorman);
+  return him === undefined ? null : { uid: him.uid, loose: !inTheCage(m, him.uid), out: m.told?.gate === undefined ? cageOf(pageObs(m))?.gate?.stage !== "one" : m.told.gate !== "open" };
+}
+
+/** That cell while he is still in it, as the page draws it where the door shut on him (door.tsx `Slammed`); null in any other fight and at any other time. */
+export const hisCell = (m: Pick<Model, "obs" | "shown" | "view" | "told">): "shut" | "open" | null => (ownKey(m)?.out !== false ? null : m.told?.gate === "open" ? "open" : "shut");
+
+/** Whether the gate's fight stands in the yard, where the door of SCP-3125's room is (room-door.ts), and not in that room. */
+const inTheYard = (o: BeastObs): boolean => ["one", "two", "door", "left"].includes(cageOf(o)?.gate?.stage ?? "");
+
+/** The Doorman's second form while it stands up in the cell, by its uid: no sign is over it yet. */
+export function changing(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | null {
+  return m.told?.gate === "changes" ? stood(m, BOSSES_LATER.enemies.unlocked) : null;
+}
+
+const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
+
+/** Who has come by the rules and is not seen yet, or is there no more, as the last fight's two turns are told: his second form till the first gives way to it; what is in the room till he is in there, and then the door he came by. */
+function unseen(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | null {
+  const { unlocked, scp3125, door } = BOSSES_LATER.enemies;
+  switch (m.told?.gate) {
+    case "open": return stood(m, unlocked);
+    case "goes": return stood(m, scp3125);
+    case "in":
+    case "there":
+    case "stands": return stood(m, door);
+    default: return null;
+  }
+}
+/** Whether the replay has the Beast in SCP-3125's room, which the observation it started from does not know yet. */
+const inTheRoom = (m: Pick<Model, "told">): boolean => unfolding(m) || m.told?.gate === "stands";
+/** Whether SCP-3125 is still to come out in its room, or is coming: it has no plate, no sign and no field yet. */
+export const unfolding = (m: Pick<Model, "told">): boolean => m.told?.gate === "in" || m.told?.gate === "there";
 
 /**
  * Whether the step being replayed wins the fight: the page still draws the fight, and the newest observation is past it
@@ -200,6 +260,12 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   const now = m.obs?.screen ?? null;
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
+
+/** The door that wins the fight (last-door.ts), from its slam until the stillness after it is over; null at any other time. */
+export const lastShut = (m: Pick<Model, "obs" | "shown" | "view" | "told">): LastDoor | null =>
+  wonByThisStep(m) && m.told?.won !== true && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0) ? lastDoor(pageObs(m)) : null;
+/** Whether a boss's fight is won and still, so that the cell the last door shut is on its way to its place. */
+export const carriedOff = (m: Pick<Model, "obs" | "shown" | "told">): boolean => m.told?.won === true && lastDoor(pageObs(m)) === "boss";
 
 /**
  * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
@@ -250,6 +316,24 @@ export function outOfTheDark(m: Pick<Model, "obs" | "shown" | "view">): Readonly
   return out;
 }
 
+/** One still to come, or on its way in by the door it waited at (`into`: the uid it has in the fight). */
+export type Comer = Coming & { readonly into: number | null; readonly door: boolean };
+
+/**
+ * The things still to come, and who steps in by the side door as the step plays. Whoever comes in as his next turn starts
+ * waits at that door (mechanics/cage/words.ts `CageView.coming`); any other waits dark where it will stand.
+ */
+export function comersOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Comer[] {
+  const due = [...(cageOf(pageObs(m))?.coming ?? [])].map((x) => x.enemy as string);
+  const into = new Map([...outOfTheDark(m)].map(([now, was]) => [was, now]));
+  return toCome(m).flatMap((x) => {
+    const i = due.indexOf(x.enemy);
+    if (i >= 0) due.splice(i, 1);
+    const c: Comer = { ...x, into: into.get(x.uid) ?? null, door: i >= 0 };
+    return c.into === null || c.door ? [c] : [];
+  });
+}
+
 /** The things to come as the page's observation says them, those already in with them. */
 function toCome(m: Pick<Model, "obs" | "shown">): readonly Coming[] {
   const o = pageObs(m);
@@ -289,6 +373,19 @@ export const END_TURN_W = 118;
 
 /** Room under an end of the turn for two rows of its forecast's chips, which no press acts on (cage.tsx `EndUnder`): DONE stands there. */
 export const ENDS_UNDER = 44;
+
+/** An end's label under its disc, and the gap between an end's parts. */
+export const ENDS = { labelH: 28, gap: 6 } as const;
+/** How wide END TURN's column is, at the right of the ends' box; the held door's is what is left of it. */
+export const endTurnColumn = (b: Rect): number => Math.round((b.w - ENDS.gap) * 0.54);
+/** END TURN's disc in the ends' box: UNDO stands at its right hand, on its middle line. */
+export function endDisc(b: Rect): Rect {
+  const w = endTurnColumn(b);
+  const d = Math.max(32, Math.min(88, w - 8, b.h - ENDS.labelH - ENDS_UNDER - 2 * ENDS.gap));
+  return { x: Math.round(b.x + b.w - (w + d) / 2), y: Math.round(b.y + b.h - ENDS_UNDER - ENDS.labelH - 2 * ENDS.gap - d), w: d, h: d };
+}
+/** UNDO, across, design px. */
+const UNDO = 56;
 
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
@@ -382,6 +479,8 @@ export type Stand = { readonly id: FigureId; readonly feet: Point; readonly heig
  * hand's slots, each figure's feet and intent, each line's rect, and the spots by his plate and in the band.
  */
 export type FightLayout = Layout & {
+  /** The cell the Doorman was shut in, where the door shut on him, until he is out of it (`ownKey`): the cage, or his own round him. Or the cage as it stood with a boss, as his cell is carried off. */
+  readonly stood?: Rect;
   readonly size: { readonly w: number; readonly h: number };
   readonly bar: Rect;
   /** Where the page's parts stand: the frame's window, or the whole page under the bar. */
@@ -396,6 +495,10 @@ export type FightLayout = Layout & {
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
   readonly lines: ReadonlyMap<number, Rect>;
+  /** The side door, where somebody waits at it or steps in by it (`comersOf`). */
+  readonly doors: readonly Stand[];
+  /** The floor before each thing's home in a one-hand room, where its sign stands (one-hand.tsx `Mores`), by uid; empty in any other. */
+  readonly signs: ReadonlyMap<number, Feet>;
   /** The cells shut this fight, each the figures standing in it (`cellGroups`): one door's things stand in one cell. */
   readonly cells: readonly (readonly FigureId[])[];
   /** By his plate, from the plate up: the counts a card brings (Hype, the big noise, the chalk), his dares, a note. */
@@ -407,8 +510,6 @@ export type FightLayout = Layout & {
   readonly choice: Rect;
   readonly done: Rect;
   readonly exhausted: Rect;
-  /** Where a refused drop's words stand for a moment: across the stage, clear of the lines and the band. */
-  readonly refusal: Rect;
   /** His camera, set down on the floor at his left and pointed at him (LN18, LN26; packet section 2). */
   readonly camera: Rect;
   /** The table's card slots for a hand of `n`, inside `hand`: side by side while they fit, else fanned (ui/hand.ts). */
@@ -416,7 +517,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -433,15 +534,50 @@ export function weightOf(def: string, g: Game = game): Weight {
 export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
   const size = { scale: figureScale(key), reach: figureReach(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
-  if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "alone" };
+  if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "door" };
   // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
   return enemy === "beast_a3_scp_3125" || enemy === "beast_a3_gate_two" ? { ...size, place: "alone" } : size;
 }
 
-/** The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none. */
-export const atTheDoor = (cage: Pick<CageView, "things"> | null): number | null => cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard")?.uid ?? null;
+/**
+ * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (`sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): the Rat Swarm's heap
+ * is drawn some 430 px wide at 1440 by 900 and took an aimed card on its middle 100 px alone.
+ */
+export const figureWidth = (h: number, enemy: string, g: Game = game): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy, g).reach * h));
+
+/** The box a shut cell takes round what stands in it. */
+export function cellBox(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }): Rect {
+  const first = props.stands[0]!;
+  const tall = Math.max(...props.stands.map((s) => s.height));
+  const h = Math.round(tall * 1.1);
+  const half = (k: number): number => figureWidth(props.stands[k]!.height, props.enemies[k] ?? "", props.g) / 2;
+  const from = Math.min(...props.stands.map((s, k) => s.feet.x - half(k)));
+  const to = Math.max(...props.stands.map((s, k) => s.feet.x + half(k)));
+  // One thing: as before, a little wider than it reaches. A cell of more: round all of them, one cell (`cellGroups`).
+  const most = props.stands.length === 1 ? Math.round(tall * 1.4) : Number.POSITIVE_INFINITY;
+  const w = Math.round(Math.max(tall * 0.8, Math.min(most, to - from + tall * 0.1)));
+  const x = (from + to) / 2;
+  return { x: x - w / 2, y: first.feet.y - h, w, h };
+}
+
+/**
+ * The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none.
+ * `m`: the step that is playing. He takes his pole with him: he has let go once he goes to strike, runs in or is shut in, until the page has settled (2026-12-23).
+ */
+export const atTheDoor = (cage: Pick<CageView, "things"> | null, m: Pick<Model, "obs" | "shown" | "view" | "told"> | null = null): number | null => {
+  const told = m?.told ?? null;
+  // Once a door is told, who was in the cage is not in it any more (fight.tsx `shutOn`).
+  const wasIn = m === null || told?.shut === undefined ? [] : (cageOf(pageObs(m))?.things.filter((x) => x.inCage).map((x) => x.uid) ?? []);
+  const him = cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard" && !wasIn.includes(x.uid))?.uid ?? null;
+  if (him === null || told === null) return him;
+  return told.strikes === thingFigure(him) || told.struck?.includes(thingFigure(him)) === true || told.ran.includes(him) ? null : him;
+};
 /** How much nearer the cage he stands for it, in his own heights. */
 const DOOR_STEP = 0.4;
+
+/** How tall the first in the spiders' line stands beside him, and how wide a share of the floor each behind it has at the most (shares.ts `lineUp`). */
+const LINED_TALL = 0.64;
+const LINED_MOST = 108;
 
 /** How a row's room is shared (shares.ts), read here and by the phone's layout. */
 export { sharesOf };
@@ -455,10 +591,18 @@ export type LayoutInput = {
   readonly sizes: ReadonlyMap<number, FigureSize>;
   /** How each thing stands now; a thing left out is loose. */
   readonly stands: ReadonlyMap<number, ThingStand>;
+  /** Who stands at the side door or steps in by it (`comersOf`), by the uid it stands under now; absent, nobody. */
+  readonly sideDoor?: ReadonlyMap<number, "waits" | "in">;
+  /** The door of SCP-3125's room stands in the yard (room-door.ts): half its width, in its own heights; absent, there is none. */
+  readonly roomDoor?: number;
   /** The Night Guard whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
   readonly atDoor?: number | null;
+  /** The Hall Moth that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
+  readonly gap?: number | undefined;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
+  /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
+  readonly oneHand?: CageView["oneHand"];
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
@@ -498,7 +642,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
-  const stand = (id: FigureId, x: number, height: number, air = 0): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height * (1 + air) - 12 } });
+  const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
   // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
@@ -512,7 +656,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
   // Reserve each spider's 86 px minimum plate and its gap before fitting Ruth's desk.
-  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 86 + GAP);
+  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 86 + GAP);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -523,15 +667,23 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // holds it by (`whole`). Regression (the cast-3d looker, 2026-12-20): a home wanted only as wide as its figure, so a
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
   // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
-  const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
+  const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP + besideWide(i.oneHand, uid));
   // The fallen lie past the last home (`fallenColumn`); none in the last rooms, whose far end is the desk's (`lastRoom`).
   const rowW = to - from + GAP;
   const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0));
-  const widths = sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
-  const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
-  const stands = new Map<FigureId, Stand>([[HERO, hero]]);
+  // The spiders' line (shares.ts `lineUp`): the first as large as the floor under the captions holds it, the last one's sign under the cells.
+  const line = rowRoom(i).last !== "script" ? null : lineUp(i, row, { from: from - GAP / 2, to: to + GAP / 2, least: Math.min(86 + GAP, rowW / 5), most: LINED_MOST, tall: Math.min(heroH * LINED_TALL, tallest, ...row.map(styled)), under: ground - ceiling - INTENT_H - 12 });
+  const widths = line === null ? sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true)) : row.map((uid) => line.get(uid)!.share);
+  const starts = widths.map((_, k) => line?.get(row[k]!)!.start ?? from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+  // The share of a home its thing has: all but what a card beside it takes.
+  const shares = widths.map((x, k) => x - besideWide(i.oneHand, row[k]!));
+  const middles = row.map((uid, k) => ({ uid, x: starts[k]! + shares[k]! / 2 }));
+  const signed = signsLaid(i.oneHand, middles, to + GAP / 2, false);
+  const back = ground - signed.deep;
+  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }, k) => [uid, { x: signed.x.get(uid) ?? x, y: ground, beside: starts[k]! + shares[k]! }]));
+  const stands = new Map<FigureId, Stand>([[HERO, hero], ...(roomDoor === null ? [] : [[roomDoor.id, roomDoor] as const])]);
   const lines = new Map<number, Rect>();
-  const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];
+  const things: FightLayout["things"][number][] = [];
   const boxOf = (s: Stand, reach: number): Rect => {
     const half = Math.max(s.height * BOX_HALF, reach * s.height);
     return { x: Math.round(s.feet.x - half), y: Math.round(s.feet.y - s.height), w: Math.round(2 * half), h: Math.round(s.height) };
@@ -546,21 +698,26 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: box.w, h: PLATE_H });
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
+  const doors: Stand[] = [];
   row.forEach((uid, k) => {
-    const share = widths[k]!;
-    const x = starts[k]! + share / 2;
+    const share = shares[k]!;
+    const x = middles[k]!.x;
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - ceiling - INTENT_H - 12), size(uid).air);
+    const at = line?.get(uid);
+    const s = at === undefined ? stand(thingFigure(uid), x, Math.min(styled(uid), whole, back - ceiling - INTENT_H - 12), size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, 0, ground - at.lift);
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;
-    const stood: Stand = { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
+    const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, win.x + w) : null;
+    if (waits !== null) doors.push(sideDoor(waits));
+    const stood: Stand = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose" });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
   });
+  backToFront(things);
   // A cell of more than one thing stands together where its things' homes are: across their homes where they stand side
   // by side, else at the first one's home, huddled as the cage huddles them and shrunk to fit (`cellGroups`).
   const cells: FigureId[][] = [];
@@ -583,7 +740,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     members.forEach((uid, k) => {
       const w = wideOf[k]! * fit;
       if (k > 0) x0 -= HUDDLE * Math.min(w, wideOf[k - 1]! * fit);
-      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit, size(uid).air);
+      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit, size(uid).air, back);
       x0 += w;
       stands.set(st.id, st);
       const t = things.findIndex((x) => x.uid === uid);
@@ -600,9 +757,10 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // the narrower, all shrunk by one measure where the huddle is wider than the cage, the outer two inside its bars. A
   // crowd in a cage stands close; two moths each held to half the cage stood a third of their size (the fight unit's
   // own screenshots, T7 r10, 2026-12-15).
-  const room = cageTo - cageFrom - 2 * CAGE_PAD;
+  const room = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
-  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * size(uid).reach * tall(uid));
+  // Each as wide as the box it stands in, so a figure drawn narrower than that is not huddled past the bars.
+  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
   let high = heroH * CAGE_LEAST;
   inCage.forEach((uid) => {
     const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + middle.get(uid)!, tall(uid) * fit, size(uid).air);
@@ -618,6 +776,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     const s = stands.get(thingFigure(uid))!;
     stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) } });
   }
+  const inGap = gapStand(i, cage, tall);
+  if (inGap !== null) {
+    stands.set(inGap.stand.id, inGap.stand);
+    things.push({ figure: inGap.stand.id, box: boxOf(inGap.stand, size(inGap.uid).reach), uid: inGap.uid, stand: "cage" });
+  }
   const plateW = Math.min(cage.w - 8, PLATE_W);
   const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
@@ -630,6 +793,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const endsX = win.x + w - END_COLUMN;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 };
+  const disc = endDisc(ends);
   const layout: FightLayout = {
     size: { w: W, h: H },
     bar,
@@ -645,13 +810,15 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     fallen,
     stands,
     lines,
+    doors,
+    signs,
     cells,
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
-    ends: { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 },
-    undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
+    ends,
+    undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
@@ -661,7 +828,6 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
     piles: { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
     exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
-    refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
     slots: (count) => handSlots(count, handW, slot),
   };
@@ -683,15 +849,24 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
   const cage = turnShown(m)?.cage ?? cageOf(pageObs(m));
-  return new Map(
-    placesOf(m).map((x) => {
+  return new Map([
+    ...(deskWaits(m) ? [[DESK, sizeOf(BOSSES_LATER.enemies.terminal, g)] as const] : []),
+    ...placesOf(m).map((x) => {
       const size = sizeOf(x.enemy, g);
       const k = grown(lineOf(cage, x.uid), x.enemy, g);
       // As wide in the row as it was, so no other moves over for it.
-      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }];
+      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }] as const;
     }),
-  );
+  ]);
 }
+
+/**
+ * Ruth's desk in SCP-3125's room, by the uid it has in the layout: it stands there with nobody at it while the room's part
+ * does (2026-12-23), and it is hers once she has run in (skin/scp_3125.ts `terminal`). Regression: she, her desk, her
+ * stool and her laptop were all there in the same moment, out of nothing.
+ */
+export const DESK = -1;
+const deskWaits = (m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "told">>): boolean => (cageOf(pageObs(m))?.gate?.stage === "part" || inTheRoom({ told: m.told ?? null })) && !placesOf(m).some((x) => x.enemy === BOSSES_LATER.enemies.terminal);
 
 /**
  * What stands bigger as his cards make it push harder (2026-12-22): `by` of its height for each `push` more, over `from`,
@@ -717,12 +892,39 @@ const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
  * stage, so a body moves with the window as the fighters do (fallen.tsx `fallenShares`).
  */
 export function layoutWith(dress: Dress | null): LayoutOf {
+  const lay = laidIn(dress);
+  return (m, box) => {
+    const l = lay(m, box) as FightLayout | null;
+    const he = changing(m);
+    // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
+    if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
+    const own = ownKey(m);
+    if (l !== null && own?.out === false) {
+      if (!own.loose) return { ...l, stood: l.cage };
+      const f = thingFigure(own.uid);
+      const stood = cellBox({ stands: [l.stands.get(f)!], enemies: [BOSSES_LATER.enemies.doorman], g: gameAt(pageObs(m)) });
+      return { ...l, stood, cells: [...l.cells, [f]], things: l.things.map((t) => (t.uid === own.uid ? { ...t, stand: "shut" as const } : t)) };
+    }
+    if (l === null || he === null) return l;
+    // He changes where he stood, in the cell as it stood with him in it: it is as tall as what is in it.
+    const stood = (layoutWith(dress)({ ...m, told: { ...m.told!, gate: "open" } }, box) as FightLayout).stood!;
+    const f = thingFigure(he);
+    const s = l.stands.get(f)!, line = l.lines.get(he);
+    const by = stood.x + stood.w / 2 - s.feet.x;
+    return { ...l, stood, stands: new Map(l.stands).set(f, { ...s, feet: { ...s.feet, x: s.feet.x + by }, intent: { ...s.intent, x: s.intent.x + by } }), lines: line === undefined ? l.lines : new Map(l.lines).set(he, { ...line, x: Math.max(l.stage.x, line.x + by) }) };
+  };
+}
+
+const laidIn = (dress: Dress | null): LayoutOf => {
   return (m, box) => {
     const o = pageObs(m);
     if (o === null || encounterOf(o) === null) return null;
-    const roster = rosterOf(m);
+    const roster = [...rosterOf(m).filter((uid) => uid !== unseen(m)), ...(deskWaits(m) ? [DESK] : [])];
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), cells: cellGroups(m), pairs: cageOf(o)?.pairs, fallen: fallenOf(m), aside };
+    // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
+    const own = ownKey(m);
+    const stays = own !== null && own.loose && !own.out ? own.uid : null;
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
@@ -730,7 +932,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const { floor } = deskFight({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o), fallen: [] });
     return laid({ ...input, fallenShares: fallenShares(fallenPlaces(input.fallen, floor), floor) });
   };
-}
+};
 
 /**
  * The dress the game's pages stand in, for the stage and the layout. dress.tsx reads this file (the bar's height), so
@@ -781,6 +983,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
+        // The script's last turn: they are hardly there any more, and make no move.
+        case "spider":
+          return cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN && !x.inCage ? "thins" : null;
         case "patient":
           return x.inCage ? "lies" : null;
         case "head":
@@ -835,28 +1040,60 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
-    const dark = outOfTheDark(m);
+    const dark = new Map(outOfTheDark(m));
+    // The Doorman's second form is his first, changed.
+    const own = ownKey(m);
+    const he = changing(m);
+    if (own !== null && he !== null) dark.set(he, own.uid);
     const shut = new Set(cagedOf(m).map((c) => thingFigure(c.uid)));
     // Which of those one door shut in it is: they go down one just after another (skin/foe-bodies.ts).
     const nth = (figure: FigureId): number => Math.max(0, (l.cells.find((c) => c.includes(figure)) ?? l.things.filter((x) => x.stand === "cage").map((x) => x.figure)).indexOf(figure));
     for (const t of l.things) {
       const s = l.stands.get(t.figure)!;
+      if (t.uid === DESK) {
+        figures.push({ id: t.figure, art: stanced(look.figureArt(BOSSES_LATER.enemies.terminal), "empty"), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false });
+        continue;
+      }
       const enemy = enemyOf.get(t.figure) ?? "";
+      if (own?.out === true && t.uid === own.uid) continue;
+      // The front of his cell is off him: he stands in it as he was.
+      if (m.told?.gate === "open" && t.uid === own?.uid) {
+        figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 }, height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
+        continue;
+      }
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
       if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
-      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
+      // His own cell has no gate standing open beside him, so he is in the middle of it.
+      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
-        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
-        if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
+        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false, ...(enemy === BOSSES_LATER.enemies.terminal ? { was: thingFigure(DESK) } : {}) };
+        // The room's door is the one that stood shut there.
+        if (look.figureArt(enemy) === ROOM_DOOR_ART) figures.splice(1, 0, { ...prop, was: ROOM_DOOR });
+        else if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
-        figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
+        // The room is set up round it in the light, so it does not walk in.
+        if (unfolding(m)) figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
+        else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
+    // The side door: shut in front of whoever waits at it, and open behind whoever has stepped in.
+    const waiting = new Set(comersOf(m).flatMap((c) => (c.door && c.into === null ? [thingFigure(c.uid)] : [])));
+    for (const d of l.doors) {
+      const him = figures.findIndex((f) => d.id === `door:${f.id}`);
+      const shuts = him >= 0 && waiting.has(figures[him]!.id);
+      const id = figures[him]?.was ?? figures[him]?.id;
+      if (id !== undefined) figures.splice(shuts ? him + 1 : 1, 0, { id: `door:${id}`, art: shuts ? SIDE_DOOR : stanced(SIDE_DOOR, "let_in"), faces: "left", feet: local(d.feet), height: d.height, weight: "heavy", kind: "bystander", dark: false });
+    }
+    // He goes up the floor to the open door and into it (`room-light.tsx` has its light), and what is in there is folded up till the light falls.
+    const way = m.told?.gate === "goes" ? l.stands.get(thingFigure(stood(m, BOSSES_LATER.enemies.door) ?? -1)) : undefined;
+    if (way !== undefined) figures[0] = { ...figures[0]!, feet: { ...local(way.feet), y: local(way.feet).y + 2 }, height: IN_THE_DOOR * way.height };
+    const door = l.stands.get(ROOM_DOOR);
+    if (door !== undefined && !figures.some((f) => f.art === ROOM_DOOR_ART)) figures.splice(1, 0, { id: ROOM_DOOR, art: stanced(ROOM_DOOR_ART, "closed"), faces: "left", feet: local(door.feet), height: door.height, weight: "medium", kind: "bystander", dark: false });
     figures.push(...fallenFigures(fallenOf(m), l));
     const stored = cageOf(o)?.stored;
     if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));
@@ -864,8 +1101,23 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
-    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
+    const shutLast = lastShut(m);
+    const cut = fightCut(m, l);
+    // Built a turn before it is seen, so no frame waits for it.
+    const gate = cageOf(o)?.gate;
+    const close = closing(m);
+    if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
+    const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
+    const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
+}
+
+/** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
+export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
+  if (!ownStage()) return null;
+  const at = placesOf(m).find((x) => x.enemy === AT_LAPTOP);
+  return cutOf(m, l.stage, l.stands.get(HERO), at === undefined ? undefined : l.stands.get(thingFigure(at.uid)));
 }
 
 /**
@@ -1197,7 +1449,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
   blockByUsed: { glyph: "block", per: "exhausted" },
-  // Jumble Sale: he draws what he gives, and how many he chooses, so its glyph stands with no number.
+  // Down the Chute: he draws what he gives, and how many he chooses, so its glyph stands with no number.
   drawByGiven: { glyph: "draw", bare: true },
   giveAll: { glyph: "exhausted", bare: true },
   // The words that read this turn and this hand (2026-12-22): a count with no glyph of its own is said by its number now.
@@ -1247,12 +1499,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // Ghost Story, Night Terrors, Cold Spot and four more stood in the deck's list with no sign at all.
   creep: { glyph: "creeped" },
   creepLoose: { glyph: "creeped" },
-  creepOthers: { glyph: "creeped" },
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
   creepByGuests: { glyph: "creeped", per: "guest" },
   doubleCreep: { glyph: "creeped", bare: true },
+  doubleCreepLoose: { glyph: "creeped", bare: true },
   copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
   blockByCreep: { glyph: "block", per: "creeped", as: "share" },
   jitter: { glyph: "jittery" },
@@ -1698,9 +1950,12 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const next = t.next.intentHidden === true ? null : t.next.intent;
   const moves = movesLine(t.enemy, g, next?.action ?? null);
   const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
+  const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
+  const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
   const rule = first === undefined ? null : `${first.name}: ${first.says}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
-  const ways = [[rule, moves], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
   let words = ways.find(hoverHolds) ?? ways.at(-1)!;
   for (const x of t.asks ? said : said.slice(1)) {
     const more = `${words} ${x.name}: ${x.says}`;

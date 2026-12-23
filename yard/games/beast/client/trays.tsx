@@ -1,28 +1,31 @@
-// Nan's trays (the owner, 2026-12-22, BRIEF 5.103; own.md "What is for sale"): her lift brings trays up the shaft, two
-// things on each, bought whole or not at all, one price tag a tray (core `FenceDef.trays`).
+// The Shop's trays (BRIEF 5.103; own.md "What is for sale"): two things on each in the machine's hatches (machine.tsx),
+// bought whole or not at all, one price tag a tray (core `FenceDef.trays`).
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { andList } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { SOFT_HYPHEN } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LoudOver } from "./fight.tsx";
 import { lineH, textW, wrap } from "./phone/rect.tsx";
-import { Card } from "./pictured.tsx";
+import type { Lamp } from "./machine.tsx";
+import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import type { Shape } from "./shape.tsx";
-import { CHALK, PALETTE } from "./skin.tsx";
+import { PALETTE } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
+import { TrophyPicture } from "./trophy-picture.tsx";
 import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow, small } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
 
-/** What lies on a tray: a card (`own`: one only she sells) or a trophy. */
+/** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
 export type TrayThing =
   | { readonly on: "card"; readonly card: CardFaceView; readonly uid: number; readonly own: boolean }
   | { readonly on: "trophy"; readonly relic: string; readonly name: string; readonly text: string };
@@ -35,7 +38,7 @@ export const thingName = (t: TrayThing): string => (t.on === "card" ? t.card.nam
 export const trayCards = (t: Pick<Tray, "things">): number => t.things.filter((x) => x.on === "card").length;
 export const trayName = (t: Pick<Tray, "things">): string => andList(t.things.map(thingName));
 
-/** Every tray on her lift: a trophy's first, then her own cards', then a card for sale alone (a stock with no trays). */
+/** Every tray in the machine: a trophy's first, then those with its own cards, then a card for sale alone (a stock with no trays). */
 export function traysOf(s: FenceView, legal: readonly Legal<Shape>[]): readonly Tray[] {
   const keyOf = (is: (a: Legal<Shape>["action"]) => boolean): ActionKey | null => legal.find((l) => is(l.action))?.key ?? null;
   const beside = (c: CardFaceView | undefined, uid: number): TrayThing[] => (c === undefined ? [] : [{ on: "card", card: c, uid, own: false }]);
@@ -50,110 +53,87 @@ export function traysOf(s: FenceView, legal: readonly Legal<Shape>[]): readonly 
   ];
 }
 
-// ---- the lift on the desk -----------------------------------------------------------------------------------------------------
+// ---- the trays in the machine, on the desk --------------------------------------------------------------------------------------
 
-/** How many trays stand on a deck of the lift; a tray's steel round its two things, the gap between them, and its rim, where the tag hangs. */
-export const DECK_TRAYS = 3;
-const PAD = 10;
+/** The gap between a tray's two things; how much of its tag stands in the hatch, the rest over its lower rim; the room over the things, under the hatch's lamp. */
 const GAP = 8;
-const RIM = 30;
-const TRAY_GAP = 26;
-/** The deck's own steel under its trays, the room over them, and the shaft's rails. */
-const FLOOR = 10;
-const OVER = 20;
-const RAIL = 12;
+const TAG = 28;
+const TAG_IN = TAG / 2;
+const OVER = 8;
+/** What a hatch keeps clear at either side of a tray. */
+const BESIDE = 14;
 const THING_W = 184;
 const THING_ASPECT = 1.44;
 
-/** The decks `trays` trays and the take-out beside them stand on. */
-export const decksOf = (trays: number): number => Math.ceil((trays + 1) / DECK_TRAYS);
+/** A hatch's light: full over what he can buy, low over what he cannot pay for, out over what he bought. */
+export const lampOver = (t: Tray): Lamp => (t.sold ? "out" : t.k === null ? "low" : "lit");
 
-/** What a thing on a tray is drawn at: as large as the shaft's room holds `decks` of them, less what else stands on the page (`rest`). */
-export function trayThing(room: { readonly w: number; readonly h: number }, rest: number, decks: number): { readonly w: number; readonly h: number } {
-  const each = (room.h - rest) / decks - 2 * PAD - RIM - FLOOR - OVER;
-  const across = (room.w - 2 * RAIL - (DECK_TRAYS + 1) * TRAY_GAP - DECK_TRAYS * (2 * PAD + GAP)) / (2 * DECK_TRAYS);
-  const w = Math.max(60, Math.min(THING_W, Math.floor(across), Math.floor(each / THING_ASPECT)));
+/** What a thing on a tray is drawn at: as large as a hatch holds two. */
+export function trayThing(hatch: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
+  const w = Math.max(60, Math.min(THING_W, Math.floor((hatch.w - GAP - 2 * BESIDE) / 2), Math.floor((hatch.h - OVER - TAG_IN) / THING_ASPECT)));
   return { w, h: Math.round(w * THING_ASPECT) };
 }
 
-/** Her lift: the shaft, its cables, and a deck of steel under each row of `decks`. */
-export function Lift(props: { readonly decks: readonly ReactNode[] }) {
-  const line = `2px solid ${PALETTE.ink}`;
-  const rail: CSSProperties = { position: "absolute", top: 0, bottom: 0, width: RAIL, boxSizing: "border-box", background: PALETTE.steel, border: line };
+/** A tray in each of the machine's `hatches` (machine.tsx `machineInside`), from its window's corner. */
+export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Observation; readonly window: Rect; readonly hatches: readonly Rect[]; readonly onOver: (tray: string | null) => void }) {
   return (
-    <div data-zone="shop" data-lift="" style={{ position: "relative", flex: "none", padding: `0 ${RAIL}px`, background: PALETTE.night, borderRadius: 4 }}>
-      {["33%", "67%"].map((x) => (
-        <span key={x} aria-hidden="true" style={{ position: "absolute", left: x, top: 0, bottom: 0, width: 4, background: PALETTE.steelDark, borderLeft: `1px solid ${PALETTE.ink}`, borderRight: `1px solid ${PALETTE.ink}` }} />
-      ))}
-      {props.decks.map((deck, i) => (
-        <div key={i} data-deck="" style={{ position: "relative", paddingTop: OVER }}>
-          <div className="row" style={{ position: "relative", gap: TRAY_GAP, padding: `0 ${TRAY_GAP}px`, alignItems: "flex-end", justifyContent: "center", flexWrap: "nowrap" }}>
-            {deck}
+    <div data-zone="shop" style={{ position: "absolute", inset: 0 }}>
+      {props.trays.map((t, i) => {
+        const r = props.hatches[i]!;
+        const thing = trayThing(r);
+        return (
+          <div key={t.id} data-in-hatch="" style={{ position: "absolute", left: r.x - props.window.x, top: r.y - props.window.y, width: r.w, height: r.h + TAG_IN, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <TrayForSale t={t} o={props.o} w={thing.w} h={thing.h} onOver={props.onOver} />
           </div>
-          <span aria-hidden="true" style={{ display: "block", position: "relative", height: FLOOR, boxSizing: "border-box", background: PALETTE.steel, border: line, margin: `0 -${RAIL}px` }} />
-        </div>
-      ))}
-      <span aria-hidden="true" style={{ ...rail, left: 0 }} />
-      <span aria-hidden="true" style={{ ...rail, right: 0 }} />
+        );
+      })}
     </div>
   );
 }
 
 /**
- * A tray on her lift, the whole of it the button that buys it: its two things side by side as they are, its tag on the
- * rim. One he cannot pay for has lost its colours, its tag dashed; one bought stands empty, SOLD chalked on it.
+ * A tray in its hatch, the whole of it the button that buys it: its two things side by side as they are, its tag over the
+ * hatch's rim under them. One he cannot pay for has lost its colours, its tag dashed; one bought is gone, and its hatch is dark.
  */
-export function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonly w: number; readonly h: number; readonly onOver: (tray: string | null) => void }) {
+function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonly w: number; readonly h: number; readonly onOver: (tray: string | null) => void }) {
   const { t, w, h } = props;
   const [over, setOver] = useState(false);
   const n = t.things.length;
-  const size = { width: n * w + (n - 1) * GAP + 2 * PAD, height: h + 2 * PAD + RIM };
+  const size = { width: n * w + (n - 1) * GAP, height: h + TAG };
   const short = notNow(t.sold, t.price, props.o.run.gold);
   const why = useTip({ title: trayName(t), line: short });
-  const steel: CSSProperties = { position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 12, background: PALETTE.steelDark, border: `2px solid ${PALETTE.ink}` };
-  const rim = <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: RIM, boxSizing: "border-box", background: PALETTE.steel, border: `2px solid ${PALETTE.ink}`, borderRadius: "4px 4px 12px 12px" }} />;
-  if (t.sold)
-    return (
-      <SoldTray what={trayName(t)} size={size}>
-        <span aria-hidden="true" style={steel} />
-        {rim}
-      </SoldTray>
-    );
+  if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
-    <ActionButton actionKey={t.k} reason={short} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left" }}>
-      <span style={{ position: "absolute", inset: 0, ...(off ? SHORT : {}) }}>
-        <span aria-hidden="true" style={{ ...steel, ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 1 } : {}) }} />
-        {rim}
-        <span style={{ position: "absolute", left: PAD, top: PAD, display: "flex", gap: GAP }}>
-          {t.things.map((x) => (
-            <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} short={off ? short : null} />
-          ))}
-        </span>
-        {t.things.some((x) => x.on === "card" && x.own) && (
-          <span style={{ position: "absolute", left: PAD, bottom: 4, color: PALETTE.ink }}>
-            <OwnCaption />
+    <ActionButton actionKey={t.k} reason={short} short={shortOf(t.price, props.o.run.gold)} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
+      <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
+        {t.things.map((x) => (
+          <span key={thingName(x)} data-moved={x.on} style={{ display: "block" }}>
+            <ThingOnTray t={x} o={props.o} w={w} h={h} short={off ? short : null} />
           </span>
-        )}
+        ))}
       </span>
-      <Tag t={t} off={off} />
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+        {t.things.some((x) => x.on === "card" && x.own) && <OwnCaption />}
+        <Tag t={t} off={off} />
+      </span>
       {t.full !== undefined && <HalfMark />}
     </ActionButton>
   );
   return (
-    <span data-tray={t.id} {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
+    <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
       {off ? <NotNow title={trayName(t)} why={short}>{button}</NotNow> : button}
     </span>
   );
 }
 
-/** A tray he cannot pay for: its colours gone and its light down, never seen through (the lift's cables stand behind it). */
+/** A tray he cannot pay for: its colours gone and its light down, never seen through. */
 export const SHORT: CSSProperties = { filter: "grayscale(0.85) brightness(0.55)" };
 
-/** The tray's one tag, hung over its rim. */
+/** The tray's one tag. */
 function Tag(props: { readonly t: Tray; readonly off: boolean }) {
   return (
-    <span data-tag="" style={{ position: "absolute", left: "50%", bottom: 1, transform: "translateX(-50%) rotate(-2deg)", display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 10px 0 7px", boxSizing: "border-box", borderRadius: "14px 4px 4px 14px", background: PALETTE.paper, color: PALETTE.ink, border: `2px ${props.off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap" }}>
+    <span data-tag="" style={{ display: "inline-flex", alignItems: "center", gap: 6, height: TAG, padding: "0 10px 0 7px", boxSizing: "border-box", borderRadius: "14px 4px 4px 14px", background: PALETTE.paper, color: PALETTE.ink, border: `2px ${props.off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap" }}>
       <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: PALETTE.steelDark, border: `1.5px solid ${PALETTE.ink}` }} />
       <span>
         <span style={UNSEEN}>{` ${trayName(props.t)}`}</span>
@@ -163,15 +143,10 @@ function Tag(props: { readonly t: Tray; readonly off: boolean }) {
   );
 }
 
-function SoldTray(props: { readonly what: string; readonly size: { readonly width: number; readonly height: number }; readonly children: ReactNode }) {
+function SoldTray(props: { readonly what: string; readonly size: { readonly width: number; readonly height: number } }) {
   const tip = useTip({ title: `${props.what}: sold`, line: "You bought the tray. Both are yours now." });
   return (
-    <span {...tip} data-sold="" role="img" aria-label={`${props.what}: sold`} style={{ position: "relative", flex: "none", ...props.size }}>
-      {props.children}
-      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: RIM, display: "grid", placeItems: "center", color: CHALK, fontSize: "var(--fs-lg)" }}>
-        Sold
-      </span>
-    </span>
+    <span {...tip} data-sold="" role="img" aria-label={`${props.what}: sold`} style={{ flex: "none", ...props.size }} />
   );
 }
 
@@ -212,9 +187,7 @@ export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on
         {t.name}
       </span>
       <span className="card-window" style={{ position: "relative", height: s.pic, flex: "none", borderRadius: 2, overflow: "hidden", display: "grid", placeItems: "center" }}>
-        <span style={{ width: s.pic, height: s.pic }}>
-          <Art artKey={`relic/${t.relic}`} w={s.pic} h={s.pic} fit="contain" />
-        </span>
+        <TrophyPicture relic={t.relic} side={s.pic} />
       </span>
       <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
         <span>
@@ -270,13 +243,14 @@ export function miniName(name: string, w: number): { readonly words: string; rea
 export function MiniThing(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
   const face = t.on === "card" ? faceOf(t.card, t.uid, props.o) : null;
+  const picture = useCardPicture(t.on === "card" ? (t.card.card as string) : null);
   const name = miniName(face?.title ?? thingName(t), w);
   const pic = Math.max(0, h - name.h - 8);
   return (
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
       {pic >= 16 && (
         <span style={{ height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
-          {t.on === "trophy" ? <span style={{ width: pic, height: pic }}><Art artKey={`relic/${t.relic}`} w={pic} h={pic} fit="contain" /></span> : face?.art ? <span style={{ width: w - 8, height: pic }}><Art artKey={face.art} w={w - 8} h={pic} fit="cover" /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
+          {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: "50% 38%" }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
         </span>
       )}
       <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: 12, lineHeight: `${MINI_LINE}px`, textAlign: "center", hyphens: "manual" }}>

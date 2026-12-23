@@ -19,9 +19,10 @@ import { DragLayer } from "../DragLayer.tsx";
 import { designPoint, designRect, drags, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
 import { at } from "../place.ts";
+import { OVER_FINGER, refusals } from "../refused.ts";
 import type { TipProps, TipWords } from "../Tip.tsx";
 import { TAP_WHOLE, TIP_HOVER_MS, focusQuietly, useTip } from "../Tip.tsx";
-import { readByFinger } from "./finger.ts";
+import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
@@ -80,13 +81,8 @@ const LOOK = { w: 224, h: 306 } as const;
 /** How far a picked card stands out of its row. */
 const LIFT = 12;
 const HINT = { w: 260, h: 24 } as const;
-/** How long the page says why a card came back, and the most room the words take. */
-const REFUSED_MS = 2400;
-const REFUSED_W = 340;
 /** The question's line: between the foot of the plates and the number keys' badges on the cards' tops. */
 const ASK_H = 28;
-/** How far over a finger the foot of what is said there stands. */
-const OVER_FINGER = 30;
 /** How far over a card's top the foot of what is said of it stands, clear of its number key's badge. */
 const KEY_UP = 16;
 /** What a row that scrolls leaves over its cards for one that stands out of it. */
@@ -137,7 +133,7 @@ const cantSay = (card: HandCard): string => card.why ?? card.tip?.line ?? (card.
 
 /** What a card's control says it can do, or why it can do nothing. */
 function howSaid(card: HandCard, places: readonly Place[], isUp: boolean): string {
-  if (card.answer !== undefined) return card.answer === null ? "It can't be chosen now." : "Press it to choose it.";
+  if (card.answer !== undefined) return card.answer === null ? "It can't be chosen now." : isUp ? "Press it again to play it." : "Press it to choose it.";
   if (!lifts(card)) return cantSay(card);
   const only = card.any === undefined ? onlySaid(spotsOf(card, places)) : null;
   if (card.why !== undefined && !isUp) return `${card.why} ${only === null ? "Press it to see where else it can go." : `It can still go to ${only}: drag it there, or press it and then ${only}.`}`;
@@ -154,6 +150,9 @@ function tipOf(card: HandCard, how: string): TipWords {
   return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
 }
 
+/** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (2026-12-23). */
+const HELD_WHOLE = 118;
+
 /** A tooltip that opens only when it is held (a finger's hold, a right click), never by pointing or by the focus. */
 const onlyHeld = (tip: TipProps): TipProps => ({ ...tip, onPointerEnter: () => undefined, onPointerMove: (e) => e.pointerType !== "mouse" && tip.onPointerMove(e), onFocus: () => undefined });
 
@@ -163,19 +162,20 @@ function CardControl(props: { readonly card: HandCard; readonly how: string; rea
   const tip: TipProps = useTip(tipOf(card, props.how));
   // Where the look says the card's words, a tooltip beside it opens only for what the look does not say.
   const quiet = props.looked && (card.answer !== undefined || (ruleOf(card) === null && plays(card))) ? onlyHeld(tip) : tip;
-  const attrs = { "data-fan": "hand" };
+  // A card that is up says so whatever a press on it does: the one a game plays by a second press is an answer by then.
+  const attrs = { "data-fan": "hand", ...(props.isUp ? { "data-selected": "true" } : {}) };
   // The card's own outline says it is up.
   const face: CSSProperties = props.isUp ? { ...BARE, outline: "none" } : BARE;
   if (card.answer !== undefined)
     return (
-      <ActionButton actionKey={card.answer} control="answer" tip={card.tip === undefined && !props.looked ? undefined : quiet} style={BARE} attrs={card.picked === undefined ? attrs : { ...attrs, "aria-pressed": card.picked ? "true" : "false" }}>
+      <ActionButton actionKey={card.answer} control="answer" tip={card.tip === undefined && !props.looked ? undefined : quiet} style={face} attrs={card.picked === undefined ? attrs : { ...attrs, "aria-pressed": card.picked ? "true" : "false" }}>
         {props.children}
       </ActionButton>
     );
   const one = oneKey(card);
   if (one !== null)
     return (
-      <ActionButton keyboardOnly actionKey={one} control="aim" tip={quiet} style={face} attrs={props.isUp ? { ...attrs, "data-selected": "true" } : attrs}>
+      <ActionButton keyboardOnly actionKey={one} control="aim" tip={quiet} style={face} attrs={attrs}>
         {props.children}
       </ActionButton>
     );
@@ -214,6 +214,14 @@ function Look(props: { readonly card: HandCard; readonly how: string; readonly r
 /** What stands on a card in its place, drawn once the card is there: a card dealt or played flies on its own (stage/fx/fx.ts). */
 function OnCard(props: { readonly uid: number; readonly children: ReactNode }) {
   return useFlying(props.uid) ? null : <>{props.children}</>;
+}
+
+/** A card as it leans in the row (`HandSpot.lean`). Its place itself stays straight: what flies to it and glides beside it is measured there. */
+function Leaning(props: { readonly uid: number; readonly by: number | null; readonly children: ReactNode }) {
+  const flying = useFlying(props.uid);
+  if (props.by === null) return <>{props.children}</>;
+  const lean = flying ? 0 : props.by;
+  return <div data-lean={lean} style={{ width: "100%", height: "100%", rotate: `${lean}deg`, transition: "rotate var(--t-fast) ease-out" }}>{props.children}</div>;
 }
 
 /** A slash over the cost of a card that can't be played now, so it reads apart from one that can at a glance. */
@@ -275,8 +283,6 @@ export function Hand(props: HandProps) {
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [more, setMore] = useState<More>({ left: false, right: false });
-  /** Why a card came back from where it was let go, or can't be picked up, said there for a moment. */
-  const [refused, setRefused] = useState<{ readonly why: string; readonly x: number; readonly y: number } | null>(null);
   const upWas = useRef<number | null>(null);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const drag = useSyncExternalStore(drags.subscribe, draggedCard, draggedCard);
@@ -325,10 +331,7 @@ export function Hand(props: HandProps) {
     else focusPlace(null);
   };
   /** Says why nothing came of a card, over a point of the page. */
-  const refuse = (why: string, at: { readonly x: number; readonly y: number }): void => {
-    const o = designRect(root.current);
-    setRefused({ why, x: at.x - o.x, y: at.y - o.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
-  };
+  const refuse = (why: string, at: { readonly x: number; readonly y: number }): void => refusals.say(why, { x: at.x, y: at.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
   const placeEls = (): HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])];
   /** Gives the first of the card's places the focus, or, where one has it, the one that way. */
   const focusPlace = (way: readonly [dx: number, dy: number] | null): boolean => {
@@ -403,8 +406,8 @@ export function Hand(props: HandProps) {
         if (card.answer !== undefined) return true;
         settle(card.uid, pressCard(card, false) ?? (props.up === null ? null : { t: "back" }));
         if (!lifts(card)) {
-          const r = rectOf(card.uid);
-          setRefused({ why: cantSay(card), x: r.x + r.w / 2, y: r.y - KEY_UP });
+          const [r, o] = [rectOf(card.uid), designRect(root.current)];
+          refusals.say(cantSay(card), { x: o.x + r.x + r.w / 2, y: o.y + r.y - KEY_UP });
         }
         return true;
       }
@@ -469,11 +472,10 @@ export function Hand(props: HandProps) {
     return () => window.removeEventListener("pointerdown", off, { capture: true });
   }, [pinned]);
 
+  // A card lifted has its own words where it goes.
   useLayoutEffect(() => {
-    if (refused === null) return;
-    const timer = setTimeout(() => setRefused(null), REFUSED_MS);
-    return () => clearTimeout(timer);
-  }, [refused]);
+    if (dragged) refusals.clear();
+  }, [dragged]);
 
   useLayoutEffect(() => {
     if (toPlaces.current && up !== null && focusPlace(null)) toPlaces.current = false;
@@ -506,10 +508,13 @@ export function Hand(props: HandProps) {
     readByFinger({
       event: e.nativeEvent,
       uid: card.uid,
-      under: (x) => {
-        const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])];
-        const at = all.filter((c) => c.getBoundingClientRect().left <= x).at(-1) ?? all[0];
-        return at === undefined ? null : Number(at.dataset["handCard"]);
+      under: (x, y) => {
+        const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].map((c) => {
+          const { left, top, bottom } = c.getBoundingClientRect();
+          return { uid: Number(c.dataset["handCard"]), left, top, bottom };
+        });
+        const row = rowAt(all, y);
+        return (row.filter((c) => c.left <= x).at(-1) ?? row[0])?.uid ?? null;
       },
       row: () => root.current!.querySelector('[data-zone="hand"]')!.getBoundingClientRect(),
       read: setFinger,
@@ -567,6 +572,9 @@ export function Hand(props: HandProps) {
     ) : (
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips />
     ));
+
+  /** Whether a card stands straight now, whatever its lean: it is pointed at, read, up, held or on its way home. */
+  const straight = (uid: number): boolean => [hover, readUid, props.up, drag, home].includes(uid);
 
   const lookUid = dragged ? null : (cardAt(readUid)?.uid ?? up?.uid ?? null);
   const lookCard = cardAt(lookUid);
@@ -664,17 +672,19 @@ export function Hand(props: HandProps) {
               style={{ position: "absolute", left: s.x, top: s.y + pad - (isUp ? LIFT : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...(drag === c.uid || home === c.uid ? { opacity: 0.35 } : {}) }}
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
-                {faceIn(c, s)}
-                {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
-                  <OnCard uid={c.uid}>
-                    <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
-                  </OnCard>
-                )}
-                {c.over !== undefined && (
-                  <OnCard uid={c.uid}>
-                    <div data-over="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>{c.over(Math.min(s.w, s.inSight))}</div>
-                  </OnCard>
-                )}
+                <Leaning uid={c.uid} by={s.lean === undefined ? null : straight(c.uid) ? 0 : s.lean}>
+                  {faceIn(c, s)}
+                  {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
+                    <OnCard uid={c.uid}>
+                      <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
+                    </OnCard>
+                  )}
+                  {c.over !== undefined && (
+                    <OnCard uid={c.uid}>
+                      <div data-over="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>{c.over(Math.min(s.w, s.inSight))}</div>
+                    </OnCard>
+                  )}
+                </Leaning>
               </CardControl>
               {input === "keys" && !phone && props.digits !== false && i < HAND_KEYS.length && (
                 <OnCard uid={c.uid}>
@@ -706,17 +716,12 @@ export function Hand(props: HandProps) {
           <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>
         </div>
       )}
-      {refused !== null && !dragged && (
-        <div role="status" data-region="refused" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - REFUSED_W - 4, refused.x - REFUSED_W / 2)), top: Math.max(34, refused.y), width: REFUSED_W, transform: "translateY(-100%)", zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
-          <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px", textAlign: "center", textWrap: "balance" }}>{refused.why}</span>
-        </div>
-      )}
       <DragLayer
         faceOf={(uid) => cardAt(uid)?.face ?? null}
         // Seen through over a place, so it hides nothing of what it is about to be played on.
         clear={(over) => over !== null && over !== TABLE && (props.heldOver === undefined || (props.heldOver(over) === null ? 0 : false))}
         sizeAt={({ over }) => (over === null || over === TABLE ? null : (props.heldOver?.(over) ?? null))}
-        draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
+        draw={(face: CardFace, w, h) => ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>

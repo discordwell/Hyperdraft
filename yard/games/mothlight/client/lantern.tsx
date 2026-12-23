@@ -1,7 +1,8 @@
-// The lantern a run carries from fight to fight (mechanics/wick.ts): on the run bar, by the end of the turn, and standing
+// The lantern a run carries from fight to fight (mechanics/wick.ts): on the string of lights, by the end of the turn, and standing
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
+import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
 import { beaconRule, carryRule, darkRule, darkShort, flameOf, neverRule } from "../mechanics/wick.ts";
@@ -9,7 +10,6 @@ import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { MothObs } from "./engine.tsx";
@@ -18,11 +18,10 @@ import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
 
 const lights = (n: number): string => `Your lantern: ${n} ${n === 1 ? "light" : "lights"}`;
 
-/** On the run bar: the Flame the next fight starts with. */
-export function LanternItem({ o: { lantern, road } }: { readonly o: MothObs }) {
+/** What Pip's lantern on the string says of itself (string.tsx), and the Flame the next fight starts with. */
+export function useLanternSaid({ lantern, road }: MothObs): { readonly title: string; readonly line: string; readonly flame: number } {
   const flame = flameOf(lantern.lit);
-  const title = flame === 0 ? "Your lantern is out" : lights(lantern.lit);
-  return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: useCarryRule(road.never) }} />;
+  return { title: flame === 0 ? "Your lantern is out" : lights(lantern.lit), line: useCarryRule(road.never), flame };
 }
 
 /** How the lantern stays lit in this run, which a deal may change, and what the dark costs. */
@@ -39,7 +38,7 @@ export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "
 
 export function stakeTip(wick: WickView | null): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, kept = won !== null && keeps(won), beacon = (wick?.beacon ?? 0) > 0;
-  const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
+  const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
   return { title: !kept ? "Win with exactly 1 energy left" : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule} ${darkRule}`}${pays}` };
 }
 
@@ -82,7 +81,7 @@ export function LanternStake({ lantern, wick, would }: { readonly lantern: Lante
   if (stake === null) return null;
   const { kept, turns, lines } = stake;
   return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 4, borderRadius: 8 } : {}) }}>
+    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 16, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 4, borderRadius: 8 } : {}) }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
       <span>
         {lines.map(({ says, glyph, now }) => (

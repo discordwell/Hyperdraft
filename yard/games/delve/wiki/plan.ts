@@ -9,6 +9,7 @@ import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { Hidden, Pay } from "../../../packages/wiki/src/plan/plan.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
+import { HARD_SAYS } from "../content/second.ts";
 import { cardData, caseData, placeOf } from "../mechanics/course/data.ts";
 import { outPayload } from "../mechanics/course/digsite.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
@@ -132,11 +133,11 @@ export const own: OwnPlan = {
       gives: [
         pageLine("normal"),
         seams("normal"),
-        `Between stops Keld raises a card one tier for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
+        `Between stops the forge raises a card one tier for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
       ],
     },
     vein: { gives: [pageLine("elite"), seams("elite")] },
-    bunk: { gives: [`Keld raises it one tier, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
+    bunk: { gives: [`A night at the forge raises it one tier, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
     // Drawn evenly from the act's own that the run has not met and can do something at (mechanics/course/events.ts `drawable`).
     bench: {
       gives: ["None comes twice in a run, and none comes that you could do nothing at."],
@@ -147,10 +148,12 @@ export const own: OwnPlan = {
     },
   },
   hidden: Object.fromEntries(ACTS.map((act) => [act, actSays(act)])),
+  joins: HARD_SAYS,
   fights: KEEPERS,
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
-  taken: "What an Event gives is not counted.",
+  // Core's `relicSuits` (mechanics/course/offers.ts `keepsakeSuits`): the starter has a wall, a Pick and edges, so it moves no chance here.
+  taken: "What an Event gives is not counted. One keepsake of a hard fight's or a boss's choice, and the Trader's first, is always one your deck can use while one is left. The deck you start with can use them all.",
   deal: {
     // He walks on from every Event, for the plan counts nothing of what one gives.
     takes: (_state, acts, pick) => {

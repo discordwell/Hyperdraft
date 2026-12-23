@@ -16,7 +16,7 @@ import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
-import { workRules } from "../../mechanics/course/data.ts";
+import { cardWidth, workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
 import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
@@ -212,8 +212,10 @@ describe("a run's keys", () => {
 
 describe("the row", () => {
   it("every lay offered is a row the pack takes, and every refused spot says why in the course's words", () => {
-    // Hard deals Rubble, which the course never lays.
+    // Hard deals Rubble, which the course never lays: the first seed from 5 on whose opening hand holds one, whatever fight the run opens with.
+    const held = (x: DelveState): boolean => { const v = engine.observe(x).inner.screen; return v.view === "encounter" && v.hand.some((h) => h.name === "Rubble"); };
     let s = fightAt(5, "hard");
+    for (let seed = 6; !held(s) && seed < 60; seed++) s = fightAt(seed, "hard");
     for (let laid = 0; laid < 3; laid++) {
       const o = engine.observe(s);
       const g = gameForRun(game, s.inner.run);
@@ -427,7 +429,8 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       const s = fightWith(2, [light, "pick", "pick", "brace", "chisel"]);
       const face = engine.observe(s).turn!.course.blocks.find((b) => b.face)!.at;
       const uid = uidsOf(s, light)[0]!;
-      const laid = layRow(s, [[uid, face]]);
+      // Its last block on the face: Light the Room takes two (2026-12-23).
+      const laid = layRow(s, [[uid, face + 1 - cardWidth(game.content.cards[kindId(light)]!, KINDS[light].course, rules.t)]]);
       const holds = courseAfter(laid).built.find((b) => b.at >= 0 && b.at <= face && face < b.at + b.width)?.uid ?? null;
       expect(engine.observe(laid).turn!.after.onFace, light).toBe(holds);
       // A Lampstone goes beside the course after its Work (standing.ts `goesBeside`); a Cairn keeps its block and covers
@@ -487,7 +490,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const pick = uidsOf(s, "pick")[0]!;
     const laid = layRow(s, [[heirlooms[0]!, 0], [temper, 1], [heirlooms[1]!, 2], [pick, 3]]);
     const scales = engine.observe(laid).turn!.scales;
-    expect(scales[temper]).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true), counts: true });
+    expect(scales[temper]).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true, 0), counts: true });
     // What the page reads is what the Work does: the Temper's own number after the forecast's Work is its lift.
     expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe((scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>).tiers);
   });
@@ -517,7 +520,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const picks = uidsOf(s, "pick");
     const laid = layRow(s, [[temper, 0], [uidsOf(s, "mark")[0]!, 1], [picks[0]!, 2], [picks[1]!, 3]]);
     const read = engine.observe(laid).turn!.scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>;
-    expect(read).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true), counts: true });
+    expect(read).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true, 0), counts: true });
     expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe(read.tiers);
   });
 

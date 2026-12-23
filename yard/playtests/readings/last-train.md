@@ -1,10 +1,10 @@
-# Last Train: the build of the evening of 22 December 2026 with the harder Act 3 (9d9fe4147), read by 06:01 UTC on 23 December
+# Last Train: The Company Town and The Devil made fights to remember (9f75304842, Hard), read by 15:10 UTC on 23 December 2026
 
-- **A strong human should win about two runs in three on Hard.** Our strongest test player won 21 of 30 runs when it went boldly over the map (hard fights and upgrades, a rest only below half health), so 52 to 83 in 100. By its own, more careful way it won 17 of the same 30. The player with a person's habits won 12 of 30, so 25 to 58 in 100.
-- **Act 1 is no longer where a run is lost.** With habits 27 of 30 runs get out of it, where 15 of 30 did on the build read before. A hard fight there takes 17 of 80 health where it took 29, and The Hangman Express takes 13 where it took 25 and ended no run of any player.
-- **Act 3 bites now.** It ended 7 of the bold player's 9 lost runs, and only 2 were lost before it.
-- **The careful road loses to The Company Town, Act 2's boss.** It ended 8 of the 27 careful runs that met it and 2 of the 30 bold ones, which came with more upgrades. Practice pays there more than rest does.
-- **The dearest ordinary fights are Haywire in Act 2** (17 to 24 health with every player, and it ended one run) **and The Night Herd in Act 3**, which killed twice from about half health or more in the bold player's nine meetings. The Night Herd is mended since, in the build that is live now (c0b850d5d): every third turn a Night Rider sings and does not hit.
-- **The fault of the last page is gone:** nobody sold a whole deck at the last auction in 120 runs.
-- **What to change first:** Haywire, a quarter off what it hits for. The rest can stay as it is.
-- How: 120 runs on Hard, the same 30 starts for four ways of playing that see only what a player sees. The fourth chose its cards by trial fights and won 12 of 30, no better than choosing by its own, so it is not counted above. The live build differs in The Night Herd and was not played.
+- **A strong human should win about seven runs in ten on Hard.** Our strongest test player, going boldly over the map, won 21 of 30 runs, so 52 to 83 in 100. On the build before (210a433a0) it won 25 of the same 30.
+- **A player with a person's habits wins a bit less than half:** 13 of 30, so 27 to 61 in 100, where it won 19 before. On Regular both players win nearly always, 28 of 30 each.
+- **The bosses decide runs now.** They end 8 of the bold player's 9 lost runs. The Company Town takes 15 of 80 health from the bold player and 16 with habits, where it took 7 and 11. It ended 10 of 56 meetings.
+- **The Devil takes 20 health from both players,** where he took 14 and 7, and ended 6 of 40. Half of it goes on turn 1. What kills is his blow once he is aboard, 27 to 55 on turns 5 to 9.
+- **He can still be over soon:** a fight takes 7.9 turns on average, but 13 of 40 end by turn 5.
+- **In Act 3 The Hangman's Widow is the dear one for a player with habits:** 23 health and 2 of 7 runs ended, where the bold player loses 10.
+- **What to change first:** nothing in how hard it is. For a longer last fight, more health for The Devil once he is aboard and not a harder blow. The Coyotes take from 0 to 31 health and may come down a step.
+- How: 60 runs on Hard from the same 30 starts as on the build before, and 60 on Regular, by two test players that see only what a player sees.

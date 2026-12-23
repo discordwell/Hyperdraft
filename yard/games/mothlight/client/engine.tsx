@@ -2,20 +2,25 @@
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 import type { Locks } from "./locks.tsx";
 import type { PlayedCard } from "./flight.tsx";
+import type { Flares, Gust } from "./line.ts";
 import { readFrom } from "./outcome.tsx";
 import { played } from "./played.ts";
 import { goOn } from "./saved.ts";
+import type { Deed, PartKind } from "./road/deed.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
+
+/** An act's keeper comes: who of them have come up so far, by their figures; whether the page holds back its hand and its plates for them; when it was told, on the replay's clock. */
+export type Comes = { readonly who: readonly FigureId[]; readonly hides: boolean; readonly at: number };
 
 /** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), the road, and what ending the turn now costs. */
 export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null; /** The deck without what this fight made. */ readonly owned: Observation["run"]["deck"] };
@@ -27,10 +32,11 @@ export type Paid = { readonly gold: number; readonly health: number };
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
  * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
  * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
- * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx).
+ * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx). `flares`: how often each relic has gone
+ * off, and `gust`: the last heavy blow, for the string of lights (string.tsx).
  */
-export type Local = { readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
+export type Local = { readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
 
 export type Model = {
 
@@ -51,6 +57,11 @@ export type Model = {
   readonly played: PlayedCard | null;
   readonly waits: boolean;
   readonly got: string | null;
+  readonly comes: Comes | null;
+  readonly deed: Deed | null;
+  readonly landed: readonly PartKind[];
+  readonly flares: Flares;
+  readonly gust: Gust | null;
 
   readonly scene: number;
   readonly shell: ShellState;

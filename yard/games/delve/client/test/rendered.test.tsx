@@ -28,7 +28,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -36,7 +36,9 @@ import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, dar
 import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, sleeperWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { foeTouched } from "../answers.ts";
+import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { openingOf } from "../slice.tsx";
@@ -143,6 +145,14 @@ describe("the fight page", () => {
       const name = `${game.content.enemies[e.enemy]!.name} ${e.uid as unknown as number}`;
       expect(tagsWith(page, { "data-figure-tip": foeFigure(e.uid as unknown as number), "data-tip": html(name) }), name).toHaveLength(1);
     }
+  });
+
+  // 2026-12-23, as asked: "pointed at, a foe's edge catches light, with a soft tick, a little lower for a big one; a block of her row too when a card or a rule could touch it".
+  it("has each foe and each block that takes a card answer the pointer, by a name of its own, and a boss by a big one's", () => {
+    const named = (s: DelveState) => [...render(s).matchAll(/data-touched="([^"]*)"/g)].map((m) => m[1]!);
+    const s = firstFight(), blocks = s.inner.screen.screen === "encounter" ? courseOf(engine.observe(s))!.blocks : [];
+    expect(named(s).filter((n) => !n.startsWith("foe:den"))).toEqual(expect.arrayContaining(["foe:e1", "foe:e2", ...blocks.filter((b) => !b.rime && b.shut === undefined).map((b) => `block:${b.at}`)]));
+    expect([foeTouched("delve_stowe", "e3"), foeTouched("delve_miner", "e4")]).toEqual(["big:e3", "foe:e4"]);
   });
 
   it("marks the front foe (M20)", () => {
@@ -638,9 +648,10 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. The next full wave wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a wave toward it, and so does the noise of some cards. The third from now wakes it, with 16 health." });
+    expect(sleeperWords({ ...n, heard: 2 }).line).toContain("The next wakes it, with 16 health.");
     // Where it takes more than one, and once one of them is full.
-    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
+    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toBe("Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. Each full wave stirs it, and the third from now wakes it, with 16 health.");
     expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
     expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
     // Once it is up, no next one is promised.
@@ -1164,6 +1175,18 @@ describe("a tooltip on every control and figure", () => {
     const page = render(s);
     told.forEach((t, k) => expect(tagsWith(page, { "data-figure-tip": toldFigure(k), "data-tip": html(t.name) }), t.name).toHaveLength(1));
   });
+  // As asked, 2026-12-23: "where somebody waits, the boss's bar carries one notch at half with the waiting one's head by it
+  // … Nobody waiting, no notch", "from the fight's first frame".
+  it("cuts the boss's bar at the health that calls in who waits, his figure over it, and nobody waiting leaves it whole", () => {
+    const s = frame(FRAME.fightWaits), [who] = engine.observe(s).turn!.noise!.told;
+    const page = render(s);
+    expect([...page.matchAll(/data-hp-cut="([\d.]+)"/g)].map((m) => Math.floor(Number(m[1])))).toEqual([who!.low!.hp]);
+    const at = tagsWith(page, { "data-at-notch": who!.kind });
+    expect(at).toHaveLength(1);
+    expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
+    const alone = render(frame("tor"));
+    expect([alone.includes("data-hp-cut="), alone.includes("data-at-notch=")]).toEqual([false, false]);
+  });
 });
 
 describe("Names", () => {
@@ -1258,19 +1281,14 @@ describe("a crowded hand", () => {
   // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
   // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
   // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out at its full size, scaled to its place", () => {
+  it("lays each card out no narrower than its words need, scaled to its place", () => {
     const s = frame("hall-8");
     const page = render(s, 1024, 768);
-    const b = boxFor({ w: 1024, h: 768 });
-    if (!b.ok) throw new Error("no box");
-    const l = fightLayout(b.box, [], 0, 8);
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
-    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
-    expect(full.w).toBe(HAND_WIDEST);
+    const slots = cards.map((c) => Number(/[;"]width:(\d+)px/.exec(c)![1]));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
+    for (const w of slots) expect(w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
     expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
   });
 });
@@ -1355,7 +1373,7 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
     s = r.state;
     const n = engine.observe(s).turn!.noise!;
     expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
-    expect(render(s)).toContain("The next full wave wakes it");
+    expect(render(s)).toContain("The second from now wakes it");
     // The last noise short of a wave says that it sleeps on.
     expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
   });
@@ -1386,7 +1404,7 @@ describe("a row that wins the fight while its noise wakes something", () => {
     // Two waves are full at once, so he is stronger than the page said he was, and it says why (a first player, 2026-12-22:
     // six ore dug in one Work, and the number over him went from 16 to 21 with nothing that said why).
     expect(t.after.noise!.marks - t.noise!.marks).toBe(2);
-    expect(den[0]).toContain(`This Work wakes it. Two waves at once: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
+    expect(den[0]).toContain(`This Work wakes it. Heard twice over: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
     const r = engine.step(swung(1000), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     expect(r.state.inner.screen.enc.enemies[0]).toMatchObject({ enemy: "delve_wolf", hp: t.after.noise!.woke!.hp });
@@ -1465,6 +1483,33 @@ describe("a wave that waits for the cleared room", () => {
       if (!r.ok) throw new Error(r.reason);
       expect([n, words(r.state)]).toEqual([n, [false, true]]);
     }
+  });
+});
+
+describe("the one more foe of a fight on Hard", () => {
+  // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
+  // his first move. No sentence more."
+  it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
+    const s = frame("fight-second"), o = engine.observe(s), page = render(s);
+    const [him, ...more] = waitingOf({ obs: o, shown: null, view: null } as never);
+    expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
+    const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
+    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
+    const first = movesOfKind(o.inner, him!.enemy)!;
+    const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
+    const tips = tagsWith(page, { "data-figure-tip": "wave0" });
+    expect(tips).toHaveLength(1);
+    for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
+    expect(page).not.toContain(html(`${him!.name} is coming`));
+  });
+
+  it("stands beside an ordinary room's own second wave, and each says when it comes", () => {
+    const s = frame("fight-one-more"), page = render(s);
+    const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never);
+    expect(waiting.map((w) => [w.from, w.second?.turn])).toEqual([["wave", 2], ["cleared", undefined]]);
+    const line = (id: string) => tagsWith(page, { "data-figure-tip": id })[0]!;
+    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with`);
+    expect(line("wave1")).toContain(`It comes in once every foe in the room has fallen, with ${waiting[1]!.hp} health.`);
   });
 });
 
@@ -1606,43 +1651,42 @@ describe("a chip's name on the stage, with Names on", () => {
 describe("the page after a fight won", () => {
   // Looker-first-timer F5: no page said the fight was won, and the forge's row was there when the ore covered a raise and
   // gone when it did not, with nothing to say a raise takes 3 ore.
-  it("says the fight is won, and says why the forge offers nothing", () => {
+  it("is the fight's own room with what is offered in its rock, and shows her tiles only while there is ore for one", () => {
     const page = render(frame("reward"));
-    expect(tagsWith(page, { "data-won": "" })).toHaveLength(1);
-    expect(page).toContain("You won the fight.");
+    // 2026-12-23, asked for: the end of a won fight is a place, with "No headline, no "TAKE A CARD.", no sheet"; its tiles
+    // lie there "only when there is ore enough for one; no panel, no sentence".
+    expect(tagsWith(page, { "data-won-room": "" })).toHaveLength(1);
+    expect(tagsWith(page, { "data-slab": "" })).toHaveLength(3);
+    expect(tagsWith(page, { "data-way-on": "" })).toHaveLength(1);
+    expect(page).not.toMatch(/<h[1-6]|Take a card\.|You won the fight|Raise a card with/);
     expect(page).not.toContain("data-forge-short");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
-    expect(p).toContain('data-region="forge"');
-    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(p).not.toContain('data-region="forge"');
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
-    for (const page of [p, p2]) expect(page).not.toContain("You have");
+    expect(p2).not.toContain("You have");
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
   // the forge still read "Raise a card with ore." over the raised tile alone: the price line showed only while no tile
   // stood. With nothing on offer the forge says why, in place of its invitation.
-  it("says why the forge offers nothing after a raise that leaves too little ore, in place of its invitation", () => {
+  it("keeps the raised tile where it lies after a raise that leaves too little ore, with no invitation to another", () => {
     const s = frame("reward");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(textOf(before)).toContain(html(FORGE_LINE));
-    expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
     store.settleNow();
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
     expect(textOf(page)).not.toContain(html(FORGE_LINE));
   });
 });
@@ -1930,13 +1974,14 @@ describe("a wall standing in the first fight", () => {
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
     expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
     for (const id of walled) expect(render(frame(id)), id).toContain(html(wallLine(null)));
-    // The opening's hand holds a Brace, whose words say what Guard does, before any wall stands.
+    // The opening's hand holds a Brace, whose words name Guard, a word that says what it does when pointed at.
     if (!wallLine(null).includes("Guard")) return;
     const o = engine.observe(frame("fight"));
     const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
     const guard = hand.find((h) => cardData(game, h.card)?.ops.some((op) => op.op === "guard") === true);
     expect(guard, "a card that gives Guard in the opening hand").toBeDefined();
-    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toContain(GUARD_LINE);
+    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toMatch(/\bGuard\b/);
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2326,11 +2371,8 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
-    const brace = Object.entries(game.content.cards).find(([id]) => cardData(game, id as never)?.ops.some((op) => op.op === "guard") === true);
-    expect(brace, "a card that gives Guard").toBeDefined();
-    const o = engine.observe(firstFight()).inner;
-    const f = faceOf({ uid: 0 as never, card: brace![0] as never, name: brace![1].name, text: "Guard 6.", type: brace![1].type, rarity: brace![1].rarity, tier: 1 } as never, 0, o);
-    expect(f.said.line).toContain(GUARD_LINE);
+    // On a card it is the word Guard that says it, pointed at (the page's keywords).
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2467,7 +2509,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
     const unread = enemies.find((e) => e.moves !== undefined && e.moves.next === undefined && e.intentHidden === true)!;
     expect(read, "a foe whose next move is read").toBeDefined();
     expect(unread, "a foe whose next move is in the dark").toBeDefined();
-    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line;
+    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line;
     const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [];
     expect(line(read)).toContain(order.join(", then "));
     expect(line(read)).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);

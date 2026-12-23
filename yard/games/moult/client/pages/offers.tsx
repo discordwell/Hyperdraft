@@ -1,28 +1,24 @@
-// What a fight or a chest leaves: cards to take one of, or relics. The offer is the page, as large as the window lets it
-// be; what the fight paid stands beside the heading.
+// What a fight or a chest leaves: cards to have one of written into her entry (takes.tsx), or relics, and then what the
+// fight paid stands beside the heading.
 
+import { useEffect } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
-import { useForm } from "../../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
 import { groundOf } from "../stage/scene.ts";
-import { faceOf } from "../table.tsx";
-import { Deal, fitCards } from "./face.tsx";
-import { painted } from "./figures.tsx";
-import { Killed, greatOne } from "./killed.tsx";
+import type { Owned } from "./deck.tsx";
+import { foughtIn } from "./killed.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
-import { Falls, useShut } from "./oyster.tsx";
+import { Falls, Opens, fetchOyster, useOpens } from "./oyster.tsx";
 import type { Props } from "./page.tsx";
-import { Beside, FRIEZE, Heading, Page, Said, Way, keyOf, onPhone, pageObs, roomOf, unitOf, useStill } from "./page.tsx";
+import { Page, Said, Way, keyOf, onPhone, pageObs, useStill } from "./page.tsx";
+import { InOyster, Prize } from "./prize.tsx";
+import { Takes } from "./takes.tsx";
 
 export function Reward(props: Props) {
   const { model, box } = props;
@@ -33,53 +29,54 @@ export function Reward(props: Props) {
   const cards = choice?.choice === "card" ? choice.options : [];
   const relics = choice === null ? [] : relicsOffered(choice);
   const on = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
-  const u = unitOf(box);
-  const phone = onPhone(box);
-  const room = roomOf(box);
   const last = o === null ? undefined : o.run.map?.stops.find((s) => s.id === o.run.map!.at);
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o), ground = fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never);
-  // What a boss leaves is chosen beside what is left of it.
-  const boss = chest || relics.length === 0 || fought === null ? null : greatOne(game.content.cases[fought as never]?.enemies.map((e) => e.enemy) ?? []), beside = (chest && relics.length > 0) || boss !== null;
+  const fell = chest || fought === null ? [] : foughtIn(fought), oyster = chest && relics.length > 0;
   // The replay holds this page once she has taken one: the run has it already, and the page not yet.
   const has = (of: Observation | null, r: string): boolean => of?.run.relics.some((x) => x.relic === r) ?? false;
-  const taken = beside ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
-  useShut(chest);
-  // As with a relic, so with a card: it goes to the deck, and the others drop.
-  const held = new Set(o?.run.deck.map((c) => c.uid)), took = o === model.obs ? null : (model.obs?.run.deck.find((c) => !held.has(c.uid)) ?? null);
-  return (
-    <Page {...props} region="reward" ground={chest || boss !== null ? undefined : ground} className="m-offer">
-      {chest && relics.length > 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={taken === null || still ? undefined : (room) => <Falls room={room} />} from={836} fromPhone={480} />}
-      {boss !== null && <Beside box={box} act={o?.run.act ?? 1} figures={painted("her", "hero/idle")} ground={ground ?? null} stand={(of, room) => <Killed foe={boss} her={of[0]} room={room} />} from={836} fromPhone={480} />}
-      <div className="m-top">
-        <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? "Take one" : "Take it"}</Heading>
-        <PaidOut paid={moreOf(o).paid} brief={beside} />
-      </div>
-      {cards.length > 0 && (
-        <Deal
-          zone="reward"
-          fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : (chest || fought === null ? 230 : 262 + FRIEZE) * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
-          {...(phone ? { laid: 172 } : {})}
-          cards={cards.map((f, i) => ({ id: f.card, drops: took !== null && took.card !== f.card, face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
+  const taken = relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null, still = useStill();
+  const opens = useOpens(oyster && !still ? `${o!.run.act} ${last!.id} ${o!.run.day} ${o!.run.gold} ${o!.run.deck.map((c) => c.uid).join()}` : null) && taken === null;
+  useEffect(() => { if (chest) fetchOyster(); }, [chest]);
+  const ways = on.map((l) => (
+    <Way key={l.key} k={l.key} on={l.action.t === "skipCard" ? "skip" : "leave"}>
+      {l.action.t === "skipCard" ? "Take none" : l.action.t === "leaveRelic" ? "Leave it" : "Go on"}
+    </Way>
+  ));
+  if (o !== null && cards.length > 0) {
+    const held = new Set(o.run.deck.map((c) => c.uid)), took = o === model.obs ? null : (model.obs?.run.deck.find((c) => !held.has(c.uid)) ?? null);
+    return (
+      <Page {...props} region="reward" ground={ground} fell={fell}>
+        <Takes
+          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} strip={ground !== undefined && !onPhone(box)} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
+          cards={cards.map((of) => ({ of, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === of.card) }))}
         />
-      )}
-      {relics.length > 0 && (
-        <div data-region="options" className="m-things" data-as={beside ? "rows" : undefined}>
-          {relics.map((r) => (
-            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" gone={taken !== null && taken !== r} />
-          ))}
-        </div>
-      )}
+      </Page>
+    );
+  }
+  if (o !== null && relics.length > 0) {
+    const offers = { box, act: o.run.act, took: taken?.relic ?? null, none: taken === null && ways, paid: <PaidOut paid={moreOf(o).paid} brief={oyster} />, things: relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) };
+    return (
+      <Page {...props} region="reward">
+        {oyster ? <InOyster {...offers} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} /> : <Prize {...offers} ground={ground ?? null} fell={fell} his={taken === null || !isHis(taken.relic)} />}
+      </Page>
+    );
+  }
+  // Nothing there to have.
+  return (
+    <Page {...props} region="reward" ground={chest ? undefined : ground} fell={fell} className="m-offer">
+      <div className="m-top">
+        <PaidOut paid={moreOf(o).paid} brief={false} />
+      </div>
       <div className="m-foot">
-        {taken === null && on.map((l) => (
-          <Way key={l.key} k={l.key} on={l.action.t === "skipCard" ? "skip" : "leave"}>
-            {l.action.t === "skipCard" ? "Take none" : l.action.t === "leaveRelic" ? "Leave it" : "Go on"}
-          </Way>
-        ))}
+        {ways}
       </div>
     </Page>
   );
 }
+
+/** Whether a relic is one that a great foe has on him, and nobody else. */
+const isHis = (relic: string): boolean => game.content.relics?.[relic as never]?.place !== undefined;
 
 /** `brief`: a jar stands there as its picture alone, and says itself where it is pointed at. */
 function PaidOut(props: { readonly paid: Paid | null; readonly brief: boolean }) {
@@ -104,22 +101,6 @@ function JarFound(props: { readonly id: string; readonly name: string; readonly 
       <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
       {props.brief ? <Said>And a jar: {props.name}</Said> : <>And a jar: {props.name}</>}
     </span>
-  );
-}
-
-/** A thing she can have: its picture, its name and what it does, all of it the press that takes it. `cost`: what stands under it. */
-export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean; readonly cost?: React.ReactNode; readonly why?: string | undefined }) {
-  const store = useStore();
-  // On a phone a hold is how a thing is read, and what the tile itself says may lie below the edge.
-  const words = useForm() === "phone" ? { title: props.name, line: props.says } : { title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" };
-  const tip = useTipOn(words, props.says);
-  return (
-    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
-      <span data-goes={props.art.replace("/", ":")}><Art artKey={props.art} w={200} h={200} fit="contain" /></span>
-      <b>{props.name}</b>
-      <span data-words="rules"><Words text={props.says} way="mark" /></span>
-      {props.cost}
-    </ActionButton>
   );
 }
 

@@ -6,6 +6,8 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyUid, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { cannotPlay, changeStacks, createLog, endTurnPlan, intentHidden, legalActions, mechState, observe } from "../../../packages/core/src/index.ts";
+import type { PlainUse } from "../content/relics.ts";
+import { PLAIN } from "../content/relics.ts";
 import { COUNTED } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -267,6 +269,9 @@ describe("promise 9: nothing is in the cage during the things' turn; only a priz
 
 // ---- promise 10 ----------------------------------------------------------------------------------------------------
 
+/** A trophy's prize money as a fight is won, told beside the cells' own ("paid"): no part of what the end of the turn does. */
+const paysMoney = (ev: string): boolean => (PLAIN as Readonly<Record<string, PlainUse>>)[ev.replace(/^plain:/, "")]?.money !== undefined && ev.startsWith("plain:");
+
 /** The cage's events of a step before the things' turn, each with what it is about: what the end of the turn did. */
 function turnEndEvents(events: readonly LogEntry[]): string[] {
   const out: string[] = [];
@@ -275,7 +280,7 @@ function turnEndEvents(events: readonly LogEntry[]): string[] {
       if ("block" in x) {
         if ((x as EventBlock).block === "enemyTurn") return false;
         if (!go(x.children)) return false;
-      } else if (x.e === "mech" && x.by === CAGE && x.ev !== "paid") out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
+      } else if (x.e === "mech" && x.by === CAGE && x.ev !== "paid" && !paysMoney(x.ev)) out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
     }
     return true;
   };

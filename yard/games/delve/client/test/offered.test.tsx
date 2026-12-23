@@ -10,12 +10,12 @@ import { TALL_STEPS, tallWindow, windowWhole } from "../../../../packages/shell/
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { engine, pagesNext } from "../engine.tsx";
-import { frames } from "../facts.tsx";
 import client from "../index.tsx";
 import { offeredOn, stillAt, wantedOn } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { stillKey, stillSize } from "../skin/stills.ts";
+import { script } from "./scripted.ts";
 
 const box = (viewport: Size, form: "desk" | "phone") => {
   const b = boxFor(viewport, form);
@@ -23,7 +23,7 @@ const box = (viewport: Size, form: "desk" | "phone") => {
   return b.box;
 };
 const DESK = box({ w: 1280, h: 800 }, "desk"), PHONE = box({ w: 844, h: 390 }, "phone");
-const scripted = frames.scripted(null);
+const scripted = script(null).frames;
 const save = (id: string): DelveState => structuredClone(scripted.find((f) => f.id === id)!.save as DelveState);
 
 describe("the cards offered next", () => {
@@ -41,13 +41,17 @@ describe("the cards offered next", () => {
     expect(wantedOn(obs!, DESK).map((c) => c.card)).toEqual([...offered, ...new Set(obs!.inner.run.deck.map((c) => c.card))]);
   });
 
-  it("are Tansy's while the map is open, and no other stop is opened to look", () => {
+  it("are a stall's while the map is open, and no other stop is opened to look", () => {
     const s = save("run-elite"), map = s.inner.run.map!;
-    expect(pagesNext(engine.observe(s)), "no way on from here is hers").toEqual([]);
-    const [tansys] = Object.entries(game.content.map!.kinds).find(([, k]) => k.does.does === "fence")!;
     const next = map.stops.filter((x) => (map.at === null ? x.row === 0 : map.stops.find((y) => y.id === map.at)!.to.includes(x.id)));
-    const stops = map.stops.map((x) => (next.includes(x) ? { ...x, kind: tansys as typeof x.kind } : x));
-    const at = engine.observe({ ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, stops } } } });
+    /** The run with every way on from here a stop that does this. */
+    const all = (does: string) => {
+      const [kind] = Object.entries(game.content.map!.kinds).find(([, k]) => k.does.does === does)!;
+      const stops = map.stops.map((x) => (next.includes(x) ? { ...x, kind: kind as typeof x.kind } : x));
+      return engine.observe({ ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, stops } } } });
+    };
+    for (const does of ["event", "either"]) expect(pagesNext(all(does)), does).toEqual([]);
+    const at = all("fence");
     expect(pagesNext(at)).toHaveLength(next.length);
     for (const open of pagesNext(at)) {
       const page = open()!, cards = offeredOn(page, DESK).map((c) => c.card);

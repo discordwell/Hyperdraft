@@ -17,6 +17,22 @@ In the client: `terms`, and `wiki` for what the pages draw with the game's own p
 is refused, which page a tooltip's title leads to). `tutorial` is the first fight's guide: a few steps, each a few words beside
 the thing to touch. It runs once, can be skipped at any step, and Settings can ask for it again.
 
+A game has one first lesson, of three kinds (`lessonOf` in `src/game.ts`; a game with two does not start). They share the
+device's mark, SKIP and Settings' row. They are kept apart, for the kit to make one of: each leads in its own way.
+
+- `lesson` (`src/lesson/`): the kit's. Positions of the fight with only the step's orders open, and a heading, a sentence
+  and Next in the run bar's place. `harness/ground/client/lesson.ts` is one of three steps.
+- `coached` (`src/wiki/Coached.tsx`): steps on one fight that goes on from step to step, each done by doing it, with an end
+  of its own. The Beast's: `games/beast/client/lesson.ts`.
+- `boards`: small boards, one for each step.
+
+`boards` is what somebody new plays before a first run (`src/app/Boards.tsx`): up to about six small boards, each one thing
+to do, said in at most eight words and done by doing it. A board is a state of the game's own engine (`Engine.starts`), so
+the real page, cards and rules play it. The next board opens when the step's `came` says true, the same one again when it
+says false, and after two wrong tries `at` rings the whole move. It opens over the run just begun, which waits in its slot,
+once in a browser nobody has played in. SKIP ends it at any moment and Settings opens it again. Nothing in it is saved or
+counted. `?start=<board>` opens one by its name. Delve! has one: `games/delve/content/lesson.ts` and `client/lesson.ts`.
+
 ## Asking
 
 The box answers from the game's own pages at once, with no line to the site. Where the page is the site's, a model answers
@@ -52,6 +68,8 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
 | `plan.ts`, `own.stops`, `apart: true` | A stop of its own for a gift no other of its kind gives: `first: { apart: true, name: "First fight", offers }` for what the first fight alone pays. Without it the offers stand at every fight |
 | `plan.ts`, `own.signs` | The marks your map draws its stops by, on the page a run is planned from: `{ fight: "<path …/>", last: …, unknown: … }` by the map's own kinds, each the inside of an SVG 24 units square in `currentColor`. State all of them or none: the page never draws some of yours and some of its own |
+| `plan.ts`, `better` of a plan of its own | The game's word for a card made better, as it comes so: "refitted". A game on core has it from its own words |
+| `plan.ts`, `look` | The page's colours, faces and corners where the skin's do not do: `round` ("0px", "999px") for its presses, which a skin does not say |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |

@@ -15,11 +15,13 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { guestTip } from "../mechanics/cage/ops/crowd.ts";
 import { CREEPED_TIP } from "../mechanics/cage/ops/dread.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { ON_CAMERA_RULE } from "../mechanics/cage/ops/show.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { Trophies } from "../mechanics/types.ts";
 import { art, look, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
+import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
 import { HYPE_INTO } from "./cage.tsx";
 import { UprightCover } from "./cover.tsx";
@@ -33,6 +35,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { storySince } from "./seam.ts";
 import { runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -41,8 +44,11 @@ import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { coached } from "./lesson.ts";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
+import { turn } from "./turns.ts";
+import { wearTurns } from "./skin/turns.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -146,9 +152,9 @@ export const words: GameWords = {
     "Special Guest": cap(guestTip(NONE_HELD).replace(/^Special Guest: /, "")),
     prize: MARKS.prize.tip,
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
-    "Used up": "Once played, it's out until the fight ends.",
+    "Used up": `Once played, it's out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
     "Gone for good": "Once played, it's out of your deck for the rest of the run.",
-    dare: "A bet on your next door. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
+    dare: "A bet on your next door, and its card is used up. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
   },
   // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
@@ -189,6 +195,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
+  coached,
   engine,
   skin: skins,
   art,
@@ -203,11 +210,14 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.
   audio,
+  // The numbers of a blow, as large as it is and there to be read (numbers.tsx; 2026-12-23).
+  numbers,
   hooks: null,
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
@@ -218,6 +228,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { scene: UprightCover },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
+  turn,
 };
 
 /**
@@ -226,5 +237,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
+
+// The page's own sheet, for how one page becomes the next; a test draws no page.
+if (typeof document !== "undefined") {
+  wearTurns(document);
+}
 
 export default defineGame<Shape>(clientWith(DRESS));

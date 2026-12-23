@@ -1,0 +1,211 @@
+// The act's map as this act's rock cut open (the coordinator, 2026-12-23; skin/hillmap.ts draws it): where the page lays the
+// rooms, on a desk down the page and on a phone across it, what each is to Wren by the map and her own way through the act,
+// and the picture under the page's signs.
+
+import type { CSSProperties } from "react";
+import { useMemo } from "react";
+import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
+import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import { mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import type { DugStop } from "../mechanics/types.ts";
+import { usePixels } from "./card.tsx";
+import type { MapHeads } from "./shape.tsx";
+import { artOf, stopOf } from "./lastdig.tsx";
+import { Cells, Painted, cellOf } from "./painted.tsx";
+import { HALL_MORE } from "./phone/pages.tsx";
+import { GROUND, INK, RUN } from "./skin.tsx";
+import { PLACE } from "./skin/cut.ts";
+import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
+import { hillMap, wayInto, wrenIn } from "./skin/hillmap.ts";
+
+type Point = { readonly x: number; readonly y: number };
+type Open = Readonly<Record<string, ActionKey>>;
+
+// ---- where the rooms lie ---------------------------------------------------------------------------------------------
+
+/** Where a page has an act's rooms, in design px from the left and the top of what the rock fills. */
+export type HillPlaces = {
+  /** Each stop's sign: its middle, and how large the signs are. */
+  readonly signs: ReadonlyMap<string, Point>;
+  readonly goes: Hill["goes"];
+  readonly size: number;
+  /** Each stop's room in the rock. */
+  readonly rooms: ReadonlyMap<string, Rect>;
+  /** Who waits in the boss's hall stands in this box, clear of the sign, and whoever waits with him in this one. */
+  readonly boss: Rect;
+  readonly beside: Rect;
+  /** How far down the act's ground starts: the grass, or the ground of the act before. */
+  readonly top: number;
+  /** How far down the page the map may go. */
+  readonly foot: number;
+  /** Where the rock is bare of rooms and of the page's own things, at the sides. */
+  readonly bare: readonly Rect[];
+  /** From where the sky over it is clear of the page's words, for her house; null where it has no room. */
+  readonly clear: number | null;
+};
+
+/** Her house and the lamp by it, on the grass, in px at the most. */
+export const HOUSE_W = 130;
+
+/** The rock between one row's rooms and the next, the boss's hall beside a room's row, the ground over the first, how far left of the middle her house starts, clear of the place's name over it, and how far beside the rooms the rock is bare. */
+const DESK = { gap: 16, hall: 1.55, over: 24, house: 385, side: 20 } as const;
+
+/**
+ * Down a desk's page, in `box`: a row of rooms under each other and the boss's hall, taller and wide, at the foot. In it he
+ * stands in the middle, his sign to his left and whoever waits with him to his right.
+ */
+export function deskPlaces(map: MapFacts, box: Rect): HillPlaces {
+  const lay = mapLayout(map, "down"), last = map.stops.find((s) => s.kind === LAST_STOP)?.id;
+  const rows = Math.max(1, ...[...lay.values()].map((p) => p.row));
+  const widest = Math.max(1, ...[...lay.values()].map((p) => [...lay.values()].filter((q) => q.row === p.row).length));
+  const pitch = (box.h - DESK.over) / (rows + DESK.hall), apart = box.w / (widest + 1);
+  const size = Math.max(44, Math.min(60, pitch * 0.62, apart * 0.6)), high = pitch - DESK.gap, wide = Math.min(high * 2.3, apart * 0.8);
+  const hall = { h: pitch * DESK.hall - 4, w: Math.min(box.w * 0.6, pitch * DESK.hall * 2.7) };
+  const hard = new Set(map.stops.filter((s) => stopOf(s) === "hard").map((s) => s.id));
+  const signs = new Map<string, Point>(), rooms = new Map<string, Rect>(), middle = box.x + box.w / 2, foot = box.y + DESK.over + rows * pitch;
+  const at: Rect = { x: middle - hall.w / 2, y: foot, ...hall };
+  for (const [id, p] of lay) {
+    const x = box.x + p.x * box.w, y = box.y + DESK.over + p.row * pitch + high / 2;
+    // A sign stands a little over its room's middle, for what hangs under it, and in a hard room beside who waits there.
+    signs.set(id, id === last ? { x: at.x + hall.w * 0.17, y: at.y + hall.h / 2 } : { x: hard.has(id) ? x + wide * 0.12 : x, y: y - 5 });
+    rooms.set(id, id === last ? at : { x: x - wide / 2, y: y - high / 2, w: wide, h: high });
+  }
+  const top = box.y + DESK.over - 14, all = [...rooms.values()], from = Math.min(...all.map((r) => r.x)) - DESK.side, to = Math.max(...all.map((r) => r.x + r.w)) + DESK.side;
+  return {
+    goes: "down", signs, size, rooms, top, foot: box.y + box.h, bare: [{ x: 0, y: top, w: from, h: box.y + box.h - top }, { x: to, y: top, w: box.x + box.w - to, h: box.y + box.h - top }].filter((r) => r.w > 0), clear: middle < DESK.house + 8 ? null : middle - DESK.house,
+    boss: { x: at.x + hall.w * 0.29, y: at.y + 14, w: hall.w * 0.42, h: hall.h - 18 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
+  };
+}
+
+/** Across a phone's page, in `box`, its signs where `c` stands them (phone/map.tsx `acrossCentres`): a column of rooms after each other and the boss's hall at the end, where he stands over his sign and whoever waits with him is under it. */
+export function phonePlaces(map: MapFacts, box: Rect, c: { readonly stop: number; readonly at: ReadonlyMap<string, Point> }, clear: number | null): HillPlaces {
+  const lay = mapLayout(map), last = map.stops.find((s) => s.kind === LAST_STOP)?.id;
+  const rows = Math.max(0, ...[...lay.values()].map((p) => p.row)) + 1;
+  const widest = Math.max(1, ...[...lay.values()].map((p) => [...lay.values()].filter((q) => q.row === p.row).length));
+  const pitch = box.w / (rows + HALL_MORE), wide = pitch - 10, high = Math.min(box.h / widest - 8, wide), rooms = new Map<string, Rect>(), foot = last === undefined ? undefined : c.at.get(last);
+  for (const [id, p] of c.at) rooms.set(id, { x: p.x - wide / 2, y: p.y - high / 2, w: wide, h: high });
+  const sign = foot ?? { x: box.x + box.w, y: box.y + box.h / 2 }, hall = pitch * (1 + HALL_MORE) - 6, over = Math.min(sign.y - c.stop / 2 - box.y, hall);
+  const at: Rect = { x: sign.x - hall / 2, y: sign.y - c.stop / 2 - over, w: hall, h: over + c.stop + Math.min(44, box.y + box.h - sign.y - c.stop / 2) };
+  if (last !== undefined) rooms.set(last, at);
+  return { goes: "across", signs: c.at, size: c.stop, rooms, top: box.y - 10, foot: box.y + box.h, bare: [], clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
+}
+
+// ---- what the rooms are ----------------------------------------------------------------------------------------------
+
+/** The stops a way still leads to from where she stands, or from the act's start. */
+function reached(map: MapFacts, open: Open): ReadonlySet<string> {
+  const out = new Set<string>(), todo = [...Object.keys(open), ...(map.at === null ? map.stops.filter((s) => !map.paths.some(([, b]) => b === s.id)).map((s) => s.id) : map.paths.filter(([a]) => a === map.at).map(([, b]) => b))];
+  for (let id = todo.pop(); id !== undefined; id = todo.pop()) {
+    if (out.has(id)) continue;
+    out.add(id);
+    for (const [a, b] of map.paths) if (a === id) todo.push(b);
+  }
+  return out;
+}
+
+/** What each stop is to her: one no way of hers leads to any more is as one she went past. */
+export function roomStates(map: MapFacts, open: Open): ReadonlyMap<string, RoomState> {
+  const ahead = reached(map, open);
+  return new Map(map.stops.map((s) => [s.id, s.been === "taken" ? "dug" : open[s.id] !== undefined ? "next" : s.been === undefined && ahead.has(s.id) ? "ahead" : "passed"] as const));
+}
+
+/**
+ * Where whoever waits at a stop stands, where there is as much room as he is wide: the boss in the middle of his hall, and
+ * in a hard room he stands left of its sign.
+ */
+export function standsAt(places: HillPlaces, stop: MapFacts["stops"][number]): Rect | undefined {
+  if (stop.kind === LAST_STOP) return places.boss;
+  const room = places.rooms.get(stop.id)!, w = places.signs.get(stop.id)!.x - places.size * 0.56 - room.x - 5;
+  return stopOf(stop) !== "hard" || w < 30 ? undefined : { x: room.x + 3, y: room.y, w, h: room.h - 3 };
+}
+
+/** The part of the picture that answers as a stop's sign does: who waits there, while he is ahead and drawn. */
+export function reachOf(map: MapFacts, open: Open, heads: MapHeads | undefined, places: HillPlaces): (stop: MapFacts["stops"][number]) => Rect | undefined {
+  const states = roomStates(map, open);
+  return (s) => (heads?.[s.id] === undefined || states.get(s.id) === "dug" || states.get(s.id) === "passed" ? undefined : standsAt(places, s));
+}
+
+/** The map as its picture draws it, in cells of `cell` px. `dug`: the stops she has made in the act; `heads`: who waits at a stop, by its id, where the map tells it. */
+export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly DugStop[], heads: MapHeads, places: HillPlaces, room: Size, cell: number): Hill {
+  const w = Math.ceil(room.w / cell), h = Math.ceil(room.h / cell), at = new Map(map.stops.map((s, i) => [s.id, i])), states = roomStates(map, open);
+  const about = (r: Rect): About => ({ x: Math.round((r.x + r.w / 2) / cell), y: Math.round((room.h - r.y - r.h / 2) / cell), w: Math.round(r.w / cell), h: Math.round(r.h / cell) });
+  const rooms = map.stops.map((s): Room => {
+    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id]?.foe, stands = standsAt(places, s);
+    return {
+      ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
+      ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who), box: about(stands) } }),
+    };
+  });
+  const ways = map.paths.map(([a, b]) => {
+    const p = states.get(a)!, q = states.get(b)!;
+    return { from: at.get(a)!, to: at.get(b)!, state: p === "dug" && q === "dug" ? "dug" : a === map.at ? q : p === "dug" || p === "passed" || q === "passed" ? "passed" : "ahead" } as const;
+  });
+  return { w, h, goes: places.goes, act: act - 1, top: h - Math.round(places.top / cell), bare: places.bare.map(about), clear: places.clear === null ? null : Math.round(places.clear / cell), rooms, ways, at: map.at === null ? null : (at.get(map.at) ?? null) };
+}
+
+// ---- the picture -----------------------------------------------------------------------------------------------------
+
+/** The picture's rows of cells, about. */
+const CELLS = { desk: 440, phone: 320 } as const;
+
+/** Wren on her way to a stop: how long it takes her, in ms, and in how many steps. */
+export type Walk = { readonly to: string; readonly ms: number; readonly steps: number };
+
+/** Wren and her lamp in the room she stands in, or on her way down her tunnel to where it breaks into the one she goes to. */
+function Wren(props: { readonly hill: Hill; readonly cell: number; readonly walk: (Omit<Walk, "to"> & { readonly to: number }) | null }) {
+  const { hill, cell, walk } = props, room = hill.rooms[hill.at ?? walk?.to ?? -1];
+  const she = useMemo(() => (room === undefined ? null : wrenIn(room)), [room?.x, room?.y, room?.w, room?.h]);
+  if (she === null) return null;
+  const at = (p: Point): CSSProperties => ({ position: "absolute", left: p.x * cell, bottom: p.y * cell });
+  if (walk === null) return <span data-wren="" style={at(she)}><Cells of={she.pic} cell={cell} /></span>;
+  // She goes at one pace round every corner of the way.
+  const way = wayInto(hill, walk.to), [start, end] = [way[0]!, way.at(-1)!], gone = [0];
+  way.slice(1).forEach((p, i) => gone.push(gone[i]! + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y)));
+  const frames = way.map((p, i) => `${((100 * gone[i]!) / gone.at(-1)!).toFixed(1)}% { transform: translate(${((p.x - start.x) * cell).toFixed(1)}px, ${((start.y - p.y) * cell).toFixed(1)}px); }`);
+  return (
+    <span data-wren="walks" style={{ ...at({ x: start.x - she.pic.w / 2, y: start.y }), animation: `delve-hill-way ${walk.ms}ms linear both` }}>
+      <style>{`@keyframes delve-hill-way { ${frames.join(" ")} } @keyframes delve-hill-step { 0%, 100% { transform: none; } 45% { transform: translateY(${-2 * cell}px); } }`}</style>
+      <span style={{ display: "block", animation: `delve-hill-step ${walk.ms / walk.steps}ms ease-in-out ${walk.steps}` }}>
+        <Cells of={she.pic} cell={cell} flip={end.x < start.x} />
+      </span>
+    </span>
+  );
+}
+
+/** The act's rock over `room`, the whole of the page under its bar, and Wren on it; `walk` where she goes to a stop now. */
+export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form; readonly walk?: Walk | null }) {
+  const { room, places, act, walk = null } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
+  const hill = hillOf(props.map, props.open, act, props.dug, props.heads ?? {}, places, room, cell);
+  const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? GROUND.fell.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
+  return (
+    <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
+      <Painted region="section" w={hill.w} h={hill.h} cell={cell} of={JSON.stringify(hill)} parts={() => hillMap(hill)} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="at once">
+        <Wren hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
+      </Painted>
+    </div>
+  );
+}
+
+// ---- what the page lays over it --------------------------------------------------------------------------------------
+
+/** The dark of the rock round a sign, so that it reads on any bed. */
+const DARK = `drop-shadow(0 2px 0 ${INK.coal}) drop-shadow(0 0 3px ${INK.coal})`;
+
+/**
+ * A stop's sign on the rock. One she can take is a lit board; one ahead is its glyph alone in the dark of its room, one out
+ * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at.
+ */
+export function signLook(state: RoomState, planned: boolean): CSSProperties {
+  const lit = { background: "var(--hot)", border: `3px solid ${INK.amber}`, boxShadow: `0 0 0 2px ${INK.coal}, 0 0 22px 6px ${INK.amber}66` };
+  const bare = { background: "transparent", border: "3px solid transparent", boxShadow: planned ? "inset 0 0 0 3px var(--hot)" : "none", filter: DARK };
+  return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : state === "passed" ? 0.45 : 1 };
+}
+
+/** Wren, in the last room she has dug: the picture has her, and this says her name to whoever points at her. */
+export function HereSpot(props: { readonly hero: string; readonly room: Rect }) {
+  const { room: r } = props, tip = useTip({ title: props.hero, line: `${props.hero} is here.` }, { focusable: false });
+  return <span {...tip} role="img" aria-label={`${props.hero} is here`} data-here-mark="" style={{ position: "absolute", left: r.x, top: r.y, width: r.w * 0.38, height: r.h, zIndex: 1 }} />;
+}

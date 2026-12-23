@@ -35,7 +35,8 @@ export const ashCards: CardDef[] = [
     "Gain $0. Burn any number of cards. Gain $2."], { burns: true }),
   card("cinders", "Flying Cinders", "uncommon", 2, (up) => [does("burn"), (up ? sweep : hit)(9, scale(own("ashes"), 1))],
     "Burn a card. Deal $1."),
-  card("letters", "Letters Home", "uncommon", 0, () => [],
+  // Free to burn with another card, but not free to play: it was played 60 times of 62 (readings, 2026-12-23).
+  card("letters", "Letters Home", "uncommon", 1, () => [],
     ["When this burns, gain $b0 and draw $b1.",
     "When this burns, gain $b0 and $b1, and draw $b2."], { stays: true, burns: true, whenBurns: (up) => [grit(3), ...(up ? [oil(1)] : []), draw(1)] }),
   card("ashmoths", "Ash Moths", "uncommon", 1, (up) => [does("burnUpTo", 2), does("firefly", just(own("burnt"), 2 + up))],
@@ -45,7 +46,7 @@ export const ashCards: CardDef[] = [
     ["Burn up to #0 cards. Deal $1.",
     "Burn up to #0 cards. Deal $1. Costs 1 less for every 3 burned."], { less: (up) => (up ? { by: just(own("burnedBy3")) } : null) }),
   habit("boats", "Burn the Boats", "rare", 2, () => [does("spend", 0)], (up) => [rule("boats"), on("burned", [sweep(6 + 2 * up)])],
-    "Each turn, spend all your energy. Your cards cost nothing, and all but Powers burn. Whenever a card burns, deal $t0.0."),
+    "You have no energy. Your cards cost nothing, and all but Powers burn. When a card burns, deal $t0.0."),
   card("bonfire", "Beach Fire", "rare", 0, (up) => [does("burnHand"), draw(scale(own("burnt"), 1)), ...(up ? [oil(1)] : [])],
     ["Burn your hand. Draw as many cards and one more.",
     "Burn your hand. Draw as many cards and one more. Gain $2."], { burns: true }),

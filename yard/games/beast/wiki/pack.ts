@@ -2,6 +2,7 @@
 // questions (questions.ts) both say. Nothing here is typed that the game's content or its mechanics' tuning holds, so a
 // tuned number changes the page and the answer together, and test/wiki-questions.test.ts plays the answer again.
 
+import type { CaseDef } from "../../../packages/core/src/index.ts";
 import { goldText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -9,12 +10,12 @@ import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
-import { WAITS_FOR, makersFor } from "../mechanics/cage/offers.ts";
+import { cageOps } from "../mechanics/cage/data.ts";
+import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
-import type { TrophyKey } from "../mechanics/types.ts";
 
 export { numberWord };
 
@@ -83,6 +84,24 @@ export const readMakes = eco.studyUpgrades;
 export const bossHeals = (on: "regular" | "hard"): string => (eco.bossHealMissing[on] === 10000 ? "all" : `${share(eco.bossHealMissing[on])} of`);
 /** How much more nerve a boss and a Hard fight's big thing have on Hard. */
 export const hardNerve = share(eco.hard.eliteBossHp - 10000);
+/** How many hundredths more nerve the things of Acts 2 and 3 have on Hard that have more by their own data (content/hard.ts `hardNerveOf`), before the big ones' share. */
+const nerveMore = Math.max(0, ...Object.values(content.enemies).map((e) => Math.round((100 * (e.hardBaseHp ?? e.hp)) / e.hp - 100)));
+/** What Hard adds over the nerve, the card and the healing: a harder push, a harder blow, and one more at the door (content/hard.ts). The run's page, the glossary and an answer say it. */
+export const hardMore: readonly string[] = (() => {
+  const cases = Object.values(content.cases);
+  const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
+  const pushes = [...new Set(cases.map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
+  const blowIn = (c: CaseDef): number => hardBlowIn(game, c, c.enemies[0]!.enemy, 1, 2);
+  const harder = cases.filter((c) => blowIn(c) > 0);
+  const blows = [...new Set(harder.map(blowIn))].sort((a, b) => a - b).map(String);
+  const doors = cases.filter((c) => c.hardWaves !== undefined);
+  return [
+    ...(nerveMore === 0 ? [] : [`Many things of Acts 2 and 3 have more nerve too, up to ${nerveMore}%.`]),
+    ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't at the front gate, or in a room one hand long.`),
+    ...(harder.length === 0 ? [] : [`In most fights of ${acts(harder)}, each move that hits you hits harder from turn two on, by ${listedOr(blows)}, shared out over its hits. At the front gate only the Doorman's do.`]),
+    ...(doors.length === 0 ? [] : [`In some fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as the others are shut in.`]),
+  ];
+})();
 /** The card a deck starts with on Hard. */
 export const hardCard = content.cards[content.hardJunk]!.name;
 export const removal = eco.removal;
@@ -104,18 +123,11 @@ const kinds = content.map!.kinds;
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 
-/** The rarities a card is offered at, commonest first. */
-const OFTEN: readonly string[] = ["common", "uncommon", "rare"];
-/**
- * The trophies that come only to a run that holds something they act on (mechanics/cage/offers.ts), each with what that is
- * and everything that brings it by name, cards first; `some` is three of them, the commonest cards and a trophy last.
- */
-export const waiting = Object.keys(WAITS_FOR).map((key) => {
-  const id = trophyId(key as TrophyKey);
-  const { mark, cards, relics } = makersFor(game, id)!;
-  const trophies = relics.map((r) => content.relics[r]!.name);
-  const often = [...cards].sort((a, b) => OFTEN.indexOf(content.cards[a]!.rarity) - OFTEN.indexOf(content.cards[b]!.rarity)).map((c) => content.cards[c]!.name);
-  return { key, id, name: content.relics[id]!.name, mark, makers: [...cards.map((c) => content.cards[c]!.name), ...trophies], some: [...often.slice(0, trophies.length > 0 ? 2 : 3), ...trophies.slice(0, 1)] };
-});
-/** What makes a mark that some trophy waits for, by name. */
-export const makersOf = (mark: (typeof waiting)[number]["mark"]): readonly string[] => waiting.find((w) => w.mark === mark)!.makers;
+/** The trophies met in some acts alone (content/relics.ts), each with those acts said. */
+export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length === 1 ? "only in the last act" : `from Act ${Math.min(...r.acts)} on` }]));
+
+/** What makes a thing a Special Guest, by name: the cards with such a face, then Name Tags. */
+export const guestMakers: readonly string[] = [
+  ...Object.values(content.cards).filter((c) => c.type !== "junk" && [c.base, c.upgraded].some((f) => cageOps(f.effect).some((o) => o.ev === "guest"))).map((c) => c.name),
+  content.relics[trophyId("name_tags")]!.name,
+];

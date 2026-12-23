@@ -96,6 +96,11 @@ describe("a look in a game's own observation, and its line", () => {
     expect(lookIn({}, null)).toBeNull();
   });
 
+  it("draws none in a game whose own page draws its looks", () => {
+    const look = obs([], [card(7), card(2)]) as never;
+    expect([lookIn({}, look) === null, lookIn({ sort: "own" }, look)]).toEqual([false, null]);
+  });
+
   it("says the shell's line unless the game gives its own, and names no left with one card", () => {
     const two = sortChoiceOf(obs([], [card(7), card(2)]))!;
     const one = sortChoiceOf(obs([], [card(7)]))!;

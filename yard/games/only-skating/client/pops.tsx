@@ -67,12 +67,12 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
 }
 
 /** A part in the run bar, ringed as it does something. */
-export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[] }) {
+export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[]; readonly size?: number }) {
   const { part, pops } = props;
   const lit = pops.filter((p) => p.relic === part.relic).at(-1);
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
-      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} />
+      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} {...(props.size === undefined ? {} : { size: props.size })} />
       {lit !== undefined && <span key={lit.k} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -3, borderRadius: "50%", border: "3px solid var(--hot)", boxShadow: "0 0 10px 2px var(--hot)", opacity: 0, animation: `skate-held ${POP_MS}ms ease-out`, pointerEvents: "none" }} />}
     </span>
   );
@@ -108,14 +108,16 @@ export function FixNotes(props: { readonly o: Observation; readonly phone?: bool
   );
 }
 
-/** Beside a Bailiff's intent under the Crossed Ledger: whose his hits are now. */
-export function SentMark(props: { readonly line: LineView; readonly foe: number; readonly name: (uid: number) => string; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly size: number }) {
-  const to = props.line.sent.find((x) => x.from === props.foe)?.to;
+/** With a foe's signs, what it owes her in the Crossed Ledger: left of the row it is drawn in, on a phone hung under it, where the next foe's row leaves no room beside. It covers none of them. */
+export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: true }) {
+  const phone = props.phone === true;
+  const n = props.line.owes.find((x) => x.foe === props.foe)?.n ?? 0;
   const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
-  if (to === undefined || held === undefined) return null;
+  if (n === 0 || held === undefined) return null;
   return (
-    <span data-sent={to} style={{ position: "absolute", left: props.at.x, top: props.at.y - props.size, zIndex: "var(--z-live)" }}>
-      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `He hits ${props.name(to)}, not you.` }} size={props.size} />
+    <span data-owes={n} style={{ position: "absolute", ...(phone ? { left: 0, top: "100%", marginTop: 2 } : { right: "100%", bottom: 0, marginRight: 4 }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1 }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={phone ? 24 : 34} />
+      <span className="display">{n}</span>
     </span>
   );
 }

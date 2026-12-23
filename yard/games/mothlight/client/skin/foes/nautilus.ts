@@ -117,11 +117,11 @@ export const nautilus: Build = (kit) => {
   spout.tube(fade(sheath, pale, 0, 1), 14, 18, (t) => [5 - 19 * t, 1 - 3.4 * t * t, 0], (t) => mix(5.6, 3.7, t) + 1.5 * ramp(t, 0.8, 1), 1, (t) => 0.1 + 0.75 * ramp(t, 0.72, 1));
   spout.oval(ink, -13.6, -2.1, 0, 0.9, 3.9, 3.9, 0.3);
 
-  kit.moves(({ time, wind, strike, hit, move, blow, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, blow, tell }) => {
     const known = tell("learns"), fallen = tell("fallen"), clever = clamp(known / 5);
     times(ROOMS, (i) => {
       const lit = clamp(known - i);
-      kit.lamps[FIRST + i] = (0.012 + 0.46 * lit * (1 + 0.07 * sin(time * 2.3 + i * 2.1) + 0.04 * sin(time * 11 + i)) + 0.16 * lit * strike) * (1 - fallen);
+      kit.lamps[FIRST + i] = (0.012 + 0.46 * lit * (1 + 0.07 * sin(time * 2.3 + i * 2.1) + 0.04 * sin(time * 11 + i)) + 0.16 * lit * flares) * (1 - fallen);
     });
     const jet = move === 0 ? strike : 0, lash = move === 1 ? strike : 0, shut = move === 2 ? strike : 0, bite = move === 3 ? strike : 0;
     const drawn = move === 1 ? wind : 0, wary = move === 2 ? wind : 0, rear = move === 3 ? wind : 0, fill = move === 0 ? wind : 0;

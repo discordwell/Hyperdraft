@@ -18,7 +18,7 @@ import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, scrip
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
-import { COURSE_SPAN, nextOf } from "../table.tsx";
+import { COURSE_SPAN, nextInDark, nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
@@ -161,6 +161,8 @@ describe("the scripted frames", () => {
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         const o = engine.observe(back);
         expect(o, f.id).toEqual(engine.observe(f.save as DelveState));
+        const c = engine.counted!(back);
+        expect([facts.truth(c), facts.where!(c)], `${f.id}, by its counts alone`).toEqual([facts.truth(o), facts.where!(o)]);
         // The wagers' frames play a deal of the game's; every other plays the variant asked for.
         expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
@@ -368,13 +370,12 @@ describe("the screen list's frames", () => {
     }
   });
 
-  it("open a pool piece's fight on its opening line", () => {
+  it("open a pool piece's fight with nothing said over it", () => {
     const s = stateOf(FRAME.piece);
-    expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE.case);
+    expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE);
     const o = obsOf(FRAME.piece).inner.screen;
-    expect(o.view === "encounter" && o.case.id).toBe(PIECE.case);
-    // The line said over the stage as the fight opens (core StageView.line, rule 175), the pack's own (A4).
-    expect(o.view === "encounter" && o.stage.line).toMatchObject({ says: PIECE.says, narrated: true });
+    expect(o.view === "encounter" && o.case.id).toBe(PIECE);
+    expect(o.view === "encounter" && o.stage.line).toBeNull();
   });
 
   it("end a whole run won: its summary, then the credits", () => {
@@ -532,7 +533,7 @@ describe("the facts", () => {
           hidden++;
           // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6). One
           // just in does nothing in the coming foes' turn, seen or not, and its chip says that first (table.tsx `intentOf`).
-          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
+          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: (x.justIn ? ["waits"] : nextInDark(x.enemy, x.moves)!.hits ? ["hit", "unread"] : ["act"]).map((glyph) => ({ glyph, n: null, times: 1 })) });
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).

@@ -1,10 +1,9 @@
-# Moult: the build in which old Shell counts double (34a77dd4e), read by 09:38 UTC on 23 December 2026
+# Moult: the build whose late rooms open with a blow (a63e28c49) and the mended Dowager (983742206), read by hand by 14:23 UTC on 23 December 2026
 
-- **A strong human who plans two turns ahead still wins nearly every run on Hard.** Five starts were played by hand and all five were won, with 46, 50, 50, 10 and 68 of 70 health at the end. On the build before (b9351856d) it was nine of ten.
-- **Waiting with the moult is a choice now, but only sometimes.** Of 86 first moults in Acts 2 and 3, 71 came on turn 1 and 15 on turn 2. Waiting nearly always paid: 32 Might instead of 16 against Thumb-splitter, 52 instead of 10 against Perkin Loy.
-- **Gin Trap takes that choice away.** With it nearly every hand ends the fight at once, so there is nothing to wait for. The four runs that had it waited 8 times in 70 and never in Act 3; the one without it waited 7 times in 16 and went best.
-- **Act 3 before its boss is still too kind.** Doorhead and Master Gunner fell on turn 1 in all four runs that met them, and The King's Tongue, with 560 health, in all three.
-- **Three things stand up:** Perkin Loy (2 to 60 health, 4 to 7 turns), Sir Aubrey's Sac (24 to 36 health, whatever you hold) and Two Coursers, whose blows double when you have too little Shell on.
-- **Nothing to decide:** The Queue, Three Gentlemen of the Seam, and Four Pismires in Act 1.
-- **What to change first:** Gin Trap, then more foes of Act 3 that punish a moult made too early, as the Coursers do. Loy is hard enough. (He was made a little harder after this build.)
-- How: five runs on Hard played card by card by readers who see only the screen. The computer players were not run on this build; on the one before they won 11 of 30 and, with a person's habits, 1 of 30.
+- **A strong human still wins on Hard with a finished deck.** All 28 late fights were won: 24 on the first build, four against The Dowager on the second. They are doors of runs that had won before, so this says how the fights play, not how many runs are won.
+- **The first turn is a question again.** In 15 fights that open with a blow the first moult came on turn 1 in 13, and in 11 the room decided it. On the build before, waiting for turn 2 was the habit. The blows are paid in jars: 11 health in all 15 fights, but a jar in 12 of them.
+- **The best opening is the Sabre Wasp's:** a full shell is what makes her worse. The weakest is Two Coursers: 54 damage at once asks for a jar, not for a choice.
+- **Perkin Loy is a real last fight now.** He struck from his last shell in all five fights (one of five before), took 7 to 14 turns and 0 to 57 health. Four of five readers call him hard but fair.
+- **The Dowager's new rule is a wall more than a question.** She holds at a quarter in the turn she climbs out, but she does nothing in it, so a strong deck waits a turn and loses nothing.
+- **What to change first:** let The Dowager strike as she climbs out; let one Courser run while the other looks; give the Doorhead and the Master Gunner something to do on turn 1; and say that Loy's falling shell is not yet his strike.
+- How: nine readers, each playing card by card from the first turn of late fights, with the decks finished runs had there. They had notes of the earlier fight at the same door, which helps them a little. The computer players were not run on these builds.

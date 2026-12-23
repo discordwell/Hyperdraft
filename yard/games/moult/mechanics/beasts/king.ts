@@ -1,11 +1,11 @@
 // The rules of Act 3's beasts, the King's court.
 
 import type { EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { addBlock, applyStatus, dealHit, defOf, defeatEnemies, enemyByUid, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, nextBlow, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -13,11 +13,12 @@ export const GUARDS = "guards";
 export const WITH_GUARDS = "_g";
 
 export type KingRule =
-  | { readonly is: "sours"; readonly n: number }
-  | { readonly is: "drinks"; readonly heals: number; readonly might: number }
+  | { readonly is: "squirts" }
+  | { readonly is: "drinks"; readonly might: number }
   /** The move it looks in. */
   | { readonly is: "courses"; readonly on: string; readonly under: number }
-  | { readonly is: "doors"; readonly on: string; readonly shell: number }
+  /** The move it stands shut in, the blow that comes after it, and the least single hit that shuts it. */
+  | { readonly is: "doors"; readonly on: string; readonly then: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   | { readonly is: "barbers"; readonly heals: number }
@@ -39,6 +40,8 @@ export type KingRule =
   /** Its next size, and the shell it leaves standing. */
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
+  /** `but`: moves of its that are no blow. */
+  | { readonly is: "strikesFirst"; readonly but: readonly string[] }
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
@@ -71,26 +74,33 @@ const ORDERS = [
   { name: "Nobody sits there in armour", by: "End the turn with Shell on" },
 ] as const;
 const [STRIKES, WEARS, CASTS, THREE, ARMOUR] = [0, 1, 2, 3, 4];
-/** The order of a turn: each of them once before any comes again. */
+/** The order of a turn: each of them once before any comes again. Never "Nobody strikes" as the first of a fight. */
 function orderOf(a: At, turn: number): number {
   const round = Math.floor((turn - 1) / ORDERS.length);
   let left: readonly number[] = ORDERS.map((_, i) => i), now = 0;
   for (let k = 0; k <= (turn - 1) % ORDERS.length; k++) {
-    now = pick(a.es, `order/${round}/${k}`, left);
+    now = pick(a.es, `order/${round}/${k}`, round + k === 0 ? left.filter((x) => x !== STRIKES) : left);
     left = left.filter((x) => x !== now);
   }
   return now;
 }
-function breaks(a: At, order: number | undefined): void {
-  if (!a.mine.flat && a.mine.done && orderOf(a, a.es.enc.turn) === order) broken(a);
+type Orders = Extract<KingRule, { readonly is: "orders" }>;
+/** She breaks it, once a turn, and the guards are on her before anything else happens. */
+function breaks(a: At, r: Orders, order: number): void {
+  if (a.mine.flat || !a.mine.done || orderOf(a, a.es.enc.turn) !== order) return;
+  const n = r.guards + r.more * a.mine.more;
+  a.mine.more += 1;
+  broken(a, n);
+  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, n, true, [GUARDS]);
 }
-function broken(a: At): void {
+/** `n`: what comes of it at once; 0 where they come with its move. */
+function broken(a: At, n: number): void {
   a.mine.flat = true;
-  say(a, "disobeys", 1, "The guards saw that.");
+  say(a, "disobeys", n, "The guards saw that.");
 }
 
-/** This turn's order is broken, or will be if she ends the turn as she stands: with Shell on where nobody may. */
-const guardsCome = (a: At): boolean => a.mine.flat || (a.mine.in && !soft(a.es));
+/** The one order that ending the turn breaks: she has Shell on where nobody may, and the guards come with its move. */
+const guardsCome = (a: At): boolean => a.mine.in && (a.mine.flat || !soft(a.es));
 
 const alone = (a: At): boolean => a.es.enc.enemies.every((e) => e.uid === a.e.uid || e.hp <= 0);
 
@@ -102,26 +112,35 @@ function fastens(a: At): void {
   if (yourTurn(a.es)) a.show();
 }
 
+/** It has made a move that is a blow, since it came or became what it is. */
+const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
+
+/** What no hit takes it below, as a mark of its own. */
+const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
+
+/** The shells the Dowager has left standing. */
+const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) => (e.enemy as string).startsWith("dowager_empty"));
+
 export const KING: Table<KingRule> = {
-  sours: {
-    words: { name: "Sours your shell", says: (r) => `While it lives, you lose ${r.n} Shell as each of your turns starts.` },
-    turn(a, r) {
-      const n = loseBlock(a.es, PLAYER, r.n);
-      if (n > 0) say(a, "sours", n, `Sours off ${n} Shell.`);
+  // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
+  squirts: {
+    words: { name: "Sprays when hit", says: () => "Hit it, and the Shell you wear as your turn ends will not count double." },
+    turn: (a) => void (a.mine.done = false),
+    closing: (a) => void (a.mine.done = true),
+    struck(a) {
+      if (a.s.wet || a.mine.done || a.e.hp <= 0 || !yourTurn(a.es)) return;
+      a.s.wet = true;
+      say(a, "squirts", 1, null);
     },
+    marks: ({ s }) => [s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
   },
   // in: she has hit it this turn.
   drinks: {
-    words: { name: "Drinks", says: (r) => `If you do not hit it this turn, it drinks after its move: it heals ${r.heals} and gains ${r.might} Might.` },
+    words: { name: "Drinks", says: (r) => `Moult, and each one you have not hit this turn takes ${r.might} of the Might.` },
     turn: (a) => void (a.mine.in = false),
     struck: (a) => void (a.mine.in = true),
-    acted(a, r) {
-      if (a.mine.in) return;
-      say(a, "drinksDeep", r.might, "Not hit, so it drinks.");
-      healEnemy(a.es, a.e.uid, r.heals);
-      might(a.es, a.e, r.might);
-    },
-    marks: ({ mine }) => [mine.in ? { id: "dry", name: "Hit", says: "It will not drink this turn." } : { id: "thirsty", name: "Not hit yet", says: "It will drink this turn." }],
+    sips: ({ mine }, r) => (mine.in ? 0 : r.might),
+    marks: ({ mine }, r) => [mine.in ? { id: "dry", name: "Hit", says: "It takes none of the Might if you moult this turn." } : { id: "thirsty", name: "Not hit yet", says: `If you moult now, it takes ${r.might} of the Might.` }],
   },
   // in: it saw her Soft.
   courses: {
@@ -142,11 +161,30 @@ export const KING: Table<KingRule> = {
     },
   },
   doors: {
-    words: { name: "Is the door", says: (r) => `While it is shut it has ${r.shell} Shell, and you cannot reach the foes behind it. It has to open to strike.` },
+    words: { name: "Is the door", says: (r) => `One hit of ${r.least} or more while it is open and it shuts until its next move: ${r.shell} Shell, no blow, you cannot hit anybody behind it, and no hit takes it below a quarter.` },
     // It puts up again what she has knocked off it.
     turn: (a, r) => void (shows(a.e) === r.on && addBlock(a.es, unit(a.e), r.shell - a.e.block)),
     bars: (a, r) => shows(a.e) === r.on,
-    marks: (a, r) => [shows(a.e) === r.on ? { id: "shutDoor", name: "Shut", says: "Nothing gets past it. If you moult, it opens." } : { id: "openDoor", name: "Open", says: "You can reach the foes behind it." }],
+    // flat: it was open, and a hit has shut it.
+    shutNow: (a) => a.mine.flat,
+    // So its blow comes, whatever she deals: shut, it could be broken in the same turn.
+    floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
+    blow(a, r, hit) {
+      if (hit.foe !== a.e.uid || hit.amount < r.least || shows(a.e) === null || shows(a.e) === r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
+      a.mine.flat = true;
+      showMove(a.es, a.e.uid, actionId(r.on));
+      say(a, "shuts", r.shell, "Shuts.");
+      addBlock(a.es, unit(a.e), r.shell - a.e.block);
+    },
+    acted(a) {
+      // The blow it was kept from is still to come.
+      if (a.mine.flat) a.e.cursor.taken -= 1;
+      a.mine.flat = false;
+    },
+    marks: (a, r) => {
+      if (shows(a.e) !== r.on) return [{ id: "openDoor", name: "Open", n: r.least, says: `You can hit whoever is behind it. One hit of ${r.least} or more on this one and it shuts.` }];
+      return [{ id: "shutDoor", name: "Shut", says: `You cannot hit anybody behind it.${a.mine.flat ? ` No hit takes it below ${quarterOf(a.e)} now.` : ""}`, ...(a.mine.flat ? { n: quarterOf(a.e) } : {}) }, ...nextBlow(a, r.then)];
+    },
   },
   // n: turns it has loaded.
   loads: {
@@ -156,7 +194,7 @@ export const KING: Table<KingRule> = {
     put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
     size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
-    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }],
+    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }, ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
     worth: (a, r) => -0.4 * r.n * a.mine.n,
   },
   barbers: {
@@ -177,7 +215,7 @@ export const KING: Table<KingRule> = {
   },
   heads: {
     words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. That number rises by ${r.more} each turn.` },
-    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `If its blow reaches your health and leaves you under ${lineOf(a, r)}, you are dead.` }],
+    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `It is ${lineOf(a, r)} now.` }],
     landed(a, r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
       say(a, "head", 1, "Takes your head.");
@@ -276,22 +314,22 @@ export const KING: Table<KingRule> = {
   // came to her by itself as it opened broke nothing; in: this turn nobody may sit there in armour. That one is broken by
   // ending the turn, so the forecast works it out, and a forecast is never told what a seed will say: it is settled as the turn starts.
   orders: {
-    words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards come with its move: ${r.guards}, and ${r.more} more each time.` },
+    words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards are on you at once: ${r.guards}, and ${r.more} more each time.` },
     live: true,
     put: (a, _r, picked) => (guardsCome(a) ? picked + WITH_GUARDS : null),
     lunges: (a) => (guardsCome(a) ? (LUNGE as string) + WITH_GUARDS : null),
     size: (a, r, _move, n, as) => (as?.flags.includes(GUARDS) ? n + r.more * a.mine.more : n + r.grows * Math.floor(a.mine.n / 4)),
     turn: (a) => void Object.assign(a.mine, { flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
     begun: (a) => void (a.mine.done = true),
-    card(a, _r, card) {
-      if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, STRIKES);
-      // Asked with this card counted already.
-      if (a.es.enc.turnState.played > 3) breaks(a, THREE);
+    plays(a, r, card) {
+      if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, r, STRIKES);
+      // Asked before this card is counted.
+      if (a.es.enc.turnState.played >= 3) breaks(a, r, THREE);
     },
-    gained: (a) => breaks(a, WEARS),
-    moulted: (a) => breaks(a, CASTS),
+    gained: (a, r) => breaks(a, r, WEARS),
+    moulted: (a, r) => breaks(a, r, CASTS),
     dusk(a) {
-      if (!a.mine.flat && guardsCome(a)) broken(a);
+      if (!a.mine.flat && guardsCome(a)) broken(a, 0);
       a.mine.done = false;
     },
     acted(a, _r, move) {
@@ -302,32 +340,41 @@ export const KING: Table<KingRule> = {
     marks(a) {
       const now = ORDERS[orderOf(a, a.es.enc.turn)]!, next = ORDERS[orderOf(a, a.es.enc.turn + 1)]!;
       return [
-        { id: "order", name: now.name, says: a.mine.flat ? "Broken: the guards come." : `${now.by} and you break it.` },
+        { id: "order", name: now.name, says: a.mine.flat ? "Broken: the guards have come." : `${now.by} and you break it.` },
         { id: "orderNext", name: `Next turn: ${next.name.toLowerCase()}`, says: `${next.by} then and you break it.` },
       ];
     },
   },
-  // flat: it is stepping out; done: the rest of the blow that broke it is lost.
+  // flat: it is stepping out.
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and broke two sizes in it. Each is held only till it has stepped out; it need not have struck.
   climbsOut: {
-    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3, and does nothing that turn. The empty one stays in front of it.") },
+    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. In the turn it climbs out, no hit takes it below a quarter. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
-    takes: (a, _r, n) => (a.mine.done ? 0 : n),
+    takes: (a, _r, n) => (isRest(a) ? 0 : n),
+    floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
+    marks: (a) => (a.mine.flat ? [notBelow(a, `No hit takes it below ${quarterOf(a.e)} this turn.`)] : []),
     gone(a, r, was) {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");
-      Object.assign(up.mine, { flat: true, done: yourTurn(a.es) });
+      up.mine.flat = true;
+      breaksBy(up);
       say(up, "climbsOut", 1, "Climbs out, a size larger.");
       applyStatus(a.es, unit(up.e), "exposed", 3, SELF);
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },
     toCome: (a, r) => (r.into === null || r.leaves === null ? [] : [whole(a.es, r.leaves), whole(a.es, r.into), ...a.after(r.into)]),
-    card: (a) => void (a.mine.done = false),
-    turn: (a) => void (a.mine.done = false),
     acted(a, _r, move) {
       if (move !== "steps_out") return;
       a.mine.flat = false;
       a.e.cursor.taken = 0;
     },
+  },
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. A deck that needs two turns for a shell of his never meets this.
+  strikesFirst: {
+    words: { name: "Strikes before it breaks", says: () => "Until Loy has struck from it, no hit takes it below a quarter." },
+    floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
+    over: hasStruck,
+    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}.`)]),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
@@ -385,6 +432,18 @@ export const KING_DEEDS = {
   },
   stands: { says: () => "keeps the door" },
   still: { says: () => "does nothing" },
+  // What it has just climbed out of, and stands behind.
+  eats: {
+    says: (n) => (n > 0 ? `eats the empty one: ${n} Shell, and it is no longer Cracked` : "does nothing"),
+    now: (a) => empties(a).reduce((n, e) => n + e.hp, 0),
+    does(a, now) {
+      if (now === 0) return say(a, "still", 0, null);
+      say(a, "eatsShell", now, "Eats the empty one.");
+      defeatEnemies(a.es, empties(a).map((e) => e.uid), "fled");
+      addBlock(a.es, unit(a.e), now);
+      changeStacks(a.es, unit(a.e), "exposed", -a.e.statuses.exposed);
+    },
+  },
   coming: { says: (n) => `${n} next turn, on whoever hits hardest` },
   fans: { says: (n) => `the Sac gains ${n} Shell`, does(a, now) { const sac = first(a, "sac"); if (sac !== null) addBlock(a.es, unit(sac), now); say(a, "fans", now, null); } },
   pours: { says: (n) => `${n} of your Shell is gone`, now: (a, n) => Math.min(n, a.es.enc.player.block), does(a, now) { loseBlock(a.es, PLAYER, now); say(a, "pours", now, null); } },

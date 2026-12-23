@@ -199,7 +199,7 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("hard_boiled"), name: "Hard-Boiled", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["book", "wild"],
-    base: habit(2, hardBoiled),
-    upgraded: habitWith(2, [gainGrit(3)], [hardBoiled]),
+    base: habitWith(2, [gainGrit(3)], [hardBoiled]),
+    upgraded: habitWith(2, [gainGrit(5)], [hardBoiled]),
   },
 ];

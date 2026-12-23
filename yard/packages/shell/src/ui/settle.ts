@@ -19,6 +19,10 @@
 // (the same page's own player, 2026-12-22): TAKE on the sheet a card opened, and START on the page NEW RUN opened, went
 // nowhere for half a second though neither lay where he had pressed. A card of his hand is not such a press: the pick
 // that closed the choice above was one, and DONE was still where he was going.
+//
+// However late it comes, while he has pressed nothing else. Regression (2026-12-23, the Beast played by mouse): the
+// trophies after a card reward came 533 ms after the press that took the card, past a limit of 500 on this rule, so they
+// were held as if they had come by themselves, and took no press until 1194 ms after it.
 
 /** An element as the rule reads it: itself and what it stands in. */
 export type Standing = { readonly parentElement: Standing | null };
@@ -52,7 +56,7 @@ export class Settling {
     for (let x: Standing | null = control; x !== null; x = x.parentElement) {
       const since = this.since.get(x);
       if (since === undefined || at - since.at >= this.ms) continue;
-      if (!under && since.at <= at && this.opened !== null && since.by >= this.opened && since.by - this.opened < this.ms) continue;
+      if (!under && since.at <= at && this.opened !== null && since.by >= this.opened) continue;
       return false;
     }
     return true;

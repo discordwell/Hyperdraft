@@ -15,7 +15,8 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { tutorial } from "./guide.ts";
+import { lesson } from "./lesson/waters.ts";
+import { PILE_NAMES } from "./pages/deck.tsx";
 import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -53,15 +54,16 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck" },
+    drawers: { deck: "Deck", ...PILE_NAMES, piles: "Your piles" },
     // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
     terms,
     keywords: {},
     kinds: KINDS,
+    hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
   wiki: { cardFace, thingPage, why },
-  tutorial,
+  lesson,
   engine,
   skin: skins,
   art,

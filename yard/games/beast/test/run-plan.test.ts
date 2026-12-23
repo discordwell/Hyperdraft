@@ -12,7 +12,6 @@ import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
 import { cardDataOf } from "../mechanics/cage/data.ts";
-import { waiting } from "../wiki/pack.ts";
 import { oneHandPays } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
 
@@ -23,8 +22,8 @@ const most = plan.acts.map((a) => a.ways.find((w) => w.name === "Most hard fight
 /** The plan as the page shows it before he opens a drawer; the cards and what they say stand apart. */
 const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });
 
-/** A minute or two on a machine that does nothing else, and over five on a full one. */
-const FULL = 900_000;
+/** A minute or two on a machine that does nothing else, and past a quarter of an hour on a full one (Delve!'s twin took 1,015 s, 2026-12-23). */
+const FULL = 1_800_000;
 
 describe("the plan of a run", () => {
   it("can be drawn, and leaves out no card and no trophy", () => {
@@ -108,11 +107,6 @@ describe("the plan of a run", () => {
       }
     });
     expect(over.map((t) => t.id)).toEqual([]);
-  });
-
-  it("says that it counts a trophy that waits for its maker as if he had one", () => {
-    for (const { name } of waiting) expect(own.taken).toContain(name);
-    expect(plan.pools).toEqual(corePlan(source, {}).pools);
   });
 
   it("agrees with ten thousand runs down the usual way", () => {

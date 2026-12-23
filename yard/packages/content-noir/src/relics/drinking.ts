@@ -42,9 +42,13 @@ export const BREATH_MINTS = relic("breath_mints", "Breath Mints", "common", [
 /** The miss paid in energy (V34d): an Attack card marked to miss costs 1 more and hits. */
 export const IRON_LIVER: RelicDef = { ...relic("iron_liver", "Iron Liver", "uncommon", [], [{ mod: "missPaid", extraCost: 1 }]), maxHp: 8 };
 
-/** A drink clears the head, one card a drink: dead symbols come back (V23, V36), and the drink adds to the next turn's Drunk. */
+/**
+ * A drink is the cure: the case's first one heals, with the starter's own Shot of Rye too, and each one clears a card's dead
+ * symbols (V23, V36) while it adds to the next turn's Drunk. The first alone heals, so a deck of drinks is no hospital.
+ */
 export const HAIR_OF_THE_DOG = relic("hair_of_the_dog", "Hair of the Dog", "uncommon", [
-  { on: "drinkPlayed", when: null, effect: [{ op: "shakeOff" }, { op: "restoreSymbols" }] },
+  { on: "drinkPlayed", when: firstDrink, effect: [{ op: "heal", amount: 3 }] },
+  { on: "drinkPlayed", when: null, effect: [{ op: "restoreSymbols" }] },
 ]);
 
 /** Dead symbols made an upside: a card with dead symbols spends as 1 wild (V34c). */

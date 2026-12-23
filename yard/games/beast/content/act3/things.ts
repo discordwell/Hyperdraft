@@ -63,6 +63,7 @@ import type { ActionDef, EnemyDef, EnemyId, EnemySlot, HowDone, NonEmpty, Op, Tr
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { hardNerveOf } from "../hard.ts";
 import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
@@ -224,7 +225,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // the act's two common rooms that took over 12 health in hits (15 and 12 in test players' Hard runs).
   fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN] },
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
-  big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
+  big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)], waits: "Circle the Lights" },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
   storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)], waits: "Reach Up", long: true },
   // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
@@ -441,6 +442,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     acts: [3],
     role: t.role,
     hp: t.nerve,
+    ...hardNerveOf(3, key, t.nerve),
     pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!, ...cycle.slice(1)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },

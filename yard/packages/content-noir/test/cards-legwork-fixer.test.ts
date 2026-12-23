@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Content, Effect, GameState } from "@yard/core";
-import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
@@ -71,7 +71,7 @@ const designed: Record<string, readonly [string, string]> = {
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
   marked_bill: ["Pocket. Paired: gain 2 energy. Exhaust.", "Pocket. Gain 2 energy. Exhaust."],
   on_the_payroll: ["Each turn, after you draw your hand, draw 1 card for each Paired card in it.", "Costs 0. Each turn, after you draw your hand, draw 1 card for each Paired card in it."],
-  the_fix_is_in: ["At the end of your turn, Paired cards left in your hand stay in your hand.", "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand."],
+  the_fix_is_in: ["At the end of your turn, Paired cards left in your hand stay in your hand. Your unused spend limit carries over to your next turn.", "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand. Your unused spend limit carries over to your next turn."],
   // The doubled pool (plan 2026-12-19, section 4): the renderer's print (T4).
   police_whistle: ["Scry 2. If your window holds 2 or more cards, apply 2 Exposed to all enemies.", "Scry 2. Apply 2 Exposed to all enemies. If your window holds 2 or more cards, apply 2 Shaken to all enemies."],
   plant_a_tail: ["Scry 2. Next turn, draw 2 cards.", "Scry 2. Next turn, draw 2 cards. Spent: next turn, draw 1 card."],
@@ -296,6 +296,15 @@ describe("Fixer", () => {
     expect(enc(s).piles.hand.slice(0, 2)).toEqual([{ uid: 3, paired: true }, { uid: 5, paired: true }]);
     expect([where(s, 2), where(s, 4)]).toEqual(["discard", "discard"]);
     expect(hand(s).length).toBe(2 + 5);
+  });
+
+  it("The Fix Is In: what a turn leaves of the spend limit is there on the next, on top of its own, and adds up", () => {
+    const room = (s: GameState) => { const v = observe(g, s).screen; return v.view === "encounter" ? v.spendLimit : -1; };
+    const s = play(g, withCard("the_fix_is_in", false), 1), all = room(s);
+    const one = end(g, s, [2]);
+    expect(room(one)).toBe(all + (all - 1));
+    expect(room(end(g, one))).toBe(all + room(one));
+    expect(room(end(g, end(g, withCard("the_fix_is_in", false))))).toBe(all);
   });
 
   it("costs match the bible", () => {

@@ -50,10 +50,11 @@ export const HERO_ART = ART.hero;
 /**
  * A figure the pack names by an id of its own, drawn by the finals of the figure it is: Velvet (the pack's boss
  * `velvet`, the story's `villain`), every Bailiff (one a god and the rails' ones, the look's one Bailiff with his god's
- * sign on the 3D stage), the Receiver by the story's `holder`, Wheels by `wheels`.
+ * sign on the 3D stage), the Pay Wagon's men by the Trooper's, the Receiver by the story's `holder`, Wheels by `wheels`.
  */
 const SAME_FIGURE: Readonly<Record<string, string>> = {
   velvet: "villain",
+  unpaid: "trooper",
   bailiff_spin: "bailiff",
   bailiff_grind: "bailiff",
   bailiff_hands: "bailiff",
@@ -173,6 +174,9 @@ export const art: ArtTable = {
 export const VEILED: Readonly<Record<string, number>> = {};
 export const darkKey = (plate: string): string => plate;
 
+/** The bosses, by their figures' art keys. */
+const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).flatMap((c) => (c.tier === "boss" ? c.enemies.map((e) => ART.foe(typeof e === "string" ? e : (e as { readonly enemy: string }).enemy)) : [])));
+
 export const stage: StageTable = {
   // The look's Theatre (LN369, LN527); the 2D stage stays the fallback the screen checks read.
   renderer: Theatre,
@@ -185,7 +189,8 @@ export const stage: StageTable = {
     return painted.length > 0 ? painted : posesOf(id);
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
-  looks: () => ({ hit: "flash", defeat: "split" }),
+  // A boss comes to a stop that is felt.
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",

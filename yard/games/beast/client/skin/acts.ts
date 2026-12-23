@@ -183,11 +183,11 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   winner_takes: { motion: "dare", hand: "cup", stand: "end", fly: "confetti" },
   triple_dog: { motion: "dare", hand: "bone", size: 1.2, stand: "home", fly: "none" },
 
-  // ---- Nan's
+  // ---- the Shop's
   lights_low: { motion: "lights", hand: "lampshade", stand: "end", fly: "dim" },
-  knitted: { motion: "gift", hand: "jumper", stand: "front", fly: "hearts" },
-  jumble_sale: { motion: "gift", hand: "teapot", stand: "end", fly: "parcels" },
-  dinner_gong: { motion: "bang", hand: "gong", size: 1.2, stand: "end", fly: "rings" },
+  knitted: { motion: "hush", hand: "spy_camera", stand: "front" },
+  jumble_sale: { motion: "gift", hand: "armful", stand: "end", fly: "parcels" },
+  dinner_gong: { motion: "bang", hand: "alarm", size: 1.05, stand: "end", fly: "rings" },
 
   // ---- Hard's junk: his video is stuck
   buffering: { motion: "hush", hand: "spinner" },
@@ -209,13 +209,25 @@ const FAMILY: Readonly<Record<string, CardAct>> = {
   variety: { motion: "wave", stand: "home" },
 };
 
-/** Acts that are no card's: he chases what ran in, home behind it, and he throws the cage's door shut. */
+/** Acts that are no card's: he chases what ran in, home behind it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
 const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
+  "act:falls": { motion: "falls" },
+  "act:door-wins": { motion: "slam", hand: "door", stand: "door", fly: "boom" },
+  "act:thumb": { motion: "thumb", hand: "thumb_up", size: 1.25 },
+  "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
 };
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
+export const FALLS = "act:falls";
+/** The door that wins the fight, and his thumb up to his camera after it (../last-door.ts; 2026-12-23, as asked). */
+export const DOOR_WINS = "act:door-wins";
+export const THUMB = "act:thumb";
+/** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
+export const REARS = "act:rears", REARS_MS = 900;
+/** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */
+export const FALLS_MS = 2400;
 
 /** After a card's name in a pose beat: what he did makes a thing run in, so he stays by it until it does, and chases it. */
 const STAYS = "+stays";

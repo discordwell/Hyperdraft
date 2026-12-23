@@ -120,6 +120,11 @@ export function openPlayerTurn(es: EncSim): void {
   // Rule 24: this turn's spend limit changes start from nothing.
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
+  if (enc.roomLeft !== undefined) {
+    enc.turnState.spendDelta += enc.roomLeft;
+    log.emit({ e: "spendLimit", delta: enc.roomLeft, lasts: "turn" });
+    delete enc.roomLeft;
+  }
 
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
   // through every turn's start (`keepsBlock`).
@@ -149,7 +154,7 @@ export function openPlayerTurn(es: EncSim): void {
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
- * then rule 17, with energyCarry's cap (V34e).
+ * then rule 17, with energyCarry's cap (V34e). Under roomCarry, what the payload left of the spend limit waits for the next turn.
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
  * next turn starts.
  */
@@ -174,7 +179,11 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     log.close();
     return false;
   }
+  const room = hasStatic(es, "roomCarry") ? spendLimit(es) : 0;
+  const before = enc.turnState.spentNow?.length ?? 0;
   runTurnEnd(es, payload);
+  const left = room - ((enc.turnState.spentNow?.length ?? 0) - before);
+  if (left > 0) enc.roomLeft = left;
   closeLines(es);
   if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {

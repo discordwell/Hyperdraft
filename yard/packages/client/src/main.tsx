@@ -4,6 +4,9 @@
 import "./shared/ui/faces/faces.css";
 import "./shared/theme/hand/hand.css";
 import { createRoot } from "react-dom/client";
+import { nextRun } from "../../shell/src/app/newest.ts";
+import { namespaceOf } from "../../shell/src/game.ts";
+import { browserStore } from "../../shell/src/session/save.ts";
 import { Door, savedRun } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
 import { trackInput } from "./shared/app/input.ts";
@@ -41,11 +44,16 @@ function saved(): string | null {
   }
 }
 
+/**
+ * Whether the page before this one left its run for this one to begin, on a newer build (shared/app/newest.ts): the title is
+ * no page of it, so the page waits as it came until the game is here and begins it.
+ */
+const left = nextRun(browserStore(namespaceOf("noir"), true), namespaceOf("noir"), Date.now()) !== null;
 let pressed: Press | null = null;
 let game = false;
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
-  if (!game) root.render(<Door run={savedRun(saved())} past={firstPast(browserStorage())} press={(what) => (pressed = what)} />);
+  if (!game && !left) root.render(<Door run={savedRun(saved())} past={firstPast(browserStorage())} press={(what) => (pressed = what)} />);
 });
 
 /** Fetches a file into the browser's own copies before anything asks for it; done when it is there, or lost, or at once in a browser that would never say. */
@@ -70,7 +78,7 @@ const come = async (): Promise<void> => {
   await ahead();
   for (;;) {
     const it = await import("./game.tsx").catch(() => null);
-    if (it !== null) return it.start(root, () => { game = true; return pressed; });
+    if (it !== null) return it.start(root, import.meta.url, () => { game = true; return pressed; });
     await new Promise((r) => setTimeout(r, AGAIN_MS));
   }
 };

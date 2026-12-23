@@ -28,6 +28,18 @@ const fight = (key: string, act: number, day: number, title: string, opening: Li
 const elite = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   ...fight(key, act, day, title, opening, close, more), slot: "elite",
 });
+/** Act 1's middle, where Marl is met: its way in is what has him cornered, and all he says is the same. */
+const meetsMarl = (key: string, title: string, opening: string): Scene => ({
+  key, act: 1, day: 6, slot: "midpoint", group: "a1.middle", title, fight: true,
+  meets: meet(["surveyor", "narrator"]), names: { people: ["boss-1", "villain"] }, states: ["world.under", "boss-1.way"],
+  opening: n(opening),
+  lines: [
+    say("surveyor", "Fifty years I've dug under this meadow, and you're the first company I've had.", { when: "after the fight", dates: [{ since: "surveyor.came", years: 50 }] }),
+    say("surveyor", "Under this meadow are caves, and under the caves is his country.", { when: "after the fight" }),
+    say("surveyor", "The only way down is the hole in the mountain, and that rock stands in it all day like a plug.", { when: "after the fight" }),
+  ],
+  close: n("Marl points down his tunnel, toward the hole."),
+});
 /** A pool piece with nobody to fight. */
 const find = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   key, act, day, title, slot: "pool", opening, close, fight: false, ...more,
@@ -97,8 +109,7 @@ const act1: Scene[] = [
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
-  // A4 r1 (2026-12-18, the act-one author; ask G2-piece-lines): every Act 1 fight's opening is said over its stage
-  // (content/act1/index.ts reads it here), so each is 12 words or fewer (core content.ts `Line`, lint 20).
+  // 2026-12-23, as asked: no fight says its opening or its close (content/told.ts). They stand here as its reasons.
   { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
     opening: n(`Wolves come down off ${MOUNTAIN}, straight for your door.`), close: n("The last of them runs back up the mountain.") },
   { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
@@ -129,17 +140,10 @@ const act1: Scene[] = [
       say("trader", "Never build next to a rock you don't remember."),
     ],
   },
-  {
-    key: "a1.mid", act: 1, day: 6, slot: "midpoint", title: "An Old Tunnel", fight: true,
-    meets: meet(["surveyor", "narrator"]), names: { people: ["boss-1", "villain"] }, states: ["world.under", "boss-1.way"],
-    opening: n("In an old tunnel, a rock has an old man cornered."),
-    lines: [
-      say("surveyor", "Fifty years I've dug under this meadow, and you're the first company I've had.", { when: "after the fight", dates: [{ since: "surveyor.came", years: 50 }] }),
-      say("surveyor", "Under this meadow are caves, and under the caves is his country.", { when: "after the fight" }),
-      say("surveyor", "The only way down is the hole in the mountain, and that rock stands in it all day like a plug.", { when: "after the fight" }),
-    ],
-    close: n("Marl points down his tunnel, toward the hole."),
-  },
+  // The middle: a run sees one (2026-12-23). Marl is met in each, and what has him cornered changes.
+  meetsMarl("a1.mid", "An Old Tunnel", "In an old tunnel, a rock has an old man cornered."),
+  meetsMarl("a1.mid.bear", "Bear and Digger", "A bear has an old man cornered. A digger wants your ore."),
+  meetsMarl("a1.mid.cave", "The Cave-In", "An old man's tunnel is caving in, from above and from below."),
   {
     key: "a1.late", act: 1, day: 10, slot: "late", title: "The Bottom of the Hole", fight: true, names: { people: ["boss-1"] },
     opening: n("At the bottom of the hole, rocks stand round something much bigger."),
@@ -164,7 +168,7 @@ const act1: Scene[] = [
   fight("a1.rock", 1, 2, "The Lone Rock", n("There's a rock in the field that wasn't there yesterday."), n("It falls apart into good square stone."),
     { optional: { name: "Haul the stone home", pays: [{ kind: "card" }] } }),
   { key: "a1.rocks", act: 1, day: 3, slot: "follow-up", follows: "a1.rock", title: "More Rocks", fight: true, names: { people: ["trader"], ...HOUSE },
-    opening: n("Three more rocks stand in the field, all facing your house."), close: n("They are three heaps of stone now. Tansy will buy some of that."),
+    opening: n("Three more rocks stand in the field, all facing your house."), close: n("They are three heaps of stone now."),
     optional: { name: "Sell her the stone", pays: [{ kind: "gold", amount: 25 }] } },
   // The fight the owner played as Three Wolves keeps its name (story 12); the flock is who the wolves came for.
   fight("a1.flock", 1, 2, "Three Wolves", n("Wolves have come up out of the hole after the wild sheep."), n("The sheep follow you home."),
@@ -186,12 +190,12 @@ const act1: Scene[] = [
   { key: "a1.diggers", act: 1, day: 7, slot: "follow-up", follows: "a1.burrow", title: "The Burrow's End", fight: true, names: HOUSE,
     opening: n("Diggers as big as carts are tunnelling toward your house."), close: n("They pile up in the tunnel, and the rest turn back.") },
   elite("a1.ring", 1, 6, "The Stone Ring", n(`Rocks stand in a ring on ${MOUNTAIN}, all facing in.`), n("The ring is broken, and the mountain is quieter.")),
-  fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
+  fight("a1.diggings", 1, 7, "The Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
     { names: { people: ["surveyor"] }, optional: { name: "Read his marks", pays: [{ kind: "tip" }] } }),
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.
   find("a1.seam", 1, 8, "A Lampstone Seam", n("Lampstone glows in a seam, and two rocks sit frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
     { optional: { name: "Take the whole seam", pays: [{ kind: "card" }] } }),
-  fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
+  fight("a1.mule", 1, 9, "A Side Tunnel", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),
 ];
 

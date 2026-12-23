@@ -20,9 +20,14 @@ import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.t
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
-import type { LineChip } from "../line.tsx";
-import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords } from "../line.tsx";
-import { figure, partsSaid } from "../sum.tsx";
+import type { Gets, LineChip } from "../line.tsx";
+import { KIND_INK } from "../skin.tsx";
+import { Taking } from "../num.tsx";
+import { COUNTS, GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, RUNS_UP, TIMES, useKnock, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords, written } from "../line.tsx";
+import type { Aside, N, Worse } from "../num.tsx";
+import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
+import type { Numbers } from "../would.ts";
+import { figure, partsSaid, wholeFigure } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
 import { LINE_CELL, LINE_H } from "./table.ts";
@@ -55,17 +60,20 @@ const cellLook = (w: number, extra?: CSSProperties): CSSProperties => ({
   ...extra,
 });
 
-/** The size `said` is written at in the points' cell, `most` where it fits: a digit of the plain face is 0.57 em wide. */
-const inCell = (said: string, most: number): number => Math.min(most, Math.floor((LINE_CELL.points - 4) / (said.length * 0.57)));
+/** What a cell's number was stands left of what the card looked at would make it. */
+const BESIDE: Aside = { to: "left", size: 0.72, gap: 2 };
+
+/** The size `said` is written at in a cell `w` wide (the points' own), `most` where it fits: a digit of the plain face is 0.57 em wide. */
+const inCell = (said: string, most: number, w: number = LINE_CELL.points): number => Math.min(most, Math.floor((w - 4) / (said.length * 0.57)));
 
 /** One count of the line: its glyph over its number, its words a tap's popout, its term where it has one. */
-function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly term: string | null; readonly title: string; readonly line: string; readonly w?: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
+function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; readonly then?: N | undefined; readonly worse?: Worse; readonly valueOf?: string; readonly term: string | null; readonly title: string; readonly line: string; readonly w?: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
   const tip = usePhoneTermTip(props.term, { title: props.title, line: props.line });
   return (
     <span {...tip} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={cellLook(props.w ?? LINE_CELL.count, props.style)}>
       <Glyph name={props.glyph} size={18} />
-      <span data-value-of={props.valueOf} style={{ fontSize: "var(--fs-md)" }}>
-        {props.n}
+      <span style={{ fontSize: typeof props.n === "number" ? inCell(figure(props.n), 16, props.w ?? LINE_CELL.count) : "var(--fs-md)" }}>
+        <Num now={typeof props.n === "number" ? figure(props.n) : props.n} would={written(props.then)} ink={wayInk(typeof props.n === "number" ? props.n : 0, props.then, props.worse)} by={BESIDE} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       </span>
       {props.children}
     </span>
@@ -78,6 +86,7 @@ function SpotCell(props: { readonly line: LineView }) {
   const eaten = spotEaten(s);
   // The spot's term, its popout what the kinds it favours are for (LN496, LN606; T7 r5, the verifier's finding 3).
   const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: spotLine(s) });
+  if (s.bare === true) return null;
   return (
     <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${eaten ? ", eaten" : ""}`} style={cellLook(LINE_CELL.spot, { opacity: eaten ? 0.45 : 1 })}>
       <Glyph name={spotGlyph(s.shape)} size={18} />
@@ -92,12 +101,13 @@ function SpotCell(props: { readonly line: LineView }) {
 }
 
 /** One kind on the bar: its symbol over its count, ringed while it leads, how many more the next debt asks as a small mark. */
-function KindCell(props: { readonly line: LineView; readonly kind: Kind }) {
+function KindCell(props: { readonly line: LineView; readonly kind: Kind; readonly then: Numbers["line"] | null }) {
   const v = props.line;
   const k = props.kind;
   const n = v.bar[k];
   const lead = v.lead === k;
   const missing = v.missing[k];
+  const left = props.then?.missing[k] ?? missing;
   const name = KIND_NAME[k];
   const said = n === 0 ? `No ${name.many} on the bar.` : `${n} ${n === 1 ? name.one : name.many} on the bar${lead ? `, leading the line: ${GOD_TRICK_WORDS[k]}` : n >= 4 ? `: land them for an ${ULTIMATE}.` : "."}`;
   const line = `${KIND_FOR[k]} ${said}${missing > 0 ? ` ${missing} more to clear the next debt.` : ""}`;
@@ -105,6 +115,7 @@ function KindCell(props: { readonly line: LineView; readonly kind: Kind }) {
     <Cell
       glyph={kindGlyph(k)}
       n={n}
+      then={props.then?.bar[k]}
       valueOf={VALUE.bar(k)}
       term={TERM.kind[k]}
       title={name.title}
@@ -113,28 +124,48 @@ function KindCell(props: { readonly line: LineView; readonly kind: Kind }) {
       style={{ ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: -3, borderRadius: 6 } : {}), ...(n === 0 && missing === 0 ? { opacity: 0.5 } : {}) }}
     >
       {missing > 0 && (
-        <span aria-hidden="true" style={{ position: "absolute", right: 1, top: 1, minWidth: 14, padding: "0 2px", borderRadius: 7, border: "var(--stroke-hair) dashed currentColor", fontSize: PHONE.text, lineHeight: "12px", textAlign: "center" }}>
-          +{missing}
+        <span aria-hidden="true" style={{ position: "absolute", right: 1, top: 1, minWidth: 14, padding: "0 2px", borderRadius: 7, border: "var(--stroke-hair) dashed currentColor", fontSize: PHONE.text, lineHeight: "12px", textAlign: "center", ...(left === missing || left === UNSURE ? {} : wouldCome()) }}>
+          {left === UNSURE ? "?" : `+${left}`}
         </span>
       )}
     </Cell>
   );
 }
 
+/** The sum with the card looked at, in the cell of the one she has, which stands over it, small and struck out. */
+function SumThen(props: { readonly now: Sum; readonly then: Numbers["line"] }) {
+  const { now, then } = props;
+  const whole = (s: Pick<Numbers["line"], "points" | "times" | "plain">): number => [s.points, s.times, s.plain].every((x) => x !== UNSURE) ? Number(s.points) * Number(s.times) + Number(s.plain) : Number.NaN;
+  const say = (n: N, sign = ""): string => (n === UNSURE ? `${sign}?` : `${sign}${figure(n)}`);
+  const was = `${figure(now.points)}${now.times === 1 ? "" : `×${figure(now.times)}`}${now.plain > 0 ? `+${figure(now.plain)}` : ""}`;
+  const [first, plain] = [`${say(then.points)}${then.times === 1 ? "" : say(then.times, "×")}`, then.plain === 0 ? null : say(then.plain, "+")];
+  return (
+    <span aria-hidden="true" data-would={`${first}${plain ?? ""}`} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, ...wouldCome(wayInk(whole(now), whole(then))) }}>
+      <span style={{ fontSize: inCell(was, 12), lineHeight: 1, color: "var(--paper)", opacity: 0.75 }}>{was}</span>
+      <span style={{ fontSize: inCell(first, plain === null ? 18 : 14), lineHeight: 1 }}>{first}</span>
+      {plain !== null && <span style={{ fontSize: inCell(plain, 14), lineHeight: 1 }}>{plain}</span>}
+    </span>
+  );
+}
+type Sum = ReturnType<typeof sumOf>;
+
 /**
  * The line at `rect` on a phone: a press on it and a drag onto a foe lands it there; a drop anywhere else springs back;
  * with nothing open to land it on, it is not lifted. `cards` are the line's cards, named in the points' words.
  */
-export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean }) {
+export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null }) {
   const v = props.line;
+  const then = props.then ?? null;
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
   const title = open ? `Your line: ${sumWords(v)}` : "Your line";
   const sum = sumOf(v);
   const times = sum.times;
-  const points = String(sum.points);
+  const points = figure(sum.points);
   const stacked = sum.plain > 0 && inCell(`${points}×${figure(times)}`, 12) < 12;
-  const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
+  const changes = props.dealt && then !== null && (["points", "times", "plain"] as const).some((p) => then[p] !== sum[p]);
+  const steps: CSSProperties = changes ? { opacity: 0 } : {};
+  const named = props.cards.map((c) => `${c.name} +${c.points}${c.stale === undefined ? "" : " (stale)"}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
   const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
   // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
@@ -164,8 +195,11 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
     });
   };
   const r = props.rect;
+  const row = useKnock(v.cards.length);
+  const gets = props.gets ?? null;
   return (
     <div
+      ref={row}
       data-zone={ZONE.line}
       role="group"
       aria-label={title}
@@ -185,30 +219,28 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         className="display"
         style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", borderRight: "var(--stroke-hair) solid var(--game-iron-edge)" })}
       >
-        {props.dealt && times === 1 && <Glyph name="line" size={18} />}
+        {gets !== null && !props.cards.some((c) => c.uid === gets.uid) && <span data-card-uid={gets.uid} data-card-zone={ZONE.line} aria-hidden="true" style={{ position: "absolute", inset: 1, borderRadius: 4, border: `2px solid ${!gets.open ? "transparent" : gets.kind === null ? "var(--paper)" : KIND_INK[gets.kind]}`, transition: "border-color var(--short) ease-out", pointerEvents: "none" }} />}
+        {changes && <SumThen now={sum} then={then} />}
+        {props.dealt && times === 1 && <Glyph name="line" size={18} style={steps} />}
         {/* "46" over "×5.25"; with plain cards in it too, "4×1.58" over "+10", or each on a row of its own where the two
             are too wide for the cell. */}
         {props.dealt && (
-          <span style={{ display: "inline-flex", flexDirection: sum.plain > 0 && !stacked ? "row" : "column", alignItems: "center", gap: 1, fontSize: sum.plain > 0 ? 12 : inCell(points, 16), letterSpacing: sum.plain > 0 ? 0 : undefined }}>
-            <span data-value-of={VALUE.line}>{sum.points}</span>
+          <span style={{ ...steps, display: "inline-flex", flexDirection: sum.plain > 0 && !stacked ? "row" : "column", alignItems: "center", gap: 1, fontSize: sum.plain > 0 ? 12 : inCell(points, 16), letterSpacing: sum.plain > 0 ? 0 : undefined }}>
+            <Taking now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />
             {times !== 1 && (
-              <span data-line-times={figure(times)} style={{ fontSize: sum.plain > 0 ? 12 : inCell(`×${figure(times)}`, 14), color: "var(--game-spin)" }}>
-                ×{figure(times)}
-              </span>
+              <Taking now={`×${figure(times)}`} takes={TIMES} attrs={{ "data-line-times": figure(times) }} style={{ fontSize: sum.plain > 0 ? 12 : inCell(`×${figure(times)}`, 14), color: "var(--game-spin)" }} />
             )}
           </span>
         )}
         {props.dealt && sum.plain > 0 && (
-          <span data-value-of={VALUE.linePlain} style={{ fontSize: stacked ? 12 : inCell(`+${sum.plain}`, 16) }}>
-            +{sum.plain}
-          </span>
+          <Taking now={`+${figure(sum.plain)}`} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.plain) ? VALUE.linePlain : undefined }} style={{ ...steps, fontSize: stacked ? 12 : inCell(`+${figure(sum.plain)}`, 16) }} />
         )}
       </span>
       {KINDS.map((k) => (
-        <KindCell key={k} line={v} kind={k} />
+        <KindCell key={k} line={v} kind={k} then={then} />
       ))}
-      <Cell glyph="grip" n={v.grip} valueOf={VALUE.grip} term={TERM.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
-      <Cell glyph="closing" n={v.closing.next} valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={closingWords(v.closing)} />
+      <Cell glyph="grip" n={v.grip} then={then?.grip} valueOf={VALUE.grip} term={TERM.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
+      <Cell glyph="closing" n={v.closing.next} then={then?.closing} worse="more" valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={closingWords(v.closing)} />
       {/* What hangs over her and the sand stand on her plate on a phone (table.tsx `phoneLineChips`): the row stays one
           row (T7 r6, looker-screen 2). */}
     </div>
