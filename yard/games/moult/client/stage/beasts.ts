@@ -100,7 +100,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // A careful poke at a joint, then two steps back.
   squire: {
-    ...PLAIN, breath: [3000, 0.012], heavy: 1.15, hurt: { x: -0.1, bend: 0.3, sy: 0.92 }, falls: { ms: 820, to: { sy: 0.7, bend: 0.1 }, pose: "down", lands: 0.6, force: 0.15, how: "sits" }, holds: { swings: "dressed" },
+    ...PLAIN, breath: [3000, 0.012], heavy: 1.15, hurt: { x: -0.1, bend: 0.3, sy: 0.92 }, falls: { ms: 820, to: { sy: 0.7, bend: 0.1 }, pose: "down", lands: 0.6, force: 0.15, how: "flat" }, holds: { swings: "dressed" },
     moves: {
       boathook: point({ wind: 260, wait: 140, go: 110, stay: 40, back: 360, step: 0.7, draw: { x: 0.05, lean: -0.06 }, hit: { reach: 0.14, lean: 0.06 }, poses: ["rest", "poke"], at: 0.55, force: 0.3 }),
       watches: quiet({ wind: 420, stay: 200, draw: { lean: 0.08, bend: 0.08 }, hit: { lean: 0.1, bend: 0.1 }, poses: ["rest", "rest"] }),

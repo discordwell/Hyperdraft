@@ -5,7 +5,7 @@ import { PLAIN, bite, crumple, point, quiet, rush } from "./kinds.ts";
 
 /** Four of them are one line, and each blow is the whole line's: the front man's is the heaviest. */
 const queued = (force: number, heavy: number, fists = false): Beast => ({
-  ...PLAIN, breath: [3000, 0.01], heavy, hurt: { x: -0.06, lean: -0.1, bend: 0.06 }, falls: { ...crumple, ms: 480 },
+  ...PLAIN, breath: [3000, 0.01], heavy, hurt: { x: -0.06, lean: -0.1, bend: 0.06 }, falls: { ...crumple, ms: 560, how: "flat" },
   moves: {
     hits: point({ wind: 220, wait: 90, go: 90, step: fists ? 1 : 0.6, draw: { lean: -0.1 }, hit: { lean: 0.2, reach: 0.12 }, mark: fists ? "butt" : "stab", at: 0.6, force }),
     steps: quiet({ wind: 360, stay: 120, draw: { lean: 0.08, y: 0.02 }, hit: { x: 0.06, lean: 0.04 }, poses: ["rest", "rest"] }),
@@ -16,7 +16,7 @@ const queued = (force: number, heavy: number, fists = false): Beast => ({
 export const ACT2: Readonly<Record<string, Beast>> = {
   // From the elbow only, and never in a hurry. Hit, he sets his feet again; dead, he lies down tidily.
   victuallers_man: {
-    ...PLAIN, breath: [3200, 0.008], heavy: 0.9, hurt: { x: -0.1, rot: -0.09, sy: 0.98 }, falls: { ms: 900, to: { rot: -1.4, sy: 0.9 }, pose: "dead", lands: 0.7, force: 0.15 },
+    ...PLAIN, breath: [3200, 0.008], heavy: 0.9, hurt: { x: -0.1, rot: -0.09, sy: 0.98 }, falls: { ms: 900, to: { rot: -1.4, sy: 0.9 }, pose: "dead", lands: 0.7, force: 0.15, how: "flat" },
     limbs: [{ sways: 0.03, struck: 0.55, hangs: 0.2 }, { sways: 0, struck: 0, hangs: 0 }],
     moves: {
       sharpens: point({ wind: 260, wait: 40, go: 90, stop: 70, stay: 90, back: 300, step: 0.8, draw: { x: -0.03, rot: -0.03 }, hit: { rot: 0.05, reach: 0.03 }, limbs: [[1.75, 0.75, 0.5]], mark: "snip", at: 0.55, force: 0.25 }),
@@ -46,7 +46,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   },
   // From below and quick, as one threads a needle. Hit, he covers his hands first; dead, he is on his knees, forward.
   dubber: {
-    ...PLAIN, breath: [2600, 0.01], heavy: 1.1, hurt: { x: -0.12, rot: -0.1, lean: -0.05 }, falls: { ms: 780, to: { sy: 0.62, bend: 0.34, lean: 0.28 }, pose: "dead", lands: 0.6, force: 0.15, how: "sits" },
+    ...PLAIN, breath: [2600, 0.01], heavy: 1.1, hurt: { x: -0.12, rot: -0.1, lean: -0.05 }, falls: { ms: 780, to: { sy: 0.62, bend: 0.34, lean: 0.28 }, pose: "dead", lands: 0.6, force: 0.15, how: "flat" },
     limbs: [{ sways: 0.05, struck: 0.6, hangs: -0.9 }, { sways: 0.06, struck: -0.5, hangs: -0.7 }],
     moves: {
       undoes: quiet({ wind: 360, stay: 320, draw: { sy: 0.97, lean: 0.06 }, hit: { lean: 0.1, reach: 0.1 }, limbs: [[0.45, -0.35, 0.3], [-0.35, 0.4, -0.2]], poses: ["wind", "strike"] }),
@@ -92,7 +92,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   },
   // A whole step and a swing from the hip. Hit, the claw comes across his face; dead, the claw lands first.
   chucker_out: {
-    ...PLAIN, breath: [3600, 0.012], heavy: 0.7, hurt: { x: -0.05, bend: 0.14, reach: -0.05 }, falls: { ms: 1000, reels: { lean: 0.12 }, to: { sy: 0.64, bend: 0.22, lean: 0.4 }, pose: "dead", lands: 0.5, force: 0.7 },
+    ...PLAIN, breath: [3600, 0.012], heavy: 0.7, hurt: { x: -0.05, bend: 0.14, reach: -0.05 }, falls: { ms: 1000, reels: { lean: 0.12 }, to: { sy: 0.64, bend: 0.22, lean: 0.4 }, pose: "dead", lands: 0.5, force: 0.7, how: "flat" },
     moves: {
       waves: quiet({ wind: 520, stay: 260, draw: { lean: -0.12, rear: 0.08 }, hit: { lean: 0.07, rear: 0.1 } }),
       claw: rush({ wind: 420, wait: 230, go: 140, stop: 200, stay: 170, back: 620, draw: { x: -0.17, lean: -0.24, sy: 0.95 }, hit: { lean: 0.28, rot: 0.06, sx: 1.05 }, mark: "crush", at: 0.55, force: 1 }),

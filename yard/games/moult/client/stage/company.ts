@@ -272,6 +272,8 @@ const CHANGES: Readonly<Record<string, Changes>> = {
 };
 /** A dead beast as it lies till the fight is over. */
 const FLAT: Bent = { sx: 0.8, sy: 0.62 };
+/** The same of one who lies his whole length: he is turned, and it is his depth that goes. */
+const LAID: Bent = { sx: 0.68, sy: 0.86 };
 
 /** A lord as the stage has him, his face where he is struck: seven tenths of his height up, over the ground his suit stands on. */
 function inIt(f: StageFigure, suit: StageFigure): StageFigure {
@@ -1410,13 +1412,13 @@ export class Company {
         }
         const hop = (f.hop ?? 0) * 4 * clamp(k / f.lands) * (1 - clamp(k / f.lands));
         // With no picture of it down, a beast ends on its back, and one that stands upright flat on hers.
-        const to: Bent = lying || f.stays === true ? f.to : a.foe === "squire" ? { rot: -1.5, sy: 0.96 } : f.how === "sinks" || a.beast!.heavy < 0.5 ? { ...f.to, rot: f.to.rot ?? 0 } : { rot: -3.02, about: 1, sy: 0.94 };
+        const to: Bent = lying || f.stays === true ? f.to : f.how === "flat" ? { rot: -1.5, sy: 0.96, y: 0.1, x: 0.36 } : f.how === "sinks" || a.beast!.heavy < 0.5 ? { ...f.to, rot: f.to.rot ?? 0 } : { rot: -3.02, about: 1, sy: 0.94 };
         // A great one reels first, and then all of it comes down.
         const reels = f.reels === undefined ? 0 : 0.5 * f.lands, up = f.reels === undefined ? d.from.s : mix(d.from.s, f.reels, ease.out(clamp(k / (reels * 0.7))));
         const bent = mix(up, to, lying ? ease.in(k / swap) * 0.55 : f.reels === undefined ? ease.both(clamp(k / f.lands)) : ease.in(clamp((k - reels) / (f.lands - reels))));
         bent.y += Math.max(hop, lying || f.stays === true || f.reels !== undefined ? 0 : 0.14 * 4 * clamp(k / f.lands) * (1 - clamp(k / f.lands)));
         if (k > f.lands) add(bent, { sy: 0.9, sx: 1.04 }, settle(clamp((k - f.lands) / (1 - f.lands)), 2));
-        return { pose: a.pose, s: add(add(bent, FLAT, away), { sink: sinks }), gx: d.from.gx, gy: 0.16 * a.tall * away, smear: 0 };
+        return { pose: a.pose, s: add(add(bent, f.how === "flat" && f.stays !== true ? LAID : FLAT, away), { sink: sinks }), gx: d.from.gx, gy: 0.16 * a.tall * away, smear: 0 };
       }
       case "dies": {
         // To her knees, over backward, and down her whole length, with her head to the left; and then she does not move.

@@ -36,7 +36,8 @@ export type Fall = {
   readonly hop?: number;
   /** When it meets the ground, a share of `ms`: the table feels it. */
   readonly lands: number; readonly force: number;
-  readonly how?: "sinks" | "sits" | "drops";
+  /** `flat`: who stands upright goes over backward and lies his whole length. */
+  readonly how?: "sinks" | "sits" | "drops" | "flat";
   /** What it does before it comes down: a great one reels. */
   readonly reels?: Bent;
   /** It stays as it came down, and does not lie flat. */
