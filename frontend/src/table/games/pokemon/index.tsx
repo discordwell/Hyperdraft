@@ -18,6 +18,7 @@ import lesson from './lesson.json';
 import { Mon, Scan, abilityAimed } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
+import { platesOf, withSigns } from './manual';
 import { cardSays, onIt } from './says';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -304,6 +305,8 @@ export default defineGame<PokemonBoard>({
   plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability', 'ex'],
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   wiki: true,
+  signs: withSigns,
+  uses: platesOf,
   emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
   about: (card, _, board) => ({
     ...cardSays(card), now: onIt(card, board) || undefined,

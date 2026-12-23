@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import random
+import re
 from collections import Counter
 
 import pytest
@@ -12,6 +13,9 @@ from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import DECKS, deck_list
 from src.engine import pokemon_core as C
 from src.table.game import table_game
+from src.table.games.pokemon import GAME, MARKS
+from src.wiki import pokemon as wiki
+from tests.client import client_source
 
 
 def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn=5, stadium=None, foe_hand=(),
@@ -466,3 +470,23 @@ def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
     while g.asked is not None:
         go(("pick", g.asked.options[0]))
     assert {(b["kind"], b.get("asked_by")) for b in told} == {(kind, "Superior Energy Retrieval") for kind in ("discard", "recover")}
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); what the
+    chapter says of the plates, the marks and the piles is so."""
+    page = wiki.build()
+    told = " ".join(next(s for s in page.manual if s.id == "signs").paragraphs)
+    drawn = re.findall(r"^  (\w+): (?:bead|lies|mark|once|plate|pile|\()", client_source("games/pokemon/manual.tsx"), re.M)
+    assert set(re.findall(r"\{(\w+)", told)) == set(drawn) and len(drawn) > 30
+    assert not set(drawn) & {g.term.lower() for g in page.glossary}, "it would be marked as a word"
+    # whatever another card can lay on a Pokémon has its sign and its sentence
+    says = client_source("games/pokemon/says.ts")
+    assert all(f"{note!r}: {{ name:" in says or f'"{note}": {{ name:' in says for note in MARKS.values())
+    # Weakness doubles, a dark plate cannot be made, counters are counted by themselves
+    plates = lambda g: {a["name"]: a for a in GAME.board(g, "p1")["cards"][g.seats[0].active.id]["attacks"]}
+    [_, breath] = plates(position([("Charmander", "RR")], ["Grookey"])).values()
+    assert f"{{doubled:{breath['now']}}}" in told and breath["weakness"] and breath["paid"]
+    assert not plates(position([("Charmander", "R")], ["Grookey"]))["Steady Firebreathing"]["paid"]
+    assert f"{{counters:{plates(position([('Mimikyu', 'PP')], ['Ralts']))['Ghost Eye']['counters']}}}" in told
+    assert f"{{behind:{plates(position([('Dragapult ex', 'RP')], ['Ralts', 'Ralts']))['Phantom Dive']['bench_counters']}}}" in told

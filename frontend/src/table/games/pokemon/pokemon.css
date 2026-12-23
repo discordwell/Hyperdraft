@@ -35,6 +35,7 @@
 .pk-bead[data-type=Lightning], .pk-bead[data-type=Colorless] { color: #33260a; }
 .pk-glyph { display: block; width: 78%; height: 78%; fill: currentColor; }
 .pk-bead[data-empty] { background: #fff; box-shadow: none; outline: calc(2.4 * var(--u)) dashed color-mix(in srgb, var(--bead) 82%, #333); outline-offset: calc(-1 * var(--u)); color: color-mix(in srgb, var(--bead) 82%, #333); }
+.pk-bead[data-empty][data-type=Colorless] { --bead: #9c9484 !important; } /* its own beige was lost on the white plate */
 .pk-bead-comes { animation: pk-pop .3s cubic-bezier(.3, 1.8, .5, 1), pk-pulse .9s .3s ease-in-out infinite alternate; }
 .pk-bead-goes { opacity: .3; filter: grayscale(1); }
 
@@ -671,3 +672,33 @@
 
 /* In the wiki a card is shown whole: what it prints is what it does. */
 [data-game=pokemon] .wiki-card-art { aspect-ratio: 63 / 88; }
+
+/* ---- a sign in a sentence of the wiki, as it stands on the table (manual.tsx) */
+.pk-told-row { white-space: nowrap; }
+.pk-told { --u: 1px; --type: #e5432a; position: relative; display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; margin: 3px 5px 4px 1px; color: #1b2b45; font: 900 17px/1 var(--t-font); font-variant-numeric: tabular-nums; }
+.pk-told .pk-bead { --size: 25px; }
+.pk-told-plate { gap: 1px; min-width: 18px; min-height: 26px; padding: 2px 8px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgb(27 43 69 / .3), 0 1px 3px rgb(10 20 40 / .35); }
+.pk-told-plate .pk-weak { width: 13px; height: 13px; }
+.pk-told-off { background: #57607c; color: #fff; }
+.pk-told-power { min-width: 34px; background: linear-gradient(100deg, #b81d24, #e4463a); border-radius: 3px 8px 3px 8px; }
+.pk-told .pk-counter { --size: 27px; }
+.pk-told-behind { min-width: 34px; margin: 4px 14px 10px 1px; } .pk-told-behind .pk-counter { position: absolute; right: -9px; bottom: -8px; --size: 23px; }
+.pk-told-ko { font-size: 17px; rotate: 8deg; }
+.pk-told-lies i { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .45); }
+.pk-told-lies i[data-mark] { border-radius: 24%; background: #1b2b45; }
+.pk-told-lies svg { width: 74%; height: 74%; }
+.pk-told-worth { gap: 3px; } .pk-told-worth i { width: 13px; height: 19px; border-radius: 1.5px; background: linear-gradient(#e23c2f 46%, #17274a 46% 54%, #f7f5ee 54%); box-shadow: 0 0 0 1.5px #1c3f86; }
+.pk-told-waits { width: 24px; height: 24px; box-sizing: border-box; border: 3px dashed #7d8796; border-radius: 50%; background: rgb(27 43 69 / .12); }
+.pk-told-once { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #d8652f; box-shadow: 0 0 0 1px rgb(27 43 69 / .25), 0 1px 4px rgb(20 35 60 / .35); }
+.pk-told-once svg { width: 62%; } .pk-told-once .pk-bead { --size: 28px; }
+.pk-told-flag { color: #3c9f48; } .pk-told-swap { color: #2458b8; }
+.pk-told-once[data-can] { box-shadow: 0 0 0 3px #f2c200; }
+.pk-told-once[data-used] { opacity: .4; filter: grayscale(1); scale: .85; }
+.pk-told-pile { margin-right: 10px; } .pk-told-pile .pk-back { width: 21px; height: auto; } .pk-told-pile b { position: absolute; right: -8px; bottom: -4px; min-width: 13px; padding: 1px 4px; border-radius: 9px; background: #1b2b45; color: #fff; font-size: 13px; text-align: center; }
+.pk-told-prizes { margin-right: 1px; } .pk-told-prizes b { position: static; margin-left: 4px; background: none; color: inherit; font-size: 20px; }
+.pk-told-low b { background: #c62828; font-size: 16px; }
+.pk-told-heap { padding: 2px 7px; border-radius: 11px; background: #1b2b45; color: #fff; font-size: 15px; box-shadow: 0 0 0 2px #fff; }
+.pk-told-less { width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #1b2b45; font-size: 21px; }
+.pk-told .pk-coin { width: 27px; height: 27px; animation: none; } .pk-told .pk-coin:not([data-heads]) { transform: rotateX(180deg); }
+.pk-told .pk-coin-side { filter: none; }
+.pk-told-use { gap: 4px; padding: 3px 8px 3px 4px; margin: 0 6px 0 0; } .pk-told-use .pk-bead { --size: 21px; } .pk-told-use b { margin-left: 3px; font-size: 19px; }
