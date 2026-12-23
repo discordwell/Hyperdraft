@@ -44,6 +44,19 @@ function first(on: ActNo, find: (stop: MapStop, state: GameState) => boolean, li
   throw new Error("no chart has it");
 }
 
+// Regression (three guests, 2026-12-23: "one way on after the first fight"): 55 stops in 100 had one way on, and two charts in 450 never two such in a row.
+it("seldom leaves a stop with one way on", () => {
+  let forced = 0, stops = 0, free = 0;
+  for (let n = 1; n <= 40; n++) for (const on of ACTS) {
+    const all = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on).stops, one = (s: MapStop) => s.row < 8 && s.to.length === 1;
+    forced += all.filter(one).length;
+    stops += all.filter(s => s.row < 8).length;
+    if (!all.some(s => one(s) && one(all.find(x => x.id === s.to[0])!))) free++;
+  }
+  expect(forced / stops).toBeLessThan(0.45);
+  expect(free).toBeGreaterThan(40);
+});
+
 it("draws a chart for every act that keeps its own rules", () => {
   for (let n = 1; n <= 20; n++) for (const on of ACTS) {
     const map = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on);
@@ -78,9 +91,12 @@ it("names who waits at each fight the lantern shows, and who comes after them, a
 });
 
 // Regression (a test player, 2026-12-22): the dark's Flame came on top, and struck a first hand of 4 cards for 44 at the least.
+/** An ambush whose way there leaves from a fight: a stop in the dark would ask for its answer first. */
+const ambushed = (s: MapStop, state: GameState): boolean => s.kind === "ambush" && state.run.map!.stops.find(x => x.to.includes(s.id))!.kind === "fight";
+
 it("starts an ambush's foes with the Flame its stop says, or with what the dark gives where that is more", () => {
   for (const on of ACTS) {
-    const { state, stop } = first(on, s => s.kind === "ambush", 0);
+    const { state, stop } = first(on, ambushed, 0);
     const before = state.run.map!.stops.find(s => s.to.includes(stop.id))!;
     state.run.map = { ...state.run.map!, at: before.id, taken: state.run.map!.taken.slice(0, -1) };
     const fight = act(state, `travel:${stop.id}`);
@@ -96,7 +112,7 @@ it("starts an ambush's foes with the Flame its stop says, or with what the dark 
 // Regression (a guest, 2026-12-22): Slack Water's 4 Flame and an ambush's 4 struck for 65 on turn 1, against 70 most health.
 it("an ambush's Flame and an answer's do not add up, and the stop says what is left", () => {
   for (const [waits, flame] of [[1, 4], [4, 4], [6, 6]] as const) {
-    const { state, stop } = first(3, s => s.kind === "ambush", 1);
+    const { state, stop } = first(3, ambushed, 1);
     const before = state.run.map!.stops.find(s => s.to.includes(stop.id))!;
     state.run.map = { ...state.run.map!, at: before.id, taken: state.run.map!.taken.slice(0, -1) };
     const lantern = state.run.mech!["wick"] as { road?: unknown };
