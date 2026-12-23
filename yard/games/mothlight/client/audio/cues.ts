@@ -173,6 +173,17 @@ function won(at: At): Ask[] {
   return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, real: true, gain: -3 } as const])];
 }
 
+/** How long after the blow that ends a fight its tune's last chord is struck, ms: the splash first. */
+const CHORD_MS = FELT_MS + 300;
+/** The last foe of a fight gone, and the fight won: its act's tune stops there and ends on its chord, `after` ms on. A keeper's has its beacon. */
+function ends(fall: Event<"defeated">, within: Within, at: At, after: number): Ask[] {
+  const before = fightOf(at.before);
+  if (before === null || fightOf(at.obs) !== null || (at.obs?.run.hp ?? 0) <= 0 || before.enemies.some((x) => isBoss(x.enemy))) return [];
+  if (within[0] === undefined || flat(within[0]).filter((x) => x.e === "defeated").at(-1) !== fall) return [];
+  const act = at.before!.run.act;
+  return [{ sound: act === 3 ? "won.3" : act === 2 ? "won.2" : "won.1", after, alone: 3800 }];
+}
+
 /** The run lost: the light goes out for good. */
 const LOST: Ask = { sound: "run.lost", dip: 14, alone: 5200 };
 
@@ -183,12 +194,14 @@ const falls = (foe: string | null, after = 0): Ask[] => [{ sound: "foe.falls" } 
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
   switch (e.e) {
-    case "hit":
+    case "hit": {
       if (e.target.unit !== "enemy") return hurt(e, at);
+      const fell = fallBy(e, within);
       return [
         ...(e.absorbed <= 0 || foeOf(e.target.uid, at) !== PLANKED ? blow(e, within, at) : [...blow(e, within, at).filter((s) => s.sound !== "blow.held"), { sound: "planks.off", rate: semitones(3 - Math.min(8, e.absorbed / 3)) } as const]),
-        ...(fallBy(e, within) === null || isBoss(foeOf(e.target.uid, at)) ? [] : falls(foeOf(e.target.uid, at), FELT_MS)),
+        ...(fell === null || isBoss(foeOf(e.target.uid, at)) ? [] : [...falls(foeOf(e.target.uid, at), FELT_MS), ...ends(fell, within, at, CHORD_MS)]),
       ];
+    }
     case "hp":
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal" }] : [];
       return [...(e.cause === "bleeding" ? [{ sound: "bleed.toll" } as const] : []), ...low(e, at)];
@@ -233,7 +246,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       const foe = foeOf(e.enemy, at);
       // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
       if (isBoss(foe) && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
-      return felledByBlow(e, within) && !isBoss(foe) ? [] : falls(foe);
+      return felledByBlow(e, within) && !isBoss(foe) ? [] : [...falls(foe), ...ends(e, within, at, 300)];
     }
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];

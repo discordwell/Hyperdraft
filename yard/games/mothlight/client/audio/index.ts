@@ -2,6 +2,7 @@
 // loops lie under which page. cues.ts says what each thing that happens sounds like.
 
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
+import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
 import { BEDS, SOUNDS } from "./table.ts";
@@ -11,6 +12,17 @@ import type { BedName } from "./table.ts";
 function keeperPart(obs: MothObs): number | null {
   const keepers = obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => weightOf(e.enemy) === "boss") : [], most = Math.max(...keepers.map((e) => e.maxHp));
   return keepers.length === 0 ? null : keepers.reduce((n, e) => (e.maxHp === most ? n + e.hp * 2 - e.maxHp : n), 0) > 0 ? 1 : 2;
+}
+
+/**
+ * What a fight without a keeper has of its act's tune (tune.ts): a hard one the pulse as well; the others come in at its
+ * beginning or its middle, by their name, so a fight sounds the same after a reload and seldom opens as the last one did.
+ */
+type Way = "hard" | "whole" | "half";
+function wayIn(obs: MothObs): Way | null {
+  if (obs.screen.view !== "encounter") return null;
+  const { id } = obs.screen.case, tier = game.content.cases[id]?.tier;
+  return tier === "boss" ? null : tier === "elite" ? "hard" : [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? "whole" : "half";
 }
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
@@ -28,7 +40,8 @@ export const audio: GameAudio<Shape> = {
     const part = keeperPart(obs);
     // Off a fight, a part means the run is over and won.
     const home = obs.screen.view === "over" && obs.screen.result === "won" ? 1 : null;
-    return { act: obs.run.act, boss: part !== null, ...(part === null && home === null ? {} : { part: part ?? home! }) };
+    const who = part === null ? wayIn(obs) : null;
+    return { act: obs.run.act, boss: part !== null, ...(who === null ? {} : { who }), ...(part === null && home === null ? {} : { part: part ?? home! }) };
   },
   bed: (page, at): readonly BedName[] => {
     const sea = seaOf(at.act);
@@ -40,10 +53,18 @@ export const audio: GameAudio<Shape> = {
       const tune = `keeper.${actOf(at.act)}` as const;
       return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
     }
+    if (page === "fight" && at.who !== undefined) {
+      const tune = `tune.${actOf(at.act)}` as const;
+      return at.who === "hard" ? [...night, tune, `hard.${actOf(at.act)}`] : [...night, at.who === "half" ? `${tune}.half` : tune];
+    }
     return page === "rest" || page === "service" ? [...night, "cove"] : night;
   },
-  // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
-  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  // The act's tune is drawn while the chart is looked at, and a keeper's music long before he comes: some seconds' work, done while the first fights are played.
+  soon: (_, at) => {
+    if (at.act === null) return [];
+    const n = actOf(at.act);
+    return [`sea.${n}`, ...(n === 2 ? ["hymn"] : []), `tune.${n}`, `tune.${n}.half`, "cove", `hard.${n}`, `keeper.${n}`, `keeper.${n}.late`];
+  },
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
