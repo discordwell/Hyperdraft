@@ -201,16 +201,21 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
  * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
  * tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly next: LineView["next"]; readonly hits: LineView["nextHits"]; readonly style: CSSProperties; readonly short?: true }) {
-  const who = props.next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them, and they do nothing the turn they come.${props.hits === null || props.hits === 0 ? "" : ` Then they hit for ${props.hits}${props.next.length > 1 || props.next[0]!.n > 1 ? " between them" : ""}.`}` }));
-  if (props.next.length === 0) return null;
+export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing">; readonly style: CSSProperties; readonly short?: true }) {
+  const { next, nextHits, nextSwing } = props.line;
+  const who = next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+  const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
+  const now = nextSwing > 0 ? `they hit you for ${nextSwing}${all} as they come` : "they do nothing the turn they come";
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them, and ${now}.${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}` }));
+  if (next.length === 0) return null;
+  // The blow she has to meet first: the one as they step in, where there is one.
+  const first = nextSwing > 0 ? nextSwing : (nextHits ?? 0);
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
-      Next in: {props.short === true ? props.next.reduce((n, x) => n + x.n, 0) : who}
-      {props.hits !== null && props.hits > 0 && (
-        <span data-next-hits={props.hits} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
-          <Glyph name="hit" size={props.short === true ? 14 : 18} /> {props.hits}
+      Next in: {props.short === true ? next.reduce((n, x) => n + x.n, 0) : who}
+      {first > 0 && (
+        <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
+          <Glyph name="hit" size={props.short === true ? 14 : 18} /> {first}
         </span>
       )}
     </span>
