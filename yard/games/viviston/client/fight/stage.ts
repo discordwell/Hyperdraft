@@ -1541,7 +1541,7 @@ export class Stage {
           const own = this.phone ? 62 : 74, at = [0, 14, -14, 28, -28].map((q) => ({ x: p.x + (root - p.x) * (0.5 + q / 150), y: p.y - (own + q) * z })).find((q) => read.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > r + n.r * 0.8));
           if (at !== undefined) {
             this.discs.push({ x: at.x, y: at.y, r });
-            const { x, y: up } = at, w = r * 2.5, h = (w * im.naturalHeight) / im.naturalWidth;
+            const { x, y: up } = at, k = (r * 2.3) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
             t.save(); t.beginPath(); t.arc(x, up, r, 0, 7); t.fillStyle = "#0d1719"; t.fill(); t.clip(); t.drawImage(im, x - w / 2, up - h / 2, w, h); t.restore();
             t.lineWidth = 2.2 * z; t.strokeStyle = rules.grown(a) === null ? "rgba(235,228,216,.75)" : C.lamp; t.beginPath(); t.arc(x, up, r, 0, 7); t.stroke();
           }
