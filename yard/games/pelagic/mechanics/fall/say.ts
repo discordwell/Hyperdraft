@@ -335,7 +335,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.hurt:
       return `${who} takes ${n}`;
     case FALL_EV.stuns:
-      return `its tail stuns ${who}, which stays tapped next turn`;
+      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tapped next turn`;
     case FALL_EV.sting:
       return `${who} is Stung ${n}`;
     case FALL_EV.stung:
@@ -439,6 +439,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:
       return `the hunter eats ${who}`;
+    case FALL_EV.slimes:
+      return `${who} is slimed, and has ${n} power until it eats`;
     case FALL_EV.curls:
       return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.wakes:

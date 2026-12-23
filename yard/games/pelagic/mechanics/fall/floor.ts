@@ -164,7 +164,8 @@ export function powerOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
   let n = Math.max(0, top.power - (top.holes ?? 0) + top.growth + top.pump.power + wordsSize(es, s, top));
   for (const g of top.guests) n += Math.max(0, g.power + g.growth + g.pump.power + wordsSize(es, s, g));
-  return Math.max(0, n + s.floorPump.power);
+  n = Math.max(0, n + s.floorPump.power);
+  return top.slimed === true ? Math.ceil(n / 2) : n;
 }
 /** Its whole toughness now, damage not taken off. */
 export function toughnessOf(es: EncSim, s: FallState, f: Follower): number {

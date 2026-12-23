@@ -7,7 +7,7 @@ import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { foeMark, foeRead, keepsakeStatic, stands, stingWears, topOf } from "../floor.ts";
-import { FALL_SOURCE, foeTakes, holdsStill, showMarks } from "../foes.ts";
+import { FALL_SOURCE, foeData, foeTakes, holdsStill, showMarks } from "../foes.ts";
 import { happen, tell } from "../queue.ts";
 import { MOST } from "./food.ts";
 
@@ -55,7 +55,7 @@ export function cash(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause, stay
 
 export function dazzle(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause): void {
   const e = enemyByUid(es, uid);
-  if (e === null || e.hp <= 0 || es.enc.outcome !== null) return;
+  if (e === null || e.hp <= 0 || es.enc.outcome !== null || foeData(es, e)?.blind === true) return;
   foeMark(s, uid).dazzled += 1;
   holdsStill(es, s, e);
   showMarks(es, s, uid);
