@@ -196,7 +196,8 @@ function Tabs(props: { readonly run: RunView | null }) {
   );
 }
 
-function Block(props: { readonly obs: Observation | undefined; readonly deck: number }) {
+/** The block of his cards, as large as its holder; a press opens them. */
+export function Block(props: { readonly obs?: Observation | undefined; readonly deck: number }) {
   const store = useStore();
   const tip = useTip({ page: "t:deck", title: `Your deck, ${props.deck} cards`, line: "" });
   return (

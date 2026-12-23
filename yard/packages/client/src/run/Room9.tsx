@@ -20,15 +20,14 @@ import { resolveAsset } from "../shared/assets/resolve.ts";
 import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { PersonFace } from "../shared/ui/Face.tsx";
+import { Block } from "../shared/ui/His.tsx";
 import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
 import { Bench, othersFor } from "./Bench.tsx";
 import { EndCount } from "./Streak.tsx";
 import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
 import { useHold } from "./hub/parts.tsx";
 import { Leaves } from "./loss/Leaves.tsx";
 import { Bulb } from "./parts.tsx";
-import BLOCK from "../shared/ui/his/block.webp";
 import "./style.ts";
 
 /** Out of the dark: when the bulb first catches and when it holds, in ms at Normal (style.ts `.bulb-on`); and Strand's letters a second. */
@@ -102,17 +101,6 @@ const WAY = 462 + 26;
 
 /** What he kept, on the table beside his cards: two large, a dozen small. */
 const relicSize = (n: number): number => (n <= 2 ? 72 : n <= 6 ? 46 : n <= 12 ? 34 : 27);
-
-/** His cards under their rubber band, how many on a slip: a press opens them. */
-function Cards(props: { readonly n: number }) {
-  const store = useStore();
-  const tip = useTip({ page: "t:deck", title: `Your deck, ${props.n} cards`, line: "" });
-  return (
-    <button type="button" {...tip} className="loss-block" aria-label={`Deck ${props.n}`} onClick={() => store.openDrawer("deck")} style={{ backgroundImage: `url(${BLOCK})` }}>
-      <span>{props.n}</span>
-    </button>
-  );
-}
 
 export function Room9() {
   const store = useStore();
@@ -210,7 +198,9 @@ export function Room9() {
           <>
             <Leaves run={run} />
             <div className="loss-his">
-              <Cards n={run.deck.length} />
+              <div className="loss-block">
+                <Block deck={run.deck.length} />
+              </div>
               <span className="loss-relics" data-region="over-relics">
                 {run.relics.map((r) => (
                   <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={relicSize(run.relics.length)} />

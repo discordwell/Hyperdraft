@@ -132,7 +132,6 @@ export function expected(o: Observation, room9: boolean): Shown {
       return {
         screen,
         ...run,
-        gold: [o.run.gold, o.run.gold],
         // REMOVE A CARD opens a dialog of the deck; each removal's control lives there (SPEC §7.4).
         keys: keys.filter((k) => !k.startsWith("removeCard:")),
         offers: s.cards.map((c) => c.card.card),
