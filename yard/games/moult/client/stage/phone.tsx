@@ -26,14 +26,13 @@ import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
 import { Entry, EntrySlip } from "../hand/Entry.tsx";
-import type { Form, Measure } from "../hand/lay.ts";
-import { shareOut, slipOf } from "../hand/lay.ts";
+import type { EntrySpot, Measure } from "../hand/lay.ts";
+import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { reachOf, tallOf } from "./outline.ts";
 import type { Hers } from "./reach.ts";
 import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
-import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
@@ -215,12 +214,12 @@ export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () =>
 }
 
 /** A card of the hand: its initial, its sum, its name, and what of its miniature there is room for. Marked to be given, it is cut out of the page; glued into her hand, it has the glue along its foot. */
-export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly written: Form; readonly measure: Measure }): ReactNode {
+export function PhoneCard(props: { readonly card: HandCard; readonly spot: EntrySpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly measure: Measure }): ReactNode {
   const { card, spot, state } = props, goes = props.goes ?? null, out = state.up || goes !== null;
   const strip = goes ?? (props.glued === true ? "Glued" : null);
   return (
     <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block", visibility: props.bare === true ? "hidden" : undefined, transform: out ? `translateY(${spot.h < 70 ? -1 : -8}px)` : "none", transition: "transform .12s ease-out" }}>
-      <Entry face={card.face} w={spot.w} h={spot.h} written={props.written} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
+      <Entry face={card.face} w={spot.w} h={spot.h} written={spot.as} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
       {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: goes !== null ? "var(--focus)" : "#5f4a1c", color: goes !== null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
     </span>
   );

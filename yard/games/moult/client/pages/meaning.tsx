@@ -23,14 +23,18 @@ type Said = { readonly id: string; readonly name: string; readonly says: ReactNo
 const listed = (all: readonly Said[], key: string): TipExtra | undefined => all.length === 0 ? undefined : {
   key, node: <dl className="m-means">{all.map((t) => <div key={t.id}><dt>{t.name}</dt><dd>{t.says}</dd></div>)}</dl>,
 };
-const meant = (used: readonly Term[]): TipExtra | undefined => listed(used.map((t) => ({ id: t.id, name: t.name, says: t.short })), used.map((t) => t.id).join());
+type Meant = TipExtra & { /** What it says, each of them a paragraph. */ readonly said: readonly string[] };
+function meant(used: readonly Term[]): Meant | undefined {
+  const extra = listed(used.map((t) => ({ id: t.id, name: t.name, says: t.short })), used.map((t) => t.id).join());
+  return extra && { ...extra, said: used.map((t) => `${t.name} ${t.short}`) };
+}
 
 /** A foe's own rules under its tooltip's line, each with its title set apart: "Perkin Loy: Break the shell and it comes down on you" was read as Loy speaking (a player, 2026-12-23). */
 export const rulesOf = (own: readonly { readonly glyph: string; readonly title?: string; readonly tip: string }[]): TipExtra | undefined =>
   listed(own.map((t) => ({ id: t.glyph, name: t.title ?? "", says: <Words text={t.tip} /> })), own.map((t) => `${t.glyph}:${t.tip}`).join());
 
 /** The meanings of the game's words in these sentences, to stand under a tooltip's own line; none where they have none. */
-export const useMeanings = (...said: readonly string[]): TipExtra | undefined => meant(useUsed(said));
+export const useMeanings = (...said: readonly string[]): Meant | undefined => meant(useUsed(said));
 
 /** A tooltip of those meanings alone, for what says everything else itself; null where there is nothing to explain. */
 export function useTipOfWords(said: string): ReturnType<typeof useTip> | null {
