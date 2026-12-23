@@ -16,7 +16,7 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 - One symbol more on one step is often one turn more. A fight that lasts to turn 5 costs a strong deck about 18. Ask for a symbol before you add health, make the blows heavier with it, and change one thing at a time in a full room.
 - About half of the ordinary cases of Acts 2 and 3 still cost a strong deck nothing: it blocks or beats everybody before the second blow. The mean comes from the other half, and one of those can take a third of your health.
 - A hard case and a boss's case end with their man. There his health is the length of the fight, and the steps are help against him.
-- A deck that stops every blow stops a heavier one too. Before the raise of 2026-12-23 the two strongest players lost nothing in 45 of 106 hard cases and bosses, and up to 46 health in the others. So a heavier blow moves the decks in the middle. For the ones at the top, make a blow of a turn that was free: the man who hits as he gets ready, the house that hits harder each turn, the stake the Croupier takes on either color.
+- A deck that stops every blow stops a heavier one too. Before the raise of 2026-12-23 the two strongest players lost nothing in 46 of 108 hard cases and bosses, and up to 46 health in the others. So a heavier blow moves the decks in the middle. For the ones at the top, make a blow of a turn that was free: the man who hits as he gets ready, the house that hits harder each turn, the stake the Croupier takes on either color.
 
 **How to measure one** (`yard/tools/level/bench.ts`; its head has every command). Play whole runs with `take`: it keeps the run as each fight begins. Then play any case on those boards with `play`: an ordinary case on boards that came to an ordinary case, a boss on boards that came to a boss. Every row is then a real deck with the health it really had. After a change to Acts 2 and 3 only, `on` plays whole runs from the first fight of Act 2 that `take` kept, so both settings start from the same decks and Act 1 is not played twice.
 
@@ -32,7 +32,7 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 | Soldier Dace | Dace hits harder, and 12 as he ties you up | 6 | 9 | 12 | 0, 0 |
 | The Bailiff Calls | 24 a turn and 10 more a tag | 18 | 20 | 8 | 1, 1 |
 | The Midnight Incline | Ashworth hits harder, and 18 from behind his friends | 38 | 39 | 8 | 2, 2 |
-| The Ashworth House | 7 harder each turn, his blows heavier, and 16 behind the glass | 16 | 31 | 5 | 0, 2 |
+| The Ashworth House | 7 harder each turn, his blows heavier, and 16 behind the glass | 15 | 40 | 7 | 0, 2 |
 
 Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt's court were raised too and moved by 4 health or less, up or down, on 4 to 8 boards each. The Special and the Croupier went up once more after that (his rake on black), and those two last steps have not been measured.
 
@@ -41,10 +41,10 @@ Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt
 | Who plays | Won before | Won now |
 | --- | --- | --- |
 | The strongest | 3 of 4 | 3 of 4 |
-| A person's habits | 4 of 8 | 5 of 8 |
-| The quick player | 4 of 10 | 2 of 10 |
+| A person's habits | 5 of 9 | 6 of 9 |
+| The quick player | 8 of 18 | 5 of 18 |
 
-These are far fewer than thirty, and they do not show that Hard is where it should be. What they do show is the cost: a hard case or a boss took the first two players 9 health a time before (106 fights) and 12 now (96), and cost them nothing 42 times in 100 before and 33 now. Expect Hard to be still easier than wanted, until thirty runs of each say otherwise.
+These are far fewer than thirty, and they do not show that Hard is where it should be. What they do show is the cost: a hard case or a boss took the first two players 9 health a time before (108 fights) and 12 now (98), and cost them nothing 43 times in 100 before and 34 now. Expect Hard to be still easier than wanted, until thirty runs of each say otherwise.
 
 **Whole runs on Hard on 2026-12-22**, when the table was new (528b4ca99). Before is that morning, without it.
 
