@@ -297,9 +297,9 @@ export function HomePage(props: Props) {
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
 const Price = ({ n, have, racks, size, told }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number; /** In words, too. */ readonly told: boolean }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span>{told && <b>{boxes(n)}</b>}</span>;
 /** Something to be had that is no part of the ship, laid out like a part. */
-function Deed({ picture, name, w, h, children }: { readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+function Deed({ picture, name, w, h, slim = false, children }: { /** Its picture is narrow, and leaves the room to the words. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   return (
-    <span className="hf-card hf-wide" data-family="grown" style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, 16)) }}>
+    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, 16)) }}>
       <span className="hf-deed-pic">{picture}</span>
       <span className="hf-words"><b>{name}</b><span>{children}</span></span>
     </span>
@@ -348,7 +348,7 @@ export function PortPage(props: Props) {
               <span className="hf-goods">
                 {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} told={!tight} />}
                 {goods.kind === "part" ? bare(goods.card) ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={w} h={cardH} size={letters(faceOf(goods.card), w, cardH, 9)} />
-                  : goods.kind === "person" ? <Deed name={nameOf(goods.id)} w={w} h={cardH} picture={<Figure id={goods.id} w={cardW * (phone ? 0.27 : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
+                  : goods.kind === "person" ? <Deed name={nameOf(goods.id)} w={w} h={cardH} slim={phone} picture={<Figure id={goods.id} w={cardW * (phone ? 0.2 : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
                   : goods.kind === "blood" ? <Deed name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
                   : <Deed name={d.done ? PORT.surgeryGone.name : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? PORT.surgeryGone.line : PORT.surgeryIs}</Deed>}
               </span>
@@ -407,7 +407,7 @@ export function GraveyardPage(props: Props) {
             <Choice k={t.key} className="hf-take" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined } : { maybe: { is: "card" as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send, peek: small(t.card, cardW, cardH) })}>
               <span className="hf-want"><Hands n={t.hands} size={phone ? 15 : 24} /></span>
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
-                <span className="hf-card hf-salvage" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
+                <span className="hf-card hf-salvage" style={{ width: cardW, height: cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
                   <span className="hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * (phone ? 0.13 : 0.2)} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
                   <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
                 </span>
