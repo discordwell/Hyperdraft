@@ -22,7 +22,7 @@ function act(s, key) {
   return false
 }
 /** The same keys as the door takes them: `new` by its name. */
-function real(from, keys) { const s = C.clone(from), out = []; for (const k of keys) { const q = k.startsWith('send:new:') ? `send:${sid(s.ships.at(-1))}:${k.slice(9)}` : k; if (!act(s, q)) throw new Error(`cannot ${q}`); out.push(q) } return out }
+function real(from, keys) { const s = C.clone(from), out = []; for (const k of keys) { const q = k.startsWith('send:new:') ? `send:${sid(s.ships.at(-1))}:${k.slice(9)}` : k; if (!act(s, q)) { if (/^card:\d+\.s/.test(q)) break /* a card that Scramble drew: whoever looks ahead has mixed the deck, and there it was another one. What came before it holds */; throw new Error(`cannot ${q}`) } out.push(q) } return out }
 const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.face][0]
 /** Every way card c of the hand can be played now, each a list of keys: a flight that leaves at once is sent on in the same breath. */
 function lays(s, c) {
