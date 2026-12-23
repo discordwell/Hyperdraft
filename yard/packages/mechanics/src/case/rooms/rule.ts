@@ -12,7 +12,7 @@ import type { Pool } from "../place.ts";
 export type Says = { readonly line: string; readonly short: string };
 
 /** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
-export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[] };
+export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[]; /** One a turn, and no more. */ readonly onceATurn?: true; /** One for every enemy you've met this fight, and no more. */ readonly onceEach?: true };
 
 /** Your own health is a symbol here (../buy.ts): this much for the first, and `rises` more for each after it, on any open step that asks for symbols, `most` times in the fight. */
 export type HealthForSymbols = { readonly price: number; readonly rises: number; readonly most: number };
@@ -42,10 +42,16 @@ export type RoomRule<S extends Json = Json> = {
   readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
   /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. */
   readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool };
+  /** A card fills this much in your turn, any symbol: how much of it goes on to the case here. */
+  readonly fills?: (es: EncSim, s: S, n: number) => number;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
+  /** A symbol has been bought onto a step (../buy.ts), and stands there; what that fills has not filled yet. */
+  readonly bought?: (es: EncSim, s: S, step: StepKey) => void;
+  /** This many of the turn's symbols and wilds were lost: no step could take them, and nothing holds them. */
+  readonly wasted?: (es: EncSim, s: S, n: number) => void;
   /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
   readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
   /** What `value` counts goes out of the case with a win: gold, a card gone for good, somebody who owes you. Absent: it is this fight's alone, and a case won is worth the same whatever the room was like. */

@@ -29,10 +29,10 @@ import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/sto
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
-import { PREFIX } from "../keys.ts";
+import { PREFIX, thingId } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
-import { waitIds } from "../things.ts";
+import { THINGS, waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
 import type { OneHandRoom } from "../one-hand.ts";
@@ -66,6 +66,11 @@ const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
 
 // ---- the pieces ------------------------------------------------------------------------------------------------------
 
+/** A thing of the act: one of its own kinds (act2/things.ts), or Act 1's Rat Swarm, which is under the floor here too. */
+export type Foe = ActTwoThingKey | "rats";
+export const foeId = (k: Foe): EnemyId => (k === "rats" ? thingId(k) : actTwoThingId(k));
+export const foeName = (k: Foe): string => (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]).name;
+
 /** A piece's kind on the plan (content/map.ts `PLAN.kinds`), as act one's. */
 export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss";
 
@@ -76,7 +81,7 @@ export type Piece = {
   readonly scene: string;
   readonly kind: PieceKind;
   /** The first wave, front first: on the board from the first turn. */
-  readonly things: NonEmpty<ActTwoThingKey>;
+  readonly things: NonEmpty<Foe>;
   /** The second wave, "in order": it comes in by `via` once the first is shut in. */
   readonly then?: { readonly things: NonEmpty<ActTwoThingKey>; readonly via: Way };
   /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
@@ -89,8 +94,8 @@ export type Piece = {
   readonly plain?: readonly ActTwoThingKey[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
-  /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
-  readonly inTurn?: true;
+  /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
+  readonly waits?: readonly (0 | 1)[];
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -146,8 +151,10 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.
   { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet", "specimen", "specimen"], hides: ["specimen"] },
-  // The clerk under the one desk.
-  { key: "a2_department", scene: "a2-department", kind: "odd", things: ["clerk"], hides: ["clerk"] },
+  // The one clerk who works there, and the rats nobody else knows of. 2026-12-22: he was alone, under the desk, and on 70
+  // drafted boards on Hard he cost 1 health and lost all 210 fights. He cuts for each card kept back, and each card played
+  // is 2 more push for every swarm till the next turn, so what is enough today is the question from the first card.
+  { key: "a2_department", scene: "a2-department", kind: "odd", things: ["rats", "clerk", "rats"], waits: [1, 0, 1] },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
   // A man in a mask between two of Lab Four's small things, which are running from him. 2026-12-22: another came after
@@ -172,7 +179,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
   // where it cost 15. And only the front one shoots on turn one: with both, no play of a third of the real decks lost
   // less than 7 there, and seven runs that came in with 15 health or less ended in it.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], inTurn: true, people: [RUNNER_HIDING] },
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], waits: [0, 1], people: [RUNNER_HIDING] },
   // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
@@ -199,7 +206,7 @@ export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}$
 export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
 
 /** What a Hard room's stop shows on the plan before it is chosen: the thing in it, by name (ask T5-walked-hard). */
-const marksOf = (p: Piece): readonly string[] | null => (p.kind === "hard" ? [ACT_TWO_THINGS[p.things[0]].name] : null);
+const marksOf = (p: Piece): readonly string[] | null => (p.kind === "hard" ? [foeName(p.things[0])] : null);
 
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
@@ -209,12 +216,12 @@ function caseOf(p: Piece): CaseDef {
   const told = his(s.close);
   // In a room one hand long each opens on its first move that hits: what he wakes there hits him, and the Head of the
   // Table's first only calls a clerk.
-  const past = (k: ActTwoThingKey): number => (p.oneHand === undefined ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
-  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null, ...(past(k) > 0 ? { skip: past(k) } : {}) });
+  const past = (k: Foe): number => (p.oneHand === undefined || k === "rats" ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
+  const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null, ...(past(k) > 0 ? { skip: past(k) } : {}) });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
-    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId), 2)),
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 2)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
@@ -232,7 +239,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map((k, i): EnemySlot => (p.inTurn === true && i > 0 ? { ...slot(k), opensWith: waitIds(`a2_${k}`) } : slot(k))),
+    enemies: p.things.map((k, i): EnemySlot => (p.waits?.[i] === 1 ? { ...slot(k), opensWith: waitIds(k === "rats" ? k : `a2_${k}`) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
     scene: { name: s.title, pattern: null },
     beats: [],
@@ -267,7 +274,7 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
 /** For act three's gate: each Hard room's flag and the thing it lets loose ahead (story 6.2). */
 export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: EnemyId }[] = ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => ({
   flag: LOOSE[pieceCaseId(p)]!,
-  thing: actTwoThingId(p.things[0]),
+  thing: foeId(p.things[0]),
 }));
 
 /**
@@ -277,7 +284,7 @@ export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: En
  */
 const FLAGS: readonly FlagDef[] = [
   ...ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => {
-    const what = ACT_TWO_THINGS[p.things[0]].name;
+    const what = foeName(p.things[0]);
     return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
   }),
   // 2026-12-21, LN702: the site director's name is O-5.
@@ -461,8 +468,8 @@ export const ACT_TWO: {
 /** For the art plan: every thing and person the act shows, with the rooms it is in. */
 export const ACT_TWO_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
   ...[...new Set(ACT_TWO_PIECES.flatMap((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])]))].map((k) => ({
-    id: actTwoThingId(k) as string,
-    name: ACT_TWO_THINGS[k].name,
+    id: foeId(k) as string,
+    name: foeName(k),
     kind: "thing" as const,
     rooms: ACT_TWO_PIECES.filter((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])].includes(k)).map((p) => sceneOf(p.scene).title),
   })),

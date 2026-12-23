@@ -1,4 +1,4 @@
-// A run on the page of a reward for a hunt it has just won, for said.test.tsx and said.browser.ts.
+// A run on the page of a reward for a hunt it has just won, for said.test.tsx, said.browser.ts and stops.test.tsx.
 
 import type { GameState, Json, RewardChoice } from "../../../../packages/core/src/index.ts";
 import { cloneState, deckCards, relicPool } from "../../../../packages/core/src/index.ts";
@@ -38,6 +38,7 @@ export function wonAt(key: string, at = 0, { before = [], home = [], gone = [] }
   });
   const here = last ?? road[won.length - 1]!;
   s.run.act = f.act;
+  s.run.lastEncounter = { case: fightId(key), result: "victory", way: null, turns: 4 };
   // Hurt, so PASS says all it pays and is at its widest.
   s.run.hp = s.run.maxHp - 20;
   s.run.map = { ...map, act: f.act, stops, at: here.id, taken: [...road.slice(0, before.length).map((x) => x.id), here.id] };

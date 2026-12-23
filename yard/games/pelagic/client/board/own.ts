@@ -61,15 +61,16 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const turned = own.turned !== null;
   const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
-  // it to smell when it strikes, the arms that come down on whoever she sends (the owner, 2026-12-21: "I want to make the
+  // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
-  const heeds = own.word === "arms" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
+  const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
   // What the turn costs it by the plan: the count itself begins again before the plan's end.
-  if (own.word === "curls") {
+  if (own.word === "jets") {
     const hp = out?.after.foes[foe.uid as number]?.hp ?? key?.foes[foe.uid as number]?.hp ?? foe.hp;
     const cost = Math.min(most!, n + Math.max(0, foe.hp - hp));
     return { ...says, then: cost === n ? null : cost, wears, will: cost >= most! ? 1 : 0 };
   }
+  if (own.word === "curls" && wears === 0 && end?.figure === 1) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : (end?.count?.n ?? n));

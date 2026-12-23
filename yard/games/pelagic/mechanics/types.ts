@@ -162,7 +162,7 @@ export type Follower = {
   toughness: number;
   growth: number;
   damage: number;
-  /** Toughness bitten out of it for the rest of the fight (`OwnRule` `bites`). */
+  /** Power and toughness bitten out of it for the rest of the fight (`OwnRule` `bites`). */
   holes?: number;
   /** Power and toughness of this turn alone; a doubling adds here. */
   pump: { power: number; toughness: number };
@@ -330,6 +330,9 @@ export type FallFoe = {
  * - `sleeps`: it does nothing until one hit takes `from` of its health or more, or until turn `until`; then come its `turns`
  *   waking turns, round and round.
  * - `cap`: each hit on it takes `most` of its health at the most.
+ * - `cuts`: each of hers that took health off it, once its strikes of the moment are done, is hit for as many as struck this
+ *   turn, itself too: a hit as a Rake is, and no strike.
+ * - `jets`: it loses `most` health a turn at the most. Then it is out of reach of everything until her next turn starts.
  * - `tires`: its strikes are weaker each turn, as its turns are written.
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
  * - `barrels`: each of hers that it sinks stands with it as a kin, `kin`, while there is room.
@@ -343,7 +346,7 @@ export type FallFoe = {
  *   takes of anyone's toughness is gone for the fight.
  * - `feeds`: each of hers that it sinks gives it `each` of its health back.
  * - `wards`: each hit on it is `each` smaller for every `kin` that stands by it.
- * - `curls`: once her turn has cost it `at` health nothing more hurts it until the next. The hit that comes to so much lands whole.
+ * - `curls`: a strike of hers that hurts it curls it up, and through her next turn nothing does. Tricks, Vents and Sting do not curl it up.
  * - `carries`: while no `kin` stands by it, it picks up another: she has one whole turn without.
  * - `watch`: its kin block in one of her turns and strike after the next, as their rounds are written; the fall says when none can block.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
@@ -369,12 +372,14 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "breath"; readonly at: number }
   | { readonly word: "feeds"; readonly each: number }
   | { readonly word: "wards"; readonly each: number; readonly kin: string }
-  | { readonly word: "curls"; readonly at: number }
+  | { readonly word: "curls" }
   | { readonly word: "carries"; readonly kin: string }
   | { readonly word: "watch" }
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
   | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number }
   | { readonly word: "cap"; readonly most: number }
+  | { readonly word: "cuts" }
+  | { readonly word: "jets"; readonly most: number }
   | { readonly word: "tires" }
   | { readonly word: "holds"; readonly at: number }
   | { readonly word: "barrels"; readonly kin: string }
@@ -385,7 +390,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "watch", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "watch", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -502,7 +507,7 @@ export const FALL_EV = {
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   feeds: "feeds", // the hunter has sunk one of hers, and gets health back for it: about.who; n: how much
-  curls: "curls", // the hunter has lost as much as it will this turn, and curls up; n: how much that is
+  curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives

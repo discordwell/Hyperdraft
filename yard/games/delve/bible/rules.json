@@ -142,12 +142,12 @@
       ]
     },
     {
-      "id": "course.harder-pay",
+      "id": "course.plain-pay",
       "by": "course",
-      "text": "A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the Old Country, about one raise at the forge.",
+      "text": "A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the Old Country, about one raise at the forge.",
       "kind": "exact",
       "examples": [
-        "harder-pay"
+        "plain-pay"
       ]
     },
     {
@@ -324,7 +324,7 @@
     {
       "id": "noise.bill",
       "by": "noise",
-      "text": "One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: the first in the first act and the third in the second and third acts. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.",
+      "text": "One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: the first in the first act, the third in the second act and the fourth in the third act. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.",
       "kind": "exact",
       "examples": [
         "noise-bill",
@@ -393,7 +393,7 @@
       "kind": "exact",
       "examples": [
         "act-count",
-        "harder-pay"
+        "harder-noise"
       ]
     },
     {
@@ -418,7 +418,7 @@
     {
       "id": "course.dig-on",
       "by": "course",
-      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. Where nobody waits with the act's boss yet, it wakes one of what that fight's noise sends to wait there. Where one does, it gives him more health: for every dig of the act so far, itself counted, 10 on the meadow, 35 in the caves and 50 in the Old Country.",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: 2 on the meadow, 5 in the caves and 8 in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health where it is more than his own.",
       "kind": "exact",
       "examples": [
         "dig-on"
@@ -609,7 +609,7 @@
       ],
       "examples": [
         "act-count",
-        "harder-pay"
+        "harder-noise"
       ]
     },
     {

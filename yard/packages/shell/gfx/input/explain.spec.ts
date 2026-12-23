@@ -29,7 +29,9 @@ async function rewardPage(page: Page): Promise<boolean> {
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    if ((await page.locator("[data-pick]").count()) > 0) return true;
+    if ((await page.locator("[data-pick]").count()) === 0) continue;
+    await pressable(page);
+    return true;
   }
   return false;
 }

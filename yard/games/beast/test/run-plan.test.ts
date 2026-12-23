@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { coreDeal, corePlan, unplanned } from "../../../packages/wiki/src/plan/core.ts";
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
+import { oddsAlong } from "../../../packages/wiki/src/plan/odds.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { waiting } from "../wiki/pack.ts";
 import { oneHandPays } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
 
@@ -72,6 +74,32 @@ describe("the plan of a run", () => {
       expect(dealt[1 + stop]!.free).toEqual([]);
       expect(dealt[1]!.free.length).toBeGreaterThan(0);
     }
+  });
+
+  // Regression (2026-12-23): told by `Pool.leans` that three trophies wait for a maker of their mark, the plan drew for minutes over the odds of any trophy, on a page that works them out as it is read. Counted in draws, for a clock says nothing on a full machine: the most today is 3,805.
+  it("has the odds of anything in it after a few thousand draws", () => {
+    const route = usualRoute(plan);
+    const over = plan.things.filter(({ id }) => {
+      let draws = 0;
+      const pools = new Proxy(plan.pools, {
+        get: (of, pool: string) => {
+          if (++draws > 20_000) throw new Error("too many draws");
+          return of[pool];
+        },
+      });
+      try {
+        oddsAlong({ ...plan, pools }, route, id);
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    expect(over.map((t) => t.id)).toEqual([]);
+  });
+
+  it("says that it counts a trophy that waits for its maker as if he had one", () => {
+    for (const { name } of waiting) expect(own.taken).toContain(name);
+    expect(plan.pools).toEqual(corePlan(source, {}).pools);
   });
 
   it("agrees with ten thousand runs down the usual way", () => {

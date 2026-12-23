@@ -223,12 +223,14 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "feeds") return [`It gets back no more than it has lost. What sinks by your own doing gives it nothing.`];
   if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing."];
-  if (own.word === "curls") return [`It counts all that hurts it in your turn and in its own after it, Sting too, and begins again as your next turn starts. The hit that brings it to ${own.at} lands whole, so the biggest is worth most when it comes last.`];
+  if (own.word === "curls") return ["Only a strike that costs it health curls it up. A Vent, a trick or Sting does not, but while it is curled up they do nothing to it either."];
   if (own.word === "carries") return ["If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
   if (own.word === "keeps") return ["One it has swallowed has not sunk, so it leaves no food. Only what hurts the hunter while it holds one counts, and the biggest it holds comes out first: it joins again, unhurt, with all it had grown.", `It has room for ${numberWord(own.most)}. While it is full, whoever it would swallow sinks as in any hunt. The cards of those inside are yours again when the fight is over.`];
-  if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is toughness it does not have again in this fight, and one with none left sinks."];
+  if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, and one with no toughness left sinks."];
+  if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
+  if (own.word === "jets") return ["Tricks, Vents and Sting count as strikes do. What is more than it takes is lost, and a strike that comes after finds nothing."];
   if (own.word === "races") return ["They go for the food as you end your turn, before any of yours eats or strikes. What sinks after that lies there for your next turn, and theirs."];
   if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever."];
   return [];

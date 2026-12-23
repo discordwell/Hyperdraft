@@ -10,7 +10,7 @@
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they
 // belong to. Callers pick the game a state plays under with `gameForRun`.
 
-import type { CardDef, Content } from "./content.ts";
+import type { CardDef, Carves, Content, DealRules } from "./content.ts";
 import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
@@ -45,6 +45,10 @@ export type NamedTuning = {
   readonly leaves?: readonly string[];
   /** The cards only a run under that deal holds (deals.ts `DealFile.adds`). */
   readonly adds?: readonly CardDef[];
+  /** That a run under that deal starts with a big deck and cuts it down (deals.ts `DealFile.carves`). */
+  readonly carves?: Carves;
+  /** What that deal changes past the pack's numbers (deals.ts `DealFile.rules`). */
+  readonly rules?: DealRules;
 };
 
 /**
@@ -60,6 +64,16 @@ export type Tunings = {
   readonly base: Content;
   /** Every tuning the game offers, the default first (it sets nothing). */
   readonly list: NonEmpty<NamedTuning>;
+  /** What the game asks of its deals past laying three out after a win on Hard (deals.ts); absent for a game that asks nothing. */
+  readonly asks?: DealAsks;
+};
+
+export type DealAsks = {
+  /**
+   * A run lost on Hard in this act, or a later one, lays one deal out for the next, and each such run one more, up to
+   * three. (2026-12-23, asked for so: with one run on Hard in ten won, half the players had met no deal in six runs.)
+   */
+  readonly lostIn: number;
 };
 
 function isLeaf(v: unknown): v is number | string | boolean {
@@ -125,7 +139,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }) };
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }), ...(t.carves === undefined ? {} : { carves: t.carves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
   if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;

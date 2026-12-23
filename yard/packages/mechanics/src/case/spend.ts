@@ -214,7 +214,8 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case
     ts.pooledWilds += n;
     return;
   }
-  placePool(es, { symbols: [], wilds: n }, false);
+  const takes = ruleOf(es)?.fills?.(es, mechState(es, caseModule), n) ?? n;
+  if (takes > 0) placePool(es, { symbols: [], wilds: takes }, false);
 }
 
 /** V15: how many wilds the optional step can take now, 0 with no open optional step. */
@@ -348,7 +349,10 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   putOnOptional(es, spare);
   const lost = without(waste, spare);
   const lostN = lost.symbols.length + lost.wilds;
-  if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+  if (lostN > 0) {
+    es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+    ruleOf(es)?.wasted?.(es, mechState(es, caseModule), lostN);
+  }
   return placed;
 }
 

@@ -9,6 +9,7 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
+import { dealRule } from "./content.ts";
 import type { Amount, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
@@ -69,6 +70,9 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
+/** A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's. */
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[] };
+
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
 export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
@@ -82,13 +86,15 @@ export type FoeRules<S = Json> = {
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
+  /** Who picks up what it held of yours (engine/taken.ts) as it leaves the board; null, and it comes back to you. Asked once it is off. */
+  readonly heir?: (es: EncSim, s: S, foe: EnemyUid) => EnemyUid | null;
   /** The move it shows for the turn to come, given the one its pattern chose. The pattern has moved on either way. */
   readonly move?: (es: EncSim, s: S, foe: EnemyUid, picked: ActionId) => ActionId;
   /**
    * Its attack as it lands now, read once as the attack starts and wherever its move is shown, so the number on its head
    * is the number that lands. Null: as its move says.
    */
-  readonly attack?: (es: EncSim, s: S, foe: EnemyUid, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
+  readonly attack?: (es: EncSim, s: S, foe: EnemyUid, as: FoeAttack) => SizedAttack | null;
   /**
    * Its turn has come and it has a move to make (it does not hesitate): what it does before it, true when that is in the
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
@@ -100,12 +106,17 @@ export type FoeRules<S = Json> = {
   readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
-  /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
-  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
+  /**
+   * What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes
+   * nothing. `source`: what of yours it comes from, or null for a number shown of a hit that comes on a later turn.
+   */
+  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number, source: EffectSource | null) => number;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
   readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
+  /** Which of its kind's own traits (content TraitDef), by id, have stopped holding: a sleeper that has woken, a crust knocked off. */
+  readonly traitsOver?: (es: EncSim, s: S, foe: EnemyUid) => readonly string[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -503,6 +514,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * changes nothing the second time. A module's own `hub` and `settings` set it right themselves, in their `apply`.
      */
     readonly settle?: (sim: Sim, r: R, after: RunStep) => R;
+    /**
+     * A stop between fights made `made`, a double of `card`, in the deck: what the module keeps of a card by its uid (a
+     * trick's own points, a card that costs nothing) the double has too. Its run state is stored back.
+     */
+    readonly doubled?: (r: R, card: CardUid, made: CardUid) => R;
   };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
@@ -809,8 +825,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
-  /** Whether an enemy's Block stays as it acts, where rule 52 takes it away. Absent: it goes. */
-  readonly foesKeepBlock?: (es: EncSim, s: S) => boolean;
+  /** Whether the Block of this enemy stays as it acts, where rule 52 takes it away. Absent: it goes. */
+  readonly foesKeepBlock?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** How many cards this turn's end may take, from the chassis's own limit (engine/turn.ts `spendLimit`). Absent: as many. */
   readonly spendLimit?: (es: EncSim, s: S, chassis: number) => number;
   /**
@@ -1623,15 +1639,17 @@ export function mechSpendLimit(es: EncSim, chassis: number): number {
   return n;
 }
 
-/** Whether a module keeps the enemies' Block where they would lose it (`foesKeepBlock`). */
-export function mechFoesKeepBlock(es: EncSim): boolean {
+/** Whether a module keeps this enemy's Block where it would lose it (`foesKeepBlock`). */
+export function mechFoesKeepBlock(es: EncSim, foe: EnemyUid): boolean {
   // The engine's own rule tests play on a game built by hand with no modules.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
-  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m))));
+  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m), foe)));
 }
 
 /** Whether a module keeps your energy from turn to turn (`keepsEnergy`). */
 export function mechKeepsEnergy(es: EncSim): boolean {
+  // Gold is kept (engine/energy.ts `paysGold`).
+  if (dealRule(es.game, "goldForEnergy") !== undefined) return true;
   // The engine's own rule tests play on a game built by hand with no modules.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
   return modulesOf(es.game).some((m) => m.keepsEnergy !== undefined && guarded(es, m, "keepsEnergy", () => m.keepsEnergy!(es, mechState(es, m))));
@@ -1768,6 +1786,13 @@ export const runFoeCame = (es: EncSim, foe: EnemyUid): void => foeRule(es, "came
 /** A foe has left the board (`FoeRules.gone`). */
 export const runFoeGone = (es: EncSim, was: FallenFoe): void => foeRule(es, "gone", (rule, s) => rule(es, s, was.was.uid, was));
 
+/** Who picks up what a foe held of yours as it leaves the board (`FoeRules.heir`); null where it comes back to you. */
+export function mechHeir(es: EncSim, foe: EnemyUid): EnemyUid | null {
+  let heir: EnemyUid | null = null;
+  foeRule(es, "heir", (rule, s) => void (heir ??= rule(es, s, foe)));
+  return heir;
+}
+
 /** The move a foe shows, given the one its pattern chose (`FoeRules.move`). */
 export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): ActionId {
   let move = picked;
@@ -1776,8 +1801,8 @@ export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): Action
 }
 
 /** A foe's attack as it lands now (`FoeRules.attack`); null where no module sizes it. */
-export function mechFoeAttack(es: EncSim, foe: EnemyUid, as: FoeAttack): { readonly amount: number; readonly times: number } | null {
-  let now: { readonly amount: number; readonly times: number } | null = null;
+export function mechFoeAttack(es: EncSim, foe: EnemyUid, as: FoeAttack): SizedAttack | null {
+  let now: SizedAttack | null = null;
   foeRule(es, "attack", (rule, s) => void (now = rule(es, s, foe, now === null ? as : { ...as, ...(now as object) }) ?? now));
   return now;
 }
@@ -1803,9 +1828,9 @@ export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {
 }
 
 /** What one of your hits comes to on this foe (`FoeRules.takes`), never below 0. */
-export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number {
+export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number, source: EffectSource | null): number {
   let n = amount;
-  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n))));
+  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n, source))));
   return n;
 }
 
@@ -1816,6 +1841,13 @@ export const runFoeStruck = (es: EncSim, foe: EnemyUid, source: EffectSource): v
 export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {
   const out: FoeTrait[] = [];
   foeRule(es, "traits", (rule, s) => void out.push(...rule(es, s, foe)));
+  return out;
+}
+
+/** Which of its kind's own traits hold no longer (`FoeRules.traitsOver`). */
+export function mechFoeTraitsOver(es: EncSim, foe: EnemyUid): readonly string[] {
+  const out: string[] = [];
+  foeRule(es, "traitsOver", (rule, s) => void out.push(...rule(es, s, foe)));
   return out;
 }
 
@@ -2214,6 +2246,12 @@ export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
   const run = sim.state.run;
   const next = guardedAt(sim.game, run, null, m, "hub.apply", () => hub.apply(sim, mechRunState(run, m), payload));
   run.mech = { ...(run.mech ?? {}), [m.id]: next };
+}
+
+/** Tells each module that `made` is a double of `card` (`run.doubled`), its run state stored back. */
+export function doubledCard(sim: Sim, card: CardUid, made: CardUid): void {
+  const run = sim.state.run;
+  for (const m of modulesOf(sim.game)) if (m.run?.doubled !== undefined) run.mech = { ...(run.mech ?? {}), [m.id]: m.run.doubled(mechRunState(run, m), card, made) };
 }
 
 /** Asks each module to set right what follows the deck by itself (`run.settle`), its run state stored back. */

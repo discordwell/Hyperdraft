@@ -440,7 +440,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.feeds:
       return `the hunter eats ${who}`;
     case FALL_EV.curls:
-      return "the hunter curls up, and nothing more hurts it this turn";
+      return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.sword:

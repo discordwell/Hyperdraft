@@ -299,8 +299,8 @@ export type Slice<G extends GameShape> = {
   update(local: LocalOf<G>, msg: MsgOf<G>, obs: ObsOf<G> | null): LocalOf<G>;
   /** After an accepted step, before its replay: clear a pick the step used, open a panel. */
   onStep?(step: Committed<G>, local: LocalOf<G>): LocalOf<G>;
-  /** As each cue lands: cut to the next page, open a card between acts. */
-  onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>): LocalOf<G>;
+  /** As each cue lands: cut to the next page, open a card between acts. `view`: the presented view with the cue folded in, which the store always hands on. */
+  onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>, view?: ViewOf<G>): LocalOf<G>;
   /** Once the replay has ended and the player can act. */
   onSettle?(obs: ObsOf<G>, local: LocalOf<G>): LocalOf<G>;
   /**
@@ -378,12 +378,20 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /** One of them, inside the shell's own sentences ("Choose a board"); "deal" where the game does not say. */
+    readonly one?: string;
+    /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
+    readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
      * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
      * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
      */
     readonly closed?: string;
   };
+  /** The widest one lies on a page, in design px, and the way on with none is drawn as one of them; 300, and none of it, where the game does not say. */
+  readonly widest?: number;
+  /** What the game remembers of the runs won with one, for its mark on the wall; null, or left out, and the shell says how often. */
+  readonly told?: (mark: DealMark) => string | null;
 };
 
 export type Views<G extends GameShape> = {
@@ -785,6 +793,11 @@ export type StageScene = {
    * whose stage stands on more pages than the fight, `StageTable.pages`, on one that has no room for it).
    */
   readonly hidden?: true;
+  /**
+   * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
+   * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
+   */
+  readonly quiet?: { readonly alive: readonly FigureId[] };
 };
 
 /**

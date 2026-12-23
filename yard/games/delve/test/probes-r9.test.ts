@@ -200,6 +200,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     lights: 0,
     kept: {},
     honed: {},
+    lifts: {},
     raised: {},
     foes: [{ uid: 1, name: "Bear", front: true, lit: true, night: false, snaps: 0 }],
     example: null,
