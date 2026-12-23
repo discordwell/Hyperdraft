@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { BLESSINGS_OF, Kind } from '../../mechanics/types.ts';
-import { type At, C, Kit, glow } from './partkit.ts';
+import { type At, C, Kit, glow, plastic } from './partkit.ts';
 
 /**
  * The dark gods' gifts, one picture a blessing: the thing itself, lit, held out of the dark in long bone hands. It is
@@ -92,7 +92,7 @@ const DARK = 'varying vec2 p; uniform vec3 light; void main(){ float d=length(p-
 
 /** Draws a gift over the whole of the renderer's canvas, `size` across. */
 export function drawGift(renderer: T.WebGLRenderer, shot: GiftShot, size: number): void {
-  const scene = new T.Scene(), thing = new Kit(), held = new Kit(), light = new T.Color(LIGHT[shot.god]);
+  const scene = new T.Scene(), thing = new Kit(plastic), held = new Kit(plastic), light = new T.Color(LIGHT[shot.god]);
   shot.build(thing);
   // Turned to where it is seen from, and brought to one size: its farthest point stands a unit from its middle.
   const [round, up] = shot.from ?? [0, 0]; thing.root.rotation.set(up*deg, -round*deg, 0); thing.root.updateMatrixWorld(true);

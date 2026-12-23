@@ -1,0 +1,176 @@
+// The run's first parts and the gods' first gifts, on one page under the oldest rail (the home; packet 7): who sells what
+// is told by where it stands. Wheels stands over her tray with the parts in it, one of them for the taking; Velvet sits
+// over the gods' plate with their gifts in it, each with its price on it; and one way out stands between the two, under
+// both, which turns down whatever is left. Every tray is one piece, its things side by side on it, so the page reads as two people and a
+// road, not as seven boxes. What a gift's price leaves out here (the next act's, how many of a trick her deck holds, the
+// deal in words) is on its explanation and up close (offer.tsx). On a phone the same page lies on its side: each seller
+// beside her tray, its things one under another.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { story } from "../bible/story.ts";
+import { cellStyle, picStyle, useLit } from "./cell.tsx";
+import { BARE, WithCloser } from "./closer.tsx";
+import type { Fit } from "../mechanics/line/fit.ts";
+import { FitStrip, fitsOf } from "./fit.tsx";
+import { GODS_INK, GiftCell, GodsName, blessingCloser, deckTricks, offerParts } from "./offer.tsx";
+import type { Shape, SkateObs } from "./shape.tsx";
+import { ART, offerOf } from "./shape.tsx";
+
+/**
+ * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
+ * tall, the room over its head left empty); each person's `shows` is the share of its canvas's height, from the foot,
+ * that holds the figure, read off the look's finals (char.mentor.idle, char.villain.sit; 2026-12-20).
+ */
+export const PERSON_CANVAS = { aspect: 0.85 } as const;
+
+/**
+ * The home's people, each by the look's final in its pose, and who it is when pointed at (T7 r2, first-timer 4: at the
+ * first offer nobody on the screen was named, and Velvet read as the one offering, with nothing to say she sells the dark
+ * gods' gifts). Velvet's shadow lies on the flags bigger than she is (story 7.5; packet 5, `velvet-shadow`). `body` is
+ * how far across her canvas she herself is (Wheels pulls her cart behind her).
+ */
+const WHEELS = { id: "mentor", pose: "idle", who: "She runs the cart.", shadow: false, shows: 0.66, body: 0.79 } as const;
+const VELVET = { id: "villain", pose: "sit", who: "She sells the dark gods' gifts, to anybody.", shadow: true, shows: 0.8, body: 0.55 } as const;
+
+/** A person of the stash, standing on its ground: named when pointed at, never a control. */
+function HomePerson(props: { readonly id: string; readonly pose: string; readonly who: string; readonly shadow: boolean; readonly shows: number; readonly box: CSSProperties; readonly w: number; readonly h: number }) {
+  const name = story.cast.find((c) => c.id === props.id)?.name ?? props.id;
+  // Not focusable: a picture, never a control (dress is never drawn as one).
+  const tip = useTip({ title: name, line: props.who }, { focusable: false });
+  const key = `char/${props.id}/${props.pose}`;
+  const canvasH = Math.round(props.h / props.shows);
+  const figure = (
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 0, bottom: 0, width: props.w, height: canvasH }}>
+        <Art artKey={key} w={props.w} h={canvasH} fit="contain" style={{ objectPosition: "50% 100%" }} />
+      </div>
+    </div>
+  );
+  return (
+    <div {...tip} data-person={props.id} style={{ position: "absolute", width: props.w, height: props.h, pointerEvents: "auto", ...props.box }}>
+      {props.shadow && (
+        // Her shadow, thrown up the wall behind her by the low light: her own figure, black, half again her size.
+        <div aria-hidden="true" data-shadow-of={props.id} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", transform: "translateX(-26%) scale(1.6) skewX(10deg)", filter: "brightness(0) blur(2px)", opacity: 0.75, pointerEvents: "none" }}>
+          {figure}
+        </div>
+      )}
+      {figure}
+    </div>
+  );
+}
+
+/** One of them, `h` tall, her feet at `feet` and herself `x` across. */
+function Person(props: { readonly who: typeof WHEELS | typeof VELVET; readonly x: number; readonly feet: number; readonly h: number }) {
+  const p = props.who, w = Math.round((props.h / p.shows) * PERSON_CANVAS.aspect);
+  return <HomePerson id={p.id} pose={p.pose} who={p.who} shadow={p.shadow} shows={p.shows} w={w} h={props.h} box={{ top: props.feet - props.h, left: Math.round(props.x - w * p.body) }} />;
+}
+
+/** What a page of the two sellers measures, in its own room under the bar: the way out's band, a tray's height on a desk, the page's edge and the room between the trays; and on a phone, the strip each seller stands in. */
+const DESK = { way: 92, tray: 344, edge: 28, between: 52, wide: 300 } as const;
+const HAND = { way: 56, edge: 8, between: 8, seller: 92 } as const;
+
+/** The first parts and the first gifts, each on its seller's side, and the one way past both. */
+export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The run bar's height, over it. */ readonly top: number }) {
+  const { o, parts, legal, top } = props;
+  const phone = useForm() === "phone";
+  const w = props.room.w, h = props.room.h - top;
+  const listed = offerOf(o);
+  const { blessings: gifts, walk } = offerParts(listed);
+  const keep = (relic: string): ActionKey | null => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
+  const leave = legal.find((l) => l.action.t === "leaveRelic")?.key ?? null;
+  const fit = fitsOf(o);
+  const at = phone ? HAND : DESK;
+  const inner = w - 2 * at.edge - at.between - (phone ? 2 * HAND.seller : 0);
+  // Three parts want more of the page than two gifts, whose words stand beside their pictures.
+  const partsW = Math.round(inner * (gifts.length === 0 ? 1 : phone ? 0.5 : 0.52)), giftsW = inner - partsW;
+  const trayH = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), trayY = h - at.way - trayH;
+  const left = at.edge + (phone ? HAND.seller : 0), right = left + partsW + at.between;
+  const rect: Rect = { x: right, y: trayY, w: giftsW, h: trayH };
+  const offer = { offer: listed, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
+  const tall = phone ? Math.round(h * 0.86) : trayY - 10;
+  const tray = (x: number, wide: number, look: CSSProperties, name: string, things: ReactNode) => (
+    <div data-region={name} style={{ position: "absolute", left: x, top: trayY, width: wide, height: trayH, display: "flex", flexDirection: phone ? "column" : "row", borderRadius: "var(--radius)", boxSizing: "border-box", ...look }}>
+      {things}
+    </div>
+  );
+  return (
+    <WithCloser
+      room={props.room}
+      zone="offer"
+      find={(key) => blessingCloser(offer, key)}
+      page={(look) => (
+        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: w, height: h, overflow: "hidden" }}>
+          <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+            <Art artKey={ART.home} w={w} h={h} fit="cover" />
+            <Person who={WHEELS} x={phone ? HAND.seller * 0.52 : left + partsW * 0.56} feet={phone ? h - 14 : trayY + 6} h={tall} />
+            <Person who={VELVET} x={phone ? w - HAND.seller * 0.52 : right + giftsW * 0.5} feet={phone ? h - 14 : trayY + 6} h={tall} />
+          </div>
+          {tray(left, partsW, WHEELS_TRAY, "options", parts.map((p, i) => <PartCell key={p.relic} part={p} k={keep(p.relic)} fit={fit(p.relic)} wide={partsW / parts.length} phone={phone} first={i === 0} />))}
+          {gifts.length > 0 && tray(right, giftsW, GODS_TRAY, "offer", (
+            <>
+              <GodsName gods={o.gods} act={o.run.act} gifts={gifts.length} phone={phone} />
+              {gifts.map((g, i) => <GiftCell key={g.id} id={g.id} view={g.view} gods={o.gods} act={o.run.act} deck={offer.deck} wide={giftsW / gifts.length} phone={phone} first={i === 0} onLook={look} />)}
+            </>
+          ))}
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: at.way, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <WayOut leave={leave} walk={walk} phone={phone} />
+          </div>
+        </div>
+      )}
+    />
+  );
+}
+
+const TRAY = (edge: string, ground: string): CSSProperties => ({ background: `linear-gradient(color-mix(in srgb, ${ground} 92%, transparent), color-mix(in srgb, var(--ink) 94%, transparent))`, border: `var(--stroke-hair) solid color-mix(in srgb, ${edge} 45%, transparent)`, borderTop: `4px solid ${edge}`, boxShadow: "0 10px 30px color-mix(in srgb, var(--ink) 80%, transparent)" });
+const WHEELS_TRAY = TRAY("var(--game-iron-edge)", "var(--game-slate)");
+const GODS_TRAY = TRAY(GODS_INK, "var(--game-gods-ground)");
+
+/** A part in Wheels's tray, the whole of its cell the button that takes it. */
+function PartCell(props: { readonly part: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly fit: Fit | null; readonly wide: number; readonly phone: boolean; readonly first: boolean }) {
+  const { part: p, phone } = props;
+  const [on, lit] = useLit();
+  const tip = useTip({ title: `Take ${p.name}`, line: "It works for the rest of the run." }, { page: `r:${p.relic}` });
+  const small = phone || props.wide < 220;
+  const px = phone ? 68 : small ? 104 : 160;
+  return (
+    <div {...lit} data-offer={ART.part(p.relic)} style={cellStyle(on, props.first, phone)}>
+      <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: phone ? "flex-start" : "flex-start", gap: phone ? 10 : 8, padding: phone ? "4px 8px 4px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center" }}>
+        <span aria-hidden="true" style={picStyle(on, px)}>
+          <Art artKey={ART.part(p.relic)} w={px} h={px} fit="contain" />
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 6, minWidth: 0 }}>
+          <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
+            {p.name}
+          </span>{" "}
+          <span data-words="rules" style={{ fontSize: small ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.3 }}>
+            <RulesText text={p.text} size={small ? 13 : 16} tips />
+          </span>
+          <FitStrip fit={props.fit} phone={phone} left={phone} />
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
+/**
+ * The one way out: past the parts and past the gifts at once. What the gods offered is turned down first, so nothing of
+ * this page is met again on the next; a gift she has already taken is hers.
+ */
+function WayOut(props: { readonly leave: ActionKey | null; readonly walk: ActionKey | null; readonly phone: boolean }) {
+  const store = useStore();
+  const { walk } = props;
+  const tip = useTip({ title: "Walk on", line: "Take none of them." });
+  return (
+    <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave" onPressed={() => { if (walk !== null) store.send({ kind: "act", key: walk }); }} style={{ pointerEvents: "auto", minWidth: props.phone ? 150 : 220, minHeight: props.phone ? PHONE.tap : 54, textTransform: "none", ...(props.phone ? {} : { fontSize: "var(--fs-xl)" }) }}>
+      Walk on
+    </ActionButton>
+  );
+}

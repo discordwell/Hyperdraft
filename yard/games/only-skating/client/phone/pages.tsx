@@ -41,7 +41,8 @@ import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
-import { StashThings } from "../stash.tsx";
+import { Sellers } from "../sellers.tsx";
+import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
@@ -408,17 +409,6 @@ function PhoneRest(props: Props) {
 /** A Stash's word, the page key's (the bible's `page/key/stash`). */
 const STASH_WORD = story.strings?.find((x) => x.path === "page/key/stash")?.text ?? "Stash";
 
-/** The stash under the rail (Act 1's home, `ART.home`) behind the opening's page, darkened under its words. A picture, never a control. */
-function HomeBehind(props: Props) {
-  const { w, h } = props.box.size;
-  return (
-    <div data-region="home" aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: w, height: h - PHONE.bar, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey={ART.home} w={w} h={h - PHONE.bar} fit="cover" />
-      <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.6 }} />
-    </div>
-  );
-}
-
 /** A part offered (the shell's ThingOffer) on a phone: its picture's share of the width it is given, what stands round the picture, and the least the picture is drawn. */
 const PART_PICTURE = 0.32;
 const PART_FRAME = 26;
@@ -433,10 +423,16 @@ function PhoneReward(props: Props) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
-  const home = o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0;
+  if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
+    return (
+      <>
+        <Sellers o={o} parts={relics} legal={legal} room={props.box.size} top={PHONE.bar} />
+        <PhoneBar {...props} />
+      </>
+    );
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
-  const won = !home && m.won != null;
+  const won = m.won != null;
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
   const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
@@ -445,20 +441,21 @@ function PhoneReward(props: Props) {
   // One under another, their pictures as small as lets every part and Leave stand in the page at once.
   const tile = Math.floor((r.h - top - PHONE.tap - relics.length * PHONE.gap) / Math.max(1, relics.length)) - PART_FRAME;
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
-  const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
+  const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
   // Parts one under another run past the page's foot: Leave is not among what is scrolled to.
   const footed = relics.length > 1 && !across;
+  if (choice?.choice === "thing")
+    return (
+      <>
+        <StashPlace things={choice.options} legal={legal} room={props.box.size} top={PHONE.bar} title={STASH_WORD} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <PhoneBar {...props} />
+      </>
+    );
   return (
-    <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
+    <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={<PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-      {choice?.choice === "thing" && (
-        <h2 data-region="stash-title" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", flexShrink: 0 }}>
-          {STASH_WORD}
-        </h2>
-      )}
-      {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={fewCards({ w: r.w - PHONE.gap * 2, h: r.h - PHONE.tap }, choice.options.length)} gap={PHONE.gap * 2} />}
       {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>

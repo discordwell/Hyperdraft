@@ -53,7 +53,8 @@ import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName,
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { QuitsHead } from "./quits.tsx";
-import { StashThings, WORK } from "./stash.tsx";
+import { PERSON_CANVAS, Sellers } from "./sellers.tsx";
+import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
@@ -352,80 +353,6 @@ function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly
 
 // ---- after a fight: the reward, and the offer beside it ----------------------------------------------------------------------
 
-/**
- * The stash's two people (packet 7, the home under the oldest rail): Wheels with her cart left of the middle, Velvet
- * sitting on the iron rail right of it, each by the look's final in its pose, and who it is when pointed at (T7 r2,
- * first-timer 4: at the first offer nobody on the screen was named, and Velvet read as the one offering, with nothing to
- * say she sells the dark gods' gifts). Velvet's shadow lies on the flags bigger than she is (story 7.5; packet 5,
- * `velvet-shadow`). `at` is the share of the page's width the person stands at.
- */
-const HOME_PEOPLE = [
-  { id: "mentor", pose: "idle", at: 0.25, who: "She runs the cart.", shadow: false, shows: 0.66 },
-  { id: "villain", pose: "sit", at: 0.75, who: "She sells the dark gods' gifts, to anybody.", shadow: true, shows: 0.8 },
-] as const;
-
-/**
- * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
- * tall, the room over its head left empty); each person's `shows` is the share of its canvas's height, from the foot,
- * that holds the figure, read off the look's finals (char.mentor.idle, char.villain.sit; 2026-12-20).
- */
-const PERSON_CANVAS = { aspect: 0.85 } as const;
-
-/** The parts offered at home: each a little narrower than the shell's three, so the people above them stand taller. */
-const HOME_PART_W = 260;
-/** What the parts and Leave take at the foot of the home's body: a part's picture, name and words, the gap, Leave. */
-const HOME_PARTS_H = 340;
-/** How far the people's feet stand behind the parts' top edge, so they stand behind the stash, not over it. */
-const HOME_FEET_IN = 18;
-
-/** A person of the stash, standing on its ground: named when pointed at, never a control. */
-function HomePerson(props: { readonly id: string; readonly pose: string; readonly who: string; readonly shadow: boolean; readonly shows: number; readonly box: CSSProperties; readonly w: number; readonly h: number }) {
-  const name = story.cast.find((c) => c.id === props.id)?.name ?? props.id;
-  // Not focusable: a picture, never a control (dress is never drawn as one).
-  const tip = useTip({ title: name, line: props.who }, { focusable: false });
-  const key = `char/${props.id}/${props.pose}`;
-  const canvasH = Math.round(props.h / props.shows);
-  const figure = (
-    <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: 0, bottom: 0, width: props.w, height: canvasH }}>
-        <Art artKey={key} w={props.w} h={canvasH} fit="contain" style={{ objectPosition: "50% 100%" }} />
-      </div>
-    </div>
-  );
-  return (
-    <div {...tip} data-person={props.id} style={{ position: "absolute", width: props.w, height: props.h, pointerEvents: "auto", ...props.box }}>
-      {props.shadow && (
-        // Her shadow, thrown up the wall behind her by the low light: her own figure, black, half again her size.
-        <div aria-hidden="true" data-shadow-of={props.id} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", transform: "translateX(-26%) scale(1.6) skewX(10deg)", filter: "brightness(0) blur(2px)", opacity: 0.75, pointerEvents: "none" }}>
-          {figure}
-        </div>
-      )}
-      {figure}
-    </div>
-  );
-}
-
-/**
- * The opening stash under the oldest rail, Act 1's home (`ART.home`; `compose:home`; packet 7): the look's plate under
- * the bar, Wheels with her cart and Velvet on her rail standing over the parts, their feet at `feet`; the parts, Leave
- * and the offer stand on it. A picture, never a control.
- */
-export function Home(props: { readonly rect: Rect; readonly feet: number }) {
-  const r = props.rect;
-  const h = Math.round(Math.max(0, props.feet - PAD / 2));
-  return (
-    <div data-region="home" aria-hidden="true" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey={ART.home} w={r.w} h={r.h} fit="cover" />
-      {h >= 40 &&
-        HOME_PEOPLE.map((p) => {
-          const w = Math.round((h / p.shows) * PERSON_CANVAS.aspect);
-          const left = Math.round(Math.min(Math.max(PAD, r.w * p.at - w / 2), r.w - PAD - w));
-          return <HomePerson key={p.id} id={p.id} pose={p.pose} who={p.who} shadow={p.shadow} shows={p.shows} w={w} h={h} box={{ top: props.feet - h, left }} />;
-        })}
-    </div>
-  );
-}
-
 /** The heights round a page's offered cards: "Fight won", a boss lying down beside his name, what her parts say, Skip; and the column's gap. */
 const ROUND_CARDS = { won: 36, down: 106, note: 46, way: 48, gap: 18 } as const;
 /** The gap between cards as large as those. */
@@ -442,40 +369,41 @@ function Reward(props: Props) {
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
   const band = bandOf(o);
   const body = under(props, band === undefined ? {} : { bottom: band });
-  // The run's opening stash is drawn at home: the stash under the rail with its two people (`Home`).
-  const home = o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0;
+  // The run's first parts are sold under the rail, beside the gods' first gifts (sellers.tsx).
+  if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
+    return (
+      <>
+        <Sellers o={o} parts={relics} legal={legal} room={props.box.size} top={BAR_H} />
+        <Bar {...props} />
+      </>
+    );
   const { w, h } = props.box.size;
-  const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
+  const partW = offerWidth(relics.length);
   // What stands over the cards and under them, each with the column's gap: they have the rest of the page.
   const { won: wonH, down, note, way, gap } = ROUND_CARDS;
-  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : []), ...(choice?.choice === "thing" ? [wonH] : []), way];
+  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : []), way];
   const left = { w: body.w, h: body.h - rows.reduce((n, x) => n + x + gap, 0) };
   const picked = (n: number, between: number): Size => {
     const size = pickSize(n, left, between, cardMost(h));
     return size.w < CARD.w ? CARD : size;
   };
+  if (choice?.choice === "thing")
+    return (
+      <>
+        <StashPlace things={choice.options} legal={legal} room={{ w, h }} top={BAR_H} title={STASH_WORD} behind={<TurnedUp o={o} w={w} h={h - BAR_H} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <Bar {...props} />
+      </>
+    );
   return (
     <>
-      {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind o={o} w={w} h={h} region="reward" foot={band} />}
+      <PlaceBehind o={o} w={w} h={h} region="reward" foot={band} />
       <Bar {...props} />
-      {/* At home the body lets a pointer through to Wheels and Velvet behind it, and its own controls take theirs (T7 r6,
-          looker-rules 4: a hover at their middles reached the reward's region, and "She runs the cart" never opened). */}
-      <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end", pointerEvents: "none" } } : {})}>
-        <div style={{ display: "contents", pointerEvents: "auto" }}>
+      <Body region="reward" rect={body}>
         {/* The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
             looker-screen 10: a hard fight's part page had no heading). */}
-        {!home && m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
+        {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} size={picked(choice.options.length, PICK_GAP)} gap={PICK_GAP} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-        {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
-        {choice?.choice === "thing" && (
-          // Its word alone: the map key's stash glyph is a cross, which at a page's head read as a close (T7 r2,
-          // looker-rules 15, looker-screen 11, first-timer 12).
-          <h2 data-region="stash-title" className="display" style={{ fontSize: "var(--fs-xl)" }}>
-            {STASH_WORD}
-          </h2>
-        )}
-        {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={picked(choice.options.length, 28)} gap={28} />}
         {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
         {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it. */}
         {relics.length > 0 && (
@@ -485,8 +413,7 @@ function Reward(props: Props) {
             ))}
           </div>
         )}
-        <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
-        </div>
+        <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
       </Body>
       <BandOffer {...props} o={o} />
     </>
