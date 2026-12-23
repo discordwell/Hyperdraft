@@ -340,6 +340,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         hearing(es, s, true, () => m.acts!.apply(es, s, payload));
         // All that the moult set off belongs to it: only then has it settled.
         drive(es);
+        delete s.beasts.brokenBy;
         askAll(es, s, (rule, r, a) => rule.settled?.(a, r));
       },
     },
@@ -452,6 +453,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       turnStart: (es, s) => {
         m.hooks.turnStart?.(es, s);
         s.beasts.last = null;
+        delete s.beasts.brokenBy;
         if (es.enc.turn === 1) askAll(es, s, (rule, r, a) => rule.begins?.(a, r));
         const { from, n } = drags(es);
         if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!young(es, e)) might(es, e, n);
@@ -479,18 +481,14 @@ export function withBeasts(moult: Mechanic): Mechanic {
           s.beasts.last = card;
           askAll(es, s, (rule, r, a) => rule.card?.(a, r, card));
         }
+        delete s.beasts.brokenBy;
         askAll(es, s, (rule, r, a) => rule.settled?.(a, r));
         show(es, s);
         m.hooks.cardDone?.(es, s, card, target);
         show(es, s);
       },
-      // A jar that broke Loy's shell was never over: the next card's blow was lost with it, and nothing said why (2026-12-23, by hand).
-      favorDone: (es, s, card) => {
-        m.hooks.favorDone?.(es, s, card);
-        askAll(es, s, (rule, r, a) => rule.settled?.(a, r));
-        show(es, s);
-      },
       turnEnd: (es, s, end) => {
+        delete s.beasts.brokenBy;
         askAll(es, s, (rule, r, a) => rule.closing?.(a, r));
         m.hooks.turnEnd?.(es, s, end);
         if (es.enc.outcome !== null) return;

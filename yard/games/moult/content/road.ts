@@ -50,7 +50,7 @@ export function road(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Map
 }
 
 export const economy: Economy = {
-  maxHp: 70, startGold: 15, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 68, startGold: 15, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 4, hard: 0 }, bossHealMissing: { regular: 10000, hard: 7500 }, restHeal: 3000,
   // Pearls (`gold` to the core), out of the oysters and out of what the beasts have eaten: a fifth of what the gold was that they stand for since 2026-12-23.
   gold: { normal: { min: 3, max: 4 }, elite: { min: 6, max: 8 }, boss: { min: 17, max: 21 } },
