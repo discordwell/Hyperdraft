@@ -84,7 +84,7 @@ const groan = (i) => { const f = [30, 37, 25, 43, 33, 28][i % 6]; return bends(n
 /** and those that have run together: it gives way under them, faster and then slower, and never evenly */
 const moan = (i) => { const f = [71, 88, 63, 79][i % 4], b = (v) => f * near(v, 0.1), at = near(0.3, 0.3); return bends(near(1.9, 0.15), { path: [[0, b(0.74)], [at * 0.4, b(0.86)], [at, b(1.16)], [at + 0.09, b(0.97)], [at + 0.3, b(1.04)], [0.84, b(0.8)], [1, b(0.46)]], soft: near(0.0016, 0.2), uneven: 0.085, lo: 60, hi: 1500, dry: 0.11, tilt: 0.3, env: (q) => Math.sin(Math.PI * q ** 0.7) ** 1.1 }) }
 /** She is loaded to the last of what she bears: slow at first, then faster and higher, and then it stops. She has held */
-const bears = () => { const cut = near(1.9, 0.06), b = bends(cut, { path: [[0, 6], [0.3, 11], [0.6, 24], [0.85, near(52, 0.1)], [1, near(66, 0.1)]], soft: 0.0018, uneven: 0.2, lo: 70, hi: 1500, dry: 0.13, tilt: 0.05, env: (q) => 0.3 + 0.7 * q ** 1.4 }), n = Math.round(cut * RATE); for (let i = n; i < b.length; i++) b[i] *= Math.exp(-(i - n) / (0.02 * RATE)); return b }
+const bears = () => { const cut = near(1.9, 0.06), b = bends(cut, { path: [[0, 6], [0.3, 11], [0.6, 24], [0.85, near(52, 0.1)], [1, near(66, 0.1)]], soft: 0.0013, uneven: 0.2, lo: 90, hi: 1700, dry: 0.12, tilt: 0.55, env: (q) => 0.3 + 0.7 * q ** 1.4 }), n = Math.round(cut * RATE); for (let i = n; i < b.length; i++) b[i] *= Math.exp(-(i - n) / (0.02 * RATE)); return b }
 /** One seam that gives a little: a handful of jerks, and then it holds */
 const creak = () => bends(near(0.55, 0.4), { path: [[0, near(26, 0.3)], [0.5, near(17, 0.3)], [1, 7]], soft: 0.0024, uneven: 0.3, lo: 95, hi: 1300, dry: 0.16, tilt: -0.1, env: (q) => (1 - q) ** 0.6 * Math.min(1, q * 12 + 0.2) })
 
@@ -99,19 +99,19 @@ const rail = () => { const o = some(0.6); strikes(o, touch(0.0018), { lo: 120, h
 /** A torpedo is pushed out, and what pushed it falls back */
 const pushed = () => { const o = some(1.2); strikes(o, touch(0.004), { lo: 70, hi: 700, dry: 0.2, k: 0.8 }); weight(o, { f0: 58, f1: 96, fall: 0.12, lasts: 0.2, up: 0.05, k: 0.9, drive: 2.2 }); rush(o, { lo: 110, hi: 380, to: 1100, over: 0.2, env: (t) => Math.min(1, t / 0.09) * Math.exp(-Math.max(0, t - 0.12) / 0.13), k: 1.3 }); strikes(o.subarray(Math.round(near(0.62, 0.06) * RATE)), touch(0.003), { lo: 120, hi: 900, dry: 0.16, k: 0.35 }); return o }
 /** Laid down, where it belongs */
-const laid = () => { const o = some(0.24), x = touch(0.0016, some(0.03)); touch(0.0008, x, 0.011, 0.3); strikes(o, x, { lo: 190, hi: 1500, dry: 0.09, tilt: -0.1 }); weight(o, { f0: 170, f1: 88, fall: 0.012, lasts: 0.03, k: 0.5 }); return o }
+const laid = () => { const o = some(0.26), x = touch(near(0.0016, 0.5), some(0.08)), lo = near(260, 0.4); touch(0.0008, x, near(0.014, 0.6), near(0.4, 0.8)); if (r() < 0.5) touch(near(0.0011, 0.4), x, near(0.052, 0.35), near(0.3, 0.5)); strikes(o, x, { lo, hi: lo * near(5.5, 0.4), dry: near(0.1, 0.4), tilt: 0.45 * (2 * r() - 1) }); weight(o, { f0: near(170, 0.2), f1: near(92, 0.2), fall: 0.012, lasts: near(0.03, 0.35), k: near(0.42, 0.5) }); return o }
 /** and taken up again: the same, from the other end */
-const taken = () => { const o = some(0.24), x = touch(0.0008, some(0.06), 0, 0.5); touch(0.0014, x, 0.042, 0.8); strikes(o, x, { lo: 240, hi: 1700, dry: 0.08 }); weight(o, { f0: 105, f1: 150, fall: 0.02, lasts: 0.02, at: 0.042, k: 0.25 }); return o }
+const taken = () => { const o = some(0.24), in1 = near(0.042, 0.35), x = touch(0.0008, some(0.07), 0, near(0.5, 0.5)); touch(near(0.0014, 0.3), x, in1, 0.8); strikes(o, x, { lo: near(240, 0.2), hi: near(1700, 0.3), dry: near(0.08, 0.25), tilt: 0.15 * (2 * r() - 1) }); weight(o, { f0: near(105, 0.1), f1: near(150, 0.1), fall: 0.02, lasts: 0.02, at: in1, k: 0.25 }); return o }
 /** What sets her going: it is thrown over, and then it is in */
-const thrown = () => { const o = some(0.9), in1 = near(0.13, 0.1), x = touch(0.0011, some(in1 + 0.02), 0, 0.45); touch(0.0034, x, in1, 1.1); strikes(o, x, { lo: 75, hi: 1400, dry: 0.24, tilt: -0.1 }); weight(o, { f0: 112, f1: 46, fall: 0.035, lasts: 0.12, at: in1, k: 0.85, drive: 2.4 }); return o }
+const thrown = () => { const o = some(0.9), in1 = near(0.13, 0.25), x = touch(near(0.0011, 0.3), some(in1 + 0.02), 0, near(0.45, 0.4)); touch(0.0034, x, in1, 1.1); strikes(o, x, { lo: 75, hi: 1400, dry: 0.24, tilt: -0.1 }); weight(o, { f0: 112, f1: 46, fall: 0.035, lasts: 0.12, at: in1, k: 0.85, drive: 2.4 }); return o }
 /** It does not go: there is nothing behind it that rings */
 const dead = () => { const o = some(0.16); weight(o, { f0: 210, f1: 128, fall: 0.012, lasts: 0.022, k: 0.8, drive: 2.5 }); rush(o, { lo: 180, hi: 620, env: dies(0.013), k: 0.8 }); return o }
 /** A press: one short contact, and hardly any plate behind it */
-const pressed = () => { const o = some(0.12), x = touch(0.0010); strikes(o, x, { lo: 300, hi: 1500, dry: 0.03, tilt: -0.1 }); weight(o, { f0: near(205, 0.06), f1: 128, fall: 0.01, lasts: 0.018, k: 0.45 }); return o }
+const pressed = () => { const o = some(0.12), x = touch(near(0.0010, 0.35)); strikes(o, x, { lo: near(330, 0.35), hi: near(1700, 0.4), dry: near(0.035, 0.4), tilt: 0.4 * (2 * r() - 1) }); weight(o, { f0: near(205, 0.15), f1: near(128, 0.15), fall: 0.01, lasts: 0.018, k: near(0.4, 0.5) }); return o }
 /** A thin plate off a stack of them: it slides, and lies */
 const drawn = () => { const o = some(0.2), t = near(0.055, 0.2); rush(o, { lo: 420, hi: 1500, to: 2500, over: t, env: (u) => (u < t ? (u / t) ** 1.5 : Math.exp(-(u - t) / 0.006)), k: 0.5 }); strikes(o, touch(0.0009, some(t + 0.01), t, 0.6), { lo: 330, hi: 1900, dry: 0.035, tilt: -0.1 }); return o }
 /** Far off: a grain on her skin */
-const grain = () => { const o = some(0.05), f = near(1250, 0.25); ring(o, touch(0.0005), f, 0.012, 1); ring(o, touch(0.0005), f * 1.62, 0.008, 0.5); return o }
+const grain = () => { const o = some(0.05), f = near(1250, 0.45); ring(o, touch(0.0005), f, 0.012, 1); ring(o, touch(0.0005), f * 1.62, 0.008, 0.5); return o }
 
 // ---------------------------------------------------------------- what never stops: rounds without a seam
 /** n seconds of a filtered hiss whose end runs into its beginning */
@@ -125,10 +125,10 @@ const works = (sec, o) => { const x = bends(sec, { env: () => 1, ...o }), n = Ma
 const strains = () => { const x = works(7.7, { path: [[0, 9], [0.12, 15], [0.26, 8], [0.4, 12], [0.55, 19], [0.7, 9], [0.86, 14], [1, 9]], soft: 0.0013, uneven: 0.35, lo: 310, hi: 1500, dry: 0.2, tilt: -0.25 }), at = [[0.10, 0.09, 0.8], [0.34, 0.06, 0.55], [0.56, 0.11, 1], [0.85, 0.07, 0.7]]; for (let i = 0; i < x.length; i++) { const u = i / x.length; x[i] *= 0.12 + at.reduce((a, [m, w, k]) => { const d = Math.abs(u - m), e = Math.min(d, 1 - d) / w; return a + k * Math.exp(-e * e) }, 0) } return x }
 /** How each is made, how many of it there are, and how loud it is made. */
 const MAKE = {
-  pressed: [5, pressed], drawn: [6, drawn], dead: [2, dead], laid: [3, laid], taken: [2, taken], thrown: [2, thrown], bolt: [4, bolt], shut: [3, shut], grain: [4, grain],
+  pressed: [8, pressed], drawn: [9, drawn], dead: [4, dead], laid: [9, laid], taken: [7, taken], thrown: [5, thrown], bolt: [4, bolt], shut: [3, shut], grain: [9, grain],
   low: [1, () => round(8.3, [[41, 7, 1], [55, 8, 0.85], [73, 11, 0.6], [98, 16, 0.34], [131, 24, 0.17]], swells(0.34, 4, 7)), 0.1], hum: [1, () => round(6.1, [[187, 14, 0.7], [243, 18, 1], [318, 24, 0.75], [437, 40, 0.4], [610, 80, 0.16]], swells(0.4, 3, 5, 8)), 0.1],
   strains: [1, strains, 0.1], limp: [1, () => works(4.7, { path: [[0, 11], [0.2, 13], [0.34, 8], [0.5, 12], [0.7, 14], [0.84, 7], [1, 11]], soft: 0.0021, uneven: 0.5, lo: 110, hi: 1300, dry: 0.1, tilt: 0 }), 0.1], loads: [1, () => works(5.3, { path: [[0, 21], [0.3, 25], [0.6, 22], [0.8, 27], [1, 21]], soft: 0.006, uneven: 0.16, lo: 45, hi: 520, dry: 0.34, tilt: 0.15 }), 0.1], burn: [1, () => round(3.1, [[64, 30, 0.9], [120, 60, 0.8], [230, 130, 0.65], [430, 260, 0.42], [820, 600, 0.2]], swells(0.16, 19, 31)), 0.1],
-  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [2, pushed], creak: [5, creak], bears: [2, bears], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], strip: [4, strip], crushed: [3, crushed], slam: [2, slam], split: [3, split], buckles: [3, buckles],
+  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [4, pushed], creak: [5, creak], bears: [2, bears], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], strip: [4, strip], crushed: [3, crushed], slam: [2, slam], split: [3, split], buckles: [3, buckles],
 }
 /** Everything: [{ name, make() }]. make gives it in steps, each a small piece of work, and at the end the sound itself */
 export const BANK = Object.entries(MAKE).flatMap(([name, [n, make, loud]]) => Array.from({ length: n }, (_, i) => ({ name, make: function* () { const x = make(i); return even(x.next ? yield* x : x, loud, !!loud) } })))
