@@ -115,7 +115,7 @@ const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: LI
 const PIT: readonly Clause[] = [{ on: "hit", do: [{ act: "strike", n: 4 }] }];
 
 /** Whatever goes off the bar leaves something: a symbol lost, and the whole of it as she lands. */
-const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }, { on: "land", do: [{ act: "points", n: 3, per: "onBar" }] }];
+const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }, { on: "land", do: [{ act: "points", n: 2, per: "onBar" }] }];
 
 /** The lap starts the mix. */
 const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: KINDS.map((kind) => ({ act: "put", n: 2, kind })) }];
@@ -471,7 +471,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     says: (_p, t) => fxSays(SAWDUST, t),
     did: (n) => `+${n} to the line`,
     // A symbol goes on most rides, and more where cards sell the bar; a landing's bar holds three or so.
-    worth: (w) => ((w.rides + 0.5) * 8 + (w.landings - 1) * 9) * w.times * w.foe,
+    worth: (w) => ((w.rides + 0.5) * 8 + (w.landings - 1) * 6) * w.times * w.foe,
     makes: ["line"],
     reads: ["bar", "decay", "land"],
     fx: SAWDUST,
@@ -572,7 +572,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: () => "Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited.",
+    says: () => "It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited.",
     did: (n) => `${numberWord(n + 1)} times over`,
     // A card more every turn, and as good again for each turn it waited.
     worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),

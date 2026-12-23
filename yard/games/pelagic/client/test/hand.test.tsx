@@ -20,8 +20,10 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
-import { Fight, playsOf } from "../fight.tsx";
+import { Fight } from "../fight.tsx";
+import { playsIn } from "../hand.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
@@ -100,7 +102,7 @@ describe("a hand of the most cards the game holds", () => {
         const box = boxOf(w, h, form);
         const store = storeOf(s);
         const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
-        const cards = html.split('data-slot="').slice(1).map((x) => x.split("data-region=")[0]!);
+        const cards = html.split('data-hand-card="').slice(1).map((x) => x.split("data-region=")[0]!);
         expect(cards.length).toBe(held.length);
         held.forEach((c, i) => {
           const at = `${c.name} on a ${form} at ${w}x${h}`;
@@ -108,7 +110,7 @@ describe("a hand of the most cards the game holds", () => {
           expect(cards[i], at).not.toContain("visibility:hidden");
           const body = headOf(c.card, c.tier)?.body;
           if (body != null) {
-            expect(cards[i], at).toContain(`data-body="${body.power}/${body.toughness}"`);
+            expect(cards[i], at).toMatch(new RegExp(`data-body="${body.power}/${body.toughness}"|>${body.power}/${body.toughness}<`));
             fish++;
           }
         });
@@ -159,7 +161,7 @@ describe("the hand drawn", () => {
     const claims = saysIn(html).flatMap((c) => ("bad" in c || c.what !== "leaves" ? [] : [c]));
     let held = 0;
     for (const h of hand) {
-      const plays = playsOf(engine.legal(obs), h.uid as number);
+      const plays = playsIn(engine.legal(obs), h.uid as number);
       const claim = claims.find((c) => c.of === `card:${h.uid}`);
       if (plays.length === 0) {
         expect(claim, `${h.name} has no play and says nothing`).toBeUndefined();
@@ -175,5 +177,20 @@ describe("the hand drawn", () => {
       }
     }
     expect(held).toBeGreaterThan(0);
+  });
+});
+
+// Regression (three of four players at a whole run, 2026-12-23): the turn drew past the hand's limit and the new cards went, and nothing before it showed them or asked.
+describe("a hand that the turn itself fills past its limit", () => {
+  it("shows the card to come face down, marked to go until she picks another", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["basket-star", "grouper"], hand: ["nip", "scraps", "krill", "moray", "settle", "goatfish", "rockfish", "grouper"], food: 6 });
+    const nip = w.es.enc.piles.hand[0]!.uid as number;
+    const eats = { orders: [{ follower: w.follower("grouper").id, kind: "e" as const }], spend: [] as readonly number[] };
+    const backs = (spend: readonly number[], spending = true): readonly (string | undefined)[] => {
+      const store = storeOf({ inner: w.state, draft: { ...eats, spend }, spending });
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box: boxOf(1728, 934, "desk") })));
+      return [/data-draws="(\d+)"/.exec(page)?.[1], /data-going="(\d+)"/.exec(page)?.[1]];
+    };
+    expect([backs([], false), backs([]), backs([nip])]).toEqual([[undefined, undefined], ["1", "1"], ["1", "0"]]);
   });
 });

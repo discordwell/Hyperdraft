@@ -39,12 +39,12 @@ function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues
   const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed });
   let press: (() => void) | null = null;
   const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
-  const play = async (key: string, skips = 0) => {
+  const play = async (key: string, skips = 0, ms = 50) => {
     expect(store.press(key)).toBeNull();
     for (let i = 0; i < skips; i++) store.skip();
-    for (let i = 0; i < 60 && store.getSnapshot().shell.busy; i++) {
-      clock.advance(50);
-      world.now += 0.05;
+    for (let i = 0; i < 3000 / ms && store.getSnapshot().shell.busy; i++) {
+      world.now += ms / 1000;
+      clock.advance(ms);
       await flush();
     }
   };
@@ -83,6 +83,44 @@ describe("a sound a cue table asks for", () => {
     await p.play(p.hit(), skips);
     const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
     expect(1000 * (blow!.at - own!.at)).toBeCloseTo(ms, 5);
+  });
+
+  // Regression (Last Train, 2026-12-23): its lever's sounds came at Fast in half the time, and its arm goes by the page's clock.
+  it.each([
+    ["at Normal", "normal", 0],
+    ["at Fast", "fast", 0],
+    ["at Fast, hurried by a press", "fast", 1],
+  ] as const)("comes behind its cue by the page's own clock where it says so: %s", async (_how, speed, skips) => {
+    const real: CueTable<TinyShape> = { ...struck, beats: (cue, at) => struck.beats(cue, at).map((b): Beat => (b.beat === "sound" ? { ...b, real: true } : b)) };
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), real, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), skips);
+    const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (blow!.at - own!.at)).toBeCloseTo(40, 5);
+  });
+
+  // Ask of Only Skating's lead (2026-12-23): a swing is loudest as it lands, and only the stage knows how long he is on his way.
+  it.each([
+    ["at Normal", "normal", 60, 1, false],
+    ["at another pitch", "normal", 90, 1.5, false],
+    ["at Fast", "fast", 60, 1, false],
+    ["at Fast, begun part way where its cue is too short for it", "fast", 115, 1, true],
+  ] as const)("lands with the blow: %s", async (_how, speed, lands, rate, partWay) => {
+    const swung: CueTable<TinyShape> = {
+      ...tiny.cues,
+      beats: (cue, at) => (cue.t === "event" && cue.event.e === "played" ? [{ beat: "attack", who: "hero", at: ["foe"], hits: 1, swing: "blow", weight: "medium" }, { beat: "sound", sound: "blow", lands, rate }] : tiny.cues.beats(cue, at)),
+    };
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), swung, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), 0, 2);
+    const [[swing], [blow]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (swing!.at + (lands / 1000 - swing!.from) / rate)).toBeCloseTo(1000 * blow!.at, 5);
+    expect(swing!.from > 0).toBe(partWay);
+    expect(swing!.at).toBeLessThan(blow!.at);
   });
 
   it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
@@ -180,6 +218,24 @@ describe("the beds a page plays", () => {
     await flush();
     expect(beds(p.world, BEDS.music)[0]!.from).toBe(0);
     expect(beds(p.world, BEDS.drums)[0]!.from).toBeCloseTo(2.5, 5);
+  });
+
+  // Regression (Moult, 2026-12-23): a boss's part came in wherever the ground of the road stood, in the middle of a phrase.
+  it("begin at their beginning, one that enters, on the ground's next beat, however slowly the tune before it fades", async () => {
+    let boss = false;
+    const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.9 };
+    const p = page(table({ beds: { ...BEDS, own }, bed: () => (boss ? ["sea", "own"] : ["sea", "music"]), mix: { crossfadeMs: 2600 } }));
+    p.press();
+    await flush();
+    const from = beds(p.world, BEDS.sea)[0]!.at;
+    p.world.now += 8.5;
+    boss = true;
+    p.store.newRun("regular");
+    await flush();
+    const [it] = beds(p.world, own);
+    // Asked for at 8.5 s of the ground's clock, half a second on is 9; the tenth beat is there.
+    expect(it!.at - from).toBeCloseTo(9, 5);
+    expect(it!.from ?? 0).toBe(0);
   });
 
   it("wait, a layer drawn first, for the loop it lies on", async () => {

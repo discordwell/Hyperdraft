@@ -1,10 +1,10 @@
-# Mothlight: the build of 23 December 2026, 02:30 (f371d472f), read by 03:00
+# Mothlight: the build of 23 December 2026 with Grey Whiskers' fog and The Two Choirs (393fd311e), read by 08:15 UTC
 
-- **Hard is about where it should be:** the test player that looks one turn ahead won 8 of 30 runs, so 14 to 44 in 100. From the same thirty starts it won 5 on the build before (98faf11e3); luck could explain the difference.
-- **Runs end by wearing down, not at one room.** All 22 lost runs ended in a fight they entered with 33 health or less. Eleven ended in Act 2 and eleven in Act 3, none in Act 1.
-- **The four rooms of Act 3 this page named are mended.** Together they ended 2 of the 21 runs that met them, where it was 10 of 27. Last Pier ended 0 of 9 (3 of 6 before), and Noon Hole takes 9 health (22).
-- **The hard fights of Act 2 now end the most:** 6 of the 35 met, where it was 2 of 36. West Window ended 3 of the 6 that met it, for 16 health in under three turns.
-- **The sixth hard fight of each act is sound.** Of the hard fights not met on the build before, none costs more than 16 health, and three ended a run each, all entered with 15 or less.
-- **The Block on the next foe is not felt by this player.** Ordinary fights last as long as before, and one in ten is still over on the first turn.
-- **What to look at first:** West Window, and what heals a run between the second and the eighth day of Act 2.
-- How: 30 runs on Hard, no deal, by one test player that sees only what a player sees. The three new deals, Regular and the player with a person's habits were not played on this build.
+- **A strong human should win about one run in four on Hard.** Our strongest test player, going boldly over the map, won 8 of 30 runs, so 14 to 44 in 100. On the 29 starts it shares with the build before (4eea5487d) it won 8 now and 12 then, which chance alone can do.
+- **A player with a person's habits wins one run in ten:** 3 of 30, so 3 to 26 in 100, and 3 of the same 30 before.
+- **The three new bosses are as dear as the old ones.** The Fog Bank takes 9.6 health from the strongest player beside 8.2 and 10.5 for the two others of Act 1. Sent the same 70 decks, The Two Choirs take 22.4 health, The Organ Loft 20.9 and The Bell Tower 18.3. Sent the same 64, The Whale of the build after takes 27.7, The Last Beacon 29.2 and The Light That Walks 27.2.
+- **The strongest player loses in Act 3,** in 18 of its 22 lost runs: ten in ordinary rooms, two in hard rooms and six at the bosses, where it arrives with about 44 health.
+- **With habits the runs end in Act 2:** 19 of 30, where it was 12. Its hard rooms ended nine of them.
+- **Two rooms that were made lighter do not play lighter yet.** Candlemas takes 21.9 health and ended 3 of 9 meetings, as before; The Undercroft took 23.5 where it took 16.0. Glass Shallows and Moon Pools end fewer runs than they did. All four counts are small.
+- **What to change first:** the hard rooms of Act 2, so that a player who is not the strongest comes out of them with something left.
+- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees, and 402 boss fights fought from the decks and health that earlier runs brought to them. The Whale's build is counted by its boss fights only.

@@ -34,9 +34,9 @@ function page(screen: "title" | "newRun", w: number, h: number): string {
 describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
   it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
-    const heal = game.content.economy.healAfterCase;
     const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
-    expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
+    // 2026-12-23: Acts 2 and 3 give back less than Act 1 (content/index.ts `HARD_HEALS`), and the page says each.
+    expect(said).toContain("A won fight gives back 12 health, 8 in Act two and 6 in Act three, not 18.");
     expect(said).toContain("Rubble");
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");

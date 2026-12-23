@@ -40,8 +40,8 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'still-blue': { sky: [.8, 1.24, 1.8], far: .7, rim: [.8, .9, 1], haze: { her: [.24, .38, .58], them: [.2, .3, .46] }, falls: 'nothing', flares: false },
   // The same day, after.
   'embers': { sky: [.86, .42, .3], far: .5, rim: [1, .4, .1], haze: { her: [.26, .24, .34], them: [.22, .14, .14] }, falls: 'embers', flares: false },
-  // Nothing alight for miles but what is under the pot.
-  'firelight': { sky: [.62, .4, .3], far: .42, rim: [1, .5, .16], haze: { her: [.2, .26, .36], them: [.24, .15, .11] }, falls: 'embers', flares: false },
+  // Its smoke has stood over the end of the line all week.
+  'railhead': { sky: [1.25, .92, .4], far: .5, rim: [1, .7, .26], haze: { her: [.3, .32, .32], them: [.28, .22, .13] }, falls: 'ash', flares: false },
   // Always the same hour in there.
   'cold-store': { sky: [.3, .4, .6], far: 0, rim: [.5, .8, 1], haze: { her: [.22, .34, .5], them: [.16, .25, .38] }, falls: 'nothing', flares: false },
   // Four in the morning, breakfast.

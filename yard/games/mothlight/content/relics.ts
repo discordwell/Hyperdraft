@@ -3,7 +3,7 @@
 import type { Op, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import { WICK } from "../mechanics/kinds.ts";
-import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, heat, scale, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
+import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, heat, scale, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart, when } from "./cards/kit.ts";
 
 /** `light`: no use to a lantern that is never lit. */
 function relic(key: string, name: string, rarity: RelicDef["rarity"], says: string, parts: readonly (Trigger | StaticMod)[], light = false): RelicDef {
@@ -31,7 +31,7 @@ const firefly: Op = does("firefly");
 export const relics = [
   ...lanterns,
   relic("fee", "Lamplighter's Fee", "common", "When your lantern would go out, pay 10 gold and it stays lit.", [rule("fee", 10)], true),
-  relic("owl", "Owl Feather", "common", "While your lantern is dark, draw 1 more card each turn.", [cards(1, exactly(own("lights"), 0))]),
+  relic("owl", "Owl Feather", "common", "After a turn you end with no energy, draw 1 more card.", [cards(1, exactly(own("ended"), 0))]),
   relic("stone", "Warm Stone", "common", "Resting puts 3 lights in your lantern.", [rule("stone", 3)], true),
   relic("shell", "Limpet", "common", "On turn 1, gain 10 Block.", [first(block(10))]),
   relic("kite", "Paper Kite", "common", "On turn 1, draw 2 cards.", [first(draw(2))]),
@@ -50,8 +50,8 @@ export const relics = [
   relic("lens", "Ground Lens", "uncommon", "First Light and Afterglow hit every foe.", [rule("lens")]),
   relic("whale", "Whalebone", "uncommon", "When your Block stops a whole attack, gain 2 Flame.", [rule("whale", 2)]),
   relic("warmnest", "Warm Nest", "uncommon", "Whenever you play a Cocoon, put a Firefly in your hand.", [on("played", [firefly], exactly(own("cocoon"), 1))]),
-  relic("float", "Glass Float", "uncommon", "After a turn of 3 cards or fewer, gain 1 more energy.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 3 })]),
-  relic("table", "Tide Table", "uncommon", "When your turn ends, gain 2 Block, and 5 more for each thing set for next turn.", [turnEnd([block(scale(own("lines"), 2, 5))])]),
+  relic("float", "Glass Float", "uncommon", "After a turn of 3 cards or fewer, gain 1 more energy. After a longer one, gain 5 Block.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 3 }), { on: "turnStart", when: atLeast(own("lastPlays"), 4), effect: [when({ cond: "compare", of: own("lastPlays"), atMost: 98 }, block(5))] }]),
+  relic("table", "Tide Table", "uncommon", "When your turn ends, gain 4 Block, and 4 more for each thing set for next turn.", [turnEnd([block(scale(own("lines"), 4, 4))])]),
   relic("chime", "Wind Chime", "uncommon", "When your turn ends, deal 2 damage to every foe for each card you played.", [turnEnd([sweep(just(plays, 2))])]),
   relic("lamp", "Salt Lamp", "uncommon", "Whenever you gain Flame, every foe gets 3 Bleeding.", [on("flame", [status("bleeding", 3, "allEnemies")])]),
   relic("doublewick", "Double Wick", "rare", "2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block.", [rule("asOne", 2), on("catch", [block(3)])]),
@@ -63,7 +63,7 @@ export const relics = [
   relic("star", "North Star", "boss", "1 more energy each turn. Your lantern holds only 1 light.", [more(1), rule("star", 1)], true),
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),
-  relic("candle", "Black Candle", "boss", "The first card each turn that brings you to 1 energy happens twice. A Power does not. Draw 1 fewer card each turn.", [rule("candle"), cards(-1)]),
+  relic("candle", "Black Candle", "boss", "The first card each turn that brings you to 1 energy happens twice, then burns. Powers do not count.", [rule("candle")]),
   relic("crown", "Coral Crown", "boss", "1 more energy each turn. On turn 1, every foe gains 2 Flame.", [more(1), first(feeds(2))]),
   relic("bell", "Drowned Bell", "boss", "On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade.", [first(status("bleeding", 3, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends.", [keep("all")]),

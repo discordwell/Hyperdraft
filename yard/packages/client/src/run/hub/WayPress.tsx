@@ -1,0 +1,60 @@
+// The day's one way on (way-on.ts), pressed: on the office's door, in the case file, and on the map and in its district,
+// where it stands at its own place. Regression (a player's log, 2026-12-23): on the boss's day, on Act 2's day 11 and on
+// a day with nothing open the map was a picture with a face and a name on it, and no press on it did anything.
+
+import type { ReactNode } from "react";
+import type { ActNo, CaseId } from "@yard/core";
+import { whoItIsAbout } from "@yard/core";
+import { useStore } from "../../shared/app/context.tsx";
+import { ActionButton } from "../../shared/ui/Button.tsx";
+import { EnemyFace } from "../../shared/ui/Face.tsx";
+import { Sym } from "../../shared/ui/Sym.tsx";
+import { CasePicture } from "../LeadCard.tsx";
+import type { WayOn } from "./way-on.ts";
+
+/** What the day's one way on says: GO OUT to walk the beat, else its case's name, wherever it is pressed. */
+export function wayLabel(way: WayOn): string {
+  return way.to === "walk" ? "GO OUT" : way.name;
+}
+
+/** The press that takes the day on, wherever it stands. */
+export function WayPress(props: { readonly way: WayOn; readonly className: string; readonly style: React.CSSProperties; readonly children: ReactNode }) {
+  const store = useStore();
+  const { way, className, style, children } = props;
+  if (way.to === "own")
+    return (
+      <button type="button" className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>
+        {children}
+      </button>
+    );
+  return (
+    <ActionButton actionKey={way.key} className={className} moveOn={way.to === "walk" ? "walk" : "follow"} style={style}>
+      {children}
+    </ActionButton>
+  );
+}
+
+/** A case of the calendar's in a disc: the one it is about, or its place where nobody is in it. */
+export function CaseFace(props: { readonly caseId: CaseId; readonly act: ActNo; readonly size: number }) {
+  const { game } = useStore();
+  const who = whoItIsAbout(game, props.caseId);
+  if (who !== null) return <EnemyFace enemy={who.enemy} act={props.act} size={props.size} ring="var(--mark)" />;
+  return (
+    <span style={{ display: "block", width: props.size, height: props.size, borderRadius: "50%", overflow: "hidden", position: "relative" }}>
+      <CasePicture content={game.content} caseId={props.caseId} act={props.act} />
+    </span>
+  );
+}
+
+/** The day's one way on at its place on the map: the face of the case's man, or the office's boot for a walk, its name under it. */
+export function DayPlace(props: { readonly way: WayOn; readonly act: ActNo; readonly at: { readonly x: number; readonly y: number }; readonly size: number }) {
+  const { way, size } = props;
+  return (
+    <WayPress way={way} className="day-place" style={{ left: props.at.x, top: props.at.y }}>
+      <span className="day-place-face" style={{ width: size, height: size }}>
+        {way.to === "own" && way.case !== null ? <CaseFace caseId={way.case} act={props.act} size={size} /> : <Sym name="boot" size={size * 0.6} />}
+      </span>
+      <span className="day-place-name">{wayLabel(way)}</span>
+    </WayPress>
+  );
+}

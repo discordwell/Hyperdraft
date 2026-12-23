@@ -33,7 +33,7 @@ export const brineCards: CardDef[] = [
   habit("shoal", "Feeding Frenzy", "uncommon", 1, () => [status("bleeding", 4, "allEnemies")], (up) => [on("marked", [strike(up ? scale(itsBrine, 8) : 12)])],
     ["Apply $0. For each kind of mark a card puts on a foe, deal $t0.0.",
     "Apply $0. For each kind of mark a card puts on a foe, deal it $t0.0."]),
-  card("sting", "Nettle Sting", "uncommon", 2, (up) => [(up ? sweep : hit)(18), does("sting")],
+  card("sting", "Nettle Sting", "uncommon", 1, (up) => [(up ? sweep : hit)(18), does("sting")],
     "Deal $0. Apply Bleeding equal to half the damage done.", { burns: true }),
   card("sparkle", "Sea Sparkle", "uncommon", 0, (up) => [status("bleeding", 5), oil(just(marks)), ...(up ? [draw(just(marks))] : [])],
     ["Apply $0. Gain $1~it.",

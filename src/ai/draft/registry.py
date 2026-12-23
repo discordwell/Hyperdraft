@@ -12,7 +12,7 @@ from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
-from src.ai.draft import bot as mind
+from src.ai.draft import player as mind
 from src.ai.draft.port import HAND, PORT, SEAT_INDEX, SEATS, DraftGame, new_game
 from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS, listed
@@ -20,7 +20,9 @@ from src.engine import draft_core as D
 
 GAME = "draft"
 CAPS = Caps(turns=100, decisions=1500)
-FIRST = ("WR", "BG")
+#: What somebody plays who only presses Play: creatures that grow against creatures that come twice. Even on Hard (51 of
+#: 100, 126 matches) and close on Regular (57, 120), eight turns each, and the lead changes hands two or three times.
+FIRST = ("WG", "WU")
 
 
 class Seat:

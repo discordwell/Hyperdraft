@@ -1,10 +1,10 @@
-# HOLD FAST: the build of 23 December 2026, 00:57 (e62e43929), read by 01:03
+# HOLD FAST: the build of 23 December 2026 with a first and a last boss that ask more (f280cd099), read by 08:45 UTC
 
-- **On Hard it still turns on knowing the parts.** A test player that goes by looks, taking what is rare and strong, won 134 of 300 runs, so 39 to 50 in 100. The same player, knowing what each part is worth, won 102 of 115, so 82 to 93. On Regular the one that goes by looks won 88 of 100.
-- **The Winter Garden is no longer a wall.** Since it backs off only once it ends 25 of 100 that meet it, where it ended 35 on the same starts just before, and a fight with it lasts ten turns. It takes 22 blood. It is still the fight that ends most runs. For the one that knows the parts it ends 1 of 100 and takes 8.
-- **Absolute, the last ship, ended 22 of 100.** Of those that came with 15 lights or more 88 of 100 beat it, of those with fewer 67. Part of that is only that a good run is also a quick one.
-- **Act 1 is safe:** 5 of 100 end there. Its last ship, The Harrow, takes 3 blood and ended nobody, so the act has no hard end. The dear one is Ambush: 24 blood and nearly seven turns.
-- **Edict is the dearest ship on the charts:** 28 blood in Act 3, and 12 for the one that knows the parts. Of the six hard ships on the way both players fight two or three and sail round the rest.
-- **What looks good and is not:** Long Lance, Override and Pair Line. The one that goes by looks takes them a third to a half of the times it sees them, the one that knows almost never.
-- **What looks poor and is good:** Grapnel, Interdict and Trip Gun. The one that knows takes Grapnel nearly every second time it is shown, the other never.
-- How: about 510 runs by the game's own test players. The first 300 were played on 45efae726, which has the same fights and parts; this build changes pictures and words. They see what a player sees and guess at what is hidden. What each part is worth was measured beforehand by the game's maker, on builds before this one.
+- **Hard is a little better than an even chance for a strong player who goes by looks, and still easy for one who knows the parts.** The first won 183 of 315 runs, so 53 to 63 in 100. The second won 54 of 58, so 84 to 97. On the build before these two bosses were changed (aaf655d25) it was 61 and 95 in 100: no difference that chance would not make.
+- **A quicker player, who thinks one step ahead, wins one run in three:** 34 of 102.
+- **The Harrow, Act 1's boss, now asks something.** It takes 5 blood where it took 2, which is what an ordinary fight before it takes, and ended 2 of 312 runs. The quicker player pays 9 or 10 and loses 3 of 100 there.
+- **The Winter Garden, Act 2's boss, is where runs end.** It takes 20 blood and ends 24 of 100 that meet it, twice as many as Absolute at the end of the run. More than half of all lost runs end there.
+- **Absolute takes 20 blood and ends 12 of 100 that meet it.** It took 17 and ended 10 before; nothing shoves it any more. With 15 or more lights left it is beaten 93 times in 100, with 8 to 14 it is 88, with fewer 72.
+- **Of the runs lost, 72 in 100 end at a boss,** 20 at a hard fight and 8 at an ordinary one.
+- **What to change first, if anything:** move a little of The Winter Garden's weight to the two others. Everything else can stand.
+- How: 475 runs by the game's own test players on the same starts as the builds before. The hosted build of 08:42 (f226a7e30) still has the two bosses as they were in aaf655d25. Regular was not played again; on the build of 07:31 it stood at 83 of 93.

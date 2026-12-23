@@ -30,7 +30,7 @@ import type { RuleBook } from "./rules.ts";
 import { BIBLE_PATH, extractFromBible, numberingProblems } from "./rules.ts";
 import { moveDoes } from "./said.ts";
 import type { ClaimResult, Track, Tracks } from "./simulate.ts";
-import { checkClaim } from "./simulate.ts";
+import { TURN_CAP, checkClaim } from "./simulate.ts";
 import { esc, visibleText } from "./site/html.ts";
 
 export type CheckResult = {
@@ -152,8 +152,13 @@ export function claimResults(model: Model, tracks: Tracks): ClaimResults {
 export function checkBehaviour(model: Model, results: ClaimResults, seeds: number): CheckResult {
   const bad: string[] = [];
   let n = 0;
+  let past = 0;
   const tally = (who: string, rs: readonly ClaimResult[]) => {
     for (const r of rs) {
+      if (r.past === true) {
+        past++;
+        continue;
+      }
       n++;
       const c = r.claim;
       if (!r.ok) bad.push(`${who}: ${c.kind} ${c.kind === "swap" ? `${c.swap.from} to ${c.swap.to}` : "action" in c ? c.action : ""} — ${r.detail}`);
@@ -166,7 +171,7 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
     id: "behaviour",
     title: "Enemy and Scene sentences hold in simulated fights",
     ok: bad.length === 0,
-    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
+    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${past === 0 ? "" : `. ${past} more speak of turns after ${TURN_CAP}, the last these fights are played to`}${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
     details: bad,
   };
 }
@@ -296,7 +301,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     }
     for (const a of pattern.actions) {
       const said = printed(a, actor);
-      if (said !== null && !text.includes(said)) details.push(`${who}: its page does not print “${said}”`);
+      if (said !== null && !text.includes(said) && !growsTo(text, said)) details.push(`${who}: its page does not print “${said}”`);
     }
   };
   const does = (a: ActionDef, effect: Effect): string => moveDoes(a.name, printed({ ...a, effect }, "enemy")!);
@@ -375,6 +380,25 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     summary: `${enemies.length} enemies and ${scenes} Scenes that act, every move of each named on its page`,
     details,
   };
+}
+
+/**
+ * Whether a text that tells a move by how it grows ("Pistol 10 (3 more each time it comes, up to 37)", behaviour.ts
+ * `moveText`) tells this size of it: the first, or so many steps past it, and no further than the last.
+ */
+export function growsTo(text: string, said: string): boolean {
+  for (const [grows, by, way, last] of text.matchAll(/(\d+) (more|less) each (?:time it comes|round), (?:up|down) to (\d+)/g)) {
+    const step = way === "more" ? Number(by) : -Number(by);
+    for (const m of said.matchAll(/\d+/g)) {
+      const left = (Number(last) - Number(m[0])) / step;
+      if (!Number.isInteger(left) || left < 0) continue;
+      for (let first = Number(m[0]), k = 0; first >= 0 && k < 99; first -= step, k++) {
+        const told = `${said.slice(0, m.index)}${first}${said.slice(m.index + m[0].length)}`;
+        if (text.includes(told.endsWith(")") ? `${told.slice(0, -1)}; ${grows})` : `${told} (${grows})`)) return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** A card face's behaviour as data: all it holds but what it costs and shows, so whatever a face learns to do is in it. */

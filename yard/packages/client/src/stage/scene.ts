@@ -16,7 +16,7 @@ import { STAGE } from "../shared/layout/encounter.ts";
 import { enemyFile } from "../shared/assets/catalog.ts";
 import { figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
-import { ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
+import { ASLEEP_IN, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
 import type { CaseView } from "@yard/mechanics";
@@ -36,8 +36,8 @@ export type StageActor = {
   readonly down?: true;
   /** Out of the light, by one of the traits that say so (`DARK`): drawn dark. */
   readonly dark?: true;
-  /** He is painted sitting, and only waits this turn: he sits. Absent while the screen shows nothing of what he does next: he stays as he is. */
-  readonly sits?: boolean;
+  /** The pose of someone painted waiting too (`WAITING`): that one while he only waits this turn, else his idle. Absent while the screen shows nothing of what he does next: he stays as he is. */
+  readonly rests?: string;
 };
 
 /**
@@ -56,6 +56,8 @@ export type StagePerson = {
   readonly face: Point | null;
   /** The foot of the pole he stands on top of, on the floor behind the fight, and whether his painting has the top of it; absent for one who stands on his feet. */
   readonly pole?: Point & { readonly topped: boolean };
+  /** Asleep on his feet, his head down. */
+  readonly asleep?: true;
 };
 
 /**
@@ -108,7 +110,8 @@ export type StageScene = {
   readonly floor: number;
   /** Augie at the spot of the step he last worked, in its pose (encounter v2 2.6; ui-v2 D14). */
   /** His pose as drawn: the step's, or its left-facing painting ("lips.left") where the step faces left and the art has it. */
-  readonly augie: { readonly feet: Point; readonly height: number; readonly pose: string };
+  /** The detective, `lies` where the fight has him on his back. */
+  readonly augie: { readonly feet: Point; readonly height: number; readonly pose: string; readonly lies?: true };
   readonly enemies: readonly StageActor[];
   readonly people: readonly StagePerson[];
   readonly waiting: readonly StageWaiting[];
@@ -171,8 +174,9 @@ const PERCH = { tall: 1.5, board: 0.39 };
 /** The furthest a pole leans, radians. */
 const LEANS = 0.34;
 
-/** Whether a figure is painted sitting too, and that painting has its body: he sits while he only waits (the mourners at the wake). */
-const sitsToWait = (figure: string): boolean => morePoses(figure).includes("seated") && MADE.has(enemyFile(figure, "seated"));
+/** The poses painted of one who only waits: the mourners at the wake sit, the sleepers of the Quiet House sleep. */
+const WAITING = ["seated", "asleep"] as const;
+const waitsIn = (figure: string): string | undefined => WAITING.find((pose) => morePoses(figure).includes(pose) && MADE.has(enemyFile(figure, pose)));
 
 /** The room's intent as presented (its "scene" entry once an `intent` cue has landed), else the observation's. */
 export function roomIntentOf(snap: { readonly intents: ReadonlyMap<string, IntentView | null> }, enc: EncounterView): IntentView | null {
@@ -231,7 +235,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       const by = LEANS * (stage.lean ?? 0);
       return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...top, feet: { x: foot.x - long * Math.sin(by), y: foot.y - long * Math.cos(by) }, pole: { ...foot, topped } };
     }
-    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
+    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(ASLEEP_IN.has(caseId) ? { asleep: true as const } : {}), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   // Where each figure of a wave to come was put, and its spot and size, for `clearOfFighters`.
   const spots = new Map<string, { readonly at: Mark; readonly share: number }>();
@@ -385,10 +389,11 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
  * the waiting figures behind them (`standersOf`).
  */
 export function sceneOf(i: SceneInput): StageScene {
-  const sits = (uid: number, figure: string): { readonly sits?: boolean } => {
-    if (!sitsToWait(figure)) return {};
+  const rests = (uid: number, figure: string): { readonly rests?: string } => {
+    const waits = waitsIn(figure);
+    if (waits === undefined) return {};
     const next = i.intents.has(`e${uid}`) ? i.intents.get(`e${uid}`)! : (i.enc.enemies.find((e) => e.uid === uid)?.intent ?? null);
-    return next === null ? {} : { sits: next.parts.length === 0 && !next.hesitate };
+    return next === null ? {} : { rests: next.parts.length === 0 && !next.hesitate ? waits : "idle" };
   };
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
@@ -407,12 +412,12 @@ export function sceneOf(i: SceneInput): StageScene {
     unit: layout.unit,
     bandTop: layout.bottom.y,
     floor: layout.floor,
-    augie: { feet: layout.augie.feet, height: layout.augie.height, pose: drawnPose(i.pose, i.faces) },
+    augie: { feet: layout.augie.feet, height: layout.augie.height, ...(ON_HIS_BACK_IN.has(enc.case.id) ? { pose: "idle", lies: true as const } : { pose: drawnPose(i.pose, i.faces) }) },
     enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
       const id = i.drawnAs(e.uid) ?? def ?? "goon";
-      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}), ...(e.down ? {} : sits(e.uid, id)) };
+      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}), ...(e.down ? {} : rests(e.uid, id)) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,

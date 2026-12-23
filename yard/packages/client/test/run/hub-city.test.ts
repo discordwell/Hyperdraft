@@ -204,7 +204,7 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     const nine = officeOn(1, 9, []).markup;
     expect(has(nine, "data-region", "at-glass")).toBe(true);
     expect(has(nine, "data-speaker", "bust/road_kid")).toBe(true);
-    expect(nine).toContain("Old Tuesday sent me.");
+    expect(nine.replace(/&#x27;/g, "'")).toContain("The Ragman's men grabbed the girl you're after");
     expect(has(nine, "data-glass", "office/glass/road_kid")).toBe(true);
     expect(has(nine, "data-prop", "chalk_cage")).toBe(true);
     const ten = officeOn(1, 10, []).markup;

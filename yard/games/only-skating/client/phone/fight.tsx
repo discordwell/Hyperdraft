@@ -39,7 +39,7 @@ import { game } from "../../content/index.ts";
 import { Chipper, feedOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, FEED_LINE, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, FEED_LINE, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
@@ -52,11 +52,11 @@ import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, overFallen, placeIn, presentedHand, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, nameNeeds, overFallen, presentedHand, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { PhoneLine } from "./line.tsx";
-import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow, phoneLayoutOf } from "./table.ts";
+import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -74,7 +74,7 @@ const NEXT_IN_X = 200;
 export function phoneLayoutFor(m: Props["model"], box: Props["box"]): FightLayout | null {
   const enc = laidFoes(m);
   if (pageObs(m) === null || enc === null) return null;
-  return phoneLayoutOf(box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc));
+  return layoutFor(box, enc);
 }
 
 /**
@@ -94,9 +94,8 @@ export { nameInSight, nameNeeds };
  * window's right edge (T7 r5, the verifier's finding 1: 82.5 by 35 of it left to a finger at 932 by 430).
  */
 export function skateAt(l: FightLayout): { readonly x: number; readonly y: number } {
-  const top = l.line.y + l.line.h + PHONE.gap;
-  const bottom = l.hero.plate.y - PHONE.gap - PHONE.tap;
-  return { x: Math.round(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap), y: Math.round(Math.max(top, (top + bottom) / 2)) };
+  // Close under the line's row: the crowd's sign hangs over her plate below it.
+  return { x: Math.round(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap), y: Math.round(l.line.y + l.line.h + PHONE.gap) };
 }
 
 
@@ -425,7 +424,7 @@ export function PhoneFight(props: Props) {
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
-      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
+      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} room={box.size.w - l.hero.feet.x - l.hero.height * 0.46 - 12} unit={0.62} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
@@ -444,8 +443,10 @@ export function PhoneFight(props: Props) {
       )}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
-          <span style={{ display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>
+          <span style={{ position: "relative", display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>
             <Wheel n={dealt ? (presented?.energy ?? null) : null} />
+            {/* Over the wheel, in the band's own room: beside or under it, it would push the piles behind her hand. */}
+            {mech !== null && dealt && <span style={{ position: "absolute", left: "50%", bottom: "100%", marginBottom: -Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2 - 3), transform: "translateX(-50%)" }}><OnceOff line={mech.line} phone /></span>}
           </span>
           <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <Pile glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
@@ -462,10 +463,11 @@ export function PhoneFight(props: Props) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
-            const drawn = faceOf(h, h.uid, herOf(o, mech));
+            const full = plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
+            const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <>
-                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
               </>
             );

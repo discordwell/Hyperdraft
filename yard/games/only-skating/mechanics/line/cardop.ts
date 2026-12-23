@@ -13,7 +13,7 @@
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
-import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
+import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
@@ -80,8 +80,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
-  // What the Notched Deck has cut into it is its own by now.
-  points += nose + cracked + heavy + local + (trick ? (s.notches[uid] ?? 0) : 0);
+  // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
+  points += nose + cracked + heavy + local + (s.notches[uid] ?? 0);
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -107,10 +107,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   costHeard(es, s, uid);
   if (firstGrind(es, s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
-  if (isTrick) {
-    trickDone(s, kind);
-    gotBetter(es, s, uid);
-  }
+  if (isTrick) trickDone(s, kind);
+  gotBetter(es, s, uid);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
@@ -248,6 +246,24 @@ export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: Card
   const at = dataOf(es, card);
   const free = at !== null && firstGrind(es, s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
   return free ? Math.max(0, lineCosts(es, s, card, face)) : own;
+}
+
+/** What only the first card of the turn she plays gets off its cost, and what every card in her hand costs without it (types.ts `LineView.once`). */
+export function onceOff(es: EncSim, s: LineState): LineView["once"] {
+  const first = es.enc.turnState.played === 0 && blessingWorks(es, "upTheSleeve") ? blessingSize(es, "upTheSleeve", "less", 1) : 0;
+  const waxed = s.printed.grind === 0 && standing(es, s, "freeGrind") > 0;
+  const full: Record<string, number> = {};
+  let grind = false;
+  for (const h of es.enc.piles.hand) {
+    const face = faceOf(es.game, es.run, h.uid);
+    if (h.free === true || face === null || face.keywords.includes("unplayable")) continue;
+    const costs = lineCosts(es, s, h.uid, face);
+    const free = waxed && lineCostLess(es, s, h.uid, face) >= costs && costs > 0;
+    const alone = Math.max(0, costs - heldNow(es, s, h.uid, "cheaper"));
+    if (alone > 0 && (free || first > 0)) full[String(h.uid)] = alone;
+    grind ||= free && alone > 0;
+  }
+  return { first: Object.keys(full).length === 0 ? 0 : first, grind, full };
 }
 
 /** Why a card that only does something would do nothing now, or null: its price is more than she has, or it lands an empty line. */

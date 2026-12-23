@@ -94,9 +94,9 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
 /**
  * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
  * fell, `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart, and `up` the
- * health one that fell got back up with.
+ * health one that fell got back up with; `twice`, that he is felled again after it.
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number; readonly up?: number };
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number; readonly up?: number; readonly twice?: true };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -124,16 +124,20 @@ export type End = {
   readonly letsGo: number;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
+  /** The step ends the fight with nobody of theirs left. */
+  readonly wins: boolean;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
   /**
-   * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), the
+   * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), what
+   * her Block took (`blocked`), the
    * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. `bail`: it
    * would be all her health, and Bail Money pays; the health she stands up at. Null when an
    * intent their turn holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
    */
   readonly after: {
     readonly takes: number;
+    readonly blocked: number;
     readonly coin: number;
     readonly grip: number;
     readonly wipeOut: boolean;
@@ -165,7 +169,7 @@ export type Seized = { readonly by: number; readonly card: string };
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
 /** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace; /** On a lost run's last page, as the step that lost it left: what would have kept her up (chance.ts). */ readonly chance?: Chance; /** On a won run's last page: the tricks the run counted. */ readonly tally?: RunTally };
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace; /** The kind of trick Wheels says No. to in the next fight, on that board. */ readonly barred?: Kind; /** On a lost run's last page, as the step that lost it left: what would have kept her up (chance.ts). */ readonly chance?: Chance; /** On a won run's last page: the tricks the run counted. */ readonly tally?: RunTally };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -525,7 +529,7 @@ export const GLYPHS = [
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
-  "seen", "fat", "gets_up", "long",
+  "seen", "fat", "gets_up", "falls", "long",
   // intents, by the parties' wants (packet section 4) and their acts
   "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
   // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her

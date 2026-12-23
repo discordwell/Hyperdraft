@@ -620,11 +620,11 @@ describe("the parts at work", () => {
     expect(dust).toEqual([none[0], none[1] + 8 * none[0], none[0]]);
   });
 
-  it("Sawdust: a landing leaves 3 points on the next line for each symbol that was on the bar", () => {
+  it("Sawdust: a landing leaves 2 points on the next line for each symbol that was on the bar", () => {
     let s = edit(game, at(["sawdust"], ["five_forty", "kickflip"]), (es) => (es.enc.enemies.forEach((e) => (e.hp = 900)), void (es.enc.player.energy = 9)));
     for (const k of ["five_forty", "kickflip"]) s = play(game, s, one(s, k)).state;
     const r = endTurn(game, s, `land:${firstFoe(s)}`);
-    expect(lineIn(game, r.state).trickPoints).toBe(3 * barSize(lineIn(game, s).bar));
+    expect(lineIn(game, r.state).trickPoints).toBe(2 * barSize(lineIn(game, s).bar));
   });
 
   it("Loose Trucks: she falls before the first turn, which has its usual energy, and has one more every turn after", () => {

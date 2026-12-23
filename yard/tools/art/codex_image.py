@@ -416,7 +416,7 @@ def cmd_batch(a):
     if a.game and key is None:
         print(f"codex_image: yard/games/{a.game}/key.png is not there; settle the game's key picture first (docs/yard/HOW.md, 4)", file=sys.stderr)
         return 2
-    print(f"codex_image: {'no key picture: each job is painted as it says' if key is None else 'every job in the hand of ' + shown(key)}", file=sys.stderr)
+    print(f"codex_image: {'no key picture: each job is painted as it says' if key is None or all(j.get('key') is False for j in jobs) else 'every job in the hand of ' + shown(key)}", file=sys.stderr)
     lock = image_lock(not a.no_wait)
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
