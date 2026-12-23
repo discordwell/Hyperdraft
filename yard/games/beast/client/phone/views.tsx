@@ -31,7 +31,9 @@ import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { MiniThing, SHORT, TrophyFace, lampOver, thingName, trayCards, trayName } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
-import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
+import { BagInButton, BagLine, DeckItem, bagSaid, bagWords, planNote } from "../bag.tsx";
+import { NEXT_PHONE, ON_PICTURE, phoneFrame } from "../end-screen.tsx";
+import { wonModel } from "../room-behind.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
@@ -172,7 +174,7 @@ function PhonePage(props: Dressed & { readonly region: string; readonly children
 }
 
 /** The plain ways on (SKIP, LEAVE, BACK), each at its place in the column's foot. */
-function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
+function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly next?: CSSProperties }) {
   return (
     <>
       {props.legal.map((l, i) => {
@@ -180,7 +182,7 @@ function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]
         if (r === null) return null;
         return (
           <div key={l.key} data-way="" style={{ ...box(r), display: "flex" }}>
-            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} />
+            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} {...(props.next === undefined ? {} : { next: props.next })} />
           </div>
         );
       })}
@@ -377,12 +379,12 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const shut = shutInOf(o);
   const taken = bonusTaken(m);
-  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 && bagSaid(o) !== null ? bagWords(o, 1, true) : null, beside: wonModel(m) !== null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
       {head !== null && rectOf(l, "heading") !== null && <PhoneHeading glyph={head.glyph} words={head.words} r={rectOf(l, "heading")!} />}
-      {rectOf(l, "bag") !== null && <BagLine o={o} by={1} said style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
+      {rectOf(l, "bag") !== null && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
       {parts.trophies.length > 0 && (
         <div style={box(rectOf(l, "offer")!)}>
@@ -397,7 +399,13 @@ export function PhoneReward(props: Dressed) {
             const r = rectOf(l, `card ${i + 1}`);
             const area = rectOf(l, "offer")!;
             const at = r ?? { x: area.x + i * (l.face.w + 6), y: area.y, w: l.face.w, h: l.face.h };
-            return <FaceTap key={c.uid} card={c.card} uid={c.uid} o={o} r={{ ...at, x: at.x - area.x, y: at.y - area.y }} zone="reward" open={() => setSheet(c.uid)} label={`Read ${faceOf(c.card, c.uid, o).title}`} />;
+            const still = { ...at, x: at.x - area.x, y: at.y - area.y };
+            return (
+              <div key={c.uid} style={box(still)}>
+                <span aria-hidden="true" style={phoneFrame} />
+                <FaceTap card={c.card} uid={c.uid} o={o} r={{ ...still, x: 0, y: 0 }} zone="reward" open={() => setSheet(c.uid)} label={`Read ${faceOf(c.card, c.uid, o).title}`} />
+              </div>
+            );
           })}
         </div>
       )}
@@ -406,7 +414,7 @@ export function PhoneReward(props: Dressed) {
         const r = rectOf(l, `bonus ${i + (taken === null ? 1 : 2)}`);
         return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
       })}
-      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} />
+      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} />
       {shown !== null && (
         <PhoneSheet
           room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}

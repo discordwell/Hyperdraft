@@ -14,6 +14,7 @@ import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { THUMB } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
@@ -116,6 +117,7 @@ export function makeCast(key: string, close = false): Figure {
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null;
+  let ended: Act | null = null;
   let goes: Goes | null = null;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
   // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
@@ -577,7 +579,12 @@ export function makeCast(key: string, close = false): Figure {
     pallor.value = mood.pale;
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(idle, leant, hit);
-    if (hero !== null) return hero.act(time, act, room);
+    if (hero !== null) {
+      // The act a won fight ends in goes on for as long as its picture stands.
+      if (act !== null) ended = act;
+      else if (ways.get('won')?.on === true) act = { ...(ended?.name === THUMB ? ended : { name: THUMB, began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
+      return hero.act(time, act, room);
+    }
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.

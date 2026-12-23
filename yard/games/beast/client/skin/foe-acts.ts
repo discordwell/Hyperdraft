@@ -320,6 +320,9 @@ export const STANCES = {
   // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
   empty: ofItsBody,
 
+  // ---- The Beast, for as long as the picture he won in stands behind a page (room-behind.tsx): his thumb stays up (cast.ts).
+  won: ofItsBody,
+
   // ---- each place behind the first in the spiders' line (2026-12-23; shares.ts `lineUp`): how far back it is drawn (`farBack`).
   behind_1: ofItsBody, behind_2: ofItsBody, behind_3: ofItsBody, behind_4: ofItsBody,
 } as const;

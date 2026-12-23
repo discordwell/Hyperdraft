@@ -10,17 +10,19 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
-import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
+import { ownStage, useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { gameAt } from "./acts.ts";
 import { CorridorAlive } from "./alive.tsx";
 import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
+import { FROZEN } from "./end-screen.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
-import { thingFigure } from "./shape.tsx";
+import { HERO, thingFigure } from "./shape.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
+import { stanced } from "./skin/foe-acts.ts";
 import { Corridor } from "./skin/site.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
@@ -51,14 +53,17 @@ export function wonModel(m: Model): Model | null {
   return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
-/** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in, where those caught breathe. */
+/** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
   if (page === "fight") return sceneOf(m, box);
   const won = wonModel(m);
   const scene = won === null ? null : sceneOf(won, box);
   if (won === null || scene === null) return null;
   const things = [...standing(won).map((e) => e.uid as unknown as number), ...cagedOf(won).map((c) => c.uid)];
-  return { ...scene, quiet: { alive: things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
+  // The fight's last picture, his thumb up in it (2026-12-23, as asked), stands quite still behind what it pays
+  // (end-screen.tsx); behind a card made better for it, those caught breathe.
+  const figures = ownStage() ? scene.figures.map((f) => (f.id === HERO ? { ...f, art: stanced(f.art, "won") } : f)) : scene.figures;
+  return { ...scene, figures, quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
 }
 
 /** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. */
@@ -139,7 +144,7 @@ function writtenOn(page: Element, pane: Element, w: number): Written | null {
  * The window a page stands in, `place`'s picture in it or none over the stage, and the shade over that. `page`: the page
  * itself, beside this one's layer, by its selector. `foot`: how far down the picture goes. `comes`: the shade comes up.
  */
-function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; /** The backdrop of the room whose floor goes on under it. */ readonly ground?: string | undefined; readonly comes: boolean }) {
+function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; /** The backdrop of the room whose floor goes on under it. */ readonly ground?: string | undefined; readonly comes: boolean; /** The fight's last picture stands behind what it pays (end-screen.tsx): sharp, and evenly a little darker. */ readonly frozen?: boolean }) {
   const { at, foot } = props;
   const pane = useRef<HTMLDivElement>(null);
   const [written, setWritten] = useState<Written | null>(null);
@@ -148,13 +153,13 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
     const now = page == null ? null : writtenOn(page, pane.current!, at.w);
     if (now?.[0] !== written?.[0] || now?.[1] !== written?.[1]) setWritten(now);
   });
-  const blur = `blur(${BLUR}px)`;
+  const blur = props.frozen === true ? "none" : `blur(${BLUR}px)`;
   const over: CSSProperties = { position: "absolute", left: 0, width: at.w, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) };
   return (
     <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
       {foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
-      <div data-shade="" style={{ ...over, top: 0, height: at.h, background: shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
+      <div data-shade="" style={{ ...over, top: 0, height: at.h, background: props.frozen === true ? black(FROZEN) : shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
       {props.place !== null && <PlaceAlive place={props.place} w={at.w} h={at.h} />}
     </div>
   );
@@ -178,7 +183,7 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
     <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={scene === null ? BEHIND : { ...BEHIND, ...litBy(scene.backdrop) }}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
-      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} />
+      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} frozen={won !== null && view === "reward"} />
     </div>
   );
 }
