@@ -143,7 +143,7 @@ const TRIES: Readonly<Record<string, HunterSpec>> = {
   t13: { ...DIMPLES, turned: { turns: [[thr(9), light(6)]], frenzy: false }, grows: 0 },
   t14: { ...DIMPLES, health: 48 },
 };
-const RIVAL = TRIES[process.env["BB"] ?? ""];
+const RIVAL = TRIES[(globalThis as { readonly process?: { readonly env: Readonly<Record<string, string | undefined>> } }).process?.env["BB"] ?? ""];
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
