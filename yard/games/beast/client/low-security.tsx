@@ -211,19 +211,19 @@ const BRASS = ["#fff0b8", "#e7b04a", "#8a5a1c"] as const;
 
 function keys(b: Brush, x: number, y: number, u: number): void {
   const k = Math.max(u, 0.55) * 1.25;
-  const dark = "#140c04";
+  const dark = "#140c04", turned = "#7a4e16";
   b.glow(x, y + 30 * k, 60 * k, 70 * k, "#ffc46b55");
-  for (const [ink, more] of [[dark, 3 * k], [BRASS[1], 0]] as const) {
+  for (const [ink, more] of [[turned, 1.4 * k], [BRASS[1], 0]] as const) {
     b.stroke(ink, 6 * k + more, [x, y], [x + 1 * k, y + 13 * k]);
     b.oval(x + 1 * k, y + 14 * k, 8 * k + more / 2, 7 * k + more / 2, ink);
   }
   b.oval(x + 1 * k, y + 14 * k, 3 * k, 2.5 * k, dark);
   const ring: [number, number][] = Array.from({ length: 25 }, (_, i) => [x + 1 * k + Math.sin((i / 24) * Math.PI * 2) * 15 * k, y + 31 * k - Math.cos((i / 24) * Math.PI * 2) * 16 * k]);
-  b.stroke(dark, 6 * k, ...ring);
+  b.stroke("#4c6975", 4.4 * k, ...ring);
   b.stroke("#d9e6ea", 3 * k, ...ring);
   for (const [a, long] of [[-0.42, 38], [-0.05, 44], [0.36, 36]] as const) {
     const at = (d: number, side = 0): [number, number] => [x + 1 * k + Math.sin(a) * d * k + Math.cos(a) * side * k, y + 40 * k + Math.cos(a) * d * k - Math.sin(a) * side * k];
-    for (const [ink, more] of [[dark, 3.4 * k], [BRASS[1], 0]] as const) {
+    for (const [ink, more] of [[turned, 1.6 * k], [BRASS[1], 0]] as const) {
       b.stroke(ink, 4.5 * k + more, at(6), at(long));
       b.stroke(ink, 4 * k + more, at(long - 3), at(long - 3, 7));
       b.stroke(ink, 4 * k + more, at(long - 11), at(long - 11, 6));
@@ -266,16 +266,16 @@ function stool(b: Brush, r: Rect): void {
   for (const [side, near] of [[-1, false], [1, false], [-0.45, true], [0.45, true]] as const) {
     const wide = (near ? 11 : 8) * s;
     const top: [number, number] = [x + side * 34 * s, seat + 8 * s], end: [number, number] = [x + side * 70 * s, foot - (near ? 0 : 10) * s];
-    b.stroke("#030c16", wide + 5 * s, top, end);
+    b.stroke(near ? "#24485a" : "#163344", wide + 2 * s, top, end);
     b.stroke(near ? "#5d94aa" : "#2b5a70", wide, top, end);
     b.stroke("#cdf4ff77", 2 * s, [top[0] - 2 * s, top[1]], [end[0] - 2 * s, end[1]]);
   }
-  for (const [ink, wide] of [["#030c16", 12], ["#7fb0c2", 6]] as const) {
+  for (const [ink, wide] of [["#2c5163", 8.5], ["#7fb0c2", 6]] as const) {
     const ring: [number, number][] = Array.from({ length: 33 }, (_, i) => [x + Math.cos((i / 32) * Math.PI * 2) * 56 * s, foot - 78 * s + Math.sin((i / 32) * Math.PI * 2) * 11 * s]);
     b.stroke(ink, wide * s, ...ring);
   }
   // The seat, worn hollow.
-  b.oval(x, seat + 12 * s, 66 * s, 19 * s, "#030c16");
+  b.oval(x, seat + 10 * s, 63.5 * s, 18 * s, "#32150f");
   b.oval(x, seat + 8 * s, 63 * s, 17 * s, b.shade(seat - 9 * s, seat + 25 * s, "#8a4a35", "#4a2118"));
   b.oval(x, seat, 63 * s, 16 * s, b.shade(seat - 16 * s, seat + 16 * s, "#d07f55", "#9a5039"));
   b.oval(x, seat + 1 * s, 44 * s, 9 * s, "#7c3c2c88");
@@ -285,11 +285,11 @@ function stool(b: Brush, r: Rect): void {
 
 /** A guard's cap, laid down on `y`: its crown, its band, its badge and its peak. */
 function cap(b: Brush, x: number, y: number, s: number): void {
-  const edge = ["#050d18", 7] as const;
+  const edge = ["#1c2f52", 2.4] as const;
   b.form("#3a5788", "M-43-8C-48-20-54-28-50-36-44-50-20-58 4-60 26-61 48-52 54-40 56-31 46-20 43-8Z", x, y, s, edge);
   b.form("#5d82b8", "M-48-36C-42-49-20-56 4-58 26-59 46-51 52-40 40-46 24-49 4-48-18-47-36-43-48-36Z", x, y, s);
   b.form("#131f3c", "M-43-24C-18-31 20-31 44-24L42-6C20-12-18-12-41-6Z", x, y, s);
   b.form("#22365c", "M-42-9C-20-13 6-12 20-7 6-2-12 6-34 9-52 11-70 9-74 4-70-2-56-6-42-9Z", x, y, s, edge);
   b.form("#7f9fcc", "M-70 3C-56-3-30-9-6-9-26-5-48 3-70 3Z", x, y, s);
-  b.form("#ffd77c", "M0-41C5-37 9-37 12-37 12-26 8-19 0-15-8-19-12-26-12-37-9-37-5-37 0-41Z", x - 4 * s, y - 4 * s, s, ["#7c5716", 4]);
+  b.form("#ffd77c", "M0-41C5-37 9-37 12-37 12-26 8-19 0-15-8-19-12-26-12-37-9-37-5-37 0-41Z", x - 4 * s, y - 4 * s, s, ["#b07f2c", 1.8]);
 }
