@@ -264,6 +264,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   const things = JSON.stringify(trick.things);
   useEffect(() => {
     for (const [name, far] of Object.entries(trick.things)) {
+      // The bag is on its way out in his hand: nothing puts it back on its plinth meanwhile.
+      if (name === "bag" && paid !== null && paid.to === null && paid.thing === name) continue;
       const at = name === own ? him : undefined;
       if (far < 1 || at !== undefined || asked.get(name)?.where === undefined) play(name, far, at);
     }
@@ -293,8 +295,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
 
-/** Where a new best is cut on the Stairs of Old: on the low wall, after her name (skin/spots/old-stairs.ts `hers`), as shares of the stage. */
-const BY_HER_NAME: Share = { x: 0.267, y: 0.671 };
+/** Where a new best is cut on the Stairs of Old: on the low wall, under her name as it goes up it (skin/spots/old-stairs.ts `hers`), clear of the ring, as shares of the stage. */
+const BY_HER_NAME: Share = { x: 0.2235, y: 0.712 };
 
 /** The number of a new best, cut into the stone beside her name as the chisel goes over it. */
 function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
