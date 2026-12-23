@@ -203,7 +203,7 @@ describe("a hunter's own rule on the page", () => {
   it("whoever strikes Auntie Glim is in her mouth the turn after, and all are out again in the turn her light is said to go out", () => {
     let turn = 0;
     // Two strike first, and leave her light a little; the third puts it out.
-    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"], health: 69 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
+    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"], health: 48 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
     const mouth = (b: Board) => (b.hunter!.fate?.word === "mouth" ? b.hunter!.fate : null)!;
     const sent = went.was.fish.filter((f) => f.order.kind === "s");
     expect([mouth(went.was).enters, mouth(went.was).opens, sent.map((f) => f.goes)]).toEqual([sent.map((f) => f.id), false, ["in", "in"]]);

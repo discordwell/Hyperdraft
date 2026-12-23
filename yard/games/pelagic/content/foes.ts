@@ -198,12 +198,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(7), light(4), light(3)]] },
   // Which guard is to live through his sword, and on which turn: it is 3 heavier each turn, and so is what the guard gets, so
   // the turn after pays as well as this one. Then small guards for his slashes one turn, and a thick one for his ram the next.
-  // Then many small guards, or an end to him.
-  "boss-1": { name: "Broadbill", health: 66,
+  "boss-1": { name: "Broadbill", health: 62,
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
-    turns: [[grow(1)], [light(3), light(2)], [sword(6)], [sword(9), light(2)], [sword(12), light(2)], [sword(15), light(2)]],
-    frenzy: [[sword(17), light(3)]],
-    turned: { turns: [[light(3), light(3), light(3)], [heavy(8), light(3)]], frenzy: true } },
+    turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(10), light(2)], [sword(13), light(2)], [sword(16), light(2)]],
+    frenzy: [[sword(18), light(3)]],
+    turned: { turns: [[light(3), light(2), light(2)], [heavy(7), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
@@ -331,7 +330,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "smallest", risen: 2, says: "Each turn he eats the smallest creature and strikes with its power." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(10), light(3)], [light(6), light(3)], [heavy(11), light(3)], [light(5), heavy(7), light(3)], [heavy(12), light(3)]],
     frenzy: [[light(5), heavy(8), light(3)]], second: { health: 115, each: 10 },
-    turned: { turns: [[light(5), light(5), light(5)], [heavy(6), heavy(6), heavy(6)]], frenzy: false } },
+    turned: { turns: [[light(6), light(5), light(5)], [heavy(7), heavy(7), heavy(7)]], frenzy: false } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
