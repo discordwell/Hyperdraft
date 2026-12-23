@@ -12,6 +12,9 @@ import { at, u, usePlan } from './layout';
 import { Candle, Flame, Wisp } from './signs';
 import { MOST_CANDLES, known, type KinBoard } from './types';
 
+/** Dust in the light of the candles, as long as they burn: [left and top in % of the room, seconds it takes, how large]. */
+const MOTES = [[7, 38, 19, 5], [13, 62, 26, 4], [20, 24, 23, 4], [27, 49, 31, 3], [35, 33, 28, 3], [72, 30, 27, 3], [80, 55, 24, 4], [88, 27, 21, 4], [94, 46, 29, 5]] as const;
+
 /** The room of a match, to be there when the match begins. */
 export const roomFor = (wide: boolean) => (wide ? [deskDusk, deskMine, deskTheirs] : [phoneDusk, phoneMine, phoneTheirs]);
 const glow = (candles: number) => (candles > 0 ? 0.14 + (0.86 * Math.min(candles, MOST_CANDLES)) / MOST_CANDLES : 0);
@@ -35,6 +38,7 @@ export function Room({ board }: { board: KinBoard }) {
       <img src={dusk} alt="" draggable={false} />
       <div className="kin-glow"><img src={mine} alt="" draggable={false} style={{ opacity: lit ? glow(board.you.candles) : 0 }} /></div>
       <div className="kin-glow" data-who="foe"><img src={theirs} alt="" draggable={false} style={{ opacity: lit ? glow(board.foe.candles) : 0 }} /></div>
+      {lit && MOTES.map(([x, y, s, w], i) => <i key={i} className="kin-mote" style={{ left: `${x}%`, top: `${y}%`, width: u(w * (plan.wide ? 1 : 0.6)), animationDuration: `${s}s, ${s / 3}s`, animationDelay: `${-i * 3.7}s, ${-i * 1.3}s` } as CSSProperties} />)}
     </div>
   );
 }

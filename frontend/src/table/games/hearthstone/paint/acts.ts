@@ -138,6 +138,35 @@ export function ripple(at: Spot, window: Rect, [w, h]: readonly [number, number]
   };
 }
 
+/** The day comes over a half of the window: a slanting light that goes across it, and the leads it passes shine. `way`: 1 to the right. */
+export function sweeps(half: Rect, [w, h]: readonly [number, number], colour: string, way: 1 | -1, t0: number, ms = 620): Act {
+  const lean = half.h * 0.5, band = half.w * 0.22, lines = Array.from({ length: Math.ceil((half.w + half.h * w / h) / w) + 1 }, (_, i) => i * w);
+  return {
+    t0, ms, draw(x, t) {
+      const far = -band - lean + (half.w + 2 * band + 2 * lean) * (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2), at = half.x + (way > 0 ? far : half.w - far);
+      const slant = (r: number) => { x.beginPath(); x.moveTo(at - r + lean, half.y); x.lineTo(at + r + lean, half.y); x.lineTo(at + r - lean, half.y + half.h); x.lineTo(at - r - lean, half.y + half.h); x.closePath(); };
+      x.beginPath();
+      x.rect(half.x, half.y, half.w, half.h);
+      x.clip();
+      x.globalCompositeOperation = 'lighter';
+      x.fillStyle = colour;
+      for (const [r, a] of [[1, 0.13], [0.62, 0.16], [0.3, 0.2]] as const) { x.globalAlpha = a; slant(band * r); x.fill(); }
+      slant(band * 0.8);
+      x.clip();
+      x.globalAlpha = 0.75;
+      x.strokeStyle = colour;
+      x.lineWidth = Math.max(1, w * 0.045);
+      x.beginPath();
+      const falls = half.h * w / h;
+      for (const l of lines) {
+        x.moveTo(half.x + l, half.y); x.lineTo(half.x + l - falls, half.y + half.h);
+        x.moveTo(half.x + l - falls, half.y); x.lineTo(half.x + l, half.y + half.h);
+      }
+      x.stroke();
+    },
+  };
+}
+
 /** From one place to another over a bow that rises `high` pixels over the straight way. */
 const bow = (a: Spot, b: Spot, high: number, t: number): Spot => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - high * 4 * t * (1 - t) });
 

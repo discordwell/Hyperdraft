@@ -3,19 +3,29 @@ import { pic } from '../../kit';
 import { paper, shadow, smoke } from './figures';
 import type { Card } from './types';
 
-const had = new Set<string>();
-const kept: HTMLImageElement[] = []; // an image nobody holds may be thrown away again
+const kept = new Map<string, HTMLImageElement>(); // an image nobody holds may be thrown away again
 
 export function warm(urls: readonly (string | undefined)[]): void {
   if (typeof Image === 'undefined') return;
   for (const url of urls) {
-    if (!url || had.has(url)) continue;
-    had.add(url);
+    if (!url || kept.has(url)) continue;
     const image = new Image();
     image.src = url;
     image.decode?.().catch(() => {});
-    kept.push(image);
+    kept.set(url, image);
   }
+}
+
+/** A new `img` is a blank sheet until the browser has gone to look for its picture, had it or not. What lives for half a second is painted instead. */
+export function paintNow(img: HTMLImageElement): void {
+  const twice = devicePixelRatio > 1 && /(\S+) 2x/.exec(img.srcset)?.[1];
+  const had = kept.get(twice || img.getAttribute('src') || '');
+  if (!had?.complete || !had.naturalWidth) return;
+  const canvas = document.createElement('canvas');
+  for (const { name, value } of img.attributes) if (!/^(src|srcset|alt|decoding|draggable)$/.test(name)) canvas.setAttribute(name, value);
+  [canvas.width, canvas.height] = [had.naturalWidth, had.naturalHeight];
+  canvas.getContext('2d')?.drawImage(had, 0, 0);
+  img.replaceWith(canvas);
 }
 
 /** What a card may show: its photograph, and for a creature the figure, the smoke it leaves, and whatever it may become next. */
