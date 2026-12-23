@@ -23,6 +23,7 @@ import { PLACES, chartArt } from "./skin/chart.ts";
 import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import { lighthouse } from "./skin/pictures/stands.ts";
+import { useSail } from "./sail.ts";
 import type { RoadView } from "./view.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
@@ -33,8 +34,8 @@ export const OVER_STOP = 122;
 const UNDER_NAME = NAME.foot + OVER_STOP;
 /** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
 const TALL = 280, LAMP = 34 - TALL * 0.82;
-/** How long Pip takes to the next stop, and a beacon to light and sweep its chart. */
-export const SAIL_MS = 420, SWEEP_MS = 2600;
+/** How long a beacon takes to light and sweep its chart. */
+export const SWEEP_MS = 2600;
 
 export type Spots = Readonly<Record<string, Point>>;
 
@@ -124,22 +125,6 @@ export type ChartProps = {
   readonly onLit?: (() => void) | undefined;
 };
 
-/** Pip sails to a stop picked by hand before the run goes there; a key goes at once. */
-export function useSail(moving: boolean) {
-  const store = useStore();
-  const [sailing, setSailing] = useState<string | null>(null);
-  const sent = useRef(false);
-  const sail = (id: string, key: ActionKey, byHand: boolean) => {
-    if (sent.current) return;
-    const go = () => { sent.current = false; setSailing(null); store.send({ kind: "act", key }); };
-    if (!byHand || !moving) return go();
-    sent.current = true;
-    setSailing(id);
-    setTimeout(go, SAIL_MS);
-  };
-  return { sailing, sail };
-}
-
 /** `onLit`, once the beacon just lit has swept the chart. */
 export function useSweep(onLit: (() => void) | undefined, moving: boolean): void {
   const lit = onLit !== undefined;
@@ -170,13 +155,13 @@ export function Chart(props: ChartProps): ReactNode {
     const keep = [...Object.values(spots), START(k), ...Array.from({ length: act - 1 }, (_, i) => farBeacon(i)), ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
     return { key: `chart-${act}-${seed}-${Math.round(wide)}`, svg: () => chartArt(act, seed, wide, HIGH, keep, { x: BEACON.x * k, y: BEACON.y }) };
   }, [spots, act]);
-  const { sailing, sail } = useSail(props.moving);
+  const at = map.at === null ? START(k) : spots[map.at]!;
+  const { chart, there, sail } = useSail(props.moving, id => course(at, spots[id]!, 0, 0));
   const lit = props.onLit !== undefined;
   useSweep(props.onLit, props.moving);
   usePaintedAhead(map, road, act);
 
-  const at = map.at === null ? START(k) : spots[map.at]!;
-  const pip = sailing === null ? at : spots[sailing]!;
+  const pip = there === null ? at : spots[there]!;
   const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
   const taken = map.stops.filter(s => s.been === "taken").map(s => s.id);
   const way = over === null || !ahead.has(over) ? null : through(map, ahead, over);
@@ -187,11 +172,11 @@ export function Chart(props: ChartProps): ReactNode {
   return (
     <Place box={props.box} region="chart">
       <style>{roadStyle}</style>
-      <div className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
+      <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
         <Painted of={picture} />
         <Names act={act} k={k} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
-        {road.reach > 0 && <div style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }} />}
+        {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={wide} height={HIGH} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter(s => s.row === 0).map(s => {
             const gone = taken.includes(s.id);
@@ -204,13 +189,15 @@ export function Chart(props: ChartProps): ReactNode {
             const on = way !== null && way.has(b) && (way.has(a) || a === map.at);
             return <Course key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 24 : 36, b === map.stops.at(-1)!.id ? 30 : gone ? 24 : 38)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
           })}
+          <Sailed width={3.2} />
         </svg>
         <Beacons act={act} k={k} lit={lit} moving={props.moving} />
         {map.stops.map(s => (
           <Stop key={s.id} stop={s} map={map} at={spots[s.id]!} words={wordsOf(s, map, road, act)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onGo={sail} />
         ))}
-        <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
+        <Arrives at={pip} size={150} />
+        <div data-sails="" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
           <div className="road-bob"><PipMark high={82} top={-10} lit={props.lantern.lit > 0} /></div>
           {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
@@ -224,6 +211,11 @@ export function Chart(props: ChartProps): ReactNode {
     </Place>
   );
 }
+
+/** The course under Pip's boat, lit behind him as he goes (sail.ts). */
+export const Sailed = ({ width }: { readonly width: number }) => <path data-sailed="" d="" pathLength={1} stroke="var(--warm)" strokeWidth={width} strokeDasharray="1" strokeDashoffset={1} opacity={0} />;
+/** The ring that goes out over the water from the stop he gets to. */
+export const Arrives = ({ at, size }: { readonly at: Point; readonly size: number }) => <i data-arrives="" aria-hidden="true" className="road-arrives" style={{ left: at.x - size / 2, top: at.y - size / 2, width: size, height: size }} />;
 
 function Course(props: { readonly d: string; readonly path?: string; readonly gone: boolean; readonly on: boolean; readonly dim: boolean }) {
   if (props.gone) return <g><path d={props.d} stroke={warm(0.22)} strokeWidth={9} /><path data-path={props.path} d={props.d} stroke="var(--warm)" strokeWidth={2.4} /></g>;

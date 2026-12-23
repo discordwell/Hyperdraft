@@ -141,10 +141,10 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 
 /* The way a turn ends: a board on two posts, and the lamp on it, whose wick catches while ending now would light it. */
 .turn-ends, .ph .ph-end { --lamp-on-it: ${dark}; }
-[data-control="end-turn"][data-lit], .ph .ph-warm { --lamp-on-it: ${lit}; }
+[data-control="end-turn"]:is([data-lit], [data-ready]), .ph .ph-warm { --lamp-on-it: ${lit}; }
 button.turn-ends, button.turn-ends:disabled { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 120px; padding: 12px 12px 24px 62px; border: none; border-radius: 12px; background: ${board} center / 100% 100% no-repeat; color: #fff6e2; line-height: 1.12; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
 .turn-ends::before, .ph .ph-end[data-control="end-turn"]::after { content: ""; position: absolute; z-index: -1; left: 11px; top: 17px; width: 52px; height: 78px; background: var(--lamp-on-it) center / 100% 100% no-repeat; pointer-events: none; }
-[data-control="end-turn"][data-lit]::before, .ph .ph-end[data-control="end-turn"][data-lit]::after { filter: drop-shadow(0 0 14px rgba(${LAMP}, 0.9)) drop-shadow(0 0 34px rgba(${LAMP}, 0.6)); }
+[data-control="end-turn"]:is([data-lit], [data-ready])::before, .ph .ph-end[data-control="end-turn"]:is([data-lit], [data-ready])::after { filter: drop-shadow(0 0 14px rgba(${LAMP}, 0.9)) drop-shadow(0 0 34px rgba(${LAMP}, 0.6)); }
 .turn-ends b { font-weight: 400; font-size: 29px; }
 .turn-ends small { font-size: 19px; }
 .turn-ends [data-region="turn-wick"] { font: 600 16px/1.2 var(--font-body); letter-spacing: 0; color: #c9dcec; white-space: nowrap; }
@@ -154,6 +154,10 @@ button.turn-ends, button.turn-ends:disabled { position: relative; isolation: iso
 .turn-ends:hover:not(:disabled) { filter: brightness(1.14); }
 button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 [data-control="end-turn"] { transition: filter 200ms, opacity 200ms, translate 80ms; }
+/* Nothing else is left to do: it stands in the light of its lamp. */
+[data-control="end-turn"][data-ready] { filter: brightness(1.34) saturate(1.08) drop-shadow(0 0 20px rgba(${LAMP}, 0.6)) !important; transition-duration: 420ms; }
+[data-control="end-turn"][data-ready]:hover { filter: brightness(1.5) saturate(1.08) drop-shadow(0 0 26px rgba(${LAMP}, 0.75)) !important; }
+.ph .ph-end[data-ready] { background: #2b4a78; border-color: rgb(${LAMP}); }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 3px; }
 
