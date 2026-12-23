@@ -35,6 +35,7 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import type { LastPress } from "./come.ts";
 import { GONE, MOVED, comes, hurries, inARow, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
+import { Heap } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
@@ -346,7 +347,7 @@ const OUT: Readonly<Record<Stop, string>> = { on: "translate(-2.4px,-2.4px)", en
 const CONTROLS: Readonly<Record<Notch, string>> = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen };
 
 /** One of the game's glyphs, `size` units square, its top left corner at `x`, `y`. */
-const Mark = (props: { readonly name: "energy" | "cinder" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
+const Mark = (props: { readonly name: "energy" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
 
 /** A notch's name, squeezed or stretched to its place whatever face the page has. */
 const Name = (props: { readonly x: number; readonly y: number; readonly size: number; readonly w: number; readonly children: string }) => (
@@ -355,27 +356,18 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws, `apart` between the two. */
-function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly apart?: number }) {
+/** What a pull costs: its energy about `x`, and the coal it throws as the lumps themselves (coal.tsx), in a heap of its own. */
+function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly heap: { readonly x: number; readonly foot: number; readonly size: number } }) {
   const { x, y, size, cinders } = props;
-  const apart = props.apart ?? 5;
   const g = size * 1.12;
-  const digits = (n: number): number => String(n).length * size * 0.5;
-  const w = g + 2 + digits(props.energy) + (cinders === 0 ? 0 : apart + g + 1 + digits(cinders));
-  const at = x - w / 2;
-  const next = at + g + 2 + digits(props.energy) + apart;
+  const at = x - (g + 2 + String(props.energy).length * size * 0.5) / 2;
   return (
     <g className="price" data-energy={props.energy} data-cinders={cinders}>
       <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
       <text x={at + g + 2} y={y} fontSize={size} style={{ textAnchor: "start" }}>
         {props.energy}
       </text>
-      {cinders > 0 && <Mark name="cinder" x={next} y={y - size * 0.96} size={g} />}
-      {cinders > 0 && (
-        <text x={next + g + 1} y={y} fontSize={size} style={{ textAnchor: "start" }}>
-          {cinders}
-        </text>
-      )}
+      <Heap n={cinders} {...props.heap} />
     </g>
   );
 }
@@ -428,8 +420,10 @@ const WayWords = (props: { readonly words: readonly [string, string] }) =>
 function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean }) {
   const { face: f, phone } = props;
   if (props.notch === "end" && props.hurry) return <Hurry />;
-  const cinders = phone ? 0 : f.cinders;
-  const price = phone ? 19 : 16;
+  const { cinders } = f;
+  // Where it burns her too, that is written in the heap's place, and the coal lies small beside the energy.
+  const beside = f.burns > 0 && cinders > 0;
+  const price = beside ? 12.5 : phone ? 19 : 16;
   const small = phone ? 17 : 12.5;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
@@ -453,18 +447,18 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
       return (
         <>
           <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
-          <Price x={-101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} />
+          <Price x={beside ? -117 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -86, foot: -101, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
           {f.burns > 0 && <Burns n={f.burns} x={-71} y={phone ? -80 : -79} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
     case "wide": {
-      // Its price stands where the notch is narrowest, between the strap and the rim: with the Cinders in it, smaller and a little higher.
+      // With coal between its price and its fire, the words stand a little higher.
       const up = cinders > 0 ? 3 : 0;
       return (
         <>
-          <Name x={-41} y={phone ? -169 : -170 - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
-          <Name x={-38.5} y={phone ? -149 : -150.5 - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={cinders > 0 ? -35.5 : -41} y={-129 - 1.5 * up} size={cinders > 0 ? 12.5 : price} apart={3} energy={f.energy} cinders={cinders} />
+          <Name x={-41} y={(phone ? -169 : -170) - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
+          <Name x={-38.5} y={(phone ? -149 : -150.5) - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
+          <Price x={beside ? -49 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -24, foot: -126, size: 9 } : { x: -31, foot: -103, size: 10.8 }} />
           {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
@@ -835,6 +829,8 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
   };
   useEffect(() => lift, []);
   const id = `lever-window-${phone ? "phone" : "desk"}`;
+  // Wide open's fire burns low under the coal it throws.
+  const low = f.cinders > 0 ? 0.72 : 1;
   return (
     <span
       style={{ display: "contents" }}
@@ -877,11 +873,11 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
                 </clipPath>
                 <g className="hearth" clipPath={`url(#${id})`}>
                   {props.lit ? (
-                    <path className="f-white lined" d={FLAME} transform={flameAt(0.85, 0.9)} />
+                    <path className="f-white lined" d={FLAME} transform={flameAt(0.85 * low, 0.9 * low)} />
                   ) : (
                     <>
-                      <path className="f-lemon lined" d={FLAME} transform={flameAt(0.76, 0.8)} />
-                      <path className="f-white" d={FLAME} transform={flameAt(0.46, 0.46)} />
+                      <path className="f-lemon lined" d={FLAME} transform={flameAt(0.76 * low, 0.8 * low)} />
+                      <path className="f-white" d={FLAME} transform={flameAt(0.46 * low, 0.46 * low)} />
                     </>
                   )}
                 </g>

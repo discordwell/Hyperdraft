@@ -533,6 +533,13 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
   }
 }
 
+const THROWN_WAITS_MS = 60;
+/** The Cinders burned in the hand, and the coal thrown for a highball: it flies under what comes next, and the turn waits a blink, no more (coal.tsx). */
+function ashBeats(e: Mech, at: At): readonly Beat[] {
+  if (e.ev === "burned") return [{ beat: "hold", ms: 150 }];
+  return e.ev === "thrown" && at.level !== "off" ? [{ beat: "status", who: FIG.engine, glyph: "cinder", delta: e.n, ms: THROWN_WAITS_MS }] : [];
+}
+
 /** A card of a hand dealt or thrown away: how long it flies, and the next goes. */
 const HAND_CARD = { ms: 120, gap: 30 } as const;
 /** How long the light is under way from the engine, the new hand lying, before the first carriage's turn. */
@@ -663,7 +670,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   switch (g.e) {
     case "mech":
       if (setsOff(g, within.at(-1)) && at.level !== "off") return [{ beat: "hold", ms: LIGHT_LEADS_MS }];
-      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at)) : g.by === ASH && g.ev === "burned" ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at)) : g.by === ASH ? ashBeats(g, at) : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).

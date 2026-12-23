@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { StampDrawn, StampLook } from "../../../packages/shell/src/stage/fx/numbers.ts";
+import { COAL_MS, CoalThrown } from "./coal.tsx";
 
 /** When the sign leaves his chest and when it is at its place, how long that jumps, ms at Normal. */
 export const GAIN_MS = { leaves: 160, lands: 420, jumps: 170 } as const;
@@ -24,7 +25,7 @@ export function countBefore(now: string, delta: number): string | null {
 }
 
 /** The plate's own sign while more of it is under way: as it was till that lands, then a jump with the new number. */
-function Draw(props: StampDrawn) {
+function Sign(props: StampDrawn) {
   const { who, glyph, delta, age } = props;
   const sign = signOf(who, glyph);
   // What it said before, as soon as the plate has the new count.
@@ -45,4 +46,7 @@ function Draw(props: StampDrawn) {
   return u >= 1 ? null : <style>{`${sign}{position:relative;z-index:1;scale:${(1 + JUMP * (1 - u) ** 2).toFixed(3)}}`}</style>;
 }
 
-export const stamps: StampLook = { stands: GAIN_MS.lands + GAIN_MS.jumps, Draw };
+/** Coal is thrown, and lands on the draw pile (coal.tsx); any other status goes to its sign. */
+const Draw = (props: StampDrawn) => (props.glyph === "cinder" ? <CoalThrown delta={props.delta} age={props.age} /> : <Sign {...props} />);
+
+export const stamps: StampLook = { stands: Math.max(GAIN_MS.lands + GAIN_MS.jumps, COAL_MS.flies + 5 * COAL_MS.each + COAL_MS.gives), Draw };

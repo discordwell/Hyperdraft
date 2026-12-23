@@ -89,6 +89,22 @@ function stamps(laid: readonly Laid<Shape>[]): { readonly i: number; readonly ev
 
 const gangOf = (s: LtState): number => (s.inner.screen.screen === "encounter" ? (s.inner.screen.enc.enemies[0]!.uid as number) : 0);
 
+describe("the coal a highball throws", () => {
+  // Regression (a player's run, 2026-12-23): nothing was seen of it as it went, and the next hand was full of Cinders.
+  it("flies as many lumps as the turn owes, once the pass is over and before a foe acts, and the turn hardly waits for it", () => {
+    const s = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]).state;
+    const key = engine.observe(s).legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:") && k.endsWith(":hb"))!;
+    const { laid } = stepLaid(s, key);
+    const coal = laid.findIndex((c) => c.beats.some((b) => b.beat === "status" && b.glyph === "cinder"));
+    expect(laid[coal]!.beats).toContainEqual(expect.objectContaining({ beat: "status", who: FIG.engine, delta: engine.observe(s).fight!.pulls.highball.cinders }));
+    const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
+    const pass = laid.findLastIndex((c, i) => i < act && c.cue.t === "block" && c.cue.block.block === "car");
+    expect(pass).toBeLessThan(coal);
+    expect(coal).toBeLessThan(act);
+    expect(laid[coal + 1]!.at - laid[coal]!.at).toBeLessThanOrEqual(80);
+  });
+});
+
 describe("the cue table on the train's whistle", () => {
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);

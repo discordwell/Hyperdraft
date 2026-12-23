@@ -226,6 +226,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     } else if (b.beat === "defeat") bearing.falls(b.who);
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
+      // Coal is thrown over the whole page (coal.tsx).
+      if (b.glyph === "cinder") return;
       pass.shown(t);
       if (place(b.who) !== null) return;
       if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
