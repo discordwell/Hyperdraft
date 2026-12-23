@@ -219,9 +219,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // the turn after pays as well as this one. Then small guards for his slashes one turn, and a thick one for his ram the next.
   "boss-1": { name: "Broadbill", health: 70,
     own: { word: "sword", says: "A guard that lives through his sword strikes with it from then on, and he frenzies." },
-    turns: [[grow(1)], [light(6), light(4)], [sword(11), light(7)], [sword(14), light(7), light(5)], [sword(17), light(8), light(5)], [sword(20), light(9), light(6)]],
-    frenzy: [[sword(22), light(9), light(6)]],
-    turned: { turns: [[light(9), light(8), light(7)], [heavy(12), light(8), light(6)]], frenzy: true } },
+    turns: [[grow(1)], [light(5), light(4)], [sword(10), light(5)], [sword(13), light(6), light(3)], [sword(16), light(6), light(4)], [sword(19), light(7), light(4)]],
+    frenzy: [[sword(21), light(7), light(4)]],
+    turned: { turns: [[light(7), light(6), light(6)], [heavy(10), light(6), light(5)]], frenzy: true } },
   // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
   // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. His own strikes
   // are few and thick early, then a light one beside the thick, which is the one that is let through. Once he cannot stop
@@ -298,9 +298,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // her second half was over in a turn.
   "boss-2": { name: "Auntie Glim", health: 136,
     own: { word: "mouth", at: 104, answers: 3, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(16, "gape"), light(8), light(5)], [light(10), heavy(13, "beckon"), light(6)], [heavy(17, "gape"), light(8), light(6)], [light(11), light(9), light(6)], [heavy(18, "gape"), light(9), light(6)]],
-    frenzy: [[light(11), heavy(15, "gape"), light(7)]],
-    turned: { turns: [[light(13), heavy(15), light(8)], [heavy(18), light(11), light(8)], [light(13), heavy(17), light(9)]], frenzy: true, answers: [light(10), heavy(12), light(7)] } },
+    turns: [[grow(1)], [light(8), light(5)], [heavy(14, "gape"), light(6), light(4)], [light(9), heavy(11, "beckon"), light(5)], [heavy(15, "gape"), light(7), light(5)], [light(10), light(7), light(5)], [heavy(16, "gape"), light(7), light(5)]],
+    frenzy: [[light(9), heavy(13, "gape"), light(6)]],
+    turned: { turns: [[light(11), heavy(13), light(7)], [heavy(16), light(9), light(7)], [light(11), heavy(15), light(8)]], frenzy: true, answers: [light(9), heavy(10), light(6)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
   // From then on she squeezes beside her strikes, and a squeeze is an arm more: a sixth, a seventh and an eighth are hers unasked.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
@@ -378,9 +378,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // of hers a turn and more, and three guards: thick ones for his light strikes one turn, any at all for his heavy ones the next.
   "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, jets: 45, says: "Each turn he eats the smallest creature and strikes with its power." },
-    turns: [[grow(1)], [light(8), light(6)], [heavy(14), light(8), light(5)], [light(10), light(8), light(5)], [heavy(15), light(8), light(6)], [light(10), heavy(11), light(7)], [heavy(16), light(9), light(6)]],
-    frenzy: [[light(11), heavy(13), light(7)]], second: { health: 115, each: 10 },
-    turned: { turns: [[light(10), light(9), light(8)], [heavy(13), heavy(12), heavy(11)]], frenzy: false } },
+    turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(7)], [light(12), light(10), light(7)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
+    frenzy: [[light(13), heavy(15), light(9)]], second: { health: 115, each: 10 },
+    turned: { turns: [[light(12), light(11), light(10)], [heavy(15), heavy(14), heavy(13)]], frenzy: false } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
