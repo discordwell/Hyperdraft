@@ -38,7 +38,7 @@ export const judgesBottle: Fight = {
     id: BOTTLE, name: "The Judge's Private Bottle", act: 2, tier: "normal", street: false,
     mech: says(`He asks ${ASKS}, less 1 for each Drunk you are. When the bottle's empty, he goes home.`, "Each Drunk is 1 less to ask", { rule: { id: "by_the_drunk", step: SIGN, asks: ASKS } }),
     place: { plate: "bg/case/the_judges_private_bottle", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: JUDGE }, says: "Prohibition stops at that door, son. Sit down." },
+    opening: null,
     people: [],
     enemies: [slot(JUDGE), slot(NEPHEW_1), slot(NEPHEW_2)],
     waves: [],
@@ -62,16 +62,16 @@ export const judgesBottle: Fight = {
   leads: [
     {
       def: { id: leadId("a2_37_the_judges_private_bottle"), act: 2, kind: "pool", title: "The Judge's Private Bottle", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: BOTTLE }, reads: [] },
-      says: "Birdsall will sign anything for a friend. You're not one. He keeps the good Scotch in with the Bibles.",
-      by: "bust/neighbor",
+      says: "We need a judge's name to open Number Nine. Birdsall will sign anything for a man he's drunk with.",
+      by: "bust/chairman",
       story: { channel: "phone", circles: ["precinct", "hill"] },
     },
   ],
   spot: { district: "crown_hill", spot: [0.85, 0.85] },
   story: {
-    speaker: "bust/neighbor", knows: ["precinct", "hill"],
-    cracked: ["It's signed. It says 'Dear Augie.' It's still legal."],
-    unpaid: ["He went home singing. He never signed a thing."],
+    speaker: "bust/chairman", knows: ["precinct", "hill"],
+    cracked: [],
+    unpaid: ["He went home. He never signed a thing."],
     hands: {},
   },
 };
