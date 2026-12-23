@@ -66,11 +66,11 @@ export function Curve({ names, cards }: { names: readonly string[]; cards: Recor
 }
 
 /** Cards as lines, where a finger is to find one among forty: its name, what it costs, a strip of its painting. Under the strip lies the card itself (see `intoLine`). */
-export function Lines({ names, cards, columns, ghost }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; ghost?: string | null }) {
+export function Lines({ names, cards, columns, fresh = [], ghost }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; fresh?: readonly string[]; ghost?: string | null }) {
   return (
     <div className="dr-lines" style={{ '--columns': columns, '--rows': Math.max(1, Math.ceil(names.length / columns)) } as CSSProperties}>
       {names.map((n) => (
-        <div key={n} className="dr-line" data-card={n} data-glide={n === ghost ? undefined : n} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])} role="button" tabIndex={0} aria-label={n}>
+        <div key={n} className="dr-line" data-card={n} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])} role="button" tabIndex={0} aria-label={n}>
           <Painting art={drawn(cards[n].art)} width={SLICE} /><b>{n}</b><Cost of={cards[n].cost} />
           <div className="dr-whole" aria-hidden><MagicFace id={n} card={cards[n]} size="large" /></div>
         </div>
@@ -79,10 +79,16 @@ export function Lines({ names, cards, columns, ghost }: { names: readonly string
   );
 }
 
-interface Lay { rows: number; w: number; h: number; step: number }
-/** `across`: the costs side by side, each in as many rows as let its paintings be largest. Otherwise a row for each cost. */
+interface Lay { rows: number; w: number; h: number; step: number; down?: boolean }
+const FLAT = 210; // px: in a room as low as that six rows would leave nothing to be seen
+/** `across`: the costs side by side, each in as many rows as let its paintings be largest. Otherwise a row for each cost, or, in a flat
+ * room, a column for each (`down`), where each lies over the foot of the one above it. */
 function lay(counts: number[], room: { w: number; h: number }, across: boolean): Lay {
   const most = Math.max(1, ...counts);
+  if (!across && room.h < FLAT) {
+    const w = Math.min(38, (room.w - 5 * 4) / 6), h = Math.min(w * 1.45, room.h - 24);
+    return { rows: 1, w, h, step: Math.min(h * 0.62, (room.h - 24 - h) / Math.max(1, most - 1)), down: true };
+  }
   if (!across) {
     const h = Math.min(58, (room.h - 5 * 5) / 6), w = h * 0.62;
     return { rows: 1, w, h, step: Math.min(w + 3, (room.w - 30 - w) / Math.max(1, most - 1)) };
@@ -122,9 +128,9 @@ export function Slices({ names, cards, fresh = [], ghost, across }: { names: str
   const room = useRoom(own);
   const all = ghost && !names.includes(ghost) ? [...names, ghost] : names;
   const columns = COSTS.map((_, k) => all.filter((n) => costColumn(cards[n]) === k).sort(bySight(cards)));
-  const { rows, w, h, step } = lay(columns.map((c) => c.length), room, across);
+  const { rows, w, h, step, down } = lay(columns.map((c) => c.length), room, across);
   return (
-    <div ref={own} className="dr-slices" data-across={across ? '' : undefined} style={{ '--sw': `${w}px`, '--sh': `${h}px`, '--step': `${step}px`, '--rows': rows } as CSSProperties}>
+    <div ref={own} className="dr-slices" data-across={across ? '' : undefined} data-down={down ? '' : undefined} style={{ '--sw': `${w}px`, '--sh': `${h}px`, '--step': `${step}px`, '--rows': rows } as CSSProperties}>
       {room.w > 0 && columns.map((column, k) => (
         <div key={k} className="dr-cost" data-empty={column.length ? undefined : ''} aria-label={`${column.length} cards for ${COSTS[k]}`}>
           <b className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</b>
