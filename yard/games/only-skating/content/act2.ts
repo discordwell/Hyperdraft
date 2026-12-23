@@ -270,9 +270,10 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * Who swings as he steps in: his first hit, at the act's level. A turn that clears a room is otherwise a turn nobody
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
- * Not where the place says otherwise: a Privateer in More Licences reads his licence out first.
+ * Not where the place says otherwise: a Privateer in More Licences reads his licence out first. Nor in The Field Kitchen
+ * and The Crater, whose own rules hold her there for some turns already: a person's habits lost 42 and 36 health in them.
  */
-const SWINGS_IN: ReadonlySet<string> = new Set(["a2-pots", "a2-gap", "a2-gravy", "a2-larder", "a2-bowl", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gap", "a2-gravy", "a2-larder", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
 const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];

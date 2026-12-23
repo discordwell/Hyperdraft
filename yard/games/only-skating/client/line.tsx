@@ -1102,9 +1102,15 @@ export function rideBadges(end: Pick<End, "after"> | null): readonly GlyphName[]
 /** What a wipe-out is of an end's price, and the price without it; one that takes all she has, or that Bail Money pays, is said whole. */
 const whole_ = (a: End["after"], hp: number | null): boolean => a === null || a.bail !== undefined || (hp !== null && a.takes >= hp);
 const wipeIn = (a: End["after"], hp: number | null): number => (whole_(a, hp) ? 0 : (a!.wipe ?? 0));
-const hitsOf = (a: End["after"], hp: number | null): End["after"] => (whole_(a, hp) ? a : { ...a!, takes: a!.takes - (a!.wipe ?? 0) });
+/**
+ * What they close in with, beside its own sign as a wipe-out is: three soldiers showed 6 each, two of them fell down the
+ * stairs, and RIDE ON said 8 with no word of the other 2 (2026-12-23). Said within the number where nobody hits her
+ * besides, or she falls off as well.
+ */
+const closeIn_ = (a: End["after"], hp: number | null): number => (whole_(a, hp) || a!.wipeOut || a!.takes <= (a!.closes ?? 0) ? 0 : (a!.closes ?? 0));
+const hitsOf = (a: End["after"], hp: number | null): End["after"] => (whole_(a, hp) ? a : { ...a!, takes: a!.takes - (a!.wipe ?? 0) - closeIn_(a, hp) });
 
-const KEPT_BADGES: readonly GlyphName[] = ["wipeout", "grip", "held"];
+const KEPT_BADGES: readonly GlyphName[] = ["closing", "wipeout", "grip", "held"];
 
 /**
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
@@ -1153,10 +1159,12 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   const takes = end?.after?.takes ?? null;
   const priced = quiet ? null : end;
   const then = priced === null ? undefined : props.then;
-  const badges = rideBadges(priced);
+  const closes = closeIn_(priced?.after ?? null, hp);
+  const badges = [...(closes > 0 ? (["closing"] as const) : []), ...rideBadges(priced)];
   const thenAfter = then == null ? undefined : sureAfter(then.after);
   const thenOwn = then == null || then.own === UNSURE ? undefined : then.own;
-  const thenBadges = thenAfter === undefined ? badges : rideBadges({ after: thenAfter });
+  const thenCloses = thenAfter === undefined ? closes : closeIn_(thenAfter, hp);
+  const thenBadges = thenAfter === undefined ? badges : [...(thenCloses > 0 ? (["closing"] as const) : []), ...rideBadges({ after: thenAfter })];
   // What a wipe-out takes stands by its own sign, so that Block which holds part of a hit is seen to: 23 of theirs with 4
   // held is 19, and falling off is 4 more.
   const [fall, thenFall] = [wipeIn(priced?.after ?? null, hp), thenAfter === undefined ? undefined : wipeIn(thenAfter, hp)];
@@ -1185,6 +1193,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
             <span key={g} {...(g === "wipeout" && falls > 0 ? { "data-falls-off": falls } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...(badges.includes(g) ? (thenBadges.includes(g) ? {} : { opacity: 0.35 }) : wouldCome(g === "grip" || g === "wipeout" ? WORSE_INK : undefined)) }}>
               <Glyph name={g} size={17} />
               {g === "wipeout" && falls > 0 && `−${falls}`}
+              {g === "closing" && `−${Math.max(closes, thenCloses)}`}
             </span>
           ))}
         </span>
