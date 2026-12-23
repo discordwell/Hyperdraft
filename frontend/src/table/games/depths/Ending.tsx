@@ -18,7 +18,7 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
     <div className="dp-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-deep={won ? above(board) : undefined}>
       <div className="dp-end-boat">
         <div className="dp-end-flank" aria-hidden />
-        <h2 className="dp-end-words" style={{ '--n': Math.max(8, words.length) } as CSSProperties}>{words}</h2>
+        <h2 className="dp-end-words" style={{ '--n': words.length > 8 ? words.length : 7 } as CSSProperties}>{words}</h2>
         <i className="dp-end-water" aria-hidden />
         <div className="dp-end-side">
           <div className="dp-end-why">

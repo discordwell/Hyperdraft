@@ -9,13 +9,16 @@ import { Cloth, greatPower } from './Reveal';
 import { known, sideOf, type Scp } from './types';
 import './ending.css';
 
+/** How wide the words stand, in letters of a middling width. */
+const wideness = (words: string) => [...words].reduce((sum, c) => sum + (/[mwMWNO]/.test(c) ? 1.4 : /[ filtj'.]/.test(c) ? 0.6 : 1), 0);
+
 export function Ending({ won, words, cause, told, did, story, record, again, decks, back, board }: EndingProps<Scp>) {
   const winner = won === null ? 'none' : (sideOf(board, 'guards') === 'you') === won ? 'guards' : 'thieves';
   return (
     <div className="scp-end" data-winner={winner} data-mood={won === null ? 'none' : won ? 'won' : 'lost'}>
       <div className="scp-end-room">
         <div className="scp-end-wall">
-          <h2 style={{ '--n': Math.max(8, words.length) } as CSSProperties}>{words}</h2>
+          <h2 style={{ '--n': wideness(words) } as CSSProperties}>{words}</h2>
           <p className="scp-end-cause">{cause}</p>
           {story ?? (told && <div className="scp-end-told">{did && known(did.card) && <span><Face id={did.id} card={did.card} size="unit" /></span>}<p>{told}</p></div>)}
           <div className="scp-end-ways">{again}{decks}{back}</div>

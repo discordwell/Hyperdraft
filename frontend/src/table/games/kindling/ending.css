@@ -27,6 +27,8 @@
 .kin-end[data-mood=lost] .kin-lantern-hole { fill: #dbe6e6; }
 .kin-end[data-mood=lost] .kin-lantern-light { fill: #7f97b4; opacity: .5; }
 .kin-end[data-mood=lost] .kin-lantern-halo { display: none; }
+/* Nobody won: they hang there red, and nobody lights them. */
+.kin-end[data-mood=none] :is(.kin-lantern-light, .kin-lantern-halo) { display: none; }
 
 .kin-theatre { top: calc(100% * 338 / 894); width: calc(410 * var(--u)); pointer-events: auto; --red: #9c3038; --foot: #702029; --shade: 0 calc(9 * var(--u)) calc(18 * var(--u)) rgb(32 30 54 / .5); box-shadow: var(--shade); }
 .kin-theatre-arch { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(20 * var(--u)); background: radial-gradient(circle at 50% 100%, var(--red) 68%, transparent 70%) 50% 0 / calc(43 * var(--u)) 100% repeat-x; }

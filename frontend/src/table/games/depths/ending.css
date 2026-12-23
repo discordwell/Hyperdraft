@@ -4,7 +4,7 @@
 .dp-end-flank, .dp-end-words { position: absolute; inset: 0; background-image: url('./paint/flank.webp'); background-size: 100% 100%; }
 .dp-end-flank { filter: drop-shadow(0 calc(-6px * var(--k)) calc(26px * var(--k)) rgb(2 18 26 / .6)); }
 /* Painted on: her seams, rivets and rust go through the letters. */
-.dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px * var(--k)); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 8 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px * var(--k)); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 7.200 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
 .dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(16px * var(--k)); }
 .dp-end-why { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--k)) calc(20px * var(--k)); text-wrap: balance; }
 .dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
@@ -57,7 +57,7 @@
 @media (max-width: 700px) {
   .dp-end { --k: 1.06; }
   .dp-end-boat { width: 1908px; top: calc(100% - 372px); }
-  .dp-end h2.dp-end-words { justify-content: center; align-items: flex-start; padding: 62px 0 0; font-size: calc(112px * min(1, 8 / var(--n))); }
+  .dp-end h2.dp-end-words { justify-content: center; align-items: flex-start; padding: 62px 0 0; font-size: calc(112px * min(1, 7.200 / var(--n))); }
   .dp-end-side { left: calc(50% - 50vw + 18px); right: calc(50% - 50vw + 18px); top: 172px; height: auto; justify-content: flex-start; gap: 9px; }
   .dp-end-why { flex-wrap: nowrap; gap: 14px; min-height: 48px; }
   .dp-end-why:has(.dp-end-told) { flex-wrap: wrap; }

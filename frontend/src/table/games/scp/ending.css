@@ -5,7 +5,7 @@
 /* The light falls in from above, as in every cell. */
 .scp-end-wall::before { content: ''; position: absolute; inset: 0; z-index: 0; box-shadow: inset 0 calc(26 * var(--u)) calc(34 * var(--u)) calc(-10 * var(--u)) rgb(0 0 0 / .55), inset calc(22 * var(--u)) 0 calc(40 * var(--u)) rgb(0 0 0 / .35), inset calc(-22 * var(--u)) 0 calc(40 * var(--u)) rgb(0 0 0 / .35); background: radial-gradient(60% 90% at 50% 38%, var(--lamp), transparent); }
 .scp-end-wall > * { position: relative; margin: 0; }
-.scp-end h2 { font: 700 calc(136 * var(--u) * min(1, 8.500 / var(--n))) / .95 var(--t-display); letter-spacing: -.045em; white-space: nowrap; }
+.scp-end h2 { font: 700 calc(136 * var(--u) * min(1, 8.200 / var(--n))) / .95 var(--t-display); letter-spacing: -.045em; white-space: nowrap; }
 .scp-end-cause { font-size: calc(27 * var(--u)); text-wrap: balance; }
 .scp-end-told { display: flex; align-items: center; gap: calc(16 * var(--u)); font-size: calc(20 * var(--u)); }
 .scp-end-told > span { --t-card-w: calc(76 * var(--u)); width: calc(76 * var(--u)); }
@@ -51,7 +51,7 @@
 @media (max-width: 700px) {
   .scp-end-room { left: 50%; bottom: 0; width: 100%; height: calc(446 * var(--u)); }
   .scp-end-wall { padding: calc(8 * var(--u)) calc(30 * var(--u)) max(calc(8 * var(--u)), env(safe-area-inset-bottom)); gap: calc(9 * var(--u)); }
-  .scp-end h2 { font-size: calc(74 * var(--u) * min(1, 8.500 / var(--n))); }
+  .scp-end h2 { font-size: calc(74 * var(--u) * min(1, 7.200 / var(--n))); }
   .scp-end-cause { font-size: calc(18 * var(--u)); }
   .scp-end .scp-story > p { font-size: calc(14 * var(--u)); }
   .scp-end .scp-story > div { gap: calc(8 * var(--u)); }
