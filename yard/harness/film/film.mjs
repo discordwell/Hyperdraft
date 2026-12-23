@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync
 import { writeFile } from 'node:fs/promises'
 import { homedir, loadavg } from 'node:os'
 import { createRequire } from 'node:module'
-import { dirname, join, isAbsolute } from 'node:path'
+import { basename, dirname, join, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ME = fileURLToPath(import.meta.url), MAC = process.platform === 'darwin'
@@ -52,7 +52,7 @@ async function takePlace(name, waitMs) {
 }
 
 // ---- the command line
-const VALUE = new Set(['size', 'scale', 'for', 'before', 'wait', 'from', 'to', 'every', 'crop', 'as', 'across', 'folder', 'mbit', 'seed', 'slow'])
+const VALUE = new Set(['size', 'scale', 'for', 'before', 'wait', 'from', 'to', 'every', 'crop', 'across', 'folder', 'mbit', 'seed'])
 function parse(argv) { const pos = [], opt = {}; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--') && /^--[a-z-]+(=.*)?$/.test(a)) { const [k, v] = a.slice(2).split(/=(.*)/s); opt[k] = v !== undefined ? v : VALUE.has(k) ? argv[++i] : true } else pos.push(a) } return { pos, opt } }
 const say = (name, body) => new Promise((ok, no) => { const r = json(join(RUN, name + '.json')); if (!r || !alive(r.pid)) return no(new Error(`No browser is open under the name ${name}. Open one: pnpm yard film start ${name}`)); const q = request({ host: '127.0.0.1', port: r.port, method: 'POST', headers: { 'x-film': r.key } }, (res) => { let s = ''; res.setEncoding('utf8'); res.on('data', (d) => (s += d)); res.on('end', () => { try { ok(JSON.parse(s)) } catch { no(new Error('the browser gave no answer')) } }) }); q.on('error', (e) => no(new Error('the browser went away while it was asked: ' + e.message))); q.end(JSON.stringify(body)) })
 const folderSize = (d) => { let n = 0; try { for (const e of readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? folderSize(join(d, e.name)) : statSync(join(d, e.name)).size } catch {} return n }
@@ -102,15 +102,10 @@ async function browser({ name, url, opt }) {
   let closing = null
   const log = { inputs: [], sounds: [], longs: [], paints: [], pressable: null, contexts: [], unheard: [], refused: [], errors: [], moments: [] }
   let fresh = [], pointer = [size.width / 2, size.height / 2]
-  // -- the page's own clock. It is the real one, but on a machine without a card, where it goes slower while a moment is filmed (slow.js).
-  let clock = { from: 0, at: 0, slow: 1, was: null }
-  const pageTime = (t, k = clock) => (k.was && t < k.from ? pageTime(t, k.was) : k.at + (t - k.from) / k.slow), now = () => pageTime(Date.now()), realTime = (t) => clock.from + (t - clock.at) * clock.slow
-  const rest = (ms) => sleep(ms * clock.slow)
-  async function goSlower(slow) { // from a moment that is still to come, so that no part of the page sees its time go back
-    if (slow === clock.slow) return
-    const from = Date.now() + 200; clock = { from, at: pageTime(from), slow, was: { ...clock, was: null } }
-    await Promise.all([cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / slow }), ...page.frames().map((f) => f.evaluate((k) => window.__filmClock?.set(k), clock).catch(() => {}))]); await sleep(Math.max(0, from - Date.now()))
-  }
+  // -- the page's own clock: the real one, `lag` ms behind; but while a film is taken picture by picture it stands (slow.js)
+  let lag = 0, stands = null, drawnAt = 0
+  const now = () => stands ?? Date.now() - lag
+  const rest = async (ms) => { if (stands === null) return sleep(ms); const until = stands + ms; while (stands !== null && stands < until) await sleep(4) }
   const fault = (text) => { log.errors.push({ t: now(), text }); fresh.push(text) }
 
   // -- the recording: everything is laid on one line of time, 48000 samples a second, two channels
@@ -167,7 +162,7 @@ async function browser({ name, url, opt }) {
   }
   const page = await ctx.newPage(), cdp = await guard(page, true)
   page.on('frameattached', (f) => void guard(f)); ctx.on('page', (p) => { if (p !== page) { fault(`the page opened another window: ${p.url()}`); void guard(p) } })
-  page.on('framenavigated', (f) => { if (f === page.mainFrame() && clock.was) { clock = { from: 0, at: 0, slow: 1, was: null }; void cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {}) } }) // a new document begins with the real clock
+  page.on('framenavigated', (f) => { if (f !== page.mainFrame()) return; lag = 0; if (stands === null) return; stands = null; if (cast) cast.over = true; void cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {}); fault('the page was loaded anew, which a film taken picture by picture does not outlast: film it with --live') })
   await cdp.send('Animation.enable').catch(() => {})
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_BLOCKED_BY_CLIENT/.test(m.text())) fault('console: ' + m.text().slice(0, 400)) })
   page.on('pageerror', (e) => fault('error in the page: ' + String(e.stack || e).slice(0, 500)))
@@ -179,14 +174,16 @@ async function browser({ name, url, opt }) {
   cdp.on('Page.screencastFrame', (e) => {
     cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {})
     if (!cast) return
-    const f = join(cast.dir, `${String(cast.frames.length).padStart(5, '0')}.jpg`), t = pageTime(e.metadata.timestamp ? e.metadata.timestamp * 1000 : Date.now())
+    const f = join(cast.dir, `${String(cast.frames.length).padStart(5, '0')}.jpg`), t = (e.metadata.timestamp ? e.metadata.timestamp * 1000 : Date.now()) - lag
     cast.frames.push({ f, t }); cast.jobs.push(writeFile(f, Buffer.from(e.data, 'base64')).catch(() => {}))
   })
-  // The page draws one frame, and a picture of it is taken. The time is the one the page drew it for.
-  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null)))
-  const still = async () => { const [t] = await inAll(() => window.__filmClock?.step()); const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }); return { t: t ?? now(), data: r.data } }
-  const oneByOne = async () => { const c = cast; while (cast === c && !c.over) { const { t, data } = await still(), f = join(c.dir, `${String(c.frames.length).padStart(5, '0')}.jpg`); c.frames.push({ f, t }); c.jobs.push(writeFile(f, Buffer.from(data, 'base64')).catch(() => {})) } }
-  const roll = async (slower = 1) => { rmSync(raw, { recursive: true, force: true }); const dir = join(raw, String(++castNo)); mkdirSync(dir, { recursive: true }); cast = { dir, frames: [], jobs: [] }; if (slower > 1) { cast.shots = oneByOne().catch((e) => fault('the film broke off: ' + e.message)); return } await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: Math.round(size.width * scale), maxHeight: Math.round(size.height * scale), everyNthFrame: 1 }) }
+  // Picture by picture: what CSS moves goes on for a moment, the page's clock follows by as much, the page draws one frame, and it is taken.
+  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null))), cssPace = (playbackRate) => cdp.send('Animation.setPlaybackRate', { playbackRate })
+  const stand = async () => { stands = now(); await cssPace(0); await inAll((t) => window.__filmClock?.hold(t), stands); drawnAt = await page.evaluate(() => window.__filmClock.drawn()) }
+  const onward = async () => { await cssPace(1); await sleep(24); await cssPace(0); const n = await page.evaluate(() => window.__filmClock.drawn()), t = stands + Math.min(100, Math.max(1, n - drawnAt)); drawnAt = n; await inAll((t) => window.__filmClock?.to(t), t); if (stands !== null) stands = t }
+  const wake = async () => { if (stands === null) return; const at = Math.max(stands, ...(await inAll(() => window.__filmClock?.state().stood)).filter((t) => t > 0)); lag = Date.now() - at; stands = null; await cssPace(1); await inAll((l) => window.__filmClock?.wake(l), lag) }
+  const oneByOne = async () => { const c = cast; while (!c.over) { await onward(); const t = stands, { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }), f = join(c.dir, `${String(c.frames.length).padStart(5, '0')}.jpg`); if (t === null) return; c.frames.push({ f, t }); c.jobs.push(writeFile(f, Buffer.from(data, 'base64')).catch(() => {})) } }
+  const roll = async (slowly = false) => { rmSync(raw, { recursive: true, force: true }); const dir = join(raw, String(++castNo)); mkdirSync(dir, { recursive: true }); cast = { dir, frames: [], jobs: [] }; if (slowly) { cast.shots = oneByOne().catch((e) => { if (stands !== null) fault('the film broke off: ' + e.message) }); return } await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: Math.round(size.width * scale), maxHeight: Math.round(size.height * scale), everyNthFrame: 1 }) }
   const halt = async () => { const c = cast; if (c.shots) { c.over = true; await c.shots } else await cdp.send('Page.stopScreencast').catch(() => {}); cast = null; await Promise.all(c.jobs); c.frames.sort((a, b) => a.t - b.t); return c } // they do not always arrive in the order they were taken
   const flush = () => Promise.all(page.frames().map((f) => f.evaluate(() => window.__film?.flush()).catch(() => {})))
   const look = (args) => new Promise((ok, no) => execFile('nice', ['-n', '5', PYTHON, '-I', join(HERE, 'look.py'), ...args], { maxBuffer: 1 << 26 }, (e, out, err) => (e ? no(new Error('look.py: ' + (err || e.message).slice(-1500))) : ok(JSON.parse(out)))))
@@ -203,22 +200,22 @@ async function browser({ name, url, opt }) {
     return out
   }
 
-  async function finish(label, { begin, t0, end, how, noted, first, intervals, c, slowed = null, realT0 = realTime(t0) }) {
+  async function finish(label, { begin, t0, end, how, noted, first, intervals, c, slowly = false, realT0 = t0 + lag }) {
     c ??= await halt()
     await sleep(500); await flush(); await sleep(60)
     const lead = Math.max(300, +(moreOpt.before ?? 0)), A = Math.floor((realT0 - lead - T0) * RATE / 1000), Z = A + Math.floor((end - t0 + lead) * RATE / 1000)
-    const a = slowed ? new Float32Array((Z - A) * 2) : cut(A, Z), wav = join(OUT, label + '.wav'), d = s16(a), h = Buffer.alloc(44); let peak = 0; for (const v of a) if (Math.abs(v) > peak) peak = Math.abs(v)
+    const a = slowly ? new Float32Array((Z - A) * 2) : cut(A, Z), wav = join(OUT, label + '.wav'), d = s16(a), h = Buffer.alloc(44); let peak = 0; for (const v of a) if (Math.abs(v) > peak) peak = Math.abs(v)
     h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); writeFileSync(wav, Buffer.concat([h, d]))
     const inside = (x) => x.t >= Math.min(begin, t0 - 150) && x.t <= end
-    const meta = { label, out: join(OUT, label), wav, wavFrom: t0 - lead, slowed, floatPeak: peak, begin, t0, end, jsAt: noted ?? begin, how, before: +(opt2(label).before ?? 150), size, scale, frames: c.frames, noCard, inputs: log.inputs.filter(inside), longs: slowed ? [] : log.longs.filter((l) => l.t + l.ms >= t0 - 150 && l.t <= end), intervals: slowed ? [] : intervals || [], load: loadavg()[0], slow, first: first || null, unheard: log.unheard.filter(inside).map((u) => ({ ms: Math.round(u.t - t0), sound: u.sound, why: u.why })), sounds: await Promise.all(log.sounds.filter(inside).sort((p, q) => p.t - q.t).map(named)), playing: log.sounds.filter((s) => s.t < Math.min(begin, t0 - 150) && (s.loop || s.kind === 'media' || (s.ms && s.t + s.ms > t0))).filter((s) => s.loop && s.ms == null || s.kind !== 'buffer' || s.t + (s.ms || 0) > t0).slice(-6).map((s) => s.name || s.kind), errors: log.errors.filter(inside).map((e) => ({ ms: Math.round(e.t - t0), text: e.text })) }
+    const meta = { label, out: join(OUT, label), wav, wavFrom: t0 - lead, slowly, floatPeak: peak, begin, t0, end, jsAt: noted ?? begin, how, before: +(opt2(label).before ?? 150), size, scale, frames: c.frames, noCard, inputs: log.inputs.filter(inside), longs: slowly ? [] : log.longs.filter((l) => l.t + l.ms >= t0 - 150 && l.t <= end), intervals: slowly ? [] : intervals || [], load: loadavg()[0], slow, first: first || null, unheard: log.unheard.filter(inside).map((u) => ({ ms: Math.round(u.t - t0), sound: u.sound, why: u.why })), sounds: await Promise.all(log.sounds.filter(inside).sort((p, q) => p.t - q.t).map(named)), playing: log.sounds.filter((s) => s.t < Math.min(begin, t0 - 150) && (s.loop || s.kind === 'media' || (s.ms && s.t + s.ms > t0))).filter((s) => s.loop && s.ms == null || s.kind !== 'buffer' || s.t + (s.ms || 0) > t0).slice(-6).map((s) => s.name || s.kind), errors: log.errors.filter(inside).map((e) => ({ ms: Math.round(e.t - t0), text: e.text })) }
     last = { label, meta: join(raw, 'last.json') }; writeFileSync(last.meta, JSON.stringify(meta))
     const r = await look(['moment', last.meta]); log.moments.push({ label, t: realT0, end: realT0 + end - t0 }); return r
   }
   let last = null, moreOpt = {}; const opt2 = () => moreOpt
 
   const words = (r) => {
-    const L = [`${r.label}: ${r.sheet}${r.close ? '\n  cut to what moves: ' + r.close : ''}\n  ${r.json}`]
-    L.push(`  time 0 is ${r.zero}. ${r.firstChangeMs == null ? 'Nothing to be seen changed.' : `First change to be seen after ${r.firstChangeMs} ms${r.movedBefore ? ' (something was moving already before the press)' : ''}.`}`)
+    const L = [`${r.label}: ${r.sheet ?? 'no sheet, for this machine took no picture in that time'}${r.close ? '\n  cut to what moves: ' + r.close : ''}\n  ${r.json}`]
+    L.push(`  time 0 is ${r.zero}. ${!r.sheet ? '' : r.firstChangeMs == null ? 'Nothing to be seen changed.' : `First change to be seen after ${r.firstChangeMs} ms${r.movedBefore ? ' (something was moving already before the press)' : ''}.`}`)
     for (const s of (r.movements || []).filter((s) => s.mostPercent >= 0.05).slice(0, 7)) L.push(`  ${s.from} to ${s.to} ms: ${s.word}, ${s.where}, up to ${s.mostPercent}% of the page in one frame${s.to - s.from > 700 && s.mostDoneBy < s.to - 250 ? `, nearly all of it done by ${s.mostDoneBy} ms` : ''}`)
     const less = (r.movements || []).length - (r.movements || []).filter((s) => s.mostPercent >= 0.05).slice(0, 7).length; if (less > 0) L.push(`  … ${less} smaller or later ones in the json`)
     for (const j of (r.jumps || []).slice(0, 8)) L.push(`  JUMP at ${j.ms} ms: ${j.percent}% of the page changes in one frame, ${j.where}`)
@@ -230,15 +227,11 @@ async function browser({ name, url, opt }) {
   // the same small sum, timed: how fast is the machine at this moment, against the fastest it was ever seen
   const pace = async () => { const f = join(RUN, 'speed.json'), t = await page.evaluate(() => { let best = 1e9; for (let k = 0; k < 3; k++) { const a = performance.now(); let x = 1; for (let i = 0; i < 4e6; i++) x = (x * 1103515245 + 12345) % 2147483648; best = Math.min(best, performance.now() - a + (x < 0 ? 1 : 0)) } return best }).catch(() => 0), was = json(f)?.ms ?? 1e9; if (t > 0 && t < was) save(f, { ms: t }); return t > 0 ? Math.round(10 * t / Math.min(t, was)) / 10 : null }
   let slow = null
-  // How much slower than life a moment is filmed, so that there are 25 pictures in a second of the page's time, also in a blow, whose pictures take longer than those before it. 1 where the page keeps up.
-  const slowness = async (o) => {
-    if (!noCard) { if (o.slow) throw new Error('--slow is for a machine without a graphics card; this one draws in time'); return 1 }
-    if (o.live) return 1
-    const ms = o.slow ? 0 : await page.evaluate(() => new Promise((done) => { const t = []; const go = (n) => { t.push(n); if (t.length < 14 && n - t[0] < 1500) requestAnimationFrame(go); else done((n - t[0]) / Math.max(1, t.length - 1)) }; requestAnimationFrame(go) })).catch(() => 0)
-    if (!o.slow && ms <= 34) return 1
-    await inAll(() => window.__filmClock?.hold(true)); if (o.slow) return Math.max(2, +o.slow)
-    await goSlower(20); await still(); const t = Date.now(); for (let k = 0; k < 4; k++) await still() // the first waits for all the page has asked for already
-    return Math.max(2, Math.min(40, Math.ceil((Date.now() - t) / 4 / 27)))
+  /** Whether a moment has to be filmed picture by picture: the page asks for more than this machine can draw. */
+  const tooSlow = async (o) => {
+    if (!noCard) { if (o.slow) throw new Error('--slow is for a machine without a graphics card; this one draws in time'); return false }
+    if (o.live || o.slow) return !o.live
+    return await page.evaluate(() => new Promise((done) => { const t = []; const go = (n) => { t.push(n); if (t.length < 14 && n - t[0] < 1500) requestAnimationFrame(go); else done((n - t[0]) / Math.max(1, t.length - 1)) }; requestAnimationFrame(go) })).catch(() => 0) > 34
   }
 
   // -- hands
@@ -250,7 +243,7 @@ async function browser({ name, url, opt }) {
     click: async (p, y, o) => { if (typeof p !== 'number') o = y; const [x, z] = await point(p, y); await move(x, z); await rest(o?.rest ?? 260); await page.mouse.down({ button: o?.button || 'left' }); await rest(o?.hold ?? 50); await page.mouse.up({ button: o?.button || 'left' }) },
     drag: async (from, to, o = {}) => { const [x, z] = await point(from), [u, v] = await point(to); await move(x, z); await rest(o.rest ?? 260); await page.mouse.down(); await rest(60); await move(u, v, o.ms ?? 350); await rest(o.hold ?? 90); if (!o.keep) await page.mouse.up() },
     hover: async (p, y, ms) => { if (typeof p !== 'number') ms = y; const [x, z] = await point(p, y); await move(x, z); await rest(ms ?? 700) },
-    key: async (k) => page.keyboard.press(k, { delay: 40 * clock.slow }), type: (t) => page.keyboard.type(t, { delay: 60 * clock.slow }), find: spots,
+    key: async (k) => page.keyboard.press(k, { delay: stands === null ? 40 : 400 }), type: (t) => page.keyboard.type(t, { delay: stands === null ? 60 : 600 }), find: spots,
   }
   const innermost = () => { let f = page.mainFrame(); for (;;) { const kids = f.childFrames().filter((k) => !k.isDetached()); if (!kids.length) return f; f = kids[kids.length - 1] } }
   const AF = Object.getPrototypeOf(async () => {}).constructor
@@ -279,22 +272,23 @@ async function browser({ name, url, opt }) {
       labelOf(label); if (!js) throw new Error("moment NAME LABEL 'JS'")
       if (folderSize(OUT) > FOLDER_MAX * 0.95) throw new Error(`${OUT} is nearly 400 MB. Delete what you do not need (the .wav files are the largest).`)
       slow = await pace(); moreOpt = o; const span = +(o.for || 2500), MOST = 32000
-      const slower = await slowness(o); await goSlower(slower)
-      await page.evaluate(() => window.__film.frames(true)); await roll(slower); const begin = now(); await rest(slower > 1 ? 400 : 750)
+      const slowly = await tooSlow(o); if (slowly) await stand()
+      await page.evaluate(() => window.__film.frames(true)); await roll(slowly); const begin = now(), realBegin = Date.now(); await rest(slowly ? 400 : 750)
       const noted = now(); let done = false, bad = null, result
       const job = act(js).then((v) => { result = v }, (e) => { bad = e }).finally(() => { done = now() })
       const zero = () => { const now = log.inputs.filter((i) => i.t >= noted - 5); const p = now.find((i) => ['pointerdown', 'keydown', 'wheel'].includes(i.type)); if (p) return [p.t, p.type === 'keydown' ? `the key ${p.key}` : p.type === 'wheel' ? 'the first turn of the wheel' : `the first press, at ${p.x},${p.y}`]; const m = now.find((i) => i.type === 'pointermove'); return m ? [m.t, 'the moment the pointer began to move (nothing was pressed)'] : [noted, 'the start of your JS (no press, no pointer)'] }
       for (;;) { await sleep(60); const n = now(), t = zero()[0]; if (n - begin > MOST) break; if (done && n >= Math.max(t + span, done + 350)) break }
-      const end = now(), [t0, how] = zero(), realT0 = realTime(t0)
+      const end = now(), [t0, how] = zero()
       const intervals = await page.evaluate(() => window.__film.frames(false)).catch(() => [])
-      const taken = await halt(); if (slower > 1) { await inAll(() => window.__filmClock?.hold(false)); await goSlower(1) }
-      const r = await finish(label, { begin, t0, end, how, noted, intervals, realT0, slowed: slower > 1 ? slower : null, c: taken })
+      const taken = await halt(); if (slowly) await wake()
+      const r = await finish(label, { begin, t0, end, how, noted, intervals, slowly, c: taken, ...(slowly ? { realT0: realBegin } : {}) })
       if (!done) await Promise.race([job, sleep(60_000)])
-      return words(r) + (bad ? `\nYour JS failed: ${bad.message}` : '') + (shown(result) ? `\nresult: ${shown(result)}` : '') + (end - begin > MOST ? '\nThe film was cut at 32 seconds.' : '')
+      const text = words(r); last.text = text.replaceAll(OUT + '/', ''); writeFileSync(join(OUT, label + '.txt'), last.text + '\n')
+      return text + (bad ? `\nYour JS failed: ${bad.message}` : '') + (shown(result) ? `\nresult: ${shown(result)}` : '') + (end - begin > MOST ? '\nThe film was cut at 32 seconds.' : '')
     },
     async again([label], o) {
       if (!last || !existsSync(last.meta)) throw new Error('There is no last moment to look at again.')
-      const a = ['again', last.meta, join(OUT, labelOf(label || last.label + '-again')), JSON.stringify(o)]; const r = await look(a); return r.sheet
+      const a = ['again', last.meta, join(OUT, labelOf(label || last.label + '-again')), JSON.stringify(o)]; const r = await look(a); writeFileSync(r.sheet.replace(/jpg$/, 'txt'), `${basename(r.sheet)}: ${o.from ?? -150} to ${o.to ?? 'the end'} ms${o.crop ? `, the part ${o.crop}` : ''} of this film:\n${last.text ?? ''}\n`); return r.sheet
     },
     async size([s]) { const [w, h] = String(s).split('x').map(Number); if (!(w > 100 && h > 100)) throw new Error('size NAME 844x390'); await page.setViewportSize((size = { width: w, height: h })); await sleep(400); return `the page is ${w}x${h} now` },
     async sounds([n]) { await flush(); const s = await Promise.all(log.sounds.slice(-(n || 40)).map(named)); return s.map((x) => `${new Date(x.t).toISOString().slice(11, 23)} ${x.kind} ${x.name || (x.hz ? `${x.wave} ${x.hz}→${x.toHz} Hz` : '')} ${x.ms ?? '?'} ms${x.loop ? ' loop' : ''} level ${x.rmsDb ?? '?'} dB, way ${x.wayDb ?? '?'} dB, by ${x.by[0] || '?'}`).join('\n') || 'no sound yet' },
@@ -336,7 +330,7 @@ async function browser({ name, url, opt }) {
   // The games' own machinery names its sounds when the page is opened with ?hooks=1; it also counts and records nothing then.
   let names = 'The sounds have the names of their files or of the functions that made them.'
   if (!opt.plain && !/[?&]hooks=/.test(url) && (await page.evaluate(() => document.body?.dataset.pageKind !== undefined).catch(() => false))) {
-    const u = new URL(url); u.searchParams.set('hooks', '1'); if (opt.seed) u.searchParams.set('seed', opt.seed); try { await page.goto(u.href, { waitUntil: 'load', timeout: 60_000 }); const t = Date.now(); while (Date.now() - t < 15_000 && (pending > 0 || Date.now() - netLast < 700)) await sleep(100); await sleep(400); names = 'The page is open with ?hooks=1, so that its sounds have their names (--plain leaves that out).' } catch (e) { fault('the page did not open with ?hooks=1: ' + e.message) }
+    const u = new URL(page.url()); u.searchParams.set('hooks', '1'); if (opt.seed) u.searchParams.set('seed', opt.seed); try { await page.goto(u.href, { waitUntil: 'load', timeout: 60_000 }); const t = Date.now(); while (Date.now() - t < 15_000 && (pending > 0 || Date.now() - netLast < 700)) await sleep(100); await sleep(400); names = 'The page is open with ?hooks=1, so that its sounds have their names (--plain leaves that out).' } catch (e) { fault('the page did not open with ?hooks=1: ' + e.message) }
   }
 
   // -- wait to be spoken to

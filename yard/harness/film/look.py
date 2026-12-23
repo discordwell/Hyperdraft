@@ -115,8 +115,8 @@ def smooth(m, T):
     o = {'longestMs': round(max((x[1] for x in d), default=0)), 'over34': sum(x[1] > 34 for x in d), 'over20': sum(x[1] > 20 for x in d), 'counted': len(d), 'longOnes': [{'ms': round(a), 'long': round(b)} for a, b in sorted(d, key=lambda x: -x[1])[:8] if b > 34], 'why': [{'ms': round(l['t'] - m['t0']), 'long': l['ms'], 'scripts': l['scripts']} for l in m['longs']][:10], 'pictures': len(gaps), 'pictureGapMedian': round(float(np.median(gaps)), 1) if gaps else None, 'loadOfTheMachine': round(m['load'], 1), 'machineSlowerThanItsBest': m.get('slow')}
     o['text'] = f'{o["counted"]} frames of the page, longest {o["longestMs"]} ms, {o["over34"]} over 34 ms' + (f' (at {", ".join(str(x["ms"]) for x in o["longOnes"][:6])})' if o['longOnes'] else '') + f'; {o["pictures"]} pictures filmed'
     if (o['loadOfTheMachine'] > 16 and o['over34']) or (m.get('slow') or 1) >= 1.4: o['text'] += f'; OTHERS KEPT THE MACHINE BUSY (load {o["loadOfTheMachine"]}' + (f', {m["slow"]} times slower than at its best' if m.get('slow') else '') + '): long frames may not be the game\'s, film it again later to be sure'
-    if m.get('slowed'): o['text'] = f'{o["pictures"]} pictures filmed, {m["slowed"]} times slower than life, for this machine has no graphics card: the times are the game\'s own, but whether it runs smoothly is not to be seen here'
-    elif m.get('noCard') and o['over34']: o['text'] += '; this machine has no graphics card, so a scene in 3D has long frames here that a player does not get'
+    if m.get('slowly'): o['text'] = f'{o["pictures"]} pictures, taken one by one with the page\'s clock standing still for each, for this machine has no graphics card: the times are the game\'s own, but whether it runs smoothly is not to be seen here'
+    elif m.get('noCard') and o['over34']: o['text'] += '; THIS MACHINE HAS NO GRAPHICS CARD' + (' AND IS TOO SLOW FOR THIS PAGE: long frames and late times, those of sounds too, are not the game\'s' if o['over34'] * 3 > o['counted'] else ': a long frame may be its own')
     return o
 
 def loud(path):
@@ -195,7 +195,7 @@ def hearing(m, a, begin):
         names = {}
         for s in g['sounds']: k = brief(soundname(s)); names[k] = names.get(k, 0) + 1
         lengths = [s['ms'] for s in g['sounds'] if s.get('ms')]; loop = any(s.get('loop') and not s.get('ms') for s in g['sounds'])
-        g['text'] = f'{ms(g["ms"])} ms: ' + ', '.join(f'{k} ×{n}' if n > 1 else k for k, n in list(names.items())[:5]) + (f' and {len(names) - 5} more' if len(names) > 5 else '') + (f', {max(lengths)} ms long' if lengths else '') + (', a loop' if loop else '') + ('' if m.get('slowed') else f'; the mix goes from {"silence" if before <= -90 else str(round(before)) + " dB"} to {round(after)} dB' if after > -90 else '; nothing of it arrives at the loudspeaker')
+        g['text'] = f'{ms(g["ms"])} ms: ' + ', '.join(f'{k} ×{n}' if n > 1 else k for k, n in list(names.items())[:5]) + (f' and {len(names) - 5} more' if len(names) > 5 else '') + (f', {max(lengths)} ms long' if lengths else '') + (', a loop' if loop else '') + ('' if m.get('slowly') else f'; the mix goes from {"silence" if before <= -90 else str(round(before)) + " dB"} to {round(after)} dB' if after > -90 else '; nothing of it arrives at the loudspeaker')
     return groups
 
 def tiles(before, end, busy=None):
@@ -206,7 +206,7 @@ def tiles(before, end, busy=None):
     if rest > 80: room = 36 - len(t) if end > 5200 else 30 - len(t); step = max(150, rest / room); t += [780 + step * k for k in range(1, int(rest / step + 0.5) + 1) if 780 + step * k <= end + 1]
     return t
 
-def sheet(m, times, path, crop=None, across=None, info=None, a=None, begin=0):
+def sheet(m, times, path, crop=None, across=None, info=None, a=None, begin=0, ring=True):
     fr, t0 = m['frames'], m['t0']; T = [f['t'] - t0 for f in fr]; whole = (times[0], times[-1])
     at = [max([j for j, v in enumerate(T) if v <= t + 1], default=0) for t in times]
     still = {}
@@ -233,7 +233,7 @@ def sheet(m, times, path, crop=None, across=None, info=None, a=None, begin=0):
         if none: pic = Image.new('RGB', (tw, th), (60, 60, 64)); ImageDraw.Draw(pic).text((tw / 2, th / 2), 'nothing yet', font=font(20), fill=(200, 200, 200), anchor='mm')
         im.paste(pic, (cx, cy + bar)); 
         p = [q for q in m['inputs'] if 'x' in q and q['t'] - t0 <= t + 1]
-        if p:
+        if p and ring:
             q = p[-1]; down = [z for z in p if z['type'] in ('pointerdown', 'pointerup', 'pointercancel')]; held = bool(down) and down[-1]['type'] == 'pointerdown'; px, py = cx + (q['x'] - x0) * tw / cw, cy + bar + (q['y'] - y0) * th / ch
             if cx < px < cx + tw and cy + bar < py < cy + bar + th: r = 9 if held else 6; g.ellipse((px - r - 1, py - r - 1, px + r + 1, py + r + 1), outline=(0, 0, 0), width=2); g.ellipse((px - r, py - r, px + r, py + r), outline=(255, 60, 200) if held else (255, 255, 255), width=3 if held else 2)
         head = f'{ms(t)} ms'; g.text((cx + 2, cy + 2), head, font=font(17, True), fill=(255, 255, 255)); x = cx + 10 + g.textlength(head, font=font(17, True))
@@ -291,18 +291,18 @@ def moment(m):
     if silent and os.path.exists(sp): os.remove(sp)
     if not silent: soundpicture(a, sp, begin, end, [(i['t'] - m['t0'], {'pointerdown': 'PRESS', 'pointerup': 'let go', 'keydown': 'KEY'}[i['type']], (255, 120, 215)) for i in m['inputs'] if i['type'] in ('pointerdown', 'pointerup', 'keydown')] + [(g['ms'], brief(soundname(g['sounds'][0]))[:26] + (f' +{len(g["sounds"]) - 1}' if len(g['sounds']) > 1 else ''), (150, 230, 255)) for g in groups], f'{m["label"]}   {L["lufs"]} LUFS, true peak {L["truePeakDb"]} dB   (time 0 is {m["how"]})')
     r.update({'firstChangeMs': info['firstChangeMs'], 'movedBefore': info['movedBefore'], 'movements': info['movements'], 'jumps': info['jumps'], 'frames': info['smooth']})
-    txt = 'nothing at all' if silent and not m['sounds'] else (f'{len(m["sounds"])} sounds started; how loud is not to be said of a film slower than life, so film the like again with --live for that' if m.get('slowed') else f'{len(m["sounds"])} sounds started, but nothing reaches the loudspeaker' if silent else f'{len(m["sounds"])} sounds started; the whole mix {L["lufs"]} LUFS, loudest moment {L["loudestMomentLufs"]} LUFS, true peak {L["truePeakDb"]} dB' + (', IT CLIPS' if m['floatPeak'] > 1 else '')) + (f'; already playing: {", ".join(brief(p) for p in m["playing"])}' if m['playing'] else '')
+    txt = 'nothing at all' if silent and not m['sounds'] and not m.get('slowly') else (f'{len(m["sounds"])} sounds started; music and loudness are not in a film taken picture by picture: film the like again with --live for them' if m.get('slowly') else f'{len(m["sounds"])} sounds started, but nothing reaches the loudspeaker' if silent else f'{len(m["sounds"])} sounds started; the whole mix {L["lufs"]} LUFS, loudest moment {L["loudestMomentLufs"]} LUFS, true peak {L["truePeakDb"]} dB' + (', IT CLIPS' if m['floatPeak'] > 1 else '')) + (f'; already playing: {", ".join(brief(p) for p in m["playing"])}' if m['playing'] else '')
     if m.get('unheard'): txt += '; asked for and not played: ' + ', '.join(f'{u["sound"]} at {u["ms"]} ({u["why"]})' for u in m['unheard'][:6])
     r['sound'] = {'text': txt, 'groups': [g['text'] for g in groups], 'picture': None if silent else sp}
     movesUntil = max((x['to'] for x in info['movements'] if x['pictures'] > 1), default=None)
-    full = {'label': m['label'], 'timeZero': m['how'], 'firstChangeMs': info['firstChangeMs'], 'somethingMovedAlreadyBeforeThePress': info['movedBefore'], 'movesUntilMs': movesUntil, 'nearlyAllDoneByMs': round(info.get('quietAfter', 0)), 'movements': info['movements'], 'jumps': info['jumps'], 'movesByItselfPercentPerFrame': info['ambientPercent'], 'frames': info['smooth'], 'loudness': None if m.get('slowed') else L, 'mixIsSilent': None if m.get('slowed') else silent, 'soundGroups': [{k: g[k] for k in ('ms', 'beforeDb', 'afterDb', 'text')} for g in groups], 'sounds': [{'ms': round(s['t'] - m['t0']), 'length': s.get('ms'), **{k: v for k, v in s.items() if k not in ('t', 'asked', 'ms') and v is not None}} for s in m['sounds']], 'alreadyPlaying': m['playing'], 'askedForAndNotPlayed': m.get('unheard', []), 'inputs': [{'ms': round(i['t'] - m['t0']), **{k: v for k, v in i.items() if k in ('type', 'x', 'y', 'key')}} for i in m['inputs'] if i['type'] != 'pointermove'], 'errors': m['errors'], 'changePerFrame': info.get('changePerFrame', []), 'files': {'sheet': r['sheet'], 'close': r['close'], 'sound': r['sound']['picture'], 'wav': m['wav']}}
+    full = {'label': m['label'], 'timeZero': m['how'], 'firstChangeMs': info['firstChangeMs'], 'somethingMovedAlreadyBeforeThePress': info['movedBefore'], 'movesUntilMs': movesUntil, 'nearlyAllDoneByMs': round(info.get('quietAfter', 0)), 'movements': info['movements'], 'jumps': info['jumps'], 'movesByItselfPercentPerFrame': info['ambientPercent'], 'frames': info['smooth'], 'loudness': None if m.get('slowly') else L, 'mixIsSilent': None if m.get('slowly') else silent, 'soundGroups': [{k: g[k] for k in ('ms', 'beforeDb', 'afterDb', 'text')} for g in groups], 'sounds': [{'ms': round(s['t'] - m['t0']), 'length': s.get('ms'), **{k: v for k, v in s.items() if k not in ('t', 'asked', 'ms') and v is not None}} for s in m['sounds']], 'alreadyPlaying': m['playing'], 'askedForAndNotPlayed': m.get('unheard', []), 'inputs': [{'ms': round(i['t'] - m['t0']), **{k: v for k, v in i.items() if k in ('type', 'x', 'y', 'key')}} for i in m['inputs'] if i['type'] != 'pointermove'], 'errors': m['errors'], 'changePerFrame': info.get('changePerFrame', []), 'files': {'sheet': r['sheet'], 'close': r['close'], 'sound': r['sound']['picture'], 'wav': m['wav']}}
     json.dump(full, open(m['out'] + '.json', 'w'), indent=1, ensure_ascii=False, allow_nan=False); return r
 
 def again(m, out, o):
     end = m['end'] - m['t0']; a, b = float(o.get('from', -150)), float(o.get('to', end)); every = float(o.get('every') or max(16.7, (b - a) / 29)); times = list(np.arange(a, b + 1, every))[:42]
     crop = [float(v) for v in o['crop'].split(',')] if o.get('crop') else None
     if crop: crop = [crop[0], crop[1], crop[0] + crop[2], crop[1] + crop[3]]
-    return {'sheet': sheet(m, times, out + '.jpg', crop=crop, across=int(o['across']) if o.get('across') else None)}
+    return {'sheet': sheet(m, times, out + '.jpg', crop=crop, across=int(o['across']) if o.get('across') else None, ring=not o.get('bare'))}
 
 def session(m):
     a = wav(m['file']); L = loud(m['file']); sec = len(a) / 48000; S = m['sounds']; t0 = m['t0']

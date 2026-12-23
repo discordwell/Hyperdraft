@@ -48,13 +48,14 @@ const pressed = async (label: string, ...how: readonly string[]): Promise<Moment
   return JSON.parse(readFileSync(join(OUT, `film/${label}.json`), "utf8")) as Moment;
 };
 
-it("says when a page moved and sounded after a press, in life's time and slower, and lets nothing out", { timeout: 170_000 }, async () => {
+it("says when a page moved and sounded after a press, in life's time and picture by picture, and lets nothing out", { timeout: 170_000 }, async () => {
   await film("start", NAME, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, "--plain", "--fresh");
   const live = await pressed("live", "--live");
-  // Only a machine without a graphics card films slower than life.
-  const slow = process.platform === "darwin" ? null : (await film("do", NAME, "await page.reload(); await wait(500)"), await pressed("slow", "--slow", "5"));
+  // Only a machine without a graphics card films picture by picture.
+  const slow = process.platform === "darwin" ? null : (await film("do", NAME, "await page.reload(); await wait(500)"), await pressed("slow", "--slow"));
 
-  expect(live.frames.longOnes[0]).toMatchObject({ ms: near(1315, 60) });
+  // The machine itself may be late once more.
+  expect(live.frames.longOnes).toContainEqual(expect.objectContaining({ ms: near(1315, 60) }));
   for (const m of slow === null ? [live] : [live, slow]) {
     expect(m.jumps.map((j) => j.ms)).toEqual([near(120, 50)]);
     expect(m.movements.at(-1)).toMatchObject({ from: near(430, 60), to: near(920, 60) });
