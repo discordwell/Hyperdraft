@@ -228,10 +228,19 @@ export const goodRiddance = part({
 /** Whether a wound grew by a hit from outside: not by her own hands. */
 const fromOutside = (by: string): boolean => by !== "self" && by[0] !== "a";
 export const cork = part({
-  id: "cork", name: "Clot", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { loss: 1 },
-  text: "A wound it holds neither bleeds nor closes. This hand tires only when that rib is struck.",
+  id: "cork", name: "Clot", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { loss: 1, wound: 1 },
+  text: "Can grab an unguarded rib: opens a wound of {wound}. A wound it holds neither bleeds nor closes. This hand tires only when that rib is struck.",
   job: "keeps a wound for later",
   on: {
+    // So she can let a blow in on purpose, where it does not bleed.
+    canGrab: (c, _a, _n, id) => (id[0] === "r" && c.front(ribOf(id)) === undefined ? true : undefined),
+    grab: (c, a, n, id) => {
+      if (id[0] !== "r") return;
+      const [rib, w] = [ribOf(id), c.s.wounds[ribOf(id)]];
+      if (w && w.n > 0) return c.give(a, `w${rib}`);
+      c.wound(rib, n.wound, a.id);
+      c.give(a, `w${rib}`);
+    },
     work: (_c, _a, _n, id) => (isWound(id) ? 0 : undefined),
     closes: () => 0,
     bleeds: () => 0,

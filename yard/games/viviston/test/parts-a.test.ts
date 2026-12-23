@@ -5,7 +5,7 @@ import * as PARTS from "../content/parts/grown-common.ts";
 import { resultOf } from "../fight/door.ts";
 import { forecast, keys as keysOf, step } from "../fight/engine.ts";
 import type { Part, State } from "../fight/types.ts";
-import { ask, board as lay, type Board, end, K, press } from "./board.ts";
+import { allowed, ask, board as lay, type Board, end, K, press } from "./board.ts";
 
 type Post = { readonly hull: number; readonly pull: number; readonly shots?: readonly { readonly rib: number; readonly n: number }[] };
 const actsOf = (o: Pick<Post, "shots">) => (o.shots ?? []).map((x) => ({ t: "shot", ...x }));
@@ -223,6 +223,16 @@ describe("cork", () => {
     const two = end(one);
     expect([two.wounds[2]?.n, two.blood]).toEqual([18, 60]);
     expect(end(two).blood).toBe(42);
+  });
+  it("sits down on a rib that nothing guards, so that a blow is let in there on purpose, and does not bleed", () => {
+    const o = board({ hand: ["cork"], foes: [shoots(2, 9)], blood: 60, wounds: { 1: 6 }, things: [{ kind: "plate", n: 7, rib: 3, stands: true }] });
+    const s = press(o, "grab:a0:r2");
+    expect([s.wounds[2]?.n, s.arms[0]?.on]).toEqual([1, "w2"]);
+    const one = end(s);
+    expect([one.wounds[2]?.n, one.blood, one.arms[0]?.grip]).toEqual([10, 54, 1]);
+    // A wound that is there grows by nothing, and where something stands there is no rib to be had.
+    expect(press(o, "grab:a0:r1").wounds[1]?.n).toBe(6);
+    expect(allowed(o, "grab:a0:r3")).toBe(false);
   });
   it("tires on anything else", () => {
     expect(end(press(board({ hand: ["cork"], foes: [POST] }), "grab:a0:f1")).arms[0]?.grip).toBe(1);

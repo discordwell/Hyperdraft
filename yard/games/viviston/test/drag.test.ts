@@ -404,7 +404,7 @@ test("what a throw costs is said before the hand lets go, and no ship that break
 
 test("a hand that grabs a bare rib says what comes of it there", () => {
   // A player (2026-12-22): Thick Skin over a rib said "Holds it".
-  for (const [card, words] of [["thickSkin", /^Grows a plate of 7 here$/], ["nip", /^Opens a wound of 5 here$/]] as const) {
+  for (const [card, words] of [["thickSkin", /^Grows a plate of 7 here$/], ["nip", /^Opens a wound of 5 here$/], ["cork", /^Opens a wound of 1 here$/]] as const) {
     const s = board({ hand: [card, "palm"], foes: ["picket"], turn: 2 }) as unknown as Fight, it = rules.tries(s, "grab:a0:r1");
     expect(effect(moveOf("grab:a0:r1") as Move, s, it, rules.ends(it.state), rules)).toMatch(words);
   }
