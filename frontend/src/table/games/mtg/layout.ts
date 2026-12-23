@@ -28,6 +28,9 @@ export interface Layout {
   /** The same while a fight fills the middle. */
   aside: Two<Row>;
   lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number] };
+  /** Where there is room beside the banners nobody is smaller in a fight than out of it: from the flag to the piles; how far an attacker steps forward,
+   *  and the foot of its banner while the attack is laid out; how tall one may be whom nobody blocks, and the largest scale of both. */
+  wide?: { x0: number; x1: number; steps: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number };
 }
@@ -55,6 +58,7 @@ function desk(w: number, h: number): Layout {
     row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348 } },
     aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 138, rise: 0, k: 0.5 } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
+    wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 4, card: 152, low: 128 },
   };
@@ -145,6 +149,31 @@ export function banners(l: Layout, blockers: number[]): { x: number; w: number }
     x += w;
     return { x: at, w: w - (l.phone ? 6 : Math.min(26, w * 0.14)) };
   });
+}
+
+const GAP = 26;
+/** The same where there is room: each as wide as who fights on it needs. */
+export function abreast(l: Layout, wants: number[]): { x: number; w: number }[] {
+  const all = wants.reduce((sum, w) => sum + w + GAP, 0), fit = Math.min(1, (l.lane.to - l.lane.from) / Math.max(1, all));
+  let x = (l.lane.from + l.lane.to) / 2 - (all * fit) / 2;
+  return wants.map((want) => {
+    const w = (want + GAP) * fit, at = x + w / 2;
+    x += w;
+    return { x: at, w: w - GAP * fit };
+  });
+}
+
+/** Those who stay out of a fight stand where they stood, to the left and to the right of its banners (`from` to `to`); null where that would make them
+ *  smaller than `least`. */
+export function outside(list: Body[], row: Row, { x0, x1 }: { x0: number; x1: number }, from: number, to: number, least: number): [string, Spot][] | null {
+  let best: { k: number; even: number; spots: [string, Spot][] } | null = null;
+  for (let n = 0; n <= list.length; n++) {
+    const parts = [[list.slice(0, n), x0, from], [list.slice(n), to, x1]] as const;
+    if (parts.some(([some, a, b]) => some.length > 0 && b - a < 120)) continue;
+    const placed = parts.map(([some, a, b]) => line([...some], { ...row, x0: a, x1: b }, 10, 0)), k = Math.min(...placed.map((p, i) => (parts[i][0].length ? p.k : Infinity))), even = -Math.abs(list.length - 2 * n);
+    if (!best || k > best.k + 0.02 || (k > best.k - 0.02 && even > best.even)) best = { k, even, spots: placed.flatMap((p) => p.spots) };
+  }
+  return best && best.k >= least ? best.spots : null;
 }
 
 /** Blossoms on a crown: a round heap. */
