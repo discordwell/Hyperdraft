@@ -336,13 +336,15 @@ describe("where an explanation stands", () => {
   });
 
   it("stands END TURN's words clear of everybody's bar, set wider where they reach up to one", () => {
-    const wide = { w: 1728, h: 934 };
-    const button = { x: 1500, y: 800, w: 200, h: 90 };
-    const bars = [{ x: 1300, y: 560, w: 260, h: 60 }];
-    for (const area of [30_000, 60_000, 90_000]) {
-      let size = { w: 0, h: 0 };
-      const p = placeUnderBars(button, bars, (w) => (size = { w, h: Math.ceil(area / w) }), wide);
-      expect(bars.some((o) => p.x < o.x + o.w && o.x < p.x + size.w && p.y < o.y + o.h && o.y < p.y + size.h), `${area}`).toBe(false);
+    const desk = { room: { w: 1728, h: 934 }, button: { x: 1500, y: 800, w: 200, h: 90 }, bars: [{ x: 1300, y: 560, w: 260, h: 60 }] };
+    const phone = { room: { w: 844, h: 390 }, button: { x: 710, y: 335, w: 128, h: 50 }, bars: [{ x: 75, y: 272, w: 350, h: 24 }, { x: 465, y: 272, w: 245, h: 24 }] };
+    for (const { room, button, bars } of [desk, phone]) {
+      for (const area of [30_000, 60_000, 90_000]) {
+        let size = { w: 0, h: 0 };
+        const p = placeUnderBars(button, bars, (w) => (size = { w, h: Math.ceil(area / w) }), room);
+        expect([button, ...bars].some((o) => p.x < o.x + o.w && o.x < p.x + size.w && p.y < o.y + o.h && o.y < p.y + size.h), `${area} at ${room.w}`).toBe(false);
+        expect(p.x >= 8 && p.x + size.w <= room.w - 8 && p.y >= 8, `${area} at ${room.w}`).toBe(true);
+      }
     }
   });
 

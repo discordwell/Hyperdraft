@@ -130,7 +130,7 @@ export function placeByOffers(one: Box, others: readonly Box[], sized: (maxWidth
 
 /**
  * Where the words of END TURN stand: over it, set wider where they would else reach up to somebody's bar (`bars`), and
- * where even that is not enough, left of it at the page's foot.
+ * where even that is not enough, as on a phone, over all the bars: the hand he weighs lies open too.
  */
 export function placeUnderBars(button: Box, bars: readonly Box[], sized: (maxWidth: number) => Size, room: Size): At {
   for (const w of [WIDTH, 1.4 * WIDTH, 1.8 * WIDTH]) {
@@ -139,7 +139,7 @@ export function placeUnderBars(button: Box, bars: readonly Box[], sized: (maxWid
     if (!bars.some((b) => meets({ ...at, ...tip }, b))) return at;
   }
   const tip = sized(1.8 * WIDTH);
-  return { x: Math.max(GAP, button.x - GAP - tip.w), y: Math.max(GAP, Math.min(room.h - GAP, button.y + button.h) - tip.h) };
+  return { x: Math.max(GAP, Math.min(room.w - GAP, button.x + button.w) - tip.w), y: Math.max(GAP, Math.min(...bars.map((b) => b.y)) - GAP - tip.h) };
 }
 
 /**
