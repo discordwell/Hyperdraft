@@ -4,9 +4,10 @@
 
 import type { CaseDef, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp } from "../../../packages/core/src/index.ts";
+import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
-import { isNight } from "../mechanics/course/data.ts";
+import { caseData, isNight } from "../mechanics/course/data.ts";
 import { ruleOf } from "../mechanics/course/foes/index.ts";
 
 const FOES: readonly EnemyDef[] = Object.values(game.content.enemies);
@@ -49,6 +50,13 @@ export function fightsOf(act: number): { readonly name: string; readonly lines: 
     });
 }
 
+/** What a kind of foe asks in one fight in place of its own question (`mech.course.asks`), by the fight's name, for its page. */
+export const roomsOf = (enemy: EnemyId): OwnPart[] =>
+  Object.values(game.content.cases).flatMap((c) => {
+    const as = caseData(game, c.id)?.asks?.[enemy.replace(/^delve_/, "")];
+    return as === undefined ? [] : [{ title: `In ${c.name}`, lines: ruleOf(as) }];
+  });
+
 // ---- the foes whose own rule names a thing -----------------------------------------------------------------------------
 
 /** What a deck is made of, as a foe's rule names it. "The dark" of the noise's rule is no light's. */
@@ -56,7 +64,7 @@ const NAMED = { cracks: /\bCracks\b/, light: /\b(?:lights?|lit|lamplight)\b/, wa
 type Named = keyof typeof NAMED;
 
 export const foesNaming = (thing: Named, act: (first: number) => boolean): readonly string[] => [
-  ...new Set(FOES.filter((e) => act(firstAct(e)) && ruleOf(e.id).some((line) => NAMED[thing].test(line))).map((e) => e.name)),
+  ...new Set(FOES.filter((e) => act(firstAct(e)) && [...ruleOf(e.id), ...roomsOf(e.id).flatMap((r) => r.lines)].some((line) => NAMED[thing].test(line))).map((e) => e.name)),
 ];
 export const inLastAct = (first: number): boolean => first === LAST;
 
