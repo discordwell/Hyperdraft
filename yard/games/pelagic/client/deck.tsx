@@ -471,12 +471,17 @@ export function Sources(props: { readonly plain: readonly { readonly uid: number
 
 // ---- a card taken -------------------------------------------------------------------------------------------------------------
 
-/** The face a card just taken was offered as (stops.tsx `Offered`, on a reward and at the cleaners), or null for one that comes by itself. */
+/** The face a card just taken was offered as (stops.tsx `Offered`: on a reward, at the cleaners and in an Unknown), or null for one that comes by itself. */
 export function offeredAs(o: PgObs | null, card: string): { readonly uid: number; readonly from: string } | null {
   const s = o?.screen;
   if (s?.view === "reward" && s.choice.choice === "card") {
     const i = s.choice.options.findIndex((f) => f.card === card);
     return i < 0 ? null : { uid: 1000 + i, from: "reward" };
+  }
+  if (s?.view === "board") {
+    const takes = (s.hub ?? []).flatMap((h) => { const p = String(h.key).split(":take:"); return p.length === 2 ? [p[1]] : []; });
+    const at = takes.indexOf(card);
+    return at < 0 ? null : { uid: 3000 + at, from: "unknown" };
   }
   const i = s?.view === "fence" ? s.cards.findIndex((c) => !c.sold && c.card.card === card) : -1;
   return i < 0 ? null : { uid: 2000 + i, from: "shop" };
