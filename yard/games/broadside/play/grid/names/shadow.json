@@ -1,14 +1,14 @@
 {
-  "about": "The words of Slow Ahead: what a player reads. `text` stands on the card, `drilled` on its upgrade: the same and one new thing. `piece` is a name in ../pieces/models.js, or null when nothing of it stands on the board. The numbers in a text are those of ../shadow/cards.mjs; test.mjs holds the two together.",
-  "title": "Slow Ahead",
-  "first": "Your ships go out and stay. What cannot leave her black is crushed. The wheel answers one turn late.",
+  "about": "The words of Ponderous: what a player reads. `text` stands on the card, `drilled` on its upgrade: the same and one new thing. `piece` is a name in ../pieces/models.js, or null when nothing of it stands on the board. The numbers in a text are those of ../shadow/cards.mjs; test.mjs holds the two together.",
+  "title": "Ponderous",
+  "first": "Your ships go out and stay. What cannot get out of her way is crushed. She swings one turn late.",
   "offer": "Two of one card, or none. You hold both when the next fight begins.",
   "turn": [
-    "She goes two spaces ahead every turn. Her black lies there before her, and what cannot leave it is crushed, whatever its size.",
-    "You hold five cards and give three orders. A card costs what stands on it. The wheel costs one and answers a turn later. Fire costs one.",
+    "She goes two spaces ahead every turn. What cannot get out of her way is crushed, whatever its size.",
+    "You hold five cards and give three orders. A card costs what stands on it. A swing costs one, and she swings a turn later. Fire costs one.",
     "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out.",
     "Every ship that is out can be sent once a turn, for nothing.",
-    "Sent to a foe, it stays with that foe and works each turn. Sent anywhere else, it keeps that place beside her. When she swings it stays on the ice and steps clear.",
+    "Sent to a foe, it stays with that foe and works each turn. Sent anywhere else, it keeps that place beside her. When she swings it stays where it is and steps out of her way.",
     "Sent to an open bay, it comes aboard when the turn ends: whole, with full fuel, and in your hand next turn.",
     "A ship that is lost is out of your deck for the fight.",
     "End turn: your ships work, then torpedoes run. Foes fire where they have aimed, and go. She goes, and her guns fire if you told them to. Then her bays open.",
@@ -19,7 +19,7 @@
     "She has 12 hull. At none, the fight is lost. Nobody fires on turn one."
   ],
   "words": [
-    {"name": "black", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
+    {"name": "her way", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
     {"name": "size", "means": "What must reach a foe in one turn to break it. Next turn it is whole again."},
     {"name": "bay", "means": "She has three a side: bow, middle, stern. Each holds one thing: a ship going out or coming in, a torpedo, a mine or a gun."},
     {"name": "open bay", "means": "Nothing lies in it, and it was neither hit nor fired last turn."},
@@ -36,9 +36,9 @@
     "leaveLast": "The last one has been alone for eight turns. After this turn it breaks off.",
     "leaveSpent": "They have no ice left to throw, and for eight turns nobody has given way. After this turn they break off.",
     "leaveDepot": "The Depot Ship has thrown all its ice, and nobody else big is left. After this turn they break off.",
-    "ferry": "A ferry brings its chain up across her way. No card stops it. Put the wheel over now, and she lies clear of it.",
-    "ice": "Loose ice comes down two turns from now, wherever she lies by then. No card stops it. Straight on or a swing: which costs you less?",
-    "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Put the wheel over now, and she lies clear of it.",
+    "ferry": "A ferry brings its chain up across her way. No card stops it. Order a swing now, and she is out of it.",
+    "ice": "Loose ice comes down two turns from now, wherever she lies by then. No card stops it. It costs one price straight on and another if she swings.",
+    "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Order a swing now, and she is out of it.",
     "fuel": "A flight has fuel for one more turn. Send it to an open bay now, or it is lost."
   },
   "cards": {
@@ -48,37 +48,37 @@
     "lead": {"name": "Lead Flight", "text": "1 a turn to the foe it is with, and 1 more for every other ship there. Goes 6. Fuel 3.", "drilled": "1 a turn to the foe it is with, and 1 more for every other ship there. A torpedo that hits it brings 1 more too. Goes 6. Fuel 3.", "goes": "On an open bay", "piece": "leadFlight"},
     "guard": {"name": "Guard Flight", "text": "Each turn it takes out the first torpedo or flight that comes within three of it. Goes 4. Fuel 4.", "drilled": "Each turn it takes out the first two torpedoes or flights that come within three of it. Goes 4. Fuel 4.", "goes": "On an open bay", "piece": "guardFlight"},
     "corvette": {"name": "Corvette", "text": "2 a turn to a foe beside it. It stands in the way of shots. Goes 3. Hull 2.", "drilled": "2 a turn to a foe beside it, and that foe can shoot at nobody else. Goes 3. Hull 2.", "goes": "On an open bay", "piece": "corvette"},
-    "tug": {"name": "Tug", "text": "Shoves the foe beside it two spaces straight away, a great one (size 8 up) one space. Goes 4. Hull 1.", "drilled": "Shoves the foe beside it two spaces straight away, or pulls it along. A great one (size 8 up) one space. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "tug"},
-    "boat": {"name": "Boarding Boat", "text": "Two turns with a foe of size 6 or less, and it is taken. Goes 4. Hull 1.", "drilled": "Two turns with a foe of size 6 or less, and it is taken: it shoots once at its own first. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "boardingBoat"},
+    "tug": {"name": "Pusher", "text": "Pushes the foe beside it two spaces straight away, a great one (size 8 up) one space. Goes 4. Hull 1.", "drilled": "Pushes the foe beside it two spaces straight away, or pulls it along. A great one (size 8 up) one space. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "tug"},
+    "boat": {"name": "Boarding Pod", "text": "Two turns with a foe of size 6 or less, and it is taken. Goes 4. Hull 1.", "drilled": "Two turns with a foe of size 6 or less, and it is taken: it shoots once at its own first. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "boardingBoat", "short": "Pod"},
     "frigate": {"name": "Frigate", "text": "3 a turn to a foe beside it, and that foe cannot move. Goes 2. Hull 4. Lost for good.", "drilled": "3 a turn to a foe beside it, and that foe cannot move. Whole again every turn it was not hit. Goes 2. Hull 4. Lost for good.", "goes": "On an open bay", "piece": "frigate"},
-    "tender": {"name": "Tender", "text": "Ships within two of it are whole again when the turn ends, and burn no fuel. Goes 3. Hull 2.", "drilled": "Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers are loaded. Goes 3. Hull 2.", "goes": "On an open bay", "piece": "tender"},
+    "tender": {"name": "Repair Ship", "text": "Ships within two of it are whole again when the turn ends, and burn no fuel. Goes 3. Hull 2.", "drilled": "Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers are loaded. Goes 3. Hull 2.", "goes": "On an open bay", "piece": "tender", "short": "Repair"},
     "decoy": {"name": "Decoy", "text": "Whoever aims, aims at it, if it is nearer than she is. Goes 2. Hull 1.", "drilled": "Whoever aims, aims at it, if it is nearer than she is. Goes 2. Hull 3.", "goes": "On an open bay", "piece": "decoy"},
     "destroyer": {"name": "Destroyer", "text": "2 a turn to a foe beside it. Every second turn it sends a Torpedo straight ahead. Goes 3. Hull 3. Lost for good.", "drilled": "2 a turn to a foe beside it. Every turn it sends a Torpedo straight ahead. Goes 3. Hull 3. Lost for good.", "goes": "On an open bay", "piece": "destroyer"},
     "layer": {"name": "Minelayer", "text": "Each time it is sent to a new place, it leaves a Mine where it was. Goes 3. Hull 1.", "drilled": "Each time it is sent to a new place, it leaves a Mine where it was, and one on each side. Goes 3. Hull 1.", "goes": "On an open bay", "piece": "minelayer"},
     "torpedo": {"name": "Torpedo", "text": "Runs three spaces a turn, straight out from its bay. 4 to the first thing it meets.", "drilled": "Runs three spaces a turn, straight out from its bay, and turns once to a foe it comes level with. 4 to the first thing it meets.", "goes": "On an open bay", "piece": "torpedo"},
     "slow": {"name": "Slow Torpedo", "text": "Runs two spaces a turn, straight out from its bay. 8 to the first thing it meets.", "drilled": "Runs two spaces a turn, straight out from its bay. 8 to the first thing it meets. The first shot does not stop it.", "goes": "On an open bay", "short": "Slow", "piece": "slowTorpedo"},
-    "mine": {"name": "Mine", "text": "Lies on the ice outside its bay. 5 to whoever ends a turn on it or is shoved over it.", "drilled": "Lies on the ice outside its bay. 5 to whoever ends a turn on it or is shoved over it, and it cannot move for two turns.", "goes": "On an open bay", "piece": "mine"},
+    "mine": {"name": "Mine", "text": "Lies outside its bay. 5 to whoever ends a turn on it or is pushed over it.", "drilled": "Lies outside its bay. 5 to whoever ends a turn on it or is pushed over it, and it cannot move for two turns.", "goes": "On an open bay", "piece": "mine"},
     "spread": {"name": "Spread", "text": "A torpedo of 2 from every open bay of this side. They run three spaces a turn.", "drilled": "A torpedo of 2 from every open bay of both sides. They run three spaces a turn.", "goes": "On an open bay", "piece": "smallTorpedo"},
     "gun": {"name": "Gun", "text": "Waits for Fire. 2 to the first foe that comes past within four spaces.", "drilled": "Waits for Fire. 2 to the first foe that comes past within four spaces, and 2 more if nothing else lies on its side.", "goes": "On an open bay", "piece": null},
     "long": {"name": "Long Gun", "text": "Waits for Fire. 4 to the first foe that comes past within four spaces, and on through what it breaks.", "drilled": "Waits for Fire. 4 to the first foe that comes past within eight spaces, and on through what it breaks.", "goes": "On an open bay", "piece": null},
     "close": {"name": "Close Gun", "text": "Goes off by itself: 3 to the first foe right beside its bay.", "drilled": "Goes off by itself: 3 to the first foe right beside its bay. If it does not break, it cannot move next turn.", "goes": "On an open bay", "piece": null},
     "grapple": {"name": "Grapple", "text": "A foe within three spaces of her cannot move for two turns.", "drilled": "A foe within three spaces of her cannot move for two turns, and is drawn one space nearer each turn.", "goes": "On a foe within three spaces of her", "piece": null},
     "scramble": {"name": "Scramble", "text": "Two flights from your deck come into your hand.", "drilled": "Two flights from your deck come into your hand. They cost nothing this turn.", "goes": "On her", "piece": null},
-    "aboard": {"name": "All Aboard", "text": "Every flight that is out is back in your hand now, from anywhere.", "drilled": "Every flight that is out is back in your hand now, from anywhere. They cost nothing this turn.", "goes": "On her", "piece": null},
+    "aboard": {"name": "Recall", "text": "Every flight that is out is back in your hand now, from anywhere.", "drilled": "Every flight that is out is back in your hand now, from anywhere. They cost nothing this turn.", "goes": "On her", "piece": null},
     "again": {"name": "Again", "text": "Every ship that is out works twice this turn.", "drilled": "For one order: every ship that is out works twice this turn.", "goes": "On her", "piece": null},
     "rerun": {"name": "Run Again", "text": "Every torpedo of yours that is out runs twice this turn.", "drilled": "For no order: every torpedo of yours that is out runs twice this turn.", "goes": "On her", "piece": null},
-    "ahead": {"name": "Full Ahead", "text": "She goes four spaces this turn. You cannot order the wheel in the same turn.", "drilled": "She goes four spaces this turn. You can still order the wheel.", "goes": "On her", "piece": null},
-    "over": {"name": "Hard Over", "text": "The wheel answers this turn. Once a fight.", "drilled": "For one order: the wheel answers this turn. Once a fight.", "goes": "On the side she swings to", "piece": null}
+    "ahead": {"name": "Full Burn", "text": "She goes four spaces this turn. You cannot order a swing in the same turn.", "drilled": "She goes four spaces this turn. You can still order a swing.", "goes": "On her", "piece": null},
+    "over": {"name": "Swing Now", "text": "She swings this turn. Once a fight.", "drilled": "For one order: she swings this turn. Once a fight.", "goes": "On the side she swings to", "piece": null}
   },
   "parts": {
-    "deck2": {"name": "Second Deck", "text": "Seven ships can be out, and each has 1 more hull. You hold four cards, not five.", "piece": "hangar"},
-    "bunkers": {"name": "Fuel Bunkers", "text": "Every ship goes one space further, and fuel lasts two turns longer. A hit on a bay costs hull as well.", "piece": "plating"},
-    "catapult": {"name": "Catapult", "text": "What is laid on her port bow bay leaves at once. No gun lies there.", "piece": "thruster"},
-    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she shoves aside takes 6. A hit on her bow costs double.", "piece": "claw"},
+    "deck2": {"name": "Second Hangar", "text": "Seven ships can be out, and each has 1 more hull. You hold four cards, not five.", "piece": "hangar"},
+    "bunkers": {"name": "Long Tanks", "text": "Every ship goes one space further, and fuel lasts two turns longer. A hit on a bay costs hull as well.", "piece": "plating"},
+    "catapult": {"name": "Launch Rail", "text": "What is laid on her port bow bay leaves at once. No gun lies there.", "piece": "thruster"},
+    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she pushes aside takes 6. A hit on her bow costs double.", "piece": "claw"},
     "magazine": {"name": "Magazine", "text": "A Torpedo lies ready in both bow bays when a fight begins. Your torpedoes bring 2 more, and run one space a turn less.", "piece": "twin"},
     "crew": {"name": "Repair Crew", "text": "A bay that was hit opens again at once.", "piece": "turret"},
-    "bowTugs": {"name": "Bow Tugs", "text": "Once a fight, for all three orders, she swings this turn and not the next.", "piece": "claw"},
-    "telegraph": {"name": "Telegraph", "text": "An order, answered at once: she goes one space more or less, from 1 to 4.", "piece": "thruster"}
+    "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight, for all three orders, she swings this turn and not the next.", "piece": "claw"},
+    "telegraph": {"name": "Throttle", "text": "An order, answered at once: she goes one space more or less, from 1 to 4.", "piece": "thruster"}
   },
   "foes": {
     "tollBoat": {"was": "Gadfly", "name": "Line Boat", "size": 1, "hits": 2, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters"},
@@ -102,16 +102,5 @@
   ],
   "decks": [
     {"id": "first", "name": "First Watch", "text": "A little of everything."}
-  ],
-  "lessons": [
-    {"over": "A Freighter is hooked. Where will she be?", "asks": "It cannot move for two turns. The wheel answers one turn late. Which way?", "answer": "To port. What cannot leave her shadow is crushed, whatever its size.", "wrong": "She swings away from it, and it fires into her."},
-    {"over": "Two hits come at port middle. Which card?", "asks": "The red lines end at her port middle bay: 4 districts and 2. What do you lay, and where?", "answer": "The Shutter, on port middle. A card takes the whole hit for its bay, and this one takes two.", "wrong": "A Charge takes one hit and is gone. An open bay takes none. The rest costs districts."},
-    {"over": "Two bays loaded. Fire, or lay the third?", "asks": "The Freighter is size 4, and a Charge counts 1. You have two orders.", "answer": "Port stern, then Fire. Three on one side are a full side, and each counts double. That is 4.", "wrong": "Two Charges bring 2. The Freighter is size 4, so nothing happens to it."},
-    {"over": "A torpedo comes astern. Where do Fighters go?", "asks": "There is no bay at her stern, so no card can take that hit. The Fighters go out once. At whom?", "answer": "At the torpedo. The Line Boat only hits the Shutter.", "wrong": "The torpedo hits her stern: 3 districts."},
-    {"over": "She has just fired. No bay takes cards.", "asks": "Her bays are full of steam, and the Freighter fires at starboard middle. What can a card still do?", "answer": "Go out as a Tug beside that bay. It takes the hit.", "wrong": "That bay is open, and the hit goes in: 4 districts."}
-  ],
-  "where": {
-    "title": "Where to be, if you know cards",
-    "paragraphs": [{"title": "The wheel is a card that arrives next turn.", "text": "Don't ask where you want to be. Ask which side you want them on next turn."}, {"title": "Her shadow is removal.", "text": "It takes any size, and you announce it a turn ahead. It works on whoever cannot leave, so hold them there."}, {"title": "A foe she passes is a foe you play cards on.", "text": "A bay goes off at the first foe that comes past within four spaces. Where she goes chooses the target."}, {"title": "A side is a combo.", "text": "Two bays do nothing to a Freighter. The third makes all of them count double."}, {"title": "A loaded bay can still block.", "text": "Its card takes the next hit for her. Fire, and nothing is left there to take it."}, {"title": "Steam is the turn you're tapped out.", "text": "Before you fire, look at who fires at her next turn. Only a Tug can stand in the way then."}, {"title": "Load one side, show them the other.", "text": "Freighters come to the side with fewer cards. Meet them there with a Shutter while the far side fills."}, {"title": "Do not stay in your own wake.", "text": "A foe that fires from open water hits past any card, and only a Tug stops it. Go where the ice is whole."}]
-  }
+  ]
 }

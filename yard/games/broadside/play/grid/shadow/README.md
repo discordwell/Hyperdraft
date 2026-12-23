@@ -14,12 +14,12 @@
 |---|---|---|
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple) | at once |
-| `card:<uid>:me` | an order card for her or for all (Scramble, All Aboard, Again, Run Again, Full Ahead) | at once |
-| `card:<uid>:w-1`, `w1` | Hard Over, to port or to starboard | at once |
+| `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
+| `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **Beside a foe it stays with that foe; anywhere else it keeps that place beside her** | once a turn, for nothing |
 | `send:<ship id>:<foe id>` | the same as the nearest free place beside that foe | |
 | `send:<ship id>:s<id>` | a flight goes for one torpedo of theirs and takes it out when the turn ends | |
-| `send:<ship id>:<foe id>:pull` | a drilled Tug: it pulls that foe along instead of shoving it | |
+| `send:<ship id>:<foe id>:pull` | an upgraded Pusher: it pulls that foe along instead of shoving it | |
 | `send:<ship id>:b<bay>` | it goes into that bay now, takes what is shot at the bay, and is aboard when the turn ends: whole, fuel full, in the hand next turn | the bay is open and empty |
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
 
