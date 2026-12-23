@@ -6,7 +6,7 @@ import type { Group } from "../../../packages/run/src/index.ts";
  * What one does at the end of a turn. `settle`: gets on, sits, and is heavier each turn. `put`: stays on the floor, puts a crate on at one
  * end, then at the other. `climb`: gets on and goes to the higher end. `jump`: runs to the other end, jumps there. `tug`: stays on the
  * floor, goes to the end that hung lower when the turn began, and pulls at it; left alone,
- * he gets on. `lift`: its floor comes up under her end, and it lets somebody out.
+ * he gets on. `lift`: it is no body on the board, it stands at her end (beam.ts `Lift`).
  */
 export type Way = "settle" | "put" | "climb" | "jump" | "tug" | "lift" | "none";
 export type Kind = {
@@ -17,8 +17,6 @@ export type Kind = {
   readonly grip: number;
   readonly way: Way;
   readonly thing?: true;
-  /** When this one is through, the floor is. */
-  readonly chief?: true;
 };
 
 export const KINDS: Readonly<Record<string, Kind>> = {
@@ -27,7 +25,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   boy: { name: "The boy", want: 80, weight: 2, grip: 1, way: "jump" },
   widow: { name: "The widow who played", want: 128, weight: 2, grip: 3, way: "climb" },
   keeper: { name: "The caretaker", want: 72, weight: 2, grip: 3, way: "tug" },
-  lift: { name: "The lift", want: 146, weight: 0, grip: 9, way: "lift", chief: true },
+  lift: { name: "The lift", want: 0, weight: 0, grip: 9, way: "lift" },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
 
@@ -42,3 +40,13 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   meeting: { act: 1, rank: "hard", foes: ["boy", "keeper", "sitter"] },
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] },
 };
+
+/** One trip of the lift: how many squares its sign has, one for each weight, and who comes with it. */
+export type Trip = { readonly takes: number; readonly lets: readonly string[] };
+/** The first is full once the man has finished his lunch. The second is full only while both the aunts stand in it, who are never on the lid to be thrown. */
+export const TRIPS: readonly Trip[] = [
+  { takes: 6, lets: ["sitter", "boy"] },
+  { takes: 8, lets: ["boy", "aunt", "aunt"] },
+];
+/** After so many turns here its floor comes up 1 more under her end. */
+export const RISES = 2;

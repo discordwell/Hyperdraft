@@ -4,9 +4,9 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, clone, crack, crateAt, go, health, isLevel, isSomebody, isThing, leave, loadOf, middle, mount, onIt, other, over, people, plan, prop, put, slide, slope, still, tell, tip, turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, clone, crack, crateAt, go, health, isLevel, isThing, leave, loadOf, middle, mount, onIt, other, over, people, plan, prop, put, signOf, slide, slope, still, tell, tip, turnOver } from "./beam.ts";
 import { CARDS, type Piano, type Which } from "./cards.ts";
-import { KINDS } from "./foes.ts";
+import { KINDS, TRIPS } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -61,8 +61,8 @@ function begin(f: Fight): void {
 
 /** What a card asks to be pointed at: one of them, an end, or nothing. */
 const aimsAt = (f: Fight, uid: string): "foe" | "place" | null => words.aims(faceOf(f, uid).does);
-/** Whom a card can be played at: one who lets go stands on it, and the lift is nobody. */
-const targets = (f: Fight, uid: string): Body[] => people(f).filter((w) => isSomebody(w) && (w.place >= 0 || faceOf(f, uid).does.every((u) => u.v !== "startle")));
+/** Whom a card can be played at: one who lets go stands on it. */
+const targets = (f: Fight, uid: string): Body[] => people(f).filter((w) => w.place >= 0 || faceOf(f, uid).does.every((u) => u.v !== "startle"));
 
 /** Whether a key in the hand does this. */
 export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));
@@ -73,13 +73,13 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
   for (const u of faceOf(f, uid).does as readonly { readonly v: string; readonly e?: unknown }[]) {
     const e = end(u.e);
     const whys: Readonly<Record<string, () => string | null>> = {
-      startle: () => (onIt(f).some(isSomebody) ? null : "Nobody is on it."),
+      startle: () => (onIt(f).some((w) => !isThing(w)) ? null : "Nobody is on it."),
       shove: () => (onIt(f).length > 0 ? null : "Nobody is on it."),
       shake: () => (slope(f) === 0 ? "It is level: nobody slides." : onIt(f).length === 0 ? "Nobody is on it." : null),
       play: () => (isLevel(f) ? null : "It is not level."),
       middle: () => (f.who.some((w) => w.place === MID) ? "The middle is taken." : null),
-      mount: () => (f.who.some((w) => w.place < 0 && isSomebody(w)) ? null : "Nobody stands on the floor."),
-      still: () => (f.who.some((w) => w.place < 0 && isSomebody(w)) ? null : "Nobody stands on the floor."),
+      mount: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
+      still: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
       drop: () => (lowest(e) ? "That end is as low as it goes." : null),
       trade: () => (lowest(e) ? "That end is as low as it goes." : null),
       prop: () => (crateAt(f, e) === undefined ? "There is no crate on it." : f.prop[e] > 0 ? "A crate is under that end already." : null),
@@ -179,7 +179,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     shake(push, turn) {
       const dir = slope(f) > 0 ? -1 : 1, loose = new Set(onIt(f).map((w) => w.uid));
       if (turn) for (const w of onIt(f)) w.loose = true;
-      for (const w of onIt(f).sort((a, b) => (b.place - a.place) * dir)) if (w.place >= 0) go(f, w, dir, Infinity, loose, log, push);
+      for (const w of onIt(f).sort((a, b) => (b.place - a.place) * dir)) if (w.place >= 0 && f.who.includes(w)) go(f, w, dir, Infinity, loose, log, push);
       settles(loose);
     },
     shut: (e) => void (f.shut[e] = true),
@@ -208,9 +208,21 @@ const EACH: Readonly<Record<Stay, number>> = { far: 2, rock: 4, straps: 4, round
 function ride(f: Fight): number {
   const by = (e: End): number => {
     const steep = Math.min(f.reach[other(e)], f.h[other(e)] + 2) - f.floor[e] - 1;
-    return people(f).filter(isSomebody).reduce((n, w) => ((at) => n + Math.max(0, Math.min(w.want, steep * (e === 0 ? at + 1 : PLACES - at))))(w.place >= 0 ? w.place : w.side === 0 ? 0 : PLACES - 1), 0);
+    return people(f).reduce((n, w) => ((at) => n + Math.max(0, Math.min(w.want, steep * (e === 0 ? at + 1 : PLACES - at))))(w.place >= 0 ? w.place : w.side === 0 ? 0 : PLACES - 1), 0);
   };
   return Math.max(by(0), by(1));
+}
+
+/** How near the lift is to its last trip: what could stand in it together, weight for weight, and that nobody who is wanted there goes home before. */
+function fills(f: Fight): number {
+  const lift = f.lift!;
+  if (over(f) === "won") return 200;
+  let v = 70 * lift.gone;
+  if (!lift.here) return v + 8;
+  const could = f.who.reduce((n, w) => n + (w.place >= 0 || w.side === 1 ? w.weight : 0.5 * w.weight), 0);
+  v += 7 * Math.min(signOf(f), could);
+  for (const w of people(f)) v += Math.min(4, w.want * 0.06);
+  return v;
 }
 
 export const door: FightDoor<Fight> = {
@@ -220,15 +232,15 @@ export const door: FightDoor<Fight> = {
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
       dice, rules, cards: deck, healthMax, turn: 0, h: [Math.min(START, reach[0]), Math.min(START, reach[1])], reach, floor: [0, 0], arms: [0, 0], hold: [0, 0], shut: [false, false],
-      lean: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, began: [0, 0], owe: [0, 0], prop: [0, 0], laid: [false, false], times: {}, who: [], next: 1, down: null,
+      lean: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, began: [0, 0], owe: [0, 0], prop: [0, 0], laid: [false, false], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, next: 1, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0;
-    foes.forEach((id, i) => add(f, id, id === "lift" ? 1 : (((first + i) % 2) as End), Math.round(KINDS[id]!.want * rules.foeHits)));
+    foes.filter((id) => id !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * (foes.includes("lift") ? 1 : rules.foeHits))));
     // After noon everybody is home: one more of them on every floor.
     if ((own as { readonly late?: boolean } | undefined)?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * rules.foeHits));
     // They come round the turn, and one of them sits on it already: there is something to do in the first turn.
-    const sits = people(f).find((w) => !["put", "tug", "lift"].includes(KINDS[w.id]!.way));
+    const sits = people(f).find((w) => !["put", "tug"].includes(KINDS[w.id]!.way));
     if (sits !== undefined) sits.place = sits.side === 0 ? 2 : 6;
     begin(f);
     return f;
@@ -272,7 +284,7 @@ export const door: FightDoor<Fight> = {
     return then;
   },
   over,
-  health: (f) => ({ you: health(f), youMax: f.healthMax, foes: people(f).reduce((n, w) => n + w.want, 0), foesMax: people(f).reduce((n, w) => n + w.max, 0) }),
+  health: (f) => ({ you: health(f), youMax: f.healthMax, ...(f.lift === null ? { foes: people(f).reduce((n, w) => n + w.want, 0), foesMax: people(f).reduce((n, w) => n + w.max, 0) } : { foes: TRIPS.length - f.lift.gone, foesMax: TRIPS.length }) }),
   value(f) {
     if (f.down !== null) return -1000;
     // Where the ends would hang a turn later if nobody lifted a finger is how near the floor they really are.
@@ -284,10 +296,14 @@ export const door: FightDoor<Fight> = {
     const high = (n: number): number => Math.min(n, 4) + 0.4 * Math.max(0, n - 4);
     const lies = (g: Fight): number => high(Math.min(g.h[0] - g.floor[0], g.h[1] - g.floor[1]));
     let v = 5 * health(f) + 0.8 * lies(f) + 0.6 * (high(f.h[0]) + high(f.h[1])) + (later.down !== null ? -6.5 : 1.2 * lies(later) + 1.8 * health(later));
-    v += 0.055 * ride(f) - 1.3 * Math.abs(slope(f)) - 6 * (f.floor[0] + f.floor[1]);
-    // Whoever hangs from the low end or stands under it is out of reach: nothing slides him anywhere. Where one of them is all there is to it, the rest count for little.
-    const low = slope(f) > 0 ? 0 : 1, chief = f.who.some((w) => KINDS[w.id]!.chief);
-    for (const w of f.who) v -= isThing(w) ? 0.5 : (chief && !KINDS[w.id]!.chief ? 0.35 : 1) * (5 + w.want * 0.32) + (w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip ? 5.5 : 0);
+    v -= 1.3 * Math.abs(slope(f)) + 6 * (f.floor[0] + f.floor[1]);
+    // Whoever hangs from the low end or stands under it is out of reach: nothing slides him anywhere.
+    const low = slope(f) > 0 ? 0 : 1, away = (w: Body): boolean => w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip;
+    if (f.lift !== null) v += fills(f);
+    else {
+      v += 0.055 * ride(f);
+      for (const w of f.who) v -= isThing(w) ? 0.5 : 5 + w.want * 0.32 + (away(w) ? 5.5 : 0);
+    }
     for (const e of ENDS) v += (f.prop[e] > 0 ? 3 : 0) - 1.5 * f.owe[e];
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what], 0);
   },

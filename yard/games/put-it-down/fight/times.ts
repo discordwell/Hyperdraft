@@ -55,8 +55,16 @@ export function when(ev: Ev | null): When {
         case "walk": return ev.far === 0 ? plain(60, 120, 260) : plain(50, 50 + 150 * ev.far, 130 + 150 * ev.far);
         case "run": return ev.far === 0 ? plain(60, 120, 260) : plain(90, 90 + 68 * ev.far, 210 + 68 * ev.far);
         case "jump": return plain(140, 460, 700);
-        case "rise": return plain(100, 560, 680);
-        case "open": return plain(180, 420, 680);
+      }
+      break;
+    case "lift":
+      switch (ev.does) {
+        // Its doors are shut at `wind`, it goes at `at`, and is out of sight at `land`.
+        case "goes": return { wind: 420, at: 560, land: 1360, ms: ev.last === true ? 2900 : 1560 };
+        // It is there at `at`, and its doors are open at `land`.
+        case "comes": return { wind: 120, at: 820, land: 1080, ms: 1300 };
+        case "rises": return plain(100, 560, 720);
+        case "opens": return plain(180, 420, 760);
       }
       break;
     case "go": return ev.last === true ? plain(420, 420, 1900) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));

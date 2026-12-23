@@ -3,7 +3,7 @@
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
-import { BODY, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
+import { BODY, CABIN, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
 import { PRESS, passes, when } from "../fight/times.ts";
 import { type Painted, painted } from "./art.tsx";
 import { INK } from "./skin.tsx";
@@ -26,6 +26,9 @@ export const grandAt = (l: Lay, h: Two): string => `translate(${l.x[0]}px, ${(yO
 export const boxAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - p.up - BODY + 2}px) rotate(${p.turn}deg) scale(${p.sx * p.face}, ${p.sy})`;
 export const shadeAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - 7}px) rotate(${Math.abs(p.turn) < 40 ? p.turn : 0}deg) scale(${Math.max(0.3, 1 - p.up / 190)}, 1)`;
 export const chipAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - p.up - BODY - 26}px)`;
+/** The lift's cabin on its floor, so many rungs up, or `down` its shaft until nothing of it is seen; and one of its doors, `shut` 0 to 1. */
+export const cabinAt = (l: Lay, floor: number, down: number): string => `translateY(${down * (CABIN.h + CABIN.sign + TOP * l.u) - floor * l.u}px)`;
+export const doorAt = (side: 0 | 1, shut: number): string => `translateX(${(side === 0 ? -1 : 1) * 100 * (1 - shut)}%)`;
 /** One of the two: the box he stands in, squashed as his knees bend, and the arm from his shoulder to the piano's end. */
 export const TALL = [176, 142] as const, WIDE = [40, 56] as const;
 export function moverAt(l: Lay, e: End, h: number, floor: number, knee = 0, back = 0): { readonly box: string; readonly arm: string } {
@@ -149,6 +152,10 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
     holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)))));
     if (was.floor[e] !== now.floor[e]) film(root.querySelector(`[data-floor="${e}"] > div`), ms, (t) => ({ transform: `translateY(${(TOP - moves.floor(t)[e]) * l.u}px)` }));
+  }
+  if (ev.t === "lift") {
+    for (const el of root.querySelectorAll("[data-cabin]")) film(el, ms, (t) => ({ transform: cabinAt(l, moves.floor(t)[1], moves.cabin(t).down) }));
+    for (const side of [0, 1] as const) film(find(`data-door="${side}"`), ms, (t) => ({ transform: doorAt(side, moves.cabin(t).shut) }));
   }
   const carry = (b: Body, over: number, own: boolean, box: Element | null, shade: Element | null, pose: (t: number) => Pose): void => {
     film(box, over, (t) => ((p) => ({ transform: boxAt(p), opacity: p.there }))(pose(t)), own);

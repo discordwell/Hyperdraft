@@ -237,8 +237,15 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
         case "walk": return ev.far === 0 ? steps(1, 60, 0, -3) : steps(ev.far * 2, wind + 60, 75, -1);
         case "run": return ev.far === 0 ? steps(1, 60, 0, -3) : steps(ev.far, wind + 34, 68, 1).map((a) => ({ ...a, rate: a.rate! * 1.3 }));
         case "jump": return [{ sound: "over", after: wind, rate: 1.4, gain: -4 }, { sound: "lands", after: at }];
-        case "rise": return [{ sound: "lift.rises" }];
-        case "open": return [{ sound: "lift.opens" }];
+      }
+      break;
+    case "lift":
+      switch (ev.does) {
+        // The bell, the doors, and it goes.
+        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...(ev.last === true ? [{ sound: "goes.last", after: land }] : [])];
+        case "comes": return [{ sound: "lift.rises", after: wind }, { sound: "note.5", after: at, gain: -5 }, { sound: "lift.opens", after: at }];
+        case "rises": return [{ sound: "lift.rises" }];
+        case "opens": return [{ sound: "lift.opens" }];
       }
       break;
     case "go": return ev.last === true ? [{ sound: "goes.last", after: 260 }, ...steps(9, 900, 115, 0, 1.6)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);

@@ -44,13 +44,6 @@ describe("whoever can't hold on", () => {
 
 describe("the people", () => {
   test("a caretaker left alone gets on, so that something can be done about him", () => expect(landing([5, 5], [["keeper", -1]]).who[0]!.plan).toMatchObject({ do: "on" }));
-  test("what falls into the lift pushes its floor down", () => {
-    const f = landing([5, 5], [["lift", -1, 40], ["sitter", 1, 30]]);
-    f.floor[1] = 2;
-    const g = act(f, "lift:1=3");
-    expect(g.floor[1]).toBe(0);
-    expect(wants(g)["lift"]).toBe(24);
-  });
 });
 
 test("what is shown before END TURN is what happens", () => {

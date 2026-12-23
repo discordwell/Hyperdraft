@@ -2,7 +2,7 @@
 // here draws; board.tsx reads it frame by frame into the page's own animations. A figure is a box that stands on its feet: it is carried,
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
-import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, kindOf, under as underOf } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, inLift, kindOf, under as underOf } from "./beam.ts";
 import { GO_EACH, PRESS, falls, when } from "./times.ts";
 
 export const THICK = 62;
@@ -21,6 +21,9 @@ export const layIn = (r: Rect): Lay => {
   const long = Math.min(r.w * 0.5, 920);
   return { x: [r.x + (r.w - long) / 2, r.x + (r.w + long) / 2], edge: [r.x - BODY, r.x + r.w + BODY], floor: r.y + r.h - FOOT, u: Math.min(52, (r.h - FOOT - LEG - THICK - BODY - 34) / TOP) };
 };
+/** The lift stands behind her end and to the right of it: where its cabin is, and how high, sign and roof over it. */
+export const CABIN = { w: 252, h: 244, sign: 74 } as const;
+export const cabinIn = (l: Lay): { readonly x: number; readonly w: number } => ((x) => ({ x, w: Math.min(CABIN.w, l.edge[1] - BODY - x) }))(l.x[1] + 142);
 /** How high the ends are drawn: one that lies on the floor stands on its wheel, which is a little way in from it. */
 export const lain = (f: { readonly h: Two; readonly down: End | null }): Two => (f.down === null || f.h[f.down] > 0 ? f.h : f.down === 0 ? [-WHEEL * f.h[1], f.h[1]] : [f.h[0], -WHEEL * f.h[0]]);
 /** Where its outer legs are, as a share of its length (board.tsx), and what that lifts an end by for each rung of the other one. */
@@ -36,14 +39,17 @@ export function onLid(l: Lay, h: Two, place: number): Spot {
   return { x: l.x[0] + (l.x[1] - l.x[0]) * t, y: yOf(l, h[0] + (h[1] - h[0]) * t) - THICK, turn: tilt(l, h) };
 }
 /** Where one's feet are. */
-export function spotOf(l: Lay, f: { readonly who: readonly Body[]; readonly h: Two; readonly floor: Two }, w: Body): Spot {
+export function spotOf(l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Two; readonly floor: Two }, w: Body): Spot {
   if (w.place >= 0) return onLid(l, f.h, w.place);
-  const row = f.who.filter((x) => x.place < 0 && x.side === w.side && kindOf(x).way !== "lift");
+  const row = f.who.filter((x) => x.place < 0 && x.side === w.side);
   const i = row.findIndex((x) => x.uid === w.uid);
-  const lift = f.who.some((x) => kindOf(x).way === "lift") && w.side === 1;
+  if (w.side === 1 && f.lift?.here === true) {
+    const c = cabinIn(l), n = Math.max(1, row.length), each = Math.min(74, (c.w - 104) / Math.max(1, n - 1));
+    return { x: c.x + c.w / 2 + (Math.max(0, i) - (n - 1) / 2) * each, y: l.floor - f.floor[1] * l.u, turn: 0 };
+  }
   // However many they are, the last of them still stands on the landing.
   const step = Math.min(116, (l.x[0] - ASIDE - l.edge[0] - 1.6 * BODY) / Math.max(1, row.length - 1));
-  return { x: w.side === 0 ? l.x[0] - ASIDE - i * step : l.x[1] + ASIDE + i * step, y: l.floor - (lift ? f.floor[1] * l.u : 0), turn: 0 };
+  return { x: w.side === 0 ? l.x[0] - ASIDE - i * step : l.x[1] + ASIDE + i * step, y: l.floor, turn: 0 };
 }
 
 /** How a box stands: its feet, its lean in degrees, how it is squashed, how high it is over what it stands on, whether it looks the other way (1 to -1), how much of it is still there. */
@@ -54,6 +60,8 @@ export type Moves = {
   readonly ms: number;
   h(t: number): Two;
   floor(t: number): Two;
+  /** The lift: how far it is down its shaft, 0 where it stands to 1 where it is out of sight, and how far its doors are shut. */
+  cabin(t: number): { readonly down: number; readonly shut: number };
   /** How far a mover's knees give, 0 to 1, and how far he leans back from the piano, in degrees. */
   knee(e: End, t: number): number;
   back(e: End, t: number): number;
@@ -119,8 +127,8 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
   const force = ev?.t === "slide" ? (0.25 + 0.75 * Math.min(1, ev.far / 8)) * (ev.off === undefined && Object.keys(ev.lost).length === 0 ? 0.35 : 1) : 0.5;
   /** Whoever pushed him: a slide that begins a step comes from a hand of ours. */
   const pushes: End | null = ev?.t === "slide" && (m.nth ?? 0) === 0 ? (ev.dir > 0 ? 0 : 1) : null;
-  /** Whom he falls on: who stands there, and the lift under him. */
-  const under = ev?.t === "slide" && ev.off !== undefined ? underOf(was, ev.off, ev.uid).reverse() : [];
+  /** Whom he falls on. */
+  const under = ev?.t === "slide" && ev.off !== undefined ? underOf(was, ev.off, ev.uid) : undefined;
   if (ev !== null && "lost" in ev) for (const uid of Object.keys(ev.lost)) count.set(uid, land);
 
   if (ev?.t === "slide" && ev.off === undefined && one !== undefined) dipAt(one.place, at, 0.22 * force);
@@ -160,7 +168,12 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
     };
     return [each(0), each(1)];
   };
-  const floor = (t: number): Two => ENDS.map((e) => mix(was.floor[e], now.floor[e], ev?.t === "act" ? smooth(part(t, wind, at)) : soft(part(t, land, land + 200))) + (ev?.t === "act" && ev.does === "rise" && was.floor[e] !== now.floor[e] ? 0.06 * give(t, at, 120) : 0)) as unknown as Two;
+  /** Its floor comes with it and goes with it, and jerks as it comes up a rung. */
+  const floor = (t: number): Two => ENDS.map((e) => (ev?.t !== "lift" ? now.floor[e] : ev.does === "goes" ? mix(was.floor[e], now.floor[e], soft(part(t, at, at + 260))) : mix(was.floor[e], now.floor[e], smooth(part(t, ev.does === "comes" ? at - 260 : wind, at))) + (was.floor[e] === now.floor[e] ? 0 : 0.08 * give(t, at, 160)))) as unknown as Two;
+  const cabin = (t: number): { readonly down: number; readonly shut: number } =>
+    ev?.t === "lift" && ev.does === "goes" ? { down: falls(part(t, at, land)), shut: smooth(part(t, wind - 260, wind)) }
+    : ev?.t === "lift" && ev.does === "comes" ? { down: 1 - soft(part(t, wind, at)), shut: 1 - smooth(part(t, at, land)) }
+    : { down: now.lift?.here === false ? 1 : 0, shut: now.lift?.here === false ? 1 : 0 };
   const knee = (e: End, t: number): number => {
     let k = 0;
     if (ev?.t === "tip" && !down.includes(e)) k = ev.to[e] > ev.from[e] ? 0.9 * smooth(part(t, 0, wind)) * (1 - soft(part(t, wind, at))) : ev.to[e] < ev.from[e] ? 0.45 * give(t, at, w8.ms - at, 2) : 0;
@@ -190,7 +203,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
     }
     const edge = onLid(l, H, lip);
     const home = now.who.some((x) => x.uid === b.uid) ? spotOf(l, { ...now, floor: floor(t) }, b) : { x: edge.x + dir * (110 + 14 * far), y: spotOf(l, { ...now, floor: floor(t) }, { ...b, side: off, place: -1 }).y, turn: 0 };
-    const first = under[0] === undefined ? null : spotOf(l, was, under[0]);
+    const first = under === undefined ? null : spotOf(l, was, under);
     // On somebody's head first, and off it.
     const hits = first === null ? home : { x: first.x - dir * 10, y: first.y - BODY * 0.62, turn: 0 };
     const spins = far >= 6 ? 360 : 0;
@@ -243,26 +256,25 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
         const u = smooth(part(t, at + 40, w8.ms)), k = steps(u, Math.abs(s1.x - s0.x)), to = before?.side === 0 ? 1 : -1;
         return stand({ x: mix(s0.x, s1.x, u), y: mix(s0.y, s1.y, u), turn: t < at ? to * (-8 * arc(part(t, 0, wind)) + 14 * arc(part(t, wind, at))) : k.rock }, { up: k.up });
       }
-      case "rise": return stand({ ...s1, x: s1.x + (t > wind && t < at ? 2 * Math.sin(t / 11) : 0) }, squash(0.06 * ring(t, at, 120)));
-      case "open": return stand(s1, { sx: 1 + 0.09 * arc(part(t, 0, at)), sy: 1 - 0.03 * arc(part(t, 0, at)) });
       default: return stand(s1);
     }
   };
 
   return {
-    ms: w8.ms, h, floor, knee, back, falls: count,
+    ms: w8.ms, h, floor, cabin, knee, back, falls: count,
     body(b, t) {
       const H = h(t), F = floor(t);
       const was_ = old(b.uid), is = now.who.find((x) => x.uid === b.uid);
       if (b.uid === actor) return ev?.t === "slide" ? slides(is ?? b, t, H) : acts(is ?? b, t, H);
-      if (is === undefined) return stand(spotOf(l, { ...was, h: H, floor: F }, b), { there: 0 });
+      // Whoever goes down with the lift is seen in it until its doors are shut.
+      if (is === undefined) return stand(spotOf(l, { ...was, h: H, floor: F }, b), { there: ev?.t === "lift" && t < wind ? 1 : 0 });
       const s = spotOf(l, { ...now, h: H, floor: F }, is);
       if (was_ === undefined) {
-        // Somebody new: thrown on by her, let out by the lift, or put on by a hand of ours.
+        if (ev?.t === "lift") return stand(s, { there: part(t, ev.does === "comes" ? at : wind, ev.does === "comes" ? at + 30 : at), ...(ev.does === "comes" ? {} : squash(0.12 * ring(t, at, 220))) });
+        // Somebody new: thrown on by her, or put on by a hand of ours.
         if (ev?.t === "act" && one !== undefined && before !== undefined) {
           const out = spotOf(l, { ...was, h: H, floor: F }, before);
           if (ev.does === "put") return ((u) => stand({ x: mix(out.x, s.x, u), y: mix(out.y - 40, s.y, u), turn: s.turn * u + 180 * (1 - u) * (one.side === 0 ? 1 : -1) }, { up: arc(u) * 90, there: t < wind ? 0 : 1, ...(t < at ? {} : squash(0.3 * ring(t, at, 220))) }))(part(t, wind, at));
-          return ((u) => ((k) => stand({ x: mix(out.x, s.x, u), y: s.y, turn: k.rock }, { up: k.up, there: part(t, wind, wind + 80), sx: 0.7 + 0.3 * u, sy: 0.7 + 0.3 * u }))(steps(u, Math.abs(s.x - out.x) + 120)))(smooth(part(t, wind, w8.ms)));
         }
         return s.turn === 0 && is.place < 0 ? stand(s, { there: part(t, 0, 160) }) : stand(s, { up: 170 * (1 - part(t, 0, at) ** 2), there: part(t, 0, 60), ...squash(0.32 * ring(t, at, 130)) });
       }
@@ -270,7 +282,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
         const s0 = spotOf(l, { ...was, h: H, floor: F }, was_);
         const u = smooth(part(t, land, land + 240)), k = steps(u, Math.abs(s.x - s0.x));
         const stood = { ...s, x: mix(s0.x, s.x, u) };
-        if (ev?.t === "slide" && under.some((x) => x.uid === b.uid)) return stand({ ...stood, turn: ev.dir * 9 * ring(t, land, 260) }, squash((b.uid === under[0]!.uid ? 0.46 : 0.3) * (0.5 + 0.5 * force) * ring(t, land, 280)));
+        if (ev?.t === "slide" && under?.uid === b.uid) return stand({ ...stood, turn: ev.dir * 9 * ring(t, land, 260) }, squash(0.46 * (0.5 + 0.5 * force) * ring(t, land, 280)));
         if (Math.abs(s.x - s0.x) > 6) return stand({ ...stood, turn: k.rock }, { up: k.up });
       }
       if (ev === null) return stand(s);

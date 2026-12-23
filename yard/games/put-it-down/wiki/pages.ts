@@ -6,7 +6,7 @@ import { ARTIFACTS } from "../content/artifacts.ts";
 import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import type { Way } from "../fight/foes.ts";
-import { KINDS } from "../fight/foes.ts";
+import { KINDS, RISES, TRIPS } from "../fight/foes.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -18,7 +18,7 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
 const DOES: Readonly<Record<Way, string>> = {
   settle: "Gets on, sits, and weighs 1 more each turn, twice.", put: "Stays on the floor and puts a crate on, at one end and then at the other.", climb: "Gets on and goes 3 places towards the higher end each turn.",
   jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Stays on the floor, goes to the end that hung lower when the turn began, and pulls at it. When nobody else is left he gets on himself.",
-  lift: "Its floor comes up under her end, and it lets people out. What falls off her end falls into it, and its floor goes down by the weight.", none: "Wants nothing.",
+  lift: `Stands at her end. Everything on the floor there stands in it, and each weight lights a square of its sign. When all are lit it goes down with them, and they are home. Whoever is in it when the turn ends gets out again. It makes ${TRIPS.length} trips and takes ${TRIPS.map((t) => t.takes).join(", then ")} (1 less on Regular), and each time it is away for a turn. Every ${RISES} turns its floor comes up 1 under her end. If somebody goes home by himself, another gets out of it.`, none: "Wants nothing.",
 };
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost} strength, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
@@ -33,7 +33,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${costs(id, now.cost)}${now.text}`, ...(up === null ? [] : [`Tuned: ${costs(id, up.cost)}${up.text}`])]);
   }),
   ...Object.keys(ARTIFACTS).map((id) => page("trophy", `r:${id}`, NAMES[id] ?? id, [words.artifactWords(id)])),
-  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides at a slope of ${k.grip}.` : ""}`, DOES[k.way]])),
+  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides at a slope of ${k.grip}.` : ""}`]), DOES[k.way]])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["thing on the lid", "things on the lid"], build: "1", pages };
