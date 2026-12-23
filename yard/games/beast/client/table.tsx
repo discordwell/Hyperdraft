@@ -439,7 +439,7 @@ export function sizeOf(enemy: string, g: Game = game): FigureSize {
 }
 
 /** The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none. */
-export const atTheDoor = (cage: Pick<CageView, "things" | "oneHand"> | null): number | null => cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard" && cage.oneHand?.asleep.includes(x.uid) !== true)?.uid ?? null;
+export const atTheDoor = (cage: Pick<CageView, "things"> | null): number | null => cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard")?.uid ?? null;
 /** How much nearer the cage he stands for it, in his own heights. */
 const DOOR_STEP = 0.4;
 

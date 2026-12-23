@@ -63,12 +63,4 @@ describe("the Night Guard", () => {
     const shut = playIn(playIn(playIn(g, 1), 2), 3);
     expect(cells(shut)).toEqual([["beast_a2_clerk"]]);
   });
-
-  it("asleep in a room one hand long he has his hand on nothing, and once a card has woken him he has", () => {
-    const f = foeFight(["guard", at("clerk", CLERK), at("clerk", CLERK)], ["surprise", "surprise", "surprise"], { bars: 40, before: (_es, c) => void (c.oneHand = { woken: [], trophies: [] }) });
-    const slept = playIn(f, 0, 1);
-    expect([inside(slept), slept.signs]).toEqual([[1], []]);
-    const woken = playIn(slept, 1, 0);
-    expect([cells(woken), woken.signs.map((s) => s.kind)]).toEqual([[["beast_a2_clerk"]], ["shutsDoor"]]);
-  });
 });

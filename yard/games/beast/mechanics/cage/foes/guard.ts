@@ -17,9 +17,7 @@ export const guard: Foe = {
   ],
   done: (x) => {
     const caged = x.kit.caged().map((th) => th.uid);
-    // One asleep in a room of one hand has his hand on nothing.
-    const sleeps = x.s.oneHand !== undefined && !x.s.oneHand.woken.includes(x.uid);
-    if (x.inside || sleeps || caged.length === 0) return;
+    if (x.inside || caged.length === 0) return;
     const short = x.kit.short();
     if (short > 0) {
       for (const uid of caged) x.kit.getOut(uid, { foe: x.uid, kind: "walksOut", n: short });
