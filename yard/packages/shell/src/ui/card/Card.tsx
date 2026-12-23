@@ -34,7 +34,7 @@ import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
 import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { NAME_INK, NAME_LINE, nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
+import { NAME_INK, NAME_LINE, nameBox, nameSteps, nameStepsOver, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -99,6 +99,8 @@ export type CardProps = {
   readonly wordsFirst?: boolean | undefined;
   /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
   readonly nameLeast?: number | undefined;
+  /** The size a title of two words or more takes two lines at, before it goes under it on one (name.ts `nameStepsOver`). */
+  readonly nameWraps?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
   readonly windowMost?: number | undefined;
   /**
@@ -798,13 +800,13 @@ export function Card(props: CardProps) {
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = f.title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names = nameLeast === undefined ? nameSteps(narrow, words) : phoneNameSteps(narrow, words, nameLeast);
+  const names = nameLeast === undefined ? (props.nameWraps === undefined ? nameSteps(narrow, words) : nameStepsOver(narrow, words, props.nameWraps)) : phoneNameSteps(narrow, words, nameLeast);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}|${props.wordsFirst === true}|${band}|${grows}`;
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}|${props.wordsFirst === true}|${props.nameWraps ?? 0}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);

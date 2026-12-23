@@ -234,7 +234,7 @@ const share = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(
 export function Progress(props: { readonly line: ProgressLine; readonly style?: CSSProperties }) {
   return (
     <div {...{ [ATTR.dress]: "progress" }} style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px", height: PROGRESS_H, ...props.style }}>
-      <span className="small" style={{ flex: "none" }}>
+      <span className="small" style={{ flex: "none", fontSize: "var(--fs-md)", lineHeight: 1 }}>
         {props.line.word}
       </span>
       {props.line.parts.map((p, i) => (

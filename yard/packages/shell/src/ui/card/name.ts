@@ -40,6 +40,13 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...last];
 }
 
+/** The same sizes for a game that keeps its titles large (`CardProps.nameWraps`): two lines at `px` or over come before one line under it. */
+export function nameStepsOver(narrow: boolean, words: boolean, px: number): readonly NameStep[] {
+  const steps = nameSteps(narrow, words);
+  const over = steps.filter((s) => !s.wrap && s.px >= px);
+  return [...over, ...(words ? [{ px, wrap: true }] : []), ...steps.filter((s) => !over.includes(s))];
+}
+
 /**
  * The title's sizes on a phone, where no title is under 11 px (`PHONE.text`): the steps at 11 or more, its words whole;
  * then those words with the display face's tracking taken out, then tightened, so one too wide for its line at 11 px

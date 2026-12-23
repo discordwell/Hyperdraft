@@ -766,7 +766,7 @@ export function Peek(props: { readonly card: HandCard; readonly slot: { readonly
   return (
     <div data-peek="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: w, height: h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
       <LoudOver face={faceOf(props.card, -1, props.o)} w={w} h={h}>
-        <Card face={faceOf(props.card, -1, props.o)} w={w} h={h} zone="peek" playable={props.card.playable} kindWord={false} textLeast={wordsLeast(w)} />
+        <Card face={faceOf(props.card, -1, props.o)} w={w} h={h} zone="peek" playable={props.card.playable} kindWord={false} textLeast={wordsLeast(w)} nameWraps={wordsLeast(w)} />
       </LoudOver>
     </div>
   );
@@ -1163,7 +1163,7 @@ const inTheAir = (f: CardFace, w: number, h: number): ReactNode => {
   const face = loudOff(f, w) ? { ...f, cost: null } : f;
   return (
     <LoudOver face={face} w={w} h={h}>
-      <Card face={face} w={w} h={h} kindWord={false} textLeast={wordsLeast(w)} />
+      <Card face={face} w={w} h={h} kindWord={false} textLeast={wordsLeast(w)} nameWraps={wordsLeast(w)} />
     </LoudOver>
   );
 };
@@ -1173,7 +1173,7 @@ export function LoudOffCard(props: { readonly face: CardFace; readonly w: number
   const f = props.face;
   return (
     <LoudOver face={{ ...f, cost: null }} w={props.w} h={props.h}>
-      <Card face={{ ...f, cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} spine={props.spine} says={props.says} textLeast={wordsLeast(props.w)} onPointerDown={props.onPointerDown} />
+      <Card face={{ ...f, cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} spine={props.spine} says={props.says} textLeast={wordsLeast(props.w)} nameWraps={wordsLeast(props.w)} onPointerDown={props.onPointerDown} />
     </LoudOver>
   );
 }
@@ -2625,7 +2625,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             ) : (
               // A spine's name and numbers are drawn by `SpineMarks`, so the shell's own spine name is not asked for (no
               // `inSight`): a spine named twice read its name twice.
-              <Card face={whole} w={r.w} h={r.h} zone={ZONE.hand} playable={playable} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={says} textLeast={wordsLeast(r.w)} onPointerDown={down} />
+              <Card face={whole} w={r.w} h={r.h} zone={ZONE.hand} playable={playable} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={says} textLeast={wordsLeast(r.w)} nameWraps={wordsLeast(r.w)} onPointerDown={down} />
             );
             // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
@@ -2755,7 +2755,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other")} box={l.ends} send={send} disabled={false} />
       )}
       {/* At END TURN's right hand, a disc of its make (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
-      <UndoButton style={{ ...at(l.undo), padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
+      <UndoButton style={{ ...at(l.undo), fontSize: 15.5, letterSpacing: 0, padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
         draw={inTheAir}

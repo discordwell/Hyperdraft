@@ -67,7 +67,7 @@ export function HpNumbers(props: { readonly figure: FigureId; readonly hp: numbe
   return (
     <span className="display" style={{ fontSize: fs(22 * props.u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
       <span data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
-      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
+      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 16 * props.u) }}>
         /{props.max}
       </span>
     </span>

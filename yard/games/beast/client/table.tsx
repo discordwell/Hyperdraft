@@ -392,7 +392,9 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /** A card's size in a hand's row, and the gap between two. */
 export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
-const SLOT_GROWS = { w: 48, h: 30, perPx: 0.25 } as const;
+const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
+/** What a grown card takes of the room under it before the band grows with it. */
+const UNDER_CARDS = 18;
 /**
  * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
@@ -404,8 +406,8 @@ export function slotOf(size: { readonly w: number; readonly h: number }): SlotSi
   const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
   return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
 }
-/** The least size the words of a grown hand card are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
-export const HAND_WORDS = 14;
+/** The least size the words and the name of a grown hand card are drawn at, in design px (Card `textLeast`, `nameWraps`): a hand is read without hovering it, 16 px in a window 1728 wide (asked for so, 2026-12-23). */
+export const HAND_WORDS = 16;
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
  * chip's one digit is 38 px at its size, in a spine's room of its width less 5 px each side). Regression (T7 r10 p1,
@@ -628,7 +630,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const { w } = win;
   const slot = slotOf(i.box.size);
   // The band grows with its cards.
-  const bandH = BAND_H + slot.h - SLOT.h;
+  const bandH = BAND_H + Math.max(0, slot.h - SLOT.h - UNDER_CARDS);
   const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
   // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.

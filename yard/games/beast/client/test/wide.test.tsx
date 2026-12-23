@@ -3,6 +3,7 @@
 // hand of five was read by hovering each card. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wide.test.tsx
 
+import { nameStepsOver } from "../../../../packages/shell/src/ui/card/name.ts";
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -54,8 +55,14 @@ describe("the hand in a wide window", () => {
     expect(l.ends.x + l.ends.w).toBeLessThanOrEqual(box.size.w - 10);
   });
 
-  it("draws its words no smaller than 14 px of the window", () => {
-    expect(HAND_WORDS * box.scale).toBeGreaterThanOrEqual(14);
+  // Asked for so, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
+  it("draws its words no smaller than 16 px of the window, and a name of two words on two lines before it goes under that", () => {
+    expect(HAND_WORDS * box.scale).toBeGreaterThanOrEqual(16);
+    const steps = nameStepsOver(false, true, HAND_WORDS);
+    const two = steps.findIndex((s) => s.wrap);
+    expect(steps.slice(0, two + 1).every((s) => s.px >= HAND_WORDS)).toBe(true);
+    expect(steps.slice(two + 1).every((s) => s.px < HAND_WORDS), "and all the smaller ones after").toBe(true);
+    expect(nameStepsOver(false, false, HAND_WORDS).slice(0, 2).map((s) => s.wrap), "one word stays on its line").toEqual([false, false]);
   });
 
   it("keeps every card at its size of before up to 1440 px wide", () => {
