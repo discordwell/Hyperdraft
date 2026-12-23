@@ -28,7 +28,7 @@ type Site = {
 /** Opens the older build, and gives what stands there from then on. */
 async function opened(page: Page): Promise<Site> {
   const site: Site = { live: "older" };
-  const script = /<script type="module"[^>]* src="\.\/([^"]+)"/.exec(await (await page.request.get("index.html")).text())![1]!;
+  const script = /<(?:script type="module"[^>]* src|link [^>]*data-early-script href)="\.\/([^"]+)"/.exec(await (await page.request.get("index.html")).text())![1]!;
   await page.route(/\/index\.html$/, async (r) => {
     if (site.stalled === true) return;
     const body = await (await page.request.get("index.html")).text();
