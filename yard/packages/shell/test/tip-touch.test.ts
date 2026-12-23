@@ -301,7 +301,8 @@ describe("a control held by a finger for its words, then pressed", () => {
     const said = { presses: 0, waits: false };
     const el = { isConnected: true } as HTMLElement;
     const press: Press = { id: tips.id(), el, from: el, words: () => ({ title: "Deck", line: "Every card you own." }), acts: true, took: () => void (said.waits = true), untook: () => void (said.waits = false) };
-    const send = (type: string, more: object = {}) => (win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), more)), undefined);
+    // Every event is stamped by the test's own clock, on which the finger stays down.
+    const send = (type: string, more: object = {}) => void win.dispatchEvent(Object.defineProperty(Object.assign(new Event(type, { cancelable: true }), more), "timeStamp", { value: performance.now() }));
     const click = () => {
       const e = new Event("click", { cancelable: true });
       win.dispatchEvent(e);
@@ -311,10 +312,11 @@ describe("a control held by a finger for its words, then pressed", () => {
     };
     const hold = (ends: "pointerup" | "pointercancel") => {
       send("pointerdown", { pointerType: "touch", ...at() });
-      tips.touchDown(press, at());
+      tips.touchDown(press, { ...at(), timeStamp: performance.now() });
       vi.advanceTimersByTime(TIP_PRESS_MS + 300);
-      expect(open(tips)).toBe("Deck");
       send(ends, { pointerType: "touch", ...at() });
+      // Its words stay for it to read: the lift was a hold's, not a tap's.
+      expect(open(tips)).toBe("Deck");
     };
     return { said, send, click, hold };
   };
