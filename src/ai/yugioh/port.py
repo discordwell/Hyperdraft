@@ -29,9 +29,15 @@ class DuelGame:
     duel: Duel
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+    # In a look ahead, while its seat may still put a card on its own chain: how it stands when it does not. No field, for a
+    # match on the disk has none.
+    settled = None
 
     def copied(self) -> "DuelGame":
-        return DuelGame(self.duel.copy(), [dict(p) for p in self.plays], self._core_world_seat)
+        new = DuelGame(self.duel.copy(), [dict(p) for p in self.plays], self._core_world_seat)
+        if self.settled is not None:
+            new.settled = self.settled.copy()
+        return new
 
 
 def move_id(move: Move) -> str:
