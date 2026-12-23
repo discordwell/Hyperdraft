@@ -258,6 +258,9 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+  // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
+  const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
+  root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
   flushSync(() =>
     createRoot(root).render(
       <StoreContext.Provider value={store}>
