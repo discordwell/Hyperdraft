@@ -416,23 +416,21 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "behind-stops": {
     says: "fact",
-    shows: "on Hard in Act 2 from the third turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn two it takes it whole with none",
+    shows: "on Hard in Act 2 from the second turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn one it takes it whole with none",
     play: () => {
       const deck: Card[] = [["wall", 3], "brace", "behindstones", "getbehind"];
       const hole: Setup = { place: "salt", foes: [{ hit: 8 }], hard: 2 };
-      const third = (row: string) => {
+      const second = (row: string) => {
         const f = fight(deck, hole).work("wall@1");
-        const second = f.hp;
-        f.work();
-        expect([second, f.hp]).toEqual([HP, HP]);
+        expect(f.hp).toBe(HP);
         const stood = f.on(1)!.health;
         f.work(row);
         return { lost: HP - f.hp, wall: f.on(1)!.health - stood };
       };
-      const none = third("");
+      const none = second("");
       expect(none.lost).toBe(4);
-      for (const row of ["brace@2", "behindstones@2"]) expect(third(row).lost, row).toBe(0);
-      const all = third("getbehind@2");
+      for (const row of ["brace@2", "behindstones@2"]) expect(second(row).lost, row).toBe(0);
+      const all = second("getbehind@2");
       expect([all.lost, none.wall - all.wall]).toEqual([0, 4]);
     },
   },

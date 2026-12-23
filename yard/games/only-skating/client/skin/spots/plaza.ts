@@ -74,7 +74,7 @@ const set: SpotSet = {
       written(f, 74, 26, [118, -18, 8], card(74, 26, 'UNTITLED'));
       const feet = [[.196, 16], [.332, 16]] as const;
       ropes(k.pin(.262, floor, 3.24), feet.map(([u, g]) => [(u-.262)*2300, 0, g]), 92, P.lip, 22);
-      ropes(posts, [[-128, 0, 50], [128, 0, 50], [112, 8, -90], [-112, 8, -90]], 128, P.lip, 34, true);
+      ropes(posts, [[-150, 0, 50], [150, 0, 50], [132, 8, -90], [-132, 8, -90]], 158, plain(0xa83246), 40, true);
     }
     const hush = k.back(-11.5);
     // The far wall of the place, and the one door in it.
@@ -83,7 +83,7 @@ const set: SpotSet = {
 
     const show = (t: number) => { glows.forEach((g, i) => { g.visible = t*6>i+.001; }); warm.visible = t>.01; warm.material.uniforms['push']!.value = t; };
     show(0);
-    const rise = (t: number) => { if (posts) { const e = 1-(1-t)**3; posts.visible = t>0; posts.position.y = -170*(1-e); } };
+    const rise = (t: number) => { if (posts) { const e = 1-(1-t)**3; posts.visible = t>0; posts.position.y = -200*(1-e); } };
     rise(0);
     return {
       play: late ? { rope(t, where) { if (where) k.move(posts!.parent as T.Group, where); rise(t); } } : { ledges: show },

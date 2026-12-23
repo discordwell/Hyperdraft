@@ -6,7 +6,7 @@
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/fight.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, GameState, IntentView, Observation, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
@@ -53,11 +53,11 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, withoutPeek } from "../table.tsx";
+import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
-import { nextFace } from "../peek.tsx";
+import { peekToldBy } from "../hints.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
@@ -774,8 +774,24 @@ describe("a waiting figure's words", () => {
     expect(wakeWords(after(joins)!).line).toBe(`A Crawler (84 health) is awake as the fight is won, so it goes on ahead. ${heavier}`);
     expect(wakeWords(after(null)!).line).toBe("A Crawler (84 health) is awake as the fight is won, so it goes on ahead and waits with the Mason.");
     expect(waitingWords({ ...wolf, waited: "boss", rise: 2 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+    // 2026-12-23: or as soon as the boss is down to his notch, which the row as laid may bring him to.
+    const low = { ...wolf, waited: "boss" as const, low: { foe: 1, hp: 61 } };
+    expect(waitingWords(low, false)).toBe("It has waited here for you, and it steps in front of him next turn, or as soon as he is down to 61 health, with 20 health.");
+    const came = { uid: 2, enemy: "delve_wolf", hp: 8, block: 0, down: false, struck: 12 };
+    expect(waitingWords(low, false, false, came)).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, with 20 health, and the rest of the Work hits it for 12: 8 health left.");
+    expect(waitingWords(low, false, false, { ...came, hp: 0, struck: 36, down: true })).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, with 20 health, and the rest of the Work fells it too.");
+    expect(waitingWords(low, false, false, { ...came, hp: 20, struck: 0 })).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, with 20 health. It does not act this turn.");
+    expect(waitingWords(low, true, false, came, false, null)).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, and the fight ends as he falls.");
     expect(waitingWords({ ...wolf, waited: "next" }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
     expect(waitingWords({ ...wolf, waited: "boss", turns: 2 }, false, false, null, true)).toBe("Held back a turn, it steps in front of him in 2 turns, with 20 health.");
+  });
+  it("the row as laid shows him where he steps in: what the rest of the Work leaves of him, on his figure past the light", () => {
+    const o = { run: { difficulty: "regular", tuning: null } } as unknown as Observation;
+    const enc = { mech: { noise: { told: [{ kind: "delve_wolf", waited: "boss" }] } }, scene: {}, enemies: [], case: { id: "" }, ifCleared: null } as unknown as EncounterView;
+    const wolfIn = { uid: 2, enemy: "delve_wolf", hp: 8, block: 0, down: false, struck: 12 };
+    expect([...wavesCameIn(o, enc, { came: [wolfIn], noise: { forward: 2 } as unknown as NoiseView })]).toEqual([["told0", wolfIn]]);
+    // One another foe calls in is none of his.
+    expect([...wavesCameIn(o, enc, { came: [wolfIn], noise: { forward: null } as unknown as NoiseView })]).toEqual([]);
   });
   it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
@@ -1498,26 +1514,22 @@ describe("a plate's tooltip (LN158)", () => {
 });
 
 describe("a card's peek on the fight's page (G2; L118, L143)", () => {
-  it("says on every card with a next tier how to see it raised, and on no junk and no raised face", () => {
+  // 2026-12-23, as asked: every card said it everywhere.
+  it("says how to see a card raised once a run: on the first card of the first hand that has a raise", () => {
     const o = engine.observe(startFight(1, "regular"));
+    const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
+    const none = { ...hand[0]!, upgrade: null };
+    expect(peekToldBy(hand, o.inner)).toBe(hand.find(raisesTo));
+    expect(peekToldBy([none, ...hand], o.inner)).toBe(hand.find(raisesTo));
+    expect(peekToldBy([none], o.inner)).toBeNull();
+    const at = (turn: number, act: number) => ({ ...o.inner, run: { ...o.inner.run, act }, screen: { ...o.inner.screen, turn } }) as typeof o.inner;
+    expect(peekToldBy(hand, at(2, 1))).toBeNull();
+    expect(peekToldBy(hand, at(1, 2))).toBeNull();
     for (const c of o.inner.run.deck) {
-      const f = faceOf(c, c.uid as unknown as number, o.inner);
-      // A card a tier up changes nothing of says nothing of a peek (G2 r2, looker-first-timer F8).
-      if (!raisesTo(c)) expect(f.said.line, c.name).not.toContain(PEEK_LINE);
-      else expect(f.said.line.endsWith(` ${PEEK_LINE}`), c.name).toBe(true);
-      const up = nextFace(c, c.uid as unknown as number, o.inner);
-      if (up !== null) expect(up.said.line, `${c.name} raised`).not.toContain(PEEK_LINE);
+      const { said } = faceOf(c, c.uid as unknown as number, o.inner);
+      expect(said.line, c.name).not.toContain(PEEK_LINE);
+      expect(laidWords(o, c.uid as unknown as number, said).line, c.name).not.toContain(PEEK_LINE);
     }
-    const rubble = Object.values(game.content.cards).find((d) => d.type === "junk");
-    if (rubble !== undefined) {
-      const c = o.inner.run.deck[0]!;
-      expect(faceOf({ ...c, card: rubble.id, name: rubble.name, type: "junk", upgrade: null }, 99, o.inner).said.line).not.toContain(PEEK_LINE);
-    }
-    // A laid card says what a press does first, then how to see it raised; a thing built says nothing of a peek.
-    const said = faceOf(o.inner.run.deck[0]!, 1, o.inner).said;
-    const laid = laidWords(engine.observe(startFight(1, "regular")), 1, said).line;
-    expect(laid.endsWith(`Press it to take it back to your hand. ${PEEK_LINE}`)).toBe(true);
-    expect(withoutPeek(said.line)).not.toContain(PEEK_LINE);
   });
 
   it("wraps every hand card and every laid card in its peek", () => {

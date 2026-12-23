@@ -49,7 +49,7 @@ export function cost(generic: number, ...colours: readonly Colour[]): ManaCost {
 
 // What a card asks as it is let go.
 const ask = (of: AskOf, least: number, most: number | "any", that?: string): Ask => ({ of, least, most, ...(that === undefined ? {} : { that }) });
-/** She names one, and the card cannot be let go without. `that`: which will do, in the lines' language, `it` being the thing. */
+/** She names one, and the card cannot be let go without; only a follower joins where there is none to name. `that`: which will do, in the lines' language, `it` being the thing. */
 export const one = (of: AskOf, that?: string): Ask => ask(of, 1, 1, that);
 /** She may name one. Where she names none, the line picks. */
 export const maybe = (of: AskOf, that?: string): Ask => ask(of, 0, 1, that);

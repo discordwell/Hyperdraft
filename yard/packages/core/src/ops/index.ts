@@ -25,6 +25,7 @@ import { tag, untag } from "./tag.ts";
 import { giveBack } from "./giveBack.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
+import { turnUp } from "./turnUp.ts";
 import { setFlag } from "./setFlag.ts";
 import { reward } from "./reward.ts";
 import { heal } from "./heal.ts";
@@ -74,6 +75,7 @@ export const coreOps: CoreOps = {
   giveBack,
   addJunk,
   addCard,
+  turnUp,
   setFlag,
   reward,
   heal,

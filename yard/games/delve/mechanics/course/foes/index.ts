@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { drawnIn, workNoise } from "../../noise/index.ts";
+import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, dataFn, workRules } from "../data.ts";
@@ -410,9 +410,12 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     landed: (foe, hit, dealt) => {
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });
       const a = enemyByUid(es, foe as EnemyUid) === null ? null : on(foe);
-      if (a?.foe.landed === undefined) return;
-      a.foe.landed(a.x, hit, dealt, tally);
-      shade(a.x.c);
+      if (a?.foe.landed !== undefined) {
+        a.foe.landed(a.x, hit, dealt, tally);
+        shade(a.x.c);
+      }
+      // After whom the foe calls in himself, so he who waited stands in front of them all.
+      comesForward(es);
     },
     snapsPast: (foe) => on(foe)?.foe.snapsPast === true,
     stripped: (foe, by, guard) => {

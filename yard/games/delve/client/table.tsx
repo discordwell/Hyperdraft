@@ -32,6 +32,7 @@ import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
+import { NOISE } from "../mechanics/types.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
@@ -658,26 +659,34 @@ export type Waiting = {
   /** A wave that waits for the cleared room, but not for good: the turns until it is here in any case (2026-12-22). */
   readonly within?: number;
   /**
-   * The second foe of a hard room on Hard (content/second.ts): the turn on the sign over him, and the move he opens with.
+   * The one more foe a fight brings in on Hard (content/second.ts): the turn on the sign over him, and the move he opens with.
    * As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
    * his first move. No sentence more."
    */
   readonly second?: { readonly turn: number; readonly opens: string | null };
   /** The room it waited in: with the act's boss, whom it steps in front of, or this one (noise/waits.ts). Null: it did not. */
   readonly waited: WaitRoom | null;
+  /** The boss it waits with, and the health of his at which it steps in front of him, should that come first (2026-12-23). */
+  readonly low?: { readonly foe: number; readonly hp: number };
 };
 
+/** A foe of a wave still to come, when it comes, and whether it is the one more foe only Hard has here (content/second.ts). */
+export type Coming = { readonly enemy: string; readonly name: string; readonly when: "wave" | "cleared"; readonly more: boolean };
+
 /**
- * The foes of a wave still to come that a page can name, and when they come: those the fight's tell says come in at this
- * turn's end, else those that come in once the room is cleared (core `IfClearedView`: rule 180, the first wave still to
+ * The foes of the waves still to come that a page can name, and when they come: those the fight's tell says come in at this
+ * turn's end, and those that come in once the room is cleared (core `IfClearedView`: rule 180, the first wave still to
  * come). A wave with no turn of its own waits for a cleared room, and no tell ever names it (T7 r5 fixer, 2026-12-09,
  * looker-rules 3, looker-first-timer F2: Salt-Eels' third eel walked in when the last eel fell, and nothing had shown it).
+ * The two are one wave wherever the told one is the next in order. The one more foe Hard brings is told while the room's
+ * own second wave still waits, and then both are named: a row that clears the room now meets that wave first.
  */
-export function wavesComing(enc: EncounterView): { readonly arrivals: readonly { readonly enemy: string; readonly name: string; readonly count: number }[]; readonly when: "wave" | "cleared" } {
-  const tell = enc.scene.tell?.arrivals ?? [];
-  if (tell.length > 0) return { arrivals: tell, when: "wave" };
-  const c = enc.ifCleared;
-  return { arrivals: c !== null && (c.then === "next" || c.then === "again") ? c.comes : [], when: "cleared" };
+export function wavesComing(o: Observation, enc: EncounterView): readonly Coming[] {
+  const tell = enc.scene.tell?.arrivals ?? [], kase = playedGame(o).content.cases[enc.case.id];
+  const more = tell.length > 0 && o.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
+  const c = enc.ifCleared, clear = c !== null && (c.then === "next" || c.then === "again") && (tell.length === 0 || (more && kase.waves.length > 0)) ? c.comes : [];
+  const each = (as: typeof tell, when: Coming["when"], own: boolean): Coming[] => as.flatMap((a) => Array.from({ length: a.count }, () => ({ enemy: a.enemy, name: a.name, when, more: own })));
+  return [...each(tell, "wave", more), ...each(clear, "cleared", false)];
 }
 
 /** The health a kind of foe comes in with at the run's difficulty, as the engine deals it (core `enemyMaxHp`). */
@@ -706,14 +715,18 @@ export type Came = Outcome["came"][number];
  * Each figure of a wave waiting for the cleared room that the Work as laid brings in, with the foe it comes in as: the
  * k-th of its kind to come for the k-th of its kind waiting, as the replay hands each foe it brings in to the first
  * waiting figure of its kind (`waitingOf`). A4 carry (2026-12-19; ADDENDUM 10 item 4): the fires after the felling blow
- * strike it, and the page showed nothing of it. Empty where the Work brings none in.
+ * strike it, and the page showed nothing of it. Empty where the Work brings none in. So too for him who waits with the boss,
+ * where the Work brings the boss down to his notch (2026-12-23).
  */
-export function wavesCameIn(enc: EncounterView, after: Pick<Outcome, "came"> | null): ReadonlyMap<FigureId, Came> {
+export function wavesCameIn(o: Observation, enc: EncounterView, after: Pick<Outcome, "came" | "noise"> | null): ReadonlyMap<FigureId, Came> {
   const out = new Map<FigureId, Came>();
-  const coming = wavesComing(enc);
-  if (after === null || after.came.length === 0 || coming.when !== "cleared") return out;
+  if (after === null || after.came.length === 0) return out;
+  const forward = after.came.find((c) => c.uid === after.noise?.forward);
+  const waits = ((enc.mech?.[NOISE] as NoiseView | undefined)?.told ?? []).findIndex((t) => t.waited === "boss");
+  if (forward !== undefined && waits >= 0) out.set(toldFigure(waits), forward);
   const seen = new Map<string, number>();
-  coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a.enemy)).forEach((enemy, k) => {
+  wavesComing(o, enc).forEach(({ enemy, when }, k) => {
+    if (when !== "cleared") return;
     const n = seen.get(enemy) ?? 0;
     seen.set(enemy, n + 1);
     const came = after.came.filter((c) => c.enemy === enemy)[n];
@@ -732,14 +745,16 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
-  const coming = wavesComing(enc);
-  const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
-  const within = typeof by === "number" ? { within: by - enc.turn } : {};
   const kase = playedGame(o.inner).content.cases[enc.case.id];
-  const signed = coming.when === "wave" && o.inner.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
-  const second = (enemy: string) => (signed ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, enemy)) } } : {});
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, ...second(a.enemy), waited: null }));
-  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
+  const waves: Waiting[] = wavesComing(o.inner, enc).map((a, k) => {
+    const by = a.when === "cleared" && enc.ifCleared?.then === "next" ? kase?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
+    return {
+      id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: a.when, waited: null,
+      ...(typeof by === "number" ? { within: by - enc.turn } : {}),
+      ...(a.more ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, a.enemy)) } } : {}),
+    };
+  });
+  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
@@ -771,7 +786,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // the place it stood in at rest. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is
   // the Work's end, an arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work,
   // their plates, statuses and intents blinking out, before the replay came to the tell.
-  const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
+  const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;
@@ -1270,9 +1285,12 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
 
-/** The Lake Serpent's coils, or the King's notches, as the health bar is cut at them. */
-export const cutOf = (f: CourseView["foes"][number] | undefined, max: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : {};
+/**
+ * The Lake Serpent's coils, or the King's notches, as the health bar is cut at them; and with one who waits with this boss
+ * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
+ */
+export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
@@ -2072,9 +2090,8 @@ function nobodySaid(data: CourseCardData | null, counted: Counted | undefined): 
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
 /**
- * The last sentence of the tooltip of every card a deal can raise, wherever it is drawn (the G2 architect, 2026-12-12;
- * L118, the owner: "when I right-click on a card, I should be able to see the upgraded version"): how to open its peek
- * (peek.tsx `Peekable`). A card with no next tier (junk, the top tier) says nothing of it.
+ * How a card's raised faces are opened (peek.tsx `Peekable`). Said once a run, as asked (2026-12-23): it ends the words of
+ * the first card of the run's first hand that a tier up changes (hints.tsx `peekToldBy`). Until then every card said it everywhere.
  */
 export const PEEK_LINE = "Right-click it to see it raised.";
 
@@ -2096,7 +2113,7 @@ export function raisesTo(c: Pick<CardFaceView, "upgrade">): boolean {
  */
 export const raisedTier = (c: Pick<CardFaceView, "card" | "tier">, o: Observation): number => raisesFrom(playedGame(o), c.card, c.tier)[0] ?? c.tier + 1;
 
-/** A card's words with no word of its peek: for a thing built on the course, which no right-click opens. */
+/** A card's words without the one that says how to open its raised faces: for what shows them already, and for more words before it. */
 export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LINE}`) ? line.slice(0, -PEEK_LINE.length - 1) : line === PEEK_LINE ? "" : line);
 
 /**
@@ -2142,14 +2159,11 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
-  // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
-  // `CardFaceView.upgrade`): junk and a card at the top tier have none.
-  const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${peek}` },
+    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}` },
   };
 }
 
@@ -2230,7 +2244,7 @@ export function marksShown(marks: ReadonlyMap<number, FireMark>, own: (uid: numb
 /** What a thing standing on a block does, at the tier this Work raises it to (`firesAt`) or the one it stands at. */
 export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly tier: number; readonly lift?: number }, o: Observation, firesAt: number | null): string {
   const at = s.tier + (s.lift ?? 0);
-  if (firesAt !== null && firesAt > at) return withoutPeek(faceOf(c, s.uid, o, undefined, firesAt).said.line);
+  if (firesAt !== null && firesAt > at) return faceOf(c, s.uid, o, undefined, firesAt).said.line;
   const played = playedGame(o), def = played.content.cards[c.card];
   const lifted = s.lift === undefined || def === undefined ? null : cardText(played, def, at, o.run.relics.map((r) => r.relic as string), s.tier);
   return lifted === null ? c.text : `It stands at ${tierName(at)}. ${lifted}`;
@@ -2609,13 +2623,13 @@ export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined
  */
 export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string => (joins === null ? ` and waits with ${boss}${as}.` : `. ${heavierWords(joins, `with ${boss}`)}.`);
 
-const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six"];
-/** What the Work as laid wakes, in words, over who is waking. `waves`: those it fills, and `more`: the health they give him past the one that wakes him. */
+const TIMES_OVER = ["", "once", "twice", "three times"];
+/** What the Work as laid wakes, in words, over who is waking. `waves`: how often over the dark hears it, and `more`: the health they give him past the one that wakes him. */
 export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "joins" | "held">, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
   title: "This Work wakes it",
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
   // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
-  line: `${more > 0 ? `${COUNTS[waves] ?? waves} waves at once: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
+  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
