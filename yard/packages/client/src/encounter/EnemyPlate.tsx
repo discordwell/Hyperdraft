@@ -27,7 +27,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip, clearedFlags } from "./chips.ts";
+import { aimChip, clearedFlags, swapChip } from "./chips.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
@@ -79,6 +79,16 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   );
 }
 
+/** On the turn he and you change places: the health he has after it, at the end of his bar, where yours says what you get. */
+function SwapTag(props: { readonly m: EncounterModel; readonly had: number; readonly plate: { readonly w: number }; readonly reduced: boolean }) {
+  const u = props.m.layout.u;
+  return (
+    <span data-swap-tag={props.had} style={{ position: "absolute", top: -5 * u, left: props.plate.w + 6 * u, zIndex: 1, display: "inline-flex" }}>
+      <IntentChip chip={swapChip(props.had)} u={u * 0.82} act={props.m.act} reduced={props.reduced} />
+    </span>
+  );
+}
+
 export function Enemies(props: PlatesProps) {
   const { pv, layout } = props.m;
   return (
@@ -92,14 +102,17 @@ export function Enemies(props: PlatesProps) {
         </Fragment>
       ))}
       {props.m.lying.map((d) => (
-        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} reduced={props.reduced} />
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
     </>
   );
 }
 
+/** What he has after changing places with you as this turn ends, or null when it is not him, or not this turn. */
+const swapOf = (plan: ScreenPlan | null, uid: number): number | null => (plan?.plan.trade?.foe === uid ? plan.plan.trade.had : null);
+
 /** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
-function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly reduced: boolean }) {
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly swap: number | null; readonly reduced: boolean }) {
   const { m, d } = props;
   const store = useStore();
   // Only somebody who takes a person away can be thrown at one lying down.
@@ -121,6 +134,7 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
       <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
         {when}
       </span>
+      {props.swap !== null && <IntentChip chip={swapChip(props.swap)} u={u * 0.82} act={m.act} reduced={props.reduced} />}
     </div>
   );
 }
@@ -227,6 +241,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
     </span>
   );
   const clears = props.clears.get(uid);
+  const swap = swapOf(props.plan, uid);
   const intent = known !== null && "intent" in known ? (known.intent?.text ?? null) : null;
   return (
     <div
@@ -277,6 +292,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         body
       )}
       <Holds m={m} uid={uid} />
+      {clears === undefined && swap !== null && <SwapTag m={m} had={swap} plate={r} reduced={props.reduced} />}
       {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
     </div>
   );

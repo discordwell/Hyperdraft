@@ -11,7 +11,7 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, Observation, PartView, ThingView } from "@yard/core";
+import type { CardFaceView, CardSymbol, Content, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
@@ -25,7 +25,7 @@ import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
-import { RelicTile } from "../shared/ui/RelicTile.tsx";
+import { RelicEmblem, RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -213,6 +213,24 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
   );
 }
 
+/** The relics held that keep a card back from every choice (economy `offerSize`), each once for every card it keeps. */
+function keepsBack(content: Content, obs: Observation): Observation["run"]["relics"] {
+  return obs.run.relics.flatMap((r) => {
+    const less = content.relics[r.relic]!.passives.statics.reduce((n, s) => n + (s.mod === "economy" && s.field === "offerSize" ? Math.max(0, -(s.delta ?? 0)) : 0), 0);
+    return Array.from({ length: less }, () => r);
+  });
+}
+
+/** Where a card would lie if one of your relics did not keep it back: its empty place, and the relic in it, whose words say so. */
+function KeptBack(props: { readonly relic: Observation["run"]["relics"][number]; readonly act: number; readonly k: number }) {
+  const { w, h } = skin.card.wide;
+  return (
+    <div data-kept-back={props.relic.relic} style={{ flex: "none", boxSizing: "border-box", width: w * props.k, height: h * props.k, margin: OFFER_WARE / 2, display: "grid", placeItems: "center", border: "var(--stroke) dashed var(--paper)", borderRadius: 10, opacity: 0.75 }}>
+      <RelicEmblem relic={props.relic.relic} name={props.relic.name} text={props.relic.text} act={props.act} size={Math.round(w * props.k * 0.42)} />
+    </div>
+  );
+}
+
 /** A relic offered: emblem, name and text, the button that takes it. */
 function RelicOffer(props: { readonly relic: string; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
   const tip = useTip({ page: `r:${props.relic}`, title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
@@ -294,6 +312,7 @@ function Leave(props: { readonly actionKey: string | null; readonly one: boolean
 
 export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
+  const { content } = useStore().game;
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
@@ -305,7 +324,9 @@ export function Reward(props: { readonly frame: Frame }) {
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : (choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300) * Math.max(1, props.frame.size.w / WIDE.w);
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
-  const n = choice.choice === "card" ? choice.options.length : 0;
+  // A case's own cards, and not somebody's gift.
+  const kept = choice.choice === "card" && obs.screen.from === undefined && obs.screen.opening !== true && choice.own !== true ? keepsBack(content, obs) : [];
+  const n = choice.choice === "card" ? choice.options.length + kept.length : 0;
   // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
   const phone = props.frame.form === "phone";
   const faceK = phone ? phoneRewardFaceScale(props.frame.size, n) : rewardFaceScale(props.frame.size.w, n);
@@ -335,12 +356,12 @@ export function Reward(props: { readonly frame: Frame }) {
           )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
-              ? choice.options.map((o, i) => {
+              ? [...choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
                   const key = taken.has(o.card) ? null : keyOf(obs, "takeCard", (a) => a.card === o.card);
                   taken.add(o.card);
                   return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
-                })
+                }), ...kept.map((r, i) => <KeptBack key={`kept${i}`} relic={r} act={act} k={faceK} />)]
               : choice.choice === "thing"
                 ? choice.options.map((t, i) => <ThingOffer key={i} thing={t} at={i} obs={obs} width={relicWidth} height={phone ? props.frame.size.h - RUN_PHONE.bar - 2 * RUN_PHONE.pad - RUN_PHONE.foot - RUN_PHONE.gap - 48 : 430} textFloor={floor} />)
                 : relicsOffered(choice).map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
