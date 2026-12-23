@@ -373,7 +373,10 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
   useEffect(() => {
     if (covered || !table.yours || last.current === turn) return;
     const say = game.banner ? game.banner(table.board!) : 'Your turn';
-    if (say === null) return; // you only answer: the turn is still to be called out
+    if (say === null) { // you only answer: the turn is still to be called out, and that is no longer the first moment
+      first.current = false;
+      return;
+    }
     const before = last.current;
     let called = false;
     last.current = turn;
