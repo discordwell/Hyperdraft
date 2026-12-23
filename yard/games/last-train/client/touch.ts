@@ -1,0 +1,135 @@
+// What the player's own hand is heard by on the page (packages/shell/src/game.ts `GameAudio.touch`, `over`, `model`): the
+// sounds are audio/hand.ts's, and this says which answers what. It holds to three things.
+//
+// One move is answered once. What sounds by its own cue as the press lands (a card played or laid, the lever, the road
+// taken) is left to it here, and a page that changes under a press that was heard says nothing more of its own.
+//
+// Whatever the hand does is answered, however it does it: a drawer shut by Escape or a press beside it, a card taken back
+// by Ctrl+Z, a picture of the story gone on from by a press on the picture. None of those presses a control, so the change
+// itself is heard.
+//
+// It answers with what the press does, never with how it turned out: what is won, healed or paid is the cue table's to say
+// as it is seen to arrive (beats.tsx).
+
+import { introScreens } from "../../../packages/shell/src/game.ts";
+import type { SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { inputKind } from "../../../packages/shell/src/app/input.ts";
+import type { InputKind } from "../../../packages/shell/src/app/input.ts";
+import type { HandSound } from "../audio/hand.ts";
+import type { TrainSound } from "../audio/patches.ts";
+import { INTRO } from "./intro.ts";
+import type { Model } from "./shape.tsx";
+import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
+
+type Ask = SoundAsk & { readonly sound: HandSound | TrainSound };
+const ask = (sound: Ask["sound"], more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
+
+const OPENS = ask("hand.book");
+const SHUTS = ask("hand.book", { rate: 0.84, gain: -1 });
+const PRESS = ask("hand.press");
+const GOES_ON = ask("hand.latch");
+const GOES_BACK = ask("hand.latch", { rate: 0.88 });
+const TAKES_BACK = ask("hand.undo");
+const SKIPS = ask("hand.skip");
+const PICTURE = ask("hand.slide");
+
+/** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
+const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
+  [/^(play|lay|lift|endTurn|travel):|^(intro|scene)-continue$|^sheet-close$/, null],
+  [/^(start|again)$|^open:/, ask("hand.start")],
+  [/^(intro-skip|scene-skip|skipCard)$/, SKIPS],
+  [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
+  [/^(buyCard|buyRelic):/, ask("hand.pay")],
+  [/^removeCard:/, ask("hand.gone")],
+  [/^upgrade:/, ask("hand.better")],
+  [/^(takeRelic:|mech:train:road:loose)/, ask("hand.fitting")],
+  [/^offDuty:rest/, ask("hand.water")],
+  [/^plot-/, ask("hand.mark")],
+  [/^undo$/, TAKES_BACK],
+  [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
+  [/^drawer-close$/, SHUTS],
+  [/^(back|to-title|leaveRelic|leaveFence|finishStudy)$/, GOES_BACK],
+  [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
+];
+/** An offered card is pressed as a card: what is done with it goes by where it lies. */
+const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: ask("hand.card"), [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better") };
+
+function pressed(on: Touched): Ask | null {
+  if (on.kind === "card") return OFFERED[on.zone ?? ""] ?? PRESS;
+  const its = PRESSES.find(([id]) => id.test(on.id));
+  return its === undefined ? PRESS : its[1];
+}
+
+/** The lever in the hand (lever.tsx), by what is said of it: its grip taken, a tooth its arm has come to, and the arm let go of to fall home. */
+export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls" } as const;
+const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.grip"), [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
+
+/** Cards that lie by the dozen, the whole deck of them: the pointer goes over them in silence. */
+const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed]);
+const PICKS = /^(pick-out|upgrade):/;
+
+/** Beside each sound's three takes: the same press comes round the same only after fifteen. */
+const WANDER = [1, 1.04, 0.975, 1.06, 1.015] as const;
+/** Milliseconds: a sweep along a row of things is heard over some of them, and what the hand has just done is heard alone. */
+const SWEEP = 60;
+const AFTER_ONE = 140;
+/** How long a press and the change it makes on the page are one move: they come in one breath of the browser. */
+const ONE_MOVE = 50;
+
+/** The last page of the run's introduction: left from any before it, the rest is skipped. */
+const LAST = `intro:${introScreens(INTRO).length - 1}`;
+
+/** A picture of the story gone on from: into the next, or off the last of them to the game. */
+function turned(from: string | null, to: string | null): Ask | null {
+  if (from === null || !/^(intro|scene):/.test(from)) return null;
+  if (from.startsWith("intro:") && from !== LAST && to?.startsWith("intro:") !== true) return SKIPS;
+  return to === null ? GOES_ON : PICTURE;
+}
+
+/** What the page's own state says was done where no control was pressed. A step the run took is its cues'. */
+function changed(from: Model, to: Model): Ask | null {
+  // UNDO is a step back that the shell says in words, to a screen reader: nothing else on the page tells it from a step.
+  if (to.shell.revision !== from.shell.revision) return to.shell.undoDepth < from.shell.undoDepth && to.shell.announce[0]?.startsWith("Taken back") === true ? TAKES_BACK : null;
+  if (to.shell.drawer !== from.shell.drawer) return to.shell.drawer === null ? SHUTS : OPENS;
+  if (to.removing !== from.removing) return to.removing === undefined ? SHUTS : OPENS;
+  return null;
+}
+
+/** The hand, on a clock in ms: `touch` answers each touch of the page, `over` each change of what lies over it, `model` each change of the page itself. */
+export function hand(now: () => number, kind: () => InputKind = inputKind) {
+  let heard = Number.NEGATIVE_INFINITY;
+  let quiet = Number.NEGATIVE_INFINITY;
+  let n = 0;
+  const wander = (a: Ask): Ask => ({ ...a, rate: (a.rate ?? 1) * WANDER[n++ % WANDER.length]! });
+  const of = (what: Touch, on: Touched): Ask | null => {
+    switch (what) {
+      case "over":
+        // The keys' focus comes to a thing too, and is seen to by its ring.
+        return kind() !== "mouse" || now() < quiet || (on.kind === "card" && MANY.has(on.zone)) || PICKS.test(on.id) ? null : wander(ask("hand.over"));
+      case "press": {
+        const a = pressed(on);
+        return a === PRESS ? wander(a) : a;
+      }
+      case "lift":
+        return on.kind === "card" ? wander(ask("hand.lift")) : (LIFTED[on.id] ?? PRESS);
+      case "back":
+        // The arm falls home and lies down there, as it does when a turn has played out.
+        return on.kind === "card" ? wander(ask("hand.back")) : on.id === LEVER_HEARD.falls ? ask("lever.drop", { after: FALLS_HOME_MS, real: true, gain: -10, rate: 0.9 }) : null;
+      case "refused":
+        return ask("hand.no");
+    }
+  };
+  /** A change of the page that no press was heard to make. */
+  const alone = (a: Ask | null): Ask | null => (a === null || now() - heard < ONE_MOVE ? null : a);
+  return {
+    touch: (what: Touch, on: Touched): Ask | null => {
+      const a = of(what, on);
+      if (a === null) return null;
+      if (what !== "over") heard = now();
+      quiet = now() + (what === "over" ? SWEEP : AFTER_ONE);
+      return a;
+    },
+    over: (from: string | null, to: string | null): Ask | null => alone(turned(from, to)),
+    model: (from: Model, to: Model): Ask | null => alone(changed(from, to)),
+  };
+}
