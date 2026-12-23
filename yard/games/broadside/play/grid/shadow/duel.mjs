@@ -96,8 +96,8 @@ function go(s) {
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
-    if (ram === 'both') { const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows }) }
-    else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way))
+    if (ram === 'both') { const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows, swings: w.map((q) => q.by || 0) }) }
+    else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way, w[ram].by || 0))
     if (s.lights <= 0 || s.him.lights <= 0) return
     fire()
   }
@@ -105,9 +105,9 @@ function go(s) {
 }
 const beside = (s, q) => { const [t, o] = rel(s, q.x, q.y); return (Math.abs(t) <= 3 && Math.abs(o) === 2) || (Math.abs(t) === 4 && Math.abs(o) <= 1) }
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
-function rammed(s, way) {
+function rammed(s, way, by) {
   const ram = s.him.parts.includes('ram'), n = RULES.ram + (ram ? PARTS.ram.more : 0), cost = ram ? 0 : RULES.ramCost, was = B.nums(her(s)), [dx, dy] = D[way]
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost }); s.lights -= n; s.him.lights -= cost
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.lights -= n; s.him.lights -= cost
   s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by: 'him' }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was)
 }
 
