@@ -7,16 +7,26 @@ import type { StopWho } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { figureAspect, look } from "./art.tsx";
 import type { MapHeads } from "./shape.tsx";
 
-/** A foe's own head and shoulders, `h` square: the upper part of his figure. The boss's sign, and on the map a hard room's too. */
+/** Where a foe's head is in his figure: its middle across, its top, and how much a square round it takes, each in shares of his height. */
+type Frame = { readonly x: number; readonly y: number; readonly side: number };
+/** Those whose head is not over the middle of them. In a square on the middle The Thaw was all ice and the Lamp-thief all lamp. */
+const FRAMES: Readonly<Record<string, Frame>> = {
+  delve_thaw: { x: 0.4, y: -0.02, side: 0.86 },
+  delve_serpent: { x: 0.27, y: -0.05, side: 0.56 },
+  delve_foreman: { x: 0.36, y: -0.02, side: 0.6 },
+  delve_thief: { x: 0.35, y: 0.1, side: 0.74 },
+};
+
+/** A foe's own head and shoulders, `h` square. The boss's sign, and on the map a hard room's too. */
 export function FoeHead(props: { readonly foe: string; readonly h: number }) {
   const { h } = props;
-  const art = look.figureArt(props.foe);
-  const tall = Math.round(h * 1.6);
-  const w = Math.round(tall * figureAspect(art));
+  const art = look.figureArt(props.foe), aspect = figureAspect(art);
+  const at = FRAMES[props.foe] ?? { x: aspect / 2, y: 0, side: 1 / 1.6 };
+  const tall = Math.round(h / at.side);
   return (
     <span aria-hidden="true" data-foe-head={props.foe} style={{ position: "relative", display: "inline-block", width: h, height: h, overflow: "hidden", flex: "none" }}>
-      <span style={{ position: "absolute", left: Math.round((h - w) / 2), top: 0 }}>
-        <Art artKey={art} w={w} h={tall} fit="contain" />
+      <span style={{ position: "absolute", left: Math.round(h / 2 - at.x * tall), top: Math.round(-at.y * tall) }}>
+        <Art artKey={art} w={Math.round(tall * aspect)} h={tall} fit="contain" />
       </span>
     </span>
   );
