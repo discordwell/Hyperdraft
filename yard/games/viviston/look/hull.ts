@@ -1,6 +1,6 @@
 // One ship of the Melk as a painter would lay it down, in the dots of its own picture: quiet, as it strikes, bent over a hand, or what is left of it. Where it is, how large and how it leans is for whoever asks.
 import { clamp } from './art.ts';
-import type { P, Ship, Torn } from './ships.ts';
+import { isBeaten, type P, type Ship, type Torn } from './ships.ts';
 
 type G = CanvasRenderingContext2D;
 export type Art = (name: string) => HTMLImageElement;
@@ -13,7 +13,7 @@ export type Stands = {
   /** How much it has gathered, 0 to 1. */ readonly grown?: number;
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
   /** It is about to go off: how white it is, 0 to 1. */ readonly white?: number;
-  /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number;
+  /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number; /** And how much of it lies over all of the hull. */ readonly dusk?: number;
 };
 export const QUIET: Stands = { open: 0, buckled: 0, burst: 0 };
 
@@ -65,26 +65,35 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
       if (open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
       part(made.body); for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * WIDE * open); g.translate(-x, -y); part(name); g.restore(); } return;
     }
+    case 'rake': {
+      const rest = art(made.rest), was = g.globalAlpha, on = clamp(open / 0.24), [[ux, uy], [lx, ly]] = made.hinges, [ax, ay] = made.at, far = rest.width, high = rest.height; if (on <= 0) { part(made.rest); return; }
+      // Each half swings out from under the hull: shut, the lower one lies a little higher than it is painted, and both open wider than that.
+      const swing = open * open * (3 - 2 * open);
+      for (const [[x, y], turn, edge] of [[made.hinges[0], 0.11 * swing, [[-200, -300], [ux + 190, -300], [ux + 190, uy + 6], [ux - 40, uy + 8], [ux - 190, uy + 14], [-200, uy + 14]]], [made.hinges[1], 0.07 - 0.20 * swing, [[-200, high + 300], [lx + 130, high + 300], [lx + 130, ly - 8], [ux - 40, uy + 8], [ux - 190, uy + 14], [-200, uy + 14]]]] as const) {
+        g.save(); g.globalAlpha = was * on; g.translate(x, y); g.rotate(turn); g.translate(-x, -y); g.beginPath(); edge.forEach(([a, b], i) => { if (i === 0) g.moveTo(a, b); else g.lineTo(a, b); }); g.closePath(); g.clip(); part(made.open, ax, ay); g.restore();
+      }
+      const stays = (seen: number, cut: boolean): void => { g.save(); g.globalAlpha = was * seen; if (cut) { g.beginPath(); ([[ux - 15, -9], [ux - 15, uy - 168], [ux, uy], [lx, ly], [lx - 7, ly + 75], [ux, high + 9], [far + 9, high + 9], [far + 9, -9]] as const).forEach(([a, b], i) => { if (i === 0) g.moveTo(a, b); else g.lineTo(a, b); }); g.closePath(); g.clip(); } part(made.rest); g.restore(); };
+      if (on < 1) stays(1 - on, false); stays(1, true); return;
+    }
     default: { const never: never = made; return never; }
   }
 }
 
-let shade: HTMLCanvasElement | null = null;
+let shade: HTMLCanvasElement | null = null, /** What lies on it: one that only hangs there is not laid down again for every picture. */ laid = '';
 /** The dark on a hull: by itself first, so that nothing beside it is darkened too. */
 function darkened(g: G, art: Art, s: Ship, how: Stands, dark: number): void {
-  const w = Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8); shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; } const o = shade.getContext('2d')!;
+  const w = Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8); shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 ? '' : `${s.w} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, 0, 0); return; } laid = asks;
   o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); whole(o, art, s, how); o.globalCompositeOperation = 'source-atop';
   // As much of it as is seen is seen from the bow on; the rest is a black shape with the least of an edge.
-  const from = (1 - dark) * 1.55 * w - 0.55 * w, d = o.createLinearGradient(from, 0, from + 0.55 * w, 0.16 * w); d.addColorStop(0, 'rgba(6,1,9,0)'); d.addColorStop(1, 'rgba(6,1,9,.93)'); o.fillStyle = d; o.fillRect(0, 0, w, h);
+  const from = (1 - dark) * 1.55 * w - 0.55 * w, d = o.createLinearGradient(from, 0, from + 0.55 * w, 0.16 * w); d.addColorStop(0, `rgba(6,1,9,${how.dusk ?? 0})`); d.addColorStop(1, 'rgba(6,1,9,.93)'); o.fillStyle = d; o.fillRect(0, 0, w, h);
   g.drawImage(shade, 0, 0);
 }
 
 export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
-  if ((how.dark ?? 0) > 0.01) return darkened(g, art, s, how, how.dark!);
   const [x, y] = s.mid, under = y + 0.55 * s.thick, was = g.globalAlpha, { buckled, burst } = how;
   // It breaks its back: bow and stern hang down on both sides of the hand.
-  if (buckled < 0.01) whole(g, art, s, how); else for (const side of [-1, 1]) { g.save(); g.translate(x, under); g.rotate(side * buckled); g.translate(-x, -under); g.beginPath(); g.rect(side < 0 ? -s.w : x - 1, -s.w, side < 0 ? s.w + x + 2 : 2 * s.w, 3 * s.w); g.clip(); whole(g, art, s, how); g.restore(); }
-  if (burst > 0.02) { const k = s.thick / TORN.thick; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
+  if ((how.dark ?? 0) > 0.01) darkened(g, art, s, how, how.dark!); else if (buckled < 0.01) whole(g, art, s, how); else for (const side of [-1, 1]) { g.save(); g.translate(x, under); g.rotate(side * buckled); g.translate(-x, -under); g.beginPath(); g.rect(side < 0 ? -s.w : x - 1, -s.w, side < 0 ? s.w + x + 2 : 2 * s.w, 3 * s.w); g.clip(); whole(g, art, s, how); g.restore(); }
+  if (burst > 0.02) { const k = s.great === undefined ? s.thick / TORN.thick : 1.1; g.save(); g.globalAlpha = was * Math.min(1, burst); g.translate(x, y); g.scale(TORN.wide * Math.min(1.2, k), TORN.high * k); g.drawImage(art('burst'), -TORN.x, -TORN.y); g.restore(); }
 }
 
 /** The sheet of what a hull tears into (torn.webp): the open end of a piece that points to the bow and of one that points to the stern, frames and all, each with the place where it goes on as a hull and how thick it is there; and three plates. */
@@ -102,8 +111,8 @@ export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'st
 /** One of the plates that fly off, its middle at 0,0. */
 export function paintPlate(g: G, art: Art, n: number, long: number): void { const [x, y, w, h] = PLATES[n % PLATES.length]!, k = long / w; g.drawImage(art('torn'), x, y, w, h, -long / 2, (-h * k) / 2, long, h * k); }
 /** Where the middle of what is left of it lies in the whole, and how long that is. */
-export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; const from = Math.min(0, s.bow[0]); return { mid: [(from + s.left.x) / 2, s.mid[1]], w: (s.left.x - from) * 1.12 }; };
+export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + 155, s.left.bowAt[1] + 216], w: 311 }; const from = Math.min(0, s.bow[0]); return { mid: [(from + s.left.x) / 2, s.mid[1]], w: (s.left.x - from) * 1.12 }; };
 /** What is left of it, its middle at 0,0 and `long` from end to end. */
 export function paintWreck(g: G, art: Art, s: Ship, long: number): void {
-  g.save(); if (typeof s.left === 'string') { const im = art(s.left), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();
+  g.save(); if (typeof s.left === 'string' || isBeaten(s.left)) { const im = art(typeof s.left === 'string' ? s.left : s.left.bow), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();
 }
