@@ -36,7 +36,7 @@
     {"name": "fuel", "means": "Turns a flight can be out. Not aboard when it is gone, it is lost."},
     {"name": "with a foe", "means": "Beside it. The ship goes where that foe goes, until you send it elsewhere."},
     {"name": "full side", "means": "Guns in all three bays of a side. Each counts double, and they break rubble."},
-    {"name": "rubble", "means": "Blocks of ice and rock. No shot and no torpedo goes through, so a small ship of yours in it is safe from them. It stays there until you send it on. Into it and out of it each count as two spaces. A great ship breaks it."},
+    {"name": "rubble", "means": "Blocks of rock. No shot and no torpedo goes through, so a small ship of yours in it is safe from them. It stays there until you send it on. Into it and out of it each count as two spaces. A great ship breaks it."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
   "notes": {
@@ -102,7 +102,7 @@
  },
   "things": {
     "theirMine": {"name": "Mine", "text": "One of theirs costs 3 when she goes over it."},
-    "theirTorpedo": {"was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets, their own ships too.", "piece": "torpedo"}
+    "theirTorpedo": {"was": "torpedo", "name": "Their Torpedo", "who": "A charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets, their own ships too.", "piece": "torpedo"}
   },
   "decks": [
     {"id": "first", "name": "First Watch", "text": "A little of everything."}

@@ -10,7 +10,7 @@ import { FLAT, INK, vec } from '../pieces/palette.js'
 import { rock } from '../pieces/rock.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, NEARS = 1.7, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; the seconds it draws back in when an act begins; half of her length and a little
-const MASS = [1500, 2100, 3000], ROCKS = [110, 230, 150], HIM = 0.9, LAST = 1.25, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from a stop its courses begin
+const MASS = [1500, 2600, 760], ROCKS = [110, 150, 70], HIM = 0.9, LAST = 1.25, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from a stop its courses begin
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const flat = (name, vertexShader, fragmentShader, more = {}) => { const m = new T.ShaderMaterial({ toneMapped: false, uniforms: { ...U, ...more.uniforms }, vertexShader, fragmentShader, ...more.with }); m.name = name; return m }
 
@@ -18,10 +18,25 @@ const flat = (name, vertexShader, fragmentShader, more = {}) => { const m = new 
 const stars = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), flat('stars', 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }', `uniform float uDots; float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   void main(){ vec2 q = gl_FragCoord.xy/(uDots*46.0), i = floor(q); float h = hash(i), r = h > 0.93 ? 1.5 : 0.9; vec2 o = (fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5))*46.0; gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.star)}, step(0.60, h)*(h > 0.93 ? 0.95 : 0.45)*smoothstep(r + 0.5, r - 0.5, length(o))), 1.0); }`, { uniforms: { uDots: { value: 1 } }, with: { depthTest: false, depthWrite: false } })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
-/** What she goes toward: dark, in bands, and the edge the sun is on. */
-const mass = (r) => { const m = new T.Mesh(new T.SphereGeometry(r, 160, 100), flat('mass', 'varying vec3 vN; void main(){ vN = normal; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', `varying vec3 vN; uniform vec3 uSun;
-  void main(){ vec3 N = normalize(vN); float d = dot(N, uSun), lat = dot(N, normalize(vec3(0.20, 0.34, 0.92))), w = fwidth(d), band = max(step(abs(lat + 0.22), 0.07), max(step(abs(lat - 0.08), 0.030), step(abs(lat - 0.30), 0.055)));
-    vec3 land = mix(${vec(INK.night)}, ${vec(INK.dusk)}, band); gl_FragColor = vec4(mix(land, ${vec(INK.day)}*mix(1.0, 0.86, band), smoothstep(-w, w, d - 0.62)), 1.0); }`)); m.renderOrder = -60; m.frustumCulled = false; return m }
+/** What she goes toward, another one in each act, so that one knows at a glance where she is. All of them are dark enough for a word to be read on them. */
+const ball = (r, name, main) => { const m = new T.Mesh(new T.SphereGeometry(r, 160, 100), flat(name, 'varying vec3 vN, vE; void main(){ vN = normal; vec4 p = modelMatrix*vec4(position, 1.0); vE = cameraPosition - p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }', `varying vec3 vN, vE; uniform vec3 uSun; void main(){ vec3 N = normalize(vN); ${main} }`)); m.renderOrder = -60; m.frustumCulled = false; return m }
+const WORLDS = [
+  /** a planet with a broad sunlit side, and few bands */
+  (r) => ball(r, 'mass', `float d = dot(N, uSun), lat = dot(N, normalize(vec3(0.20, 0.34, 0.92))), w = fwidth(d), band = max(step(abs(lat + 0.22), 0.07), max(step(abs(lat - 0.08), 0.030), step(abs(lat - 0.30), 0.055)));
+    vec3 land = mix(${vec(INK.night)}, ${vec(INK.dusk)}, band); gl_FragColor = vec4(mix(land, ${vec(INK.day)}*mix(1.0, 0.86, band), smoothstep(-w, w, d - 0.62)), 1.0);`),
+  /** the giant whose ring she goes through: cold, all of it narrow bands, and the sun only on its edge */
+  (r) => ball(r, 'giant', `float d = dot(N, uSun), lat = dot(N, normalize(vec3(-0.16, 0.95, 0.26))), q = lat*17.0, h = fract(sin(floor(q)*12.9898)*43758.5453), w = fwidth(d), e = dot(N, normalize(vE));
+    vec3 c = ${vec(INK.ice)}*(0.10 + 0.20*h); c = mix(c, ${vec(INK.ice)}*(0.55 + 0.45*h), smoothstep(-w, w, d - 0.30)*smoothstep(0.42, 0.40, e)); gl_FragColor = vec4(c, 1.0);`),
+  /** a mass that gives no light: nothing but its rim, and what goes round it so close that it burns */
+  (r) => { const g = new T.Group(), hole = ball(r, 'hole', `float e = dot(N, normalize(vE)), w = fwidth(e); gl_FragColor = vec4(mix(${vec(INK.fire)}, ${vec(INK.space)}*0.4, smoothstep(0.17 - w, 0.17 + w, e)), 1.0);`)
+    const disc = new T.Mesh(new T.RingGeometry(r * 1.02, r * 1.62, 220, 1).rotateX(-Math.PI / 2), flat('disc', 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', `varying vec3 vP; void main(){ float q = (length(vP.xz)/${r.toFixed(1)} - 1.02)/0.60, n = q*26.0, h = fract(sin(floor(n)*78.233)*43758.5453), f = fract(n), w = fwidth(n), line = smoothstep(0.0, w, f)*smoothstep(0.30 + 0.5*h + w, 0.30 + 0.5*h, f); gl_FragColor = vec4(mix(${vec(INK.fire)}, ${vec(INK.foe)}, clamp(q*1.5, 0.0, 1.0)), line*(0.15 + 0.85*h)*pow(1.0 - q, 1.6)*0.8); }`, { with: { transparent: true, depthWrite: false, side: T.DoubleSide } })); disc.renderOrder = -59; disc.frustumCulled = false; g.add(hole, disc); return g },
+]
+/** The ring she goes through in the second act: stones without number, lane beside lane, between the orbits of the stops. */
+function dust(mid, rows, wide) {
+  const n = 5200, m = new T.InstancedMesh(rock(5), flat('dust', 'varying vec3 vN; varying float vI; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vI = float(gl_InstanceID % 7)/7.0; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }', `varying vec3 vN; varying float vI; uniform vec3 uSun; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(INK.ice)}, ${vec(INK.rock)}, step(0.5, vI)), (dot(normalize(vN), uSun) > 0.25 ? 0.52 : 0.20)*(0.6 + 0.4*vI)), 1.0); }`), n), M = new T.Object3D()
+  for (let i = 0; i < n; i++) { const lane = Math.floor(rnd(i, 61) * (rows + 3)) - 1, r = mid - (lane + 0.5 + (rnd(i, 62) - 0.5) * (0.24 + 0.36 * rnd(lane + 9, 63))) * STEP, a = (rnd(i, 64) - 0.5) * 2 * Math.asin(Math.min(0.9, 2.9 * wide / r)); M.position.set(mid - r * Math.cos(a), -95 - 60 * rnd(i, 65), r * Math.sin(a)); M.scale.setScalar(2.2 + 9 * rnd(i, 66) ** 5); M.rotation.set(rnd(i, 67) * 6, rnd(i, 68) * 6, 0); M.updateMatrix(); m.setMatrixAt(i, M.matrix) }
+  m.frustumCulled = false; m.renderOrder = -40; return m
+}
 
 /** Rock that drifts there, a little under the ways and never on one. free(x, z): how far a place is from every way and every stop. */
 function rocks(count, box, seed, free) {
@@ -66,10 +81,10 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
   const POINTS = 28, line = (from, to) => { const f = course(from, to); return Array.from({ length: POINTS + 1 }, (_, i) => f(i / POINTS)) }
   /** Of a course what lies clear of the marks at both ends of it. */
   const between = (l, end, begin = CLEAR) => { const off = ([x, z], [a, b]) => Math.hypot(x - a, z - b), [a, b] = [l[0], l.at(-1)]; return l.filter((p) => off(p, a) > begin && off(p, b) > end) }
-  const { scene, sun } = space, all = new T.Group(), sky = stars(), planet = mass(big), net = lines(), grows = lines(), fleet = new Map(), most = rows * abreast + 1; planet.position.set(mid, -big, -big * Math.cos(PITCH) / Math.sin(PITCH)); grows.m.visible = false; grows.m.renderOrder = -19
+  const { scene, sun } = space, all = new T.Group(), sky = stars(), planet = WORLDS[act](big), net = lines(), grows = lines(), fleet = new Map(), most = rows * abreast + 1; if (act === 2) planet.position.set(mid, -80, 0); else planet.position.set(mid, -big, -big * Math.cos(PITCH) / Math.sin(PITCH)); grows.m.visible = false; grows.m.renderOrder = -19
   const lanes = [...Array(abreast).keys()], stops = Array.from({ length: rows }, (_, r) => lanes.map((l) => place(r + 1, l))).flat().concat([place(0), place(rows + 1)]), near = lanes.flatMap((l) => Array.from({ length: rows * 4 }, (_, i) => place(1 + i / 4, l)))
   const free = (x, z) => Math.min(...stops.map(([a, b]) => Math.hypot(a - x, (b + 40 - z) * 0.8) - 90), ...near.map(([a, b]) => Math.hypot(a - x, b - z)), Math.hypot(mid - x, z) - big - 60)
-  all.add(sky, planet, net.m, grows.m, rocks(ROCKS[act] ?? ROCKS[0], [-1.4 * STEP, (rows + 2.4) * STEP, -2.1 * WIDE, 2.4 * WIDE], act * 10 + 3, free)); scene.add(all)
+  all.add(sky, planet, ...(act === 1 ? [dust(mid, rows, WIDE)] : []), net.m, grows.m, rocks(ROCKS[act] ?? ROCKS[0], [-1.4 * STEP, (rows + 2.4) * STEP, -2.1 * WIDE, 2.4 * WIDE], act * 10 + 3, free)); scene.add(all)
   const orbits = Array.from({ length: rows + 1 }, (_, i) => { const r = mid - (i + 1) * STEP, far = Math.asin(Math.min(0.9, 2.6 * WIDE / r)); return { ink: INK.star, plain: 0.17, wide: 1, way: Array.from({ length: 41 }, (_, k) => { const a = lerp(-far, far, k / 40); return [mid - r * Math.cos(a), r * Math.sin(a)] }) } })
   const hers = new Set([her, sun.target, all, ...(ship.stays?.() ?? [])]), away = new Set(), was = { x: her.at0.x, z: her.at0.z, turn: her.at0.turn, near: cam.near, far: cam.far, back: scene.background }
   const v = new T.Vector3(), size = new T.Vector2()
@@ -88,7 +103,7 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
   function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); stand(eye); aim(); stale = true }
   const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || from), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !stale && !moves() },
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]])[0] - px([z[0] - x, z[1]])[0] }, get gone() { return gone }, get still() { return !stale && !moves() },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The course between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */

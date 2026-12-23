@@ -1,45 +1,37 @@
-// Before the first fight, on the table itself: a few positions with one move each. Real states, played by the toy's own rules.
+// Before the first fight, on the table itself: a few positions with one order each. Real states, played by the toy's own rules, and every End turn is pressed by whoever learns. (The lead, 2026-12-23.)
 //
-// lesson:  { over, asks, answer, wrong, state, open(key), right(key), then(key) }   then: the keys that follow by themselves, so that he sees what came of it
-//          `wrong` may be a function of the key; `also: [text, key]` is a button in the box, for a move with no card and no place, like letting a turn pass.
-//          A lesson of ../lesson/find.mjs does as well: { words, state, open: [], line, ends }.
-import { asks } from '../lesson/lesson.mjs'
-
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const plain = (l) => (typeof l.right === 'function' ? l : { over: l.words, asks: asks(l.done), answer: '', wrong: '', state: l.state, open: (k) => !l.open || l.open.includes(k), right: (k) => k === l.line, then: () => Array(l.ends).fill('end') })
-const nobody = { only: () => false, pressed() {} }
+// lesson:  { over, asks, then, answer, wrong, state, done, good, moves }   what each of them is stands at the lessons: ../shadow/lessons.mjs
 
 /** The box the words stand in. `buttons`: [text, what it does, class]. */
 function caption(table, cls) {
   table.root.querySelector('.tb-guide')?.remove()
   const e = document.createElement('div'); e.className = `tb-guide ${cls}`; table.root.append(e)
-  return { gone: () => e.remove(), say(where, title, text, buttons, tone = '', cost = '') {
+  return { gone: () => e.remove(), say(where, title, text, buttons, tone = '') {
     e.dataset.tone = tone; e.replaceChildren()
     const add = (tag, t, to = e) => { const q = document.createElement(tag); q.textContent = t; to.append(q); return q }
-    add('small', where); if (cost) add('p', cost).className = 'cost'; add('h2', title); add('p', text); const row = add('div', '')
+    add('small', where); add('h2', title); add('p', text); const row = add('div', '')
     for (const [t, go, c = ''] of buttons) { const b = add('button', t, row); b.className = c; b.onclick = (ev) => { ev.stopPropagation(); go() } }
   } }
 }
 
-/** Leads him through the lessons. `leave({ skipped })` when they are over; Skip is there at every moment.  */
+/** Is the order given that this lesson wants? */
+export const given = (l, state) => (l.done ? l.done(state) : state !== l.state)
+/** Which keys are open: the orders of the lesson, and End turn when they are given, as often as it has turns. */
+export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && l.moves.test(key) }
+
+/** Leads through the lessons. `leave({ skipped })` when they are over; Skip is there at every moment. */
 export function refresher(table, lessons, leave) {
-  const box = caption(table, 'ask'); let run = 0
-  const out = (skipped) => { run++; box.gone(); leave({ skipped }) }
-  function ask(i, tried = [], cost = '') {
-    const l = plain(lessons[i]), where = `${i + 1} of ${lessons.length}`, skip = ['Skip', () => out(true), 'skip'], mine = ++run
-    const say = (text, more = [], tone) => box.say(where, l.over, text, [...more, skip], tone, tone ? '' : cost)
-    table.begin(l.state, undefined, { only: (k) => l.open(k) && !tried.includes(k), pressed: played })
-    say(l.asks, [...(l.also && !tried.includes(l.also[1]) ? [[l.also[0], () => void played(l.also[1], table.press(l.also[1], true))]] : []), ...(tried.length > 1 ? [['Show me', () => { const k = table.keys().find(l.right); void played(k, table.press(k, true)) }]] : [])]) // what the last try cost stands over the question until the next one (the lead, 2026-12-22)
-    async function played(key, shown) {
-      const states = [l.state], step = ++run; cost = ''; say(l.asks); await shown
-      for (const k of l.then(key)) { if (step !== run) return; states.push(table.state); await wait(250); if (step !== run) return; if (table.keys().includes(k)) await table.press(k, true) }
-      if (step !== run) return
-      if (l.right(key)) return say(l.answer, [i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on']], 'good')
-      const wrong = typeof l.wrong === 'function' ? l.wrong(key) : l.wrong; say(wrong, [], 'bad'); await wait(2600)
-      for (const s of states.reverse()) { if (step !== run) return; table.begin(s, undefined, nobody); await wait(170) }
-      if (step === run) ask(i, [...tried, key], wrong)
+  const box = caption(table, 'ask'), out = (skipped) => { run++; box.gone(); leave({ skipped }) }, skip = ['Skip', () => out(true), 'skip']; let run = 0
+  function ask(i) {
+    const l = lessons[i], mine = ++run, next = i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on'], say = (text, more = [], tone) => box.say(`${i + 1} of ${lessons.length}`, l.over, text, [...more, skip], tone)
+    /** After every order, every End turn and every Undo. */
+    async function changed(shown) {
+      const s = table.state, ended = s.turn - l.state.turn; if (!ended) return say(given(l, s) ? l.then[0] : typeof l.asks === 'function' ? l.asks(s) : l.asks)
+      if (ended < l.then.length) return say(l.then[ended])
+      await shown; if (mine !== run) return
+      if (l.good(s, l.state)) say(l.answer, [next], 'good'); else say(l.wrong, [['Again', () => ask(i), 'on'], [next[0], next[1]]], 'bad')
     }
-    return mine
+    table.begin(l.state, undefined, { only: (k) => opens(l, table.state, k), changed, his: () => 'his:' }); changed()
   }
   ask(0)
 }

@@ -1,7 +1,7 @@
 // A census of pairs, for any game: which two things together hold a foe still, win at once, never run out, or make the same turn right every time.
 // The game gives one small door, and nothing else is asked of its rules:
 //   things: [{ id, what: 'card' | 'part' }]     what can be paired; `limit(a, b)` may refuse a pair
-//   job(a, b, fight, seed): what play() takes to play that fight with the pair in the middle deck; job(null, null, ...): with two plain things in their place
+//   job(a, b, fight, seed): what play() takes to play that fight with the pair in the middle deck and in the first hand, for this asks what two do together and not how often they meet; job(null, null, ...): with two plain things in their place
 //   play(jobs) -> [{ won, cost, turns, still, same, tell? }]     cost: what it cost her; still: so many turns running one foe that can move or fire did neither;
 //                                                               same: the share of turns that did what the turn before did; tell: the fight in words, when the job has `tell`
 // Strong pairs are welcome. Only one with which the same act is right every turn is worth a change (the owner, 23 December).
@@ -22,7 +22,7 @@ export async function census({ things, limit, job, play }, { fights, seeds, more
   const second = await round([...picked.values()], at(101, more)), pc = (x) => `${Math.round(100 * x)}`.padStart(3), line = (p, name) => `${name.padEnd(26)} saves ${p.saves.toFixed(1).padStart(4)} (${p.either.toFixed(1)}), won ${pc(p.won)}, ${p.turns.toFixed(1)} turns, in one or two ${pc(p.quick)}, a foe still for three turns ${pc(p.still)}, same turn again ${pc(p.same)}`
   say(`${all.length} pairs, ${at(1, seeds).length} fights each; ${picked.size} stood out and were played ${at(101, more).length} times more. Of 100:\n${line(second.plain, 'two plain ones')}`)
   const found = second.found.sort((x, y) => y.same - x.same || y.saves - x.saves); for (const p of found) say(line(p, key(p)))
-  const loops = found.filter((p) => p.same >= 0.4 && p.saves > -p.either), told = await play(found.filter((p) => loops.includes(p) || p.still > second.plain.still + 0.25 || p.quick >= 0.25 || p.saves > 2 * p.either + 1).slice(0, top).map((p) => ({ ...job(p.a, p.b, fights[0], 101), tell: `${key(p)}, ${fights[0]}` })))
-  say(`\nTHE SAME ACT EVERY TURN, for the hand that makes the rules: ${loops.map(key).join(', ') || 'none'}`); for (const t of told) say(`\n${t.tell}`)
-  return { all, first, second, loops }
+  const loops = found.filter((p) => p.same >= 0.4 && p.saves > -p.either), holds = found.filter((p) => p.still > second.plain.still + 0.25), told = await play(found.filter((p) => loops.includes(p) || holds.includes(p) || p.quick >= 0.25 || p.saves > 2 * p.either + 1).slice(0, top).map((p) => ({ ...job(p.a, p.b, fights[0], 101), tell: `${key(p)}, ${fights[0]}` })))
+  say(`\nTHE SAME ACT EVERY TURN, for the hand that makes the rules: ${loops.map(key).join(', ') || 'none'}\nA FOE HELD STILL: ${holds.map(key).join(', ') || 'none'}`); for (const t of told) say(`\n${t.tell}`)
+  return { all, first, second, loops, holds }
 }
