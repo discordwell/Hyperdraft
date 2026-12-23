@@ -622,87 +622,77 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
   return fit ?? { ...(long.w >= PHONE_CAPTION.least ? long : sky), px: PHONE_CAPTION.small, lines: said };
 }
 
-// ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
+// ---- the hand: a row of small tickets ----------------------------------------------------------------------------------
 
-/** A tab's words: the card's name at 12 px in the display face's capitals; its cost in a disc at its left. */
-export const TAB_NAME_PX = 12;
+/** A tab's name: its size in the cut's narrowest capitals, and the least of it. */
+export const TAB_NAME = { px: 13, least: 11 } as const;
 export const TAB_PAD = 4;
-/** The tab's border at each side (phone/band.tsx). */
+/** The rim of a tab's ticket at each side (phone/band.tsx). */
 export const TAB_BORDER = 2;
 /** The cost disc at a tab's left, and its gap to the name. */
 export const TAB_COST = 18;
 export const TAB_GAP = 3;
+/** The stub at a tab's right, which says what its carriage gives. */
+export const TAB_STUB = 26;
 /** The most a tab grows past its name's need, so a short hand is not a row of wide empty tabs. */
 export const TAB_MOST = 150;
-
-/** The most lines a name takes on a tab of height `h`. */
-export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * TAB_PAD) / lineH(px));
-
-/** The width a tab needs for its name to stand whole in at most `lines` lines at `px`, its cost disc beside it. */
-export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
-  const words = name.split(/\s+/).filter((x) => x !== "");
-  const longest = Math.max(0, ...words.map((x) => x.length));
-  let per = longest;
-  while (wrap(name, px, textW(per, px, "caps") + 0.01, "caps").lines > lines) per++;
-  return Math.ceil(textW(per, px, "caps") + 2 * TAB_BORDER + 2 * TAB_PAD + TAB_COST + TAB_GAP);
-}
-
-/** What a card gives, on its tab under its name: the marks' size, and the gap between two. */
-export const TAB_MARK = { px: 12, icon: 12, gap: 5, h: 15 } as const;
-const markW = (row: readonly CardMark[]): number => row.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_MARK.icon) + (m.text === undefined || m.text === "" ? 0 : 2 + textW(m.text.length, TAB_MARK.px, "caps")), (row.length - 1) * TAB_MARK.gap);
+/** What a card gives, on its tab: the signs' size, and the row they stand in. */
+export const TAB_SIGN = { px: 14, h: 16 } as const;
 
 /**
- * The marks of what a card gives (`CardFace.marks`) that stand whole on its tab under its name: played and coupled, else
- * played alone, else none. Regression (a player's run on a phone, 2026-12-23): the hand was names and costs, and what a
- * card did took a press on each.
+ * How the hand's tabs are written: the name's size and most lines, and whether what the card gives stands under its name
+ * (the cost beside it) or, in a hand too full for that, over it, beside the cost.
  */
-export function tabMarks(marks: readonly (readonly CardMark[])[], name: string, slot: Pick<Rect, "w" | "h">, px: number): readonly CardMark[] {
-  const w = slot.w - 2 * TAB_BORDER - 2 * TAB_PAD - TAB_COST - TAB_GAP;
-  if (slot.h - 2 * TAB_BORDER - wrap(name, px, w, "caps").lines * lineH(px) < TAB_MARK.h) return [];
-  const [first = []] = marks;
-  return [marks.flat(), first].find((row) => markW(row) <= w) ?? [];
+export type TabWriting = { readonly px: number; readonly lines: number; readonly over: boolean };
+
+/** What a tab's name has beside or round it, across. */
+const beside = (over: boolean): number => 2 * TAB_BORDER + 2 * TAB_PAD + TAB_STUB + (over ? 0 : TAB_COST + TAB_GAP);
+/** The room a tab `w` wide has for its name. */
+export const nameRoom = (w: number, over: boolean): number => w - beside(over);
+
+/** The width a tab needs for its name to stand whole, written so. */
+export function nameNeed(name: string, { px, lines, over }: TabWriting): number {
+  let per = Math.max(0, ...name.split(/\s+/).map((x) => x.length));
+  while (wrap(name, px, textW(per, px, "slip") + 0.01, "slip").lines > lines) per++;
+  return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
+}
+
+/** The signs of `row` that stand whole in `room`: all, else the first and that there is more, else the first alone. */
+export function signsIn(row: readonly CardMark[], room: number): readonly CardMark[] {
+  const wide = (r: readonly CardMark[]): number => r.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_SIGN.px * 0.92) + textW(m.text?.length ?? 0, TAB_SIGN.px, "digits"), (r.length - 1) * TAB_SIGN.px * 0.36);
+  return [row, [...row.slice(0, 1), { text: "…" }], row.slice(0, 1)].find((r) => wide(r) <= room) ?? [];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */
-export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly scrolls: boolean; readonly span: number };
+export type HandTabs = TabWriting & { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
 
 /**
  * Each hand card's tab, by its name, left to right in the row (relative to it): every tab as wide as its name needs to
- * stand whole in two lines at 12 px, a finger's width at least; where the row is too short for that, more lines, then
- * 11 px; the room left over shared out evenly. A row still too short keeps the tabs at their need and scrolls sideways
- * by finger (`scrolls`), so no name is ever cut (delve's phone hand, the same rule).
+ * stand whole, a finger's width at least, the signs of what it gives under it; where the row is too short for that, the
+ * name smaller, then under the signs, the whole width its own; the room left over shared out evenly. A row still too
+ * short keeps the tabs at their need and scrolls sideways by finger (`scrolls`), so no name is ever cut.
  */
 export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string[]): HandTabs {
   const n = names.length;
-  if (n === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, scrolls: false, span: 0 };
-  const room = row.w - (n - 1) * TAB_GAP;
-  const tries = [
-    { px: TAB_NAME_PX, lines: Math.min(2, tabLines(row.h, TAB_NAME_PX)) },
-    { px: TAB_NAME_PX, lines: tabLines(row.h, TAB_NAME_PX) },
-    { px: 11, lines: tabLines(row.h, 11) },
-  ].filter((t) => t.lines >= 1);
-  let pick = tries[tries.length - 1]!;
-  let need = names.map((x) => Math.max(TAP, nameNeed(x, pick.lines, pick.px)));
-  for (const t of tries) {
-    const w = names.map((x) => Math.max(TAP, nameNeed(x, t.lines, t.px)));
-    if (w.reduce((a, b) => a + b, 0) <= room) {
-      pick = t;
-      need = w;
-      break;
-    }
-  }
-  const total = need.reduce((a, b) => a + b, 0);
+  const written = (px: number, over: boolean): TabWriting => ({ px, over, lines: Math.max(1, Math.floor((row.h - 2 * TAB_BORDER - (over ? TAB_COST : TAB_SIGN.h)) / px)) });
+  const ways = [written(TAB_NAME.px, false), written(12, false), written(12, true), written(TAB_NAME.least, true)];
+  const tries = ways.map((way) => {
+    const need = names.map((x) => Math.max(TAP, nameNeed(x, way)));
+    return { way, need, total: need.reduce((a, b) => a + b, 0) };
+  });
+  const room = row.w - Math.max(0, n - 1) * TAB_GAP;
+  const { way, need, total } = tries.find((t) => t.total <= room) ?? tries.reduce((a, b) => (b.total < a.total ? b : a));
   const scrolls = total > room + 0.5;
-  const extra = scrolls ? 0 : Math.min((room - total) / n, Math.max(0, TAB_MOST - Math.max(...need)));
+  const extra = scrolls || n === 0 ? 0 : Math.min((room - total) / n, Math.max(0, TAB_MOST - Math.max(...need)));
   const widths = need.map((w) => Math.floor(w + extra));
-  const span = widths.reduce((a, b) => a + b, 0) + (n - 1) * TAB_GAP;
+  const span = widths.reduce((a, b) => a + b, 0) + Math.max(0, n - 1) * TAB_GAP;
   let x = scrolls ? 0 : Math.round((row.w - span) / 2);
   const slots = widths.map((w) => {
     const r = { x, y: 0, w, h: row.h };
     x += w + TAB_GAP;
     return r;
   });
-  return { slots, px: pick.px, lines: pick.lines, scrolls, span };
+  return { ...way, slots, scrolls, span };
 }
 
 // ---- a raised card: its face and its words ---------------------------------------------------------------------------

@@ -30,7 +30,7 @@ import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { Lesson, Step } from "./lesson.ts";
+import type { Lesson, Miss, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
@@ -101,7 +101,9 @@ export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly
 export type ThroughEvent = { readonly e: "through"; readonly n: number };
 /** She leaves for a stop of the chart, told before all else of the step that takes her there: the page shows her run to it (sheet/Sheet.tsx). */
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent;
+/** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
+export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -387,7 +389,7 @@ export type Model = {
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
-  readonly lesson?: Lesson & { readonly step: Step | null };
+  readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
   readonly shell: ShellState;
 };
 

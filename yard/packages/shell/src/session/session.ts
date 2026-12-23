@@ -57,8 +57,8 @@ export type Accepted<G extends GameShape> = {
 
 export type Refusal = { readonly ok: false; readonly reason: string };
 
-/** A step UNDO can take back: the state and observation before it, and its key (a reload steps the keys again). */
-type UndoFrame<G extends GameShape> = { readonly state: StateOf<G>; readonly obs: ObsOf<G>; readonly key: ActionKey };
+/** A step that can be taken back: the state and observation before it, and its key (a reload steps the keys again). `shut`: UNDO goes no further back, only the whole turn does. */
+type UndoFrame<G extends GameShape> = { readonly state: StateOf<G>; readonly obs: ObsOf<G>; readonly key: ActionKey; readonly shut: boolean };
 
 export class Session<G extends GameShape> {
   readonly mode: SessionMode;
@@ -67,7 +67,10 @@ export class Session<G extends GameShape> {
   private state: StateOf<G>;
   private observation: ObsOf<G>;
   private legalNow: readonly Legal<G>[] | null = null;
+  /** The steps that can be taken back: those since the last one UNDO stops at, and under them those of the turn held whole. */
   private readonly undoStack: UndoFrame<G>[] = [];
+  /** The name of the turn held whole (Slice.holds), or null. */
+  private turn: string | null = null;
   private readonly store: KeyValueStore | null;
   private readonly kept: () => unknown;
   /** The run's record and where it goes; null when this session records nothing. */
@@ -120,6 +123,7 @@ export class Session<G extends GameShape> {
     // Read again by the engine: a run carried over has the profile an earlier build wrote.
     const s = new Session(game, env.state, { ...init, mode: "run", profile: game.engine.profiles.parse(env.profile), rec: env.rec, run: env.run ?? null });
     if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
+    if (s.undoStack.length > 0) s.turn = env.undo?.turn ?? null;
     s.won = env.won === true;
     return s;
   }
@@ -162,8 +166,8 @@ export class Session<G extends GameShape> {
     return this.legal().some((l) => l.key === key);
   }
 
-  /** One press, one action (§3.2 rule 2): the key is read again against the state by the engine. */
-  act(key: string): Accepted<G> | Refusal {
+  /** One press, one action (§3.2 rule 2): the key is read again against the state by the engine. `turn`: the one held whole now (Slice.holds). */
+  act(key: string, turn: string | null = null): Accepted<G> | Refusal {
     const r = this.engine.step(this.state, key as ActionKey);
     if (!r.ok) return { ok: false, reason: NO_LONGER_POSSIBLE };
     const before = this.observation;
@@ -173,12 +177,14 @@ export class Session<G extends GameShape> {
     const ended = this.engine.ended(r.log);
     if (ended !== null) this.won = ended === "won";
     const undoable = this.engine.undoable(r.action, r.log);
-    if (undoable) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey });
+    this.hold(turn);
+    const held = undoable || (turn !== null && ended === null);
+    if (held) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey, shut: !undoable });
     else this.undoStack.length = 0;
     if (ended !== null && this.mode === "run") this.profile = this.engine.profiles.afterRun(this.profile, r.state, ended);
     this.state = r.state;
     this.commit(after);
-    this.record(key as ActionKey, r.state, r.log, undoable, ended);
+    this.record(key as ActionKey, r.state, r.log, held, ended);
     this.save();
     const committed: Committed<G> = { key: key as ActionKey, action: r.action, before, after, shown, lines, ended };
     return { ok: true, committed, expected: this.engine.present(r.state), kind: this.engine.own(r.action) ? "own" : "other" };
@@ -203,17 +209,48 @@ export class Session<G extends GameShape> {
     });
   }
 
+  /** How many steps of the turn held whole lie under those UNDO can take back. */
+  private under(): number {
+    return this.undoStack.findLastIndex((f) => f.shut) + 1;
+  }
+
+  /** Holds the turn of this name whole from here: what was held of another is let go, and stands. */
+  private hold(turn: string | null): void {
+    if (turn === this.turn) return;
+    this.undoStack.splice(0, this.under());
+    this.recorder?.settle(this.undoStack.length);
+    this.turn = turn;
+  }
+
   /** How many steps UNDO can take back (§6.9). */
   undoDepth(): number {
-    return this.undoStack.length;
+    return this.undoStack.length - this.under();
+  }
+
+  /** What a player saw as the turn held whole began, or null with no step of it to take back. */
+  turnAt(): ObsOf<G> | null {
+    return this.turn === null ? null : (this.undoStack[0]?.obs ?? null);
+  }
+
+  /** Takes the turn held whole back to where it began, as though none of it had been played. */
+  turnBack(): boolean {
+    const first = this.turn === null ? undefined : this.undoStack[0];
+    if (first === undefined) return false;
+    this.recorder?.forget(this.undoStack.length);
+    this.undoStack.length = 0;
+    this.state = first.state;
+    this.commit(first.obs);
+    this.save();
+    return true;
   }
 
   /** What one undo takes back now: how many frames from the top (`Engine.undoSpan`), and the one it is named by; null with none. */
   private undoNow(): { readonly from: number; readonly named: UndoFrame<G> } | null {
-    const n = this.undoStack.length;
-    if (n === 0) return null;
-    const span = this.engine.undoSpan?.(this.undoStack.map((f) => f.key)) ?? { steps: 1, named: n - 1 };
-    return { from: n - span.steps, named: this.undoStack[span.named]! };
+    const under = this.under();
+    const open = this.undoStack.slice(under);
+    if (open.length === 0) return null;
+    const span = this.engine.undoSpan?.(open.map((f) => f.key)) ?? { steps: 1, named: open.length - 1 };
+    return { from: under + open.length - span.steps, named: open[span.named]! };
   }
 
   /** The key of the action an undo would take back now, or null. */
@@ -288,7 +325,7 @@ export class Session<G extends GameShape> {
       profile: this.profile,
       kept: this.kept(),
       rec: this.recorder?.snapshot() ?? null,
-      undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key) },
+      undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key), ...(this.turn === null ? {} : { turn: this.turn }) },
       ...(this.won ? { won: true as const } : {}),
       ...(this.run === null ? {} : { run: this.run }),
       ...(this.by === undefined ? {} : { by: this.by }),
@@ -299,7 +336,7 @@ export class Session<G extends GameShape> {
   // -------------------------------------------------------------------------
   // The record (BRIEF 5.13; runlog.ts)
 
-  private record(key: ActionKey, after: StateOf<G>, log: Log<EventOf<G>>, undoable: boolean, ended: "won" | "lost" | null): void {
+  private record(key: ActionKey, after: StateOf<G>, log: Log<EventOf<G>>, held: boolean, ended: "won" | "lost" | null): void {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null) return;
@@ -307,7 +344,7 @@ export class Session<G extends GameShape> {
       this.stopRecording();
       return;
     }
-    rec.commit(key, after, undoable);
+    rec.commit(key, after, held);
     if (ended !== null) {
       rec.finish(after, ended, box.iso());
       box.keep(rec.allLines());
@@ -408,7 +445,7 @@ function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G
   for (const k of undo.keys) {
     const r = engine.step(s, k as ActionKey);
     if (!r.ok) return [];
-    frames.push({ state: s, obs: engine.observe(s), key: k as ActionKey });
+    frames.push({ state: s, obs: engine.observe(s), key: k as ActionKey, shut: !engine.undoable(r.action, r.log) });
     s = r.state;
   }
   return stateHash(s) === stateHash(now) ? frames : [];

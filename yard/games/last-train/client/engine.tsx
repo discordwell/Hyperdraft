@@ -41,7 +41,7 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { fight } from "../content/keys.ts";
+import { BOXCAR, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
@@ -67,7 +67,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
 import { BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -385,6 +385,18 @@ function soaks(entries: readonly LogEntry[]): LogEntry[] {
 }
 
 /**
+ * The boxcars a fight opens with, told as it starts (shape.tsx `RidesEvent`). Regression (a run read by its record,
+ * 2026-12-23): with the Long Siding they were missing while every fight opened, and stood there at once when it had.
+ */
+function withBoxcars(entries: readonly LogEntry[], after: Observation): readonly LogEntry[] {
+  const train = after.screen.view === "encounter" ? (after.screen.mech?.[TRAIN] as unknown as TrainView | undefined) : undefined;
+  const cars = Object.fromEntries((train?.flatcars ?? []).flatMap((f) => (f.card?.key === BOXCAR ? [[String(f.flatcar), f.card.uid]] : [])));
+  if (Object.keys(cars).length === 0) return entries;
+  const walked = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x): LogEntry[] => ("block" in x ? [{ ...x, children: walked(x.children) }] : x.e === "encounterStarted" ? [x, { e: "rides", cars } satisfies RidesEvent as unknown as GameEvent] : [x]));
+  return walked(entries);
+}
+
+/**
  * What the last boss says as he falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
  * comes: on his horse he is only thrown onto the train (`then`), and says nothing yet.
  * Regression (a player's look, 2026-12-21): he smiled, tipped his hat and was gone, and the end page stood there within
@@ -634,6 +646,11 @@ export const engine: Engine<Shape> = {
   present: (s) => ({ inner: playerView(s.inner), ...trainOn(s.inner) }),
   fold: (v, e) => {
     if (e.e === "words" || e.e === "soak" || e.e === "through" || e.e === "leaves") return v;
+    if (e.e === "rides") {
+      const uids = Object.values(e.cars) as CardUid[];
+      const there = uids.flatMap((card, index): GameEvent[] => [{ e: "cardGained", card, def: BOXCAR, tier: 0, lifetime: "encounter" }, { e: "cardMoved", card, from: "deck", to: "exhausted", index }]);
+      return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
+    }
     const g = e as GameEvent;
     return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), riding: foldRiding(v, g) };
   },
@@ -642,7 +659,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner)] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner)] as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -65,7 +66,7 @@ function Sums(props: Dressed & { readonly o: MothObs }) {
       left={<BarItem glyph="health" n={`${come.hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={come.gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="gold" n={come.gold} valueOf="gold" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }} />
           <BarItem glyph="deck" n={come.cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
           <LanternItem o={kept} />
           <Held o={kept} />

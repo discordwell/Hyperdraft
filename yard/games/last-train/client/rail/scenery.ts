@@ -144,6 +144,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (!fromStrip) opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
         travel.open(2.3);
       }
+      // A turn the lesson brings back (lesson.ts).
+      if (!first && moving && running.page === "fight" && was.page === "fight" && was.fight === running.fight && (running.turn ?? 0) < (was.turn ?? 0)) travel.back();
       // What they stand on, and the herd's painting: a still stage draws once these are in.
       const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...s.figures.filter((x) => place(x.id) !== null).map((x) => outlines.load(x.art))] : [];
       return [...land.place(running.act as 1 | 2 | 3), ...wanted];
@@ -237,8 +239,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         clock: moving ? travel.clock : 0,
         stride: moving ? travel.stride : 0,
         way: moving ? travel.way : 0,
-        speed: moving ? travel.pace * CRUISE : 0,
-        pace: moving ? travel.pace : 0,
+        speed: moving ? travel.quick * CRUISE : 0,
+        pace: moving ? travel.quick : 0,
         rush: moving ? travel.rush : 0,
         scale,
         rail,

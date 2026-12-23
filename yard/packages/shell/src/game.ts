@@ -11,7 +11,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
@@ -104,14 +104,15 @@ export type Envelope<G extends GameShape> = {
   readonly by?: string;
 };
 
-export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
+/** `turn`: the turn held whole (`Slice.holds`), of which these are the keys: those UNDO stops at are among them. */
+export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[]; readonly turn?: string };
 
 /** A save's undo history as written, or null when it is not one. */
 function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
   if (typeof raw !== "object" || raw === null) return null;
   const u = raw as Partial<Record<keyof UndoHistory<G>, unknown>>;
   if (u.base === undefined || u.base === null || !Array.isArray(u.keys) || u.keys.length === 0 || !u.keys.every((k) => typeof k === "string")) return null;
-  return { base: u.base as StateOf<G>, keys: u.keys as string[] };
+  return { base: u.base as StateOf<G>, keys: u.keys as string[], ...(typeof u.turn === "string" ? { turn: u.turn } : {}) };
 }
 
 /** What a page expects of a save: its game, its schema and this build's content hash for each variant it has. */
@@ -273,6 +274,8 @@ export type Input<Msg> =
   | { readonly kind: "drawer"; readonly open: string | null }
   | { readonly kind: "skip" }
   | { readonly kind: "undo" }
+  /** Takes back the whole turn the slice holds (`Slice.holds`), its end included. */
+  | { readonly kind: "turnBack" }
   /** Escape: closes what is open, else clears the local state's pick. */
   | { readonly kind: "cancel" }
   | { readonly kind: "settings"; readonly patch: Partial<Settings> }
@@ -318,6 +321,8 @@ export type ModelInput<G extends GameShape> = {
   readonly shell: ShellState;
   /** What the player has done over all runs, as the next run would start from it. */
   readonly profile: ProfileOf<G>;
+  /** What a player saw as the turn held whole began (`Slice.holds`); absent while there is none to go back to. */
+  readonly turnAt?: ObsOf<G>;
 };
 
 export type Slice<G extends GameShape> = {
@@ -348,6 +353,13 @@ export type Slice<G extends GameShape> = {
    * for a play that takes several), or null when there is none and the newest step is what an undo takes back.
    */
   undo?(local: LocalOf<G>): LocalOf<G> | null;
+  /**
+   * The turn that may be taken back whole once it has ended (a lesson's: `Input` "turnBack"), by a name of the game's own,
+   * or null. Asked before every step: the steps taken under one name are held from the first of them, over a reload too,
+   * and let go by the first step under another. It is named from its start on, where there is nothing to undo. UNDO goes no
+   * further back for it. A turn taken back was never played, for the run, its save and its record.
+   */
+  holds?(model: ModelOf<G>): string | null;
   /** The part of the local state a reload keeps, written into the save. */
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**
@@ -591,6 +603,8 @@ export type Replay<G extends GameShape> = {
   readonly panels: readonly string[];
   /** The step's first observation (Committed.before), or none (a replay no step made): the cue table's `at.before`. */
   readonly before?: ObsOf<G> | null;
+  /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
+  readonly after?: number;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -911,7 +925,7 @@ export type StageScene = {
    * in the picture: its light, its weather. The shell's stage reads none of them.
    */
   readonly mood?: Readonly<Record<string, number>>;
-  /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`): a train's heat, its act. */
+  /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`, and the 3D stage's `Cinema.makeWorld`): a train's heat, its act, the name on a sign. */
   readonly scenery?: Readonly<Record<string, string | number>>;
   /**
    * The page covers the stage whole: it is kept as it stands and draws nothing until a scene is shown again (a game
@@ -1062,6 +1076,8 @@ export type StageProps = {
    * closes, and its figures come in then (stage/driver.ts `place`).
    */
   readonly under?: boolean;
+  /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
+  readonly clears?: boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
@@ -1128,6 +1144,31 @@ export type CardFace = {
 /** One icon with its number, an icon alone, or a number or sign alone. */
 export type CardMark = { readonly glyph?: string; readonly text?: string };
 
+/** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
+export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
+
+/** A face as the game draws it whole (`CardSlots.whole`). */
+export type CardDrawn = {
+  readonly face: CardFace;
+  readonly w: number;
+  readonly h: number;
+  /** Where it stands (`hand`, `peek`, `reward`), or null for a face shown apart. */
+  readonly zone: string | null;
+  /** Its words are read elsewhere (the hand's look): too narrow a face for them, or one of a fan. */
+  readonly narrow: boolean;
+  /** How much of its width is in sight, from its left edge. */
+  readonly inSight: number;
+  readonly playable: boolean;
+  readonly selected: boolean;
+  /** Its words say what they mean when they are pointed at. */
+  readonly tips: boolean;
+  /** What its cost says playing it takes: the attributes go on the mark that shows the cost (page.ts `saysAttrs`). */
+  readonly says: Says | null;
+  /** Told once the face is drawn and its words stand whole in it at no size, or at none of `readAt` px or more. */
+  readonly onCut: (() => void) | undefined;
+  readonly readAt: number;
+};
+
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
   readonly cost?: (face: CardFace) => ReactNode;
@@ -1147,6 +1188,17 @@ export type CardSlots = {
    * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
    */
   readonly kind?: "centre" | "left";
+  /**
+   * The parts of a card's words, for a game whose card says more than one thing (what it does played, and laid): each is
+   * drawn as a paragraph of its own (`data-side`) with its name running in before it (`data-side-name`), and the mark
+   * between the two is kept unseen, so the words read as the engine says them. Null: they are one sentence after another.
+   */
+  readonly sides?: (text: string) => readonly CardSide[] | null;
+  /**
+   * All that stands on a face, drawn by the game (a ticket torn between its two uses): the shell keeps the card's element
+   * with what the page reads of it, its explanation, its presses and its flight. Absent: the shell's face, with the slots.
+   */
+  readonly whole?: (card: CardDrawn) => ReactNode;
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
@@ -1634,9 +1686,10 @@ export type HeardAs = { readonly from: number; readonly to: number; readonly gai
 export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
- * uid, with the `zone` it lies in.
+ * uid, with the `zone` it lies in; the name of a thing that is neither and answers the pointer (`data-touched`), which is
+ * only ever come to ("over").
  */
-export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
+export type Touched = { readonly kind: "control" | "card" | "thing"; readonly id: string; readonly zone?: string };
 
 /** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
 export type BedHand = {

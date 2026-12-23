@@ -58,10 +58,11 @@ function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   const [left, comes] = [kindOf(from), kindOf(to)];
   if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
-  const [was, now] = [from.lesson?.step ?? null, to.lesson?.step ?? null];
+  const stands = (m: Model): string | null => (m.lesson?.missed === undefined ? (m.lesson?.step ?? null) : `${m.lesson.missed} again`);
+  const [was, now] = [stands(from), stands(to)];
   return [
     ...(from.ending !== undefined && to.ending === undefined ? [{ sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 }] : []),
-    ...(was !== null && was !== now && to.lesson?.done.includes(was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
+    ...(was !== null && was !== now && to.lesson?.done.some((s) => s === was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
     ...(now !== null && was !== now ? [{ sound: "lesson.ticket" satisfies Sound, after: COMES.after, real: true as const }] : []),
   ];
 }
