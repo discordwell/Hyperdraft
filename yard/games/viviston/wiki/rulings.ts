@@ -47,7 +47,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   niceGun: { own: ["It need not hold anything itself, but it must not have let go this turn. A wreck in another Wreck Lance strikes only there."] },
   hatStand: { as: ["From the moment it holds. The free place is filled at the next draw."] },
   goodBoots: { as: ["An Iron Jaw squeezes twice and does not tire. Every other hand does, also when no hand tires."], own: ["What it holds when the last ship breaks is still held as the fight ends. An Iron Jaw comes down to 1 grip and holds on."], metal: ["Whatever ended its hold. After that this hand no longer holds it."] },
-  bagOfBolts: { as: ["Also when only one drifts. A container off her back, or a container, wreck or missile out of another hand, is just held.", "Missiles and plates in it add their number and pay nothing."] },
+  bagOfBolts: { as: ["Also when only one drifts. Out of another hand it takes just the one.", "Missiles and plates in it add their number and pay nothing."] },
   tinOpener: { as: ["The piece is as large as what it tears, even if the ship was hurt by less."], metal: ["A throw by the words of a part is one too, and so is a throw of a ship. Two holes at once are one."] },
   teaUrn: { as: ["The largest wound is asked for as the turn ends, before other hands squeeze. What is over does not go on to the next wound."], metal: ["Only if it squeezed the last of it out itself."] },
   oneWithButtons: { as: ["Taking something out of another hand is a grab too. A hand that has let go does not squeeze."], own: ["A hand that keeps the wreck still holds something."], metal: ["Also if this one has let go by then."] },

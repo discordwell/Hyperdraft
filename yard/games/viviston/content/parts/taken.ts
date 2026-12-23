@@ -544,21 +544,22 @@ export const goodBoots = part({
 });
 
 export const bagOfBolts = part({
-  id: "bagOfBolts", name: "Wire Net", family: "taken", rarity: "uncommon", looks: "net", grip: 3, places: 1, n: { each: 0, spread: 0 },
-  text: "Grabs all containers, wrecks and missiles adrift as one, numbers added. With a wreck in it, only the largest wreck pays.",
-  job: "picks up the whole floor",
+  id: "bagOfBolts", name: "Wire Net", family: "taken", rarity: "uncommon", looks: "net", grip: 4, places: 1, n: { each: 0, spread: 0 },
+  text: "Grabs a whole stack of containers, or all that drifts, as one. It covers the ribs on both sides, too.",
+  job: "picks up the whole floor, and hangs it out before her",
   on: {
-    grab: (c, a, n, id, _stack, was) => {
+    grab: (c, a, n, id, stack, was) => {
       const x = c.thing(id);
-      if (!x || was !== "drift") return;
-      const y = c.bundle([x, ...c.adrift()]) ?? x;
+      if (!x || (was !== "drift" && stack === null)) return;
+      const y = c.bundle([x, ...(stack === null ? c.adrift() : c.back().filter((z) => z.home === stack))]) ?? x;
       if (n.each > 0) c.memo(y, "each", n.each);
       if (n.spread > 0) c.words(y, a);
     },
+    covers: (c, _a, _n, id, rib) => { const at = c.thing(id)?.rib ?? null; return at !== null && Math.abs(at - rib) === 1; },
   },
-  own: { name: "Sorted", grip: 4, n: { each: 1 }, text: "The other wrecks in it pay, too." },
+  own: { name: "Sorted", grip: 5, n: { each: 1 }, text: "Every wreck in it pays, not only the largest." },
   metal: {
-    name: "Scatter", grip: 4, n: { spread: 1 }, text: "Thrown, it hurts every ship by its whole number.",
+    name: "Scatter", grip: 5, n: { spread: 1 }, text: "Thrown, it hurts every ship by its whole number.",
     on: { flung: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
 });

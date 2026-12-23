@@ -188,7 +188,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "From the turn after it was taken hold of. It can let go and take hold again once, and is not limp in between.",
   },
   bagOfBolts: {
-    as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, each container in it is still paid by itself when the fight ends. A missile on its way is not taken.",
+    as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, each container in it is still paid by itself when the fight ends. A missile on its way is not taken. If something else stands at a rib beside it, that is struck.",
     own: "The web pays as many times as there are wrecks in it.",
     metal: "Its whole number on each ship, whichever hand throws it.",
   },

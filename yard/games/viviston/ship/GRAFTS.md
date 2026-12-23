@@ -77,7 +77,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Wire Net (`bagOfBolts`), off a Fuse
 - **Was:** the cage of alloy mesh that kept a Fuse's fuel cells apart.
 - **Joined:** the mesh hangs between two slate booms that stand in one collar. A muscle draws each boom, and filaments run along the edge of the mesh. It takes hold by itself.
-- **Moves:** the booms swing wide, the mesh sweeps once through everything adrift, the booms cross, and one tight bundle hangs there.
+- **Moves:** the booms swing wide, the mesh sweeps once through everything adrift or over one stack on her back, the booms cross, and one bundle hangs there, broad enough for the ribs on both sides.
 - **Outline:** a round, lumpy bundle in mesh under two crossed booms.
 - **Own, Sorted:** clear membrane has grown across the inside, and each wreck lies in a chamber of its own.
 - **Metal, Scatter:** the edge is weighted with slate, and when it is thrown the mesh opens in flight and every ship is struck.

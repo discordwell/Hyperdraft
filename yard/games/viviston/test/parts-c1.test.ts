@@ -463,23 +463,26 @@ describe("taken uncommons", () => {
     expect(allowed(t, "grab:a1:c0")).toBe(false);
   });
 
-  it("Bag of Bolts: all that drifts is one thing; with a wreck in it, one wreck", () => {
+  it("Wire Net: all that drifts is one thing; with a wreck in it, one wreck", () => {
     const s = board({ hand: ["bagOfBolts"], drift: [["wreck", 6], ["shell", 5], ["crate", 7]], crates: 1 });
     const t = press(s, `grab:a0:${s.things.find((x) => x.kind === "shell")?.id}`);
     expect(inHand(t, "a0")).toMatchObject({ kind: "wreck", n: 18, of: "post" });
     expect(t.things.length).toBe(2);
   });
-  it("Bag of Bolts: a container off her back is just that", () => {
-    const s = press(board({ hand: ["bagOfBolts"], drift: [["wreck", 6]], crates: 1 }), "grab:a0:c0");
-    expect(inHand(s, "a0")).toMatchObject({ kind: "crate", n: 7 });
+  it("Wire Net: a whole stack off her back is one, and covers the ribs on both sides", () => {
+    const s = press(board({ hand: ["bagOfBolts"], drift: [["wreck", 6]], crates: 7, foes: [{ shots: [shot(2, 4), shot(0, 1), shot(3, 2)] }] }), "grab:a0:c6");
+    expect(inHand(s, "a0")).toMatchObject({ kind: "crate", n: 14, rib: 2 });
     expect(drifts(s).length).toBe(1);
+    const t = end(s);
+    expect(inHand(t, "a0")?.n).toBe(14 - 4 - 2);
+    expect(t.wounds.map((w) => w.n)).toEqual([1, 0, 0, 0, 0]);
   });
-  it("Bag of Bolts, Every Last Bolt: each wreck in it counts", () => {
+  it("Wire Net, Sorted: each wreck in it pays", () => {
     const s = board({ hand: ["bagOfBolts+own"], drift: [["wreck", 6], ["wreck", 5]] });
     const x = inHand(press(s, `grab:a0:${s.things[0]?.id}`), "a0");
     expect([x?.memo["each"], x?.bag]).toEqual([1, ["post", "post"]]);
   });
-  it("Bag of Bolts, Buckshot: thrown by any hand, it hits every foe whole", () => {
+  it("Wire Net, Scatter: thrown by any hand, it hits every foe whole", () => {
     const s = board({ hand: ["bagOfBolts+metal", "sling"], drift: [["wreck", 6], ["shell", 5]], foes: [{}, { hull: 3 }, {}] });
     const id = s.things[0]?.id;
     const t = press(s, `grab:a0:${id}`, `pass:a1:${id}:a0`, `throw:${id}:f1`);
