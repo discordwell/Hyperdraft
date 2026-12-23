@@ -324,7 +324,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
     turns: [[grow(1)], [light(7), light(4)], [heavy(14), light(5)], [light(7), light(5), light(3)], [heavy(15), light(5), light(3)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(13), light(7), light(5), light(3)], [heavy(17), light(9), light(6), light(4), air]] },
+    frenzy: [[heavy(12), light(6), light(5), light(3)], [heavy(16), light(8), light(6), light(4), air]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
   "a3-phantom": { name: "Phantom Jelly", health: 88, how: "reach",
