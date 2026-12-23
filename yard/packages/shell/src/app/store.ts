@@ -17,6 +17,7 @@ import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
+import { drags } from "../ui/drag.ts";
 import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
 
@@ -229,7 +230,7 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion) });
+    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion), letGo: drags.letGo });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();

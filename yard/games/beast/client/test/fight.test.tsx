@@ -36,6 +36,7 @@ import { DARE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
+import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
 import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
@@ -145,6 +146,9 @@ const inside = (a: Rect, b: Rect, slack = 0.5): boolean => a.x >= b.x - slack &&
 
 // ---- the layout -----------------------------------------------------------------------------------------------------------
 
+/** Between the open cage's bars: its gate stands open in the rest of its box (art.tsx `openCage`). */
+const barsOf = (cage: Rect): Rect => ({ ...cage, w: cage.w * CAGE_BODY });
+
 describe("the fight's layout", () => {
   // Three loose things, three in the cage and two shut this fight, the boss and the elites among them, and nine cards.
   const things: readonly { readonly uid: number; readonly enemy: string; readonly stand: "loose" | "cage" | "shut" }[] = [
@@ -167,8 +171,8 @@ describe("the fight's layout", () => {
       // Every figure on the stage, every line under its home, the cage and its plate, inside the window.
       for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
       expect(inside(l.cage, l.stage, 1), `${at}: the cage on the stage`).toBe(true);
-      // A thing in the cage stands inside it; a loose or shut thing at its home, clear of the cage and of every other.
-      for (const t of l.things.filter((x) => x.stand === "cage")) expect(inside(t.box, l.cage, 1), `${at}: ${t.figure} inside the cage`).toBe(true);
+      // A thing in the cage stands between its bars; a loose or shut thing at its home, clear of the cage and of every other.
+      for (const t of l.things.filter((x) => x.stand === "cage")) expect(inside(t.box, barsOf(l.cage), 1), `${at}: ${t.figure} between the bars`).toBe(true);
       const homes = l.things.filter((x) => x.stand !== "cage");
       for (const a of homes) {
         expect(overlap(a.box, l.cage), `${at}: ${a.figure} clear of the cage`).toBe(false);
@@ -192,6 +196,24 @@ describe("the fight's layout", () => {
       const tallest = Math.max(...[...l.stands.values()].map((s) => s.height));
       expect(tallest / box.size.h, `${at}: the tallest figure`).toBeGreaterThanOrEqual(FIGURE_LEAST);
     }
+  });
+
+  // Regression (a fresh player, 2026-12-23, After Hours): with two Night Guards in the cage the Clerk stood outside it, behind
+  // the open gate.
+  it("stands every room's things between the bars once all of them are in, each of them seen past the next", () => {
+    const rooms = Object.values(game.content.cases).map((c) => c.enemies.map((x) => x.enemy as string)).filter((r) => r.length > 1 && r.length <= 5);
+    for (const enemies of rooms)
+      for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
+        const box = boxAt(w, h);
+        const roster = enemies.map((_, k) => k + 1);
+        const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
+        const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
+        for (const [k, b] of boxes.entries()) {
+          const at = `${enemies.join(" ")} at ${w}x${h}`;
+          expect(inside(b, barsOf(l.cage), 1), `${at}: between the bars`).toBe(true);
+          if (k > 0) expect(b.x + b.w / 2 - (boxes[k - 1]!.x + boxes[k - 1]!.w / 2), `${at}: seen past the next`).toBeGreaterThan(0.5 * Math.min(b.w, boxes[k - 1]!.w));
+        }
+      }
   });
 
   it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
