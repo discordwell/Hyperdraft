@@ -1,9 +1,9 @@
-# Pelagic: the build of 23 December 2026, 03:10 (8053f23db, not hosted yet), read by 04:28
+# Pelagic: the build of 23 December 2026 with a rule for every hunt (628b47384, not hosted), read by 06:40
 
-- **A strong human should win nine runs in ten or more on Hard.** Our strongest test player won 28 of 30 runs when it went boldly over the map, so 79 to 98 in 100. The player with a person's habits won 23 of the same 30 (59 to 88).
-- **The road decides, more than the fights.** The same strong player on a careful road, resting where it is hurt and passing by most hard hunts, won 20 of the 30.
-- **Practise in place of rest is most of it.** The bold road ends with 12 upgrades and 9 or 10 keepsakes, the careful one with 6 or 7 and 4. With no hard hunt at all but the same practise it won 14 of 17.
-- **A run that practises is hardly hurt.** An ordinary hunt takes 4 of 80 health in Act 1 and 2 in Acts 2 and 3. The hard hunts take 7, 5 and 1, so the last act's are its easiest.
-- **Only the bosses ask anything, and Carmine asks most of whoever knows least.** That fight takes 10 health of the bold player and 27 of the one with a person's habits, and ended 6 of its 7 lost runs. Broadbill takes 9 and 10, Auntie Glim 11 and 13.
-- **What to change first:** the ordinary and hard hunts of Acts 2 and 3 up, so that practising in place of resting is a risk. The bosses can stay.
-- How: 107 runs on Hard from the same 30 starts, by players that see only what a player sees. Kinds of deck, single cards and Regular were not played on this build. The hosted one (6ba2c6e96) is softer still: 34 of 35 runs won.
+- **It went from too easy to too hard in one step.** Our strongest test player won 15 of 30 runs going boldly over the map, so 33 to 67 in 100, where it won 28 of the same 30 on the build before. The player with a person's habits won 5 of 30 and had won 23.
+- **The careful road is no way round it.** The same strong player, resting where it is hurt and passing by most hard hunts, won 5 of 30, where it had won 20. It rests 109 times and practises 29, so it reaches the hard fights with a plain deck.
+- **Act 2's hunts do it.** A hard hunt takes 25 of 80 health and an ordinary one 10 to 16, where they took 5 and 2. Act 2 ended 16 of the 25 runs lost on the careful road and 18 of the 25 lost by habits.
+- **Two ordinary hunts kill most:** Shell and Legs takes 24 to 42 health and ended 10 of 32 meetings, Teeth That Don't Fit 24 to 30 and 10 of 51. Then Hagfish and Frozen Squid, 13 to 33.
+- **Auntie Glim is now lighter than the road to her.** She takes 6 to 8 health on two roads and 14 on the careful one, and ended 2 of 51. Carmine takes 22 of the bold player.
+- **What to change first:** about half of the new cost back out of Act 2's hard hunts and out of the two named above, and Auntie Glim up a step in the same build.
+- How: 90 runs on Hard from the same 30 starts, by players that see only what a player sees. The hosted build is older and much softer.

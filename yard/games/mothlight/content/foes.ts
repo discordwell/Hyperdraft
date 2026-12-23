@@ -103,6 +103,9 @@ const harbour = {
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
     ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
+  // Most decks here build up to their heaviest blow; it asks for that one first, while the light is still held.
+  whiskers: foe(1, "catfish", "Grey Whiskers", "boss", 115, [{ is: "fog", n: 2 }],
+    ["Whiskers", hit(4, 3)], ["Roll over", hit(16)], ["Stir the mud", block(8), flame(1), hit(6)], ["Barb", on("bleeding"), hit(8)]),
 };
 
 // ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----

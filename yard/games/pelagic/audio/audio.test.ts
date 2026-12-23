@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { seconds } from "../../../packages/client/tools/audio/measure.ts";
 import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts";
-import type { Beat } from "../../../packages/shell/src/game.ts";
+import type { Beat, GameShape } from "../../../packages/shell/src/game.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
@@ -17,6 +17,7 @@ import { SMALL_MOST, conductor } from "./chain.ts";
 import type { Cue, PelagicSound } from "./cues.ts";
 import { CUES, FALL_CUES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
+import type { Read } from "./play.ts";
 import { MIX, SOUND_TABLE, bedsOf, pelagicAudio } from "./play.ts";
 
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
@@ -144,7 +145,7 @@ describe("the beds", () => {
   });
 
   test("a checkout that has not built them plays none, and one that has names the smaller file first", () => {
-    const at = () => ({ act: 1, boss: false });
+    const at: Read<GameShape> = { at: () => ({ act: 1, boss: false }), held: () => { throw new Error("no page"); } };
     expect(pelagicAudio(at, {}).bed("run", { act: 1, boss: false })).toBeNull();
     const beds = bedsOf({ "./built/blue.m4a": "/b.m4a", "./built/blue.webm": "/b.webm" });
     expect(beds).toEqual({ blue: { files: ["/b.webm", "/b.m4a"] } });
