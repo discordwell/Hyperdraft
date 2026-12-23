@@ -1,10 +1,10 @@
-# Delve!: the next Hard, five rooms and The Mason moved (0f7dd59db, not out yet), read by 15:53 UTC on 23 December 2026
+# Delve!: the build that is live (f57d6ccfde), read by 18:52 UTC on 23 December 2026
 
-- **A strong human should still win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 13 of 30. On the same 30 starts it won 15 on the build before (c6684d0e7), so the two cannot be told apart.
-- **A player with a person's habits still wins almost nothing:** 2 of 30, from 1. Hard no longer opens with the wolves, and it now loses 5 runs in Act 1, from 9.
-- **Runs now end where they should.** Of the strongest's 17 lost runs 11 ended at a boss, from 4 of 15. Ordinary rooms ended 2 runs in 178 meetings, from 8 in 176.
-- **The Mason is the wall of this build.** He takes 28.6 health, from 16.2, and ended 5 of 27 meetings, from 1 of 24. With habits he ended 5 of 15. His Spear on turn three takes 18 of it: have Guard ready for that turn, since walls do not stop it.
-- **Two rooms became lighter than meant.** Crawlers takes 9 health, from 31. The hard fight The Thing in the Lake takes 12, from 26, because its eel shocks for less too.
-- **Miner, Hound and Mender is a real fight now,** 20 health, from 9, and it ended none of 19.
-- **What to change first:** nothing more on The Mason. If Hard should be harder, give The Thing in the Lake its old Shock back and Crawlers about half of what it lost. Then look at Act 3's light rooms, Lamp-eaters and A Mender at the Wall.
-- How: 60 runs on Hard from the same 30 starts, 30 by each player; both see only what a player sees. Regular was not played.
+- **A strong human should win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 12 of 30. On the same 30 starts it won 13 on the build before (0f7dd59db), so the two cannot be told apart.
+- **A player with a person's habits wins next to nothing on Hard:** 0 of 30, from 2. Of its runs 27 reach Act 2 and 9 reach Act 3.
+- **Act 1 is not a wall, though it heals half as much.** It ended none of the strongest's runs and 3 of the habits'. Its fights cost 6.6 and 11.0 of 70 health.
+- **Act 2 is where runs end now,** 10 of the strongest's 18 lost runs and 18 of the habits' 30. The Thing in the Lake ended 5 of 15 meetings for the strongest, all five of runs that came in with 39 health or less. A Lamp on the Stair ended 5 of 8 for the habits.
+- **The bosses are milder than before.** The Mason takes 18.9 health, from 28.6, and The King 15.7, from 25.2. The Mason was even killed on turn one twice, both times with Burst the Vein.
+- **Temper is a card among others now.** For the habits Act 1 costs the same with it and without, 11.9 health a fight. Before it was 5.2 with it and 15.0 without.
+- **What to change first:** The Thing in the Lake one step down on Hard, and A Lamp on the Stair should show what is coming there. Both are being done, and The Mason goes up again.
+- How: 60 runs on Hard from the same 30 starts, 30 by each player, and 14 of them opened with Temper; both see only what a player sees. Regular was not played.
