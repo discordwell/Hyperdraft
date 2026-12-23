@@ -1,6 +1,6 @@
 // Every face of the pool in the hand, plain and practised, in a real browser: at 1728 by 934, or with --phone at 844 by 390,
 // in hands of one to twelve (each width a card has there once). By the browser's own boxes, the letters of a name touch
-// neither its numbers nor its cost nor its pearls, its cost and its numbers stand apart, and the letters are all inside the box they are drawn in; on a desk its words stand
+// neither its numbers nor its cost nor its pearls, its cost and its numbers stand apart, every card has its name, and the letters are all inside the box they are drawn in; on a desk its words stand
 // at 16 px wherever the hand keeps them so (client/table.tsx `wordsAt`). With --phone the card read over the hand is held to
 // the same. Regression (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in a hand of
 // seven. Then it says how large the words stand and what the pictures keep.
@@ -49,6 +49,7 @@ const read = (sel: string): Promise<readonly Seen[]> =>
       const k = card.getBoundingClientRect().width / card.offsetWidth;
       const wrong: string[] = [];
       const px = name === null ? 0 : Number.parseFloat(getComputedStyle(name).fontSize);
+      if (name === null) wrong.push("no name");
       const title = name?.closest(".card-bar") !== null && name?.parentElement != null ? name.parentElement : name;
       if (title != null && name !== null) {
         const letters: DOMRect[] = [];
