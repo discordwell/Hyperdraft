@@ -24,6 +24,8 @@ const FORM = {
   phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11] },
 } as const;
 const PICTURE = [0.5, 0.44, 0.38, 0.32, 0.26] as const;
+/** What it takes where not even the smallest of those fits, set close. */
+const CLOSE = [11, 10, 9] as const;
 const LINE = 1.08;
 /** What is kept free at each side of its words, and of one with hardly any room for them. */
 const SIDE = 4, NARROW = { under: 40, side: 2 } as const;
@@ -67,12 +69,15 @@ export function SlimFace(props: Slim) {
     let paid = 0;
     if (q !== null) {
       const marks = [...q.querySelectorAll<HTMLElement>("[data-takes]")];
-      delete q.dataset["bare"];
-      const whole = at.takes.some((px) => {
+      const holds = (px: number): boolean => {
         q.style.fontSize = `${px}px`;
         return marks.every((m) => m.offsetWidth <= sight - side);
-      });
-      if (!whole) q.dataset["bare"] = "";
+      };
+      delete q.dataset["close"];
+      if (!at.takes.some(holds)) {
+        q.dataset["close"] = "";
+        CLOSE.some(holds);
+      }
       paid = q.offsetHeight + 2;
     }
     const named = (px: number): boolean => {

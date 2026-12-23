@@ -70,16 +70,15 @@ const COMES: ReadonlySet<TakeOf> = new Set(["debt", "junk"]);
 
 /**
  * What a card takes, a plate each: "−3" and a heart, a minus and her Block where it is all of it, and what comes to her by
- * its picture alone, more than one with how many. As large as the words round them; inside `[data-bare]`, where no number
- * has room, each says only what it is that goes (stickers.ts).
+ * its picture alone, more than one with how many. As large as the words round them, and set close inside
+ * `[data-close]` (stickers.ts).
  */
 export function TakeMarks(props: { readonly takes: readonly Take[] }) {
   return props.takes.map(({ of, n }) => (
     <span key={of} aria-hidden="true" data-takes={`${of}:${n ?? "all"}`} className="display" style={{ ...PLATE, position: "static", gap: 1, padding: "1px 3px", color: WORSE_INK, whiteSpace: "nowrap" }}>
-      {!COMES.has(of) && "\u2212"}
-      {!COMES.has(of) && n !== null && <span data-much="">{n}</span>}
+      {!COMES.has(of) && `\u2212${n ?? ""}`}
       <Glyph name={TAKE_GLYPH[of]} size={14} style={{ width: "0.95em", height: "0.95em" }} />
-      {COMES.has(of) && n !== null && n > 1 && <span data-much="">{`\u00d7${n}`}</span>}
+      {COMES.has(of) && n !== null && n > 1 && `\u00d7${n}`}
     </span>
   ));
 }

@@ -130,7 +130,7 @@ ${SPINE} > :is([data-spine-picture], [data-card-signs], [data-card-points]) { di
 /* What it takes is in its words, where it has them. */
 ${CARD} > [data-card-takes] { display: none; z-index: 2; }
 ${SPINE} > [data-card-takes] { display: flex; }
-[data-bare] [data-much] { display: none !important; }
+[data-close] > [data-takes] { gap: 0 !important; padding: 1px !important; }
 ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
 /* One whose name is in sight is seen whole, and what it gives stands across it. A phone's is lower, and so is its picture. */
 [data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
