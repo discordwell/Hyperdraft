@@ -837,7 +837,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         </span>
       )}
       {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} />}
-      {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: h - BAR - ledge - 16 }} pane="over" top={ledge + 8} stone={wonStone(places, BAR)} />}
+      {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: h - BAR - ledge - 16 }} pane="away" top={ledge + 8} stone={wonStone(places, BAR)} />}
     </Page>
   );
 }
@@ -913,7 +913,7 @@ function OpeningReward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forged && <Forge tiles={tiles} raised={props.model.raised} onPlate o={o} lay={lay} pane="over" short={forgeShort(o)} />}
+      {forged && <Forge tiles={tiles} raised={props.model.raised} onPlate o={o} lay={lay} pane="away" short={forgeShort(o)} />}
       <Leftover legal={rest} />
     </Page>
   );

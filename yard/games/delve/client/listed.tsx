@@ -6,14 +6,22 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Observation } from "../../../packages/core/src/index.ts";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Still } from "./card.tsx";
+import { useSaid } from "./phone/words.tsx";
 import { cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
 import { faceOf } from "./table.tsx";
 
-/** On the control that is a listed card: it says what the card does itself, so it has a label and no tooltip, which would lie over the rest of the list. */
+/** On a listed card that is a control with no words of its own to hold: it says what the card does itself, so it has a label and no tooltip. */
 export const LISTS = { "data-listed": "" } as const;
+
+/** The handlers of a listed card: a finger's words as anywhere. Under a mouse it says them itself, so none open over the rest of the list as it passes, and a right click holds them. */
+export function useListed(words: TipWords, page: string | null = null): TipProps {
+  return useSaid(words, useForm() === "phone" ? { page } : { page, hovers: false });
+}
 
 /** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture (test/face-room.test.tsx). */
 export const LISTED = { w: 160, h: 224 } as const satisfies Size;
@@ -99,7 +107,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: narrow ? 13 : STRIP.name, lineHeight: 1.1 }}>
             <span data-tile-name="">{c.name}</span>
             {props.aside}
-            {(props.alike ?? 1) > 1 && <span data-alike={String(props.alike)} aria-label={`${props.alike} in your deck`}>×{props.alike}</span>}
+            {(props.alike ?? 1) > 1 && <span data-alike={String(props.alike)} aria-label={`${props.alike} of them`}>×{props.alike}</span>}
           </span>
           {!narrow && words}
           {props.children}
