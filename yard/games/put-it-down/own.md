@@ -8,9 +8,7 @@ words, with `key.png` beside them, and nothing else of this page:
 **The world, chosen by the lead (12-23):** a forty-floor block of flats from the 1970s in a hot port city, its stair open to the air on the outside, so
 every floor is somebody's own and every picture has sky and height in it.
 
-**Its one tension, in a sentence a player would say:**
-
-(written when the heart is picked. Four toys are being built: `yard/design/put-it-down/TOY.md`)
+**Its one tension, in a sentence a player would say:** the lower you let an end go, the further they slide, and the nearer you are to putting it down.
 
 **What only this game does:** The hand is the piano's own keys: a card is a white key, the black keys on it are its cost, one that cannot be paid
 lies pressed down, one that is played sinks and sounds its note. A card is made better by tuning it: one hears the sour note come right, and it
@@ -24,9 +22,13 @@ the right spot.
 (Beast). A shell left standing (Moult). Water, lights and thread (Mothlight). A strip on top, a row of rectangles, three cards over SKIP. A
 heart near death. Killing anybody.
 
-**The fight that was picked,** in two lines, and by whom:
-
-(when the four toys are there)
+**The fight that was picked,** in two lines, and by whom: *Beam*, by the lead (12-23; he was away), out of four toys (`yard/design/put-it-down/`). The piano is
+a beam between two people: an end is let down for nothing and lifted for strength, whoever can't hold on slides, and as far as he comes, so much less he
+wants it put down. Why this one: it is the only one of the four that is understood without a word, no crate and no single mover could stand in for what is in it,
+health is how high the piano still hangs, and nobody else's fight looks like it. *Up or down* had the sentence's own words, but was two rows of numbers under each person;
+*One, two, three* was the deepest and asked a newcomer to read six marks at once; *Round the corner* was a good board of six-sided tiles, and we have boards.
+What the toy did wrong and is changed: pulling an end cost the same both ways, so height was worth nothing; now it is what one spends. Its health was the height itself, so
+that waiting healed; now each weight nobody holds takes the top rung of that ladder away for good.
 
 | | The stand-in | Here, and why in this world |
 |---|---|---|
@@ -38,8 +40,13 @@ heart near death. Killing anybody.
 | How an artifact comes | a hard fight, a stop of its own, an event's price | "Since you are going up anyway": somebody puts a thing on the lid. It helps, and it weighs |
 | What a hard fight has that nothing else does | an artifact, better odds | A floor where they are all of one mind, and one thing on the lid afterwards |
 | What makes a card better | a rest, in place of health | Tuning, for minutes |
-| What you can lose, and what is lost for good | health, one bar | (with the heart) |
+| What you can lose, and what is lost for good | health, one bar | How high each end can still be lifted: eight rungs beside him, eight beside her. A weight that nobody holds takes the top one. Between floors they share what is left. And an end that touches the floor ends the run, however many rungs there are |
 | How you get it back | a rest, 35% | A floor where nobody is home: the only place to put it down and mean nothing by it. For minutes, as many as one likes |
 | What the opening promises, and what the last page says of it, won and lost | an inn that opens at dusk | Forty floors. Lost: it stays on this one. Won: it is put down |
 | What the road lets you choose | one of two or three stops, all seen ahead but the unknown | The building itself, thirteen floors to an act, a front stair and a back stair and the galleries between them |
-| How a turn is played, what the ground is, what is known before it ends, what stays | (the starter's squares and broom) | (with the heart) |
+| How a turn is played, what the ground is, what is known before it ends, what stays | (the starter's squares and broom) | He has 5 strength and she 4. Each lifts his own end with it (a rung for 1) and plays his own keys with it, and what is left holds the weight. The ground is the lid, nine places long, and it tilts. All of the turn's end is drawn beforehand by the function that does it: a pale piano, pale people, a red square for each weight nobody holds. People and crates stay where they slid to, heights stay, and the piano weighs one more every fourth turn |
+
+**The people of the first thirteen floors,** each with one question: the man with his lunch (throw him early, or let him get heavy and use him?), the aunt with the crates (what
+falls at her end falls on her; which end is that now?), the boy (slides at once, but which way?), the widow who played (goes to the higher end: can you go steep in one turn?),
+the caretaker (goes to the end that was low and pulls there: who falls on him?). **The boss is the lift:** its floor comes up under her end, so that the low end is no weapon any more; it lets
+people out, and what falls off her end falls into it and pushes it down again. It carries only so much.
