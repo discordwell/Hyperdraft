@@ -214,9 +214,9 @@ const act1: Scene[] = [
   // T5-gus-early, "'Gus is back in his locker' shows in the Lockers' win line before Gus is met"; his lines were this
   // room's after-fight lines, which no screen plays).
   middle("a1-lockers", 1, "The Night Shift's Lockers", host("An office chair, some grey hands and a moth are crowding round the one locker that's still shut."), host("The things round the lockers are shut in, and somebody in the end locker is holding its door shut.")),
-  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, two and then one
-  // (four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
-  middle("a1-barricade", 1, "The Barricade", host("Three night guards have barricaded themselves in the boiler room with a moth round their lamp, and every net they've got is pointed at the door."), host("They're all shut in, and one of them wants to keep his helmet on."),
+  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Two of them (four hit 44
+  // a turn, past Act 1's rooms; T5 r1, F7).
+  middle("a1-barricade", 1, "The Barricade", host("Two night guards have barricaded themselves in the boiler room with a moth round their lamp, and every net they've got is pointed at the door."), host("They're all shut in, and one of them wants to keep his helmet on."),
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   middle("a1-crates", 1, "A Thousand Crates", host("The deep store has a thousand crates, moths round the lamps, and a heap of left shoes that thinks I can't see it."), host("They're all shut in, and the shoes still think I can't see them."),
     { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),

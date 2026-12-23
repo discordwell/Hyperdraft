@@ -139,7 +139,7 @@ const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
 const POST_DOOR: Way = { id: wayId("post_door"), at: 0.95 };
 /** The way the night guard and the moth on his lamp come in by: the far end of the old wing. */
 const OLD_WING_END: Way = { id: wayId("old_wing_end"), at: 0.95 };
-/** The way the last guard and his moth come in by: the door at the back of the boiler room. */
+/** The way the guards' moth comes in by: the door at the back of the boiler room. */
 const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
 
 /** Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`). */
@@ -195,11 +195,11 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The Night Shift's Lockers, who goes in first: the hands hold the moth, the moth follows whoever goes, the chair rolls on.
   // Things crowding round the last shut locker, where Gus is (he is met after the fight, a1-locker).
   { key: "lockers", scene: "a1-lockers", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
-  // The Barricade, the bars before the scare, three guards long: each shuts the door as soon as anybody runs in.
-  // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
-  // 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The second hits on turn three now: on the
-  // same boards the room costs 7 health on Hard where it cost 10.
-  { key: "barricade", scene: "a1-barricade", kind: "middle", things: ["guard", "guard"], inTurn: true, then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
+  // The Barricade, the bars before the scare: each guard shuts the door as soon as anybody runs in. In order: two guards,
+  // then the moth off their lamp. 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The
+  // second hits on turn three now. 2026-12-23: a third guard came with the moth, and from the Lockers' own starts (60 Hard
+  // fights) that cost a player with habits 8 health more than the Lockers do. Without him it costs 1 more.
+  { key: "barricade", scene: "a1-barricade", kind: "middle", things: ["guard", "guard"], inTurn: true, then: { things: ["moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // A Thousand Crates, which card at what: every second one misses the shoes, and nobody can see them. The moths are in
   // front, the shoes hiding in a crate behind them.
   { key: "crates", scene: "a1-crates", kind: "middle", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
