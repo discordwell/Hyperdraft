@@ -67,11 +67,7 @@ const rested = (called: string): Turn => [rest(called)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
-/** Scratch: a try at a boss in place of Broadbill, by the file BB names: { hunter, kin, food, silky }. */
-const BB = process.env["BB"];
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const TRY: any = BB === undefined || BB === "" ? null : (await import(BB)).default({ light, heavy, sword, grow, eat, rake, rest, tail, swallow });
-
+const SCRATCH = JSON.parse(process.env["PEL1B"] ?? "{}") as { health?: number; at?: number; more?: number };
 type KinMove = "strike" | "wait" | { readonly eat: number } | { readonly grow: number };
 type KinSpec = {
   readonly name: string;
@@ -103,7 +99,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
   // Its pack's: whom it bites is the hunter's rule. It strikes every turn, so it never blocks.
-  "kin-silky": { name: "Silky", family: "teeth", bodies: TRY?.silky ?? [[2, 2], [2, 3], [3, 3]], moves: TRY?.moves ?? ["strike", "strike"] },
+  "kin-silky": { name: "Silky", family: "teeth", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "strike"] },
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
   "kin-barrel": { name: "Barrel", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
   // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
@@ -134,7 +130,7 @@ type HunterSpec = {
    * Of a boss: its turns once its own rule has turned the hunt, one after another from the turn after, and the last of them
    * again and again, each stronger than the one before. `frenzy`: it frenzies in them, whatever turn it is.
    */
-  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean; /** How much stronger each of them is than the one before, where that is not `grows`. */ readonly grow?: number };
+  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean };
   readonly how?: ActionDef["how"];
 };
 
@@ -207,6 +203,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
     frenzy: [[sword(15), light(3)]],
     turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
+  // Two waters to watch: whether she bleeds this turn, and whether he does. All on guard and one prick, and his own pack is on him.
+  // At half his health it is on both of them, whatever she does.
+  "boss-1b": { name: "Gloves", health: SCRATCH.health ?? 70,
+    own: { word: "blood", at: SCRATCH.at ?? 35, kin: kinKey("kin-silky", 1), more: SCRATCH.more ?? 2, says: "His pack bites whoever bled this turn, even him." },
+    turns: [[grow(1)], [light(3), light(1)], [heavy(6)], [light(4), light(3)], [heavy(8, "through"), light(3)], [light(5), light(4), light(2)], [heavy(10, "through"), light(4)]],
+    frenzy: [[heavy(10, "through"), light(5), light(2)]],
+    turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
@@ -334,8 +337,6 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[heavy(5), heavy(5), heavy(5)]], frenzy: false } },
 };
 
-if (TRY !== null) Object.assign(HUNTER_SPECS, { "boss-1": TRY.hunter });
-
 // ---- as core holds them -----------------------------------------------------------------------------------------------
 
 /** What Regular takes off Hard's numbers: a hunter's health in hundredths, and each of its strikes. */
@@ -408,7 +409,7 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     ...(h.dark === true ? { dark: true } : {}),
     ...(h.second === undefined ? {} : { second: h.second }),
     ...(own === undefined ? {} : { own }),
-    ...(h.turned === undefined ? {} : { turned: { turns: turned.length, frenzy: h.turned.frenzy, grow: h.turned.grow ?? h.grows ?? 1 } }),
+    ...(h.turned === undefined ? {} : { turned: { turns: turned.length, frenzy: h.turned.frenzy, grow: h.grows ?? 1 } }),
     stages: { hunts: own?.word === "sleeps" ? own.until : 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
   };
   return {

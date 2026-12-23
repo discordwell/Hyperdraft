@@ -16,7 +16,7 @@ import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, St
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { HE_BLED, SHE_BLED, ownBitten, ownGoesAt, ownHears, ownHeeds, ownTurnsOn } from "./own.ts";
+import { HE_BLED, SHE_BLED, ownBitten, ownGoesAt, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -37,7 +37,6 @@ export type StrikePart = { readonly by: "power" | "shoal" | "first"; readonly n:
 /** The flag that keeps her first striker of the turn, by its id. */
 export const FIRST = "turn.first";
 /** What the Bill Chip adds to her first striker of the turn, which it also gives Through; 0 for any other. */
-/** The kin that bit the hunter for Silky's Tooth this turn. */
 const firstAdds = (es: EncSim, s: FallState, f: Follower): number => (s.flags[FIRST] === f.id ? keepsakeStatic(es, s, "firststriker") : 0);
 /** Whether its strikes go on past what blocks it. */
 export const goesThrough = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "through") || firstAdds(es, s, f) > 0;
@@ -408,15 +407,13 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
       foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: e.uid }, foe: { e: hunter }, cause: foeCause(es, e.uid) }) });
       if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
     } else if (!at.her) tell(es, s, FALL_EV.circles, 0, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
-    if (!at.her) return { pass: 0, block: true, amount };
+    if (!at.her) return { pass: 0, block: true, amount: 0 };
   }
   const word = (w: string): boolean => hit.flags.includes(w);
   const tuning = fallTuning(es.game);
   const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
   let met = 0;
-  const turned = isKin(es, e) ? null : ownTurnsOn(es, s, word("heavy"));
-  const line = word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref);
-  for (const { id } of turned === null ? line : [turned, ...line.filter((x) => x.id !== turned.id)]) {
+  for (const { id } of word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
     // What the guard before it set off may have taken it off the floor.
     const g = byId(s, id);
     if (g === null || n <= 0) continue;

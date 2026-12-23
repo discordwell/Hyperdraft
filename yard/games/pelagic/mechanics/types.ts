@@ -363,12 +363,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number }
-  | { readonly word: "blood"; readonly at: number }
-  | { readonly word: "hardest"; readonly at: number }
-  | { readonly word: "scatter"; readonly every: number; readonly at: number }
+  | { readonly word: "blood"; readonly at: number; /** The kin his own blood brings as his pack goes mad, and how many. */ readonly kin: string; readonly more: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest", "blood", "scatter", "hardest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest", "blood"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
