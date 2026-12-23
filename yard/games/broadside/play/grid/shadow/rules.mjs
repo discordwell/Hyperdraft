@@ -1,6 +1,6 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
-import { DRILLED, FIGHTS, NOTES, WORDS } from './words.mjs'
-import { FIGHTS as ROADS, FIRST, HARD, LAST, TRADES } from './road.mjs'
+import { DRILLED, NOTES, WORDS } from './words.mjs'
+import { ACTS, FIGHTS } from './road.mjs'
 import { B, CARDS, FOES, PARTS, ROWS, RULES, W, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { besideFoe, fits, homes, hullOf, mayOut, out, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
@@ -8,17 +8,18 @@ import { besideFoe, fits, homes, hullOf, mayOut, out, send, shipOf, shutBy, sid,
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
 export const OPEN = [8, 5.8, 0.76]
-export const FOES_OF = {
-  morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 11, 8, 2], [1, 'chaser', -7, -4, 0]],
-  ferries: [[0, 'ferry', 11, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [1, 'ferry', 8, 5, 3]],
-  depot: [[0, 'depot', 15, 12, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2]],
-  convoy: [[0, 'laden', 9, 3, 2], [1, 'icebreaker', 9, -4, 2], [1, 'laden', -7, -4, 0], [2, 'laden', 9, 3, 2]],
-  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'icebreaker', 8, -4, 2], [1, 'laden', 9, 3, 2]],
+const NUMBER = ['', 'a', 'two', 'three', 'four', 'five', 'six']
+/** Who stands there and who comes after them, in words: said on the map and in the menu, and made of the fight itself, so that it is always true. */
+function about({ foes }) {
+  const list = (l) => { const n = new Map(); for (const [, kind] of l) n.set(kind, (n.get(kind) ?? 0) + 1); const w = [...n].map(([kind, k]) => { const { name } = WORDS.kinds[kind]; return `${k === 1 && /^[AEIO]/.test(name) ? 'an' : NUMBER[k]} ${name}${k > 1 ? 's' : ''}` }); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] }, big = (t) => t && t[0].toUpperCase() + t.slice(1)
+  const [now, then] = [foes.filter(([t]) => !t), foes.filter(([t]) => t)]; return `${big(list(now))}.${then.length ? ` Then ${list(then)}.` : ''}`
 }
-export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
+export const FOES_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.foes])), PLACE_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.ridge]))
+const lineups = FIGHTS.map((f) => ({ id: f.id, name: f.name, about: about(f) })), ids = (l) => l.map((f) => f.id)
+/** The menu of the toy by itself: three to begin with, the hard ones and the end. */
+export const LINEUPS = [...ACTS[0].first, ...ACTS[0].hard, ...ACTS[0].end].map((f) => lineups.find((l) => l.id === f.id))
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
 /** What the run takes from here: ../../run/README.md. */
-export const PLACE_OF = {}; for (const f of ROADS) { FOES_OF[f.id] = f.foes; PLACE_OF[f.id] = f.place }
 export const ROAD = {
   trades: ['Small Craft', 'Escorts', 'Ordnance'],
   cards: {
@@ -30,11 +31,9 @@ export const ROAD = {
   ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', magazine: 'great', ram: 'great', deck2: 'great' },
   ways: ['bowTugs', 'telegraph'],
-  lineups: ROADS.map(({ id, name, about }) => ({ id, name, about })),
-  fights: { first: FIRST.map((id) => `road.${id}`), trades: TRADES.map((l) => l.map((id) => `road.${id}`)) },
+  lineups,
+  acts: ACTS.map((a) => ({ first: ids(a.first), kinds: a.kinds.map(ids), hard: a.hard.map(({ id, part }) => ({ id, part })), end: ids(a.end) })),
   from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in
-  hard: ['ram', 'magazine', 'bunkers'].map((part, i) => ({ id: `road.${HARD[i]}`, part })),
-  last: LAST.map((id) => `road.${id}`),
   next: ['tailed'],
 }
 /** A harder start: one Chaser more, already astern. */
@@ -157,9 +156,7 @@ function reachedBy(a, f) {
 }
 
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
-const loose = (s) => s.chains.some((c) => c.kind === 'ice')
-const noteOf = (s) => (s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind]
-  : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : undefined)
+const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.ridge.length ? NOTES.ridge : undefined)
 const holds = (s, a, c, b) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b)?.piece
   return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(s, at.id).map((r) => ({ ...r })) }) }
