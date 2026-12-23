@@ -1064,8 +1064,9 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
 
-/** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went. */
+/** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went; the last turn of a run ends on its ending, which no card crosses. */
 function turnEndBeats(at: At): readonly Beat[] {
+  if (at.obs?.screen.view === "over") return [];
   const before = at.before;
   const pile = before?.screen.view === "encounter" ? new Set(before.screen.discard.map((c) => c.uid as number)) : new Set<number>();
   // The one in a machine comes out of its right booth instead (signs.tsx `ComesOut`), whatever becomes of it.
@@ -1237,8 +1238,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
-      // The card he kept flew out of its box over the ending's first picture (filmed, 2026-12-23).
-      return wonRun(cue) ? [] : cardBeats(e, cue, at);
+      return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     // A card gone or made better, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).

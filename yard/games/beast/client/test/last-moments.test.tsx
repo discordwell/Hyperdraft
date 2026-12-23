@@ -74,6 +74,20 @@ describe("the run's last fight won", () => {
     expect(audio.page!("fight", "ending", obs, away.pages.at(-1)!.m)).toBeNull();
   });
 
+  // Regression (filmed, 2026-12-23): the turn ends on the cut, so the card played in it flew off to its pile over the ending's first picture.
+  it("sends no card played in its last turn across the ending", () => {
+    const e = client.engine;
+    const inPile = (s: BeastState): boolean => {
+      const o = e.observe(s);
+      return o.screen.view === "encounter" && o.screen.discard.some((c) => o.turn!.played.includes(c.uid as number));
+    };
+    const from = caught(press(cageBursts(caughtPart()), "endTurn:press"));
+    const laid = e.legal(e.observe(from)).filter((l) => (l.key as string).startsWith("play:")).map((l) => press(from, l.key as string)).find(inPile)!;
+    const t = told(caught(laid), ends(laid));
+    expect(t.turns).toHaveLength(1);
+    expect(t.beats.filter((b) => b.beat === "card")).toEqual([]);
+  });
+
   // Asked for so (2026-12-23): the ending says he left that room's door open behind him.
   it("leaves the door open behind him as he walks away, his steps and no slam, in some two seconds", () => {
     expect(away.beats.filter((b) => b.beat === "pose").map((b) => b.pose)).toEqual([LEAVES]);
