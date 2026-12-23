@@ -39,7 +39,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const pages = rules.VOYAGE && Voyage.pages(rules, words); let trip = null, wants = {} // the voyage he is on, and what he has chosen between two fights: a draft until he goes on
   let road = null // the road he sails, if the toy brings ROAD: road.js. It has its own sheet over the table, and its fights are played here
   let fronts = false // the first page stands: nobody holds a run yet
-  let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, woken = false, guide = null, during = 1 // during: the turn in which the last thing was done
+  let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, flank = null /* the side of his hull that is pointed at, while he is */, peek = null, loud = false, woken = false, guide = null, during = 1 // during: the turn in which the last thing was done
   let D = [], base = [], held = null, gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
 
   // ------------------------------------------------ the fight
@@ -434,7 +434,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** What is said of a ship lies neither on it nor on a great ship, where there is a place that does not. */
   const PLACES = ['', 'left', 'mid', 'low', 'left low', 'mid low'], bare = () => info.classList.remove('left', 'mid', 'low'); function aways(q) {
-    const pts = [...q.cells, ...q.cells, ...q.cells /* whose words they are is what one looks at: his bow, before all (a player on the phone, 2026-12-23) */, ...V.me.cells, ...(V.him?.cells ?? [])].map((c) => sc.px(sc.flat(c), sc.UP)), set = (c) => { bare(); if (c) info.classList.add(...c.split(' ')) }
+    const pts = [...q.cells, ...q.cells, ...q.cells /* whose words they are is what one looks at: his bow, before all (a player on the phone, 2026-12-23) */, ...bodies(V).flatMap((b) => (['me', 'him'].includes(b.id) ? b.cells : [...b.cells, ...b.cells])) /* and nobody small lies under it: what comes at her least of all (the phone player, 2026-12-23) */].map((c) => sc.px(sc.flat(c), sc.UP)), set = (c) => { bare(); if (c) info.classList.add(...c.split(' ')) }
     const under = (c) => { set(c); const r = info.getBoundingClientRect(); return pts.filter(([x, y]) => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14).length }; set(PLACES.map((c) => [under(c), c]).sort((a, b) => a[0] - b[0])[0][1])
   }
   function about() {
@@ -444,11 +444,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
       info.hidden = false; info.innerHTML = `<h3>${esc(hot[0].toUpperCase() + hot.slice(1))}<span>${q.brings || ''}</span></h3><p>${n ? `${n} ready${fresh ? `, ${fresh} from next turn (dashed)` : ''}.` : fresh ? `${fresh} from next turn (dashed).` : 'Empty.'} ${who.length ? `Before it: ${who.map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} ${b.hull}`).join(', ')}.` : 'Nobody before it now.'}${i % 3 ? '' : ' Hits here count double.'}</p>${n ? `<p class="does">${q.fires ? 'Press to hold.' : `Press to fire: ${q.brings} to each in its lane.`}</p>` : ''}`; return
     }
     const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : [] // nothing of the run lies over the board when a fight begins (a fresh player, 2026-12-23: the box of a part covered his ship)
-    if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}${q.row ? `<span>row ${q.row}</span>` : ''}</h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); return }
+    if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}${q.row ? `<span>row ${q.row}</span>` : ''}</h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); aways({ cells: shown.flatMap((q) => V.me.bays?.[q.bay]?.cells ?? []) }); return }
     const told = focus && options.told?.(api, F, focus); if (told) { info.hidden = false; info.innerHTML = told; aways(V.me); return }
     const due = focus && V.comes?.find((b) => b.id === focus) // told, and not here yet: a foe with a name and no box (a fresh player, 2026-12-22)
-    if (due) { const w = kinds[due.kind]; info.hidden = false; info.innerHTML = `<h3>${esc(w.name)}<span>${due.size}</span></h3><p>${esc(w.text)}</p><p class="does">It comes ${due.in === 1 ? 'next turn' : `in ${due.in} turns`}.</p>`; return }
-    const q = focus && bodies(V).find((b) => b.id === focus); info.hidden = !q; if (!q) return; if (q.id === 'him' && options.him) { info.innerHTML = options.him(api); aways(q); return }
+    if (due) { const w = kinds[due.kind]; info.hidden = false; info.innerHTML = `<h3>${esc(w.name)}<span>${due.size}</span></h3><p>${esc(w.text)}</p><p class="does">It comes ${due.in === 1 ? 'next turn' : `in ${due.in} turns`}.</p>`; aways(due); return }
+    const q = focus && bodies(V).find((b) => b.id === focus); info.hidden = !q; if (!q) return; if (q.id === 'him' && options.him) { info.hidden = phone && !!flank /* a finger on a side of his asks for the numbers there; his whole page opens from his name in the bar */; info.innerHTML = options.him(api); aways(q); return }
     const out = ship(q.id), w = kinds[q.id === 'me' ? 'her' : q.kind] ?? cards[out?.card ?? q.kind] ?? { name: q.kind, text: '' }, size = q.size ?? q.hull
     const more = out ? [out.does, out.fuel != null && `fuel ${out.fuel}`, out.sent && 'sent this turn'] : q.id === 'me' ? [] : [q.reached ? `${q.reached} of ${size} this turn` : '', q.held && `held ${q.held}`, q.fires > 1 && !q.aims && `fires in ${q.fires - 1}`]
     info.innerHTML = `<h3>${esc(out ? cards[out.card]?.name ?? w.name : w.name)}<span>${out || q.id === 'me' ? `${q.hull} of ${q.hullMax}` : `size ${size}`}</span></h3><p>${esc((out && cards[out.card]?.text) ?? w.text)}</p>${more.filter(Boolean).map((l) => `<p class="does">${esc(l)}</p>`).join('')}`; aways(q)
@@ -555,7 +555,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (V.ships?.length && !busy && e.pointerType !== 'touch') root.style.cursor = e.target === canvas && sendable(ship(whoAt(e.clientX, e.clientY))) ? 'grab' : ''
     if (V.me.sides && !busy && e.pointerType !== 'touch') { const on = e.target === canvas ? sideAt(e.clientX, e.clientY) : null; if (on) focus = null; warm(on); root.style.cursor = on && legal.some((k) => k.to?.side === on && !k.card) ? 'pointer' : ''; if (on) return }
     if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { if (focus && !busy && e.target !== canvas) point(null); return }
-    point(whoAt(e.clientX, e.clientY))
+    points(e.clientX, e.clientY)
   })
   const partAt = (q) => { const [x, z] = sc.flat(V.me.at), f = sc.face(V.me.face), [a, c] = sc.seat(q.bay); return [x + (Math.cos(f) * a - Math.sin(f) * c) * sc.S, z + (Math.sin(f) * a + Math.cos(f) * c) * sc.S] }
   const whoIs = (uid) => (ship(uid) ? uid : null)
@@ -573,7 +573,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.pointerType !== 'touch') return
     ghost.dataset.to = t?.key ? ((legal.find((k) => k.key === t.key) ?? sending(t.key))?.undo ?? '').split(', ').slice(1).join(', ').replace(/^sent$/, '') : ''
   }
-  function point(id) { if (id === focus) return; focus = id; about(); draw() }
+  function point(id, side = null) { if (id === focus && side === flank) return; focus = id; flank = side; about(); draw() }
+  /** Whom it is pointed at, and of him which side: `options.flank`. */
+  function points(x, y) { const id = whoAt(x, y), side = options.flank?.(api, x, y, id) ?? null; point(side ? 'him' : id, side) }
   /** A card is taken up or put down again; a grey one is taken up too, for its words, and says that it does not go. */
   const picked = (c) => { if (lifted && c?.classList.contains('off')) hit.balks(c); else sc.sound(lifted ? 'lifted' : 'pressed') }
   const drop = (e) => {
@@ -598,7 +600,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no) { stays(t); draw() } return } if (t?.pick) return choose(t.pick, lifted); if (t) { press(t.key); return } nowhere(e.clientX, e.clientY); draw(); return } // under a mouse the reason stands there already
     else if (V.me.sides) { const on = sideAt(e.clientX, e.clientY), k = on && legal.find((q) => q.to?.side === on && !q.card); if (e.pointerType === 'touch') { hot = on; about() } if (k) { press(k.key); return } if (on) { draw(); return } }
     if (mine && !lifted) { const r = rules.refuses?.(S, mine.id)[0]; if (r && (mine.sent || mine.held)) stays({ here: true, why: r.why, at: mine.cell }) } // it was sent already, or is held: said where it lies
-    if (e.pointerType === 'touch') { point(whoAt(e.clientX, e.clientY)); if (focus) sc.sound('pressed') }
+    if (e.pointerType === 'touch') { points(e.clientX, e.clientY); if (focus) sc.sound('pressed') }
   })
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase()
@@ -624,7 +626,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** For the shell this page may stand in: who holds the run, the two pages its drawer opens, its switch for the sound. */
   const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } } }
-  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get held() { return drag?.uid ?? lifted }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
+  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {
