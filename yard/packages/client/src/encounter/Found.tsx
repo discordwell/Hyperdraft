@@ -39,7 +39,7 @@ const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12,
 /** In ms from where the stamp begins to fall: the slip before is gone as the band has taken the blow, then the new one starts out, and is whole before the stamp's time is over (durations.ts `stepFilled`). */
 const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 
-export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean }) {
+export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
   const { told, since, panel, room, fit, u } = props;
   // The right edge and height of what it comes out from under: the band, or the list of what the case pays where that hangs
   // beside it (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
@@ -78,7 +78,8 @@ export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `si
     : { left: edge.x - SLIP.under * u, top: room.y, width: beside, height: edge.h };
   const paper = down ? { top: 0, height: "100%", padding: `0 ${SLIP.pad * u}px`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
-    <div style={{ position: "absolute", ...box, overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
+    // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
+    <div style={{ position: "absolute", ...box, transition: props.reduced ? undefined : "left 0.18s ease-out", overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
       {shown > 0 && (
         <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: Math.max(SLIP.letters * u, props.phone ? PHONE.text : 0), transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
           {slip.text}
