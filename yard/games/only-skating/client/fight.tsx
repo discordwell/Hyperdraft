@@ -711,7 +711,7 @@ export function Fight(props: Props) {
             {/* What he meant to do is over on the frame that fells him. */}
             {plate.hp > 0 && (
               <span style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} at={null} size={34} />}
+                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <LosesTurn on={stopped.has(uid)} size={30}>
                   <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
                 </LosesTurn>
