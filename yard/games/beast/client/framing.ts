@@ -31,6 +31,7 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "panel/intro_2": { "the Doorman under his hat": [420, 205, 560, 370], "the Beast's hand": [812, 385, 1000, 535], "the Beast's head": [1060, 178, 1370, 370] },
   "panel/intro_3": { "the raised hand with the camera": [600, 10, 1160, 382], "his face": [250, 297, 520, 519], "the Doorman's head": [1176, 469, 1230, 540], "the Grey Man's head": [1376, 488, 1460, 548] },
   "scene/a1-close": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "the Grey Man's head": [440, 414, 540, 482], "his head": [778, 303, 1068, 504], "his hand with the chalk": [650, 346, 778, 504], "his camera": [332, 210, 490, 278] },
+  "panel/loss": { "his head": [690, 312, 912, 560], "the lock": [1000, 432, 1200, 698], "his camera": [222, 832, 392, 926] },
   "scene/a2-close": { "his hand with the camera": [85, 220, 315, 345], "his head": [180, 360, 415, 540], "his hand on the door": [500, 410, 640, 605], "Ruth's head": [835, 280, 970, 440], "O-5's face": [1340, 258, 1452, 442] },
   "scene/a2-close-book": { "Ruth's head": [178, 180, 506, 480], "her book": [283, 575, 756, 880], "O-5's face": [1080, 116, 1298, 466], "her hands on the bars": [872, 548, 1505, 686] },
   "scene/a3-open": { "his head": [100, 283, 345, 430], "his camera": [350, 250, 505, 355], "the first of them, down the road": [945, 418, 1165, 546], "the Doorman under his hat": [1388, 218, 1545, 400], "the hand that shows them out": [1182, 520, 1270, 600] },
@@ -97,15 +98,17 @@ export function carriedOn(page: string, { w, h }: Size, view: View): string {
   const under = Math.max(0, view.y + view.h - h);
   if (left + over + right + under < 0.5) return page;
   const EDGE = 2;
+  // Each strip lies this far over the painting: laid edge to edge, a thin line showed between them.
+  const LAP = 1;
   // `at`: where the strip lies; `of`: the edge of the page it carries on.
   const strip = (side: string, at: View, of: View): string =>
     at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${n(at.x)}" y="${n(at.y)}" width="${n(at.w)}" height="${n(at.h)}" viewBox="${n(of.x)} ${n(of.y)} ${n(of.w)} ${n(of.h)}" preserveAspectRatio="none"><use href="#the-page"/></svg>`;
   return (
     `<g id="the-page">${page}</g>` +
-    strip("over", { x: 0, y: -over, w, h: over }, { x: 0, y: 1, w, h: EDGE }) +
-    strip("under", { x: 0, y: h, w, h: under }, { x: 0, y: h - EDGE - 1, w, h: EDGE }) +
-    strip("left", { x: -left, y: 0, w: left, h }, { x: 1, y: 0, w: EDGE, h }) +
-    strip("right", { x: w, y: 0, w: right, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h })
+    strip("over", { x: 0, y: -over, w, h: over && over + LAP }, { x: 0, y: 1, w, h: EDGE }) +
+    strip("under", { x: 0, y: h - LAP, w, h: under && under + LAP }, { x: 0, y: h - EDGE - 1, w, h: EDGE }) +
+    strip("left", { x: -left, y: 0, w: left && left + LAP, h }, { x: 1, y: 0, w: EDGE, h }) +
+    strip("right", { x: w - LAP, y: 0, w: right && right + LAP, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h })
   );
 }
 

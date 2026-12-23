@@ -42,6 +42,7 @@ import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, greyManLetOut, noAfterYou } from "./skin/after_you.ts";
+import { lockedIn } from "./skin/locked_in.ts";
 import { afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
 import type { View } from "./framing.ts";
@@ -132,6 +133,7 @@ const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on:
   [ART.intro(2)]: { painting: "panel.intro_2", on: noAfterYou },
   [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
+  [ART.lost]: { painting: "panel.intro_1", on: lockedIn },
   "scene/a2-close": { painting: "panel.act1_close", on: letOut },
   "scene/a2-close-book": { painting: "panel.act1_close", on: heldByTheBook },
   "scene/a3-open": { painting: "bg.yard.gate", on: everyoneLeaves },
@@ -1047,7 +1049,6 @@ const STAGED: Readonly<Record<string, Staging>> = {
  * his figure's.
  */
 function panel(key: string): Drawn {
-  if (key === ART.lost) return lostPanel;
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
   const redrawn = REDRAWN[key];
@@ -1223,31 +1224,6 @@ const reading: Drawn = (size) => {
   const k = s / (MANIFEST?.stage?.spritePxPerUnit ?? 1);
   out += `<g data-who="player">${him ?? ""}</g>`;
   out += upsideDownBook(fx + 451 * k, h * 0.92 - 456 * k, 340 * k);
-  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
-};
-
-/**
- * The lost ending's picture until it is painted: the hall, and him behind a shut cage with a padlock on it, sulking (story
- * `loss/report`: "The Beast is back in his cell. This time it has a lock."). Regression (the lookers, T7 r1 p1,
- * 2026-12-11): the lost ending stood its words over his block with the door wide open and no Beast.
- */
-const lostPanel: Drawn = (size) => {
-  const { w, h } = size;
-  let out = inner(hall("panel-loss")(size));
-  const fh = h * 0.56;
-  const fx = w * 0.5;
-  // Him sat on the floor of the cell, sulking, as the style painted him (packet section 7). Regression (the
-  // looker-rules, T7 r2, 2026-12-11): the drawing in code grinned behind the padlock under "Hey! Who locked this?".
-  // Stood a little right of the middle: his sulk reaches further left of its foot than right, and at 0.12 left of the
-  // middle it poked out past the cage's left post (the looker-rules, T7 r4, 2026-12-12).
-  const sulk = painted(HERO_ART, "defeat", fx + fh * 0.06, h * 0.92, storyScale(h, 0.5));
-  out += `<g data-who="player">${sulk ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${beast().body}</g>`}</g>`;
-  const cw = fh * 0.9;
-  out += `<g data-lock="" transform="translate(${n(fx - cw / 2)} ${n(h * 0.92 - fh * 1.04)})">${inner(cell({ w: cw, h: fh * 1.04 }))}</g>`;
-  const lx = fx + cw * 0.08;
-  const ly = h * 0.92 - fh * 0.5;
-  const s = h / 200;
-  out += stroke(`M${n(lx - 6 * s)} ${n(ly)}V${n(ly - 7 * s)}a${n(6 * s)} ${n(6 * s)} 0 0 1 ${n(12 * s)} 0V${n(ly)}`, PALETTE.steelDark, 3 * s) + inked(box(lx - 9 * s, ly, 18 * s, 14 * s), PALETTE.steel, 1.6 * s);
   return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 

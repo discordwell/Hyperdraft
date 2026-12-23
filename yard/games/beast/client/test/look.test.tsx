@@ -448,10 +448,11 @@ describe("the drawings made in code", () => {
     expect(ids.filter((id) => KEPT.includes(`relic.${id}`) === false && draw(art.standIn(`relic/${id}`), 96, 96) === cup)).toEqual([]);
   });
 
+  // The story's own pictures stand on paintings, and draw in the paintings' inks.
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.lost, ART.endCard, ART.reading, "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.endCard, ART.reading, "scene/a1-late", "scene/a2-late", "scene/a3-boss", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.cage, 300, 260),
       draw(look.cell, 160, 220),
       draw(look.tally(12), 120, 40),
