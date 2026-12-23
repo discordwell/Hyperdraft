@@ -48,8 +48,8 @@ export const pace = (rows, both = false) => {
 // ---------------------------------------------------------------- what of it is heard
 /** where a place of hers lies in the picture, from the left (-1) to the right: her sounds come from there */
 const aside = (p, x, z = 0) => { const a = -p.rotation.y; return clamp((x * Math.cos(a) - z * Math.sin(a)) * p.u / 420, -1, 1) }
-/** what it is that strikes her, by its kind or its card: voice.js knows these four, and 'ram' and 'crush', whose blow has been heard already */
-const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? 'torpedo' : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
+/** what it is that strikes her, by its kind or its card: voice.js knows these four, and 'ram' and 'crush', whose blow has been heard already. A torpedo says how heavy it is too, and `into` when it goes into a bay */
+const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
 /** A swing is ordered and comes in so many turns, or none is */
 export const swings = (p, turns) => { if (p?.kind === 'her') voice.loads(turns) }
 
@@ -69,7 +69,7 @@ export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, he
   if (b && !armor && !over) { burst = { what: b.gun ? 'gun' : /(torpedo|mine|out|home)$/.exec(b.has)?.[0] ?? null, lost, x: b.x, s: b.s }; if (lost) { leaves(p, b.i); b.torn = b.gun > 0; b.gun = 0 } if (open) { b.dead = b.soot = 1; b.shut = b.lid = 0 } b.hot = 1; x = b.x; z = b.s * 46; p.slideV -= b.s * 14 }
  if (harm) { p.at0.hurt += part; p.met = MET[p.side] = { x, z } }
   for (let n = Math.min(p.at0.lights - whole(p.at0.hurt), p.at0.hurt > 1 - 1e-6 ? 2 : LIGHTS) /* the rest goes when all of it does: dies */; n > 0; n--) { const k = nearest(p, x, z); if (k == null) break; p.dark.push(k); gone.push(k); p.at0.lights-- }
-  const n = gone.length, s = Math.sign(z), from = aside(p, x, z), w = what(over ? 'crush' : String(by))
+  const n = gone.length, s = Math.sign(z), from = aside(p, x, z), w = what(over ? 'crush' : String(by)).replace(/^torpedo/, burst ? 'torpedo into' : 'torpedo')
   if (p.kind !== 'her') voice.his(from, burst ? 'held' : harm ? 'in' : 'stopped', w, !!burst && lost); else { if (harm) voice.out(from, Math.max(1, n), FIRST, STEP, w, p.at0.hurt > 0.75); if (burst || held) voice.held(from, harm ? null : w, lost); else if (!harm) voice.knock(from, w) }
   if (!over) p.heelV -= s * 0.013 * (n || 0.5) // all of her gives way to it, slowly
   p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : burst ? Math.max(0.9, Math.sqrt(n)) : harm ? Math.sqrt(n || 0.5) : 0.4, held }); return { x, z, y: p.build.deck + 4, out: gone.map((i) => DISTRICTS[i]), burst, armor }

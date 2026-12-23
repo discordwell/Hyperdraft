@@ -118,6 +118,8 @@ check: try {
   for (let i = 0; i < 40 && (await saved()).place === 'fight'; i++) { await T(() => { const t = window.table; if (t.keys().includes('fire')) t.press('fire'); t.press('end') }); await page.waitForTimeout(150); await T(() => window.table.skip()); await rest(); await page.waitForTimeout(150) }
   const after = await saved(); must(after.place !== 'fight', 'the fight never ended'); // the picture holds on the ship that breaks, and after a match its last page waits for Go on
   for (let i = 0; i < 80 && JSON.stringify(await saved()) !== JSON.stringify(await mine()); i++) { const on = game().locator('[data-do=on]'); if (await on.isVisible().catch(() => false)) await press(on); await page.waitForTimeout(250) }
+  // (23 December: while the eye went from her wreck to the last page, Menu was pressed and nobody answered.)
+  if (after.end) { await drawer(); await press(page.locator('[data-control=drawer-close]')); await page.locator('[data-control=to-title]').waitFor({ state: 'detached' }) }
   await page.waitForTimeout(1000); await shot('after-the-fight'); await agree('after the fight')
   must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
   await drawer(); await shot('menu'); await press(title('to-title')); await title(after.end ? 'new-hard' : 'continue').waitFor()

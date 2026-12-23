@@ -222,6 +222,15 @@ test('with as many ships out as may be, one more is laid and waits in its bay, a
   s = press(s, 'end'); assert.deepEqual([s.ships.length, s.bays[4], s.bays[5]?.card], [5, null, 'fighters'])
 })
 
+test('a ship that is out and does nothing is idle as long as there is somebody it could work on, and no longer when it is sent', () => {
+  let s = rules.start(3, 'match.heldfire', 'hard'), found = 0
+  for (let n = 0; n < 8 && !rules.over(s); n++) { if (s.waits) s = press(s, 'his:'); for (const q of rules.see(s).ships.filter((q) => q.mine && q.bay === null)) {
+      const can = rules.legal(s).filter((k) => k.kind === 'send' && k.ship === q.id), works = can.filter((k) => rules.see(press(s, k.key)).ships.find((r) => r.id === q.id)?.work.length)
+      if (q.idle) { found++; assert.equal(q.work.length, 0); assert.ok(works.length, 'it is called idle and could do nothing'); assert.equal(rules.see(press(s, works[0].key)).ships.find((r) => r.id === q.id).idle, false); assert.deepEqual(rules.see(press(s, works[0].key)).crew, rules.see(s).crew, 'to send it costs an order') }
+      else if (!q.sent && !q.work.length && !q.rests && /^(corvette|frigate|destroyer|fighters)/.test(q.card)) assert.equal(works.length, 0, `${q.card} could work and is not called idle`) }
+    for (const _ of [1, 2]) { const k = rules.legal(s).find((k) => k.kind === 'card' && /^card:[^:]+:\d$/.test(k.key)); if (k) s = press(s, k.key) } s = press(s, 'end') }
+  assert.ok(found, 'no idle ship was met')
+})
 test('whoever points at a torpedo of his is told every card, bay and ship that can still take it out', () => {
   const s = rules.now(rules.start(5, 'match.fuse', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], ships: [], helm: null, waits: 0 }); s.him.ships = []; const [x, y] = cell(s, 6, 1)
   s.hand = [{ uid: 'f', id: 'fighters' }, { uid: 'g', id: 'gun' }]; s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 2) % 4, n: 9, run: 3, turns: 3, hull: 1 }]
