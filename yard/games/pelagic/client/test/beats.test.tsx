@@ -229,7 +229,7 @@ describe("a turn's end", () => {
 });
 
 describe("a card played", () => {
-  it("leaves the hand as it is let go, and is seen once: a follower stands in the water at once, any other card makes one flight", () => {
+  it("leaves the hand as it is let go, and is seen once: a follower stands in the water at once, any other card makes one flight, a source's to its place over the cup", () => {
     // Regression (the lead's film, 2026-12-23): Maren moved first, so a follower let go in the water stood there as a fish
     // while its card was back in its place in the hand, and the card then flew up a second time.
     const kinds = new Set<string>();
@@ -240,7 +240,7 @@ describe("a card played", () => {
       expect(moves[0], `${st.key} leaves the hand`).toMatchObject({ at: st.laid[0]!.at, from: "hand" });
       // A follower whose card is spent (a young one) stands there and its card flies; a trick that wins the fight goes nowhere more.
       const to = moves.at(-1)!.to;
-      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : []));
+      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
       expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || (kind === "follower" && to === "exhausted") ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
       kinds.add(String(kind));
     }

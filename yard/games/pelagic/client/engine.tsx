@@ -53,6 +53,12 @@ const clientOf = (a: PgAction): ClientKey | null => (a.t === "client" ? a.key : 
 const hunted = (id: string): string | null => FIGHTS.find((f) => fightId(f.key) === id)?.key ?? null;
 const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null);
 
+/** Who a run was lost to: the hunter of the hunt it ended in; null where no hunt ended it. */
+const beater = (s: GameState): string | null => {
+  const last = s.run.lastEncounter;
+  return s.screen.screen !== "over" || last === null || last.result !== "loss" ? null : (game.content.cases[last.case]?.enemies[0]?.enemy ?? null);
+};
+
 /**
  * A new turn's draft with each order carried into it that its follower would now die of let go: it comes home and waits,
  * and dies there only where she sends it again. Regression (Pelagic's screen, 2026-12-22): a Rockfish that had struck the
@@ -145,7 +151,19 @@ function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false;
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  return { ok: true, state: cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }), action: { t: "pack", action: a }, log: [...r.events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+  const now = cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false });
+  const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
+  return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+}
+
+/** The lesson's fight, which this step may have won or lost: it stands as its events left it, and no reward and no ending follow. */
+function stoodOver(was: GameState, r: { readonly state: GameState; readonly events: readonly EventBlock[] }): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  if (was.screen.screen !== "encounter" || r.state.screen.screen === "encounter") return r;
+  const events = r.events.filter((b) => b.block !== "encounterEnd");
+  const seen = foldPlayerEvents(playerView(was), events, STATUSES).encounter!.enemies;
+  const { enc } = was.screen;
+  const enemies = enc.enemies.flatMap((e) => seen.filter((x) => x.uid === e.uid).map((x) => ({ ...e, hp: x.hp, statuses: x.statuses })));
+  return { events, state: { ...r.state, run: { ...r.state.run, gold: was.run.gold }, screen: { screen: "encounter", enc: { ...enc, enemies, outcome: enemies.length === 0 ? "victory" : "loss" } } } };
 }
 
 /**
@@ -428,7 +446,7 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))! });
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner) });
   },
   legal: legalOf,
   step: stepOf,
