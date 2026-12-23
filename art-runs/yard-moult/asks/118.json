@@ -1,0 +1,11 @@
+[
+ {
+  "out": "../book/page/chest-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../book/page/chest-1.png"
+  ],
+  "prompt": "The SAME oyster as on the reference picture, a moment later: it has SHUT. The deep lower shell, the weed on it, the strip of ground below it and its place and size on the sheet are exactly those of the reference picture, line for line. The flat upper shell has come down and lies on the lower one, its wavy rough edge fitting into the other's, so that its outside is seen from the front and a little from above: rough grey-brown layers with ochre edges and the same green weed hanging from it. Nothing of the inside is seen, no flesh, no bundle, no purse, no box; only one short end of blue cloth is caught between the two shells at the front. The same manner: the same dark contour, flat opaque colour and thin ochre edges. Above the shut shell the sheet is empty. Fully transparent background with clean real alpha, no shadow, no lettering, no border."
+ }
+]
