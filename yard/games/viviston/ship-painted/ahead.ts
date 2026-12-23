@@ -64,12 +64,14 @@ const fitted = (it: { size(w: number, h: number, dpr: number): void; draw(all: r
 export const drawingsOpen = async (stands: () => Promise<void>): Promise<void> => {
   /* a worker that asks whether the card is free takes it longer than the shields do */
   const next = async (ms: number, does: () => void): Promise<void> => { await new Promise((done) => setTimeout(done, ms)); await stands(); does(); };
-  try { await inSlices(gritting()); await next(0, hulls.open); await next(120, () => fitted(hulls.have().it)); await next(120, covers.open); await next(400, () => fitted(covers.have().it)); } catch (e) { console.warn("nothing painted can be brought", e); }
+  try { await inSlices(gritting()); await next(0, hulls.open); await next(120, () => fitted(hulls.have().it)); await next(120, covers.open); await next(120, () => fitted(covers.have().it)); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
   const { hands, foes } = here(cast); if (hands.length > 0) { await armsOpen(); await bring(arms, hands); }
   for (const f of new Set(foes)) { await bring(hulls, [f]); await arm([f]); }
 };
+/** The outlines of these ships, whoever paints them: their shields are cut to them. */
+export const outlines = (foes: readonly string[]): Promise<void> => bring(hulls, foes);
 /** Settles when all of them can be drawn, or after `most` milliseconds. The fight opens then. */
 export const ready = async (cast: Cast, most = 1500): Promise<void> => { const { hands, foes } = here(cast); await Promise.race([Promise.all([bring(arms, hands), bring(hulls, foes), arm(foes, performance.now() + most)]), new Promise((r) => setTimeout(r, most))]); };

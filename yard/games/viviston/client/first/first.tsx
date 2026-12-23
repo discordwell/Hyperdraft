@@ -36,7 +36,7 @@ const worn = (rule: string): boolean => {
 };
 /** Its buttons look as they will, and one that was pressed stays in until the script has done what it asks. */
 const GROUND = wanted ? "#0d0310" : "var(--game-dusk)", FIRST = `
-html, body, #hf-under { background: ${GROUND}; }
+html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] { --font-display: "First Serif", "Averia Serif", Georgia, serif; --font-body: "First Sans", "Averia Sans", sans-serif; }
 [data-early] > [role="status"] { display: none !important; }
 [data-early] .hf button { opacity: 1; cursor: pointer; }
