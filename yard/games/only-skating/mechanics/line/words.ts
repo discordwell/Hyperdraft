@@ -226,7 +226,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {
       id: "line.closing",
-      text: `Every turn you end without landing, they close in with one more hit, the closing-in hit: ${closingWords(t)}, ${t.closing.times === 2 ? "doubling" : `times ${figure(t.closing.times)}`} each turn. Only a landing sets it back. They don't while all of them have only just come in. Your Block stops it. From turn ${t.closing.enough} of a fight they've had enough: they close in even when you land, and Block no longer stops it.`,
+      text: `Every turn you end without landing, they close in with one more hit, the closing-in hit: ${closingWords(t)}, ${t.closing.times === 2 ? "doubling" : `times ${figure(t.closing.times)}`} each turn. Only a landing sets it back. They don't while all of them have only just come in. Your Block stops it. From turn ${t.closing.enough} of a fight they've had enough: they close in even when you land, and Block doesn't stop it.`,
     },
     {
       id: "line.grip",
