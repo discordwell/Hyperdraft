@@ -10,6 +10,7 @@ import { bellows } from "./foes/bellows.ts";
 import { blackPearl } from "./foes/blackpearl.ts";
 import { bollard } from "./foes/bollard.ts";
 import { catfish } from "./foes/catfish.ts";
+import { choirGull } from "./foes/choirgull.ts";
 import { chorister } from "./foes/chorister.ts";
 import { ebb, flow } from "./foes/brothers.ts";
 import { clam } from "./foes/clam.ts";
@@ -52,7 +53,7 @@ type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly
 
 const BODIES: Readonly<Record<string, Made>> = {
   // A few of the first five names stand another way in a later act.
-  "3_jelly": moonDrop, "3_gull": heron, "3_crab": blackPearl,
+  "2_gull": choirGull, "3_jelly": moonDrop, "3_gull": heron, "3_crab": blackPearl,
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
   wright: { build: shipwright, inside: true }, catfish: { build: catfish, inside: true },

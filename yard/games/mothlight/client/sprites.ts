@@ -62,7 +62,7 @@ function jelly(act: number, strike: boolean, hurt: boolean) {
     + oval(128, 83, 20, brass, 20, 3) + oval(128, 83, 15, ink) + star(128, 83, strike ? 22 : 12);
 }
 
-function bird(act: number, strike: boolean, hurt: boolean) {
+function bird(_act: number, strike: boolean, hurt: boolean) {
   const wing = path("M113 144Q125 69 221 24L207 60L238 42L219 83L243 72Q215 146 164 157Z", deep, 4)
     + repeat(5, index => group(`rotate(${index * 12} 139 131)`, path("M138 131Q150 82 203 48Q176 105 138 131", index === 0 ? silk : shell, 1.6)))
     + line("M139 123Q157 90 180 79", ivory, 3);
@@ -73,7 +73,7 @@ function bird(act: number, strike: boolean, hurt: boolean) {
     + path("M65 93L108 85L89 109L67 108", ink) + (hurt ? line("M71 101L89 98", ivory) : oval(79, 98, 6, lamp) + oval(77, 98, 2, ink, 5))
     + path("M64 100Q23 98 8 129L72 116Z", brass) + path(strike ? "M69 115L24 153L77 129Z" : "M69 115L15 129L75 126Z", gold)
     + path("M71 139L102 126L122 138L88 158Z", shell)
-    + (act === 1 ? group("rotate(15 30 140)", path("M10 163V132C-1 99 74 101 59 133V163Z", brass) + path("M17 155V129Q9 116 35 116T52 129V155Z", silk, 0)) : oval(95, 157, 11, brass, 14, 2) + line("M88 162H102M95 162V169", ink, 2));
+    + group("rotate(15 30 140)", path("M10 163V132C-1 99 74 101 59 133V163Z", brass) + path("M17 155V129Q9 116 35 116T52 129V155Z", silk, 0));
 }
 
 function ray(act: number, strike: boolean, hurt: boolean) {
