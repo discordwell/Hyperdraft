@@ -7,7 +7,7 @@
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, EncounterView, EventBlock, GameEvent, GameState, HabitFace, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EncounterView, EventBlock, GameEvent, GameState, HabitFace, LogEntry, Observation, PartView, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, faceOf, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
@@ -18,7 +18,7 @@ import { insteadOf } from "../mechanics/beasts.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { struckIn } from "../mechanics/tally.ts";
 import type { EndCost } from "../mechanics/ends.ts";
-import { costAfter, endCost, oneOf } from "../mechanics/ends.ts";
+import { costAfter, endCost, oneOf, seamAfter } from "../mechanics/ends.ts";
 import type { CameAt, EventAt } from "../mechanics/road.ts";
 import { cameAt, eventAt } from "../mechanics/road.ts";
 import { MOULT_KEY } from "./stage/keys.ts";
@@ -287,6 +287,14 @@ function endsOf(state: GameState): NonNullable<Tried["ends"]> {
   }));
 }
 
+/** The needle over a foe that sews her up as this turn ends has its price beside it: what a moult will then cost her. 2026-12-23: nobody is to learn of the seam by paying for it. */
+function withSeam(state: GameState, now: Observation): Observation {
+  const { screen } = now, sews = (p: PartView): p is Extract<PartView, { readonly part: "mech" }> => p.part === "mech" && p.ev === "sews";
+  if (screen.view !== "encounter" || !screen.enemies.some((e) => e.intent?.parts.some(sews))) return now;
+  const n = seamAfter(played(state), state);
+  return { ...now, screen: { ...screen, enemies: screen.enemies.map((e) => (e.intent === null ? e : { ...e, intent: { ...e.intent, parts: e.intent.parts.map((p) => (sews(p) ? { ...p, n, text: `${p.text}: ${n > 0 ? `as you stand, a moult next turn costs you ${n} health` : "your next moult costs you 1 health for each Might your Shell gives"}` } : p)) } })) } };
+}
+
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 /** What an event had promised for the fights ahead was "cast" until 2026-12-23, 02:15, and has been "stands" since: a run saved before goes by today's word. */
@@ -328,7 +336,7 @@ export const engine: Engine<Shape> = {
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state) => {
-    const g = played(state), now = observe(g, state);
+    const g = played(state), now = withSeam(state, observe(g, state));
     return { ...now, ...triesOf(state, now), counts: countsOf(state), climb: climbOf(state, now.screen), given: givenOf(state), instead: insteadIn(state), otherwise: otherwiseOf(state, now.screen), event: eventAt(g, state), came: cameAt(g, state), ends: endsOf(state) } as Observation;
   },
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for

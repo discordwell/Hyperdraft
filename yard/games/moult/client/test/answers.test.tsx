@@ -88,6 +88,23 @@ it("the hit that breaks the lid says what comes out from behind it, and how hard
   expect(open.says).toBe(`It comes out, and hits for ${blow} next turn`);
 });
 
+it("the Barber-Surgeon's needle says before the turn ends what a moult will cost her in the next", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: ["cut", "plate", "plate"].map((card) => ({ card, upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a3_chair" as CaseId, soured: false, street: null });
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  const { player } = start.screen.enc, needle = (o: ReturnType<typeof engine.observe>) => (o.screen.view !== "encounter" ? [] : o.screen.enemies.flatMap((e) => e.intent?.parts.flatMap((p) => (p.part === "mech" && p.ev === "sews" ? [p] : [])) ?? []));
+  for (const shell of [25, 30]) {
+    player.block = shell;
+    const o = engine.observe(start), turn = engine.step(start, engine.legal(o).find((l) => l.action.t === "endTurn")!.key);
+    if (!turn.ok) throw new Error("no end of the turn");
+    const then = engine.observe(turn.state), n = then.screen.view === "encounter" ? (then.screen.mech!["moult"] as unknown as { moult: { torn: number } }).moult.torn : 0;
+    expect(n).toBeGreaterThan(0);
+    expect(needle(o)).toEqual([expect.objectContaining({ n, text: `sews your back shut: as you stand, a moult next turn costs you ${n} health` })]);
+  }
+  player.block = 0;
+  expect(needle(engine.observe(start))).toEqual([]);
+});
+
 // The shot of a Master Gunner killed in the turn it fires: 40 or 60 on whoever has just climbed out (2026-12-23).
 it("each card that would kill the Master Gunner says what it fires as it falls, and what of that reaches her", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: [...Array.from({ length: 4 }, () => ({ card: "cut", upgraded: false })), { card: "plate", upgraded: false }] } as never);
