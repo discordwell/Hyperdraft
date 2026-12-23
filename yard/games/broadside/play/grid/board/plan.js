@@ -2,7 +2,7 @@
 // Everything is read from `see` and from END played on a copy (future.js). Numbers and names, no sentences: ../shadow/README.md has the door. Her black is drawn by the page, after this, and stays the loudest.
 import { bodies } from './future.js'
 
-import { GOLD, HARM, HERS, PALE, THEIRS } from './tones.js'
+import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, THEIRS } from './tones.js'
 
 const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 
@@ -56,7 +56,7 @@ export function plan(t, f) {
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
     const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
-    if (q.ends === 'crushed') { low.hatch(sc.poly(q.cell), GOLD, 0.9, 0.7); t.outline(low, [q.cell], GOLD, 1, { w: 4, y: 0.8 }) } // it lies in the way of a great ship, hers or his
+    if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
     const html = `${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? '<em>no fuel</em>' : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
 

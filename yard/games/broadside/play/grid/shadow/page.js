@@ -8,7 +8,7 @@ import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
 import { plan } from '../board/plan.js'
-import { EDGE, GOLD, HARM, HERS, PLATE, THEIRS, THEN } from '../board/tones.js'
+import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import CSS from './page.css?inline'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
@@ -27,22 +27,31 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
   was = { rubble: [f.seen.rubble, next.after.rubble], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }; if (f.seen.turn === 1) broke = []
-  ice(t, was.rubble, me, after)
+  ice(t, was.rubble, me)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
-  const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', true)
+  const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', root.classList.contains('phone') || last.face !== after.face) // in its own strip where there is room for the words
 }
-function ice(t, rubble, me, after) {
+function ice(t, rubble, me) {
   const { low } = t.scene
   t.scene.heaps(...rubble) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
-  const dark = me.shadow.filter((c) => !has(me.cells, c))
-  t.scene.opens(me.wake, dark) // her wake is the lane she leaves in the ice, and where she comes down next it is breaking already: the ice draws both, ../her/ring.js
-  const then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
-  for (const c of then) low.poly(t.scene.poly(c), THEN, 0.07, 0.3)
-  if (then.length) t.outline(low, then, THEN, 0.95, { w: 2.4, dash: 12, y: 0.5 })
-  for (const c of dark) low.poly(t.scene.poly(c), EDGE, 0.2, 0.35)
-  if (dark.length) t.outline(low, dark, EDGE, 1, { w: 2.8, y: 1.2 }) // the loudest thing on the board: what cannot leave it is crushed
+  t.scene.opens(me.wake, me.shadow.filter((c) => !has(me.cells, c))) // her wake is the lane she leaves in the ice: the ice draws it, ../her/ring.js
+  pane(t, me, EDGE, HERPANE, 1)
   for (const b of broke) cracks(t, b.cells, b.wide)
+}
+/** Where a great ship can be in the next two turns, as one pane that starts before its bow and widens (the lead, 2026-12-23: "the picture of the game"). Full where it goes for certain with End turn, faint where a swing decides it; a swing that is ordered leaves
+ *  one way, and the pane turns with it. A third of a space lies between a ship and its pane, so that the pane is not read as more of the ship. */
+const GAP = 0.34, RIM = 0.05
+function pane(t, g, edge, fill, k) {
+  const { low, flat, S } = t.scene, own = new Set(g.cells.map(String)), sure = new Set(g.shadow.map(String).filter((c) => !own.has(c))), cone = g.cone ?? [], [a, b] = g.facing, [x, y] = g.then?.at ?? g.at
+  const fore = ([u, v]) => cone.length < 2 || (u - x) * a + (v - y) * b >= -1 // while a swing is only possible, the pane is what lies before her: where her stern would come round is told when it is ordered
+  const all = new Map([...g.shadow, ...cone.flatMap((q) => q.sweeps.filter(fore))].filter((c) => !own.has(String(c))).map((c) => [String(c), c]))
+  for (const [key, c] of all) {
+    const [cx, cz] = flat(c), into = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => { const n = String([c[0] + dx, c[1] + dy]); return own.has(n) ? GAP : all.has(n) ? 0 : RIM })
+    const r = cx + S * (0.5 - into[0]), d = cz + S * (0.5 - into[1]), l = cx - S * (0.5 - into[2]), u = cz - S * (0.5 - into[3]), is = sure.has(key), sides = [[[r, u], [r, d]], [[l, d], [r, d]], [[l, u], [l, d]], [[l, u], [r, u]]]
+    low.poly([[l, u], [r, u], [r, d], [l, d]], fill, (is ? 0.36 : 0.16) * k, 0.35)
+    for (const [i, line] of sides.entries()) if (into[i]) low.line(line, is ? 2.2 : 1.5, edge, is ? 1 : 0.62, { y: 1.1 }); else if (is) { const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][i]; if (!sure.has(String([c[0] + dx, c[1] + dy]))) low.line(line, 1.2, edge, 0.45, { y: 1 }) }
+  }
 }
 /** The ice where she came down on somebody: broken outward from the middle, the same way each time it is drawn. wide: over half the picture, when a Deep Note stands on a bay and nobody can move. */
 function cracks(t, cells, wide = false) {
@@ -54,7 +63,7 @@ function cracks(t, cells, wide = false) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
-  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me, was.then); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
+  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
@@ -120,10 +129,7 @@ function soon(t, me, turn) {
 }
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
-  const { low, high, UP } = t.scene, way = him.shadow.filter((c) => !has(him.cells, c)), arrow = (cells, size, k) => { const mid = cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]); return { mid, size, k } }
-  for (const c of way) low.poly(t.scene.poly(c), THEIRS, 0.42, 0.35); if (way.length) t.outline(low, way, PLATE, 1, { w: 2.4, y: 1.1 })
-  for (const { by, cells } of him.cone ?? []) { const sure = him.cone.length === 1, wide = Math.max(...cells.map((c) => c[0])) - Math.min(...cells.map((c) => c[0])) > 3; t.outline(low, cells, THEIRS, sure ? 0.95 : 0.7, { w: 2.2, dash: 10, y: 0.7 })
-    const f = (him.face + (by && wide !== (him.facing[0] !== 0) ? by + 4 : 0)) % 4, d = [[1, 0], [0, 1], [-1, 0], [0, -1]][f], { mid } = arrow(cells); low.tip(t.scene.flat([mid[0] + d[0] * 3, mid[1] + d[1] * 3]), t.scene.face(f), 20, THEIRS, sure ? 1 : 0.6) }
+  const { high, UP } = t.scene; pane(t, him, PLATE, HISPANE, 1.25)
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0) shot.set(h.bay, { lost: h.lost })
   for (const c of him.bays) bay(t, him, { ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) }, shot.get(c.bay), THEIRS)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (him.full?.[side] || him.fires && him.bays.some((c) => c.side === side && c.holds === 'gun')) for (let k = -3; k <= 3; k++) high.line([t.scene.flat(from(him, k - 0.5, o * 1.52)), t.scene.flat(from(him, k + 0.5, o * 1.52))], him.fires ? 10 : 5, him.fires ? HARM : THEIRS, him.fires ? 1 : 0.7, { y: UP + 0.4 })
@@ -147,7 +153,8 @@ const ENDS = { destroyed: 'breaks', taken: 'taken', crushed: 'crushed', left: 'l
 function foe(t, q, turn, { turns: [come, later] }) {
   const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = Math.min(size, q.reached ?? hit?.took ?? 0)
   const ends = q.ends ?? (turn.gone.find((e) => e.id === q.id) ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'))?.why ?? null, soon = !ends && later?.gone.some((e) => e.id === q.id && e.why === 'crushed')
-  if (ends === 'crushed' || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, soon ? 0.4 : 0.9, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, { w: soon ? 3 : 4, dash: soon ? 8 : 0, y: 0.8 }) }
+  if (ends === 'crushed' || soon) { if (!soon) for (const c of q.cells) t.scene.low.poly(t.scene.poly(c), HERPANE, 0.5, 0.7); t.outline(t.scene.low, q.cells, EDGE, 1, { w: soon ? 3 : 4.5, dash: soon ? 8 : 0, y: 1.2 }) } // the ship itself is seen first, on the brightest pane there is
+ 
   else if (ends === 'destroyed' || ends === 'taken') t.outline(t.scene.low, q.cells, HERS, 1, { w: 4, y: 0.8 })
   const e = t.tag(t.scene.flat(q.at), 4, `<b>${got ? `${got} of ${size}` : size}</b><span class="${ends ? 'end' : ''}">${ends ? ENDS[ends] ?? ends : soon ? `${name(q)}<em>crushed in 2</em>` : `${name(q)}${q.held ? '<em>held</em>' : ''}`}</span><u>${name(q)}</u>`, `needs ${outer(t, q)}${ends ? ` lost ${ends}` : soon ? ' soon' : got ? ' some' : ''}`, true)
   e.style.setProperty('--got', `${Math.min(100, (got / size) * 100)}%`); e.dataset.of = q.id

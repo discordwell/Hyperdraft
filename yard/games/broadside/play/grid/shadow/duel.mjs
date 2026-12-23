@@ -113,10 +113,11 @@ function rammed(s, way, by) {
 
 // ---------------------------------------------------------------- what is told of him
 /** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. x, y, face: where he lies after this turn. */
-export function cone(s, { x, y, face }) {
-  const h = s.him, can = h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1]
-  return can.map((by) => ({ by, cells: footprint({ ...h, x, y, face, dash: 0 }, by) }))
+export function cone(s, { x, y, face }, mine = false) { // mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed
+  const h = mine ? s : s.him, can = mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1], then = { ...h, x, y, face, dash: 0 }
+  return can.map((by) => ({ by, cells: footprint(then, by), sweeps: passes(course(then, by).swept) }))
 }
+const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
 const footprint = (p, by, go) => B.cells(her(course(p, by, go))).map((c) => [...c])
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {

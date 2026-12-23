@@ -114,7 +114,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 ### What `see(state)` gives in a match
 
 - `him`: the shape of `me`: `at`, `face`, `facing`, `cells`, `hull`, `hullMax`, `parts`, `speed`, `orders` (in words; a sealed one is not among them), `fires`, `full`, `ready`, `bays` (each with `cells`, `at`, `holds`, `id`, `n`, `hull`, `shut`, `next`, `run`), `shadow` (his way: certain for this turn), and
-  - `cone: [{ by: -1 | 0 | 1, cells }]`: where he can lie after the turn after this one. Only what is possible: with all three orders spent in the open there is one outline.
+  - `cone: [{ by: -1 | 0 | 1, cells, sweeps }]`, for `me` as well: where he can lie after the turn after this one; `sweeps`: every space he passes over on that way. Only what is possible: with all three orders spent in the open there is one outline.
   - `also: [{ by, go, needs, cells }]`: where else he can lie then if he gives an order for it next turn, in the open, before she orders: with his Bow Thrusters, his Throttle, a Full Burn or a hard swing. `needs`: the ids of the parts and cards it takes, out of what everybody can see he has. For whoever asks (pointing at him), fainter than the cone. In `cone` or in `also` he always is, if no bow stops him and he has room to swing.
   - `then: { at, face, cells }`, for `me` as well: exactly where the ship lies after End turn, a ram and a shove counted in. `shadow` is what it covers on the way if nobody stops it.
   - `sealed`: `true` when more than one is possible. The sealed way itself is nowhere in `see`.

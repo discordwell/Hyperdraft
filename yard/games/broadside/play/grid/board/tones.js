@@ -3,5 +3,6 @@ import { INK } from '../pieces/palette.js'
 
 export const EDGE = INK.herEdge /* her way, and her armor */, THEN = INK.hersToo /* the turn after */, HERS = INK.does /* what hers do, and where they can go */
 export const THEIRS = INK.foe /* his way, his ships, the small foes */, PLATE = INK.himEdge /* the edge of his way, and his armor */
+export const HERPANE = INK.herPane, HISPANE = INK.himPane /* what fills the two ways */
 export const HARM = INK.harm /* what hits her */, GOLD = INK.told, PALE = '#ffffff'
 export const css = { '--way': EDGE, '--then': THEN, '--mine': HERS, '--his': THEIRS, '--plate': PLATE, '--harm': HARM }

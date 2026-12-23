@@ -36,11 +36,11 @@
 .tag.work.theirs{background:var(--harm);color:#fff}.tag.chip.his{border-left-color:var(--his)}.phone .tag.armor{font-size:15px;padding:2px 4px}.phone .tag.armor em{font-size:18px}.phone .tag.armor i{min-width:14px;height:17px;line-height:15px}
 .tag.own.his u s{background:var(--his)}
 .tag.own.up{translate:0 -24px}.phone .tag.own.up{translate:0 -14px}
-@media (max-width:1500px){.tb:not(.phone) .card{height:168px}} /* the cards are narrower there, and the last line of Fighters was cut off */
+.tb-hand{align-items:flex-end}.tb:not(.phone) .tb-hand .card{height:auto;min-height:150px;max-height:226px}@media (max-width:1500px){.tb:not(.phone) .tb-hand .card{min-height:168px}}.phone .tb-hand .card{height:auto;min-height:98px;max-height:124px}.phone .tb-hand .card.up{min-height:138px;max-height:210px} /* a card grows with its words, as on the map; only then do they get smaller (table.js: fit). The lead, 2026-12-23: Boarding Pod's last line was cut */
 .tag.needs i{font:inherit;margin:0}
 .tag.soon{font:600 13px/1 Barlow;color:#ffc2ca;padding:3px 5px;border-radius:5px;background:#0b1424c9;border:1.5px dashed #ff5a78;white-space:nowrap}.tag.soon b{font:700 19px/1 "Barlow Condensed";color:#ff8b9b}.phone .tag.soon{font-size:0;padding:1px 3px}.phone .tag.soon b{font-size:14px}
 .tb:not(.phone) .tb-end{height:96px;align-content:center}.phone .tb .tb-end,.tb.phone .tb-end{height:58px;align-content:center} /* Undo stands on it and stays where it is, whatever End turn says (a stranger, 2026-12-23: three presses undid two things) */
 .tag.whynot{white-space:nowrap}
 .tag.needs.comes b{box-shadow:none;border-color:var(--his)!important;color:#ffd9d6}.tag.chip.his{background:#2a0a0deb}.tag.hit{background:var(--harm);color:#fff}
-.tag.chip em{display:block;font:600 11px/1 Barlow!important;color:#ffd48a;padding:1px 0 0!important;white-space:nowrap}.phone .tag.chip em{font-size:8.5px!important}.tag.own em.crush{color:#ffe39a}
+.tag.chip em{display:block;font:600 11px/1 Barlow!important;color:#ffd48a;padding:1px 0 0!important;white-space:nowrap}.phone .tag.chip em{font-size:8.5px!important}.tag.own em.crush{color:#fff}
 .phone .card.up p{font-size:12px!important}
