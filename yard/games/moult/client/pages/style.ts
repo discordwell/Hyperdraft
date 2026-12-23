@@ -298,6 +298,26 @@ const REST = `
 .m-note { position: absolute; translate: calc(34 * var(--u)) -50%; z-index: 2; padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(7 * var(--u)); background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: max(16px, calc(28 * var(--u))); line-height: 1; white-space: nowrap; }
 `;
 
+const RULES = `
+[data-region="wiki"] > [role="dialog"] { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: ${INK.iron}; }
+[data-region="wiki"] > [role="dialog"]:not([data-sheet]) { width: min(500px, 100%) !important; padding: 18px 22px 0 !important; }
+[data-region="wiki"] h2 { font-size: 30px !important; text-transform: lowercase; }
+[data-region="wiki"] h2::first-letter, [data-region="wiki"] [data-wiki-ask] button::first-letter { text-transform: uppercase; }
+[data-region="wiki"] [data-wiki-ask] button { text-transform: lowercase; display: inline-block; font-size: 19px; }
+[data-region="wiki"] [data-wiki-question] { font-family: var(--font-body); font-size: 18px; color: ${INK.iron}; background: ${INK.flake}; border: 1.5px solid ${INK.line}; border-radius: 0; padding: 4px 10px 6px; }
+[data-region="wiki"] [data-wiki-question]:focus { outline: none; border-color: ${INK.iron}; box-shadow: inset 0 -3px 0 ${INK.lobster}; }
+[data-region="wiki"] [data-wiki-question]::placeholder { color: ${INK.umber}; opacity: 1; }
+[data-region="wiki"] .wiki-row { font-size: 17px; font-weight: 500; line-height: 1.25; box-shadow: none; padding: 8px 22px 9px 2px; }
+[data-region="wiki"] .wiki-row .kw { display: inline-block; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: ${INK.lobster}; margin-right: 3px; }
+[data-region="wiki"] .wiki-row .kw::first-letter { text-transform: uppercase; }
+[data-region="wiki"] [data-wiki-answer] { font-size: 19px; }
+[data-region="wiki"] [data-wiki-link]:not(.wiki-row) { font-size: 17px; display: inline-block; }
+[data-region="wiki"] [data-wiki-link]:not(.wiki-row)::first-letter { text-transform: uppercase; }
+[data-region="wiki"] p [data-wiki-link]:not(.wiki-row) { display: inline; font-size: 1em; box-shadow: none; text-decoration: underline; text-decoration-color: ${INK.line}; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+[data-region="wiki"] article h3 { font-size: 26px !important; margin-top: 8px !important; }
+[data-region="wiki"] article p { font-size: 18px; font-weight: 500 !important; }
+`;
+
 const EVENT = `
 .m-event { display: flex; flex-direction: column; align-items: flex-start; padding: calc(44 * var(--u)) calc(72 * var(--u)) calc(40 * var(--u)); gap: calc(28 * var(--u)); overflow-y: auto; }
 .m-event .m-head { width: calc(1096 * var(--u)); box-sizing: border-box; }
@@ -419,4 +439,4 @@ const DECK = `
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${OFFERS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${RULES}\n${OFFERS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; } }`;

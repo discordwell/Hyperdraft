@@ -22,6 +22,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "card/grip": new URL("./pictures/card/grip.webp", import.meta.url).href,
   "card/half": new URL("./pictures/card/half.webp", import.meta.url).href,
   "card/holding": new URL("./pictures/card/holding.webp", import.meta.url).href,
+  "card/holdit": new URL("./pictures/card/holdit.webp", import.meta.url).href,
   "card/joint": new URL("./pictures/card/joint.webp", import.meta.url).href,
   "card/left": new URL("./pictures/card/left.webp", import.meta.url).href,
   "card/makedo": new URL("./pictures/card/makedo.webp", import.meta.url).href,
