@@ -30,6 +30,7 @@ import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import type { Lesson, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
@@ -259,6 +260,10 @@ export type Local = {
   readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
+  /** The first fight's lesson, kept by this device across runs (lesson.ts). Absent: no fight has begun it. */
+  readonly lesson?: Lesson;
+  /** The step of it that stands on the page now (absent: none). */
+  readonly step?: Step;
 };
 
 /** Which end of the turn is played out: where the lever was pulled to. */
@@ -327,7 +332,9 @@ export type Msg =
   | { readonly t: "berthed"; readonly berthed: BerthSet }
   | { readonly t: "picked"; readonly flatcars: number }
   | { readonly t: "removing"; readonly open: boolean | "sell" }
-  | { readonly t: "details"; readonly on: boolean };
+  | { readonly t: "details"; readonly on: boolean }
+  /** The lesson ended for good, or asked for again from its first step. */
+  | { readonly t: "lesson"; readonly to: "skip" | "again" };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -350,6 +357,8 @@ export type Model = {
   readonly ending?: Ending;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
+  /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
+  readonly lesson?: Lesson & { readonly step: Step | null };
   readonly shell: ShellState;
 };
 
@@ -429,6 +438,8 @@ export const DROP = {
 export const WIDE_STOP_MS = 660;
 /** When the arm, let go as a turn is over, strikes home, in ms from then. */
 export const FALLS_HOME_MS = 300;
+/** The lesson's ticket: how long after its step stands it comes, once the arm has struck home, and how long it takes to come and to go, ms. */
+export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
 export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details" } as const;

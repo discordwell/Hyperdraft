@@ -129,6 +129,26 @@ describe("the player's hand", () => {
     expect(await story.hears(() => story.store.closeIntro())).toEqual(["hand.skip"]);
   });
 
+  it("is answered once where the page a press opens is drawn a moment after it, and hears what is done next", async () => {
+    const { store } = await pageOn("title");
+    const shut = store.getSnapshot().model;
+    store.openDrawer("settings");
+    const open = store.getSnapshot().model;
+    let now = 0;
+    const h = hand(() => now, () => "mouse");
+    expect(h.touch("press", control("settings"))?.sound).toBe("hand.book");
+    now += 400;
+    expect(h.model(shut, open)).toBeNull();
+    now += 200;
+    expect(h.model(open, shut)?.sound).toBe("hand.book");
+    // A run begun, and its story skipped by a key as it comes.
+    h.touch("press", control("start"));
+    now += 300;
+    expect(h.page()).toBeNull();
+    now += 200;
+    expect(h.over("intro:0", null)?.sound).toBe("hand.skip");
+  });
+
   it("hears the sound turned on by the press that does it", async () => {
     const page = await pageOn("title-settings");
     page.store.setSettings({ sound: false });

@@ -9,6 +9,8 @@ import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/in
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import type { Lesson } from "./lesson.ts";
+import { lessonAfter, lessonAt, readLesson, stepNow, withLesson } from "./lesson.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
@@ -168,10 +170,22 @@ export function madeBy(before: Shape["obs"], shown: Log<LtEvent>, kept: Made): M
 /** The line said over the fight now: a foe's as it falls, else the crew's. */
 const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.crew; return line === undefined ? {} : { saying: line }; };
 
+/**
+ * The lesson as the page shows it: a run's own, and past the first run finished on this device only when it was asked for
+ * again. A second run says nothing.
+ */
+function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model"], "lesson"> {
+  const l = i.local.lesson;
+  const off = l === undefined || i.shell.mode !== "run" || (i.profile.runsPlayed > 0 && l.again !== true);
+  return off ? {} : { lesson: { ...l, step: i.local.step ?? null } };
+}
+
+const AGAIN: Lesson = { done: [], again: true };
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
-  update: (local, msg) => {
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...lessonShown(i), shell: i.shell }),
+  update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
         return { ...local, aim: msg.card };
@@ -195,6 +209,10 @@ export const slice: Slice<Shape> = {
         const { details: _shut, ...rest } = local;
         return msg.on ? { ...rest, details: true } : rest;
       }
+      case "lesson":
+        if (msg.to === "skip") return withLesson(local, { done: local.lesson?.done ?? [], over: true }, null);
+        // While a turn plays out its first step waits for the end of it (`onSettle`).
+        return withLesson(local, AGAIN, obs === null || local.ending !== undefined ? null : stepNow(obs, AGAIN));
     }
   },
   // A drink at Water opens its page with what it healed; the pictures the step plays are its own, so none of them has
@@ -217,7 +235,11 @@ export const slice: Slice<Shape> = {
     const brief = briefBy(step.before, step.after, step.shown);
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? [], brief);
     const made = madeBy(step.before, step.shown, local.made ?? {});
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
+    const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action);
+    // The step that stood stands on while it is still the one to do; the next comes once this step has played out.
+    const stands = local.step !== undefined && !whistle && stepNow(step.after, lesson) === local.step ? local.step : null;
+    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
+    return withLesson(next, lesson, stands);
   },
   onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
   onSettle: (obs, local) => {
@@ -225,12 +247,22 @@ export const slice: Slice<Shape> = {
     // The crew's line stands until END TURN has played out, then gives way to the next one, or to none. Regression
     // (played, 2026-12-22): gone at the press, it uncovered the fight's opening line again while the turn played.
     const crew = crewSays(obs) ?? (ending === undefined ? was : undefined);
-    const at = ending === undefined && saying === undefined && crew?.text === was?.text ? local : { ...played, ...(crew === undefined ? {} : { crew }) };
+    const quiet = ending === undefined && saying === undefined && crew?.text === was?.text ? local : { ...played, ...(crew === undefined ? {} : { crew }) };
+    const lesson = lessonAt(local.lesson, obs);
+    const step = stepNow(obs, lesson);
+    const at = lesson === quiet.lesson && step === (quiet.step ?? null) ? quiet : withLesson(quiet, lesson, step);
     return at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim) ? at : { ...at, aim: null };
   },
   cancel,
-  // The working shown or not is the player's own habit: kept on this device, across runs.
-  device: { write: (l) => ({ details: l.details === true }), read: (raw, l) => ((raw as { readonly details?: unknown } | null)?.details === true ? { ...l, details: true } : l) },
+  // The working shown or not is the player's own habit, and the lesson is given once: both kept on this device, across runs.
+  device: {
+    write: (l) => ({ details: l.details === true, ...(l.lesson === undefined ? {} : { lesson: l.lesson }) }),
+    read: (raw, l) => {
+      const kept = raw as { readonly details?: unknown; readonly lesson?: unknown } | null;
+      const lesson = readLesson(kept?.lesson);
+      return { ...l, ...(kept?.details === true ? { details: true as const } : {}), ...(lesson === undefined ? {} : { lesson }) };
+    },
+  },
 };
 
 /** A fight's pay as a frame's tag (`won:<scrip>:<healed>:<the fight>`), which `frames.place` opens. */

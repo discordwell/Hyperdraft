@@ -144,7 +144,12 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <Said key={place} question={question} why={place === WHY_PAGE ? state.why : null} file={open} pages={pages} byId={byId} tap={tap} onAsk={ask} />
         ) : place === null ? (
           // The names typed take the place of the list of words: a word of both stood there twice.
-          naming.length === 0 && <WordsIndex pages={pages} terms={given} tap={tap} />
+          naming.length === 0 && (
+            <>
+              {store.game.wiki?.front !== undefined && <FrontRow {...store.game.wiki.front} tap={tap} onAsk={(msg) => (wiki.close(), store.send({ kind: "local", msg }))} />}
+              <WordsIndex pages={pages} terms={given} tap={tap} />
+            </>
+          )
         ) : (
           <PageView id={place} byId={byId} tap={tap} />
         )}
@@ -339,6 +344,15 @@ function PageRow(props: { readonly page: AskPage; readonly says: string; readonl
   return (
     <button type="button" className="wiki-row" data-wiki-link={props.page.id} onClick={() => wiki.open(props.page.id)} style={{ minHeight: props.tap }}>
       <span className="kw">{props.page.title}</span> {props.says}
+    </button>
+  );
+}
+
+/** The game's own line at the head of the list (game.ts `WikiParts.front`). */
+function FrontRow<M>(props: { readonly title: string; readonly says: string; readonly msg: M; readonly tap: number; readonly onAsk: (msg: M) => void }) {
+  return (
+    <button type="button" className="wiki-row" data-wiki-front="" onClick={() => props.onAsk(props.msg)} style={{ minHeight: props.tap, marginBottom: 12 }}>
+      <span className="kw">{props.title}</span> {props.says}
     </button>
   );
 }

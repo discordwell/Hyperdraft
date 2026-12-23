@@ -358,6 +358,24 @@ export const PATCHES = {
     hiss(s, 0.25, 1.15, 0.4);
   }, 2),
 
+  // The lesson's ticket. Drawn from the roll: a slip of stiff paper, its edge flicked at the end.
+  "lesson.ticket": fx(240, -10, (s) => {
+    s.burst({ at: 0, dur: 0.17, type: "bandpass", freq: s.vary(2100, 0.06), to: 3400, q: 0.8, attack: 0.07, peak: 0.5 });
+    s.grains({ at: 0.02, span: 0.13, count: 9, dur: [0.004, 0.009], freq: [2600, 5200], q: 2, db: [-20, -13] });
+    const flick = s.between(0.165, 0.18);
+    knock(s, flick, 2900, 0.5, 0.008);
+    struck(s, { at: flick, f: 940, peak: 0.16, ring: 0.022, modes: BAR });
+  }),
+  // The conductor's punch: the jaws close through the card, and spring open.
+  "lesson.punch": fx(190, -6, (s) => {
+    knock(s, 0, 2100, 0.7, 0.007);
+    struck(s, { at: 0, f: 1180, peak: 0.34, ring: 0.03, modes: BAR });
+    push(s, 0, 240, 150, 0.03, 0.4);
+    const opens = s.between(0.068, 0.08);
+    knock(s, opens, 3100, 0.34, 0.006);
+    struck(s, { at: opens, f: 1660, peak: 0.24, ring: 0.05, modes: BAR, dull: 0.9 });
+  }),
+
   // The train at work. A card laid on a carriage: the pin dropped in the coupler.
   "train.lay": fx(150, -8, (s) => {
     knock(s, 0, 1500, 0.5, 0.01);

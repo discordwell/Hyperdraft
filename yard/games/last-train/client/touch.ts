@@ -13,6 +13,7 @@
 
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import type { SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { LATEST_MS } from "../../../packages/shell/src/app/turn.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
@@ -40,7 +41,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   // The arm is heard as it lands (beats.tsx): this is the glove on it.
   [/^endTurn:/, ask("hand.grip")],
   [/^(start|again)$|^open:/, ask("hand.start")],
-  [/^(intro-skip|scene-skip|skipCard)$/, SKIPS],
+  [/^(intro-skip|scene-skip|skipCard|skip-lesson)$/, SKIPS],
   [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
   [/^(buyCard|buyRelic):/, ask("hand.pay")],
   [/^removeCard:/, ask("hand.gone")],
@@ -80,8 +81,12 @@ const WANDER = [1, 1.04, 0.975, 1.06, 1.015] as const;
 /** Milliseconds: a sweep along a row of things is heard over some of them, and what the hand has just done is heard alone. */
 const SWEEP = 60;
 const AFTER_ONE = 140;
-/** How long a press and the change it makes on the page are one move: they come in one breath of the browser. */
-const ONE_MOVE = 50;
+/**
+ * How long a press and the change it makes on the page are one move. They come in one breath of the browser, but for a press
+ * that turns the page or lays something over it: the page that comes is drawn once the browser has its picture of the one
+ * that goes, a second later at the most (packages/shell/src/app/turn.ts).
+ */
+const ONE_MOVE = { stays: 50, turns: LATEST_MS + 100 } as const;
 
 /** The last page of the run's introduction: left from any before it, the rest is skipped. */
 const LAST = `intro:${introScreens(INTRO).length - 1}`;
@@ -106,9 +111,10 @@ function changed(from: Model, to: Model): Ask | null {
 
 const sounds = ({ shell: { settings } }: Model): boolean => settings.sound && settings.effects > 0;
 
-/** The hand, on a clock in ms: `touch` answers each touch of the page, `over` each change of what lies over it, `model` each change of the page itself. */
+/** The hand, on a clock in ms: `touch` answers each touch of the page, `page` each turn from one to another, `over` each change of what lies over it, `model` each other change. */
 export function hand(now: () => number, kind: () => InputKind = inputKind) {
-  let heard = Number.NEGATIVE_INFINITY;
+  /** Until when a change of the page is the last press's, which has been heard; one press makes one change. */
+  let its = Number.NEGATIVE_INFINITY;
   let quiet = Number.NEGATIVE_INFINITY;
   let n = 0;
   /** The step the page stands on, and the card the hand has lifted since. */
@@ -133,17 +139,22 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
         return ask("hand.no");
     }
   };
-  /** A change of the page that no press was heard to make. */
-  const alone = (a: Ask | null): Ask | null => (a === null || now() - heard < ONE_MOVE ? null : a);
+  /** The page has changed, and says `a` where no press was heard to do it. */
+  const alone = <A extends Ask | null>(a: A): A | null => {
+    const pressed = now() < its;
+    its = Number.NEGATIVE_INFINITY;
+    return pressed ? null : a;
+  };
   return {
     touch: (what: Touch, on: Touched): Ask | null => {
       const a = of(what, on);
       if (what !== "over") up = what === "lift" && on.kind === "card" ? { card: on.id, step } : null;
       if (a === null) return null;
-      if (what !== "over") heard = now();
+      if (what !== "over") its = now() + (what === "press" && a.sound !== PRESS.sound ? ONE_MOVE.turns : ONE_MOVE.stays);
       quiet = now() + (what === "over" ? SWEEP : AFTER_ONE);
       return a;
     },
+    page: () => alone(null),
     over: (from: string | null, to: string | null): Ask | null => alone(turned(from, to)),
     model: (from: Model, to: Model): Ask | null => {
       step = to.shell.revision;
@@ -152,7 +163,8 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
       // Dragged out over the open field and let go there, a card that could be for either of two foes is put down in its
       // row again and stands ready: it was never out of the hand, and only the page says that it lies there.
       const stands = to.aim !== null && to.aim !== from.aim && up?.card === String(to.aim) && up.step === from.shell.revision && step === from.shell.revision;
-      return alone(stands ? wander(ask("hand.back")) : changed(from, to));
+      const a = stands ? wander(ask("hand.back")) : changed(from, to);
+      return a === null && step === from.shell.revision ? null : alone(a);
     },
   };
 }
