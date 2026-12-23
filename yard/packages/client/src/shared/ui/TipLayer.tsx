@@ -69,6 +69,14 @@ const ROW_COLUMN = 190;
 
 /** The hand as the page draws it: every card's box, the panels at its two ends, and what of each foe is on the page: his figure, his plate, his moves. */
 export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
+/**
+ * Where the card of the hand that stands up will stand, though it is still on its way there (HandCard.tsx `data-stands`).
+ * Regression (a picture of ten cards, 2026-12-23): its words were placed as it began to rise, and lay on its name and cost.
+ */
+export function standsAt(card: Element): Box | null {
+  const [x, y, w, h] = (card.getAttribute("data-stands") ?? "").split(" ").map(Number);
+  return x === undefined || y === undefined || w === undefined || h === undefined ? null : { x, y, w, h };
+}
 /** What a card of the hand is played at. */
 const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
 
@@ -394,6 +402,15 @@ export function TipLayer(props: { readonly height: number }) {
     window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => window.removeEventListener("scroll", scrolled, { capture: true });
   }, []);
+  // The words of a card of the hand may open before it stands up, or while it goes on under the pointer: placed again then.
+  const first = chain[0]?.el;
+  useLayoutEffect(() => {
+    const card = first?.closest?.("[data-hand-uid]");
+    if (card == null || typeof MutationObserver !== "function") return;
+    const seen = new MutationObserver(() => resized((n) => n + 1));
+    seen.observe(card, { attributes: true, attributeFilter: ["data-stands"] });
+    return () => seen.disconnect();
+  }, [first]);
   // On a phone three do not stand side by side: the deepest is drawn, in the first's place.
   const shown = phone ? chain.slice(-1) : chain;
   useLayoutEffect(() => {
@@ -436,7 +453,7 @@ export function TipLayer(props: { readonly height: number }) {
             el.style.maxWidth = `${Math.floor(w)}px`;
             return { w: el.offsetWidth, h: el.offsetHeight };
           };
-          const p = placeByRow(rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room);
+          const p = placeByRow(standsAt(held) ?? rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room);
           out.push({ id: o.id, box: { ...p, w: el.offsetWidth, h: el.offsetHeight } });
           continue;
         }
