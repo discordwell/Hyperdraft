@@ -10,7 +10,7 @@ Late, Patient Trapper and The Old Tracker set sprung traps again. The Horned Kin
 
 ## What to keep
 
-Beetle Keeper (6 more matches won in 100). Put Aimed Shot and Beast Friend back (8 and 6 fewer): they want a Beast that stands first.
+Beetle Keeper (6 more matches won in 100). Put Aimed Shot and Beast Friend back (5 fewer each): they want a Beast that stands first.
 
 As a first burn one trap is as good as another.
 
