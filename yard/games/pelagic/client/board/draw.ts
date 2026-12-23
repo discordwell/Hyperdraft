@@ -275,12 +275,12 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
       const wide = r.steps.length > 0 ? thins(r) : undefined;
       const all = width(cut ?? r.n, 1) * 0.94;
       const w = wide?.(r.stop ?? len) ?? all;
-      current(g, r.way, 0, (r.stop ?? len) * smooth(0, 0.8, r.open), all * 0.6, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), blunt: r.stop !== null, swells, ...(wide === undefined ? {} : { wide }) });
+      current(g, r.way, r.seen, lerp(r.seen, r.stop ?? len, smooth(0, 0.8, r.open)), all * 0.6, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), blunt: r.stop !== null, swells, ...(wide === undefined ? {} : { wide }) });
       continue;
     }
     const w = width(r.n, 1) * 0.94;
     // One that throws more than a hit may take sets out as broad as it is, and little of it gets there.
-    current(g, r.way, 0, len * smooth(0, 0.8, r.open), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells });
+    current(g, r.way, r.seen, lerp(r.seen, len, smooth(0, 0.8, r.open)), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells });
   }
 
   paintBottomUnder(g, s, act);

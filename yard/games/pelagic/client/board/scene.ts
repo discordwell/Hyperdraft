@@ -53,8 +53,8 @@ import { STANDS, makeRoom, writtenNow } from "./numbers.ts";
 import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
-import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import type { LaneWay, Spots, Stand } from "./stand.ts";
+import { MAREN, atItsSide, atTheTop, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -179,6 +179,8 @@ export type RunNow = Moving & {
   /** How far along its way it is stopped, where nothing of it gets through. */
   stop: number | null;
   way: Way | null; end: Pt | null; from: number | null;
+  /** From how far along its way it is drawn: past the others of its rank, in a crowd (stand.ts `ranks`). */
+  seen: number;
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
@@ -224,6 +226,8 @@ export class Scene {
   board: Board;
   m: Measure;
   spots: Spots;
+  /** Where each of hers that strikes stands this frame. */
+  private packed: ReadonlyMap<number, Stand> = new Map();
   hand: Hand | null = null;
   hover: number | null = null;
   /** The guest the pointer is on, by its id: it comes forward. */
@@ -2530,8 +2534,7 @@ export class Scene {
       heldBy.set(k.holds.fish, k.uid);
     }
     const pack = b.fish.filter((f) => sameKind(f.order, "s"));
-    const crowd = crowded(pack.filter((f) => f.id !== hand?.id).length);
-    const packed = attackers(pack, this.spots, m, hand?.id ?? null, holders(b), b.maren.arms);
+    const packed = (this.packed = attackers(pack, this.spots, m, hand?.id ?? null, roomIn(b, m)));
     const yOf = (fish: number): number => (hand?.id === fish ? hand.y : (packed.get(fish)?.y ?? this.actor(FIG.follower(fish))?.y ?? 0));
     const line = this.lineup.filter((k) => holdOf.has(k));
     for (const k of holdOf.keys()) if (!line.includes(k)) {
@@ -2603,13 +2606,13 @@ export class Scene {
         }
       }
       if (kind === "s") {
-        Object.assign(g, mine ? {} : (packed.get(f.id) ?? inZone(m, { x: 0.5, y: 0.5 })), { z: 4, tense: 1 });
+        const { x, y, s } = packed.get(f.id) ?? { ...inZone(m, { x: 0.5, y: 0.5 }), s: 1 };
+        Object.assign(g, mine ? {} : { x, y, s }, { z: 4, tense: 1 });
         const by = heldBy.get(f.id);
         const toward = by === undefined ? mouth : (this.actor(FIG.foe(by)) ?? mouth);
         g.rot = clamp(Math.atan2(toward.y - c.y, toward.x - c.x), -0.5, 0.5) * 0.8 + 0.06;
         // It strains at the line, or is eager to be off.
         if (!mine && !this.calm) g.x += by !== undefined ? 5 * Math.max(0, Math.sin(this.clock * 5 + c.seed)) ** 3 : 7 * Math.max(0, Math.sin(this.clock * 3.4 + c.seed));
-        g.beside = crowd;
       }
       if (post !== null) {
         const l = this.lanes.get(post.ref);
@@ -2705,9 +2708,8 @@ export class Scene {
 
     const wall = stations(line.map((k) => yOf(holdOf.get(k)!)), m);
     const posts = line.map((k, i) => {
-      const f = this.fish(holdOf.get(k)!);
-      const at = f === undefined || f.id === hand?.id ? undefined : packed.get(f.id);
-      return crowd && f !== undefined && at !== undefined ? beside(f, at, this.kin(k)!) : wall[i]!;
+      const at = packed.get(holdOf.get(k)!);
+      return at?.kin == null ? { ...wall[i]!, s: 1 } : { ...at.kin, s: at.s };
     });
     const strikers = b.kin.filter((k) => k.does === "strike" || k.does === "hidden").length;
     for (const k of b.kin) {
@@ -2740,7 +2742,7 @@ export class Scene {
         const f = this.actor(FIG.follower(holding));
         const i = line.indexOf(k.uid);
         const s = posts[i]!;
-        Object.assign(g, s, { w: 10.5, z: 4, reach: 1, beside: crowd });
+        Object.assign(g, s, { w: 10.5, z: 4, reach: 1 });
         if (f !== undefined) {
           g.rot = armOf(k.art) === "thread" ? 0 : -clamp(Math.atan2(f.y - s.y, s.x - f.x), -0.45, 0.45) * 0.85;
           if (this.ropes.get(k.uid)?.on === true) {
@@ -3238,7 +3240,7 @@ export class Scene {
     }
     for (const [id, r] of free) {
       const run = this.runs.get(id);
-      if (run === undefined) this.runs.set(id, { v: {}, open: 0, bend: 0, steps: [], stop: null, way: null, end: null, ...r });
+      if (run === undefined) this.runs.set(id, { v: {}, open: 0, bend: 0, steps: [], stop: null, way: null, end: null, seen: 0, ...r });
       else Object.assign(run, r);
     }
     for (const [id, r] of this.runs) {
@@ -3272,7 +3274,7 @@ export class Scene {
       x.way = d < 60 ? null : swimway(S, { x: S.x + d * 0.36, y: S.y }, { x: E.x - d * 0.36, y: E.y }, E);
       const B = { x: k.x + k.w * 0.5, y: k.y };
       const Z = { x: lair.x - 150, y: lair.y + 14 + (k.y - lair.y) * 0.3 };
-      // Of a kin right beside its catch the water behind is left alone: in a crowd it is others' (stand.ts `beside`).
+      // Of a kin right beside its catch the water behind is left alone: in a crowd it is others' (stand.ts `ranks`).
       x.rest = d < 60 || Z.x - B.x < 60 ? null : swimway(B, { x: B.x + (Z.x - B.x) * 0.4, y: B.y }, { x: Z.x - (Z.x - B.x) * 0.4, y: Z.y }, Z);
     }
     const H = b.hunter === null ? undefined : this.actor(b.hunter.fig);
@@ -3303,6 +3305,8 @@ export class Scene {
       const f = this.fish(id);
       r.steps = f === undefined || r.from !== null || H === undefined ? [] : stepsOf(this, { cut: r.cut, strike: f.strike }, r.way, H.size.w);
       r.stop = r.n > 0 || r.cut === null ? null : (r.steps.at(-1)?.s ?? r.way.len);
+      const open = r.from === null ? (this.packed.get(id)?.open ?? null) : null;
+      r.seen = open === null || open <= S.x ? 0 : reachX(r.way, open);
       r.end = r.stop === null ? E : along(r.way, r.stop);
     });
 
