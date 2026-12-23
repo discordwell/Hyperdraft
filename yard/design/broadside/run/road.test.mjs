@@ -204,11 +204,19 @@ test('three others for goodwill: asked for they are paid at once, none of them l
   const more = press(R, asks, 'ask'); assert.equal(more.goodwill, won.goodwill - FIGHT.again.price); assert.equal(more.here.offer.length, 3); assert.ok(!more.here.offer.some((c) => won.here.offer.includes(c))); assert.equal(R.see(more).again, FIGHT.again.price + FIGHT.again.more); assert.equal(more.deck.length, won.deck.length)
   assert.deepEqual(has(R, { ...more, goodwill: FIGHT.again.price }, 'again'), [])
 })
-test('the captain of a hard fight teaches a card of the trade she has most of', () => {
-  for (const { id, rules } of toys) { const R = road(standIn(rules)), trade = (c) => rules.ROAD.cards[R.plain(c)]?.[0]; for (let seed = 1; seed <= 20; seed++) { const s = to(R, 'hard', seed * 60), won = s.place === 'fight' ? ends(R, s, s.districts) : s, n = [0, 1, 2].map((t) => won.deck.filter((c) => trade(c) === t).length); assert.equal(n[trade(won.here.offer[0])], Math.max(...n), `${id}, road ${seed}`) } }
+// 23 December, my own road: two Bombers, a Spotter and Boats Away in the deck, and the captain taught One Great Side, for three of that trade are in the deck everybody begins with.
+test('the captain of a hard fight teaches the trade of the cards he has taken, of two alike the last', () => {
+  for (const { id, rules } of toys) { const T = rules.ROAD, R = road(standIn(rules)), of = (t) => Object.keys(T.cards).filter((c) => T.cards[c][0] === t).slice(0, 2)
+    for (const t of [0, 1, 2]) for (const more of [of(t).slice(0, 1), [...of((t + 1) % 3).slice(0, 1), ...of(t)], [...of((t + 1) % 3).slice(0, 1), ...of(t).slice(0, 1)]]) for (let seed = 1; seed <= 6; seed++) {
+      const s = goes(R, R.start(seed * 60), 'hard', dice(seed, 'to')); if (s?.place !== 'fight') continue
+      const [card] = ends(R, { ...s, deck: [...R.start(1).deck, ...more] }, s.districts).here.offer; assert.equal(T.cards[R.plain(card)][0], t, `${id}: with ${more} he taught ${card}`)
+    } }
+})
+test('a machine in the Works is spoken of when one was bought, and another line is said when none was', () => {
+  const told = { road: 0 }, was = ALONG.after.works.map(([, l]) => l); assert.ok(!was.includes(along(2, null, told)[1])); assert.ok(was.includes(along(3, 'works', told)[1])); assert.ok(!was.includes(along(4, 'works', told)[1]))
 })
 test('under way somebody says one line, none twice on a road, and three roads in a row share none', () => {
-  const told = { road: 0 }, all = []; for (let seed = 1; seed <= 3; seed++) { const s = goes(R, R.start(seed), 'chain', dice(seed, 'told')), kinds = Array.from({ length: s.at }, (_, at) => R.stopAt(s, at).kind); assert.equal(kinds.length, 10); kinds.forEach((_, i) => all.push(along(kinds.slice(0, i + 1), told)[1])); told.road++ }
+  const told = { road: 0 }, all = []; for (let seed = 1; seed <= 3; seed++) { const s = goes(R, R.start(seed), 'chain', dice(seed, 'told')), kinds = Array.from({ length: s.at }, (_, at) => R.stopAt(s, at).kind); assert.equal(kinds.length, 10); kinds.forEach((kind, i) => all.push(along(i, kind, told)[1])); told.road++; told.kinds = [] }
   assert.equal(new Set(all).size, 30, all.filter((l, i) => all.indexOf(l) !== i).join('; ')); for (const thread of ALONG.threads) assert.deepEqual(Object.keys(thread), ['1', '5', '9', 'wall'])
 })
 // The third fresh player, 23 December: "nothing to mend and one watch thrown away"; "they go first" was four districts, and nobody had said so.

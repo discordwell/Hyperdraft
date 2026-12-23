@@ -12,10 +12,10 @@ export function unheard(lines, n, once = []) {
 }
 /** Which of the threads this road tells. */
 export const thread = (told) => ALONG.threads[(told.road ?? 0) % ALONG.threads.length]
-/** What is said while she sails on: [who, what]. `kinds`: of the stops so far, the one she leaves last. `told`: how far each list has come, and `road`, which of the threads this is; it is kept from road to road. */
-export function along(kinds, told) {
-  const at = kinds.length - 1, kind = kinds[at], own = thread(told)[at], next = (name, list) => { const n = told[name] ?? 0; told[name] = n + 1; return list[n % list.length] }
-  return own ?? (at === 0 ? next('quay', ALONG.quay) : ALONG.after[kind] && kinds.indexOf(kind) === at ? next(kind, ALONG.after[kind]) : next('rest', ALONG.rest))
+/** What is said while she sails on: [who, what]. `at`: the stop she leaves, and its `kind`, or null where nothing was done that somebody could speak of. `told`: how far each list has come, `road`, which of the threads this is, and `kinds`, those that have been spoken of on it; it is kept from road to road. */
+export function along(at, kind, told) {
+  const own = thread(told)[at], next = (name, list) => { const n = told[name] ?? 0; told[name] = n + 1; return list[n % list.length] }
+  return own ?? (at === 0 ? next('quay', ALONG.quay) : ALONG.after[kind] && !(told.kinds ??= []).includes(kind) ? (told.kinds.push(kind), next(kind, ALONG.after[kind])) : next('rest', ALONG.rest))
 }
 /** What was said last, the newest first: { html, text, at: when }. The ? page says it again, and so does the road where a page has come up over a line. */
 export const said = []

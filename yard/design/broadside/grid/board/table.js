@@ -123,7 +123,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** One of her people answers, now and then, and never in the way. */
   function speak(o) {
     if (guide || o.now || hush.next) return // her people's lines are for an order that takes its time
-    const lines = SAID.orders[o.what]?.[{ given: 'given', begins: 'begun', done: o.what === 'fire' ? 'begun' : 'done' }[o.is]]?.filter((l) => typeof l === 'string' || !l.if); if (!lines?.length) return
+    const lines = ({ given: ['given'], begins: ['begun'], done: o.what === 'fire' ? ['begun', 'done'] /* four lines came round five times on a road */ : ['done'] }[o.is] ?? []).flatMap((k) => SAID.orders[o.what]?.[k] ?? []).filter((l) => typeof l === 'string' || !l.if); if (!lines.length) return
     const l = unheard(lines, said++, SAID.orders[o.what][{ given: 'given', begins: 'begun', done: 'done' }[o.is]]?.filter((q) => q.if?.first)), side = o.side ?? (o.by < 0 ? 'port' : 'starboard'), Side = side[0].toUpperCase() + side.slice(1), who = SAID.people[l.who ?? SAID.orders[o.what].who], six = V.me.sides && !/^(port|starboard)$/.test(side), put = (t) => (six ? t.replace(/\bFilling to \{side\}/, 'Filling the {side}').replace(/\bto \{side\}/gi, (m) => `${m.slice(0, 2)} the {side}`) : t).replaceAll('{side}', side).replaceAll('{Side}', Side)
     const text = put(l.says ?? l); if (text.includes('{')) return
     const is = meets(who?.name, [road?.state?.at, trip?.leg, V.turn].join()); // for a whole turn: two may speak in one breath, and only the last is seen

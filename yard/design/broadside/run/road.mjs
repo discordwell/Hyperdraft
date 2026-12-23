@@ -20,8 +20,9 @@ export function road(toy) {
   const begins = [...new Set([...T.next, 'underWay', 'first'])]
 
   // ------------------------------------------------ what is dealt
-  /** The trade she has most cards of. */
-  const mine = (s) => { const many = TRADES.map((t) => s.deck.filter((id) => T.cards[plain(id)]?.[0] === t).length); return many.indexOf(Math.max(...many)) }
+  const FIRST = toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0]
+  /** The trade she has most cards of, by what he has chosen: the deck everybody begins with says nothing about him, and only decides while he has taken none. Of two the one he took last. (23 December, a road with four cards of The Boats: the captain taught One Great Side.) */
+  const mine = (s) => { const own = FIRST.reduce(without, s.deck.map(plain)), of = (list) => list.map((id) => T.cards[id]?.[0]).filter((t) => t !== undefined), took = of(own), all = took.length ? took : of(FIRST); return all.reduce((a, b) => (count(all, b) >= count(all, a) ? b : a), all[0] ?? 0) }
   /** One card: of these trades, by these odds. `luck`: an old one comes likelier with each that was not. What was refused lately comes only where there is nothing else, and then drilled. */
   function draw(s, die, trades, { odds, luck }, had = []) {
     const { raises, from, start, adds } = LUCK.old, rarity = die.odds(luck ? { ...odds, [raises]: odds[raises] + s.luck, [from]: Math.max(0, odds[from] - s.luck) } : odds)
@@ -246,7 +247,7 @@ export function road(toy) {
   // ------------------------------------------------ the five that everybody uses
   /** drawer: the last card the last captain learned. people: who is aboard already. */
   function start(seed, hard = 'hard', { drawer = null, people = 0 } = {}) {
-    const deck = [...(toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0])], of = DISTRICTS[hard][HARBOR]
+    const deck = [...FIRST], of = DISTRICTS[hard][HARBOR]
     const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], districts: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], fewer: 0, refused: [], taken: [], met: {}, fight: null, fighting: null, log: [], learned: null, end: null }
     const die = dice(seed, 'desk'), { offer: laid } = START
     s.here = { offer: offer(s, die, laid), drawer: drawer && isCard(drawer) ? drawer : null }

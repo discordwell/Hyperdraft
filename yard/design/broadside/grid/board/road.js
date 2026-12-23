@@ -205,7 +205,7 @@ export function makeRoad(table, toy, words) {
     if (phone && side !== 'chart') { side = 'chart'; draw() }
     const was = s; s = then; keep()
     if (was.at === then.at) return enter() // at the chain she is there already
-    const line = along(Array.from({ length: then.at }, (_, at) => R.stopAt(then, at).kind), past.told); const html = spoken([line]); sheet.insertAdjacentHTML('beforeend', `<div class="along">${html}</div>`); tells(html.replace(/^<p[^>]*>|<\/p>$/g, ''), line[1]); overheard = null; keep()
+    const left = R.stopAt(was).kind, line = along(was.at, left === 'works' && !was.want.buys?.length && !was.want.way ? null : left, past.told); const html = spoken([line]); sheet.insertAdjacentHTML('beforeend', `<div class="along">${html}</div>`); tells(html.replace(/^<p[^>]*>|<\/p>$/g, ''), line[1]); overheard = null; keep()
     goes(() => W.sails([then.at, laneOf(then.at)], SAILS / 1000, 0), Math.max(SAILS, 900 + 38 * line[1].length), 'sailing')
   }
   /** Something is seen for so many milliseconds; then, or at any press, she is there. */
@@ -228,7 +228,7 @@ export function makeRoad(table, toy, words) {
   }
   const where = () => { const q = R.stopAt(s); return `In the Harbor, at ${s.at > R.HARBOR.rows ? 'the Chain' : `stop ${s.at} of ${R.HARBOR.rows}`}: ${fight(s.fighting).name}` }
   /** hard: as the menu has it. seed: null for a new one. */
-  function start(hard, seed = null) { met.clear(); heard.clear(); past.told = { ...past.told, road: (past.told.road ?? -1) + 1 }; s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, { drawer: past.drawer, people: past.people }); told1 = ''; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
+  function start(hard, seed = null) { met.clear(); heard.clear(); past.told = { ...past.told, road: (past.told.road ?? -1) + 1, kinds: [] }; s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, { drawer: past.drawer, people: past.people }); told1 = ''; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
   /** What every road leaves behind: the people, and of a lost one the last card. */
   function leaves() { const stoves = s.end === 'won' ? s.goodwill * WALL.stoves : 0; past = { ...past, before: past.stoves, stoves: Math.max(past.stoves, stoves), people: s.people, captains: past.captains + (s.end === 'lost'), drawer: s.end === 'lost' ? s.learned : past.drawer } }
 
