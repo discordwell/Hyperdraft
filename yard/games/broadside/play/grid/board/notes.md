@@ -4,7 +4,7 @@ What is drawn
 - `plan.js` draws what End turn will do, from `see` and from END played on a copy; `page.js` draws her bays, foes, who comes and what falls. The table itself draws only what is held and where it can go. The preview is exactly what happens.
 - Colours are in `tones.js`: hers pale and mint, his red. Nothing orange on black (the owner, 2026-12-23). The ground behind words is dark and soft, so that stones go by behind them.
 - One number a bay. Several blows on one bay are one sum, and who deals it is beside it. Next turn's blow is dashed and paler.
-- His way, his orders and his armor are as certain as hers and never look like hers. A sum of blows and plates stands with whoever it is about; when the bows are near each other it stands on that one's own deck, and so do the plates when they touch.
+- His way, his orders and his armor are as certain as hers and never look like hers. A sum of blows and plates stands with whoever it is about; when the bows are near each other it stands on that one's own deck, and so do the plates where there is one space or none between them, or somebody small stands right before the bow.
 - What comes to nothing is seen: "held", "too late", "lost before it fires", "way blocked".
 - A ship that lies idle has a ring and a chip; it counts as idle when it could do something for her, not when it could only lie in the way. End turn counts the idle ones before it says what it costs.
 - A label never lies on another and never on a small ship; `apart` in page.js is the last to move them. A name whose ship is out of the picture stands at the rim with an arrow.
