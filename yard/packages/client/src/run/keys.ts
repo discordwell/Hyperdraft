@@ -4,6 +4,7 @@
 
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf } from "../shared/app/legal.ts";
+import { toldDayOff } from "../shared/session/journal.ts";
 
 function focusNth(selector: string, n: number): boolean {
   const el = document.querySelectorAll<HTMLElement>(selector)[n - 1];
@@ -23,7 +24,7 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
   const unread = (snap.told?.office.length ?? 0) > snap.page;
   if (h.at === "close" || h.at === "walk") {
     if (e.key === "Escape" || e.key === " " || e.key === "Enter") {
-      store.goHub(e.key === "Escape" || h.at === "walk" ? { at: "office" } : { at: "walk" });
+      store.goHub(e.key === "Escape" || h.at === "walk" || toldDayOff(snap.journal) ? { at: "office" } : { at: "walk" });
       return true;
     }
     return false;
@@ -62,11 +63,6 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
   const k = e.key;
   const digit = /^[1-9]$/.test(k) ? Number(k) : null;
   switch (snap.screen) {
-    case "room9":
-      // A key held over from the last turn begins nothing: Esc alone moves on, to the statement.
-      if (k !== "Escape") return false;
-      store.dismissRoom9();
-      return true;
     case "board": {
       // SPEC §6.14: WALK THE BEAT is Enter. Regression (2026-12-03, VERIFY-client defect 14): Enter did nothing.
       const walk = keyOf(obs, "walkBeat");
@@ -93,7 +89,8 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
       if (digit !== null) return focusNth("[data-region=options] button[data-action-key]", digit);
       if (k === "n" || k === "N") {
         const key = keyOf(obs, "skipCard") ?? keyOf(obs, "leaveRelic");
-        if (key !== null) store.press(key);
+        // Not while the won fight still stands before it (App.tsx): nobody passes on what he has not seen.
+        if (key !== null && document.querySelector('[data-region="reward"]') !== null) store.press(key);
         return true;
       }
       return false;

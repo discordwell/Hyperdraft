@@ -1,5 +1,5 @@
-// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
-// section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
+// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map, grid.tsx, over its
+// rock cut open, hillmap.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
 // card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (stall.tsx), the ending, and the deck
 // drawers. The run bar (bar.tsx) is on every page. A card
@@ -9,7 +9,7 @@
 // the story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
 //
 // A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
-// rest, Keld's bench and Tansy's trade beside the fights. How these pages look is G2's; they are built from the shell's
+// rest, Keld's bench and the stall's trade beside the fights. How these pages look is G2's; they are built from the shell's
 // parts and say what the engine does.
 //
 // G2 (the pages unit, 2026-12-12; run/results/G2/r1/p0/architect.md): every card a page draws stands in a peek
@@ -20,60 +20,75 @@
 // credits, then the title.
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import { createElement, useRef } from "react";
+import { createElement, memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, RewardRoom, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
+import { Descent, Garden, RewardRoom, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, OFFERS, Still } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
-import { Named, namedIn, takeWords } from "./named.tsx";
+import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
-import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
+import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
-import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./digon.tsx";
+import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace, stoneIn, useOpenRoom, wayThrough } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { HillPicture, deskPlaces } from "./hillmap.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
-import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
+import { EventPlace } from "./places.tsx";
+import { KingPage } from "./king-page.tsx";
+import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
+import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, paintDigAhead, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
+import { BOARD, BOARD_ROUND, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
+import { stopOf } from "./skin/wayside.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
+import { usePace } from "./lively.ts";
+import { BLOW, Raising, StruckSheet, raisingIn, struck, useStone } from "./raise.tsx";
+import type { Stone } from "./raise.tsx";
+import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
+import { comesUp } from "./stall-moves.tsx";
+import { useWalk, useWayOut } from "./walk.tsx";
+import { dugOre } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
+import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -87,6 +102,12 @@ export const CARD = { w: 152, h: 212 } as const;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
+/**
+ * What may be done on the page as it is drawn. Regression (a walk through Act 1, 2026-12-23): the stall and an event read the
+ * run's own (`Model.legal`), the next page's already while theirs still faded, so "Lay Pick on block 1" and eleven more stood
+ * on the stall as she left it for a fight.
+ */
+export const pageLegal = (m: Model): readonly Legal<Shape>[] => pageObs(m)?.legal ?? [];
 
 /**
  * A button that is a card: no frame of its own, and its words set as a card sets them anywhere else, a two-line title
@@ -142,8 +163,14 @@ export type ForgeOffer = {
   readonly fires: number;
   readonly hub: HubView;
   /** The price as ore of a metal, or null when the module words it otherwise. */
-  readonly ore: { readonly metal: number; readonly n: number } | null;
+  readonly ore: OrePrice | null;
+  /** Its price in each metal that may pay for it here (`ForgeRaise`), where the page has asked. */
+  readonly ways?: readonly Way[];
 };
+
+/** So much ore of a metal, as a raise's price; and that with what the pack holds of the metal. */
+type OrePrice = { readonly metal: number; readonly n: number };
+type Way = OrePrice & { readonly held: number };
 
 /** The forge's offers legal now, in the module's order (best first), from the page's screen (`BoardView.hub`, `RewardView.hub`). */
 export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]): readonly ForgeOffer[] {
@@ -173,7 +200,7 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
  */
 const TILE: TileBox = { w: 150, h: 100, pic: { w: 148, h: 52 } };
 /** On a phone the picture stands at the left, its name and marks beside it: a finger's column shows two tiles whole. */
-export const PHONE_TILE: TileBox = { w: 150, h: 60, pic: { w: 60, h: 44 }, beside: true };
+export const PHONE_TILE: TileBox = { w: 150, h: 60, pic: { w: 44, h: 44 }, beside: true };
 /** A tile's box and its picture's: the picture over the name and the marks, or `beside` them. */
 type TileBox = { readonly w: number; readonly h: number; readonly pic: { readonly w: number; readonly h: number }; readonly beside?: true };
 /** The least a tile's picture is tall where the rows need its room (`lowered`). */
@@ -187,8 +214,19 @@ const lowered = (box: TileBox, h: number): TileBox => {
 /** The top of the ladder, roots-metal: a raise to it is the ladder's jump (LN10; screens.json, Smithing). */
 export const TOP_TIER = TIER_NAMES.length - 1;
 
+/**
+ * What else the raise may be paid in, after its price: the forge takes the softest ore the pack holds enough of
+ * (course/forge.ts `payWith`). Regression (a fresh player, 2026-12-23): Chisel cost 3 lake-iron, and after more ore was dug
+ * 5 roots-metal, and nothing said why.
+ */
+const otherWays = (ore: OrePrice | null | undefined, ways: readonly Way[]): string =>
+  ways
+    .filter((w) => w.metal !== ore?.metal)
+    .map((w) => (w.held >= w.n ? ` With less than that it takes ${w.n} ${metalName(w.metal)} ore.` : ` ${w.n} ${metalName(w.metal)} ore would pay for it too, and you have ${w.held}.`))
+    .join("");
+
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string } };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -196,7 +234,7 @@ type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes
  */
 export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string } {
   const c = offer.card;
-  const cost = `It costs ${offer.hub.price}.`;
+  const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
   const top = c !== null && offer.to === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
   return {
@@ -220,14 +258,17 @@ function TileGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
-/** A tile's look: its box, and a raise to the top of the ladder ringed in that metal's ink. */
-const tileLook = (to: number | null, box: TileBox): CSSProperties => ({
+/**
+ * A tile's look: its box, framed in the metal its card is in as the card itself is (skin.tsx `cardFrame`), and a raise to
+ * the top of the ladder ringed in that metal's ink.
+ */
+const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties => ({
   width: box.w,
   height: box.h,
   boxSizing: "border-box",
   padding: box.beside === true ? "0 2px 0 6px" : 0,
   overflow: "hidden",
-  border: to === TOP_TIER ? `var(--stroke) solid ${metalInk(TOP_TIER) ?? "var(--focus)"}` : "var(--stroke-hair) solid var(--line)",
+  border: `var(--stroke) solid ${metalInk(to === TOP_TIER ? TOP_TIER : is) ?? "var(--line)"}`,
   borderRadius: 0,
   display: "flex",
   flexDirection: box.beside === true ? "row" : "column",
@@ -235,12 +276,12 @@ const tileLook = (to: number | null, box: TileBox): CSSProperties => ({
   gap: box.beside === true ? 6 : 3,
 });
 
-/** A tile's picture and its card's name, with what stands under the name. */
-function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly children: ReactNode }) {
+/** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
+function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
-  const beside = box.beside === true;
+  const beside = box.beside === true, phone = useForm() === "phone";
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
-  const name = <span data-tile-name="" className="small" style={{ fontSize: !beside && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
+  const name = <span data-tile-name="" className="small" style={{ ...(phone ? { fontSize: !beside && c.name.length < 20 ? 13 : 12 } : {}), lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
   return (
     <>
       <span style={{ display: "grid", placeItems: "center", width: box.pic.w, height: box.pic.h, flex: "none" }}>
@@ -248,30 +289,49 @@ function TileCard(props: { readonly card: CardView; readonly o: Observation; rea
       </span>
       <span className="col" style={{ gap: beside ? 2 : 4, minWidth: 0, alignItems: beside ? "flex-start" : "center", textAlign: beside ? "left" : "center" }}>
         {name}
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: beside ? 8 : 14, fontSize: "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
+        <span className="display" style={{ display: "flex", ...(props.under === true ? { flexDirection: "column", alignItems: "flex-start", gap: 2 } : { alignItems: "center", gap: beside ? 5 : 14 }), fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
       </span>
     </>
   );
 }
 
-/** What a tile draws: the card, and the tier it will fire at, as its raised face says it, beside the ore it takes. */
-function TileBody(props: { readonly card: CardView; readonly o: Observation; readonly to: number; readonly fires: number; readonly ore: { readonly metal: number; readonly n: number } | null; readonly price: string; readonly named: boolean; readonly box: TileBox }) {
+/**
+ * What a tile draws: the card, the tier it fires at and the one it will, as its raised face says it, beside the ore it
+ * takes. Regression (a fresh player, 2026-12-23): of two Guide Stones, one at 2 and one at 3, a tile said only what each
+ * would be, so which was which took a hover.
+ */
+function TileBody(props: { readonly card: CardView; readonly o: Observation; readonly to: number; readonly fires: number; readonly ways: readonly (OrePrice & { readonly paid: boolean })[]; readonly price: string; readonly named: boolean; readonly box: TileBox }) {
   // With Names on, the first tile names its tier and ore marks; the rest draw them bare, their names in their tooltips
   // (G2 r2, looker-screen 11: "Tier" and "Ore" under each of five tiles were ten of the run page's 25 to 27 words at
   // rest, where its budget is 24, and named the same two marks five times over; L60).
   const labels = useSnap().shell.settings.labels && props.named;
+  const now = firesAtMetal(props.card.card, props.card.tier, props.o);
+  // On a desk a third price takes the tier mark's room. Beside its picture a phone's tile has some 88 px, which hold the
+  // tiers and one price: more of them stand in a line under the tiers. Regression (2026-12-23): three stood under each
+  // other beside the tiers, and in Act 3 every tile's name and last price were cut.
+  const beside = props.box.beside === true, under = beside && props.ways.length > 1, full = !beside && props.ways.length > 2;
+  const mark = beside || full ? 14 : 18, gap = mark === 14 ? 2 : 3;
   return (
-    <TileCard card={props.card} o={props.o} box={props.box}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
-        <TileGlyph name="tier" size={18} labels={labels} />
-        <span>{props.fires}</span>
+    <TileCard card={props.card} o={props.o} box={props.box} under={under}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
+        {!full && <TileGlyph name="tier" size={mark} labels={labels} />}
+        <span data-tile-tier={`${now}-${props.fires}`} style={{ whiteSpace: "nowrap" }}>
+          {now}
+          <span aria-hidden="true" style={{ margin: "0 1px", fontFamily: "var(--font-body)" }}>→</span>
+          {props.fires}
+        </span>
       </span>
-      {props.ore === null ? (
+      {props.ways.length === 0 ? (
         <span className="small">{props.price}</span>
       ) : (
-        <TileGlyph name="ore" size={18} labels={labels}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-            <OreCount metal={props.ore.metal} n={props.ore.n} />
+        <TileGlyph name="ore" size={mark} labels={labels}>
+          {/* 2026-12-23: every ore that may pay for it, so its price does not change as more is dug; the one it takes now stands out. */}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: mark === 14 ? 4 : 8, flexWrap: "wrap" }}>
+            {props.ways.map((w) => (
+              <span key={w.metal} data-tile-ore={`${w.metal}:${w.n}`} style={{ display: "inline-flex", alignItems: "center", gap, ...(w.paid ? {} : { opacity: 0.5 }) }}>
+                <OreCount metal={w.metal} n={w.n} size={mark} />
+              </span>
+            ))}
           </span>
         </TileGlyph>
       )}
@@ -295,8 +355,8 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={props.box.w} h={props.box.h} face={CARD} note={words}>
       {/* The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
           (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread). */}
-      <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(offer.to, props.box), color: "var(--paper)" }}>
-        <TileBody card={c} o={props.o} to={offer.to} fires={offer.fires} ore={offer.ore} price={offer.hub.price} named={props.named} box={props.box} />
+      <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(c.tier, offer.to, props.box), color: "var(--paper)" }}>
+        <TileBody card={c} o={props.o} to={offer.to} fires={offer.fires} ways={(offer.ways ?? (offer.ore === null ? [] : [offer.ore])).map((w) => ({ ...w, paid: w.metal === offer.ore?.metal }))} price={offer.hub.price} named={props.named} box={props.box} />
       </ActionButton>
     </Peekable>
   );
@@ -307,32 +367,31 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
  * Crafting table: "greys out what is short of material, says what is missing"), its raised face its peek.
  */
 function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; readonly named: boolean; readonly box: TileBox }) {
-  const { card: c, ore } = props.raise;
+  const { card: c, ore, ways } = props.raise;
   const words = offerWords(props.raise);
-  const have = ore === null ? 0 : (props.o.ore[String(ore.metal)] ?? 0);
-  const lacks = ore === null ? "" : `You need ${ore.n - have} more ${metalName(ore.metal)} ore for it. `;
+  const lacks = ways.length === 0 ? "" : `You need ${ways.map((w) => `${w.n - w.held} more ${metalName(w.metal)} ore`).join(" or ")} for it. `;
   const said = { title: words.title, line: `${lacks}${words.line}` };
   const tip = useSaid(said);
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={props.box.w} h={props.box.h} face={CARD} note={said}>
-      <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(props.raise.to, props.box), opacity: 0.5, borderStyle: "dashed" }}>
-        <TileBody card={c} o={props.o.inner} to={props.raise.to} fires={props.raise.fires} ore={ore} price={props.raise.hub.price} named={props.named} box={props.box} />
+      <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(c.tier, props.raise.to, props.box), opacity: 0.5, borderStyle: "dashed" }}>
+        <TileBody card={c} o={props.o.inner} to={props.raise.to} fires={props.raise.fires} ways={ways.map((w) => ({ ...w, paid: true }))} price={props.raise.hub.price} named={props.named} box={props.box} />
       </span>
     </Peekable>
   );
 }
 
 /** The card the forge just raised, in the forge's row: as its tile was, with the tier it stands at now. */
-function RaisedTile(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox }) {
+function RaisedTile(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; /** What the card the last blow fell on answers with (raise.tsx `struck`). */ readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
   const tip = useSaid({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={props.box.w} h={props.box.h} face={CARD}>
-      <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} className="display" style={{ ...tileLook(c.tier, props.box), border: "var(--stroke) dashed var(--focus)" }}>
+      <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} {...props.attrs} className="display" style={{ ...tileLook(c.tier, c.tier, props.box), border: "var(--stroke) dashed var(--focus)", ...props.style }}>
         <TileCard card={c} o={props.o} box={props.box}>
           <Glyph name="tier" size={18} />
-          <span>{firesAtMetal(c.card, c.tier, props.o)}</span>
+          <span data-new-tier="">{firesAtMetal(c.card, c.tier, props.o)}</span>
         </TileCard>
       </span>
     </Peekable>
@@ -340,10 +399,10 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation; r
 }
 
 /** A raise the forge here could make, the ore held or not: the card, the forge's own words for it, and its price as ore of a metal. */
-export type ForgeRaise = RaiseWords & { readonly card: CardView; readonly ore: { readonly metal: number; readonly n: number } | null };
+export type ForgeRaise = RaiseWords & { readonly card: CardView; readonly ore: OrePrice | null; /** Its price in each metal the run can pay in here, softest first. */ readonly ways: readonly Way[] };
 
 /** A price "<n> <metal> ore" (course/forge.ts `forgeMenu`) as ore of a metal; null when the module words it otherwise. */
-function oreOfPrice(price: string): { readonly metal: number; readonly n: number } | null {
+function oreOfPrice(price: string): OrePrice | null {
   const m = /^(\d+) (.+) ore$/.exec(price);
   const metal = m === null ? -1 : (TIER_NAMES as readonly string[]).indexOf(m[2]!);
   return m === null || metal < 0 ? null : { metal, n: Number(m[1]) };
@@ -369,18 +428,19 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with Keld's File the
   // Pick's tile said 3 ore while the pack held them and 4 while it was short.
   const run = { deck, relics: o.inner.run.relics.map((r) => r.relic) } as unknown as RunState;
+  const have = (m: number): number => o.ore[String(m)] ?? 0;
   const raisesWith = (ore: Readonly<Record<string, number>>): readonly ForgeRaise[] =>
     forgeMenu(played, run, { ore } as Json).flatMap((h): ForgeRaise[] => {
       const uid = /^raise:(\d+)$/.exec(h.payload)?.[1];
       const card = uid === undefined ? undefined : o.inner.run.deck.find((c) => c.uid === Number(uid));
       if (card === undefined) return [];
       const to = raisedTier(card, o.inner);
-      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), hub: h, ore: oreOfPrice(h.price) }];
+      const ore = oreOfPrice(h.price);
+      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), hub: h, ore, ways: ore === null ? [] : [{ ...ore, held: have(ore.metal) }] }];
     });
   // Each card's raise in each metal alone, as the module prices it (it takes the lowest metal past the card's tier that
   // the ore held pays for, course/forge.ts `payWith`).
   const byMetal = metals.map((m) => ({ m, raises: raisesWith({ [String(m)]: PLENTY }) }));
-  const have = (m: number): number => o.ore[String(m)] ?? 0;
   // A card's raise as the page draws it: in the metal nearest in reach (the least ore still lacking) of those the run can
   // pay in here, this place's seam's or one held; the lower metal on a tie, as the module takes it. Regression (G2 r2,
   // looker-first-timer F1): asked with ore of every metal, the module priced every raise in the lowest metal, so in Act
@@ -388,13 +448,16 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   // charged 4 lake-iron for, and the Salt's seam gives no bluesilver.
   const nearest = (uid: CardView["uid"]): ForgeRaise | undefined => {
     let best: { readonly r: ForgeRaise; readonly lacks: number } | undefined;
+    const ways: Way[] = [];
     for (const { m, raises } of byMetal) {
       if (m !== top && have(m) === 0) continue;
       const r = raises.find((x) => x.card.uid === uid);
-      const lacks = r?.ore === null || r === undefined ? Infinity : Math.max(0, r.ore.n - have(m));
-      if (r !== undefined && (best === undefined || lacks < best.lacks)) best = { r, lacks };
+      if (r === undefined) continue;
+      ways.push(...r.ways);
+      const lacks = r.ore === null ? Infinity : Math.max(0, r.ore.n - have(m));
+      if (best === undefined || lacks < best.lacks) best = { r, lacks };
     }
-    return best?.r;
+    return best === undefined ? undefined : { ...best.r, ways };
   };
   // In the module's order (best first), as asked with ore of every metal.
   return raisesWith(Object.fromEntries(metals.map((m) => [String(m), PLENTY]))).map((r) => nearest(r.card.uid) ?? r);
@@ -416,7 +479,8 @@ export function forgeTiles(o: DelveObs | null, legal: readonly Legal<Shape>[]): 
     const open = byUid.get(r.card.uid as unknown as number);
     if (open === undefined) return { short: r };
     listed.add(open);
-    return { open };
+    // A raise owed for nothing takes no ore, whatever the pack holds.
+    return { open: open.ore === null ? open : { ...open, ways: r.ways } };
   });
   return [...tiles, ...offers.filter((f) => !listed.has(f)).map((f) => ({ open: f }))];
 }
@@ -452,7 +516,7 @@ export const forgePlaces = (stands: readonly ForgeStand[]): readonly ForgePlace[
   });
 
 /** The forge's grid: its columns, the height its tiles stand in, and how much of that a raise on this page added. */
-export type ForgeGrid = { readonly box: TileBox; readonly stands: readonly ForgeStand[]; readonly room: number; readonly cols: number; readonly h: number; readonly grew: number };
+export type ForgeGrid = { readonly raised: Raised | null; readonly box: TileBox; readonly stands: readonly ForgeStand[]; readonly room: number; readonly cols: number; readonly h: number; readonly grew: number };
 
 /**
  * The grid of a forge of `cols` columns that may stand `maxH` tall in a column centred on its page. It keeps the room it
@@ -471,7 +535,7 @@ export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Rais
   const most = Math.max(box.h + 4, maxH);
   const opened = Math.min(tall(first), most);
   const h = Math.max(opened, Math.min(tall(room), Math.floor((opened + most) / 2)));
-  return { box, stands, room, cols: wide, h, grew: h - opened };
+  return { raised, box, stands, room, cols: wide, h, grew: h - opened };
 }
 
 /**
@@ -480,16 +544,18 @@ export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Rais
  * never moves a tile to another row, and a height that follows the window's, so the page never jumps by a row (the
  * owner's B5.13: resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
-export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; readonly short?: string | null; readonly onPlate?: boolean }) {
+export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; readonly short?: string | null; readonly onPlate?: boolean; /** Its top on the page, where it stands apart from the column. */ readonly top?: number; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
   // How high the forge raises a card here: the place's metal (synthesis 2.13; T7 r4 fixer, 2026-12-09,
   // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
   // the Fell's forge goes).
   const tip = useTip({ title: "The forge", line: forgeWords(props.o.inner) });
-  const { box, stands, room, cols, h } = props.grid;
+  const { raised, box, stands, room, cols, h } = props.grid, pace = usePace();
   const list = useRef<HTMLDivElement>(null);
   const open = stands.filter((t) => "open" in t).length;
+  // The raise under way: its tile is still on offer on the page as it is drawn, at the tier it goes to.
+  const raising = stands.flatMap((s) => ("open" in s ? [s.open] : [])).find((f) => raised !== null && f.to === raised.tier && (f.card?.uid as unknown) === raised.uid);
   return (
-    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ background: props.onPlate === true ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
+    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ ...(props.onPlate === true ? BOARD_ROUND : {}), gap: 8, alignItems: "center", flex: "none", ...(props.top === undefined ? {} : { position: "absolute", top: props.top, left: "50%", transform: "translateX(-50%)" }) }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         {open === 0 && props.short != null ? (
@@ -505,11 +571,15 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
           </span>
         )}
       </span>
+      <StruckSheet />
+      {raised !== null && raising?.card != null && pace > 0 && (
+        <Raising raised={raised} card={raising.card} to={{ tier: raising.to, text: raising.hub.gives ?? "" }} o={props.o} stone={props.stone ?? null} tile={() => list.current?.children[stands.findIndex((s) => "open" in s && s.open === raising)]} />
+      )}
       <div data-forge-tiles={room} className="col" style={{ minHeight: h, maxHeight: h, gap: 0 }}>
         <div ref={list} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${box.w}px)`, gap: 10, flex: "1 1 auto", minHeight: 0, alignContent: "start", overflowY: "auto", overflowX: "hidden", padding: 2 }}>
           {stands.map((t, i) =>
             "made" in t ? (
-              <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} />
+              <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} {...struck(raised?.uid === (t.made.uid as unknown as number), pace)} />
             ) : "open" in t ? (
               <ForgeButton key={t.open.key} offer={t.open} o={props.o.inner} named={i === 0} box={box} />
             ) : (
@@ -568,6 +638,22 @@ const NEXT_H = 24;
 const RELIC_H = 300;
 /** The height of a keeper's thing taken, as the reward of the fight that gave it shows it (`KitTaken`). */
 const KIT_TAKEN_H = 56;
+/** The height of the reward's way on, Skip. */
+const SKIP_H = 44;
+
+/**
+ * Where the lead row and the forge stand on the page after a fight, `room` tall under the bar: under the tallest that is offered there, a
+ * keepsake with dig on over it and Skip under it, and as far down again as leaves three rows of tiles in the middle.
+ * `over`: what stands over it on this page, which moves it only where that is taller still; `kit`: a keeper's thing is
+ * shown, on each page of that fight. Regression (a fresh player, 2026-12-23): the page was a column in its middle, so the
+ * forge stood at 605, 627 or 663 px by what was over it and how many rows it had, and a press where it had been did nothing.
+ * And "You won the fight." went 13 px down as the cards came after a keepsake (2026-12-23), so the lead keeps its place too.
+ */
+export function rewardPlaces(room: number, over: number, kit: boolean): { readonly lead: number; readonly forge: number } {
+  const top = PAD + Math.max(over, DIG_ON_H + RELIC_H + SKIP_H + 3 * 16 + (kit ? KIT_TAKEN_H + 16 : 0));
+  const spare = Math.max(0, Math.floor((room - top - PAD - FORGE_HEAD - 3 * (TILE.h + 10)) / 2));
+  return { lead: PAD + Math.floor(spare / 2), forge: top + spare };
+}
 
 /**
  * The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it: the
@@ -709,7 +795,7 @@ export function leftOver(legal: readonly Legal<Shape>[], drawn: readonly (Action
  */
 export function runParts(m: Model) {
   const o = pageObs(m);
-  const legal = o?.legal ?? [];
+  const legal = pageLegal(m);
   const layer = layerOf(m);
   const stops = stopsOpen(legal);
   const forge = forgeOffers(o, legal);
@@ -724,7 +810,7 @@ export function runParts(m: Model) {
  */
 export function rewardParts(m: Model) {
   const o = pageObs(m);
-  const legal = o?.legal ?? [];
+  const legal = pageLegal(m);
   const s = o?.inner.screen;
   const choice = s?.view === "reward" ? s.choice : null;
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
@@ -733,7 +819,7 @@ export function rewardParts(m: Model) {
   // A card's partner (pair.tsx) is numbered on from the cards, so each has a peek of its own.
   const cards =
     choice?.choice === "card"
-      ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i, partner: f.partner === undefined ? null : { face: f.partner, uid: 1000 + choice.options.length + i }, says: f.says ?? "" }))
+      ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: offerUid(i), partner: f.partner === undefined ? null : { face: f.partner, uid: offerUid(choice.options.length + i) }, says: f.says ?? "" }))
       : [];
   const relics = choice !== null && choice !== undefined ? relicsOffered(choice).map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
@@ -768,7 +854,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
   return (
     <>
       <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w, h: bar }} />
-      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom: 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
+      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom: 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
         {props.children}
       </div>
     </>
@@ -788,43 +874,42 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
   return { cols, clear: clear(cols), maxH: room.h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
 }
 
-/** The padding of the slabs the run page's words and forge stand on over the section. */
+/** The padding of the slabs the run page's words and forge stand on over the rock. */
 export const RUN_SLAB = 10;
-/** The height the place's name keeps over the map. */
-const RUN_HEAD = 52;
+/** The height the place's name and its dark's line keep over the act's ground. */
+const RUN_HEAD = 74;
 /**
- * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
+ * The slabs are the act's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
-export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
+export const ON_SLAB: CSSProperties = { ...BOARD, padding: RUN_SLAB };
 
-/** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
+/** Where the act's rooms lie on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
   const f = runForge(room);
   return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
 }
 
 /**
- * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
- * RunMap, the stops open now its controls, each fight ahead marked with what it pays) over the voxel run's section, and the
- * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
- * busy (T7 r9 integrator, 2026-12-11).
+ * The run layer: the act's rock cut open over the whole page (hillmap.tsx), on it the act's place by name and what the
+ * digging is for, the act's map (grid.tsx `ActMap`: the stops open now its controls, each fight ahead marked with what it
+ * pays), and the forge on a slab at its right.
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const { layer, stops, tiles, rest } = runParts(props.model);
+  const { layer, stops, tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk);
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const act = o.inner.run.act;
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const box = mapBox(room);
+  const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
-      <RunSection act={act} room={room} clear={f.clear} />
-      <RunHead act={act} x={box.x + box.w / 2} />
-      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
+      {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
+      <RunHead o={o.inner} x={box.x + box.w / 2} />
+      {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
@@ -846,15 +931,39 @@ function Run(props: Props) {
  * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A rest just taken
  * is said on the run bar, on whatever page it went on to (bar.tsx `Rested`).
  */
-export function RunHead(props: { readonly act: number; readonly x: number }) {
-  const place = PLACE_NAMES[placeOfAct(props.act)];
+export function RunHead(props: { readonly o: Observation; readonly x: number }) {
+  const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { focusable: false });
   return (
     <div {...tip} data-run-line={RUN_LINE} className="col" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
         {place}
       </h2>
+      <DarkHere o={props.o} px={16} />
     </div>
+  );
+}
+
+/**
+ * What the dark does in this act, under its name on its map: the dark's sign as a foe's plate draws it here, and one line.
+ * 2026-12-23, a fresh player: "Light changes its meaning between the acts without a word."
+ */
+export function DarkHere(props: { readonly o: Observation; readonly px: number }) {
+  const { o, px } = props;
+  const place = placeOfAct(o.run.act);
+  const { ravenous } = courseTuning(playedGame(o));
+  return (
+    <span data-dark-here={place} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-body)", fontSize: px, lineHeight: 1.25, textTransform: "none", letterSpacing: "normal" }}>
+      <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, flex: "none" }}>
+        {(["dark", ...DARK_DOES[place]] as const).map((g) => (
+          <Glyph key={g} name={g} size={px + 2} />
+        ))}
+        {place === "salt" && ravenous}
+      </span>
+      <span data-words="rules">
+        <Named text={darkLine(place, ravenous)} />
+      </span>
+    </span>
   );
 }
 
@@ -879,14 +988,25 @@ export function rewardHeading(kind: RewardKind, o: Observation): string | null {
   return "You won the fight.";
 }
 
+/**
+ * What Skip does with the card and with the keepsakes, in words. Every control has a tooltip (T7 r2 fixer, 2026-12-09,
+ * looker-rules 8: Skip had none); one keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
+ */
+export const skipWords = (o: DelveObs | null, relics: number) => {
+  const face = leavesFace(o?.face);
+  return { card: { title: "Skip", line: `Take no card. Your deck stays as it is.${face}` }, relics: { title: "Skip", line: `${relics === 1 ? "Leave it where it is." : "Take none of them."}${face}` } };
+};
+
 function Reward(props: Props) {
   const o = pageObs(props.model);
   const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(props.model);
-  // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
-  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
-  // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
-  const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
+  const skips = skipWords(o, relics.length);
+  const skipTip = useTip(skips.card);
+  const leaveTip = useTip(skips.relics);
   const room = useOpenRoom(o?.face, { w: props.box.size.w, h: props.box.size.h - BAR }, forgeWidth(FORGE_COLS.reward));
+  const raising = raisingIn(props.model), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
+  useStone(room !== null);
+  useWayOut(room === null ? null : wayThrough(room.room, props.box.size.h, BAR));
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w);
@@ -899,20 +1019,17 @@ function Reward(props: Props) {
   const paid = kind === "fight" ? (o.paid ?? null) : null;
   // The gold and the ore the fight put in the run, a plain fight's pay drawn on its own mark (`paid`).
   const gained = kind === "fight" ? (props.model.gained ?? null) : null;
-  const dug = (gained?.ore ?? []).flatMap((x) => {
-    const n = x.n - (paid !== null && paid.metal === x.metal ? paid.n : 0);
-    return n > 0 ? [{ metal: x.metal, n }] : [];
-  });
+  const dug = dugOre(gained, paid);
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
   const wonH = o.face === undefined ? WON_H : DIG_ON_H;
-  const left = h - BAR - 2 * PAD - wonH - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const over = [wonH, ...(next === null ? [] : [NEXT_H]), ...(o.kit === undefined ? [] : [KIT_TAKEN_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
+  // After a fight the forge has its own place, and the rest of the page the room over it.
+  const places = kind === "fight" ? rewardPlaces(h - BAR, over, o.kit !== undefined) : null, top = places?.forge ?? null;
   const heading = rewardHeading(kind, o.inner);
-  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, left);
-  return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0) }}>
-      <RewardRoom open={room} />
-      {kind === "fight" && <RoomOpens />}
+  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (top ?? PAD + over));
+  const lead = (
+    <>
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       {/* Every tooltip stands clear of it. Regression (a fresh player, 2026-12-22): "Take Bag of Wedges" lay over the gold, the ore and half of Dig on. */}
       <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
@@ -932,14 +1049,27 @@ function Reward(props: Props) {
         {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>
       {next !== null && <NextFight next={next} />}
+    </>
+  );
+  return (
+    <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
+      {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
+      {kind === "opening" ? <Garden /> : <RewardRoom place={placeOfAct(o?.inner.run.act ?? 1)} open={room} strikes={strikes} />}
+      {kind === "fight" && <RoomOpens />}
+      <Taken model={props.model} />
+      {kind === "fight" && lead}
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
+      {/* On a slab: the morning sky behind them is too light to read them on. */}
       {kind === "opening" && (
-        <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          <span data-words="story">{OPENING_STORY}</span>
-          <br />
-          <span data-words="rules">
-            <Words text={OPENING_RULE} />
-          </span>
+        <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
+          {lead}
+          <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
+            <span data-words="story">{OPENING_STORY}</span>
+            <br />
+            <span data-words="rules">
+              <Words text={OPENING_RULE} />
+            </span>
+          </div>
         </div>
       )}
       {cards.length > 0 && kind === "fight" && (
@@ -976,7 +1106,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} />}
+      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} stone={room === null ? null : stoneIn(room.room, h, BAR)} {...(top === null ? {} : { top })} />}
       <Leftover legal={rest} />
     </Page>
   );
@@ -1008,6 +1138,8 @@ export const ENDING = { won: "Your house is still standing.", lost: "The King’
 
 /** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
 export const AGAIN_WORDS = "Defend the house again";
+/** The same of a run that set out at the last fight (king.ts), however it ended. */
+const KING_AGAIN = "Fight him again";
 
 /**
  * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
@@ -1027,6 +1159,12 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => {
   return { where: howFar(o.inner, { one: "row", many: "rows" }), by: took === null ? null : { name: took.by?.name ?? took.name, foe: took.by?.enemy ?? null } };
 };
 
+/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3, 41 health"). */
+export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
+  const { act, hp, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
+  return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
+};
+
 /** A picture filling the page under the bar, behind what the page draws on it. */
 export function Backdrop(props: { readonly artKey: string; readonly box: Props["box"] }) {
   const { w, h } = props.box.size;
@@ -1037,8 +1175,44 @@ export function Backdrop(props: { readonly artKey: string; readonly box: Props["
   );
 }
 
+/** A wager set down on a lost run's last page. */
+const SET_DOWN = "@keyframes delve-set-down { from { transform: translateY(-48px); opacity: 0; } }";
+
 /** The credits of a won run (screens.json, Winning: "The Last Block, then the credits, then the title"). */
 export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
+
+/** The run's end as its page lays it out. */
+function useLastDig(o: DelveObs | null, box: Props["box"]) {
+  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
+  // One that set out at the last fight (king.ts) goes on to the same again, or to the page with its packs: never to a new run.
+  const setOut = kingStartOf(o);
+  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular") && setOut === null;
+  // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
+  // stays first and waits for nothing. It is set down there once, a moment after the page.
+  const freshDeal = useFreshDeal(), fresh = setOut === null ? freshDeal : null, laid = offer || fresh !== null;
+  const { size } = box, form = box.form ?? "desk";
+  const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
+  const room = digRoom({ w: size.w, h: size.h - (form === "phone" ? PHONE.bar : BAR) }, form, reached, laid);
+  return { won, setOut, offer, fresh, laid, dug, room, measure: useDigFrame(room, form, reached) };
+}
+
+/** The last page's picture, painted under the last turn of the run's last fight. */
+const EndingAhead = memo(function EndingAhead(props: { readonly obs: DelveObs; readonly box: Props["box"] }) {
+  const { dug, measure } = useLastDig(props.obs, props.box);
+  useEffect(() => {
+    if (dug !== null && measure !== null) paintDigAhead(measure, dug);
+  });
+  return null;
+});
+function FightPage(props: Props) {
+  const { obs } = props.model;
+  return (
+    <>
+      <Fight {...props} />
+      {obs?.inner.screen.view === "over" && <EndingAhead obs={obs} box={props.box} />}
+    </>
+  );
+}
 
 /**
  * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
@@ -1056,12 +1230,8 @@ function Ending(props: Props) {
   const store = useStore();
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
-  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
+  const { won, setOut, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
-  const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
-  const room = digRoom({ w: size.w, h: size.h - (phone ? PHONE.bar : BAR) }, form, reached, offer);
-  const measure = useDigFrame(room, form, reached);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
   const quiet: CSSProperties = { ...QUIET, background: RUN.shut[2], color: "var(--paper)", ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
@@ -1069,15 +1239,23 @@ function Ending(props: Props) {
   const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
   const ways = (credits: boolean) => (
     <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={again} />
-      <ChooseButton send={props.send} deals={!offer} style={quiet} />
+      {setOut !== null ? (
+        <TipButton words={{ title: KING_AGAIN, line: "Before The King's hall once more, with the same pack." }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut })}>
+          {KING_AGAIN}
+        </TipButton>
+      ) : (
+        <>
+          <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={again} />
+          <ChooseButton send={props.send} deals={!offer} style={quiet} />
+        </>
+      )}
       {credits && (
         <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={quiet} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
           Credits
         </button>
       )}
       <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={quiet} onClick={() => props.send({ kind: "title" })}>
-        Back to the title
+        {setOut !== null && kingAsked() ? "Other packs" : "Back to the title"}
       </button>
     </div>
   );
@@ -1105,7 +1283,7 @@ function Ending(props: Props) {
   // How it ended stands on one line, beside what the sky has to its right.
   const from = measure === null ? size.w * 0.1 : clearOf(measure), gap = phone ? 16 : 44, dealt = won && !(offer && phone) && store.deal() !== null;
   const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 210 : 320) : 0);
-  const large = Math.min(phone ? (offer ? 19 : 26) : offer ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
+  const large = Math.min(phone ? (laid ? 19 : 26) : laid ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
   // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
   // and on a desk his last runs beside it.
   const words = (
@@ -1122,7 +1300,15 @@ function Ending(props: Props) {
     </div>
   );
   // The King's next wagers, after a win on Hard.
-  const deals = (style: CSSProperties) => offer && <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />;
+  const deals = (style: CSSProperties) =>
+    offer ? (
+      <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />
+    ) : fresh !== null ? (
+      <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none" }}>
+        <style>{SET_DOWN}</style>
+        <OneDeal deal={fresh} send={props.send} style={{ flex: "none", width: phone ? 280 : 300, minHeight: DEALS_H[form], pointerEvents: "auto", animation: "delve-set-down 300ms steps(6) 450ms backwards" }} />
+      </div>
+    ) : null;
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
@@ -1132,8 +1318,9 @@ function Ending(props: Props) {
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
+          {/* The way on without a wager comes first to the keys, and stands under them to the eye. */}
+          <div style={{ order: 1 }}>{ways(credits)}</div>
           {deals({ alignSelf: "stretch" })}
-          {ways(credits)}
         </div>
       </Page>
     );
@@ -1142,9 +1329,9 @@ function Ending(props: Props) {
     <Page {...props} region="ending" body={{ padding: 0, gap: 0 }}>
       <div {...ending} style={{ position: "absolute", inset: 0 }}>
         <DigPicture dug={dug} {...measure} />
-        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (offer ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
+        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (laid ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
         <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
         <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>
@@ -1221,7 +1408,7 @@ function DiscardPile(props: Props) {
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
 /** A card drawn small: one of a night's list, or one taken out of the deck. */
-export const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 112, h: 157 } as const;
 
 /**
  * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx
@@ -1246,42 +1433,10 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 }
 
 /**
- * The people who keep the stops between fights, by the art run's id of their bust (G1: `bust.<id>`), each with their
- * name and what they do there, a tooltip (screens.json: Merchant, "Tansy, at the house's door"; Rest site, "Keld's
- * forge"). Regression (G2 r1 p1, looker-rules 3): the trader and the bench were plain lists with no one at them, and the
- * cast stage's busts of both were drawn on no page.
- */
-export const HOSTS = {
-  // A4 r4 fixer (2026-12-20; L102): her keepsakes are on her counter beside her cards (economy `fence.relics`).
-  trader: { name: "Tansy", line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
-  // A4 r3 (2026-12-19; LN469): her bench is an event now, and what she makes there costs.
-  smith: { name: "Keld", line: "She makes things from stone and metal, and what she makes costs." },
-  // ADDENDUM-18 (2026-12-20; LN671): the mountain by its name (bible/story.ts `MOUNTAIN`); a tooltip stands alone.
-  surveyor: { name: "Marl", line: `He maps the ground under ${MOUNTAIN}, and leaves his marks for whoever comes after.` },
-} as const;
-export type Host = keyof typeof HOSTS;
-
-/**
- * A host's bust as the first thing of the row they stand by, at that row's height: a picture, never a control.
- * Regression (seen on the pages, 2026-12-22): it hung beside the event's picture, a card's height tall outside the row's
- * box, and covered the first words of the story under them (Keld's Cottage, at 1728 by 934).
- */
-export function HostBust(props: { readonly who: Host; readonly size: number }) {
-  const h = HOSTS[props.who];
-  const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
-  const { size } = props;
-  return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ flex: "none", alignSelf: "flex-start", width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-      <Art artKey={`bust/${props.who}`} w={size} h={size} fit="contain" />
-    </span>
-  );
-}
-
-/**
  * A card the trader sells for gold: pressing it buys it, its price under it. What pressing it does is drawn as a claim
  * the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price costs that much gold.
  *
- * It is drawn as what it is now (`stock`). Bought on this visit, it stands faded under the deck's glyph, with no price
+ * It is drawn as what it is now (`stock`). Bought on this visit, its place stands empty (`EmptyPlace`), with no price
  * under it; past the gold's reach, its face is dimmed (its price reads as any other's), and its tooltip says the gold it
  * costs and the gold there is. Regression (G2 r2, looker-rules 1, looker-first-timer F7: a card bought stood in her row at
  * its price, faded as a card the gold did not reach was, and only its hover said "Sold."; looker-screen 10: a card the
@@ -1300,17 +1455,18 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const on = props.k === null ? null : [props.k as string];
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (
-    <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
+    <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} {...whyNot(stock === "short" && props.o !== null ? shortOf(props.price, props.o.run.gold) : null)} style={{ alignItems: "center", gap: 4 }}>
       <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
-        <ActionButton actionKey={props.k} tip={tip} style={bare}>
-          <span style={{ position: "relative", display: "block" }}>
-            <span style={{ display: "block", opacity: STOCK_INK[stock] }}>
+        <ActionButton actionKey={props.k} tip={tip} label={stock === "sold" ? f.said.title : undefined} style={bare}>
+          {stock === "sold" ? (
+            <EmptyPlace {...size} />
+          ) : (
+            <span {...comesUp()} style={{ display: "block", opacity: STOCK_INK[stock] }}>
               <SmallCard layout={layout} size={size}>
                 <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
               </SmallCard>
             </span>
-            {stock === "sold" && <SoldMark glyph="deck" />}
-          </span>
+          )}
         </ActionButton>
       </Peekable>
       <WarePrice price={props.price} stock={stock} claims={costs} />
@@ -1323,7 +1479,10 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
  * section (ADDENDUM-15 item 1, 2026-12-20). Behind her shelves her scene's bluffs and yard stand as light as 2.2 to 1
  * against the paper ink (test/legible.ts), and words on them could not be read.
  */
-export const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", padding: "1px 8px" };
+export const ON_TAG: CSSProperties = { background: "var(--board)", color: "var(--paper)", padding: "1px 8px" };
+
+/** A price tag as it hangs on a ware (2026-12-23): paper, cut to a point at its left where its string goes through. */
+export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
 
 /**
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
@@ -1333,7 +1492,7 @@ export const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--pa
  */
 export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> }) {
   return (
-    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...ON_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
+    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
       <span>{props.price}</span>
     </span>
@@ -1343,25 +1502,24 @@ export function WarePrice(props: { readonly price: number; readonly stock: Stock
 /** What a card she sells is now: for sale, bought on this visit, or past what the gold reaches. */
 export type Stock = "open" | "sold" | "short";
 
-/** How strongly a card she sells is inked, by what it is now. */
-export const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
+/** How strongly a ware still on its shelf is inked, by what it is now. */
+export const STOCK_INK: Readonly<Record<Exclude<Stock, "sold">, number>> = { open: 1, short: 0.6 };
 
 /** An ink let through to what is under it, by `n` of 1. */
 const thin = (ink: string, n: number): string => (n === 1 ? ink : `color-mix(in srgb, ${ink} ${Math.round(n * 100)}%, transparent)`);
 
 /**
  * How a ware that is no card (a keepsake, the take-out tile) is inked: its paper, its frame and its picture as a
- * card's are, and its words whole until it is sold, so the name of a keepsake the gold does not reach reads. Its button
+ * card's are, and its words whole, so the name of a keepsake the gold does not reach reads. Its button
  * takes no dimming of the shell's own (`button`: theme/css.ts dims a disabled button that holds no card). Regression (a
  * player at the hosted copy, 2026-12-22): both dimmed it, to a quarter of its ink, and its name could not be read.
  */
-export function wareInk(stock: Stock) {
+export function wareInk(stock: Exclude<Stock, "sold">) {
   const n = STOCK_INK[stock];
   return {
     button: { opacity: 1 },
     paper: (line: "solid" | "dashed", ink: string) => ({ border: `var(--stroke) ${line} ${thin(ink, n)}`, background: thin("var(--paper)", n) }),
     picture: { opacity: n },
-    words: { opacity: stock === "sold" ? n : 1 },
   } as const;
 }
 
@@ -1372,47 +1530,44 @@ export function stockLine(stock: Stock, price: number, gold: number, thing: "car
   return `Buy it for ${price} gold.`;
 }
 
-/** A glyph over a ware bought on this visit: the deck's over a card, now in the deck; a keepsake's over a keepsake; the removal's over the take-out tile, used. A picture, never a control. */
-export function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
-  return (
-    <span aria-hidden="true" data-sold-mark="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-      <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--ink)" }}>
-        <Glyph name={props.glyph} size={34} />
-      </span>
-    </span>
-  );
-}
+/** The place of a ware that is gone, as large as what stood there: it is left standing empty on its shelf (2026-12-23, as asked), and its tooltip says where the ware is now. */
+export const EmptyPlace = ({ w, h }: Size) => <span data-empty="" style={{ display: "block", width: w, height: h }} />;
 
 /** A keepsake she sells, as the Fence's view holds it. */
 type KeepsakeForSale = FenceView["relics"][number];
 
 /**
- * A keepsake she sells (ADDENDUM-12, 2026-12-19; LN538, LN541): its picture and name, a card's size, the whole of it the
- * button that buys it, its price under it as a card's is, and what it does in its tooltip (as Spire's shop holds its
- * relics). Drawn whether or not the gold reaches it: out of reach, dimmed (its price reads as any other's), and its
- * tooltip says the gold it costs and the gold there is; bought, faded under the keepsake's glyph. Regression: only a
- * keepsake the gold reached was drawn, as a plain button with the engine's name for it.
+ * A keepsake for sale (ADDENDUM-12, 2026-12-19; LN538, LN541): the thing itself standing on the cart's shelf under its
+ * name (2026-12-23: on a paper tile it read as another card), the whole of its place the button that buys it, its price on
+ * the shelf's board as a card's is, and what it does in its tooltip. Drawn whether or not the gold reaches it: out of
+ * reach, its picture dimmed (its price reads as any other's), and its tooltip says the gold it costs and the gold there is;
+ * bought, its place stands empty. Regression: only a keepsake the gold reached was drawn, as a plain button with
+ * the engine's name for it.
  */
 export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
   const r = props.relic;
+  const { w, h } = props.size;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
-  const pic = Math.round(props.size.w * 0.62);
-  const ink = wareInk(stock);
+  const ink = wareInk(stock === "short" ? "short" : "open");
+  const pic = { w, h: Math.min(w, h - 64) };
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
-        <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
-            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
-              <Art artKey={keepsakeArt(r.relic)} w={pic} h={pic} fit="contain" />
-            </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
-              {r.name}
-            </span>
-          </span>
-          {stock === "sold" && <SoldMark glyph="relic" />}
+      <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
+        <span {...comesUp()} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+          {r.sold ? (
+            <EmptyPlace {...pic} />
+          ) : (
+            <>
+              <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px" }}>
+                {r.name}
+              </span>
+              <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture }}>
+                <Art artKey={keepsakeArt(r.relic)} {...pic} fit="contain" />
+              </span>
+            </>
+          )}
         </span>
       </ActionButton>
       <WarePrice price={r.price} stock={stock} claims={costs} />
@@ -1424,9 +1579,9 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
 const REMOVE_RING: CSSProperties = { outline: "var(--stroke) dashed var(--hot)", outlineOffset: 6, borderRadius: 8 };
 
 /** What the card the trader just took out says. */
-export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
+export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `The crusher took ${name}. It's out of your deck for good.` });
 
-/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it: the trader's, in the take-out tile's place, or what `says`. */
+/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it, or what it `says`. */
 export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string }; readonly size?: Size }) {
   const c = props.card;
   const size = props.size ?? SMALL;
@@ -1454,26 +1609,43 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
 const EVENT_ART = { w: 312, h: 156 } as const;
 
 /**
- * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, who keeps
- * it and its picture, its way in, and its choices, each a button with what it costs and what it gives, a gamble's every
+ * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, its
+ * picture, a sentence of what is there where the picture does not show it, and its choices, each a button with what it costs and what it gives, a gamble's every
  * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
+ * An event with a place of its own fills the page with it (places.tsx).
  */
 function EventPage(props: Props) {
   const o = pageObs(props.model);
-  const legal = props.model.legal;
+  const legal = pageLegal(props.model);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <Page {...props} region="event">{null}</Page>;
   if (ev.dig !== undefined)
     return (
       <Page {...props} region="event">
-        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </Page>
     );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
   const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
+  const stop = stopOf(ev.id);
+  if (stop !== null) {
+    const { w, h } = props.box.size;
+    const rest = leftOver(legal, drawn);
+    return (
+      <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }}>
+        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={{ w, h: h - BAR }} form="desk" keyOf={keyOf} on={on}>
+          {rest.length > 0 && (
+            <div style={{ position: "absolute", left: PAD, top: PAD }}>
+              <Leftover legal={rest} />
+            </div>
+          )}
+        </EventPlace>
+      </Page>
+    );
+  }
   return (
     <Page {...props} region="event">
       <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
@@ -1482,29 +1654,31 @@ function EventPage(props: Props) {
           {ev.name}
         </h2>
         <div className="row" style={{ justifyContent: "center", gap: 14 }}>
-          {ev.host !== null && <HostBust who={ev.host} size={EVENT_ART.h} />}
-          <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+          <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: "var(--board)", border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
             <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
           </span>
         </div>
         {ev.chose === null ? (
           <>
-            <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              <Named text={openingLine(ev)} story />
-            </p>
+            {ev.opening !== null && (
+              <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+                <Named text={ev.opening} story />
+              </p>
+            )}
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
               {ev.choices.map((c) => (
-                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} held={heldBy(o)} />
               ))}
             </div>
           </>
         ) : (
           <>
-            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
-                so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
-            <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              <Named text={ev.said ?? ""} story />
-            </p>
+            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line. */}
+            {ev.said !== null && (
+              <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+                <Named text={ev.said} story />
+              </p>
+            )}
             <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
             <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
               Go on
@@ -1517,9 +1691,6 @@ function EventPage(props: Props) {
   );
 }
 
-/** An event's way in, as the narrator says it, or its keeper. */
-export const openingLine = (ev: Pick<EventView, "opening" | "host">): string => (ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`);
-
 /** What an event's choice does, in a sentence: its price and what it gives, or the gamble it is. */
 export function choiceLine(c: EventChoiceView): string {
   if (c.walk) return "Leave it and go on.";
@@ -1531,17 +1702,17 @@ export function choiceLine(c: EventChoiceView): string {
  * One choice of an event: its words, and under them what it costs and gives, as rules words (read when wanted and not
  * counted at rest, as shell Offer.tsx says what a thing does); greyed with why where it cannot be paid.
  */
-function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null }) {
+function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly held: readonly string[] }) {
   const c = props.c;
   const line = choiceLine(c);
-  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line) });
+  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (
           <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            <Named text={line} />
+            <Named text={line} held={props.held} />
           </span>
         )}
       </span>
@@ -1559,8 +1730,11 @@ export function route(m: Model): Route {
   switch (pageObs(m)?.inner.screen.view) {
     case "encounter":
       return { view: "fight" };
-    case "reward":
-      return { view: "reward" };
+    case "reward": {
+      // Its card, its keepsake and its way on are three pages to whoever turns them (turns.ts).
+      const screen = pageObs(m)?.inner.screen, part = screen?.view === "reward" ? screen.choice?.choice : undefined;
+      return { view: "reward", ...(part === undefined ? {} : { part }) };
+    }
     case "fence":
       return { view: "service", service: "fence" };
     case "over":
@@ -1579,23 +1753,31 @@ const byForm =
   };
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode }) {
-  const phone = useForm() === "phone";
+function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
+  const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
   return <div className="mine-title">
-    <style>{phone ? minePhoneStyle : mineStyle}</style>
+    <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
   </div>;
 }
 
+/** The title, or at the last fight's own address the page that lays out three packs for it (king.ts). */
+function Entrance(props: Props) {
+  const [atKing, setAtKing] = useState(kingAsked);
+  if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
+  return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
+}
+
 export const views: Views<Shape> = {
-  title: () => <AtTheEntrance><Title /></AtTheEntrance>,
+  title: Entrance,
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
-  newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,
+  // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
+  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
-  fight: byForm(Fight, Fight),
+  fight: byForm(FightPage, FightPage),
   reward: byForm(Reward, PhoneReward),
   rest: byForm(Rest, PhoneRest),
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },

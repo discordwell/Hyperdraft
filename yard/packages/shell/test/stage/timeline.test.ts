@@ -242,6 +242,16 @@ describe("the replayer", () => {
     expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
   });
 
+  it("goes to the very end of a hold that says so, on a press during it", () => {
+    const { clock, r } = make();
+    const log: Log<FxEvent> = [{ e: "count", ms: 2000, over: true }, ...act("e1", "hero")];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2010, 5);
+  });
+
   it("plays each stretch at the pace its cues ask, and what follows at its own, however late a frame comes", () => {
     const quick = act("e1", "hero", { hits: 2 });
     const log: Log<FxEvent> = [{ e: "pace", rate: 4 }, ...quick, { e: "pace", rate: 1 }, ...act("e2", "hero")];

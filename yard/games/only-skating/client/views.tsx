@@ -47,7 +47,6 @@ import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LETTER, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
-import { PageLife } from "./living-page.tsx";
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, EndingKey, Kind, Model, PhonePages, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
@@ -307,7 +306,6 @@ export function PlaceBehind(props: { readonly o: Observation | null; readonly w:
   return (
     <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
       <Art artKey={pump ? scenePictureKey("a4-rest", 1) : plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
-      {props.region === "reward" && <PageLife on="reward" sky={isUnder(props.o) ? 0 : (props.o?.run.act ?? 1)} />}
       <div style={{ position: "absolute", inset: 0, background: pump ? PUMP_DIM : PLACE_DIM }} />
       {/* A phone's Shop is cards from edge to edge: there they stand in its last row (phone/pages.tsx). */}
       {props.region !== "study" && !(phone && props.region === "fence") && <TurnedUp o={props.o} w={props.w} h={props.h} side="left" foot={props.foot ?? 0} />}
@@ -325,22 +323,25 @@ export const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4
 
 /** The heights round a page's offered cards: the coin a fight paid, a boss lying down beside his name, what her parts say, parts that hang with their words; and the column's gap. */
 const ROUND_CARDS = { won: 42, down: 106, note: 46, parts: 450, gap: 18 } as const;
-/** The wall the offered stickers hang on, in shares of the page's width: its own, her board's on it, the most and the least room between two stickers, how far it reaches past them, and the smallest her board is drawn, in px. */
-const WALL = { wide: 0.852, board: 0.77, between: 150, least: 24, past: 24, smallest: 520 } as const;
+/** On the wall, in shares of the page's width: her board, the most and the least room between two stickers, and the smallest her board is drawn, in px. */
+const WALL = { board: 0.77, between: 150, least: 24, smallest: 520 } as const;
 /** Between two stickers this far apart stands the coin the fight paid; closer, over them. */
 const COIN_ROOM = 110;
 /** A part a fight pays has this much of the page across. */
 const PRIZE_W = 320;
 
-/** The wall of the place she has just cleared, from the bar to the page's foot (docs/yard/only-skating/frame.md 4). */
-export function Wall(props: { readonly w: number; readonly h: number; readonly top: number; /** How wide what hangs on it is: it reaches past that on both sides. */ readonly holds: number }) {
-  const { w, h, top } = props, wide = Math.min(w, Math.max(Math.round(w * WALL.wide), props.holds + 2 * WALL.past));
+/** The wall of the place she has just cleared, across the whole page over the kerb (docs/yard/only-skating/frame.md 4). */
+export function Wall(props: { readonly w: number; readonly h: number }) {
+  const { w, h } = props;
   return (
-    <div data-region="reward-wall" aria-hidden="true" style={{ position: "absolute", left: Math.round((w - wide) / 2), top, width: wide, height: h - top, overflow: "hidden", pointerEvents: "none", boxShadow: "0 0 40px 10px var(--game-ink)" }}>
-      <Art artKey="thing/wall" w={wide} h={h - top} fit="cover" style={{ width: "100%", height: "100%", scale: "1.03" }} />
+    <div data-region="reward-wall" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
+      <Art artKey="thing/wall" w={w} h={h} fit="cover" style={{ width: "100%", height: "100%", scale: "1.03" }} />
+      <div style={{ position: "absolute", inset: 0, background: WALL_LIT }} />
     </div>
   );
 }
+/** The light on it lies in the middle, where the page's things are. */
+const WALL_LIT = "radial-gradient(70% 90% at 50% 46%, transparent 55%, color-mix(in srgb, var(--back) 62%, transparent))";
 
 function Reward(props: Props) {
   const m = props.model;
@@ -383,8 +384,7 @@ function Reward(props: Props) {
     );
   return (
     <>
-      <PlaceBehind o={o} w={w} h={h - KERB_H} region="reward" foot={band} />
-      <Wall w={w} h={h - KERB_H} top={0} holds={n > 0 ? n * size.w + (n - 1) * between : partsW} />
+      <Wall w={w} h={h - KERB_H} />
       <KerbBar {...props} />
       <Body region="reward" rect={body}>
         {/* The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,

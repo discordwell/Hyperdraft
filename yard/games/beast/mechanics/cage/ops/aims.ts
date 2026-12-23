@@ -106,15 +106,15 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
     case "aimAgain":
       return "it counts as one more card you aim at it";
     case "scareByAims":
-      return `frighten ${who} ${num} for each time you have already aimed a card at it this turn`;
+      return `frighten ${who} ${num} for each card already aimed at it this turn`;
     case "hypeByMarks":
       return `gain ${num} Hype for each kind of mark on ${a ? "a thing" : "it"}`;
     case "scareByLost":
       return `frighten ${who} ${num} for each point its hits lose`;
     case "prizeBack":
-      return `give ${who} a prize. It takes as Fright all its lost move would have hit you for`;
+      return `give ${who} a prize. It takes its lost hits as Fright`;
     case "prizeAllBack":
-      return "give every loose thing a prize. Each takes as Fright all its lost move would have hit you for";
+      return "give every loose thing a prize. Each takes its lost hits as Fright";
     case "scareByStars":
       return `frighten ${who} ${num} for each Starstruck on any loose thing`;
     case "unstarLoose":

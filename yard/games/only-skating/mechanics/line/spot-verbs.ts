@@ -41,8 +41,8 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
  * stood with him goes home, and the landing that fells him says so.
  */
-/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. */
-export type Rises = { readonly yet: readonly number[]; readonly whole: number };
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean };
 
 export type SpotRow = {
   readonly says: Says;
@@ -126,6 +126,8 @@ export type SpotRow = {
   readonly drags?: true;
   /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
   readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
+  /** What of its sentence goes on once the trick can't be done any more: a price it still takes. */
+  readonly still?: Says;
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;

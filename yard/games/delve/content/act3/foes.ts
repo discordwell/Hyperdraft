@@ -105,10 +105,10 @@ export const KING = {
   hp: [980, 1230],
   /**
    * The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22).
-   * Two notches where he had three (as asked, 2026-12-23): with a man on her course at each he ended 53 of the 103 who
-   * came to him, 21 of the 32 who came with walls.
+   * Two notches for a day, as with a man on her course at each of three he ended 53 of the 103 who came to him; three
+   * again (as asked, 2026-12-23), since of the strongest test player's 29 who then came to him he ended none.
    */
-  parts: 3,
+  parts: 4,
   /** The Guard his men give him at each notch, until his turn. */
   closes: [120, 300],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
@@ -119,6 +119,14 @@ export const KING = {
   mends: 20,
   /** What he rises each time he calls the rows, from turn five on. */
   rises: [8, 12],
+  /**
+   * What his staff's blow gains each time he has set it since the first, and what anything that stands there holds off of
+   * it; a wall holds off its health where that is more (2026-12-23, as asked: he takes 16 to 20 off the strongest's
+   * runs and ends about one in five to one in four of those that reach him, "by things one can see coming and
+   * answer"; "he may give time to set up, then he ramps").
+   */
+  deeper: [8, 15],
+  held: 10,
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
@@ -127,7 +135,7 @@ export const GREAT_BLOW = "The Great Blow";
 const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
-export const THIEF = { opens: 3, snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
+export const THIEF = { opens: [3, 5], snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
 
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
 export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 30] } as const satisfies Record<string, Num>;
@@ -183,10 +191,10 @@ const FOES = {
     moves: [move("Sound the Horn", null, call("household", 2))], asides: [move("Jab", "club", hit([8, 12]))],
   },
   // An elite (story a3.thief): he takes her lights, and his Snatch strikes past walls once for each in his sack
-  // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in).
+  // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in, on Hard too, where his sack holds five).
   thief: {
     name: "Lamp-thief", hp: [570, 750], role: "elite",
-    moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens)), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
+    moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens[0])), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
     asides: [move("Slip In", "fist", hit([8, 14]))],
   },
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).

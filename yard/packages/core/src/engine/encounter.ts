@@ -248,7 +248,9 @@ export function finishEncounter(es: EncSim): void {
     runFightClose(closed);
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
-    if (way === "passed" && enc.tier === "normal" && progressSteps(enc.progress).length > 0) run.byFists = (run.byFists ?? 0) + 1;
+    // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
+    const last = enc.defeated.at(-1);
+    if (way === "passed" && enc.tier === "normal" && progressSteps(enc.progress).length > 0 && last !== undefined && last.left !== true) run.byFists = (run.byFists ?? 0) + 1;
   } else {
     // A lost fight's module state reaches the run too (ask beast T7-lost-cells: the lost ending read the cells of the
     // fights won and left out the fight it was lost in), so the over screen reads the run as it stood. Rule 99.
@@ -369,6 +371,8 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
+    // He is asked now, so he owes you nothing from now on: what he does may end the fight, and no play finishes after that.
+    useFavor(es, uid);
     runCardPlayed(es, uid, null);
     return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
@@ -440,7 +444,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (isFavor(es.run, uid)) {
     piles.resolving = null;
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "gone", index: 0 });
-    return useFavor(es, uid);
+    return;
   }
   const def = defOf(es.game, es.run, uid);
   const face = faceNow(es, uid);

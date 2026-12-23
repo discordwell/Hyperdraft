@@ -247,10 +247,10 @@ export const deadLightLit: Build = (kit) => {
   beam.add(rays);
   const great = limb(kit, -20, -14, 17, 0.86), small = limb(kit, 20, -15, 17, 0.5);
   small.upper.rotation.y = PI * 0.82;
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const held = clamp(tell("light") / 4, 0, 1.25), fallen = tell("fallen"), sweep = move === 1 ? strike : 0, stare = move === 1 ? 0 : max(strike, 0.8 * wind);
     walk.forEach(({ part, side, k }) => { part.rotation.z = side * (0.025 * sin(time * 0.9 + k * 2) - 0.05 * wind + 0.4 * fallen); });
-    kit.lamps[LAMP] = (0.55 + 0.05 * sin(time * 11) + 0.4 * held + 0.9 * strike + 0.4 * wind) * (1 - fallen);
+    kit.lamps[LAMP] = (0.55 + 0.05 * sin(time * 11) + 0.4 * held + 0.9 * flares + 0.4 * wind) * (1 - fallen);
     // Round and round, till it has something to look at.
     const round = sin(time * 0.8), facing = clamp(held * 1.1 + stare), turn = mix(round * 0.95, 0.16 + 0.04 * sin(time * 0.6), facing);
     beam.rotation.z = turn - 0.7 * sweep * sin(time * 9);

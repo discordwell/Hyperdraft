@@ -5,7 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardSymbol } from "@yard/core";
-import { EncounterFx, acceptsOf, pickTokens } from "../../src/encounter/fx/fx.ts";
+import { listen } from "../../src/audio/door.ts";
+import type { Told } from "../../src/audio/door.ts";
+import { dragOf } from "../../src/encounter/drag.ts";
+import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
+import { DISC, EncounterFx, LOSS, acceptsOf, pickTokens, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -28,7 +32,7 @@ describe("the effects layer", () => {
     const file = uidOf(store, "Case File");
     store.stage(rye);
     store.stage(file);
-    fx.setScene(enc(store), () => null, { x: 400, y: 300, w: 152, h: 212 });
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
     // The spend starts from the staged cards, found on the page the way the clip draws them.
     const markup = render(store);
     for (const uid of [rye, file]) expect(tagsWith(markup, { "data-staged": "true", "data-card-uid": String(uid) })).toHaveLength(1);
@@ -50,11 +54,65 @@ describe("the effects layer", () => {
     }
     expect(sawWaiting).toBe(true);
     expect([...landed.keys()].sort()).toEqual(["book", "lens", "lips"]);
-    // A skip folds the rest at once, and nothing stays in the air.
+    // A skip folds the rest at once, and nothing stays in the air; what had begun and ends by itself runs out.
     store.timeline.finish();
+    expect(tokens()).toEqual([]);
+    clock.advance(1000);
     expect(fx.active()).toEqual([]);
     expect(fx.spending.size).toBe(0);
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
+  });
+
+  it("brings each symbol up over the heads into its own ring, one after another, and stands the step up for them", async () => {
+    await assets();
+    const { store, clock } = s1("normal");
+    const fx = new EncounterFx(store, (sel) => (sel.includes("ring-index") ? { x: 60, y: 90, w: 14, h: 14 } : { x: 1400, y: 640, w: 80, h: 100 }));
+    store.stage(uidOf(store, "Shot of Rye"));
+    store.stage(uidOf(store, "Case File"));
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+    store.press(store.endTurnKey()!);
+    const way: { x: number; y: number; w: number }[] = [];
+    let home = 0;
+    for (let t = 0; t < 2500 && store.timeline.busy(); t += 10) {
+      clock.advance(10);
+      const first = fx.active().find((it) => it.kind === "token" && it.id === "tok1");
+      if (first?.kind !== "token" || first.flight === null) continue;
+      if (fx.now() >= first.flight.t0) way.push(tokenAt(first, fx.now()).r);
+      if (first.step !== null && fx.now() < first.lands) expect(fx.takes(first.step)).toBe(true);
+      home = first.lands;
+    }
+    expect(home).toBeGreaterThan(SYMBOL_FLIGHT);
+    // Up its own side first, then left: half its rise is behind it before it has gone a third of the way across.
+    const mid = way.find((r) => r.y < 370)!;
+    expect(mid.x).toBeGreaterThan(1000);
+    expect(way.at(-1)!.w).toBeLessThan(DISC);
+    expect(Math.abs(way.at(-1)!.y + way.at(-1)!.w / 2 - 97)).toBeLessThan(8);
+  });
+
+  // Regression (2026-12-23, two watchers): the symbol that goes into a step, which is what this game is about, was silent.
+  it("tells each symbol as it leaves its card and as it goes home, at the moment it lands in its ring", async () => {
+    await assets();
+    const { store, clock } = s1("normal");
+    const fx = new EncounterFx(store, fakePage().locate), told: { name: string; at: number; t: Told }[] = [];
+    let now = 0;
+    listen((name, t) => told.push({ name, at: now + (t.inMs ?? 0), t }));
+    try {
+      store.stage(uidOf(store, "Shot of Rye"));
+      store.stage(uidOf(store, "Case File"));
+      fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+      expect(store.press(store.endTurnKey()!)).toBeNull();
+      const lands = new Map<string, number>();
+      for (; now < 1600 && store.timeline.busy(); now += 10) {
+        for (const it of fx.active()) if (it.kind === "token" && it.step !== null) lands.set(it.sym, now + it.lands - fx.now());
+        clock.advance(10);
+      }
+      const of = (name: string) => told.filter((x) => x.name === name);
+      expect(of("away").map((x) => x.t.sym).sort()).toEqual(["book", "lens", "lips"]);
+      expect(of("home").map((x) => x.t.sym).sort()).toEqual(["book", "lens", "lips"]);
+      for (const h of of("home")) expect(Math.abs(h.at - lands.get(h.t.sym!)!), h.t.sym).toBeLessThanOrEqual(20);
+    } finally {
+      listen(null);
+    }
   });
 
   it("draws nothing at Instant, where a replay folds at once", async () => {
@@ -68,41 +126,98 @@ describe("the effects layer", () => {
     expect(page.asked).toEqual([]);
   });
 
-  it("sends a played card from its hand slot to the play point and on to the discard pile", async () => {
+  it("sends a played card from its hand slot into Augie's hand and on to the discard pile", async () => {
     await assets();
     const { store, clock } = s1("normal");
     const page = fakePage();
     const fx = new EncounterFx(store, page.locate);
-    fx.setScene(enc(store), () => null, { x: 400, y: 300, w: 152, h: 212 });
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
     const jab = uidOf(store, "Jab");
     const play = legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!;
     store.press(play.key);
-    expect(page.asked).toContain(`[data-hand-uid="${jab}"]`);
+    expect(page.asked).toContain(`[data-hand-uid="${jab}"] > .enc-lift`);
     const card = fx.active().find((it) => it.kind === "card");
     expect(card?.kind === "card" && card.uid === jab).toBe(true);
     for (let t = 0; t < 1000 && store.timeline.busy(); t += 20) clock.advance(20);
     expect(page.asked).toContain("[data-pile=\"discard\"]");
+    // The card's flight to the pile holds nothing up: it runs on past the play.
+    expect(fx.active().map((it) => it.kind)).toContain("card");
+    clock.advance(1000);
     expect(fx.active()).toEqual([]);
   });
 
-  // The join's look (defect 3): Augie now goes into the gap the play point hangs in to strike, and the Jab hung over his
-  // face as he drew back for his blow. A played Attack hangs behind his back, where he stood; any other card as before.
-  it("hangs a played Attack behind Augie's back, and any other card at the play point", async () => {
+  // The join's look (defect 3): a played card hung over his face as he drew back for his blow. It goes into his hand from
+  // where it was let go, and nothing hangs in the air while he does the deed.
+  it("takes a played card from where it was let go into Augie's hand, and shows it again only as it leaves", async () => {
     await assets();
-    const point = { x: 400, y: 300, w: 152, h: 212 };
-    const behind = { x: 60, y: 300, w: 152, h: 212 };
-    const hangs = (name: string): Rect | null => {
-      const { store } = s1("normal");
-      const fx = new EncounterFx(store, fakePage().locate);
-      fx.setScene(enc(store), (uid) => store.getSnapshot().obs?.run.deck.find((c) => c.uid === uid) ?? null, point, behind);
-      const uid = uidOf(store, name);
-      const play = legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === uid)!;
-      store.press(play.key);
-      const card = fx.active().find((it) => it.kind === "card");
-      return card?.kind === "card" ? card.keys[card.keys.length - 1]!.r : null;
-    };
-    expect(hangs("Jab")).toEqual(behind);
-    expect(hangs("Case File")).toEqual(point);
+    const { store, clock } = s1("normal");
+    const fx = new EncounterFx(store, fakePage().locate);
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+    const jab = uidOf(store, "Jab");
+    const drag = dragOf(store);
+    drag.drawn = { r: { x: 700, y: 300, w: 161, h: 225 }, rot: 5, k: 1.06, grab: { x: 20, y: 20 } };
+    drag.throws(jab);
+    expect(drag.holds(jab)).toBe(true);
+    store.press(legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!.key);
+    const [card] = fx.active();
+    if (card?.kind !== "card") throw new Error("no card in the air");
+    expect(card.keys[0]).toMatchObject({ r: { x: 700, y: 300, w: 161 }, rot: 5 });
+    const into = card.keys.at(-1)!.r;
+    expect({ x: into.x + into.w / 2, y: into.y + into.h / 2 }).toEqual({ x: 470, y: 400 });
+    expect(into.w).toBeLessThan(152 / 2);
+    expect(drag.holds(jab)).toBe(false);
+    clock.advance(CARD_TO_HAND + 20);
+    clock.advance(20);
+    expect(fx.active().filter((it) => it.kind === "card")).toEqual([]);
+  });
+
+  it("closes a case: the table is cleared at the last fall, the file comes to the middle, the stamp falls, and its coins go to the purse", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, oneBlow: true }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const fx = new EncounterFx(store, fakePage().locate);
+    const strike = store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key === "play:2:e1")!;
+    store.press(strike.key);
+    const told: string[] = [];
+    let coins = 0;
+    for (let t = 0; t < 4000 && store.timeline.busy(); t += 20) {
+      clock.advance(20);
+      const c = fx.closed();
+      const now = c === null ? (fx.getEnding() ?? "fights") : c.stamp === null ? (c.file === 0 ? "quiet" : c.file < 1 ? "file" : "lies") : c.stamp.scale > 1 ? "falls" : "stamped";
+      if (told.at(-1) !== now) told.push(now);
+      coins = Math.max(coins, fx.active().filter((it) => it.kind === "coin").length);
+    }
+    expect(told.filter((x) => x !== "lies")).toEqual(["fights", "won", "quiet", "file", "falls", "stamped"]);
+    expect(coins).toBeGreaterThanOrEqual(3);
+    // It lies there until the next page is up, and the coins are in the purse.
+    expect(fx.closed()?.stamp).toEqual({ words: "CASE CLOSED", scale: 1 });
+    expect(fx.active().filter((it) => it.kind === "coin")).toEqual([]);
+  });
+
+  // Regression (2026-12-23): the large number of a hard blow lay over the next man's warning for half a second.
+  it("keeps what a blow took off what the next man is about to do", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, cards: ["haymaker", "haymaker", "haymaker", "haymaker", "haymaker"] }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const warning = { x: 560, y: 180, w: 90, h: 36 };
+    const at: Record<string, Rect> = { '[data-enemy-uid="1"]': { x: 500, y: 400, w: 100, h: 40 }, '[data-intent-of="1"]': { x: 440, y: 180, w: 90, h: 36 }, '[data-intent-of="2"]': warning };
+    const fx = new EncounterFx(store, (q) => at[q] ?? null);
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 }, { w: 1440, h: 778 });
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key.endsWith(":e1"))!.key);
+    let loss = null;
+    for (let t = 0; t < 1500 && loss === null; t += 20) {
+      clock.advance(20);
+      loss = fx.active().find((it) => it.kind === "loss") ?? null;
+    }
+    if (loss?.kind !== "loss") throw new Error("no loss told");
+    expect(loss.at.x + loss.size / 2).toBeGreaterThan(warning.x);
+    expect(loss.at.y - LOSS.rise - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
   });
 
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.
@@ -128,6 +243,7 @@ describe("the effects layer", () => {
     }
     expect(lit).toBe(1);
     expect(page.asked).toContain(`[data-region=in-play] [data-card-uid="${temper}"]`);
+    clock.advance(1000);
     expect(fx.active()).toEqual([]);
   });
 

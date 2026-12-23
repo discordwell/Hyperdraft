@@ -666,7 +666,7 @@ ${away.map((n) => `<label class="f f-check"><input type="checkbox" data-spoilers
 let FOLDS_FROM = Infinity;
 
 /** Whether the wiki folds away what is of this act alone. */
-const folded = (act: number): boolean => act >= FOLDS_FROM;
+const folded = (act: number | null): boolean => act !== null && act >= FOLDS_FROM;
 
 function casePath(c: CaseFacts): string {
   return `cases/${c.slug}.html`;

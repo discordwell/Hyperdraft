@@ -146,7 +146,7 @@ describe("a Work as it is replayed", () => {
   });
 
   it("takes the shade away as the shield comes down, and says so before Work", () => {
-    const f = foeFight([{ key: "bearer", move: "Bash" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
+    const f = foeFight([{ key: "bearer", move: "Shove" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
     const s: DelveState = { inner: f.s, row: laysOf(f) };
     const obs = engine.observe(s), turn = (obs.inner.screen as { readonly turn: number }).turn, { signs } = obs.turn!.after;
     const lowered = signs.findIndex((x) => x.kind === "lowers");

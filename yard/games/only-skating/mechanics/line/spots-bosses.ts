@@ -148,8 +148,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
   // way as soon as she has had that one over. No number gets past a pot: each is a landing of its own.
   "a2-boss": {
-    says: (hard) => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat and it goes over them.`,
+    says: (hard) => cooks(hard),
     rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. You can't land on Suet while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
+    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
     pays: [],
@@ -173,8 +174,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     // Nobody stands that near a pot as big as a lane and stays dry: what no line is too good for.
     landCosts: ({ now }, landing) => (landing.items.some((i) => i.what === "thing") && splash(now.n) > 0 ? { n: splash(now.n), says: `It splashes: you lose ${splash(now.n)} health.` } : null),
-    // Before it comes down on them: Suet is behind it no more.
-    before: ({ s, now }) => {
+    did: ({ s, now }) => {
       now.n = 0;
       now.on = [now.on[0]! + 1, TIPPED];
       s.grabbedBy = null;
@@ -246,7 +246,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rises: (at, enemy) => {
       if (enemy !== foe("lord")) return null;
       const floors = floorsOf(isHard(at.es));
-      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0) };
+      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0), up: filling(at) };
     },
     now: (at) => ({ says: floorSays(isHard(at.es), offHer(at)) }),
     at: ({ now }) => covers(now.n),
@@ -272,6 +272,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
+const cooks = (hard: boolean): string => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
 /** The move he dips her with (content/act2.ts). */
 export const DIP = "Into the Pot";

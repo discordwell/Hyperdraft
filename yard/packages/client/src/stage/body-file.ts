@@ -9,17 +9,18 @@ export type Joint = (typeof JOINTS)[number];
 export type Turn = { readonly x?: number; readonly y?: number; readonly z?: number; readonly across?: number; readonly up?: number };
 export type Pose = Partial<Record<Joint, Turn>>;
 
-/** A blow of a person's own, where the common one does not do (cast/<id>.json `strike`): how he is wound up, and how far past the painted blow he comes before he settles in it. */
-export type Strike = { readonly wound?: Pose; readonly past?: Pose };
+/** A blow of a person's own, where the common one does not do (cast/<id>.json `strike`): how he is wound up, how far past the painted blow he comes before he settles in it, and how many seconds his arm `takes` (a gun comes up, a fist is through at once). */
+export type Strike = { readonly wound?: Pose; readonly past?: Pose; readonly takes?: number };
 
 /**
  * A blow, a flinch or a fall that has no painting, made of the body he stands in (cast/<id>.json `acts`, by the pose's name):
  * how he is drawn back through the wind-up, how he stands as it lands, and how far past that he comes before he settles.
  * Every turn is from the painting of his rest. The act `move` is what he does on a turn he strikes nobody (a man claps, a
  * woman waves), over and back `beats` times a second between `wound` and `lands` for as long as his turn lasts. One who
- * `rocks` when he is hit goes over and back about his feet in one piece, less each time.
+ * `rocks` when he is hit goes over and back about his feet in one piece, less each time. A pose that is no blow may take its
+ * time: `takes` seconds to get there.
  */
-export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number; readonly rocks?: boolean };
+export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number; readonly rocks?: boolean; readonly takes?: number };
 
 /**
  * What one who is no living man does at rest in place of a man's breath and shifting (cast/<id>.json `rest`): every `every`

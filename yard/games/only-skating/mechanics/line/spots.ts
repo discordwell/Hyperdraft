@@ -414,7 +414,8 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   if (row === null) return null;
   const at: SpotAt = { es, s, now };
   const open = now.state === "open";
-  const own = open ? row.now?.(at) : undefined;
+  const still = now.state === "gone" && row.still !== undefined;
+  const own = open ? row.now?.(at) : still ? { says: said(row.still, isHard(es)), rule: said(row.still, isHard(es)) } : undefined;
   return {
     key: now.key,
     state: now.state,
@@ -424,7 +425,8 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     note: open ? (row.note?.(at) ?? null) : null,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),
-    pays: (open ? row.paysNow?.(at) : undefined) ?? row.pays,
+    still,
+    pays: still ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? null) : null,

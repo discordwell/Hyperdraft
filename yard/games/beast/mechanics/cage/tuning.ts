@@ -15,6 +15,7 @@ export const CAGE_TUNING: CageTuning = {
   cellBars: "every",
   hypeRule: "none",
   pushBps: 10000,
+  hardPush: [0, 0, 0],
   left: "none",
   // sim.py `BITE`: round 4's bite, fork left's third arm.
   bite: { safe: 1, euclid: 1, keter: 2 },
@@ -27,8 +28,9 @@ export const CAGE_TUNING: CageTuning = {
   tin: 3,
   // A3 r1 (synthesis 3, B14): The Bullhorn at the boss tier lifts every card of Loud 3 or more as printed by 2, no first.
   bullhorn: 2,
-  // A3 r1 (the fixer's F1): 3 Fright for each head past the first a door shuts on.
-  chalk: 3,
+  // A3 r1 (the fixer's F1): 3 Fright for each head past the first a door shuts on. 2026-12-23: 2 for each head, since most
+  // doors shut on one thing and gave none.
+  chalk: 2,
   // A3 r1 (synthesis 6.1): Ring Light's Hype a door, 1 to 2 (d1 404).
   ringLight: 2,
   // A3 r2 (content.fire-census on the game's drafter: no whole run took it, priced at 0.3 dares a fight, the lowest

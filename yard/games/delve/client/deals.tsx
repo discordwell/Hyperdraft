@@ -4,6 +4,7 @@
 
 import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Named } from "./named.tsx";
 import { INK, tone } from "./skin.tsx";
@@ -29,11 +30,12 @@ const CUT = (ink: string): CSSProperties => ({ color: INK.coal, textShadow: `0 1
 
 /** A wager's stone chip: gold with how often once she has won with it, whole stone once tried, dark rock with its letters chalked on until then, and nameless when not yet met. */
 function Chip(props: { readonly mark: DealMark; readonly size: number }) {
-  const { mark, size } = props;
+  // On a desk its letters are read at the least size the page's words are (table.tsx `READ`), the run bar's small one too.
+  const { mark } = props, desk = useForm() === "desk", size = desk ? Math.max(props.size, mark.won > 0 ? 38 : 30) : props.size;
   const s = Math.max(2, Math.round(size / 11));
   const ink = !mark.seen ? INK.basalt : mark.won > 0 ? INK.gold : mark.tried ? INK.stone : INK.peat;
   return (
-    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: size * (mark.won > 0 ? 0.34 : 0.42), lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
+    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: Math.max(size * (mark.won > 0 ? 0.34 : 0.42), desk ? 15.5 : 0), lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
       {!mark.seen ? "?" : mark.won > 0 ? (
         <span style={{ display: "grid", justifyItems: "center", gap: 1 }}>
           <span>{dealLetters(mark.deal.name)}</span>

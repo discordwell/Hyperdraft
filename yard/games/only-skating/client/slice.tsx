@@ -134,7 +134,7 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
   }
   if (e.ev === LINE_EV.spotMoved) {
     const own = e.about?.own as unknown as SpotMoved | undefined;
-    return { pays: [], n: 0, thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
+    return { pays: [], n: e.n, thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
   }
   return paid;
 }

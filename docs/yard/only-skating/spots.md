@@ -644,7 +644,9 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. If it isn't, the turn
   is his: 4 health, Block or no Block, unless the landing wins the fight. At the E he is out of
   the fight, and her oldest debt goes with him, as if she had paid it, and its Bailiff with it. If she
-  owes nothing he leaves 40 coin.
+  owes nothing he leaves 40 coin. The one who comes last goes down to his own trick alone: a line that ends on another
+  doesn't reach him, he has the rope's sign beside his own, and the board says "Only a landing that ends on his trick
+  reaches him. Else 4 health."
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
 - **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in.
@@ -659,6 +661,8 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   under 5, 5 to 14, 15 to 35, over 35, dead): 45, 10, 10, 3, 0, 1 before; 33, 15, 16, 4, 0, 1 with the blow of the one who
   steps in; 5, 14, 9, 5, 0, 1 with a turn that is his. 8.0 health on average, 4 in the middle, 2.9 turns. The dead one is
   the same in all three, and owed the gods.
+- **The last one's own trick** (40 boards, 2026-12-23): careful 11.5 health for 11.5, bold 8.9 for 8.6, habits 6.0 for
+  5.5, blind 4.9 for 7.4, in as many turns. A strong deck had ended it on any one card; now it is his.
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
@@ -1067,12 +1071,13 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   leave out?
 - **Rows:** none without, none with: twelve decks of twelve fell the three by turn 2. Ten of them are paid by one at least.
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
-> **Landing with any Grip left costs 6 health. Wipe out: the fight is over.**
+> **Landing with any Grip left costs 3 health. Wipe out: the fight is over.**
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
   claps, and the `curtain` comes down on all of it with a man's shoe sticking out. The seat in the front row is empty.
 - **The rule:** once, while both stand: a wipe-out, by a hit that gets through with no Grip to cover it. The fight is
   over there and then. A fall before the first turn (Loose Trucks) doesn't count.
-- **It asks:** 6 health for a landing with any Grip left: they have come to see her fall off.
+- **It asks:** 3 health for a landing with any Grip left: they have come to see her fall off. It goes on once one of
+  them is down and the way out is shut; the sign then says the price alone, and stays bright.
 - **Why:** it is their ending: she falls off, that is the play, and what do you do after the play but go home.
 - **Pays:** 30 coin in the hat, and no Critic.
 - **There:** two Mummers (211), then a Critic (260), as now.

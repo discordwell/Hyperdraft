@@ -5,7 +5,7 @@
 // cracks down the middle and comes apart into blocks, with a hole left where it stood. All of it is drawn from the stage's
 // own clock, and nothing here holds the replay.
 
-import { TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "../foe-looks.ts";
+import { HEAVES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
 import { Boss, both, burst, clamp, corner, fall, flights, out, part, put, sprite, turned, type Body, type Doing, type Stands, type Thrown } from "./boss.ts";
@@ -18,15 +18,18 @@ import { Model, cached } from "./voxels.ts";
 /** How many boulders it has on it at so much Rise, and how many plates before it at so much Guard. */
 const bouldersAt = (rise: number) => Math.min(4, Math.ceil(rise/2));
 const platesAt = (guard: number) => Math.min(3, Math.ceil(guard/4));
+/** How far it is broken with so much of its health left (0 to 1): at two thirds of it, and at one (2026-12-23). */
+export const brokenAt = (share: number) => share <= 1/3 ? 2 : share <= 2/3 ? 1 : 0;
 /** A boulder rolls to it and up so long (ms), a plate comes up out of the ground, each a moment after the one before; one that is struck off is gone in so long. */
 const ROLLS = 460, COMES = 220, NEXT = 80, BREAKS = 400;
 /** How long (ms) the ground jumps under a blow, a block of the course is up and down again, and a furrow lies open. */
 const SHOCK = 260, TOSSED = 240, FURROW = 900;
 /** How far through its wind-up its rocks are out of its hands, and through the time from one blow to the next. */
-const HURLED = .4, AGAIN = .46;
+export const HURLED = .4;
+const AGAIN = .46;
 
 /** Its fall from its start (ms): the crack is down to the ground, its halves have leaned apart and give way, the last block lies, the hole is dark, the small one is at her feet, and its eye goes out. */
-const FALL = { cracked: 520, parts: 1020, dark: 1620, small: 2160, out: 2380, all: 2600 } as const;
+export const FALL = { cracked: 520, parts: 1020, dark: 1620, small: 2160, out: 2380, all: 2600 } as const;
 /** How far (degrees) each half leans out as it gives way. */
 const LEANS = 30;
 const EARTH = [I.peat, I.turf, I.turfLit] as const, SHARDS = [I.slate, I.stone, I.granite] as const, GOLD = [I.flame, I.lamp, I.gold] as const;
@@ -94,29 +97,48 @@ type Shower = { readonly t0: number; readonly t1: number; readonly from: number;
 export class Tor extends Boss {
   private boulders = none;
   private plates = none;
+  private breaks = none;
   /** The ground jumps from here, as a blow of its lands: so hard, of a slam. */
   private shocks: { readonly t0: number; readonly x: number; readonly hard: number }[] = [];
   private showers: Shower[] = [];
   private rams: { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number } | null = null;
   private snaps: { readonly t0: number; readonly x: number } | null = null;
   private gathers = -Infinity;
-  /** How far (px) it is from its place now. */
+  /** It comes up out of the ground from here, for so long (ms). */
+  private rose: { readonly t0: number; readonly ms: number } | null = null;
+  /** How far (px) it is from its place now, and how far it shakes as it comes up. */
   private gone = 0;
+  private shakes = 0;
   protected override readonly falls = FALL.all;
 
   protected override clear() {
     super.clear();
-    this.boulders = this.plates = none;
+    this.boulders = this.plates = this.breaks = none;
     this.shocks = [];
     this.showers = [];
     this.gone = 0;
-    this.rams = this.snaps = null;
+    this.rams = this.snaps = this.rose = null;
     this.gathers = -Infinity;
   }
+  /** Out of the meadow in three heaves, the ground jumping at each: the grass on its head, down to its eyes, and all of it. */
+  override heaves(t: number, ms: number, x: number) {
+    this.rose = { t0: t, ms };
+    for (const [at, hard] of [[HEAVES.first, .4], [HEAVES.second, .6], [HEAVES.third, .7], [HEAVES.stands, 1]] as const) this.shocks.push({ t0: t+at*ms, x, hard });
+  }
+  override rises(now: number): boolean { return this.rose !== null && now < this.rose.t0+HEAVES.stands*this.rose.ms; }
+  /** How much of it is in the ground still. */
+  private buried(now: number): number {
+    if (this.rose === null) return 0;
+    const u = (now-this.rose.t0)/this.rose.ms, { first, second, third, stands } = HEAVES;
+    return 1-.17*out(part(u, first, first+.16))-.33*out(part(u, second, second+.16))-.5*both(part(u, third, stands));
+  }
+  /** It shakes loose of the ground as it comes. */
+  override off(now: number): number { return super.off(now)+(this.rises(now) ? Math.sin(now/17)*this.shakes*(this.buried(now) > 0 ? 1 : 0) : 0); }
   protected override shows(k: BossSeen, now: number, _playing: boolean, fresh: boolean) {
     const count = (was: Count, to: number): Count => fresh ? { from: to, to, t0: -Infinity } : to === was.to ? was : { from: was.to, to, t0: now };
     this.boulders = count(this.boulders, bouldersAt(k.rise));
     this.plates = count(this.plates, platesAt(k.guard));
+    this.breaks = count(this.breaks, brokenAt(k.share));
   }
 
   override does({ move, lands, t, dur, from, to, spots }: Doing) {
@@ -132,18 +154,19 @@ export class Tor extends Boss {
   }
 
   override moving(now: number): boolean {
-    return super.moving(now) || now < this.boulders.t0+ROLLS+4*NEXT+BREAKS || now < this.plates.t0+BREAKS+3*NEXT || this.shocks.some(s => now < s.t0+2*SHOCK) || this.showers.some(s => now < s.t1+2*TOSSED)
-      || (this.rams !== null && now < this.rams.t1+FURROW) || (this.snaps !== null && now < this.snaps.t0+SHOCK) || now < this.gathers+700;
+    return super.moving(now) || now < this.boulders.t0+ROLLS+4*NEXT+BREAKS || now < this.plates.t0+BREAKS+3*NEXT || now < this.breaks.t0+BREAKS || this.shocks.some(s => now < s.t0+2*SHOCK) || this.showers.some(s => now < s.t1+2*TOSSED)
+      || (this.rams !== null && now < this.rams.t1+FURROW) || (this.snaps !== null && now < this.snaps.t0+SHOCK) || now < this.gathers+700 || (this.rose !== null && now < this.rose.t0+this.rose.ms);
   }
 
   /** How many of `c` are there by now, each `ms` after it set out. */
   private there({ from, to, t0 }: Count, now: number, ms: number): number {
     return to <= from ? to : from+Math.max(0, Math.min(to-from, Math.floor((now-t0-ms)/NEXT)+1));
   }
-  override art(art: string, now: number): string { return `${plain(art)}+r${this.there(this.boulders, now, ROLLS)}p${this.there(this.plates, now, COMES)}`; }
-  override stands(height: number, gone: number) {
+  override art(art: string, now: number): string { return `${plain(art)}+r${this.there(this.boulders, now, ROLLS)}p${this.there(this.plates, now, COMES)}c${this.breaks.to}`; }
+  override stands(height: number, gone: number, unit: number, now: number) {
     this.gone = gone;
-    return { height, down: 0 };
+    this.shakes = unit;
+    return { height, down: 0, under: this.buried(now) };
   }
   private cell(height: number, unit: number) { return Math.max(1, Math.round(height/unit))/tallOf("enemy/delve_tor"); }
 
@@ -185,6 +208,8 @@ export class Tor extends Boss {
     this.shocks = this.shocks.filter(s => v.t < s.t0+2*SHOCK);
     if (this.showers.every(s => v.t >= s.t1+2*TOSSED)) this.showers = [];
     this.steps(v, home, y, height);
+    // It breaks open: stone off its face, and the light behind it.
+    if (this.breaks.to > this.breaks.from) for (const [i, hues] of [SHARDS, GOLD].entries()) burst(v, part(v.t, this.breaks.t0, this.breaks.t0+BREAKS), 40+i, 16*this.breaks.to, home+this.gone, y-height*.5, height*.5, height*.24, hues);
     this.comeTo(v, home, y, height, k);
     // Turf and earth go up on both sides of what it comes down on, and out along the ground.
     for (const s of this.shocks) {
@@ -253,7 +278,7 @@ export class Tor extends Boss {
   override fallen(v: View, stands: Stands, front: boolean) {
     const f = this.fell;
     if (f === null) return;
-    const e = v.t-f.t0, h = f.height, k = this.cell(h, v.unit), own = plain(f.art), foot = corner(own, k), art = `${own}+r${this.boulders.to}p0`;
+    const e = v.t-f.t0, h = f.height, k = this.cell(h, v.unit), own = plain(f.art), foot = corner(own, k), art = `${own}+r${this.boulders.to}p0c2`;
     /** Where a cell of it is on the stage (px). */
     const px = (x: number, y: number, z = 0) => ({ x: f.x+(foot.x+(x+z*.625)*k)*v.unit, y: f.y-(foot.up+(y-x*.25+z*.5)*k)*v.unit });
     const middle = px(MIDDLE, 0, 4), gapes = part(e, FALL.cracked, FALL.parts), leans = LEANS*gapes**1.7;

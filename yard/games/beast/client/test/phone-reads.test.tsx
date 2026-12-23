@@ -17,7 +17,7 @@ import { forgetPages, setPagesFile } from "../../../../packages/shell/src/wiki/p
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
-import { frames, script } from "../facts.tsx";
+import { frames } from "../facts.tsx";
 import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
 import { TabMarks } from "../phone/marks.tsx";
@@ -26,6 +26,7 @@ import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
 import { cageOf, cardNumbers, encounterOf, presentedHand } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 

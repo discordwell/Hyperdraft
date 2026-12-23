@@ -19,6 +19,7 @@ import {
   casesOfBoss,
   fenceOnlyCards,
   goldRange,
+  goldText,
   hasEnergyPool,
   initialRun,
   joinsTake,
@@ -35,6 +36,7 @@ import {
   shopOnlyCards,
   shelfParts,
   starterTier,
+  sumSaid,
   thingSaid,
   tierMark,
   topTier,
@@ -133,6 +135,8 @@ export type OwnPlan = {
   readonly taken?: string;
   /** What Hard changes of the module's own part of a run, a line each, after what core's tables say of it (hard.ts `onHard`). */
   readonly hard?: readonly string[];
+  /** Who comes into its fights on Hard alone, in the game's own words, in place of core's count of them (hard.ts `joined`). */
+  readonly joins?: string;
   /** How the test plays the module's part of a run (core-deal.ts). */
   readonly deal?: OwnDeal;
 };
@@ -382,8 +386,8 @@ function byEnding(r: Reader, def: CaseDef): string[] {
   const w = wordsOf(r.game);
   const paid = (way: PayWay): string => {
     const { min, max } = typeof way.gold === "number" ? { min: way.gold, max: way.gold } : way.gold;
-    const more = (way.gives ?? []).map((g) => (g.grant === "card" && g.tier === "elite" ? `a page of cards at a hard ${w.fight}'s odds` : g.grant === "card" && g.tier === "normal" ? "a page of cards" : core.grantText(r.game.content, g)));
-    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.relic === true ? ["a common relic"] : []), ...(way.card ? ["a page of cards"] : []), ...more];
+    const more = (way.gives ?? []).map((g) => (g.grant === "card" && g.tier === "elite" ? `a page of cards at a hard ${w.fight}'s odds` : g.grant === "card" && g.tier === "normal" ? "a page of cards" : core.grantText(r.game, g)));
+    const things = [...(max > 0 ? [sumSaid(w, { min, max })] : []), ...(way.relic === true ? ["a common relic"] : []), ...(way.card ? ["a page of cards"] : []), ...more];
     const owes = way.owes === undefined ? [] : [`${core.favorDef(r.game.content, way.owes).name} owes you one`];
     return [things.length === 0 && owes.length === 0 ? "nothing" : andList(things), ...owes].filter((x) => x !== "").join(", and ");
   };
@@ -448,7 +452,7 @@ function closing(r: Reader, def: CaseDef): { readonly offers: readonly Offer[]; 
   const gives: string[] = [];
   const grants = [...def.onClose.flatMap((op) => (op.op === "reward" ? [op.grant] : [])), ...(endsFor(def)?.gives ?? []).filter((g) => g.grant === "card")];
   for (const g of grants) {
-    if (g.grant === "gold") gives.push(`${def.name} pays ${g.amount} ${moneyWord(wordsOf(r.game))} more.`);
+    if (g.grant === "gold") gives.push(`${def.name} pays ${sumSaid(wordsOf(r.game), g.amount)} more.`);
     else if (g.grant === "relic" && g.tier === "normal") offers.push({ how: "given", draws: [relicDraw(POOL.found, 1)] });
     else if (g.grant === "relic") offers.push({ how: "choose", draws: [relicDraw(POOL.boss, r.game.content.economy.offerSize)] });
     else if (g.grant === "card") {
@@ -475,7 +479,7 @@ function besides(r: Reader, def: CaseDef): string[] {
     if (op.op === "tip") return [`a hard ${w.fight} the day after`];
     if (op.op !== "reward") return [];
     const g = op.grant;
-    return g.grant === "gold" ? [`${g.amount} ${moneyWord(w)}`] : g.grant === "card" ? [g.tier === "normal" ? "one more page of cards" : "a page of rares"] : g.grant === "relic" ? [`a ${relicWord(w)}`] : [];
+    return g.grant === "gold" ? [sumSaid(w, g.amount)] : g.grant === "card" ? [g.tier === "normal" ? "one more page of cards" : "a page of rares"] : g.grant === "relic" ? [`a ${relicWord(w)}`] : [];
   });
   return pays.length === 0 ? [] : [`${def.name}: ${step.name}, for ${pays.join(" and ")}.`];
 }
@@ -506,7 +510,7 @@ function shopOffers(r: Reader): Offer[] {
     ...(trays && fence.halfPrice > 0 ? [`${capitalize(numberWord(fence.halfPrice))} ${fence.halfPrice === 1 ? "tray is" : "trays are"} at half price.`] : []),
     ...(!trays && fence.halfPrice > 0 ? [`${capitalize(numberWord(fence.halfPrice))} of them ${fence.halfPrice === 1 ? "is" : "are"} at half price.`] : []),
     ...(fixed > 0 ? [`${capitalize(numberWord(fixed))} come ${lower(cardSteps(r.game)[1] ?? "upgraded")}, for ${shareWords(fence.fixedMarkup ?? 0)} as much again.`] : []),
-    ...(fence.trade !== undefined ? [`A card of yours pays for one of the same rarity, and a starting card and ${fence.trade.starter} ${moneyWord(wordsOf(r.game))} pay for a common. What you get is as well made as the card you give.`] : eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
+    ...(fence.trade !== undefined ? [`A card of yours pays for one of the same rarity, and a starting card and ${sumSaid(wordsOf(r.game), fence.trade.starter)} pay for a common. What you get is as well made as the card you give.`] : eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
   ];
   const both: Pool = { holds: [...r.pools[POOL.shelf]!.holds, ...((fence.shopOnly ?? 0) > 0 ? r.pools[POOL.own]!.holds : [])] };
   const { trade } = fence;
@@ -648,7 +652,6 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   const { game } = r;
   const eco = game.content.economy;
   const w = wordsOf(game);
-  const money = moneyWord(w);
   const out: string[] = [];
   const timesOf = (id: CaseId): number => goldTimes(game, id);
   const all = [...cases.values()].flat();
@@ -657,8 +660,8 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   // Regression (2026-12-22): every act was said to pay what the first does, and Harrow's later acts pay more by their own table (`ActDef.gold`).
   const gold = [...cases.keys()].map((act) => ({ act, range: goldIn(game, tier, act as ActNo, every, stop) }));
   const hi = Math.max(0, ...gold.map((g) => g.range.hi));
-  const amounts = gold.map((g) => (g.range.lo === g.range.hi ? String(g.range.lo) : `${g.range.lo} to ${g.range.hi}`));
-  if (hi > 0) out.push(new Set(amounts).size === 1 ? `Pays ${amounts[0]!} ${money}.` : `Pays ${andList(amounts.map((a, i) => `${a}${i === 0 ? ` ${money}` : ""} in Act ${gold[i]!.act}`))}.`);
+  const amounts = gold.map((g, i) => (i === 0 ? sumSaid(w, { min: g.range.lo, max: g.range.hi }) : goldText({ min: g.range.lo, max: g.range.hi })));
+  if (hi > 0) out.push(gold.every((g) => g.range.lo === gold[0]!.range.lo && g.range.hi === gold[0]!.range.hi) ? `Pays ${amounts[0]!}.` : `Pays ${andList(amounts.map((a, i) => `${a} in Act ${gold[i]!.act}`))}.`);
   if (tier === "normal") out.push(...stamped(game));
   // What the game's modules pay for it, act by act where they differ.
   const pays = [...cases].flatMap(([act, ids]) => {
@@ -686,7 +689,7 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   });
   out.push(...open);
   const pass = eco.passPays;
-  if (pass !== undefined && (pass.health > 0 || pass.gold > 0)) out.push(`Take no card, and you ${[...(pass.health > 0 ? [`heal ${pass.health}`] : []), ...(pass.gold > 0 ? [`get ${pass.gold} ${money}`] : [])].join(" and ")}.`);
+  if (pass !== undefined && (pass.health > 0 || pass.gold > 0)) out.push(`Take no card, and you ${[...(pass.health > 0 ? [`heal ${pass.health}`] : []), ...(pass.gold > 0 ? [`get ${sumSaid(w, pass.gold)}`] : [])].join(" and ")}.`);
   return { gives: [...new Set(out)], ...(shut.length === 0 ? {} : { hidden: shut }) };
 }
 
@@ -701,7 +704,7 @@ const studyWords = (game: Game): string => {
 };
 const shopWords = (game: Game): string[] => {
   const { removal, fence } = game.content.economy;
-  return fence.removal === "none" ? [] : [`Takes one card a visit out of your deck: ${removal.base} ${moneyWord(wordsOf(game))}, and ${removal.step} more each time.`];
+  return fence.removal === "none" ? [] : [`Takes one card a visit out of your deck: ${sumSaid(wordsOf(game), removal.base)}, and ${removal.step} more each time.`];
 };
 
 /** What every fight of a kind gives as it closes, where all give the same: the stop then says it once, and no foe's name does. */
@@ -739,7 +742,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
     case "prize": {
       const w = wordsOf(game);
       const money = [
-        ...((does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(w)}.`] : []),
+        ...((does.gold ?? 0) > 0 ? [`Pays ${sumSaid(w, does.gold ?? 0)}.`] : []),
         ...(does.oneOf === undefined ? [] : [`Shows ${does.oneOf.shows} of these, and you take one: ${orList(does.oneOf.of.map((t) => thingSaid(t, w)))}.`]),
       ];
       const offers: Offer[] = [
@@ -975,7 +978,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     acts: plans,
     starts: [`You start with ${startsWith(game)}`],
     ...(opens.length > 0 ? { opens } : {}),
-    hard: [...onHard(game, [...new Set([...cases.values()].flatMap((at) => [...at.values()].flat()))], source.own), ...(own.hard ?? [])],
+    hard: [...onHard(game, [...new Set([...cases.values()].flatMap((at) => [...at.values()].flat()))], source.own, own.joins), ...(own.hard ?? [])],
     ...(taken === "" ? {} : { taken }),
   };
 }

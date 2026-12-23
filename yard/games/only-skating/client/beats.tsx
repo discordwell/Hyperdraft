@@ -303,6 +303,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
+  // The next pot is pushed in along the road and set down on the fire.
+  "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.
   "a3-boss": {
     "": { sounds: [{ sound: "case.floor", rate: 0.72, gain: -3 }], ms: 420 },
@@ -340,6 +342,8 @@ const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
 /** The spot's trick done, as its thing gives way; and the place doing something by itself. */
 const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
 const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
+/** A thing full of something goes over before what was in it comes down on them: how long until it is down, ms at Normal (skin/spots/camp.ts `LAND` of the trick's time). */
+const TIPS_MS = 530;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
 
 /**
@@ -860,8 +864,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const from = own === null ? 0 : of.from + 1;
   if (own !== null && i === of.from) return landingBeats(of.entries, of.landed, at);
   const blow = list.findIndex((x, j) => j >= of.from && !isBlock(x) && isFoeHit(x));
-  if (i < blow) return [];
-  const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
+  // The place's trick done before the blow is what the blow comes out of: a pot that goes over has its own moment, and the rest waits.
+  const tips = (x: GameEvent): boolean => isMech(x, LINE, LINE_EV.spotDone);
+  if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS_MS, at.level)] : [];
+  const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) || tips(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
   return [...ownBeats(cue, at), ...before];
 }
 

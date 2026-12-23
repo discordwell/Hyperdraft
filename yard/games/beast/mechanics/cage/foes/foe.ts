@@ -26,8 +26,8 @@ export type FoeCtx = PointCtx &
     readonly nth: number;
     /** Says what it does, once. */
     readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, to?: FoeSign["to"]) => void;
-    /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. */
-    readonly take: (cards: readonly number[]) => void;
+    /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. Said as a count of cards, or as each card sinks out of his hand by name. */
+    readonly take: (cards: readonly number[], as?: "takes" | "sinks") => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
     readonly giveBack: (cards?: readonly number[]) => void;
     /** It hits him now for just this, the number its sentence says: Block stops it, and neither Cornered nor Starstruck changes it. */
@@ -71,6 +71,10 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 export type Foe = {
   /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
+  /** What its hover says in place of `says` in a room where it slips a door (`CaseData.slips`). */
+  readonly slipsSays?: string;
+  /** It asks this only in such a room, and nothing anywhere else. */
+  readonly onlySlips?: true;
   /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
   readonly today?: (move: string) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
