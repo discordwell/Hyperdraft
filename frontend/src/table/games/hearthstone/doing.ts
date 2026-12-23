@@ -75,6 +75,11 @@ export function changed(was: Hearthstone, now: Hearthstone): Map<string, number>
 }
 
 const SLOW = { fast: 0.62, normal: 0.92, slow: 1.15 };
+/** How long everything takes, 1 as it is meant: theirs goes by the pace the person has set, your own is hardly ever hurried. */
+export function slowness(theirs: boolean): number {
+  const pace = readPace();
+  return theirs ? SLOW[pace] : pace === 'fast' ? 0.8 : 1;
+}
 
 /** Pure: what is to be seen of a step, or of one beat in it. */
 export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
@@ -109,7 +114,7 @@ export function useDoing(): Doing | null {
   const doing = useMemo(() => {
     const before = was.current;
     if (!before || !step || lookingBack || still() || (before.board === board && before.beat === beat)) return null;
-    const threw = before.beat?.kind === 'stone', own = (coming ?? step).by !== 'foe', pace = readPace(), slow = own ? (pace === 'fast' ? 0.8 : 1) : SLOW[pace];
+    const threw = before.beat?.kind === 'stone', slow = slowness((coming ?? step).by === 'foe');
     // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
     if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
     return step.n === before.n + 1 && step.undoes === null ? doingOf(before.board, board, step, null, before.beat !== null, threw, slow) : null;

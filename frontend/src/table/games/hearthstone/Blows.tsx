@@ -8,6 +8,7 @@
  * each part is seen stands in `doing.ts`.
  */
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
@@ -110,6 +111,7 @@ export function Blows({ l }: { l: Layout }) {
   }, []);
   useEffect(() => {
     if (!shows) return;
+    say('held', { theirs: true, pan: -0.4 });
     const look = () => { const e = document.querySelector<HTMLElement>('.t-announce-face'), rect = e?.getBoundingClientRect(); if (rect?.width) heldUp.current = { id: shows.id, rect }; };
     const timers = [60, 260, 420].map((ms) => setTimeout(look, ms));
     return () => timers.forEach(clearTimeout);
