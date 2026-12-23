@@ -151,15 +151,22 @@ export const HAND = {
     iron(s, door, [1310, 1990, 2840], 0.11, 0.09);
     push(s, door, 150, 90, 0.06, 0.45);
   }, 2),
-  // A card made better: a small hammer on the anvil, and its bounce.
-  "hand.better": fx(420, -1, (s) => {
-    for (const [at, k] of [[0, 1], [s.between(0.118, 0.132), 0.42]] as const) {
-      knock(s, at, 2100, 0.6 * k, 0.007);
-      struck(s, { at, f: 930, peak: 0.5 * k, ring: 0.11, modes: BAR, dull: 0.95 });
-      iron(s, at, [1490, 2230, 3370], 0.22, 0.15 * k);
-      struck(s, { at, f: 410, peak: 0.4 * k, ring: 0.03, modes: WOOD });
-      push(s, at, 170, 105, 0.04, 0.35 * k);
+  // A card made better: two pulls of the ratchet, and the bolt home. Nothing is hammered in her shed.
+  "hand.better": fx(560, -1, (s) => {
+    let at = 0;
+    for (const [n, f] of [[4, 980], [3, 1120]] as const) {
+      for (let i = 0; i < n; i++) {
+        knock(s, at, 2300, 0.4, 0.005);
+        struck(s, { at, f: f + 45 * i, peak: 0.34, ring: 0.024, modes: BAR });
+        at += s.between(0.034, 0.04);
+      }
+      at += 0.04;
     }
+    const home = Math.max(0.34, at);
+    knock(s, home, 1350, 0.6, 0.012);
+    struck(s, { at: home, f: 470, peak: 0.7, ring: 0.1, modes: BAR, dull: 0.9 });
+    iron(s, home, [1490, 2230, 3370], 0.2, 0.12);
+    push(s, home, 165, 96, 0.06, 0.5);
   }),
   // A fitting put on: three teeth of a ratchet and the nut home.
   "hand.fitting": fx(400, -1, (s) => {

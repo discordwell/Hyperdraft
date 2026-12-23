@@ -190,13 +190,13 @@ describe("what is taken", () => {
 
   // Regression (a film, 2026-12-23): a press where the last foe had stood took a card that was not on the page yet.
   it("takes no press before it is seen, and none waits longer than that", () => {
-    for (const afterFight of [false, true])
+    for (const waits of [0, GOES.clears, GOES.after])
       for (const along of [false, true])
         for (const i of [0, 1, 2]) {
-          const { delay, duration, seen } = arrives(i, { along, afterFight }, 1);
+          const { delay, duration, seen } = arrives(i, { along, waits }, 1);
           // Whole at three tenths of its way (going.ts `useComes`).
           expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
-          expect(seen - (afterFight ? GOES.after : 0)).toBeLessThanOrEqual(300);
+          expect(seen - waits).toBeLessThanOrEqual(300);
         }
   });
 
