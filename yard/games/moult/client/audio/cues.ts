@@ -178,7 +178,7 @@ function own(e: Event<"mech">, within: Within, at: At): Ask[] {
     case "decoy": return [{ sound: "cast.held" }];
     case "barely": return [{ sound: "shell.held", rate: 1.2, gain: -4 }];
     case "pinch": return [{ sound: "limb.pinch" }];
-    case "undone": return [{ sound: "loy.undoes", dip: 6 }, { sound: "loy.sits", after: 1300 }];
+    case "undone": return [{ sound: "loy.undoes", dip: 6 }, { sound: "loy.sits", after: 1300, real: true }];
     default: {
       // Several that do the same thing at once are heard doing it once.
       const said = foe?.says?.[e.ev], alike = (within.at(-1)?.children ?? []).find((x) => "e" in x && x.e === "mech" && x.ev === e.ev);
