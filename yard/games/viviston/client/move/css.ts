@@ -13,6 +13,8 @@ export const MOVE_CSS = `
 .hf:is([data-page="chart"], [data-page="fight"]) > .hf-main { animation-name: hf-in-water; } body[data-came="title"] :is(.hf-bar, .hf-undo) { animation: hf-in-water calc(.5s * var(--pace, 1)) backwards; }
 /* The chart's own sheet goes with its page: its ground is still seen for a moment after that. */
 #hf-under .pl-ground, #hf-under .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* She comes to lie where the name of the stop is written. */
+.pl-tag { transition: opacity calc(.3s * var(--pace, 1)); } .pl-tag[data-sails="true"] { opacity: 0; }
 /* What is laid over a page comes as a page does. */
 .hb, .hf[data-page="pair"] { animation: hf-in-water calc(.2s * var(--pace, 1)); }
 /* A fight's ships, numbers and hands come as she grows to her place among them. */
