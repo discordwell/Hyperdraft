@@ -37,6 +37,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot as saysWhy } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { cardText, levelName } from "../mechanics/course/words.ts";
@@ -64,7 +65,7 @@ import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
 import { FRAMED, WALL } from "./frame/asked.ts";
 import { Herself, hersIn } from "./frame/herself.tsx";
-import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -411,11 +412,11 @@ export function AddsGold(props: { readonly n: number; readonly goes?: boolean; r
 const WIDE_TAG = 120;
 
 /** What pays for one of hers: a card for a card, or a starting card and its gold, or either, on the tag a price in gold stands on, as high. Traded for, it keeps its room (B5.13). */
-function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number }) {
-  const { card, gold } = props.ways;
+function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number; readonly says: TipWords }) {
+  const { card, gold } = props.ways, tip = useTip(props.says, { focusable: false });
   const says = gold === 0 ? "A card for a card" : `${card ? "A common card, or a" : "A"} starting card and ${gold} gold`;
   return (
-    <span data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
+    <span {...tip} data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
       <Glyph name="card" size={18} />
       {gold === 0 && (
         <>
@@ -455,6 +456,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const f = faceOf(shown, uid, props.o);
   const tip = useListed({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
+  // What pays for it, on its tag: the card's own words are on the card (2026-12-23: the tag had nothing under the pointer).
+  const price = { title: f.said.title, line: tradeLine(c.slot, props.s.starter) };
   const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
   const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
   const clear = props.clear === true ? { "data-tip-clear": "" } : {};
@@ -479,7 +482,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
       </Peekable>
       {/* What pays for it stands where a ware for gold has its price, over the light; the gold a starting card takes, while one is held. */}
       <span style={{ position: "relative", zIndex: 1, flex: "none", margin: "0 -8px", transition: EASE, ...(lit.as === "dark" ? DARK : {}) }}>
-        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} />}
+        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} says={price} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} says={price} />}
       </span>
     </span>
   );
@@ -515,16 +518,19 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   const size = crusherSize(r.w);
   return (
     <span data-removal={s.removal} data-lit={as} {...saysWhy(s.removal === "short" ? shortOf(price, s.gold) : null)} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
-      <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
-        <span data-crusher="" style={{ display: "block" }}>
-          <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+      <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h }}>
+        <span style={{ display: "block", transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
+          <span data-crusher="" style={{ display: "block" }}>
+            <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+          </span>
+          <Crushing gone={gone} size={size} />
+          {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
         </span>
-        <Crushing gone={gone} size={size} />
-        {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
+        {/* A part of what is pressed, so it says and does what the crusher does. */}
+        <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center" }}>
+          <PriceTag price={price} stock={stock} claims={takeOutCosts(s)} />
+        </span>
       </TakeOutPress>
-      <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center", pointerEvents: "none" }}>
-        <WarePrice price={price} stock={stock} claims={takeOutCosts(s)} />
-      </span>
     </span>
   );
 }

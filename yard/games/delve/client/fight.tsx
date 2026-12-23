@@ -42,7 +42,7 @@ import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
 import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
-import { TopBar } from "./bar.tsx";
+import { TopBar, oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
@@ -445,7 +445,7 @@ const NOW_STATUS: ReadonlySet<string> = new Set(["cracks", "ravenous", "exposed"
 const isNow = (x: LineSign): boolean => "sign" in x || ("chip" in x ? NOW_STATUS.has(x.chip.glyph) : x.mark.now === true);
 
 /** The signs a crowded line leaves to the foe's hover, the first to go first. */
-const FOLDS: readonly string[] = ["seam", "got-up", "turned", "exposed", "ravenous", "reach", "batter", "dark", "loosed", "ring", "stuck", "closing", "cracks"];
+const FOLDS: readonly string[] = ["ore", "got-up", "turned", "exposed", "ravenous", "reach", "batter", "dark", "loosed", "ring", "stuck", "closing", "cracks", "snap"];
 const isOf = (x: LineSign, glyph: string): boolean => ("sign" in x ? "sign" : "chip" in x ? x.chip.glyph : x.mark.glyph) === glyph;
 
 /** The least scale a foe's line is read at: its signs 13 px. Its numbers stand at `READ` whatever it is. */
@@ -686,20 +686,20 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       {/* A wave comes once the foes standing have fallen, and the noise's in its own time: one word tells the two apart. */}
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
         {t.second !== undefined && <span data-second={t.id} aria-hidden="true" className="small" style={{ ...NAMED_ON_STAGE, padding: "0 4px", whiteSpace: "nowrap" }}>{t.name}</span>}
-        {/* As asked (2026-12-23): first the heart with his health, then his turn. */}
-        <Chip glyph="health" {...(when === null ? {} : { tail: <span style={{ fontSize: phone ? "0.85em" : READ, marginLeft: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
-        {((t.from !== "cleared" && t.second === undefined) || props.held) && (
-          // Under the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-          // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
-          // sign says its turn needs none, and the count lay over the sign of who waits beside him.
-          <span {...(props.held ? { "data-held-back": t.id } : {})} style={{ marginTop: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-            {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: phone ? 13 : READ, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
-            {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
-          </span>
-        )}
+        {/* As asked (2026-12-23): the time first, then the heart with his health, "turn 2 ♥80". */}
+        <Chip glyph="health" {...(when === null ? {} : { before: <span style={{ fontSize: phone ? "0.85em" : READ, marginRight: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
+      {((t.from !== "cleared" && t.second === undefined) || props.held) && (
+        // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
+        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
+        // sign says its turn needs none, and the count lay over the sign of who waits beside him.
+        <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
+          {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: phone ? 13 : READ, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -1350,6 +1350,8 @@ export function Fight(props: Props) {
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
+  // Every nugget of the page is this seam's metal (2026-12-23: ore is the nugget everywhere, the rock is the seam alone).
+  const inks = course === null ? {} : oreInks(course.seam.metal);
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
   const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useNearDeath(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0), levelOf(motion) !== "off");
@@ -1530,7 +1532,7 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
+    <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
       {bare.current && <style>{COMES_CSS}</style>}
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={read !== undefined}>

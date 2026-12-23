@@ -80,7 +80,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
   // A horn: the call that brings more in (packet section 8). As asked (2026-12-23), the one horn of the game, only where a
   // foe calls others or a room cleared brings them, its number how many come: the health of one on his way wears the heart.
-  arrive: { svg: inked("M1.2 9L4.8 7.8C6 13.2 9 15 12 13.2C14.4 11.7 15 8.4 13.2 4.2L21.6 1.2C24.6 10.2 21.6 18 15 20.7C8.4 23.4 1.8 18 1.2 9Z", INK.gold) + line("M6 19.2L9.6 13.8M15.6 20.4L13.4 11.9", 1.6, INK.key), title: "Calls" },
+  arrive: { svg: inked("M1.2 9L4.8 7.8C6 13.2 9 15 12 13.2C14.4 11.7 15 8.4 13.2 4.2L21.6 1.2C24.6 10.2 21.6 18 15 20.7C8.4 23.4 1.8 18 1.2 9Z", INK.gold) + line("M14.4 5.1L20.9 2.9", 2.6, INK.brass) + line("M6.6 18.6L9.6 14.4", 2.2, INK.brass), title: "Calls" },
   // Who sleeps in the rock by the seam (2026-12-23, a first-time player: he and one who comes this turn wore one sign and one number, "only hover tells them apart").
   asleep: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 2.8, INK.rime) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.4, INK.rime), title: "Asleep" },
   flee: { svg: block(15.6, 3.6, 7.2, 16.8, INK.unread) + line("M13.2 12H2.4M6.6 7.8L2.4 12L6.6 16.2", 2.2), title: "Flees" },
@@ -251,6 +251,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
   // behind it, its door shut and its two windows lit.
   house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },
+  // A stall by the road, its awning over its counter, in one tone. As asked (2026-12-23): "a small stall with an awning", so
+  // that on the map the coin is gold and nothing else.
+  stall: { svg: inked("M5.4 10.8H7.8V16.2H16.2V10.8H18.6V16.2H21.6V22.2H2.4V16.2H5.4Z", INK.paper) + inked("M4.2 1.8H19.8L22.8 7.8V12H18.6V10.2H14.1V12H9.9V10.2H5.4V12H1.2V7.8Z", INK.paper) + line("M8.7 1.8L7.6 10.2M15.3 1.8L16.4 10.2", 1.4, INK.key), title: "Stall" },
+  // The act she is in, a signpost in one tone: the depth beside it counts her rows (2026-12-23, as asked: one sign for each).
+  signpost: { svg: inked("M10.2 1.2H13.8V4.2H18.6L22.8 8.4L18.6 12.6H13.8V22.8H10.2V12.6H3.6V4.2H10.2Z", INK.paper), title: "Act" },
   // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
   kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.

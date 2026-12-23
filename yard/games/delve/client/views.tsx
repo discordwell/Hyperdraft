@@ -43,6 +43,7 @@ import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
@@ -1168,7 +1169,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
           )}
         </ActionButton>
       </Peekable>
-      <WarePrice price={props.price} stock={stock} claims={costs} />
+      <WarePrice price={props.price} stock={stock} claims={costs} says={{ title: f.said.title, line: props.line }} />
     </span>
   );
 }
@@ -1181,17 +1182,24 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
 export const ON_TAG: CSSProperties = { background: "var(--board)", color: "var(--paper)", padding: "1px 8px" };
 
 /** A price tag as it hangs on a ware (2026-12-23): paper, cut to a point at its left where its string goes through. */
-export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
+export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", lineHeight: "var(--lh-body)", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
 
 /**
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
  * dimmed and no control, and its tooltip; its price reads as any other's. A ware bought keeps its price's room, so nothing
  * in her row moves (B5.13). Regression (ADDENDUM-15 item 1): a price out of reach stood in the removal's dark rose at
- * three quarters, 1.2 to 1 on the page.
+ * three quarters, 1.2 to 1 on the page. As asked (2026-12-23), it answers the pointer with what the ware takes (`says`).
  */
-export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> }) {
+export function WarePrice(props: PriceTagProps & { readonly says: TipWords }) {
+  return <PriceTag {...props} tip={useTip(props.says, { focusable: false })} />;
+}
+
+type PriceTagProps = { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> };
+
+/** The tag itself, for a ware it stands on, whose own words the pointer gets there (the crusher's). */
+export function PriceTag(props: PriceTagProps & { readonly tip?: ReturnType<typeof useTip> }) {
   return (
-    <span className="display" data-price-tag="" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
+    <span {...props.tip} className="display" data-price-tag="" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
       <span>{props.price}</span>
     </span>
@@ -1269,7 +1277,7 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
           )}
         </span>
       </ActionButton>
-      <WarePrice price={r.price} stock={stock} claims={costs} />
+      <WarePrice price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} />
     </span>
   );
 }

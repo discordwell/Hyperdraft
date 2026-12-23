@@ -1509,12 +1509,12 @@ describe("a wave that waits for the cleared room", () => {
 describe("the one more foe of a fight on Hard", () => {
   // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
   // his first move. No sentence more."
-  it("stands at the room's edge from turn one with his name, his health and then his turn, and his hover says his health and first move", () => {
+  it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
     const s = frame("fight-second"), o = engine.observe(s), page = render(s);
     const [him, ...more] = waitingOf({ obs: o, shown: null, view: null } as never);
     expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
     const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
-    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} ${him!.hp} turn 2`), own.slice(0, 400)).toBe(true);
+    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
     const first = movesOfKind(o.inner, him!.enemy)!;
     const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
     const tips = tagsWith(page, { "data-figure-tip": "wave0" });

@@ -114,7 +114,7 @@ export function statLines(o: DelveObs): readonly Line[] {
   const count = (id: (typeof COUNTS)[number] | (typeof PANEL_COUNTS)[number], glyph: GlyphName, label: string, n: number, words: TipWords, of?: number): Line => ({ id, glyph, label, n: { n, field: VALUE.count(id), ...(of === undefined ? {} : { of }) }, words });
   const lines: Line[] = [
     { id: "difficulty", glyph: "fight", label: "Difficulty", said: DIFFICULTY_NAME[hard], words: { title: DIFFICULTY_NAME[hard], line: DIFFICULTY_LINE[hard] } },
-    count("act", "depth", "Act", c.act, depth),
+    count("act", "signpost", "Act", c.act, depth),
     count("row", "depth", "Rows down", c.row, depth),
     // A4 carry (2026-12-19; ADDENDUM 10 item 6c): Wren's health, the deck, the lights lit in a fight, the keepsakes.
     count("health", "health", "Health", c.health, { title: "Health", line: `You have ${c.health} of ${c.maxHealth} health.` }, c.maxHealth),

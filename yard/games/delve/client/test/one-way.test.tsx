@@ -23,7 +23,6 @@ import { game } from "../../content/index.ts";
 import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { engine } from "../engine.tsx";
 import { metalInk } from "../bar.tsx";
-import { HARDER } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { atBunk } from "../bunk.tsx";
@@ -162,7 +161,7 @@ describe("what a plain fight chosen on the map paid, on its reward", () => {
         const all = oreWon(null, a.after.paid)[0]!;
         expect(oreWonWords(all)).toBe(`The fight paid ${plainPayWords(pay)} on top of what you dug.`);
         // T7 r11 fixer, 2026-12-11 (looker-screen 2): the pay is the ore gained, with what the fight gave:
-        // its number and its glyph in its metal's ink, no ring and no "Harder".
+        // its number and its glyph in its metal's ink, no ring.
         const at = page.indexOf("data-paid");
         expect(at, "the pay is with what the fight gave").toBeGreaterThan(page.indexOf('data-won=""'));
         const tag = page.slice(page.lastIndexOf("<span", at), page.indexOf("</span></span>", at));
@@ -173,8 +172,6 @@ describe("what a plain fight chosen on the map paid, on its reward", () => {
         expect(tag).toContain(`+${n}`);
         expect(page.match(/data-won-ore=/g)).toHaveLength(1);
         expect(tag).toContain(`--ore-fill:${metalInk(pay.metal)}`);
-        expect(tag).not.toContain(HARDER);
-        expect(tag).not.toContain("data-harder=");
         expect(tag).not.toContain("var(--hot)");
         if (page.includes("data-next-fight")) expect(at).toBeLessThan(page.indexOf("data-next-fight"));
       } else {

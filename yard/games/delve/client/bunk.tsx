@@ -475,7 +475,7 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
   if (m.rested > 0)
     return (
       <div style={{ ...ON_SLAB, padding: `6px ${RUN_SLAB * 1.5}px` }}>
-        <Gain glyph="house" n={m.rested} size={30} font="var(--fs-xl)" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
+        <Gain glyph="health" n={m.rested} size={30} font="var(--fs-xl)" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
       </div>
     );
   if (spent === null) return null;

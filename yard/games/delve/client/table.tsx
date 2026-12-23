@@ -1071,6 +1071,8 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
       return [p.flags?.includes("reach") === true ? { glyph: "reach", n: p.perHit, times: p.hits, line: `${hitLine(p)} ${p.hits > 1 ? "These hits pass" : "The hit passes"} your walls.` } : { glyph: "hit", n: p.perHit, times: p.hits, line: hitLine(p) }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
     case "block":
+      // To foes of one kind by name: to each of them, and to nobody while none is here (`nothingIn`).
+      if (p.to === "named") return p.amount <= 0 ? [] : [{ glyph: "guard", n: p.amount, times: 1, line: `It gives ${p.amount} Guard to ${/^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}.` }];
       return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
     case "status": {
       // A status the foe puts on itself or on you says what it does where it is first met, its intent (T7 r2 fixer,
@@ -1089,7 +1091,7 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     case "mend":
       return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It heals ${p.amount}.` : `It heals ${p.name} for ${p.amount}.` }];
     case "heal":
-      return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
+      return [{ glyph: "health", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
     case "mech":
       if (p.ev === "mends") return p.n <= 0 ? [] : [{ glyph: "health", n: p.n, times: 1, line: `It heals ${p.n}.` }];
       return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `It ${p.text}.` }];
@@ -1142,7 +1144,8 @@ export function intentLine(i: IntentView | null, hidden: boolean, justIn = false
   if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
   if (i === null) return null;
   if (i.hesitate) return LOST_LINE;
-  if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!];
+  const none = nothingIn(i);
+  if (none !== null) return none;
   const said = moveWords(i);
   return said === "" ? null : `${i.name}: ${lowerFirst(said)}`;
 }
@@ -1162,7 +1165,8 @@ export function justInLine(i: IntentView | null, hidden: boolean): string {
   if (i.hesitate) return `${JUST_IN_LINE} It loses its move after that too.`;
   // Its move after that in a sentence of its own (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite: hits you
   // for 14." put the move's name after a comma).
-  if ((i.nothing ?? null) !== null) return `${JUST_IN_LINE} ${NOTHING_LINE[i.nothing!]}`;
+  const none = nothingIn(i);
+  if (none !== null) return `${JUST_IN_LINE} ${none}`;
   const said = moveWords(i);
   return said === "" ? JUST_IN_LINE : `${JUST_IN_LINE} After that it uses ${i.name}. ${said}`;
 }
@@ -1177,6 +1181,18 @@ export const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, s
   closes: "The fight is over before it can act.",
   noEffect: "Its move would do nothing now.",
 };
+
+/**
+ * Why a move comes to nothing as the page stands, in words; null for one that does something. Beside the rules' own reasons
+ * (`NOTHING_LINE`), a move that only gives Guard to foes of one kind while none of them is here. Regression (an audit of the
+ * page's signs, 2026-12-23): beside a Lake Eel a Hod-carrier's Shore Up read "Guard 0", given "to the foe beside it", where
+ * it is for each Stair Watch.
+ */
+function nothingIn(i: IntentView): string | null {
+  if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!];
+  const [p] = i.parts;
+  return i.parts.length === 1 && p!.part === "block" && p!.to === "named" && p!.amount <= 0 ? `No ${p!.name.replace(/^The /, "")} is here for ${i.name}, so it does nothing.` : null;
+}
 
 /** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
 export const UNREAD_LINE = "You can't see what it will do from where you stand.";
@@ -1240,7 +1256,8 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, 
   // A move that will do nothing is one chip with no number, never its glyphs at 0, and says why: its own glyph, not a
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
   // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
-  if ((i.nothing ?? null) !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
+  const none = nothingIn(i);
+  if (none !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: none }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
 }
 
@@ -1251,7 +1268,8 @@ const runsRow = (i: IntentView): boolean => i.parts.some((p) => p.part === "hit"
 function nextChips(i: IntentView): IntentChip[] {
   const first = "It waits this turn.";
   if (i.hesitate) return [{ glyph: "lost", n: null, times: 1, tip: `${first} It loses its move after that too.` }];
-  if ((i.nothing ?? null) !== null) return [{ glyph: "void", n: null, times: 1, tip: `${first} ${NOTHING_LINE[i.nothing!]}` }];
+  const none = nothingIn(i);
+  if (none !== null) return [{ glyph: "void", n: null, times: 1, tip: `${first} ${none}` }];
   return i.parts.flatMap((p) => (partsOf(p) ?? [{ glyph: "act", n: null, times: 1, line: sentence(i.text) }]).map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${first} After that it uses ${i.name}. ${x.line}` })));
 }
 
@@ -1394,10 +1412,10 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   // The cards in it are seen in it, and the one the row will leave there (foe-looks.ts), so its plate counts none.
   if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
   if (f.ask === "shell" && (f.n ?? 0) > 0) out.push({ glyph: "ring", n: f.n!, now: true, tip: { title: `${f.n} ${f.n === 1 ? "ring" : "rings"} on its shell`, line: "Each is in the number of its blow. Every card the shut shell stops breaks one." } });
-  if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
+  if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "ore", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
   if (f.ask === "household" && f.mines === "next") out.push({ glyph: "foe-pick", n: null, tip: { title: "Next turn he digs under a wall", line: "His pick will lie under your thickest wall, and that wall won't meet it. Guard laid before it will, and so will another wall." } });
-  if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
-  if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
+  if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "ore", n: f.n!, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
+  if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "ore", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
   if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, now: true, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
   if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
