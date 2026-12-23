@@ -5,7 +5,7 @@ import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
-import { fails, wingsHeard } from "./hurt.ts";
+import { fails, failsNow, wingsHeard } from "./hurt.ts";
 import { soundsByItself } from "./itself.ts";
 import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
@@ -87,6 +87,7 @@ export const audio: GameAudio<Shape> = {
     fails(model !== null && wingsHeard(page, obs, model.view), model?.shell.settings ?? null);
     return model?.comes?.hides === true && model.comes.who.length === 0 ? 22 : 0;
   },
+  muffled: failsNow,
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
