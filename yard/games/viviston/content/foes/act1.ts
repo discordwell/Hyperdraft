@@ -19,7 +19,7 @@ export const picket = foe({
 /** What can't be held? */
 export const greaser = foe({
   act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 4, hit: 6, share: 2, graze: 1 },
-  text: "Slides out of every hand. Squeezing does half. Burns us for {graze} a turn.",
+  text: "Slides out of every hand. Squeezing does half, a throw or a hit does all. Burns us for {graze} a turn.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {

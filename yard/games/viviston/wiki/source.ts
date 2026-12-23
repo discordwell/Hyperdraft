@@ -23,7 +23,7 @@ export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, 
 /** What the story says of things by the ids it gives them. */
 type ShipTold = { readonly looks: string };
 const shipTold = (id: string): ShipTold | undefined => ({ ...SHIPS, ...HARD, ...BOSSES } as Readonly<Record<string, ShipTold>>)[id];
-const personTold = (id: string): { readonly was: string; readonly habit: string; readonly onHer: string } | undefined => (TOLD as Readonly<Record<string, { readonly was: string; readonly habit: string; readonly onHer: string }>>)[id];
+const personTold = (id: string): { readonly was: string; readonly habit: string; readonly look: string } | undefined => (TOLD as Readonly<Record<string, { readonly was: string; readonly habit: string; readonly look: string }>>)[id];
 type TaleTold = { readonly picture: string; readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly then?: string; readonly without?: string }[] };
 /** The last ship's own way is a surprise, and so is whoever stands only beside it. */
 const lastGroup = Object.values(book.groups).find((g) => g.rank === "boss" && g.act === book.numbers.acts);
@@ -54,7 +54,7 @@ export function taleOf(id: string): Tale {
 }
 /** What somebody was before, what they do all day, and where they are on her; null until the story says. */
 export const wasOf = (id: string): string | null => personTold(id)?.was ?? null;
-export const habitsOf = (id: string): readonly string[] => { const p = personTold(id); return p === undefined ? [] : [p.habit, p.onHer]; };
+export const habitsOf = (id: string): readonly string[] => { const p = personTold(id); return p === undefined ? [] : [p.habit, p.look]; };
 
 /** What the story says between the acts, inside the last ship and at the end: each part of it shut until it is asked for. */
 const linesIn = (says: readonly Said[]): readonly string[] => says.map((x) => (typeof x === "string" ? x : x.says));

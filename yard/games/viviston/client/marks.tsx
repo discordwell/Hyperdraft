@@ -1,4 +1,4 @@
-// The small drawings: hands, containers, the marks of rules and stops, the Orders' ships in outline, and people.
+// The small drawings: hands, containers, the marks of rules and stops, ships in outline, and people.
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";

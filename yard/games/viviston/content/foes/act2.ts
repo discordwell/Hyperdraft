@@ -54,7 +54,7 @@ export const cutter = foe({
 /** What gets worse if you leave it? */
 export const kettle = foe({
   act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 6, times: 2, graze: 2 },
-  text: "Its shot is much larger after every turn that ends with no hand on it. Burns us for {graze} a turn, even caught.",
+  text: "After every turn that ends with no hand on it, its shot is {times:times} as large. Burns us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, graze(n.graze)],
   does: GRAZES,
   on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },

@@ -36,7 +36,7 @@ export const SIGNALS = {
   // The Approach.
   sister: {
     acts: [1],
-    picture: "A woman alongside, holding on to our ribs with four arms and pointing at us with three.",
+    picture: "A small old lady alongside, very upright, pointing at us with somebody else's arm.",
     says: ["One of you is my brother, she says, and he's still got my left arm.", "We asked round. Eleven of us think it might be them."],
     choices: [
       { id: "own", label: "Say sorry and pay for the arm", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
@@ -46,12 +46,12 @@ export const SIGNALS = {
   },
   usher: {
     acts: [1],
-    picture: "One cell off a ship of the Still, adrift on a length of drawn line, with somebody very long folded up in it.",
+    picture: "One pale stave of the Court's, adrift by itself, with a Melk gun wired to it and one shutter half open.",
     says: ["He was one degree too warm, he says, and the ship went on without him. It took him an hour to say it.", "He'd like to know where to put himself."],
     choices: [
       { id: "tow", label: "Take him back to his own side", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
-      { id: "tea", label: "Keep a warm hand on him and ask about the gate", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
-      { id: "gun", label: "Take the line off his cell", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }], then: "He held the other end. It went off anyway." },
+      { id: "tea", label: "Keep a warm hand on him and ask about The Harrow", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "gun", label: "Pull the Melk gun off his stave", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }], then: "It went off when we let go. That's what it's for." },
     ],
   },
   knocking: {
@@ -65,18 +65,18 @@ export const SIGNALS = {
   },
   asleep: {
     acts: [1],
-    picture: "A Sentry with nothing drawn, and one of the Drawn asleep in the middle knot.",
-    says: ["He's about nineteen, as they count it. The lines on both sides of him have been let go.", "So nobody's come to relieve him, and nobody's told him to stop. He's been on for nine days."],
+    picture: "A Raider with its engines cold and its ram shut, close enough to touch.",
+    says: ["There's one of the Melk in it, asleep. He's about nineteen, as they count it, and the other five places are empty.", "So nobody's come to relieve him, and nobody's told him to stop. He's been on for nine days."],
     choices: [
       { id: "blanket", label: "Put a heat blanket round him", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }], then: "It was a whole container of blankets. We gave him the lot." },
-      { id: "gun", label: "Lift the spar out of his lines", price: [{ v: "next", how: "tired" }], gain: [{ v: "card", id: "nightWatchman" }], then: "We were very careful. Everything aches." },
+      { id: "gun", label: "Lift the long lance off him without waking him", price: [{ v: "next", how: "tired" }], gain: [{ v: "card", id: "nightWatchman" }], then: "We were very careful. Everything aches." },
     ],
   },
 
   // Anywhere.
   rentedArm: {
     acts: [1, 2],
-    picture: "A man grown for measuring, all thin arms and fingertips, with a slate. He's looking at our arms.",
+    picture: "A man with a slate, and fingers as fine as wire. He's looking at our arms.",
     says: ["He'd like to hire one. He'll have it back by Thursday.", "We asked what for, and he said lifting."],
     choices: [
       { id: "hire", label: "Let him have one", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
@@ -84,8 +84,8 @@ export const SIGNALS = {
     ],
   },
   ticking: {
-    picture: "A Drawn spindle, stuck in our side up to the knot, and still winding.",
-    says: ["It's been there a week. We'd got used to it.", "The people who sleep next to it say it's speeding up."],
+    picture: "A Melk charge, stuck in our side up to the fuse, and the fuse is glowing.",
+    says: ["It's been there a week. We'd got used to it.", "The people who sleep next to it say it's getting warmer."],
     choices: [
       { id: "pull", label: "Pull it out and keep it", price: [{ v: "next", how: "wounded" }], gain: [{ v: "card", id: "stillTicking" }] },
       { id: "round", label: "Grow something round it", price: [{ v: "days", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
@@ -103,8 +103,8 @@ export const SIGNALS = {
   },
   afloat: {
     acts: [2, 3],
-    picture: "One of the Drawn, adrift, with every line round one of our fingers.",
-    says: ["He shot us on Tuesday. He brought it up himself.", "There's nobody before him now and nobody after, he says. He has a very strong grip."],
+    picture: "A Rook with its flame out, and its talons shut round one of our fingers.",
+    says: ["He shot us on Tuesday. He brought it up himself.", "His keel went on without him, he says. He has a very strong grip."],
     choices: [
       { id: "keep", label: "Keep hold of him", price: [{ v: "next", how: "tired" }], gain: [{ v: "person" }] },
       { id: "box", label: "Give him a container to live in", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "graveyard" }], then: "He called something back. It was directions." },
@@ -114,20 +114,20 @@ export const SIGNALS = {
   // The Cordon.
   tableLaid: {
     acts: [2],
-    picture: "One of the Drawn's ships, whole and still warm, and every knot in it untied.",
-    says: ["They've all let go. The ends are laid side by side, and somebody's taken trouble over it.", "There's nobody aboard, and no sign of a fight. They'd have been able to see the city from here."],
+    picture: "A long keel of the Bitaxi's, whole and still lit, with every perch on it empty.",
+    says: ["They've all gone. The lines are coiled and the garden's been watered, and somebody's taken trouble over it.", "There's nobody aboard, and no sign of a fight. They'd have been able to see the city from here."],
     choices: [
       { id: "eat", label: "Lie up against it while it's warm", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }] },
-      { id: "chair", label: "Pull out the line that all the others ran to", price: [{ v: "hurt", n: 8 }], gain: [{ v: "card", id: "captainsChair" }] },
+      { id: "chair", label: "Pull out the piece of the Court's that told it where to go", price: [{ v: "hurt", n: 8 }], gain: [{ v: "card", id: "captainsChair" }] },
     ],
   },
   dinner: {
     acts: [2],
-    picture: "A Poured hull, very close, with one pore open and something red at the bottom of it.",
-    says: ["There was a message. They'd like to talk first, and shoot after.", "We can't get in and they can't come out, so we've put a finger in the pore. Somebody's holding it. It's hot."],
+    picture: "A gallery of wet green glass, very close, with one of our fingers against it.",
+    says: ["There was a message. They'd like to talk first, and shoot after.", "We can't get in and they can't come out, so we've put a finger on the glass. Somebody's leaning on the other side of it. It's warm."],
     choices: [
       { id: "pudding", label: "Leave the finger there and let them talk", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
-      { id: "silver", label: "Break off a flake on the way out", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }], then: "They'd noticed before we'd got the hand away." },
+      { id: "silver", label: "Pull an old Melk blade out of their keel, and keep it", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }], then: "They'd noticed before we'd got the hand away." },
       { id: "now", label: "Say we'd as soon get it over with", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "containers", n: 3 }], then: "We think they were relieved." },
     ],
   },
@@ -143,8 +143,8 @@ export const SIGNALS = {
   },
   directions: {
     acts: [2],
-    picture: "Ten of them in a hull made for four, Drawn and Poured together, and all very young.",
-    says: ["They'd like to know which way Viviston is. We said there's a war on.", "They know, they said. That's why they can't ask anybody else."],
+    picture: "A Lapwing made for four, with a Melk engine bolted to it and every light it has on.",
+    says: ["There are ten in there, Melk and Bitaxi together, all very young. They'd like to know which way Viviston is. We said there's a war on.", "They know, they said. That's why they can't ask anybody else."],
     choices: [
       { id: "tow", label: "Take them in past the guns", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }], then: "They've got a floor in the north quarter. You can see their light." },
       { id: "swap", label: "Swap them a container to live in for their gun", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "common" }] },
@@ -153,18 +153,18 @@ export const SIGNALS = {
   },
   school: {
     acts: [2],
-    picture: "One wide vane of the Still's, with thirty of their young along the edge of it. The young ones are nearly warm.",
-    says: ["Is it alive, one of them asks. Can it wave?", "Please don't encourage them, says the teacher. It takes her a while."],
+    picture: "One long stave of the Court's, going past very slowly, with thirty shutters open along it.",
+    says: ["There's a child at each of them. Is it alive, one of them asks. Can it wave?", "Please don't encourage them, says the teacher. It takes her a while."],
     choices: [
       { id: "wave", label: "Wave", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "register" }] },
-      { id: "all", label: "Wave with everything we've got", price: [{ v: "next", how: "tired" }], gain: [{ v: "heal", n: 16 }], then: "They tipped the vane and sent us the sun off it, for an hour. All thirty of them, pulling." },
+      { id: "all", label: "Wave with everything we've got", price: [{ v: "next", how: "tired" }], gain: [{ v: "heal", n: 16 }], then: "They tipped the shutters and sent us the sun off them, for an hour. All thirty." },
     ],
   },
 
   // The Shadow.
   pilot: {
     acts: [3],
-    picture: "A pilot, grown into a small hull of his own, a good way off, and staying there.",
+    picture: "A pilot in a very small hull of his own, a good way off, and staying there.",
     says: ["He's to take us in, he says. He'll do it from where he is, if it's all the same to us."],
     choices: [
       { id: "fold", label: "Fold every arm away and keep still", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }], then: "He came alongside in the end. He was all right once he'd touched one." },
@@ -173,11 +173,11 @@ export const SIGNALS = {
   },
   wages: {
     acts: [3],
-    picture: "One of the Still, alone on a bare hull, with nine hundred portions of cold in rows.",
-    says: ["It's for the crew of the big ship, he says, and nobody's come for it.", "He can't go home until it's been taken."],
+    picture: "A bare hull of the Court's, two staves and a floor, with nine hundred meals on it in exact rows.",
+    says: ["There's one man with it. It's for the crew of the big ship, he says, and nobody's come for it.", "He can't go home until it's been taken."],
     choices: [
       { id: "all", label: "Take all nine hundred", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }], then: "It was packed in containers. We've kept the containers." },
-      { id: "table", label: "Take one, and ask if he needs all those guns", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
+      { id: "table", label: "Take one, and ask what else he'd like to be rid of", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
     ],
   },
   eastSide: {
@@ -193,7 +193,7 @@ export const SIGNALS = {
   // The ones that come back.
   maudBack: {
     after: "sister",
-    picture: "The same woman, with a bag, and one arm fewer than last time.",
+    picture: "The same old lady, with a bag, and a different left arm.",
     says: ["It was a nice arm, she says, but it wasn't mine. Now, which of you is he?", "We still don't know. She says she'll wait."],
     choices: [
       { id: "room", label: "Make room for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
@@ -221,17 +221,17 @@ export const SIGNALS = {
   },
   usherAgain: {
     after: "usher",
-    picture: "The same cell. The frost's gone off it, and so have most of the vanes.",
-    says: ["He's up four degrees now, he says, and he says it quite quickly.", "He's got orders to stop us. He wondered how we'd feel about that."],
+    picture: "The same stave. It's got a dent in it now, and every shutter's open.",
+    says: ["He's up four degrees now, he says, and he says it quite quickly.", "He's been told to stop us. He wondered how we'd feel about that."],
     choices: [
       { id: "stop", label: "Be stopped, so that he can say he did it", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "usherLast" }] },
-      { id: "seize", label: "Give him something to say he's seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }], then: "He held it for a while first. He said it was warm." },
+      { id: "seize", label: "Give him something he can say he's seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }], then: "He held it for a while first. He said it was warm." },
     ],
   },
   usherLast: {
     after: "usherAgain",
-    picture: "No cell this time. He's outside, with a heat blanket round him, and he's going our way.",
-    says: ["They can't follow what he says any more. He's too fast for them.", "He's on his way to the city, to ask for a body. He's stopped to let us go by."],
+    picture: "A heat blanket, very long, going our way, with no ship round it.",
+    says: ["It's him, and he's left the stave behind. They can't follow what he says any more. He's too fast for them.", "He's on his way to the city, to ask for a body. He's stopped to let us go by."],
     choices: [
       { id: "door", label: "Ask him in, where it's warm", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
       { id: "row", label: "Lend him an arm as far as the city", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 6 }], then: "It'll be back in the morning." },
@@ -240,7 +240,7 @@ export const SIGNALS = {
   supperPaid: {
     after: "knocking",
     picture: "The same container, swept out, with nobody in it.",
-    says: ["Whoever it was got off in the night. There's a note to say thank you for the blood, and sorry about the knocking. It's held down with a lump of slag.", "There's something under the floor."],
+    says: ["Whoever it was got off in the night. There's a note to say thank you for the blood, and sorry about the knocking. It's held down with a lump of iron.", "There's something under the floor."],
     choices: [
       { id: "under", label: "Look under the floor", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
       { id: "keep", label: "Leave it as it is for the next one", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }], then: "We had somebody within the hour." },
@@ -248,11 +248,11 @@ export const SIGNALS = {
   },
   blanketBack: {
     after: "asleep",
-    picture: "A Sentry a long way from its place, with our blankets wound in among the lines.",
+    picture: "A Raider a long way from its gang, with our heat blankets packed in round the engines.",
     says: ["He's not to let anybody by, he says, but he's only just got warm."],
     choices: [
       { id: "dark", label: "Wait until he's asleep again, to be polite", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "heal", n: 10 }] },
-      { id: "coat", label: "Give him a container for the gun they left him with", price: [{ v: "pay", n: 1 }], gain: [{ v: "card", id: "niceGun" }], then: "He says it's never been fired." },
+      { id: "coat", label: "Give him a container for the lance they left him with", price: [{ v: "pay", n: 1 }], gain: [{ v: "card", id: "niceGun" }], then: "He says it's never been fired." },
     ],
   },
   armBack: {
@@ -266,8 +266,8 @@ export const SIGNALS = {
   },
   register: {
     after: "school",
-    picture: "The same vane, and only the teacher on it.",
-    says: ["They've gone, she says. All thirty, in one night, towards the lights.", "She knows all their names. She'd like to go and call them."],
+    picture: "The same long stave, with one shutter open.",
+    says: ["It's the teacher. They've gone, she says. All thirty, in one night, towards the lights.", "She knows all their names. She'd like to go and call them."],
     choices: [
       { id: "ashore", label: "Take her in, with a container for a schoolroom", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }], then: "Twenty-nine answered. One was having knees put in." },
       { id: "tea", label: "Give her somewhere to sit first", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }], then: "She's got us all sitting up straight." },

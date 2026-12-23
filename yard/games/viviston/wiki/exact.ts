@@ -466,7 +466,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   turretC: [HARDER],
   turretD: [HARDER],
   knowYourStation: [HARDER, "It can be held and caught all the same, and then it does not fire."],
-  properDistance: ["As it backs off, every hand on it loses hold. If two thirds go at once, one tether comes, and the other when it is hurt again."],
+  properDistance: ["As it backs off, every hand on it loses hold."],
   thankYouForWaiting: ["Each time we take hold, take over, throw or hit, whatever it is done to. Letting go is free."],
   leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip is added up."],
   lightsOutAtNine: ["Turns are added up as they end. Of hands that have held as long, the one further left goes first. It lets go, but keeps its place and the grip it has. It is no use until it wakes."],

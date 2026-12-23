@@ -64,7 +64,7 @@ export const PEOPLE = {
       n: { turns: 2 }, text: "Any hand can throw a container, wreck or slug in the turn it grabs it.",
       on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
       asks: {
-        text: "No hand holds one for more than {turns:word} turns.",
+        text: "No hand holds a container, wreck or slug for more than {turns:word} turns.",
         on: { foesDone: (c, _a, n) => { for (const x of inHands(c)) if (x.held + 1 >= n.turns) for (const a of c.holders(x.id)) c.letGo(a, "made", x.id); } },
       },
     }),
@@ -72,7 +72,7 @@ export const PEOPLE = {
   ulla: {
     tier: "ship", looks: "clamp",
     fight: rule({
-      n: {}, text: "The first hand that would slip in a fight never tires again.",
+      n: {}, text: "The first hand that would slip in a fight holds on at grip one, and never tires again.",
       on: {
         slip: (c, a) => {
           if (!kept(a) && !isFirst(c, "ulla", 0, a.id)) return;
@@ -166,7 +166,7 @@ export const PEOPLE = {
   luis: {
     tier: "plain", looks: "plate",
     fight: rule({
-      n: { x: 2 }, text: "A hand that slips comes back next turn, with {x} more grip for the rest of the fight.",
+      n: { x: 2 }, text: "A hand that slips is back next turn, with {x} more grip each time for this fight.",
       on: {
         // A hand that held several things slips once.
         letGo: (c, a, n, l) => {
@@ -214,7 +214,7 @@ export const PEOPLE = {
   ngaire: {
     tier: "plain", looks: "net",
     fight: rule({
-      n: {}, text: "A hand that holds a container, wreck or slug can grab another one: they become one, their numbers added.",
+      n: {}, text: "A hand with a container, wreck or slug can grab another: they become one, numbers added.",
       on: {
         canAlso: (c, a, _n, id) => c.thing(a.on)?.card === null && c.thing(id)?.card === null,
         grab: (c, a) => {
@@ -225,7 +225,7 @@ export const PEOPLE = {
           c.memo(one, "ngaire", 1);
         },
       },
-      asks: { text: "They pay as one, too.", on: { grab: (c, a) => { const x = c.thing(a.on); if (x?.memo["ngaire"] === 1) c.memo(x, "each", 0); } } },
+      asks: { text: "With a wreck among them, they pay as one.", on: { grab: (c, a) => { const x = c.thing(a.on); if (x?.memo["ngaire"] === 1) c.memo(x, "each", 0); } } },
     }),
   },
   lucian: {
@@ -244,7 +244,7 @@ export const PEOPLE = {
   fatoumata: {
     tier: "plain", looks: "maw",
     fight: rule({
-      n: { x: 1 }, text: "One more place.",
+      n: { x: 1 }, text: "One more place: she has a hand more each turn.",
       on: { room: (_c, _a, n, r) => r + n.x },
       asks: {
         text: "The smallest container or wreck in her hands when a fight ends does not pay.",
@@ -319,7 +319,7 @@ export const PEOPLE = {
         },
       },
       asks: {
-        text: "Each of them is half as large.",
+        text: "Each of them is half as large, and pays in full.",
         on: {
           broke: (c, _a, n, what) => {
             for (const x of c.s.things) {
@@ -345,7 +345,7 @@ export const PEOPLE = {
   bernadette: {
     tier: "ship", looks: "mast", great: true,
     fight: rule({
-      n: { less: 1 }, text: "The first ship grabbed in a fight is caught that turn.",
+      n: { less: 1 }, text: "The first ship grabbed in a fight is caught that turn, whatever its pull.",
       on: {
         // A foe that nothing can catch does not wake her, and one that her hands catch by themselves costs nothing.
         grab: (c, _a, _n, id) => {
@@ -359,7 +359,7 @@ export const PEOPLE = {
         catches: (c, _a, _n, f) => f.memo["lifted"] === c.s.turn,
       },
       asks: {
-        text: "The turn after, she has {less:word} place fewer.",
+        text: "The turn after, she has {less:word} hand fewer.",
         on: {
           grab: (c, _a, n, id) => {
             const f = c.foe(id);
@@ -378,7 +378,7 @@ export const PEOPLE = {
   usher: {
     tier: "signal", looks: "bell", great: true,
     fight: rule({
-      n: {}, text: "The first hand to let go each turn is there again next turn.",
+      n: {}, text: "The first hand to let go, throw or slip each turn is there again next turn.",
       on: {
         letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
@@ -390,7 +390,7 @@ export const PEOPLE = {
   wilf: {
     tier: "signal", looks: "lamp", great: true,
     fight: rule({
-      n: { share: 2 }, text: "The first container, wreck or slug thrown each turn comes back to the hand that threw it, half as large.",
+      n: { share: 2 }, text: "The first container, wreck or slug thrown each turn comes back to its hand, half as large.",
       on: {
         threw: (c, a, n, t) => {
           if (!t.was || !isFirst(c, "wilf", c.s.turn, t.id)) return;
@@ -405,7 +405,7 @@ export const PEOPLE = {
   maud: {
     tier: "signal", looks: "mast", great: true,
     fight: rule({
-      n: { x: 3 }, text: "As a turn ends, each hand that did nothing hits the weakest ship for {x}.",
+      n: { x: 3 }, text: "As a turn ends, each empty hand that did nothing hits the weakest ship for {x}.",
       on: { empty: (c, a, n) => { const f = c.weakest(); if (f && !a.acted && !a.limp) c.hurt(f, n.x, a); } },
     }),
   },

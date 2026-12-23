@@ -25,20 +25,20 @@ export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
 /** Apart from the others: a signal may be called for the person it is about, by the same id. */
 export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   sister: "Somebody's Sister", usher: "One Degree Too Warm", knocking: "Knocking", asleep: "Nine Days On",
-  rentedArm: "An Arm for Hire", ticking: "Still Winding", vote: "The Vote", afloat: "A Strong Grip",
-  tableLaid: "All Untied", dinner: "Talk First", fairExchange: "The Fair Exchange", directions: "Ten in a Hull for Four", school: "Thirty on a Vane",
+  rentedArm: "An Arm for Hire", ticking: "Still Burning", vote: "The Vote", afloat: "A Strong Grip",
+  tableLaid: "Every Perch Empty", dinner: "Talk First", fairExchange: "The Fair Exchange", directions: "Ten in a Hull for Four", school: "Thirty at the Shutters",
   pilot: "The Pilot", wages: "Nine Hundred Portions", eastSide: "The East Quarter",
-  maudBack: "One Arm Fewer", wilfWrites: "A Card with a Hill", wilfBack: "A Good Coat", usherAgain: "Four Degrees Up", usherLast: "Going Our Way",
+  maudBack: "Another Left Arm", wilfWrites: "A Card with a Hill", wilfBack: "A Good Coat", usherAgain: "Four Degrees Up", usherLast: "Going Our Way",
   supperPaid: "Swept Out", blanketBack: "Our Blanket", armBack: "Back on Thursday", register: "Thirty Names",
 };
 
 export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
-  retiredGunner: "A Retired Gunner", dockWidow: "The Dock Widow", twoBrothersCrane: "Two Brothers with a Crane", pawnbroker: "The Pawnbroker", shipPieces: "A Ship in Pieces", collector: "The Collector",
-  deserter: "A Deserter", riggingSchool: "The Splicers", honestSmuggler: "An Honest Smuggler", understudy: "The Understudy", manKey: "A Man with a Key", lateShift: "The Late Shift",
-  someonesUncle: "Someone's Uncle", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Choir on Tour", nightPorter: "The Night Loader", bankrupt: "A Bankrupt", secondMate: "A Second Pilot",
-  orphanage: "The Orphanage", prisonBarge: "A Prison Transport", lodgingHouse: "The Long Berths", familyTooMany: "A Family with Too Many", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
-  boneSetter: "The Bone Setter", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "The Veterinary", tattooist: "A Skin Grower", dentist: "The Nerve Surgeon", carefulStudent: "A Careful Student",
-  bloodBank: "The Blood Bank", butcherArrears: "A Donor in Debt", volunteers: "The Volunteers", tiredRegiment: "A Tired Regiment", soupKitchen: "The Feeding Station", generousWhale: "A Generous Giant",
+  retiredGunner: "A Retired Gunner", dockWidow: "The Dock Widow", twoBrothersCrane: "Two Brothers with a Crane", pawnbroker: "A Parts Broker", shipPieces: "A Ship in Pieces", collector: "The Collector",
+  deserter: "A Deserter", riggingSchool: "The Splicers", honestSmuggler: "An Honest Smuggler", understudy: "A Relief Rigger", manKey: "A Man with a Key", lateShift: "The Late Shift",
+  someonesUncle: "An Old Salvager", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Crew Paid Off", nightPorter: "The Night Loader", bankrupt: "A Bankrupt", secondMate: "A Second Pilot",
+  orphanage: "The Orphanage", prisonBarge: "A Prison Transport", lodgingHouse: "The Long Berths", familyTooMany: "A Family of Nine", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
+  boneSetter: "The Bone Setter", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "A Field Surgeon", tattooist: "A Skin Grower", dentist: "The Nerve Surgeon", carefulStudent: "A Careful Student",
+  bloodBank: "The Blood Bank", butcherArrears: "A Donor in Debt", volunteers: "The Volunteers", tiredRegiment: "A Tired Regiment", soupKitchen: "The Feeding Station", generousWhale: "Another Ship Like Us",
 };
 
 export const STOP_NAMES: Record<StopKind, string> = { gate: "The way in", fight: "Fight", hard: "Prison ship", port: "Dock", quiet: "The drift", lifeboat: "Escape pod", graveyard: "Wreck field", signal: "Signal", boss: "The way out" };

@@ -1,4 +1,4 @@
-// Her body: the long hull with its heavy forehead, the cage of ribs and the crates it holds, the leaves that carry her heat away, and how all of it
+// Her body: the long hull with its heavy forehead, the cage of ribs and the crates it holds, the sails that carry her heat away, and how all of it
 // thickens and hardens as she grows.
 import { LAYER } from './field.ts';
 import type { V3 } from './sculpt.ts';
@@ -16,10 +16,10 @@ export const alongX = (at: number) => 8.3 - 16.4 * at;
 // x, up, down, half width, centre: as she sets out, and as she ends
 const GENTLE: readonly (readonly [number, number, number, number, number])[] = [
   [9.74, 0.5, 0.42, 0.46, 0.32], [9.67, 0.86, 0.68, 0.78, 0.31], [9.43, 1.15, 0.94, 1.04, 0.28], [8.95, 1.37, 1.16, 1.24, 0.22], [8.3, 1.5, 1.36, 1.38, 0.15], [7.2, 1.59, 1.66, 1.47, 0.06], [6.0, 1.62, 1.88, 1.51, 0.0], [4.8, 1.6, 1.97, 1.54, 0.0], [2.5, 1.62, 1.92, 1.55, 0.02],
-  [0, 1.62, 1.82, 1.55, 0.03], [-2.5, 1.56, 1.66, 1.5, 0.05], [-4.6, 1.38, 1.36, 1.3, 0.1], [-6.0, 1.02, 0.96, 0.94, 0.16], [-7.2, 0.74, 0.7, 0.66, 0.2], [-8.2, 0.6, 0.58, 0.52, 0.22], [-8.9, 0.5, 0.5, 0.44, 0.22], [-9.3, 0.2, 0.2, 0.18, 0.22]];
+  [0, 1.62, 1.82, 1.55, 0.03], [-2.5, 1.56, 1.66, 1.5, 0.05], [-4.6, 1.38, 1.36, 1.3, 0.1], [-6.0, 1.02, 0.96, 0.94, 0.16], [-7.2, 0.74, 0.7, 0.66, 0.2], [-8.2, 0.55, 0.53, 0.47, 0.22], [-8.9, 0.36, 0.36, 0.31, 0.22], [-9.3, 0.13, 0.13, 0.12, 0.22]];
 const TERRIBLE: typeof GENTLE = [
   [10.7, 0.62, 0.5, 0.56, 0.2], [10.6, 1.04, 0.8, 0.92, 0.2], [10.3, 1.36, 1.08, 1.2, 0.18], [9.7, 1.58, 1.34, 1.38, 0.14], [8.6, 1.68, 1.55, 1.48, 0.08], [6.8, 1.76, 1.75, 1.54, 0.06], [4.8, 1.9, 1.86, 1.66, 0.12], [2.8, 2.1, 1.95, 1.8, 0.2],
-  [0.2, 2.12, 1.8, 1.7, 0.2], [-2.6, 1.8, 1.45, 1.42, 0.12], [-5.0, 1.36, 1.1, 1.08, 0.05], [-6.8, 1.02, 0.86, 0.84, 0.06], [-8.4, 0.78, 0.68, 0.64, 0.16], [-9.6, 0.62, 0.56, 0.5, 0.26], [-10.4, 0.48, 0.46, 0.42, 0.32], [-10.8, 0.18, 0.18, 0.16, 0.34]];
+  [0.2, 2.12, 1.8, 1.7, 0.2], [-2.6, 1.8, 1.45, 1.42, 0.12], [-5.0, 1.36, 1.1, 1.08, 0.05], [-6.8, 1.02, 0.86, 0.84, 0.06], [-8.4, 0.78, 0.68, 0.64, 0.16], [-9.6, 0.55, 0.50, 0.44, 0.26], [-10.4, 0.34, 0.32, 0.29, 0.32], [-10.8, 0.13, 0.13, 0.12, 0.34]];
 
 function sample(t: typeof GENTLE, x: number, v: 1 | 2 | 3 | 4): number {
   if (x >= t[0]![0]) return t[0]![v];
@@ -32,6 +32,8 @@ function sample(t: typeof GENTLE, x: number, v: 1 | 2 | 3 | 4): number {
 
 /** Her sixteen racks: eight bays from the bow, two rows, on the side she shows. */
 export const BAYS = 8, FORE = 4.85, PITCH = 1.175, AFT = FORE - BAYS * PITCH;
+/** how far round from the top of her head the row of openings runs */
+export const ROW = 1.66;
 export type Rack = { readonly slot: number; readonly part: number; readonly paint: number; readonly crate: boolean };
 /** The middle of a rack. */
 export const bayOf = (B: Body, slot: number): V3 => { const x = FORE - PITCH * ((slot >> 1) + 0.5) - 0.02; return [x, B.mid(x) + 0.03 + (slot & 1 ? -0.385 : 0.385), B.wide(x) - 0.64]; };
@@ -57,7 +59,7 @@ export class Body {
     return 1 - Math.exp(-s * 0.55);
   }
   /** the whole length on the screen, flukes and all: middle and half */
-  span(): readonly [number, number] { const a = this.stern() - 3.2 - 0.7 * this.g, b = this.bow() + 0.2 * this.head; return [(a + b) / 2, (b - a) / 2]; }
+  span(): readonly [number, number] { const a = this.stern() - 3.2 - 0.6 * this.g, b = this.bow() + 0.2 * this.head; return [(a + b) / 2, (b - a) / 2]; }
   bow() { return lerp(9.74, 10.7, this.head); }
   stern() { return lerp(-9.3, -10.8, this.g); }
   /** a measure of her at x: between the two shapes, each read at the same share of its own bow or tail */
@@ -128,14 +130,11 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   // ---- the line of her back: low knots of bone under the skin
   const r = rng(`${seed}back`);
   for (let x = FORE + 1.4; x > end + 1.2; x -= PITCH / 2) S.tube([[x + 0.16, mid(x) + B.up(x) - 0.14, 0], [x - 0.02, mid(x) + B.up(x) + 0.035, 0], [x - 0.26, mid(x) + B.up(x) + 0.06 + 0.05 * hard, 0]], [0.13, 0.085, 0.03], { k: 0.17, flat: 1.4, blade: [0, 0, 1], fine: 2 });
-  // ---- leaves along it: thin skin on long spars, that give off her heat to the dark
-  const leaves: [number, number][] = [[2.7, 0.95], [0.45, 1.2], [-2.3, 1.0], [-5.05, 1.75], [-6.7, 0.9]];
-  if (g > 0.1) leaves.push([4.4, 0.9], [-3.7, 1.25], [-7.7, 0.8]);
-  if (g > 0.4) leaves.push([1.6, 1.3], [-1.0, 1.4], [3.6, 1.0], [5.6, 0.7]);
-  leaves.forEach(([x, h], i) => {
-    const long = h * (1 + 0.9 * hard * (0.7 + 0.6 * r())), lean = (i % 2 ? 0.3 : -0.2) + 0.3 * (r() - 0.5), rake = 0.62 + 0.25 * r() + 0.2 * hard;
-    leaf(S, [x, mid(x) + B.up(x) * 0.93, lean * 0.35], unit([-rake, 1, lean]), [-0.32 - 0.1 * r(), 0.02, 0.05 * lean], [1, 0.35, 0.35 * (i % 2 ? -1 : 1)], long, 0.2 + 0.075 * long, r);
-  });
+  // ---- sails along it, in two rows, that give off her heat to the dark
+  const sails: [number, number][] = [[2.7, 1.2], [0.45, 1.5], [-1.75, 1.7], [-3.95, 1.6]];
+  if (g > 0.1) sails.push([4.4, 1.0], [-5.1, 1.3], [-0.65, 1.5]);
+  if (g > 0.4) sails.push([1.6, 1.5], [-2.85, 1.6], [3.6, 1.2], [5.6, 0.8]);
+  sails.sort((a, b) => a[0] - b[0]).forEach(([x, h], i) => { const e = i % 2 ? 1 : -1; sail(S, [x, mid(x) + B.up(x) * 0.93, 0.16 * e], unit([-1, 0.44, 0.24 * e]), [-0.44, -1, 0.35 * e], h * (1.5 + 0.8 * hard), r); });
 
   // ---- ribs: slim frames that flow out of the spine and into the keel
   for (let i = 0; i <= BAYS; i++) {
@@ -172,29 +171,24 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
     S.sheet(10, 5, (u, v) => { const a = Math.sin(u * Math.PI), phi = 2.5 - (0.5 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.05 - 0.1 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', light: 0.22, free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
   }
 
-  // ---- the forehead: thick hide over bone, folded and split by everything she has come alongside of
-  const brow = nose - lerp(2.9, 3.6, hd), rb = rng(`${seed}brow`);
+  // ---- the forehead: what three hundred years of pushing against quays have made of it
+  const brow = nose - lerp(2.9, 3.6, hd);
   if (B.skull) helm(S, B, B.worn, nose, brow);
   if (hd > 0.5) braces(S, B, smooth(0.42, 1, hd), nose);
-  if (hd > 0.25) lamps(S, B, smooth(0.2, 1, hd), end);
-  if (B.worn < 0.6) for (let i = 0; i < 11; i++) { // pads of callus, one shoved over another, thickest where she meets a hull
-    const x = nose - 0.16 - 0.17 * i - 0.12 * rb(), phi = [0.2, -0.5, 0.95, -1.25, 1.6, 0.55, -0.1, 1.25, -0.85, 2.05, 0.75][i]!, F = B.frame(x, phi, 1, 0.965), w = 0.46 + 0.18 * rb();
-    S.sac(add(F.o, mul(F.n, -0.03)), unit(add(F.s, mul(F.f, 0.7 * (rb() - 0.5)))), F.n, w * 1.35, 0.075 + 0.025 * rb(), w * 0.6, { is: 'skin', k: 0.07 });
-  }
-  // what a hull left in her: long furrows with a healed lip on either side
+  if (B.worn < 0.6) callus(S, B, nose);
+  // what a hull left in her: long ridges, healed a lifetime ago
   for (const [x0, p0, x1, p1, w] of [[1.1, 0.35, 3.0, 0.72, 0.05], [1.45, 0.5, 3.3, 0.9, 0.035], [0.7, 1.35, 2.2, 1.72, 0.045], [2.2, -0.5, 4.1, -0.3, 0.05], [2.7, 1.2, 4.1, 1.05, 0.03]] as const) {
     const P = [0, 0.35, 0.7, 1].map((t) => B.at(nose - lerp(x0, x1, t), lerp(p0, p1, t) + 0.05 * Math.sin(t * 5), 1.0));
-    S.tube(P, [0.02, w * 2.4, w * 2.1, 0.02], { k: 0.12, fine: 4 }); S.tube(P.map((p) => mul(p, 1)), [0.01, w, w * 0.8, 0.01], { is: 'raw', layer: LAYER.CUT, k: 0.07, fine: 4 });
+    S.tube(P, [0.02, w * 1.9, w * 1.6, 0.02], { k: 0.10, fine: 4 }); S.tube(P, [0.01, w * 0.7, w * 0.6, 0.01], { is: 'horn', k: 0.05, fine: 4 });
   }
   for (const s of both) {
-    // small openings, shut most of the time, no two alike: she breathes nothing, they let go of what she has no use for
-    for (const [x, phi, z] of [[1.0, 1.2, 1], [1.62, 1.42, 0.62], [1.5, 0.98, 0.5], [2.3, 1.2, 0.72], [2.75, 1.55, 0.42], [3.1, 1.02, 0.36]] as const) {
-      const c = B.at(FORE + x, phi * s, 1.0), n = B.frame(FORE + x, phi * s, 1).n, y: V3 = [0.35 + 0.4 * Math.sin(x * 7), 1, 0];
-      S.ring(c, n, y, 0.15 * z, 0.062 * z, { squash: 1.35, k: 0.07, fold: 0.016 * z, folds: 9 }); S.sac(c, n, y, 0.13, 0.15 * z, 0.075 * z, { is: 'wet', layer: LAYER.CUT, k: 0.05 });
+    // one row of small openings: she breathes nothing, they let go of what she has no use for
+    for (let i = 0; i < 6; i++) {
+      const x = FORE + 0.75 + 0.47 * i, c = B.at(x, ROW * s, 1.0), n = B.frame(x, ROW * s, 1).n, y: V3 = [0.25, 1, 0];
+      S.ring(c, n, y, 0.095, 0.045, { squash: 1.35, k: 0.06, fold: 0.01, folds: 9 }); S.sac(c, n, y, 0.11, 0.095, 0.05, { is: 'wet', layer: LAYER.CUT, k: 0.04 });
     }
-    // small leaves under her, before and behind
-    leaf(S, B.at(-5.5, 2.35 * s, 0.9), unit([-0.9, -0.42, 0.42 * s]), [-0.1, -0.12, 0], [0.45, -1, 0.3 * s], 2.0 + 0.9 * g, 0.36, r);
-    leaf(S, B.at(6.6, 2.75 * s, 0.92), unit([-0.75, -0.6, 0.35 * s]), [-0.2, 0, 0], [0.8, -0.8, 0.3 * s], 1.1 + 0.6 * g, 0.27, r);
+    // sails under her, before and behind
+    sail(S, B.at(-5.2, 2.35 * s, 0.9), unit([-1, -0.62, 0.4 * s]), [-0.62, 1, 0], 2.1 + 0.9 * g, r); if (g > 0.1) sail(S, B.at(-4.2, 2.35 * s, 0.9), unit([-1, -0.62, 0.4 * s]), [-0.62, 1, 0], 1.9 + 0.8 * g, r);
     // soft vents at the root of the tail, lidded, a breath of light in each
     for (let i = 0; i < 3; i++) {
       const x = -5.35 - 0.62 * i, p = B.at(x, 1.42 * s, 0.98), z = 1 - 0.14 * i, up: V3 = [0.32, 1, 0], n = unit([-0.45, 0.05, s]);
@@ -215,7 +209,7 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
     limb(S, rng(`${seed}arm${i}`), o, s, lerp(1.0, 1.6, g) * (i < 4 ? 1 : 0.85), g);
   }
   S.part = 0;
-  // ---- she grows lopsided: a hunched shoulder to starboard, one great leaf off the line, long feelers that trail on that side
+  // ---- she grows lopsided: a hunched shoulder to starboard, one great sail off the line, long feelers that trail on that side
   const hump = smooth(0.15, 0.5, g), tower = smooth(0.35, 0.75, g), trail = smooth(0.2, 0.7, g);
   if (hump > 0) {
     const c = B.at(4.1, 0.62, 0.86);
@@ -226,7 +220,7 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
       S.tube([B.at(x0, a + 0.25, 0.96), B.at(lerp(x0, mx, 0.5), a + 0.05, 1.03 + 0.16 * hump), B.at(mx, lerp(a, b2, 0.4), 1.05 + 0.24 * hump), B.at(lerp(mx, x1, 0.6), lerp(a, b2, 0.8), 1.02 + 0.08 * hump), B.at(x1, b2, 0.95)], [0.03, w, w * 1.35, w * 0.8, 0.02], { k: 0.24, is: i % 3 === 1 ? 'tendon' : 'skin', fine: 4 });
     }
   }
-  if (tower > 0) leaf(S, [2.0, mid(2) + B.up(2) * 0.9, 0.5], unit([-0.5, 1, 0.28]), [-0.4, 0, 0], [1, 0.4, -0.3], 1.5 + 2.3 * tower, 0.5, r);
+  if (tower > 0) sail(S, [2.0, mid(2) + B.up(2) * 0.9, 0.5], unit([-1, 1.2, 0.34]), [-1, -0.8, 0], 1.6 + 2.6 * tower, r);
   const rf = rng(`${seed}feel`);
   for (let i = 0; i < Math.round(9 * trail); i++) {
     const x = lerp(5.4, -5.2, (i + rf() * 0.6) / 9), s = i % 4 === 3 ? -1 : 1, a = B.at(x, (2.1 + 0.5 * rf()) * s, 0.95), long = (2.6 + 3.2 * rf()) * trail, w = 0.075 + 0.05 * rf(), y = 0.55 + 0.35 * rf();
@@ -252,30 +246,34 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
 }
 
 /**
- * One of her radiators: a leaf of skin on a long spar of cartilage, with thinner ones raked out from it to the edge. It leaves her at `root`, goes the way
- * `way` for `long`, bent by `bend` more and more, and lies flat along `chord`.
+ * One of her radiators: a long narrow sail of skin on one straight spar of tendon, swept back to a point. The spar leaves her at `root` and goes `way` for
+ * `long`; the skin hangs behind it, to the side `behind`.
  */
-function leaf(S: Sculpt, root: V3, way: V3, bend: V3, chord: V3, long: number, wide: number, r: () => number): void {
-  const spar = (t: number): V3 => add(root, add(mul(way, long * t), mul(bend, long * t * t))), c = unit(add(chord, mul(way, -dot(chord, way)))), n = unit(cross(way, c)), m = Math.round(6 + 2.2 * long), z = 0.55 + 0.2 * long;
-  // narrow where it leaves her, widest past the middle, and a blunt end
-  const half = (t: number) => wide * smooth(-0.05, 0.42, t) * (1 - 0.12 * t) * Math.sqrt(Math.max(0, 1 - clamp((t - 0.80) / 0.2) ** 2)), cup = 0.10 + 0.14 * r(), from = 0.09, tilt = r() * 6;
-  /** a place on it: q -1 .. 1 across, v 0 .. 1 along; the edge runs a little uneven, as a grown thing does */
-  const on = (q: number, v: number): V3 => { const a = Math.abs(q), t = lerp(from, 0.995, v); return add(spar(t), add(mul(c, q * half(t) * (1 + 0.05 * Math.sin(v * 13 + tilt + q * 2) * a)), mul(n, wide * (cup * a * a + 0.09 * a * Math.sin(v * 7 + tilt + q))))); };
-  S.tube([spar(-0.09), spar(0), spar(0.1), spar(0.24)], [0.15 * z, 0.13 * z, 0.08 * z, 0.05], { k: 0.17, fine: 3, u1: 0.04 });
-  S.thread([0.18, 0.4, 0.6, 0.8, 0.99].map(spar), [0.055, 0.038, 0.026, 0.016, 0.005].map((w) => w * (0.5 + 0.5 * z)), { is: 'tendon', u0: 0.03, u1: 0.3, fine: 3 });
-  // two more spars that leave the first near her and run beside it to the end
-  for (const s of [1, -1]) S.thread([0.02, 0.18, 0.4, 0.62, 0.82, 0.96].map((v, i) => on(s * [0.1, 0.42, 0.56, 0.6, 0.6, 0.5][i]!, v)), [0.030, 0.022, 0.016, 0.012, 0.008, 0.002].map((w) => w * z), { is: 'tendon', sides: 5, fine: 3, u0: 0, u1: 0.28 });
-  S.sheet(14, m * 3, (u, v) => on(u * 2 - 1, v), { is: 'skin', free: (_u, v) => 0.3 * v * v, far: (u, v) => clamp(0.84 * v + 0.26 * Math.abs(u * 2 - 1) ** 3) });
+function sail(S: Sculpt, root: V3, way: V3, behind: V3, long: number, r: () => number): void {
+  const c = unit(add(behind, mul(way, -dot(behind, way)))), n = unit(cross(way, c)), z = 0.5 + 0.16 * long, wide = 0.14 + 0.13 * long, sag = 0.10 + 0.05 * r(), spar = (t: number): V3 => add(root, mul(way, long * t));
+  S.tube([spar(-0.08), spar(0), spar(0.07), spar(0.17)], [0.14 * z, 0.12 * z, 0.075 * z, 0.05], { k: 0.16, fine: 3, u1: 0.03 });
+  S.thread([0.12, 0.35, 0.6, 0.85, 1.03].map(spar), [0.06, 0.048, 0.034, 0.02, 0.004].map((w) => w * z), { is: 'tendon', u0: 0.02, u1: 0.22, fine: 2 });
+  // nearly as wide as it will be from low down, and drawn out to a point; a narrow strip of it lies before the spar
+  const over = (t: number) => wide * smooth(-0.02, 0.24, t) * (1 - 0.25 * t) * Math.max(0, 1 - (t / 0.99) ** 3.2) ** 0.8;
+  S.sheet(8, Math.round(6 + 4 * long), (u, v) => { const t = lerp(0.05, 0.985, v), q = lerp(-0.13, 1, u); return add(spar(t), add(mul(c, q * over(t)), mul(n, over(t) * (sag * Math.sin(q * 2.6) + 0.05 * q * Math.sin(v * 8 + long * 3))))); }, { is: 'skin', sail: long, free: (u, v) => 0.22 * v + 0.05 * u });
 }
 
-/** What stands round her stern: five long leaves, as large as anything on her, since that is where she is hottest. */
+/** What stands at her stern, where she is hottest: two ranks of sails, one above and one below, one close behind the other. */
 function stern(S: Sculpt, B: Body, end: number, g: number): void {
-  const o: V3 = [end + 0.5, B.mid(end), 0], size = lerp(1, 1.2, g), r = rng('stern');
-  // round her axis from straight up, how far out from it, how long, how wide, how far its face is turned to us
-  const A = [[0.05, 1.02, 3.5, 0.44, 0.3], [0.4, 0.5, 4.0, 0.46, -0.3], [1.5, 0.1, 3.5, 0.4, 0.55], [2.8, 0.45, 3.9, 0.46, 0.35], [3.15, 0.98, 3.3, 0.43, -0.4]] as const;
-  for (const [phi, open, long, wide, turn] of A) {
-    const out: V3 = [0, Math.cos(phi), Math.sin(phi)], way = unit([-Math.cos(open), out[1] * Math.sin(open), out[2] * Math.sin(open)]), across = cross([1, 0, 0], out);
-    leaf(S, add(o, mul(out, 0.22)), way, mul(out, -0.10), add(mul(out, Math.cos(turn)), mul(across, Math.sin(turn))), long * size, wide * size, r);
+  const r = rng('stern'), n = g > 0.4 ? 6 : 5;
+  for (const e of [1, -1]) for (let i = 0; i < n; i++) {
+    const x = end + 0.25 + 0.62 * i, long = lerp(4.3, 2.4, i / (n - 1)) * lerp(1, 1.22, g) * (e > 0 ? 1 : 0.94);
+    sail(S, [x, B.mid(x) + e * B.up(x) * 0.7, 0], unit([-1, 0.6 * e, i % 2 ? 0.14 : -0.14]), [-0.6, -e, 0.3], long, r);
+  }
+}
+
+/** The hide she pushes with: a few broad plates of it, worn smooth, that lie over the end of her with a thick edge behind. */
+function callus(S: Sculpt, B: Body, nose: number): void {
+  for (const [back, thick] of [[2.5, 0.045], [1.45, 0.095]] as const) {
+    const M: Station[] = []; for (let x = nose - back; x < nose - 0.02; x += back / 9) { const k = lerp(0.95, 1 + thick, smooth(0, 0.16, x - nose + back)); M.push([x, B.mid(x), 0, B.up(x) * k, B.up(x) * k, B.wide(x) * k]); }
+    S.loft(M, { k: 0.02 });
+    // between one plate and the next
+    for (const phi of back > 2 ? [0.62, 1.42, 2.5, -0.35, -1.2, -2.0] : [0.22, 1.08, 2.0, -0.7, -1.6, -2.6]) S.tube([0, 0.3, 0.65, 1].map((t) => { const x = nose - back - 0.05 + (back - (back > 2 ? 1.0 : 0.25)) * t; return B.at(x, phi + 0.07 * Math.sin(t * 5 + phi * 3), 1.015 + thick); }), [0.10, 0.085, 0.085, 0.06], { layer: LAYER.CUT, k: 0.05, fine: 3 });
   }
 }
 
@@ -293,22 +291,9 @@ function helm(S: Sculpt, B: Body, worn: number, nose: number, brow: number): voi
 /** Late, bone runs back from the forehead over her cheeks to the first rib, and takes what the forehead is given. */
 function braces(S: Sculpt, B: Body, q: number, nose: number): void {
   for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
-    const phi = 0.5 + 0.42 * i, w = (0.19 - 0.03 * i) * (0.5 + 0.5 * q), P = [0, 0.25, 0.5, 0.75, 1].map((t) => B.at(lerp(nose - 1.3 - 0.2 * i, FORE + 0.15, t * (0.6 + 0.4 * q)), (phi + 0.12 * Math.sin(t * 3 + i)) * s, 1.03 + 0.05 * Math.sin(t * Math.PI)));
+    const phi = 0.3 + 0.36 * i, w = (0.19 - 0.03 * i) * (0.5 + 0.5 * q), P = [0, 0.25, 0.5, 0.75, 1].map((t) => B.at(lerp(nose - 1.3 - 0.2 * i, FORE + 0.15, t * (0.6 + 0.4 * q)), (phi + 0.12 * Math.sin(t * 3 + i)) * s, 1.03 + 0.05 * Math.sin(t * Math.PI)));
     S.tube(P, [w * 1.2, w, w * 0.85, w * 0.7, w * 0.4], { is: 'bone', layer: LAYER.INNER, k: 0.12, fine: 4, flat: 1.4, blade: [0, Math.cos(phi), Math.sin(phi) * s] });
     for (const t of [0.35, 0.7]) S.tube([B.at(lerp(nose - 1.3, FORE + 0.15, t), (phi - 0.2) * s, 0.98), B.at(lerp(nose - 1.3, FORE + 0.15, t + 0.03), (phi + 0.05) * s, 1.1), B.at(lerp(nose - 1.3, FORE + 0.15, t + 0.02), (phi + 0.27) * s, 0.98)], [0.09, 0.05, 0.09], { is: 'tendon', k: 0.1, fine: 4 });
   }
 }
-/** Lights of her own, let into the ribs and the tail: the further she has come, the more of them are lit, from the tail forward. */
-function lamps(S: Sculpt, B: Body, q: number, end: number): void {
-  const at: [number, number, number][] = [];
-  for (let i = 0; i < 9; i++) at.push([end + 1.0 + i * 0.52, 1.3 + 0.12 * Math.sin(i * 1.7), 0.7 + 0.04 * i]);
-  for (let i = BAYS; i >= 0; i--) for (const t of [0.3, 0.46, 0.62]) at.push([FORE - i * PITCH - 0.3 * Math.sin(t * Math.PI) + 0.1, lerp(0.42, 2.55, t), 1 - 0.25 * Math.abs(t - 0.46) * 6]);
-  for (const s of [1, -1]) at.slice(0, Math.round(q * at.length)).forEach(([x, phi, z]) => {
-    const p = B.at(x, phi * s, 1.035), n = B.frame(x, phi * s, 1).n;
-    S.sac(p, n, [0.25, 1, 0], 0.07 * z, 0.2 * z, 0.14 * z, { k: 0.1 });
-    S.ring(add(p, mul(n, 0.075 * z)), n, [0.25, 1, 0], 0.115 * z, 0.032 * z, { squash: 1.5, k: 0.03, layer: LAYER.INNER }); // a lid about it
-    S.sac(add(p, mul(n, 0.085 * z)), n, [0.25, 1, 0], 0.075 * z, 0.135 * z, 0.085 * z, { is: 'wet', glow: 0.78, k: 0.012, layer: LAYER.INNER });
-  });
-}
-
 export { inFrame };

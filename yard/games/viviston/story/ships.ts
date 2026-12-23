@@ -213,7 +213,7 @@ export const HARD = {
     does: "Any hand still on it when the turn ends comes away with a wound, unless it's caught.",
     asks: "Can you fight without holding on?",
     parts: ["goodSilver", "coatHooks", "hatStand"],
-    cell: "Four of the blades went through her fist. They'd stopped cutting.",
+    cell: "She had hold of four of the blades. They'd stopped cutting.",
   },
   knowYourStation: {
     name: "Rank", act: 2, prisoner: "keepDry",
@@ -233,11 +233,11 @@ export const HARD = {
   },
   leastSaid: {
     name: "Eider", act: 2, prisoner: "lunt",
-    looks: "Layer on layer of thin loose blades, down to nobody knows where.",
+    looks: "Layer on layer of thin loose blades.",
     does: "A great blow is lost among the blades. Only a small one goes in, and it has to be smaller every turn.",
     asks: "What have you got that's small?",
     parts: ["fishSlice", "politeCough", "umbrella"],
-    cell: "She was spread flat between two of the blades. She'd heard us coming for two days.",
+    cell: "She was sitting very upright between two of the blades. She'd heard us coming for two days.",
   },
   lightsOutAtNine: {
     name: "Curfew", act: 3, prisoner: "bashir",
@@ -253,7 +253,7 @@ export const HARD = {
     does: "Every second turn it passes over us. Every hand lets go, and our containers are back where they were.",
     asks: "What can you finish in two turns?",
     parts: ["bootScraper", "stillTicking", "somebodysAnchor"],
-    cell: "They'd rolled him up twice. He'd come open again, on the side with the sun.",
+    cell: "They'd shut him in the dark twice. He'd found the one shutter that gets the sun.",
   },
   weDontDoThatHere: {
     name: "Edict", act: 3, prisoner: "esperanza",
@@ -279,7 +279,7 @@ export const BOSSES = {
     name: "The Winter Garden", act: 2, frees: "obuya",
     looks: "Three keels, forests behind glass, and a hedge of lances in front of it.",
     does: "We can't reach it. Every hand on the tether hauls in one length, and it fires all the way in.",
-    half: "Each time a third of it is gone it backs off, and there's another tether.",
+    half: "Once half of it is gone it backs off, and there's another tether.",
     asks: "How many hands do you put on the rope, with holes in you?",
     parts: ["longNose", "dogLead", "niceGun"],
   },

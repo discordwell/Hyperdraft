@@ -10,7 +10,7 @@ export const ARMS = {
   davit: {
     boss: 1, looks: "hook",
     fight: rule({
-      n: {}, text: "The hand in it never tires, and never lets go of anything before that is gone.",
+      n: {}, text: "The hand in it never tires, and lets go only by throwing or when what it holds is gone.",
       on: { tire: (_c, _a, _n, t) => Math.min(0, t), slip: () => true, canDrop: () => false },
     }),
   },
@@ -40,7 +40,7 @@ export const ARMS = {
   redArm: {
     boss: 2, looks: "heart",
     fight: rule({
-      n: { places: 3, itself: 1 }, text: "{places:word} places, on turns that begin with an open wound. None on others.",
+      n: { places: 3, itself: 1 }, text: "{places:word} places, on turns that begin with a wound no hand is on. None on others.",
       on: { room: (c, _a, n, r) => r - n.itself + (c.openWounds().length > 0 ? n.places : 0) },
     }),
   },

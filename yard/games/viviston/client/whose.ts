@@ -11,5 +11,8 @@ const NAMES: Readonly<Record<People, string>> = { melk: "Melk", bitaxi: "Bitaxi"
 const BY: ReadonlyMap<string, People> = new Map((Object.keys(OFF) as People[]).flatMap((people) => OFF[people].map((id) => [id, people] as const)));
 /** The people whose ship this part was cut from; null: it is ours. */
 export const madeBy = (id: string): People | null => BY.get(id) ?? null;
-/** The same as a part's picture says it. */
-export const whose = (id: string): string => { const people = madeBy(id); return people === null ? "ours" : `off the ${NAMES[people]}`; };
+/**
+ * The same as a part's picture says it. `wreck`: it still lies in one, and that ship may have had it off somebody else, so
+ * nobody is named there (asked for so by the lead, 2026-12-23).
+ */
+export const whose = (id: string, wreck = false): string => { const people = madeBy(id); return people === null ? "ours" : wreck ? "taken" : `off the ${NAMES[people]}`; };

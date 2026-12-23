@@ -49,7 +49,7 @@ export const blockship = foe({
 /** What are you saving, if not for this? */
 export const ram = foe({
   act: 3, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 43, turns: 3, graze: 1 },
-  text: "Comes in every {turns:word} turns, with its whole mass at once. Burns us for {graze} each time it sets out, even caught.",
+  text: "Comes in every {turns:word} turns, with its whole mass at once, unless it's caught on that very turn. Burns us for {graze} each time it sets out, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }, graze(n.graze)],
   does: GRAZES,
 });

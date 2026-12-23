@@ -65,9 +65,11 @@ function beat(): void {
   beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (0.97 + Math.random() * 0.06));
 }
 
-/** The Melk and the Bitaxi are never twice the same; the Court is. */
+/** Never twice the same; but the same within one moment, for the shell makes one sound of two that are alike. */
+const varied = (): number => 0.96 + 0.08 * ((Math.floor(performance.now() / 150) * 0.618) % 1);
+/** The Melk and the Bitaxi are varied; the Court is always the same. */
 function theirs(what: "comes" | "shot" | "grip" | "squeeze" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
-  say(`${what}.${whose}`, { ...how, rate: whose === "court" ? rate : rate * (0.96 + Math.random() * 0.08) });
+  say(`${what}.${whose}`, { ...how, rate: whose === "court" ? rate : rate * varied() });
 }
 const size = (n: number, some: number, much: number): 1 | 2 | 3 => (n >= much ? 3 : n >= some ? 2 : 1);
 
