@@ -575,7 +575,9 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
     const worn = props.inRow?.has(b.uid) === true ? null : wornBy(on, b);
     const whole = cellAt(course, b.at, b.width);
     // On a phone the 0 of a card spent on a step stands clear above what she is spared.
-    const cell = phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - sparedDown(slides)) } : whole;
+    // With a card picked up the number of what comes up through the block stands within it, so on the desk the mark of what stands there goes above that (2026-12-23: the Great Digger's blow lay under the mark of the wall he throws down).
+    const over = !phone && b.stands && props.picked != null && signsAt(on, b.at, b.uid, b.width).some((s) => ON_SLAB.has(s.kind) && s.kind !== "staffed" && s.n !== undefined);
+    const cell = over ? { ...whole, h: whole.h - TAG.desk.h * .8 * 1.08 + 6 } : phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - sparedDown(slides)) } : whole;
     if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : !phone && manAt(on, b) ? { ...cell, w: cell.w * BESIDE_MAN } : cell, b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {

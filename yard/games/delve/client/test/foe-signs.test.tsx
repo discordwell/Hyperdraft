@@ -408,6 +408,17 @@ describe("the Great Digger on the page before Work", () => {
     expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."]]);
   });
 
+  // Regression (2026-12-23, seen in The Low Gallery): with a card picked up the 28 lay under the mark of the wall he throws down.
+  it("keeps the number of what comes up clear of the mark on the wall he throws down, on the desk with a card picked up", () => {
+    const s = under("delver2", ["pick", { stands: { kind: "wall", health: 90 } }]), page = dragging(s, "desk", s.uids[0]!, 3);
+    const px = (at: string, side: string): number => Number(at.match(new RegExp(`${side}:([\\d.]+)px`))![1]);
+    const slab = page.match(/data-slab="dug"[^>]*style="([^"]*)"/)![1]!;
+    const marks = [...page.matchAll(/<span style="([^"]*)"><span data-sign="(\w+)"/g)].map((m) => ({ kind: m[2]!, left: px(m[1]!, "left"), foot: px(m[1]!, "top") + px(m[1]!, "height") })).filter((m) => m.left === px(slab, "left"));
+    expect(marks).toHaveLength(1);
+    // The number stands within the block's foot, 38 px at .8 high.
+    expect(marks[0]!.foot).toBeLessThanOrEqual(px(slab, "top") + px(slab, "height") - 38 * 0.8);
+  });
+
   it("shakes the ground of that block as a card is held over it, and of no other", () => {
     const s = under("delver2", ["pick", null, null, { stands: "cairn" }]), pick = s.uids[0]!;
     for (const box of ["desk", "phone"] as const) {

@@ -595,6 +595,17 @@ describe("what waits past the light", () => {
       }
     });
 
+  // Regression (2026-12-23, seen beside the Lamp-thief on Hard): the Hound and the Lamp-eater that wait for turns 2 and 3
+  // lay half over each other in the dark, one beast, while the places kept for them stood empty.
+  for (const { name, box } of boxes)
+    it(`stands two side by side where the line keeps places for them, over no foe that stands, at ${name}`, () => {
+      const shapes = { foes: [wolf], told: [wolf, wolf] }, l = fightLayout(box, [1], 2, 5, 8, shapes, 3, 3), [a, b] = l.told.map((f) => figureBox(f, wolf));
+      expect(b!.x + b!.w).toBeLessThanOrEqual(a!.x);
+      expect(b!.x).toBeGreaterThan(l.figures[1]!.plate.x + l.figures[1]!.plate.w);
+      expect(a!.x + a!.w).toBeLessThanOrEqual(box.size.w);
+      if ("columns" in l) expect((l.columns as { id: string; r: { x: number } }[]).find((c) => c.id === "rim")!.r.x).toBeLessThanOrEqual(b!.x + 1);
+    });
+
   // Regression (a player's notes on a Hard run, 2026-12-22): a Mender of the second wave stood behind the wolf the noise
   // woke, and the wolf's chip, lifted by its place, lay on the Mender's.
   for (const { name, box } of boxes)
