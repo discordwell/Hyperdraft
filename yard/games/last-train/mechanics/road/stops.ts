@@ -20,11 +20,11 @@ import { ASK_ROWS } from "./ask.ts";
 import type { Bill } from "./bills.ts";
 import { rehang } from "./bills.ts";
 import type { Standing } from "./chart.ts";
-import { standsAt, stopKey } from "./chart.ts";
+import { keepStanding, standsAt, stopKey } from "./chart.ts";
 import { offersAt } from "./offers.ts";
 import { leaveOthers, riderChoice, standing, stoodBefore } from "./riders.ts";
 import type { At } from "./steps.ts";
-import { asksWords, billOf, canTake, givesWords, stepsWorth, takeSteps } from "./steps.ts";
+import { asksWords, billOf, canTake, givesWords, shortWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
 import { AS_IT_IS, weighed } from "./worth.ts";
@@ -35,8 +35,8 @@ const ON = "on";
 /** What Ezra's knowing the works is worth at each Unknown stop. */
 export const EZRA_PAYS = 15;
 
-/** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
-export type Way = { readonly payload: string; readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly worth: number; readonly bill?: Bill };
+/** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said, and `short`, why not. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
+export type Way = { readonly payload: string; readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly short?: string; readonly worth: number; readonly bill?: Bill };
 
 /** What the train stands at. `scenes`: the story's scenes said as it comes there (content/seams.ts `STOP_SCENES`), in order. */
 export type StopNow = {
@@ -99,8 +99,9 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
   const ways = choices.map((c): Way => {
     const at: At = { game, run, r, stop: stop.id, choice: c.key };
     const can = canTake(at, c.steps);
+    const short = shortWords(at, c.steps);
     const bill = billOf(at, c.steps);
-    return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, worth: can ? stepsWorth(at, c.steps) : 0, ...(bill === null ? {} : { bill }) };
+    return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, ...(short === null ? {} : { short }), worth: can ? stepsWorth(at, c.steps) : 0, ...(bill === null ? {} : { bill }) };
   });
   return { ...base, ways: [...ways, { payload: ROAD_ACT + ON, name: LEAVE[kind], asks: "", gives: "", can: true, worth: AS_IT_IS }], asking: false };
 }
@@ -115,13 +116,14 @@ const answered = (run: RunState, r: TrainRun, stop: MapStop, how: string | null)
   onRoad(offRoad(r, "ask"), { answered: stopKey(run, stop), ...(how === null ? {} : { met: [...(roadOf(r).met ?? []), how] }) });
 
 /** Takes a choice of the stop the train stands at. `scenes`: every scene the story has for a stop (content/seams.ts). */
-export function takeAtStop(sim: Sim, r: TrainRun, payload: string, scenes: Readonly<Record<string, unknown>>): TrainRun {
+export function takeAtStop(sim: Sim, was: TrainRun, payload: string, scenes: Readonly<Record<string, unknown>>): TrainRun {
   const { game, state } = sim;
   const { run } = state;
-  const stop = openStop(game, run, r);
+  const stop = openStop(game, run, was);
   const now = stopNow(game, run);
   const way = now?.ways.find((w) => w.payload === payload && w.can);
   if (stop === null || now === null || way === undefined) throw new Error(`no stop takes ${JSON.stringify(payload)} now`);
+  const r = keepStanding(run, was, stop);
   const what = payload.slice(ROAD_ACT.length);
   const { ask } = roadOf(r);
   // Ezra knows the works, and what stands at an Unknown stop is good for something on top. It comes last, so what was asked
