@@ -104,8 +104,10 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
 
   it("have more in them than one landing: the biggest there is ends none of them, and whoever comes last is met on the worst he does", () => {
     for (const [key, rooms, worst] of [["a3-oath", 4, ["Great Swing"]], ["a3-private", 3, ["Slapstick", "Hang It Up"]]] as const) {
+      // Where a place keeps whoever has just stepped in out of reach for a turn, she rides that turn.
+      const reached = (s: GameState): GameState => (firstLanding(game, ofKinds(lined(s, 100_000, 5000), 3)) === "thing" ? endTurn(game, lined(s, 0, 5000), "ride").state : s);
       let [s, n] = [cleared(start(key)), 1];
-      while (toCome(s) > 0) [s, n] = [cleared(s), n + 1];
+      while (toCome(s) > 0) [s, n] = [cleared(reached(s)), n + 1];
       expect([key, n + 1]).toEqual([key, rooms]);
       const at = observe(game, s).screen as unknown as { readonly enemies: readonly { readonly intent: { readonly name: string } | null }[] };
       expect(at.enemies.map((e) => e.intent?.name), key).toEqual(worst);

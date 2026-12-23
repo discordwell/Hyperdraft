@@ -85,7 +85,6 @@ when this was written.
 - On Regular a simulated newcomer, who plays any card she can, reaches Act 2 in 36 of 100 first runs (which open on an easier
   fight) and in 28 of 100 later ones, so in just over half of all first two tries. Nothing here moved that: it was 25 of 100
   in the morning, by the same count. If it should be better, `REGULAR.hit` comes down.
-- The Oathless take little from a deck that clears one a turn behind good Block.
 
 ## A trick again is worth less
 
