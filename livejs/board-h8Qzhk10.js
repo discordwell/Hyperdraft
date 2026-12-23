@@ -1,0 +1,1 @@
+const n=["wood","stone","iron","redstone","diamond"],s=o=>o==="you"?"foe":"you",t=new Set(["folk","monster"]),e=o=>typeof(o==null?void 0:o.name)=="string",m=o=>e(o)&&(o.name==="Creeper"||o.name==="Hidden Creeper");export{t as M,n as S,m as b,e as k,s as o};

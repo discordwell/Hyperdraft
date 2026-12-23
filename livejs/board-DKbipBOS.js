@@ -1,0 +1,1 @@
+const o=[0,1,2,3,4],n=["Surface","Periscope","Mid","Deep","Crush"],t=["you","foe"],a=(s,e)=>s.you.boats.includes(e)?"you":s.foe.boats.includes(e)?"foe":null,c=(s,e)=>e||s.seen?"hull":s.known?"shade":"dark",u=s=>Object.keys(s.aims??{}).length>0,i=s=>typeof s.depth=="number";export{n as D,t as S,o as a,u as c,c as h,i,a as s};

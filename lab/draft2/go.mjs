@@ -14,7 +14,9 @@ const SCENES = {
   block: { d: S(['Attended Knight', 'Healer\'s Hawk', 'Thraben Inspector'], ['Vorstclaw', 'Reflector Mage', 'Serendib Efreet'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block']], film: ['drag', 'Attended Knight', 'first'] },
   duel: { d: S(['Attended Knight', 'Healer\'s Hawk', 'Thraben Inspector'], ['Vorstclaw', 'Reflector Mage', 'Serendib Efreet'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Attended Knight', 'first']], film: ['btn', '^Block'] },
   simul: { d: S(['Solemn Simulacrum', 'Healer\'s Hawk', 'Thraben Inspector'], ['Vorstclaw', 'Reflector Mage'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Solemn Simulacrum', 'first']], film: ['btn', '^Block'] },
-  trade: { d: S(['Vorstclaw', 'Healer\'s Hawk', 'Thraben Inspector', 'Blade Splicer'], ['Vorstclaw', 'Kor Skyfisher', 'Serendib Efreet'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Vorstclaw', 'first']], film: ['btn', '^Block'] },
+  trade: { all: true, d: S(['Vorstclaw', 'Healer\'s Hawk', 'Thraben Inspector', 'Blade Splicer'], ['Vorstclaw', 'Reflector Mage', 'Attended Knight'], ['Swamp']), before: [['btn', '^End turn'], ['until', 'block'], ['drag', 'Vorstclaw', 'first'], ['drag', 'Blade Splicer', 'Reflector Mage']], film: ['btn', '^Block'] },
+  last: { all: true, d: S(['Attended Knight'], ['Healer\'s Hawk', 'Vorstclaw', 'Blade Splicer', 'Grave Titan', 'Reflector Mage', 'Attended Knight', 'Serendib Efreet'], ['Swamp'], { life: 9 }), before: [['btn', '^End turn'], ['until', 'block']], film: ['btn', '^No blocks'] },
+  meets: { all: true, blocks: true, d: S(['Vorstclaw', 'Grave Titan', 'Healer\'s Hawk', 'Thraben Inspector'], ['Solemn Simulacrum', 'Vorstclaw', 'Attended Knight'], ['Swamp']), before: [['btn', 'All attack']], film: ['btn', '^Attack'] },
   swords: { d: S(['Attended Knight'], ['Grave Titan', 'Reflector Mage'], ['Swords to Plowshares', 'Swamp']), film: ['drag', 'Swords to Plowshares', 'Grave Titan'] },
   blade: { d: S(['Attended Knight'], ['Reflector Mage', 'Serendib Efreet'], ['Doom Blade', 'Swamp']), film: ['drag', 'Doom Blade', 'Reflector Mage'] },
   bolt: { d: S(['Attended Knight'], ['Reflector Mage', 'Serendib Efreet'], ['Lightning Bolt', 'Swamp'], { colours: 'BR' }), film: ['drag', 'Lightning Bolt', 'Reflector Mage'] },
@@ -29,16 +31,16 @@ const SCENES = {
 const s = SCENES[scene], { page, close, problems } = await open({ size, delay: 0 }), wait = (n) => new Promise((ok) => setTimeout(ok, n));
 await page.clock.install(); if (process.env.RM) await page.emulateMedia({ reducedMotion: 'reduce' });
 const post = (u, b) => fetch(at + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json());
-const id = await post('/api/layd', { ...s.d, lands: process.env.LANDS }), g = async (n = 0) => (await fetch(`${at}/api/table/${id}?since=${n}`)).json();
+const id = await post('/api/layd', { ...s.d, all: s.all, blocks: s.blocks, lands: process.env.LANDS }), g = async (n = 0) => (await fetch(`${at}/api/table/${id}?since=${n}`)).json();
 if (typeof id !== 'string') { console.log(JSON.stringify(id)); process.exit(1); }
 await page.addInitScript(() => { try { localStorage.setItem('hyperdraft:table:intro', '["draft"]'); window.__heard = []; } catch { /* none */ } });
 await page.goto(`${at}/play/${id}`); await page.waitForSelector('.mx', { timeout: 90000 }); await wait(2500); await page.keyboard.press('Escape'); await wait(800);
-const box = async (sel) => { const e = page.locator(sel).first(); return e.boundingBox(); };
-const spot = async (t) => (t.startsWith('place:') ? box(`[data-place="${t.slice(6)}"]`) : t === 'first' ? box('.mx-lanes .mx-unit') : box(`.t-thing[aria-label="${t}"]:not([data-ghost])`));
+const box = async (sel, last) => { const e = last ? page.locator(sel).last() : page.locator(sel).first(); return e.boundingBox(); };
+const spot = async (t, own) => (t.startsWith('place:') ? box(`[data-place="${t.slice(6)}"]`) : t === 'first' ? box('.mx-lanes .mx-unit') : box(`.t-thing[aria-label="${t}"]:not([data-ghost])`, own));
 const act = async ([how, a, b]) => {
   if (how === 'btn') return page.evaluate((r) => { const all = [...document.querySelectorAll('button')], e = all.find((x) => new RegExp(r).test(x.textContent.trim())); e?.click(); return e ? `pressed ${e.textContent}` : all.map((x) => x.textContent.trim()).join('|'); }, a).then((x) => console.log(x));
   if (how === 'until') { for (let i = 0; i < 60; i++) { await wait(300); if ((await g()).ask === a && (await page.locator('.mx[data-fight]').count()) && !(await page.locator('.t-play[data-watching]').count())) return; } console.log('never', a, (await g()).ask); return; }
-  const f = await spot(a), hand = f.y > (size === 'desk' ? 560 : 480); let x = f.x + f.width / 2, y = f.y + f.height * (hand ? 0.25 : 0.5);
+  const f = await spot(a, true), hand = f.y > (size === 'desk' ? 560 : 480); let x = f.x + f.width / 2, y = f.y + f.height * (hand ? 0.25 : 0.5);
   await page.mouse.move(x, y); await wait(250); await page.mouse.down(); await page.mouse.move(x, y - 40, { steps: 5 }); await wait(200);
   const t = await spot(b); await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 12 }); await wait(900);
   if (process.env.HELD) await page.screenshot({ path: `./shots/${name}-held.png` });

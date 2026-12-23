@@ -1,0 +1,1 @@
+import{c as r}from"./vendor-zustand-CNkJ_U3d.js";const e=r(c=>({card:null,actions:[],open:(n,s=[])=>c({card:n,actions:s}),close:()=>c({card:null,actions:[]})}));function t(){const c=e(o=>o.open),n=e(o=>o.close),s=e(o=>o.card);return{open:c,close:n,isOpen:s!==null}}export{e as a,t as u};

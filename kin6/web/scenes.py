@@ -81,6 +81,12 @@ SCENES = {
     920016: lambda: scene(None, ("stormchaser", (E, R), 0), bench=[], foe_bench=["sizzle"], hand=["emberchick", "musketeer", "downy"], decks=("dawn", "storm"), candles=(4, 3)),
     920032: lambda: scene(("stormchaser", (E, R), 0), ("fenwarden", (L, M), 2), bench=["bookdrop"], foe_bench=["mossling"], hand=["redtent", "temper"], foe_hand=["workshop"], decks=("dawn", "storm")),
     920034: lambda: places(scene(("sizzle", (E,), 0), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper"], foe_hand=["workshop"], decks=("dawn", "storm"))),
+    # You bring one down, and a vast one of theirs walks to the front.
+    920042: lambda: scene(("musketeer", (S,), 0), ("downy", (), 3), bench=["downy"], foe_bench=[("monsoon", (E, E, R, R), 0)], hand=["temper"], foe_hand=[], decks=("dawn", "storm")),
+    # A vast blow in front that rains on their bench too.
+    920044: lambda: scene(("monsoon", (E, E, R, R), 0), ("fenwarden", (L, M), 0), bench=["sizzle"], foe_bench=["mossling", "munch", "eightlet"], hand=["temper"], decks=("storm", "fen")),
+    # A vast one walks to the front.
+    920040: lambda: scene(("downy", (E,), 0), ("stormchaser", (E, R), 0), bench=[("twinblade", (E, E, S, S), 0), "musketeer"], foe_bench=["sizzle"], hand=["slipaway", "temper"], decks=("dawn", "storm")),
     920036: lambda: places(scene(("sizzle", (E,), 0), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper"], foe_hand=["relight"], foe_ghosts=["munch"], candles=(5, 3), decks=("dawn", "storm")), "relight"),
 }
 

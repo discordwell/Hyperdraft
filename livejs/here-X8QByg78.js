@@ -1,0 +1,1 @@
+import{r as t}from"./vendor-react-DpIfDvtm.js";const s="pointer",r="Your last move is not over yet",o=t.createContext(null);function a(){const e=t.useContext(o);if(!e)throw new Error("A kit component stands outside a match");return e}function u(){return t.useContext(o)}export{o as H,r as N,s as P,a,u};

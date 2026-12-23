@@ -34,7 +34,7 @@ if (o.do) { // from=source to=target
   const [s, t] = o.do.split('>'), a = await box(s), b = await box(t), y = a.y - a.h * 0.2
   await page.mouse.move(a.x, y); await run(100); await page.mouse.down(); for (let i = 1; i <= 10; i++) { await page.mouse.move(a.x + (b.x - a.x) * i / 10, y + (b.y - y) * i / 10); await run(40) }
   await wait(300); await run(600); await page.mouse.up(); await wait(300)
-} else await fetch(`${base}/api/go`)
+} else if (o.tap) { const b = await page.locator(o.tap).first().boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await run(200); for (let i = 0; i < 2; i++) { await page.mouse.down(); await run(40); await page.mouse.up(); await wait(200); await run(500) } } else await fetch(`${base}/api/go`)
 await wait(300); if (+o.skip) await run(+o.skip)
 await page.evaluate(() => window.__film?.log.splice(0))
 const t0 = await page.evaluate(() => performance.timeOrigin + performance.now()), list = []

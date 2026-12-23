@@ -1,0 +1,1 @@
+import{c as p}from"./vendor-zustand-CNkJ_U3d.js";const s=p(o=>({card:null,options:[],position:null,open:(l,n,i=null)=>o({card:l,options:n,position:i}),close:()=>o({card:null,options:[],position:null})}));export{s as u};

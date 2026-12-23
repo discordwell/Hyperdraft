@@ -29,6 +29,8 @@ for s in "$@"; do case $s in
  rest) $A desk 920006 $T wait=1500 shot=rest; $A phone 920006 $T wait=1500 shot=prest;;
  open) DECKS=storm,fen $A desk 7 $T slow=$K drag="Bookdrop>place:front" go=open,6000 up=0 cut=1; $S shots/$T-open 170 --cols 6 --w 330;;
  popen) DECKS=storm,fen $A phone 7 $T slow=$K drag="Bookdrop>place:front" go=popen,6000 up=0 cut=1; $S shots/$T-popen 200 --cols 8 --w 200;;
+ pour) $A desk 920044 $T slow=$K drag="Monsoon Wyrm>Fenwarden" go=pour,2000 up=0 cut=1; $S shots/$T-pour 60 --from 300 --cols 6 --w 330;;
+ ppour) $A phone 920044 $T slow=$K drag="Monsoon Wyrm>Fenwarden" go=ppour,2000 up=0 cut=1; $S shots/$T-ppour 90 --from 300 --cols 8 --w 200;;
  long) node /tmp/kin6/web/start.mjs desk $T 9000; $S shots/$T-start 250 --cols 6 --w 330;;
  hang) $A desk 920032 $T slow=$K drag="The Red Tent>place:place" go=hang,1500 up=0 cut=1; $S shots/$T-hang 50 --cols 6 --w 330;;
  phang) $A phone 920032 $T slow=$K drag="The Red Tent>place:place" go=phang,1500 up=0 cut=1; $S shots/$T-phang 70 --cols 8 --w 200;;

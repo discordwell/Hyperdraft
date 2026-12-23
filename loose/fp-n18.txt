@@ -1,8 +1,0 @@
-clankers phone: "moves": 22, "over": { "won": false, "cause": "Mortar Lieutenant", "turns": 11, "broke": false }, "pressed": 40, "previews": 23, "preview_ms": { "median": 76, "worst": 91 }, "wrong": {}}
-pokemon phone: "moves": 17, "over": { "won": false, "cause": "no_pokemon", "turns": 18, "broke": false }, "pressed": 35, "previews": 24, "preview_ms": { "median": 75, "worst": 117 }, "wrong": {}}
-draft desk: "moves": 40, "over": null, "pressed": 64, "previews": 39, "preview_ms": { "median": 75, "worst": 84 }, "wrong": {}}
-cats phone: "moves": 13, "over": { "won": true, "cause": "22 points to 20", "turns": 10, "broke": false }, "pressed": 32, "previews": 19, "preview_ms": { "median": 75, "worst": 152 }, "wrong": {}}
-hearthstone phone: "moves": 31, "over": { "won": false, "cause": "the hero fell", "turns": 15, "broke": false }, "pressed": 138, "previews": 63, "preview_ms": { "median": 92, "worst": 207 }, "wrong": {}}
-kindling desk: "moves": 16, "over": { "won": false, "cause": "The last candle went out: Downy fell", "turns": 15, "broke": false }, "pressed": 70, "previews": 16, "preview_ms": { "median": 91, "worst": 187 }, "wrong": {}}
-mtg desk: "moves": 40, "over": null, "pressed": 46, "previews": 32, "preview_ms": { "median": 143, "worst": 480 }, "wrong": {}}
-minecraft desk: "moves": 21, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 18, "broke": false }, "pressed": 26, "previews": 39, "preview_ms": { "median": 86, "worst": 160 }, "wrong": {}}

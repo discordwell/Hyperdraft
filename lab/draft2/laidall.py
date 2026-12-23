@@ -72,6 +72,14 @@ async def laidd(body: dict):
             s = Scene(**body['scene'])
             people = tuple(x for x in (setup.you, setup.guest) if x is not None)
             bots = {seat: self.bot(seat, setup.decks[k], setup.level, setup.seed) for k, seat in enumerate(G.SEATS) if k not in people}
+            if body.get('all'):
+                for bot in bots.values():
+                    old = bot.decide
+                    def decide(game, d, port, old=old):
+                        if d.kind == 'attack': return max(port.legal(game, d), key=lambda a: len(a.attackers))
+                        if d.kind == 'block' and body.get('blocks'): return max(port.legal(game, d), key=lambda a: len(a.blocks))
+                        return old(game, d, port)
+                    bot.decide = decide
             return Dealt(DraftGame(s.g, people), G.SEATS, bots)
     decks = tuple(body.get('decks') or sorted(G.DECKS)[:2])
     m = await asyncio.to_thread(lambda: Match(uuid.uuid4().hex[:16], Setup('draft', decks, 0, 'regular', 1), LaidD()))
