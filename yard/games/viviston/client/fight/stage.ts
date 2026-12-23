@@ -97,6 +97,8 @@ export type Options = {
   /** The picture of Viviston, where there is one. */
   readonly city?: string | null;
   readonly calm: boolean;
+  /** Whether she wants the turns quick: then nothing in them takes longer for its order. */
+  readonly brief?: () => boolean;
 };
 export type Shown = {
   readonly see: Fight;
@@ -118,6 +120,8 @@ export type Fx =
   | { readonly k: "drops"; readonly x: number; readonly y: number; readonly n: number; readonly from: number; readonly life: number }
   | { readonly k: "ring"; readonly x: number; readonly y: number; readonly r: number; readonly color: string; readonly from: number; readonly life: number };
 
+/** A blow that was shown before the turn ended: whose, at which rib, and where its way and its number were. */
+type Warned = { readonly id: string; readonly by: string; readonly rib: number; readonly from: Spot; readonly to: Spot; readonly at: Spot; readonly flies: boolean; readonly text: string; readonly weapon: Weapon };
 /** Seconds in which the parts of several hands run to where their sum will stand. */
 const RUNS = 0.13;
 /** What is done in the middle of a place where several things can be done: the first of these. */
@@ -308,7 +312,7 @@ export class Stage {
       for (const e of s.played.events) if (e.t === "drops" && e.id != null && e.by != null) this.dropped.set(e.by, { what: e.id, turn: (s.next ?? s.see).turn });
       const to = s.next ?? s.see, less = s.played.events.filter((e) => e.t === "room" && (e.n ?? 0) < 0);
       if (s.played.key === "end") this.short = less.length === 0 ? null : { turn: to.turn, n: less.reduce((n, e) => n - (e.n ?? 0), 0), by: [...new Set(less.map((e) => this.o.rules.took(to, String(e.by ?? ""))))].filter((q) => q !== "").join(", ") };
-      this.playing = play(s.played.events, this.o.rules.over(was.see) === null && (to.over === "won" || ["in", "take"].includes(this.o.rules.over(to) ?? "")) ? (to.rank === "boss" ? "boss" : "last") : null);
+      this.playing = play(s.played.events, this.o.rules.over(was.see) === null && (to.over === "won" || ["in", "take"].includes(this.o.rules.over(to) ?? "")) ? (to.rank === "boss" ? "boss" : "last") : null, this.o.brief?.() === true);
       if (s.played.key !== "end") for (const g of gifts(s.played.events)) this.given.set(g.thing, to.turn);
       this.idle = null;
       // When the fight is over the page may have no board after it: then it says at least that.
@@ -1004,10 +1008,12 @@ export class Stage {
   /** So many seconds of the fight are in this picture. A turn that plays faster, because the player has it so or has pressed to go on, takes everything on the board along: its blows came in long after their wounds (2026-12-23). */
   private turns(past: number): number {
     const t = this.playing === null ? null : (this.shown?.clock() ?? null), was = this.clocked; this.clocked = t;
-    const goes = t === null || was === null || t - was < 1300 * past ? past : (t - was) / 1000; this.rate = goes / past; return goes;
+    const on = t === null || was === null ? 0 : (t - was) / 1000, goes = Math.max(past, on - this.ahead);
+    // The clock of the turn does not move in every picture: what the board went without it is not gone twice.
+    this.ahead = t === null || was === null ? 0 : Math.min(0.1, this.ahead + goes - on); this.rate = goes < 1.3 * past ? 1 : goes / past; return goes;
   }
-  /** How much faster than the clock on the wall the turn plays. */
-  private rate = 1;
+  /** How much faster than the clock on the wall the turn plays; and by how many seconds the board is before the clock of the turn. */
+  private rate = 1; private ahead = 0;
   private clocked: number | null = null; /** Seconds since the picture before this one. */ private passed = 0;
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
   private settle(s: Shown, undone = false): void {
@@ -1392,6 +1398,8 @@ export class Stage {
     const standing = this.stands(v), seen = standing.filter((f) => !this.bare(f));
     /** Where a shot from there ends at the ring of a ship. */
     const rim = (id: string, from: Spot): Spot => { const p = this.p(id), far = Math.hypot(from.x - p.x, from.y - p.y) || 1, r = Math.min(far, this.radius(id) + 8 * z); return { x: p.x + ((from.x - p.x) / far) * r, y: p.y + ((from.y - p.y) / far) * r }; };
+    const fresh: Omit<Warned, "at">[] = [];
+    if (busy) this.warns(g, t);
     if (!busy) {
       const come = this.grab === null ? null : rules.ends(v), held = caughtIn(rules, v);
       for (const f of seen) {
@@ -1434,6 +1442,7 @@ export class Stage {
           if (!off && !harmless && f.kind !== "station") { this.way(t, muzzle, to, false, 0.6 * dim, about?.has(id) === true, flies); }
           // One that comes itself stands there already, as an outline.
           if (!off && !harmless && (weapon === "ram" || weapon === "hammer") && !HEAVY.has(f.kind)) { const at = this.place(f.id), d = goesTo(this.strikesAt(f, to), at, z); this.ghosts.push({ id: f.id, at: { x: at.x + d.x, y: at.y + d.y }, lean: d.lean, seen: (about?.has(id) === true ? 1 : 0.7) * dim * this.legible }); }
+          if (!off && !harmless && this.grab === null) fresh.push({ id, by: f.id, rib, to, flies, text: `${n}`, weapon, from: { x: muzzle.x - from.x, y: muzzle.y - from.y } });
           numbers.push({ id, text: `${n}`, was: a.n, with: weapon, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
         });
       }
@@ -1499,6 +1508,7 @@ export class Stage {
       if (weapon !== undefined) { mark(t, weapon, p.x, p.y - 32 * z, (this.phone ? 17 : 25) * z, color); read.push({ x: p.x, y: p.y - 32 * z, r: 10 * z }); }
       t.globalAlpha = 1;
     }
+    if (!busy) this.warned = fresh.map((w) => ({ ...w, at: this.incoming.get(w.id) ?? w.to }));
     // She is dead: of all that is written only the empty drop stays.
     if (this.hushed) { this.hers(t, v, then, end?.state ?? null); this.piles(t, v); t.save(); t.globalCompositeOperation = "destination-in"; t.fillStyle = `rgba(0,0,0,${this.legible})`; t.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); t.restore(); }
     t.save(); this.blood(t, v, then, end?.state ?? null); t.restore();
@@ -1552,6 +1562,18 @@ export class Stage {
     const z = this.z; g.save(); g.globalAlpha = alpha * (off ? 0.22 : lit ? 0.85 : 0.5); g.lineCap = "round"; g.strokeStyle = hers ? HERS : lit ? "#ffb3a5" : "#ff8b78"; g.lineWidth = (lit ? 2.6 : 1.9) * z; g.setLineDash(flies ? [3 * z, 12 * z] : [7 * z, 11 * z]); if (flies && !this.o.calm) g.lineDashOffset = -((this.now * 14) % 15) * z;
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
   }
+  /** The blows that are still to come in the turn that plays: the way and the number of each stay until it lands (asked for so, 2026-12-23). */
+  private warned: readonly Warned[] = [];
+  private warns(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D): void {
+    const { z } = this;
+    for (const w of this.warned) {
+      if (foeOf(this.view as Fight, w.by) === undefined) continue;
+      const p = this.p(w.by), from = { x: p.x + w.from.x, y: p.y + w.from.y }; for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies);
+      t.save(); t.globalAlpha = this.legible; write(t, w.text, w.at.x, w.at.y, 31 * z, "#ffc9bd"); mark(t, w.weapon, w.at.x, w.at.y - 32 * z, (this.phone ? 17 : 25) * z, "#ffc9bd"); t.restore();
+    }
+  }
+  /** It has landed, or was stopped there. */
+  fallen(by: string, rib: number): void { this.warned = this.warned.filter((w) => w.by !== by || w.rib !== rib); }
   /** Where the ships that strike with themselves will stand as they do. */
   private readonly ghosts: { readonly id: string; readonly at: Spot; readonly lean: number; readonly seen: number }[] = [];
   private jitter(id: string): Spot { const q = this.pos.get(id); return q === undefined || q.shake === 0 || this.o.calm ? { x: 0, y: 0 } : { x: Math.sin(this.now * 91) * 9 * q.shake * this.k, y: Math.cos(this.now * 77) * 5 * q.shake * this.k }; }
@@ -1646,9 +1668,9 @@ export class Stage {
   /** A missile points where it goes: into her, while nobody has it; in a hand of hers, at them. */
   private points(q: Thing): number { const p = this.p(q.id), to = typeof q.land === "number" && this.view !== null && handsOn(this.view, q.id).length === 0 ? this.rib(q.land) : { x: p.x + 40, y: p.y - 100 }; return Math.atan2(to.y - p.y, to.x - p.x); }
   /** Of the playing turn: a ship comes in and strikes there in `lead` seconds. `stops`: her shield holds it. `self`: it is the missile itself. Whether that is seen. */
-  blow(id: string, to: Spot, lead: number, how: "strikes" | "stops" | "self" = "strikes"): boolean {
+  blow(id: string, to: Spot, lead: number, how: "strikes" | "stops" | "self" = "strikes", rests = Infinity): boolean {
     const f = this.view === null ? undefined : foeOf(this.view, id); if (f === undefined) return false;
-    const from = this.p(id), at = how === "stops" ? (this.aura.skin(from, to)?.at ?? to) : to; this.strikes.add(this.strikesAt(f, at, how === "self"), this.now, lead, this.o.calm); if (this.o.calm) return true;
+    const from = this.p(id), at = how === "stops" ? (this.aura.skin(from, to)?.at ?? to) : to; this.strikes.add(this.strikesAt(f, at, how === "self"), this.now, lead, this.o.calm, rests / 1000); if (this.o.calm) return true;
     this.aura.struck(how === "stops" ? "stops" : "rubs", from, to, peopleOf(f.kind), how === "stops" ? 1 : 0.6, this.now + lead * (how === "stops" ? 1 : 0.85)); return true;
   }
   /** The same for a hand of hers. */
@@ -1656,7 +1678,7 @@ export class Stage {
   /** Whether what it strikes with goes off where it lands. */
   bursts(id: string): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); return f !== undefined && BLOWS[this.weapon(f)].by === "flies"; }
   /** What stood in its way gives, and the same blow goes on into her. */
-  goesOn(id: string, to: Spot, lead: number): void { this.strikes.goesOn(id, to, this.now, lead); }
+  goesOn(id: string, to: Spot, lead: number, rests = Infinity): void { this.strikes.goesOn(id, to, this.now, lead, rests / 1000); }
   /** How a container of hers is painted, and what tells this look from another. */
   private boxed(id: string): { readonly key: string; readonly paint: (g: CanvasRenderingContext2D) => void } { const paint = this.paint(id); return { key: `${paint} ${boxSeen(paint)}`, paint: (g) => box(g, paint, 98 * this.z) }; }
   /** What she holds before a rib has stopped a blow of `n`, and `left` of it is there: it is driven back towards her with every hand on it, comes up again, and shows for good where it was struck (asked for so, 2026-12-23). */
@@ -2096,7 +2118,7 @@ export class Stage {
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
   private tells(s: Shown, before: Fight, after: Fight): void {
     const { n, events } = s.played as NonNullable<Shown["played"]>, news: News | null = counts({ events, before, after });
-    if (news !== null) this.left = { n, says: news.says, ms: comes(events, news.at), from: null, at: null };
+    if (news !== null) this.left = { n, says: news.says, ms: comes(events, news.at, this.o.brief?.() === true), from: null, at: null };
   }
   private count(t: CanvasRenderingContext2D): void {
     const it = this.left;
