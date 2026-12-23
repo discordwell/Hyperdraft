@@ -26,3 +26,6 @@
 - MATH between the attack zone and the hunter at the top. The hand's limit is said only when one card or none is left to it.
 - The advice stands at the top of the water, and goes at the first press after 1.2 s.
 - From the lead 17:50: ASK in RULES ends 15 px outside the margin at 1728 (mended in rules.ts, to land with this).
+
+18:44 landed 846d198782: the phone's line, the title's mend, ASK, deeds on a plate beside the net. Open: water.test "lets nothing cover a number" red on w1 (commit 01f00af5ce), being read; then guests.browser and deck.browser by touch, /deslop, last message.
+18:52 lead: go on with briefs/stranger1.md "For pages": 1 the seahorse stirs once a word and opens RULES there, 2 PLAN A RUN off the title, 3 the gang from the last page, 4 the wiki's build. Before it: on a phone a hunter's strike's number touches the plate of the first of six kin (water.test), mine since the line; being mended.

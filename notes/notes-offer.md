@@ -34,3 +34,20 @@ New fish to the food without a word (t9, y2), room round marked words (p5, l6); 
 (a) END TURN with a half filled ink: the press ends the turn and the card in her arm goes home to the hand in the same breath. (b) as an ink is made it is seen what the next one wants: one arm more goes up and stays up with its empty place. (c) pointing at her with nothing in the hand: is it seen there too that a card of no colour may be any of the three? Last of all (M6, M8): a white pearl in the pool pays any colour; the same pearl on a card means any one mana.
 
 ### X7x (lead, 18:10): a follower that joined this turn, dragged down to the hand, stays and says nothing: it says why while it is held there, as the other three do. Typecheck only with ~/coordinator/tc.sh <worktree> --game pelagic, once before a landing; while working GOMAXPROCS=2 and one project.
+
+## 6. Who goes on a full floor (landed 7d63c4a7aa, 18:33)
+As it was: a stranger's Wreckfish was pushed out as it was about to be a 6/6: "the game chooses WHICH".
+Decision: the card let go on one of hers takes that one's place (`play:N>in=fM`); on the water the smallest goes as before. While it is over one, that one lies at her side with its cross and the newcomer stands in its place; thin dashed rings round the others. Not where the card names somebody or goes aboard one. No place on the menu, so the bot plays as it did.
+Seen by mouse at 1728x934 and by finger at 844x390.
+
+## 7. The ink again (landed 7d63c4a7aa)
+(a) END TURN goes through, and the card swims from her arm to its place in the hand as the hunt begins (240 ms). Before, the press only gave the card back: it was made so on 22 December because two cards in her arms went without a word. What the ink still wants is now seen before the press (the arm that waits), so the loss of an ink is no surprise; nobody has played the new form yet.
+(b) As an ink is made, one arm more goes up, its empty place lit for 1.3 s; then it stays half up, asleep (the closed eye), to her next turn.
+(c) Pointing at her body said nothing of ink; now all of her does, and the cards wear their beads, three on one of no colour.
+
+## 8. Deeds (landed 7d63c4a7aa)
+Each deed is a small plate under the net: what earns it, and +10. What is not so is its pale shape. Green: so as this turn leaves it. Pink and tipped: so now, and this turn loses it. Lost for good: "+10" sinks out of her plate and its plate is gone (its room stays, so the snail and the seahorse stay where they are pressed). On a phone the pictures stand beside one sum.
+
+## 9. Marked words (p5, l6), a new one led to the hand (X7x) (landed 7d63c4a7aa)
+6 px over and under a marked word and 5 beside it belong to it while its card is pointed at (client/letters.ts); not in the hand, whose cards have their own tooltip.
+X7x: over the seabed on the way down she was refused already, and the second reason was never begun (live.ts).
