@@ -4,7 +4,7 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { BoardProps } from '../../module';
-import type { Who } from '../../types';
+import type { Beat, Who } from '../../types';
 import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { Bit, Bits, Picture, Sign, drawn, landOf } from './art';
 import { meets } from './beats';
@@ -501,6 +501,12 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const at = beat.targets?.[0];
     const n = typeof beat.n === 'number' ? beat.n : 1;
     const by = (id: string) => blowOf(board?.cards[id]);
+    /** The Bed that goes with this beat, and where it stood. */
+    const bedOf = ({ set = {} }: Beat) => {
+      const who = SIDES.find((s) => set[`${s}.bed`] === null);
+      const q = who && SQUARES.find((n) => set[`${who}.base.${n}.piece`] === null);
+      return q === undefined ? null : { at: places.square(who!, q) };
+    };
     const cast = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
     if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, typeof beat.into === 'number' ? places.square(beat.targets![0] === board?.you.id ? 'you' : 'foe', beat.into) : undefined);
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
@@ -508,11 +514,14 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
+      if (beat.falls) stage.drop(at);
       if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
     }
     else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
-    else if ((beat.kind === 'heal' || beat.kind === 'wake') && at) stage.rise(at, [0xff8a90, 0xffd45a, 0xffffff]);
+    else if (beat.kind === 'wake' && at) stage.wakes(at, bedOf(beat)?.at);
+    else if (beat.kind === 'die') { const bed = bedOf(beat); if (bed) stage.breaks(bed.at); }
+    else if (beat.kind === 'heal' && at) stage.rise(at, [0xff8a90, 0xffd45a, 0xffffff]);
     else if (beat.kind === 'oil' && at) stage.rise(at, [0x2f2a48, 0x58e0b0, 0x1f1c30]);
     if (beat.last && at && board) {
       const lost = board.you.id === at ? 'you' : 'foe';
@@ -615,7 +624,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
   }, [beat, board]);
   useEffect(() => {
     const who = beat?.kind === 'hurt' && board ? SIDES.find((s) => beat.targets?.includes(board[s].id)) : undefined;
-    const n = who && (beat!.targets![0] === board![who].id ? beat!.n : beat!.back);
+    const n = who ? (beat!.targets![0] === board![who].id ? beat!.n : beat!.back) : undefined;
     if (typeof n !== 'number') return;
     const force = Math.min(1, 0.25 + n * 0.12);
     const heart = own.current?.querySelector<HTMLElement>(`.mc-life[data-who=${who}] .mc-heart`);

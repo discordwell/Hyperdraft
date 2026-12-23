@@ -477,6 +477,39 @@ export class Stage {
     this.wake(3400);
   }
 
+  /** A player falls, and has a Bed to wake in. */
+  drop(id: string) {
+    const l = this.live.get(id);
+    if (!l) return;
+    const t = now();
+    l.down = t + HOLD;
+    l.dir = this.wayOf;
+    this.jolts.push({ t, by: 1 });
+    this.dust(l.a.at, t + HOLD + 480, 0.6);
+    this.wake(1600);
+  }
+
+  /** And gets up out of it, which is gone with that. */
+  wakes(id: string, bed?: P3) {
+    const l = this.live.get(id);
+    if (!l) return;
+    const t = now();
+    l.down = undefined;
+    if (bed && !calm()) [l.from, l.moved, l.by] = [bed, t + 160, GOES];
+    this.flashes.push({ at: [...(bed ?? l.a.at)].map((v, i) => v + (i === 1 ? 0.4 : 0)) as P3, born: t, lasts: 520, r: 1.7, col: [1, 0.86, 0.6], a: 0.9 });
+    this.rise(id, [0xff8a90, 0xffd45a, 0xffffff]);
+  }
+
+  /** A Bed breaks: nobody wakes in it any more. More of it flies than of a wall, and the ground feels it. */
+  breaks(at: P3) {
+    const t = now();
+    this.jolts.push({ t, by: 0.9 });
+    this.flashes.push({ at: [at[0], at[1] + 0.3, at[2]], born: t, lasts: 300, r: 1.5, col: [1, 0.8, 0.7], a: 0.8 });
+    this.burst(at, Array.from({ length: 30 }, (_, i) => [0xe23245, 0xfffaf0, 0xb01f34, 0x9a6a42][i & 3]), 1.35);
+    this.dust(at, t, 1);
+    this.wake(1200);
+  }
+
   /** The match is looked back at: they stand again. */
   stand() {
     for (const l of this.live.values()) l.down = l.cheers = undefined;
@@ -742,7 +775,7 @@ export class Stage {
       const pose = { ...poseOf(a.fig, how, sways ? s + a.at[0] * 3 : 0) };
       if (float && pose.wingL && sways) this.beat(pose, s);
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
-      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined }));
+      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: !!hand }));
       if (a.shadow && !l.gone && !hand) blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: a.shadow * (1 - Math.min(0.5, up * 0.4)), rz: a.shadow * 0.8, a: 0.52 * fade });
       if (hand) blobs.push({ at: [a.at[0], a.at[1] + 0.012, a.at[2]], rx: 0.3, rz: 0.24, a: 0.4 });
     }
@@ -759,7 +792,7 @@ export class Stage {
         p = mix(p, b.to, go);
         size = b.size * (1 - 0.55 * go);
       }
-      stirs.items.push(...b.fig.items(p, b.spin * k * 3, { root: { r: [b.spin * k * 2, 0, 0] } }, { size }));
+      stirs.items.push(...b.fig.items(p, b.spin * k * 3, { root: { r: [b.spin * k * 2, 0, 0] } }, { size, lifted: !!b.to }));
     }
     this.shots = this.shots.filter((b) => t < b.born + b.lasts);
     for (const b of this.shots) {
