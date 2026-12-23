@@ -106,7 +106,7 @@ describe("a boss's keepsake passed over", () => {
   function again(g: typeof game, n: number): readonly string[] {
     const s = cloneState(start);
     Object.assign(s.run, { seed: seed(n) });
-    const three = rollRelics(s.run, rngKeys.bossRelics(1), relicPool(g, s.run, ["boss"]), 3, 0);
+    const three = rollRelics(g, s.run, rngKeys.bossRelics(1), relicPool(g, s.run, ["boss"]), 3, 0);
     const r = step(g, { ...s, screen: { screen: "reward", queue: [{ choice: "bossRelic", options: three }], later: [{ choice: "bossRelic", key: rngKeys.bossRelics(2) }], followUps: [], bossClosed: false } }, { t: "takeRelic", relic: three[0]! });
     const open = r.ok && r.state.screen.screen === "reward" ? r.state.screen.queue[0] : undefined;
     if (open?.choice !== "bossRelic") throw new Error("no second boss's choice");

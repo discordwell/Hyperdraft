@@ -192,7 +192,7 @@ function shown(game: Game, now: RunState, { had }: Dawn): readonly RelicId[] {
   const does = stop === null ? undefined : game.content.map?.kinds[stop.kind]?.does;
   const run = { ...now, relics: now.relics.slice(0, had) };
   if (does?.does === "fence") return rollFenceStock(game, run).relics.map((r) => r.relic);
-  return does?.does === "prize" ? rollRelics(run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
+  return does?.does === "prize" ? rollRelics(game, run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
 }
 /** Whether she stands where a rare relic can be met: anywhere from Act 2 on, and before that only on a hard beast or for its price in a shop. Each of the pairs that win a run by themselves has a rare one in it (players/pairs.ts), and the two are not to be found in the first fights. */
 const rareHere = (run: RunState): boolean => run.act > 1 || run.map === undefined || ["hard", "shop"].includes(stopAt(run.map)?.kind ?? "");
@@ -622,7 +622,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (paid > 0) gainGold(es, paid);
         if (es.enc.tier === "elite" && has(es, "contract")) {
           const picks = sum(es, "contract");
-          at.things.dealt = rollRelics(es.run, rngKeys.bonus(es.enc.key, 1), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), 3 * picks, 0);
+          at.things.dealt = rollRelics(es.game, es.run, rngKeys.bonus(es.enc.key, 1), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), 3 * picks, 0);
           es.enc.noRelic = true;
           for (let k = 0; k < picks; k++) es.enc.bonusRewards.push({ grant: "relicOf", relics: at.things.dealt.slice(3 * k, 3 * k + 3) });
         }
