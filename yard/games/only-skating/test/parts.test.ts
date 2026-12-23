@@ -171,24 +171,46 @@ describe("the parts at work", () => {
     });
   });
 
-  it("The Provost's Whistle: the foes lose their turn on a fight's first turn and as a line rides on a second time, and only then", () => {
-    const s = edit(game, at(["provosts_whistle"], ["ollie"], { hp: 900 }), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
-    let on = play(game, s, one(s, "ollie")).state;
-    const heard: string[][] = [];
-    const lost: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      on = edit(game, on, (es) => void ((es.enc.player.block = 0), ((es.enc.mech!["line"] as unknown as LineState).grip = 9)));
-      const closing = lineView(on).closing.next;
-      const r = endTurn(game, on, "ride");
-      heard.push(seen(r.events).map(([k]) => k));
-      lost.push(on.run.hp - r.state.run.hp - closing);
-      on = r.state;
-    }
-    expect(read(game, s).enc.enemies.every((e) => e.intent!.hesitate)).toBe(true);
-    expect(heard).toEqual([[], ["provosts_whistle"], []]);
-    expect(lost.slice(0, 2)).toEqual([0, 0]);
-    // An empty line is no line to ride on a second time.
-    expect(seen(endTurn(game, endTurn(game, s, "ride").state, "ride").events)).toEqual([]);
+  describe("The Provost's Whistle", () => {
+    const big = (hand: readonly CardKey[] = ["ollie"]) => edit(game, at(["provosts_whistle"], hand, { hp: 900 }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 500), (e.maxHp = 500))));
+    const bare = (s: GameState) => edit(game, s, (es) => void ((es.enc.player.block = 0), ((es.enc.mech!["line"] as unknown as LineState).grip = 0)));
+    const blown = (r: { readonly events: readonly unknown[] }) => seen(r.events as never).filter(([k]) => k === "provosts_whistle").length;
+    const ollied = (s: GameState) => play(game, s, one(s, "ollie")).state;
+
+    it("on her first ride of a fight and as a line rides on a second time every foe loses its turn, and nobody closes in", () => {
+      let on = ollied(big());
+      const heard: number[] = [];
+      const lost: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        on = bare(on);
+        const price = lineView(on).ride;
+        const r = endTurn(game, on, "ride");
+        heard.push(blown(r));
+        lost.push(on.run.hp - r.state.run.hp);
+        // The button says what the ride does, and why.
+        expect(price.takes).toBe(lost[i]);
+        expect(price.words.includes("Every foe loses its turn.")).toBe(heard[i] === 1);
+        on = r.state;
+      }
+      expect(heard).toEqual([1, 1, 0]);
+      expect(lost.slice(0, 2)).toEqual([0, 0]);
+      expect(lost[2]).toBeGreaterThan(0);
+    });
+
+    it("asks for the turn: who lands on the first turn meets them all, and has it still for her first ride", () => {
+      const s = bare(ollied(big(["ollie", "ollie"])));
+      expect(read(game, s).enc.enemies.some((e) => e.intent!.hesitate)).toBe(false);
+      const landed = endTurn(game, s, `land:${firstFoe(s)}`);
+      expect(blown(landed)).toBe(0);
+      expect(landed.state.run.hp).toBeLessThan(s.run.hp);
+      const rode = endTurn(game, bare(landed.state), "ride");
+      expect([blown(rode), rode.state.run.hp]).toEqual([1, landed.state.run.hp]);
+    });
+
+    it("an empty line's ride is a first ride, and never a line's second", () => {
+      const once = endTurn(game, bare(big()), "ride");
+      expect([blown(once), blown(endTurn(game, once.state, "ride"))]).toEqual([1, 0]);
+    });
   });
 
   it("Bail Money: at 0 health it takes all her coin and she has a health for every three; with none to pay she is out", () => {

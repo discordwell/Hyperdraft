@@ -377,7 +377,8 @@ function city(root: T.Group, home: boolean, beyond:boolean, stairView:boolean, b
   }
 }
 
-export function tank(p: T.Object3D, wagon = false) {
+/** `shut`: with its strongbox on its front, shut; the wagon in a fight has one that opens (cast.ts). */
+export function tank(p: T.Object3D, wagon = false, shut = true) {
   const g = group(p);
   const h = wagon ? 92 : 39;
   for (const s of [-1, 1]) {
@@ -419,9 +420,11 @@ export function tank(p: T.Object3D, wagon = false) {
       rod(g, P.iron, [-82, 51, side*66], [87, 51, side*66], 5);
       for (let j = -7; j <= 7; j++) egg(g, P.nickel, j*11, 51, side*71, 1.22);
     }
-    box(g, P.bronze, 0, 104, 55, 34, 39, 7, 3);
-    egg(g, P.fissure, 0, 109, 59, 6);
-    box(g, P.fissure, 0, 101, 59, 5, 13, 2);
+    if (shut) {
+      box(g, P.bronze, 0, 104, 55, 34, 39, 7, 3);
+      egg(g, P.fissure, 0, 109, 59, 6);
+      box(g, P.fissure, 0, 101, 59, 5, 13, 2);
+    }
     for (const s of [-1, 1]) {
       box(g, P.bronze, s*88, 105, 0, 9, 31, 53, 3);
       ring(g, P.iron, s*91, 98, 0, 15, 3).rotation.y = Math.PI/2;
@@ -482,19 +485,23 @@ function fracture(wagon: T.Group, points: [x:number, y:number, radius:number][])
   }
 }
 
-export function payWagon(parent: T.Object3D) {
-  const wagon = tank(parent, true);
-  fracture(wagon,[[-83,88,0],[-74,93,.68],[-69,92,.52],[-57,99,1.3],[-54,98,1],
+export function payWagon(parent: T.Object3D, shut = true) {
+  const wagon = tank(parent, true, shut);
+  const across: Parameters<typeof fracture>[1] = [[-83,88,0],[-74,93,.68],[-69,92,.52],[-57,99,1.3],[-54,98,1],
     [-42,103,1.8],[-37,100,1.1],[-27,101,2.6],[-22,108,1.8],[-16,109,2.4],
     [-9,116,3.3],[-4,113,2.1],[4,114,3.9],[9,109,3.3],[15,108,2.7],[21,101,1.7],
     [26,99,2.2],[34,102,1.3],[38,111,1.86],[44,111,.95],[55,120,1.4],[62,119,.67],
-    [72,125,.91],[83,126,0]]);
-  fracture(wagon,[[-27,101,1.9],[-25,96,1.25],[-28,93,.98],[-24,82,.86],[-18,79,.64],[-15,70,0]]);
+    [72,125,.91],[83,126,0]];
+  // None runs over a box that stands open.
+  for (const crack of shut ? [across] : [across.filter(([x]) => x < -36), across.filter(([x]) => x > 37)]) fracture(wagon,crack);
+  if (shut) {
+    fracture(wagon,[[-27,101,1.9],[-25,96,1.25],[-28,93,.98],[-24,82,.86],[-18,79,.64],[-15,70,0]]);
+    fracture(wagon,[[4,114,2.4],[11,121,1.31],[10,128,.82],[18,132,.59],[20,143,0]]);
+    fracture(wagon,[[26,99,1.6],[30,91,1.07],[37,87,.77],[43,78,.45],[54,75,0]]);
+  }
   fracture(wagon,[[-28,93,.93],[-35,90,.67],[-36,86,.43],[-48,81,0]]);
   fracture(wagon,[[-42,103,1.17],[-48,108,.78],[-49,116,.61],[-63,124,0]]);
   fracture(wagon,[[-49,116,.63],[-45,121,.33],[-46,129,0]]);
-  fracture(wagon,[[4,114,2.4],[11,121,1.31],[10,128,.82],[18,132,.59],[20,143,0]]);
-  fracture(wagon,[[26,99,1.6],[30,91,1.07],[37,87,.77],[43,78,.45],[54,75,0]]);
   fracture(wagon,[[44,111,1.1],[51,108,.7],[61,109,.55],[70,104,0]]);
   weather(wagon, 198);
   return wagon;
@@ -987,7 +994,8 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   });
   mesh(layer(root,-76),sky,new T.PlaneGeometry(2600,640),0,180);
   const far=group(root);
-  if(front) { frontLine(far,false); batteries(layer(far,-18),beyond); }
+  if(set.skyline?.far) set.skyline.far(far,spot);
+  else if(front) { frontLine(far,false); batteries(layer(far,-18),beyond); }
   else if(inside) pool(far,beyond,false);
   else city(far,false,beyond,true,false);
   for(const name of set.skyline?.without ?? []) for(let o=far.getObjectByName(name);o;o=far.getObjectByName(name)) o.removeFromParent();
