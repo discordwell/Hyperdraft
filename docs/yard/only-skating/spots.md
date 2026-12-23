@@ -581,13 +581,17 @@ in the drain says nothing about them:
 - **Why:** he can't come down, so somebody has to come up to him, and nobody has.
 - **Pays:** he takes the next of the Bought by the collar as he comes in, and keeps him
   up there; and 25 coin falls out of his pockets.
-- **There:** two of the Bought (112), then one more, unless.
+- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in, unless. From the second turn one
+  lashes out while the other passes it on: 22, 26, 26 for 22, 30, 22.
 - **The turn:** *a grind deck* has 221 with three rising for nothing and no fourth in its hand: land it, or ride for the
   fourth. *A flip deck* has 138 and four small ones, and has to see which goes first. The dearest card in the hand is no
   use here on turn 1, and worth everything last.
 - **Clears on turn 1:** 224, and gets the third to fight.
 - **Counted:** never by itself. Three rising can be had 70 times in 100 and four 20, so it is mostly one ride.
 - **Rows:** 6 without, 4 with. Done twice in twelve.
+- **What a meeting costs** (as Gravy's, 67 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 38, 12, 9, 7, 0, 1
+  before; 31, 15, 14, 6, 0, 1 with turn and turn about and the blow as he steps in, 4.9 health on average for 4.1. Never
+  more than 22 of it in one turn. The dead one came with 17 health.
 
 ### 8. The Bought (`a2-debt`, ramp; comes back after The Floating Man)
 > **End your turn on his trick and he doesn't hit. Three times and he's out.**

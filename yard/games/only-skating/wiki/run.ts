@@ -31,19 +31,19 @@ const nameOf = (id: string): string => game.content.relics[id as RelicId]!.name;
 
 /** The health of a Bailiff who comes for a debt, from the least to the most an act gives him. */
 export function bailiffHealth(): string {
-  const all = ACTS.map((act) => debtPrice(game, "grind", act, 0, []).now.bailiff.hp);
+  const all = ACTS.map((act) => debtPrice(game, "grind", act, 0, []).bailiff.hp);
   return `${Math.min(...all)} to ${Math.max(...all)}`;
 }
 
 /** A god's Bailiff in the acts before the last, for his own page: what he has and how hard he first hits. */
 export const bailiffByAct = (kind: Kind): string[] => ACTS.filter((a) => a !== LAST).map((act) => {
-  const { hp, hit } = debtPrice(game, kind, act, 0, []).now.bailiff;
+  const { hp, hit } = debtPrice(game, kind, act, 0, []).bailiff;
   return `Act ${act}: ${hp} health, and his first hit is ${hit}.`;
 });
 
 /** Who comes for a debt in an act: his health, his first hit, and how many can stand there as the fight starts. */
 function bailiff(act: ActNo): string {
-  const { hp, hit } = debtPrice(game, "grind", act, 0, []).now.bailiff;
+  const { hp, hit } = debtPrice(game, "grind", act, 0, []).bailiff;
   const door = d.bailiff.door[act - 1]!;
   return `In Act ${act} a Bailiff has ${hp} health and hits for ${hit}. ${door === 1 ? "One stands there" : `Up to ${numberWord(door)} stand there`} as the fight starts.`;
 }

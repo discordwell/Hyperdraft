@@ -52,6 +52,7 @@ import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbac
 import { DIE, RISE, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
+import { isWays, waysBeats } from "./ways.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -198,6 +199,17 @@ function endOf(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const of = [...foesIn(at.before), ...foesIn(at.obs)].find((f) => f.uid === uid)?.enemy as string | undefined;
   if (of === undefined || at.level === "off" || !isBelow(of) || !fells(uid, cue)) return [];
   return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: END.after, ms: END.ms }, { beat: "hold", ms: END.after + END.watched, press: "ends" }];
+}
+
+/**
+ * How the foe this blow fells goes, laid on the blow itself: by an end of his own, or over on his back as soon as both
+ * have held it, where he lies while the turn goes on. One that gets up again goes over as his health runs out (`goesDown`).
+ */
+function felled(uid: number, cue: EventCue, at: At): readonly Beat[] {
+  const own = endOf(uid, cue, at);
+  if (own.length > 0 || !fells(uid, cue) || goesOver(uid, cue)) return own;
+  const weight = weightOf(FIG.foe(uid as never), at);
+  return weight === "boss" ? [] : [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }];
 }
 
 /** Whether nothing more reaches foe `uid` between this event and its defeat. */
@@ -654,12 +666,13 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 }
 
 function ownBeats(cue: EventCue, at: At): readonly Beat[] {
+  if (isWays(cue, at)) return waysBeats(cue, at);
   const e = cue.event;
   switch (e.e) {
     case "mech":
       return e.by === LINE ? lineBeats(e, cue, at) : e.by === DEBT ? debtBeats(e, at) : [];
     case "hit":
-      if (e.target.unit === "enemy") return [hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at)), ...endOf(e.target.uid, cue, at)];
+      if (e.target.unit === "enemy") return [hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at)), ...felled(e.target.uid, cue, at)];
       return [hitBeat(e), ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
@@ -696,10 +709,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
-    case "encounterStarted":
     case "encounterEnded":
-    case "day":
-    case "runEnded":
       return [{ beat: "cut" }];
     default:
       return [];
