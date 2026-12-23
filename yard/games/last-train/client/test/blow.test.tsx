@@ -143,6 +143,6 @@ describe("the train under a blow", () => {
   });
 
   it("is covered by a plate for every few points of Block, and never by more than fit its side", () => {
-    expect([0, 1, 5, 6, 12, 30, 99].map(platesFor)).toEqual([0, 1, 1, 2, 3, 6, 6]);
+    expect([0, 1, 5, 10, 16, 30, 99].map(platesFor)).toEqual([0, 1, 2, 4, 6, 6, 6]);
   });
 });

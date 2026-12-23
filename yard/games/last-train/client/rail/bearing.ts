@@ -31,6 +31,8 @@ type Hit = Extract<Beat, { readonly beat: "hit" }>;
 export class Bearing {
   private readonly ups = new Map<FigureId, number>();
   private readonly rears = new Map<FigureId, number>();
+  /** Those who are to rear as soon as they are home. */
+  private readonly due = new Map<FigureId, (t: number) => void>();
   /** Where each foe was drawn last frame, its going round left out. */
   private readonly drawn = new Map<FigureId, { readonly x: number; readonly y: number }>();
   private readonly round = new Map<FigureId, number>();
@@ -43,12 +45,22 @@ export class Bearing {
   falls(who: FigureId): void {
     this.ups.delete(who);
     this.rears.delete(who);
+    this.due.delete(who);
   }
 
-  gains(who: FigureId, glyph: string, delta: number, t: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number): void {
+  gains(who: FigureId, glyph: string, delta: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number): void {
     if (glyph !== STRENGTH || delta <= 0) return;
-    this.rears.set(who, t);
-    thud(marks, t + REARS.up + REARS.down, at, 3, k);
+    // One still on his way home from a blow does it as he is back.
+    this.due.set(who, (now) => {
+      this.rears.set(who, now);
+      thud(marks, now + REARS.up + REARS.down, at, 3, k);
+    });
+  }
+
+  /** Whether the foe is away from his place, `by` of his height or more. */
+  private away(f: StageFigure, by: number): boolean {
+    const at = this.drawn.get(f.id);
+    return at !== undefined && Math.abs(at.x - f.feet.x) >= by * f.height;
   }
 
   /** Where a foe's drawing stands on the stage this frame. */
@@ -59,6 +71,7 @@ export class Bearing {
   clear(): void {
     this.ups.clear();
     this.rears.clear();
+    this.due.clear();
     this.drawn.clear();
     this.round.clear();
   }
@@ -74,6 +87,11 @@ export class Bearing {
       dy -= f.height * UP.high * Math.sin((u * Math.PI) / 2);
       turn += back * UP.turn * (t < up ? -u : u * u);
       if (t > up + UP.after) this.ups.delete(f.id);
+    }
+    const due = this.due.get(f.id);
+    if (due !== undefined && !this.away(f, 0.15)) {
+      this.due.delete(f.id);
+      due(t);
     }
     const rears = this.rears.get(f.id);
     if (rears !== undefined) {
@@ -93,7 +111,7 @@ export class Bearing {
   /** Px down (up: less than 0) it goes round another whose place it is passing. */
   private goesRound(f: StageFigure, foes: readonly StageFigure[]): number {
     const at = this.drawn.get(f.id);
-    if (at === undefined || f.rides !== undefined || Math.abs(at.x - f.feet.x) < 0.4 * f.height) return 0;
+    if (at === undefined || f.rides !== undefined || !this.away(f, 0.4)) return 0;
     let most = 0;
     for (const o of foes) {
       if (o.id === f.id || o.rides !== undefined || Math.abs(at.y - o.feet.y) > 0.45 * o.height) continue;

@@ -43,7 +43,7 @@ export function shotOf(kind: string | null): Shot {
 export const SHOT_MS = 95;
 
 /** How much Block each iron plate on the engine's side stands for, and how many there are at most. */
-const PLATE = 5;
+const PLATE = 3;
 export const PLATES = 6;
 export const platesFor = (block: number): number => Math.min(PLATES, Math.ceil(Math.max(0, block) / PLATE));
 

@@ -207,7 +207,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
       pass.shown(t);
-      if (place(b.who) === null && b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, t, () => inPlace(b.who), marks, k);
+      if (place(b.who) === null && b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
     } else if (b.beat === "card") {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;
