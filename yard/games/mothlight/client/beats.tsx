@@ -3,6 +3,7 @@ import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
 import { FELT_MS, SINK_MS, comersWith, fallBy } from "./fell.ts";
+import { hatched } from "./hatch.ts";
 import { deedOf, timesOf } from "./road/deed.ts";
 import { REACHES_MS, blowOf, foeBlow } from "./skin/blows.ts";
 import { drawnOf, heftOf, holdOf } from "./skin/heft.ts";
@@ -254,6 +255,11 @@ function comeBeats(comers: readonly Extract<GameEvent, { e: "arrived" }>[], cue:
   return [...all, ...keepers.map((x): Beat => ({ beat: "own", move: say.rises, who: enemyId(x.enemy), ms: 0 })), wait(inside(cue, "encounterStart") ? COMES.all : COMES.again, at)];
 }
 
+/** How long an egg takes to come open, and when who is in it stands there, in ms. */
+export const OPENS_MS = 1000, OUT_MS = 760;
+/** Whom the step hatches, and out of which egg. */
+const hatchesIn = (at: At) => (at.obs?.screen.view === "encounter" && at.before?.screen.view === "encounter" ? hatched(at.before.screen.enemies, at.obs.screen.enemies) : []);
+
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
@@ -280,9 +286,14 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "intent":
       return e.hesitate && e.actor !== null && inside(cue, "play") ? [{ beat: "own", move: say.withBlow, who: enemyId(e.actor), ms: 0 }] : [];
-    case "arrived":
+    case "arrived": {
+      // It comes out of its egg, in the egg's own place.
+      const born = hatchesIn(at).find(({ out }) => out.uid === e.enemy);
+      if (born !== undefined) return [{ beat: "defeat", who: enemyId(born.egg.uid), how: "flee", weight: "small", by: { pose: `${born.egg.enemy}_opens`, ms: OPENS_MS, waits: 0 } }, { beat: "arrive", who: enemyId(e.enemy), from: "right", by: { pose: `${e.def}_hatches`, ms: OUT_MS } }];
       return comers[0] === e ? comeBeats(comers, cue, at) : [];
+    }
     case "defeated":
+      if (hatchesIn(at).some(({ egg }) => egg.uid === e.enemy)) return [];
       // The theatre has a foe go down with its blow itself (fell.ts), and a keeper after it.
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at), late: true, ...(fellInRow(e, cue, at) ? { by: { pose: "falls", ms: FELT_MS + SINK_MS, waits: 0 } } : {}) }];
     case "cardMoved": {

@@ -3,6 +3,7 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
+import { hatched, seated } from "./hatch.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
@@ -103,7 +104,10 @@ export const tellerOf = (m: Told, uid: number): Observation | null => (encounter
 export function foesOn(m: Told): readonly EnemyView[] {
   const there = m.view?.encounter?.enemies ?? [], page = encounterOf(m.shown)?.enemies ?? [];
   const came = (encounterOf(m.obs)?.enemies ?? []).filter((e) => !page.some((x) => x.uid === e.uid));
-  return [...page, ...came].filter((e) => there.some((x) => x.uid === e.uid));
+  // Whoever is out of an egg stands in its place, and the egg goes from there by itself (beats.tsx).
+  const outs = hatched(page, encounterOf(m.obs)?.enemies ?? []).filter(({ out }) => there.some((x) => x.uid === out.uid));
+  const row = [...page.map((e) => outs.find(({ egg }) => egg.uid === e.uid)?.out ?? e), ...came.filter((e) => !outs.some(({ out }) => out.uid === e.uid))];
+  return seated(row.filter((e) => there.some((x) => x.uid === e.uid)));
 }
 
 /** A card of the hand as the page presents it. */
