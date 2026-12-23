@@ -33,9 +33,6 @@ export function drawnOnce(cards: readonly Entry[]): () => boolean {
   };
 }
 
-/** A card that is pointed at turns straight, and is drawn otherwise while it turns than one that stands. */
-const stands = (el: HTMLElement | null): void => void el?.animate?.([{ rotate: "2deg" }, { rotate: "0deg" }], { duration: 250, delay: 60 });
-
 /**
  * These cards, each straight and leaning, at the size of a hand's: a program is made for a size too. They lie under the
  * page and are almost clear, for a page that goes may let what is under it be seen. Regression (the count of
@@ -49,7 +46,7 @@ export function Rehearsed(props: { readonly cards: readonly Entry[]; readonly bo
       {props.cards.map((c) =>
         [0, 2].map((lean) => (
           <div key={`${c.card} ${lean}`} style={{ position: "absolute", left: lean === 0 ? 0 : w + 15, top: 10, willChange: "transform" }}>
-            <div ref={lean === 0 ? stands : undefined} style={{ rotate: `${lean}deg` }}>
+            <div style={{ rotate: `${lean}deg` }}>
               <Card face={faceOf(c, -1)} w={w} h={h} playable kindWord={false} tips={false} {...(phone ? { brief: true } : { textLeast: HAND_WORDS, nameLeast: HAND_WORDS, wordsFirst: true })} />
             </div>
           </div>
