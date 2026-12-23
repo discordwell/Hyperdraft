@@ -33,7 +33,7 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
       <h3>{rank === "boss" ? endOf(act) : SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
         const sheet = sheetOf(f, act), held = holdsBack(f), others = onlyWith(f);
-        if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
+        if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
         return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{sheet.rule}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
@@ -91,7 +91,7 @@ function Does({ id }: { readonly id: string }) {
 /** All of the last ship stands behind one press, its name and its picture too. */
 export function ShipPage({ id }: { readonly id: string }) {
   if (holdsBack(id) !== "all") return <WholeShip id={id} />;
-  return <article className="hb-page" data-kind="foe"><header><h1>{entryAt.get(`e:${id}`)?.title}</h1></header><Shut what={SHIPS_SAY.shut.all}><WholeShip id={id} /></Shut></article>;
+  return <article className="hb-page" data-kind="foe"><header><h1>{entryAt(`e:${id}`)?.title}</h1></header><Shut what={SHIPS_SAY.shut.all}><WholeShip id={id} /></Shut></article>;
 }
 
 function WholeShip({ id }: { readonly id: string }) {

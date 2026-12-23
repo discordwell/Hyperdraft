@@ -377,7 +377,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const other = first || another(parts, next);
     if (other) { veil(true); if (!first && !opts.still) await new Promise((r) => setTimeout(r, 34)); } // a frame or two for the page to hide her, before the planning holds it up
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
-    if (opts.still) await painted;
+    if (opts.still) await painted; else if (first) await ready(h);
     if (gone) { h.dispose(); return; }
     shapeNow = s;
     parts = next;
@@ -400,6 +400,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     } else calm++;
   }
   let calm = 0;
+  /** What draws her is made ready by the graphics card beside the page. Left to her first drawing, it held up every press on the first page for as long as it took (2026-12-23). */
+  async function ready(h: Hull): Promise<void> {
+    const lit = new THREE.Scene(), cast = new THREE.Scene();
+    lit.add(h.group, sore, discs); cast.add(h.shade);
+    await Promise.all([renderer.compileAsync(lit, cam), renderer.compileAsync(cast, sun)]);
+    lit.clear(); cast.clear();
+  }
   function show(h: Hull, next: Part[]): void {
     for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { age: HEALED, long: 1.6, flies: false, seated: true, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), whole: 0, hold: new THREE.Vector3(), shut: 0 });
     parts = next; feel();
