@@ -2,6 +2,7 @@
 // until then a black, hard, exact shape for each kind.
 
 import { painted } from "../art.ts";
+import { standIn } from "../peoples.ts";
 import { PAINTS } from "../theme.ts";
 import { C } from "./ink.ts";
 
@@ -35,7 +36,7 @@ const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginP
 
 /** A ship, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
 export function ship(g: CanvasRenderingContext2D, kind: string, r: number, lit = 0): void {
-  const im = picture(`foe/${kind}`);
+  const im = picture(`foe/${kind}`) ?? picture(`foe/${standIn(kind)}`);
   if (im !== null) {
     const k = (2.3 * r) / Math.max(im.naturalWidth, im.naturalHeight);
     g.drawImage(im, (-im.naturalWidth * k) / 2, (-im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
