@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { loopOf } from "@yard/core";
-import type { Game } from "@yard/core";
+import type { CardId, Game } from "@yard/core";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
 import { endlessLines } from "../src/loops-run.ts";
@@ -40,6 +40,14 @@ describe("a turn without end", () => {
       expect(endless(noir, ...cards, "jab")).toBeNull();
     }
   });
+
+  it("is one where each round does damage and makes the foe hit harder, for a foe that falls hits nobody", () => {
+    // Two that draw two for nothing, and one that does damage and gives its foe 3 Grit.
+    const free = applyOverrides(probe1, { tuning: [], content: ["k13", "k12"].map((c) => ({ path: ["cards", c, "base", "cost"], value: 0 })) });
+    expect(free.content.cards["k12" as CardId]).toMatchObject({ base: { effect: [{ op: "damage" }, { op: "applyStatus", status: "grit", target: { sel: "chosen" } }] } });
+    expect(endless(free, "k13", "k13")).toBeNull();
+    expect(endless(free, "k13", "k13", "k12")).toEqual(["k12", "k13", "k13"]);
+  });
 });
 
 describe("the search", () => {
@@ -51,7 +59,7 @@ describe("the search", () => {
   const found = (game: Game): readonly (readonly string[])[] => {
     const finder = new LoopFinder(game);
     finder.measure(1);
-    expect([giver, drawer].map((c) => finder.feeds.has(`${c.id}+`))).toEqual([true, true]);
+    expect([giver, drawer].map(({ id }) => finder.feeds.has(id) || finder.feeds.has(`${id}+`))).toEqual([true, true]);
     const { all, decks } = finder.search(1, 0, 1);
     // Every feeder alone and beside every other piece, and the first decks of several.
     let n = all - 7_500;
@@ -65,6 +73,8 @@ describe("the search", () => {
 
   it("finds a card that gives energy beside one that draws, by playing them, and nothing once the first is played once a fight", { timeout: 120_000 }, () => {
     expect(found(pack)).toContainEqual([giver.id, drawer.id].sort());
+    // And where only the plain face of one of them draws.
+    expect(found(applyOverrides(pack, { tuning: [], content: [{ path: ["cards", drawer.id, "upgraded", "effect"], value: [{ op: "block", amount: 9 }] }] }))).toContainEqual([giver.id, drawer.id].sort());
     const mended = applyOverrides(pack, { tuning: [], content: ["base", "upgraded"].map((f) => ({ path: ["cards", giver.id, f, "keywords"], value: ["exhaust"] })) });
     expect(found(mended)).toEqual([]);
   });

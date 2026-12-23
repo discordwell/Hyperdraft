@@ -4,8 +4,8 @@
 //
 //   pnpm yard heads --game ID [--difficulty hard|regular] [--runs 60] [--seconds 90] [--workers 3]
 //
-// Above them, within a minute, stand the turns that can be gone on with for ever (packages/sim/src/loops.ts), for a test
-// player looks for those first (BRIEF 5.116).
+// First, within a minute, it prints the turns that can be gone on with for ever (packages/sim/src/loops.ts), for a test
+// player looks for those first (BRIEF 5.116). The runs begin after it, so that each has all the threads.
 //
 // Each plays the same seeds, from 1 on. No run begins past the time there is and every run begun is played to its end, so
 // the long ones, which are the won ones, are never left out. It advises, and holds nothing.
@@ -123,8 +123,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   const next = new SharedArrayBuffer(8);
   const ran: Ran[] = [];
   let said: Readonly<Record<Head, string>> = { looks: "", knows: "" };
+  for (const l of await endlessLines(manifest, { seconds: Math.min(60, seconds), workers, seed: 1 })) console.log(l);
   const t0 = performance.now();
-  const endless = endlessLines(manifest, { seconds: Math.min(60, seconds), workers, seed: 1 }).then((ls) => ls.forEach((l) => console.log(l)));
   await Promise.all(
     Array.from({ length: workers }, () => new Promise<void>((good, bad) => {
       const given: Given = { heads: true, manifest, runs, seconds, difficulty: v.difficulty as Difficulty, next };
@@ -137,7 +137,6 @@ export async function main(argv: readonly string[]): Promise<number> {
       w.once("error", bad);
     })),
   );
-  await endless;
   console.log(`\n${manifest.title} on ${v.difficulty}, ${Math.round((performance.now() - t0) / 1000)} s`);
   for (const l of tableOf(ran, said)) console.log(l);
   return 0;

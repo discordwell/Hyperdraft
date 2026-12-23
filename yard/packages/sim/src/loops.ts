@@ -9,7 +9,7 @@
 //    rounds cost no health or gold; and if it is worth more the later it is ended (`adds`). One that goes round and adds
 //    nothing is counted and not told, for a player gets nothing by it.
 // 4. Every piece it goes on without is taken out (`shrink`), and what is left is played once more by the public rules and
-//    told in a line (`tell`).
+//    told in a line, with how many starting cards may lie beside it (`tell`, `room`).
 //
 // Cards that stay in play lie there from the start, as if played on an earlier turn, and the foes have health without end.
 
@@ -33,13 +33,13 @@ type Numbers = Readonly<Record<string, number>>;
 type How = "over" | "idle" | "endless" | "stopped" | "chain";
 type Walk = { readonly start: GameState; readonly end: GameState; readonly moves: readonly Action[]; readonly kinds: readonly string[]; readonly how: How };
 export type Endless = { readonly pieces: readonly Piece[]; readonly walk: Walk };
-/** An endless turn as it is told: the pieces a run must find for it, all of them with where each is met and without (`short`), the moves of one round (null where they come in no order), what a round adds, and how often it came round. */
-export type Told = { readonly how: How; readonly pieces: readonly Piece[]; readonly own: readonly string[]; readonly short: string; readonly names: string; readonly round: string | null; readonly adds: readonly string[]; readonly times: number };
+/** An endless turn as it is told: the pieces a run must find for it, all of them with where each is met and without (`short`), the moves of one round (null where they come in no order), what a round adds, how often it came round, and what a deck may hold beside the pieces. */
+export type Told = { readonly how: How; readonly pieces: readonly Piece[]; readonly own: readonly string[]; readonly short: string; readonly names: string; readonly round: string | null; readonly adds: readonly string[]; readonly times: number; readonly beside: string };
 
 /** A turn is looked at after so many moves, and goes on only while it is worth more at each. */
 const MARKS: readonly number[] = [10, 20, 40, 80, 160, 240, 480, 720, 960];
-/** How far a deck is asked, and how far one that is told of: by then a card that does less each time it comes has nothing left to add. */
-const [LONG, SURE] = [240, 960];
+/** How far a deck is asked, how far one that is told of (by then a card that does less each time it comes has nothing left to add), and how far one that is made of its pieces, with some taken out or other cards put in. */
+const [LONG, SURE, WITH] = [240, 960, 80];
 /** So many rounds alike are no lucky deal, and a rule that stops a turn only after so many holds nothing. */
 const [ROUNDS, STOPPED] = [10, 20];
 /** So many cards may be played in a turn here. One comes to that only where a play sets off the next by itself. */
@@ -55,6 +55,14 @@ const [TOLD, SEVERAL] = [3, 8000];
 
 const plain = (p: Piece): string => p.replace(/\+$/, "");
 const isCard = (p: Piece): boolean => !p.includes(" ");
+/** Data without its numbers. */
+const shape = (x: unknown): string => JSON.stringify(x, (_, v: unknown) => (typeof v === "number" ? 0 : v));
+/** Whether the better face does all that the plain one does, its numbers aside, for as little, and is under no new keyword. */
+function covers(better: object, plainly: object): boolean {
+  const [b, p] = [better, plainly] as readonly { readonly cost: number; readonly keywords: readonly string[]; readonly effect?: readonly unknown[] }[];
+  const [does, rest] = [(b!.effect ?? []).map(shape), (f: object): string => shape({ ...f, cost: 0, keywords: [], effect: [] })];
+  return b!.cost <= p!.cost && b!.keywords.every((k) => p!.keywords.includes(k)) && (p!.effect ?? []).every((op) => does.includes(shape(op))) && rest(better) === rest(plainly);
+}
 /** The ids of a kind of piece in a deck. */
 const those = (kind: "relic " | "jar ", ps: readonly Piece[]): readonly string[] => ps.filter((p) => p.startsWith(kind)).map((p) => p.slice(kind.length));
 const encOf = (s: GameState) => (s.screen.screen === "encounter" && s.screen.enc.outcome === null ? s.screen.enc : null);
@@ -107,9 +115,10 @@ export class LoopFinder {
   readonly feeds = new Map<string, number>();
   /** Whether a card or an act was ever done inside a turn. */
   moved = false;
-  /** In how many decks the turn went on for some rounds and gave nothing more, or only what was paid for in health. */
+  /** Whether the turn of the deck last asked about went on for some rounds and gave nothing more, or only what was paid for in health; and how many decks of the search did so. */
+  private idle = false;
   idled = 0;
-  /** Every piece a run can hold, each card by its better face. */
+  /** Every piece a run can be offered: each card by its better face, and by its plain one too where that does something the better one does not. */
   private readonly pool: readonly Piece[];
   private readonly starters: readonly Piece[];
   private readonly caseId: CaseId;
@@ -121,7 +130,8 @@ export class LoopFinder {
     this.game = { ...game, content: { ...game.content, economy: { ...economy, playsPerTurn: { ...economy.playsPerTurn, limit: LIMIT } } } };
     this.starters = [...new Set(starterDeck)];
     this.pool = [
-      ...Object.values(cards).flatMap((c) => (c.type === "junk" || "favor" in c ? [] : [`${c.id}+`])),
+      // No reward and no shop has a "special" card: a foe or another card gives it (rule 144).
+      ...Object.values(cards).flatMap((c) => (c.type === "junk" || c.rarity === "special" || "favor" in c ? [] : [`${c.id}+`, ...(covers(c.upgraded, c.base) ? [] : [c.id])])),
       ...Object.values(relics).flatMap((x) => (x.place?.at === "none" ? [] : [`relic ${x.id}`])),
       ...Object.keys(favors ?? {}).map((id) => `jar ${id}`),
     ];
@@ -277,11 +287,11 @@ export class LoopFinder {
     if (up(TOOK) || b[TOOK]! >= TALL) return [];
     return [blockWord(wordsOf(this.game)), "health", "gold", "energy", WORTH, ...statusTableOf(this.game).map((d) => (d.behaviour === "hitBonus" ? d.name : `${d.name} on foes`))].filter(up);
   }
-  /** The same over three moments: none of it counts where what she loses as the turn ends grows from each to the next, for then a round is paid for with health. */
+  /** The same over three moments. Where what she loses as the turn ends grows from each to the next, a round is paid for with health, and only damage counts: foes that fall hit nobody. */
   private adds([x, y, z]: readonly Numbers[]): boolean {
-    if (z![TOOK]! > y![TOOK]! && y![TOOK]! > x![TOOK]!) return false;
     const late = this.more(y!, z!);
-    return this.more(x!, y!).some((k) => late.includes(k));
+    const both = this.more(x!, y!).filter((k) => late.includes(k));
+    return both.includes(ENDS) || (both.length > 0 && !(z![TOOK]! > y![TOOK]! && y![TOOK]! > x![TOOK]!));
   }
 
   /**
@@ -364,38 +374,49 @@ export class LoopFinder {
 
   /** A turn of this deck that goes on for ever and keeps adding, or null: `tries` turns are played, each another way. */
   endless(pieces: readonly Piece[], tries = 6, seed = 7, most = LONG): Endless | null {
-    let idle = false;
+    this.idle = false;
     for (let t = 0; t < tries; t++) {
       const r = rand(seed * 100 + t);
       const start = this.begin(pieces, seed * 100 + t);
       if (start === null) return null;
-      const held = new Set(t === 0 ? [] : pieces.filter(isCard).flatMap((c, i) => (!this.feeds.has(c) && (t === 1 ? this.starters.includes(c) : r.chance(0.5)) ? [i + 1] : [])));
+      const held = new Set(t === 0 || this.idle ? [] : pieces.filter(isCard).flatMap((c, i) => (!this.feeds.has(c) && (t === 1 ? this.starters.includes(c) : r.chance(0.5)) ? [i + 1] : [])));
       const walk = this.walk(start, most, t, r, held);
       if (walk.how !== "over" && walk.how !== "idle") return { pieces, walk };
-      // It went on and added nothing: one more way, and no third.
-      if (walk.how === "idle" && idle) break;
-      idle ||= walk.how === "idle";
+      // It went on and added nothing: one more way, with every card played, and no third.
+      if (walk.how === "idle" && this.idle) break;
+      this.idle ||= walk.how === "idle";
     }
-    if (idle) this.idled++;
     return null;
   }
 
-  /** The same with every piece taken out that it goes on without, and every upgrade; null for one that came only of a lucky deal, or that ends after all. */
-  shrink({ pieces, walk }: Endless): Endless | null {
-    const still = (ps: readonly Piece[]): readonly Piece[] | null => (this.endless(ps) === null ? null : ps);
+  /** The same with every piece taken out that it goes on without, and every upgrade; null for one that came only of a lucky deal, or that ends after all. It is shrunk by short turns, and by long ones where what is left then ends. */
+  shrink(found: Endless, far = WITH): Endless | null {
+    const { pieces, walk } = found;
+    const goes = (ps: readonly Piece[], most = far): Endless | null => this.endless(ps, 6, 7, most) ?? this.endless(ps, 6, 8, most);
     const used = new Set(walk.kinds.slice(-LONG / 2));
-    let least = still(pieces.filter((p) => this.stays(p) || used.has(p))) ?? still(pieces);
-    for (let i = 0, kept = 0; least !== null && kept < least.length; i++) {
-      const at = i % least.length;
-      const p = least[at]!;
-      const fewer = still(least.toSpliced(at, 1)) ?? (p.endsWith("+") ? still(least.with(at, plain(p))) : null);
+    let least = goes(pieces.filter((p) => this.stays(p) || used.has(p))) ?? goes(pieces);
+    for (let i = 0, kept = 0; least !== null && kept < least.pieces.length; i++) {
+      const at = i % least.pieces.length;
+      const p = least.pieces[at]!;
+      const fewer = goes(least.pieces.toSpliced(at, 1)) ?? (p.endsWith("+") ? goes(least.pieces.with(at, plain(p))) : null);
       kept = fewer === null ? kept + 1 : 0;
       least = fewer ?? least;
     }
-    const last = least === null ? null : this.endless(least);
+    const last = least === null ? null : goes(least.pieces, LONG);
+    if (last === null) return far < LONG ? this.shrink(found, LONG) : null;
+    if (this.room(last.pieces, 0) === null) return null;
     // Rounds that came often enough are no lucky deal; cards in no order may each have a last time to come.
-    const lap = lapOf(last?.walk.kinds ?? []);
-    return last === null || last.walk.how !== "endless" || (lap !== null && LONG - lap.from >= ROUNDS * lap.n) ? last : this.endless(last.pieces, 6, 7, SURE);
+    const lap = lapOf(last.walk.kinds);
+    return last.walk.how !== "endless" || (lap !== null && LONG - lap.from >= ROUNDS * lap.n) ? last : goes(last.pieces, SURE);
+  }
+
+  /** With how many cards of the starting deck beside these the turn still goes on, up to `most`, by three deals of each, with others of them each time; null where not even alone. */
+  private room(pieces: readonly Piece[], most: number): number | null {
+    const { starterDeck } = this.game.content;
+    const goes = (n: number): boolean => [1, 2, 3].some((seed) => this.endless([...pieces, ...mixed(starterDeck, seed).slice(0, n)], 6, seed, WITH) !== null);
+    let n = -1;
+    while (n < Math.min(most, starterDeck.length) && goes(n + 1)) n++;
+    return n < 0 ? null : n;
   }
 
   /** The pieces a run must find: all but those of the starting deck as it starts, each once. */
@@ -411,9 +432,11 @@ export class LoopFinder {
    * of several.
    */
   search(seed: number, at: number, of: number): { readonly all: number; readonly decks: Iterable<Endless | null> } {
-    const { pool, feeds, starters } = this;
+    const { feeds, starters } = this;
     const few = (p: Piece, n: number): readonly Piece[] => times(isCard(p) && !this.stays(p) ? n : 1, p);
     const feed = (p: Piece): number => Math.max(feeds.get(p) ?? 0, feeds.get(plain(p)) ?? 0);
+    // The plain face of a card that gives nothing back is no other to go round with than its better one.
+    const pool = this.pool.filter((p) => feed(p) > 0 || !isCard(p) || p.endsWith("+"));
     const feeders = pool.filter((p) => feed(p) > 0);
     const rest = pool.filter((p) => feed(p) === 0);
     const beside = (f: Piece, ps: readonly Piece[]): readonly (readonly Piece[])[] => ps.map((p) => [...few(f, 2), ...few(p, 2), ...starters.slice(0, 3)]);
@@ -440,10 +463,10 @@ export class LoopFinder {
       for (let i = 0; i < plan.length; i += i < feeders.length ? 1 : of) {
         if (i === feeders.length) i += at;
         const d = plan[i] ?? several(rand(seed * 100_003 + i));
-        const got = d.some((p) => (told.get(plain(p)) ?? 0) >= (plan[i] ? Infinity : TOLD)) || known(d) ? null : this.endless(d, 3, seed + i);
-        const { idled } = this;
+        const past = d.some((p) => (told.get(plain(p)) ?? 0) >= (plan[i] ? Infinity : TOLD)) || known(d);
+        const got = past ? null : this.endless(d, 3, seed + i);
+        if (!past && got === null && this.idle) this.idled++;
         const least = got === null ? null : this.shrink(got);
-        this.idled = idled;
         if (least !== null && !known(least.pieces)) {
           found.push(least);
           const own = this.own(least.pieces);
@@ -471,7 +494,8 @@ export class LoopFinder {
   tell({ pieces, walk: { start, moves, kinds, how } }: Endless): Told | null {
     const { game } = this;
     const named = (p: Piece): string => `${this.def(p).name}${p.endsWith("+") ? "+" : ""}`;
-    const told = { how, pieces, own: this.own(pieces).map(named), short: counted(pieces, named), names: counted(pieces, (p) => `${named(p)} (${this.met(p, start.run)})`) };
+    const [room, whole] = [this.room(pieces, Infinity) ?? 0, game.content.starterDeck.length];
+    const told = { how, pieces, beside: room === whole ? "with the whole starting deck beside them" : room === 0 ? "in a deck of these alone" : `in a deck of these and at most ${room} other card${room === 1 ? "" : "s"}`, own: this.own(pieces).map(named), short: counted(pieces, named), names: counted(pieces, (p) => `${named(p)} (${this.met(p, start.run)})`) };
     if (how === "chain") return { ...told, round: counted(kinds.filter((k) => k !== "" && !k.startsWith("act ")), named), adds: [], times: 0 };
     const lap = lapOf(kinds);
     const { n, from } = lap ?? { n: 10, from: LONG / 4 };
@@ -485,9 +509,10 @@ export class LoopFinder {
     }
     const [x, y, last, end] = [from + n, from + 3 * n, moves.length - 4 * n, moves.length].map((i) => this.numbers(stood[i]!)) as [Numbers, Numbers, Numbers, Numbers];
     if (!this.adds([y, last, end])) return null;
-    const adds = [...new Set([ENDS, ...Object.keys(end)])].flatMap((k) => {
-      const [was, late] = [(y[k]! - x[k]!) / 2, (end[k]! - last[k]!) / 4];
-      if (k === TOOK || late < 0.05 || (k === "damage" && Math.abs(end[k]! - last[k]! - end[ENDS]! + last[ENDS]!) < 1)) return [];
+    const adds = [...new Set([ENDS, TOOK, ...Object.keys(end)])].flatMap((k) => {
+      if (k === TOOK && end[k]! >= TALL) return [{ k, says: `${TOOK}, soon more than any health` }];
+      const [was, late] = [Math.max(0, y[k]! - x[k]!) / 2, (end[k]! - last[k]!) / 4];
+      if (late < 0.05 || (k === "damage" && Math.abs(end[k]! - last[k]! - end[ENDS]! + last[ENDS]!) < 1)) return [];
       return [{ k, says: `${Math.round((was || late) * 10) / 10} ${k}${late > was * 1.1 ? " (more each time)" : late < was * 0.9 ? " (less each time)" : ""}` }];
     });
     const shown = adds.filter(({ k }) => k !== WORTH);

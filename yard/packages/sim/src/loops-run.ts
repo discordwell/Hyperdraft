@@ -98,10 +98,10 @@ function linesOf(said: readonly Said[], all: boolean, seconds: number): readonly
 }
 
 function lineOf(t: Told): string {
-  if (t.how === "chain") return `${t.names}: one play sets off the next and that one the next, and the turn does not end by itself.`;
+  if (t.how === "chain") return `${t.names}: one play sets off the next and that one the next, and the turn does not end by itself. Seen ${t.beside}.`;
   const adds = t.adds.length === 0 ? "nothing that is counted" : t.adds.join(", ");
   const round = t.round === null ? `the cards go on coming, in no fixed order; every 10 moves add ${adds}` : `${t.round}, again and again; each time adds ${adds}`;
-  return `${t.names}: ${round}.${t.how === "stopped" ? ` The game stops it after ${t.times} times.` : ""}`;
+  return `${t.names}: ${round}.${t.how === "stopped" ? ` The game stops it after ${t.times} times.` : ""} Seen ${t.beside}.`;
 }
 
 if (!isMainThread && (workerData as Given | null)?.endless === true) {

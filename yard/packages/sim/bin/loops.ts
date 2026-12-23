@@ -8,4 +8,4 @@ import { manifestOf } from "../src/index.ts";
 import { endlessLines } from "../src/loops-run.ts";
 
 const { values: v } = parseArgs({ options: { game: { type: "string" }, seconds: { type: "string", default: "60" }, workers: { type: "string", default: "3" }, seed: { type: "string", default: "1" } } });
-for (const l of await endlessLines(manifestOf(gameArg(process.argv.slice(2))), { seconds: Number(v.seconds), workers: Number(v.workers), seed: Number(v.seed) })) console.log(l);
+for (const l of await endlessLines(manifestOf(gameArg(process.argv.slice(2))), { seconds: Number(v.seconds) - performance.now() / 1000, workers: Number(v.workers), seed: Number(v.seed) })) console.log(l);
