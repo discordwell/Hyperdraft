@@ -25,6 +25,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
+import { KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
@@ -34,11 +35,13 @@ export const SOUNDS = [
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
   "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person",
+  // Its blow lands on him, by the same (kinds.ts)
+  ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "lens.lands",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -273,6 +276,9 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
   return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
 }
 
+/** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
+export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
+
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
 const RINGS = 0.4;
 
@@ -393,11 +399,12 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
 }
 
 /**
- * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card up off the table and
- * back in its place, a control pressed, and one that takes no press now. What a press then does has its own cues.
+ * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card under the pointer
+ * ("a soft tick", as asked: client/audio.ts `POINTED`), one up off the table and back in its place, a control pressed, and
+ * one that takes no press now. What a press then does has its own cues.
  */
 export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
-  if (what === "over") return null;
+  if (what === "over") return kind === "card" ? "card.over" : null;
   if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }

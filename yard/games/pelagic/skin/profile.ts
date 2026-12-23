@@ -3,20 +3,25 @@ import type { Arms } from './cephalopods.ts'
 import { contour } from './contours.ts'
 import { isSchool } from './benthos.ts'
 import { model, type Animal } from './figures.ts'
-import { outline, p, sequence, type Act } from './palette.ts'
+import { hers, outline, p, sequence, type Act } from './palette.ts'
 import { rig, sample, type Motion } from './poses.ts'
-import { Joint, type Knot, type V, type XY } from './sculpt.ts'
+import { Joint, lashOf, type Cup, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
   path: T.Vector3[], oval?: boolean, bent?: true, color: string, finish: number, belly?: string | undefined, depth: number
+  /** Half the width of each cup, where the part is a run of them: `path` has their middles, `belly` the colour of their wells. */
+  cups?: readonly number[]
+  /** It lies on this one, wherever that lies. */
+  upon?: Part
   /** On the socket of an eye: the ring of its iris. */
   ring?: T.Vector3[] | undefined
   /** The joint it hangs on. */
   on?: FlatJoint
 }
-/** The iris of the eye whose socket is the `i`-th of a joint's parts; sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint. */
+/** The iris of the eye whose socket is the `i`-th of a joint's parts; sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint. Maren's iris has a lighter one in it. */
 function irisOf(parts: readonly Part[], i: number) {
-  const part = parts[i]!, [iris, pupil, glint] = [parts[i+1], parts[i+2], parts[i+3]]
+  const n = parts[i+2]?.color === hers.gold ? 3 : 2
+  const part = parts[i]!, [iris, pupil, glint] = [parts[i+1], parts[i+n], parts[i+n+1]]
   return !(part.oval || part.bent) || part.color !== p.pupil || part.finish || iris?.finish !== 1 ||
     pupil?.color !== p.pupil || pupil.finish !== 1 || glint?.color !== p.foam ? undefined : iris
 }
@@ -25,6 +30,7 @@ const round = (n: number) => Math.round(n * 10) / 10
 // Keep the outline and depth of each primitive until the idle pose has moved all the joints.
 export class FlatJoint extends Joint {
   parts: Part[] = []
+  override readonly flat = true
   override joint(x = 0, y = 0, z = 0) {
     const joint = new FlatJoint(false)
     joint.position.set(x, y, z)
@@ -46,21 +52,33 @@ export class FlatJoint extends Joint {
     const path = points.map(([x, y]) => new T.Vector3(x, y, z))
     this.parts.push({ path, color, finish, depth: depth * .3 })
   }
-  override tube(color: string, knots: Knot[], finish = 0, belly?: string, steps = 4) {
+  override tube(color: string, knots: Knot[], finish = 0, belly?: string, steps = 4, cups: 1 | -1 | 0 = 0) {
     const curve = new T.CatmullRomCurve3(knots.map(([x, y, z]) => new T.Vector3(x, y, z)))
     const rows = (knots.length - 1) * steps
-    const left = [], right = []
+    const left = [], right = [], pale: T.Vector3[][] = [[], []]
     for (let i = 0; i <= rows; i++) {
       const j = Math.min(knots.length - 2, Math.floor(i / steps))
       const radius = T.MathUtils.lerp(knots[j]![3], knots[j+1]![3], i / steps - j)
       const at = curve.getPoint(i / rows), d = curve.getTangent(i / rows)
       const side = new T.Vector3(-d.y, d.x, 0).normalize()
+      if (cups) for (const k of [0, 1]) pale[k]!.push(at.clone().addScaledVector(side, -cups * radius * (k ? 1 : 1 - .85 * T.MathUtils.smoothstep(i / rows, 0, .3))))
       left.push(at.clone().addScaledVector(side, radius))
       right.push(at.addScaledVector(side, -radius))
     }
     const depth = Math.max(...knots.map(k => k[4] ?? k[3])) * .33
-    this.parts.push({ path: left.concat(right.reverse()), color, finish, belly, depth })
+    const skin: Part = { path: left.concat(right.reverse()), color, finish, belly, depth }
+    this.parts.push(skin)
+    if (cups && belly) this.parts.push({ path: pale[0]!.concat(pale[1]!.reverse()), color: belly, finish: 1, depth, upon: skin })
     return curve
+  }
+  override cups(cups: readonly Cup[], ring: string, well: string) {
+    const upon = this.parts.findLast(part => !part.upon)
+    if (cups.length) this.parts.push({ path: cups.map(({ x, y, z }) => new T.Vector3(x, y, z)), cups: cups.map(c => c.r), color: ring, belly: well, finish: 1, depth: 0, ...(upon ? { upon } : {}) })
+  }
+  // Flat and a little darker than the skin round it: with that skin's own light on it, it is a nose.
+  override lid(color: string, r: number, _finish: number, _belly: string, lash: string) {
+    this.oval(tint(color, lash, .16), 0, 0, 0, r * 1.05, r, r, 0, 1)
+    this.tube(lash, lashOf(r).map(([x, y, , w]): Knot => [x, y, 0, 1.5 * w]), 1)
   }
   override deform(map: (x: number, y: number, z: number) => V) {
     for (const part of this.parts) {
@@ -127,13 +145,16 @@ function projected(id: Animal, held: Held, { root, r }: ReturnType<typeof built>
   root.traverseVisible(j => {
     if (!(j instanceof FlatJoint)) return
     // A flat part is wholly over the next or wholly under it. What starts behind another and ends before it says itself how near it counts.
-    const near: unknown = j.userData['flat']
+    const near: unknown = j.userData['flat'], depths = new Map<Part, number>()
     for (const [i, part] of j.parts.entries()) {
       const path = part.path.map(v => v.applyMatrix4(j.matrixWorld))
       for (const v of path) box.expandByPoint(v)
       if (school.length && j !== school[0]) continue
       const z = path.reduce((n, v) => n + v.z, 0) / path.length
-      parts.push({ ...part, path, depth: typeof near === 'number' ? near + i*.001 : z + part.depth, ring: irisOf(j.parts, i)?.path, on: j })
+      const under = part.upon && depths.get(part.upon)
+      const depth = typeof near === 'number' ? near + i*.001 : under === undefined ? z + part.depth : under + i*.001
+      depths.set(part, depth)
+      parts.push({ ...part, path, depth, ring: irisOf(j.parts, i)?.path, on: j })
     }
   })
   r.material.dispose()
@@ -175,18 +196,27 @@ function spots(part: Part, box: T.Box3, id: string, scale: number, cx: number, c
   const size = box.getSize(new T.Vector3())
   const random = sequence(132)
   const dots = new Map<number,string>()
+  const add = (w: number, d: string) => dots.set(w, (dots.get(w) ?? '') + d)
+  const all = (ink: string, seen: number, turn = '') => `<clipPath id="s${id}"><use href="#${id}"/></clipPath>` +
+    `<g clip-path="url(#s${id})"${turn && '><g'+turn} opacity="${seen}" stroke-linecap="round" stroke="${ink}">${[...dots].map(([w,d]) => `<path stroke-width="${w}" d="${d}"/>`).join('')}</g>${turn && '</g>'}`
+  if (part.finish === 3) {
+    // Maren's freckles are of two sizes, longer than they are wide, and lie aslant.
+    for (let i = 0; i < size.x * size.y / 47; i++) {
+      const u = box.min.x + random() * size.x, v = box.max.y - random() * size.y, w = random() < .3 ? 8 : 4, long = Math.round(w*random()*1.4)
+      if (!holds(part.path,u,v)) continue
+      const x = (u - cx)*scale, y = (cy - v)*scale
+      add(w, `M${Math.round(x*cos(TILT)-y*sin(TILT))} ${Math.round(x*sin(TILT)+y*cos(TILT))}h${long}`)
+    }
+    return dots.size ? all(hers.deep,.5,` transform="rotate(${-TILT*180/Math.PI})"`) : ''
+  }
   for (let i = 0; i < size.x * size.y / 42; i++) {
     const x = Math.round((box.min.x + random() * size.x - cx)*scale)
     const y = Math.round((cy - box.max.y + random() * size.y * .7)*scale)
-    const w = Math.max(1,2*Math.round((.38+random()*1.6)*scale))
-    dots.set(w, (dots.get(w) ?? '') + `M${x} ${y}h0`)
+    add(Math.max(1,2*Math.round((.38+random()*1.6)*scale)), `M${x} ${y}h0`)
   }
-  const ink = part.finish === 3 ? p.wine : p.ink
-  let marks = ''
-  for (const [w,d] of dots) marks += `<path stroke-width="${w}" d="${d}"/>`
-  return `<clipPath id="s${id}"><use href="#${id}"/></clipPath>` +
-    `<g clip-path="url(#s${id})" opacity=".38" stroke-linecap="round" stroke="${ink}">${marks}</g>`
+  return all(p.ink,.38)
 }
+const TILT = Math.PI/6, { sin, cos } = Math
 
 const precision = (k: number) => Math.round(k*1000)/1000
 const translate = (x: number, y: number) => `translate(${Math.round(x)} ${Math.round(y)})`
@@ -203,8 +233,22 @@ function schoolOf(id: string, member: string, school: T.Object3D[], scale: numbe
   return group
 }
 
+/** A run of cups, those of one width in one stroke: their rings, and the wells in them on the same path. */
+function ringed({ path, cups, color, belly }: Part, key: string, scale: number, x: number, y: number) {
+  const rows = new Map<number, string>(), last = new Map<number, XY>()
+  path.forEach((v, i) => {
+    const w = 2*Math.max(1,Math.round(cups![i]!*scale)), u = Math.round((v.x-x)*scale), h = Math.round((y-v.y)*scale), at = last.get(w)
+    rows.set(w, (rows.get(w) ?? '') + `${at ? `m${u-at[0]} ${h-at[1]}` : `M${u} ${h}`}h0`)
+    last.set(w, [u,h])
+  })
+  const lines = [...rows].map(([w,d],i) => ({ w, d: d.replaceAll(' -','-'), id: `${key}r${i}` }))
+  const all = (ink: string, k: number) => `<g stroke="${ink}">${lines.map(({ w, id }) => `<use href="#${id}" stroke-width="${round(w*k)}"/>`).join('')}</g>`
+  return `<defs>${lines.map(({ d, id }) => `<path id="${id}" d="${d}"/>`).join('')}</defs><g fill="none" stroke-linecap="round">${all(color,1)}${all(belly!,.46)}</g>`
+}
+
 /** One outline in its coat, and bare. */
 function painted(part: Part, key: string, scale: number, x: number, y: number) {
+  if (part.cups) return { paint: ringed(part,key,scale,x,y), shape: '' }
   const { color, belly, finish } = part
   const bounds = new T.Box3().setFromPoints(part.path)
   const span = bounds.getSize(new T.Vector3())

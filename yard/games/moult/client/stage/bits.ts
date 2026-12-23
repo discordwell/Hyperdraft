@@ -8,7 +8,7 @@ import { SOLID } from "./solid.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack" | "gauntlet" | "flakes" | "stroke";
+  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "crack" | "gauntlet" | "flakes" | "stroke";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   /** The ground it is thrown up off (`LITTER`). */
@@ -22,6 +22,8 @@ export type Burst = {
   readonly mark?: string; readonly weight?: 0 | 1 | 2;
   /** Pieces of a new shell, still pale. */
   readonly pale?: boolean;
+  /** How far the shell they are of has been cooked, 0 to 1. */
+  readonly red?: number;
   /** It stays where it fell. */
   readonly lies?: boolean;
   /** What it comes to rest in: the picture, from side to side, down to its foot, and how much of the ground over that is lain on. */
@@ -51,6 +53,7 @@ const BONE: Ink = [0.9, 0.85, 0.72, 1];
 const WET: Ink = [0.88, 0.92, 0.91, 0.62];
 const SAND: Ink = [0.8, 0.7, 0.5, 1];
 const STEAM: Ink = [0.93, 0.9, 0.78, 0.85];
+const VINEGAR: Ink = [0.66, 0.74, 0.42, 0.95];
 /** What lies about on each ground, to be thrown up off it. */
 type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[]; readonly dust: Ink };
 const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]], dust: [0.72, 0.65, 0.54, 1] };
@@ -176,6 +179,7 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         out.poly(p.map((v, j) => { const m = j % 2 === 0 ? at.x : at.y, far = v - m; return m + far + Math.sign(far) * Math.min(1.7, size * 0.16); }), INK);
         cut(out, of, p, q, at.down ? 0.92 : 1.12);
         if (b.pale === true) out.poly(p, LET_DOWN);
+        if (b.red !== undefined) out.poly(p, [0.72, 0.21, 0.12, 0.82 * b.red]);
       }
       return true;
     }
@@ -337,6 +341,26 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         }
       }
       return u < 1300;
+    }
+    case "vinegar": {
+      // Out in one spurt, over its back in a bow, and it breaks where it meets her and runs down.
+      const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 200 }, bow = Math.abs(go.x - b.x) * 0.13, s = clamp(b.size / 360, 0.5, 1.3);
+      for (let i = 0; i < 46; i++) {
+        const late = (i / 46) * go.ms * 0.8, k = (u - late) / go.ms, wide = (rnd() - 0.5) * 2, r = (3.5 + 7 * rnd() * rnd()) * s, ink = i % 6 === 0 ? DARK : i % 3 === 0 ? PALE : VINEGAR, away = rnd(), runs = rnd();
+        if (k <= 0) continue;
+        if (k < 1) {
+          const at = (q: number): readonly [number, number] => [b.x + (go.x - b.x) * q, b.y + (go.y - b.y) * q + wide * (6 + 34 * q) * s - bow * 4 * q * (1 - q)], [x, y] = at(k), [x0, y0] = at(Math.max(0, k - 0.05 - 0.05 * away));
+          blade(out, ink, x0, y0, x, y, r * 1.5, 0.8);
+          continue;
+        }
+        const v = u - late - go.ms, x = go.x + wide * 26 * s, y = go.y + wide * 34 * s;
+        if (i % 2 === 0) {
+          const f = thrown(x, y, -d * (0.05 + 0.3 * away) * s, (0.15 + 0.4 * runs) * s, floor - 4 + 20 * away * s, 0, v);
+          if (!f.down) blob(out, ink, f.x, f.y, r * 0.8, r * 0.8, 0, 5);
+          else if (v < 1100) blob(out, thin(ink, 1 - clamp((v - 700) / 400)), f.x, f.y, r * 1.3, r * 0.35, 0, 5);
+        } else if (v < 900) blob(out, thin(ink, 1 - clamp((v - 500) / 400)), x, Math.min(floor - r, y + v * (0.05 + 0.13 * runs) * s), r * 0.85, r * (1.2 + v * 0.0024), 0, 6);
+      }
+      return u < go.ms * 1.8 + 1100;
     }
     case "dart": {
       const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 40 };

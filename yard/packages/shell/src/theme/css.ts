@@ -197,7 +197,7 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 @keyframes yard-shuts { to { width: 0; margin-inline-end: var(--shut); scale: 0; opacity: 0; } }
 /* A card taken up comes off its place into the lean it is held at, and one nothing took flies home (ui/DragLayer.tsx). */
 @keyframes yard-lifts { from { transform: scale(.96); } }
-@keyframes yard-home { from { transform: rotate(-3deg); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
+@keyframes yard-home { from { transform: rotate(-3deg) scale(var(--home-begins)); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

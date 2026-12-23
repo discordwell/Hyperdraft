@@ -17,6 +17,7 @@ import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, bus
 import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
+import { bossRoom } from "./boss-door.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
@@ -66,7 +67,7 @@ export function bedAt(o: BeastObs): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", ...SCRIPT_SOUND };
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -74,6 +75,8 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
   if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
   return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
 }
+/** A card the pointer comes to ticks higher and softer than one held as it comes over a thing. */
+const POINTED = { rate: 1.3, gain: -5 } as const;
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
 /** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own (the title's sheet has the press's). */
@@ -123,7 +126,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [FEAR]: FEAR_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
-    touch: (what, on) => asked(touchSound(what, on.kind)),
+    touch: (what, on) => {
+      const a = asked(touchSound(what, on.kind));
+      return a !== null && what === "over" ? { ...a, ...POINTED } : a;
+    },
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
@@ -145,8 +151,9 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return turnSound(from ?? page, to ?? page);
     },
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
-    // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23).
-    hush: (page, _obs, m) => (m === null ? 0 : closing(m) !== null ? 80 : page === "fight" && lastShut(m) ? 20 : 0),
+    // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
+    // a boss's last door ends the fight's music (boss-door.ts).
+    hush: (page, _obs, m) => (m === null ? 0 : closing(m) !== null ? 80 : page === "fight" && lastShut(m) ? (bossRoom(m.won?.shown) ? 80 : 20) : 0),
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;
