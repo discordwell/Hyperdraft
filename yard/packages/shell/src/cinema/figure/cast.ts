@@ -61,7 +61,7 @@ export type Stands = {
   readonly away?: number | undefined;
   /** What it makes of a move of whoever plays, by its name, where it copies them (copies.ts). Absent: it does not. */
   readonly copies?: ((name: string) => Copy | null) | undefined;
-  /** What it does once in a while as it only stands there (idles.ts). Absent: it breathes. */
+  /** What it does once in a while as it only stands there and is not ready for a blow (idles.ts). Absent: it breathes. */
   readonly idles?: IdlesBy | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
@@ -470,7 +470,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, waits.far > 0 ? "strikes" : does) ?? null;
       readies(told?.ready, time, does);
       bones.back();
       jaws?.opens(0);
