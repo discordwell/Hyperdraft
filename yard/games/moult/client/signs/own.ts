@@ -22,6 +22,8 @@ export const hand = (cuff: Paint = "blue"): string => m("bone", -28, -17, -28, -
   + l(21, 3, 8, 2, -1, 0) + l(19, 16, 8, 16, -2, 14) + k(cuff, -47, -22, -30, -26, -25, 27, -44, 30);
 /** The same, short and thick, to stand small beside a thing. */
 export const nudge = (cuff: Paint = "blue"): string => m("bone", -24, -20, -24, -20, -10, -24, 2, -35, 14, -33, 13, -20, 13, -20, 34, -20, 45, -9, 34, 2, 20, 2, 20, 2, 20, 18, 8, 28, -8, 29, -24, 24, -24, 24) + l(20, 2, 8, 2, -2, 0) + k(cuff, -45, -24, -26, -28, -22, 28, -42, 30);
+/** A thumb and a finger closed on what lies at 0, 0, the hand to the right of it. */
+export const pinch = (cuff: Paint = "blue"): string => m("bone", -13, -5, -6, -15, 10, -25, 28, -24, 28, -24, 28, 17, 28, 17, 12, 20, -4, 16, -12, 6, -6, 1, 5, -2, 5, -2, -4, 1) + l(26, -5, 16, -8, 7, -3) + l(26, 7, 17, 7, 11, 10) + k(cuff, 28, -28, 46, -30, 48, 20, 28, 22);
 /** Leaves folded one in another, lying. */
 const leaf = (y: number): string => m("bone", 14, y, 14, y, 88, y, 88, y, 86, y + 15, 86, y + 15, 14, y + 15, 14, y + 15, 6, y + 8);
 const arch = (x: number): string => m("ochre", x, 91, x, 91, x, 36, x + 8, 15, x + 21, 6, x + 34, 15, x + 42, 36, x + 42, 91, x + 42, 91) + m("umber2", x + 13, 91, x + 13, 91, x + 13, 42, x + 21, 25, x + 29, 42, x + 29, 91, x + 29, 91);
@@ -64,7 +66,8 @@ export const OWN: Readonly<Record<string, string>> = {
   flee: sign(arch(2), at(64, 52, 0.64, 0, nudge("umber"))),
   upgrade: sign(both(w("ochre", 17, 22, 92, 30, 4)), w("ochre", 14, 14, 76, 82, 76), w("ochre", 14, 20, 49, 76, 49), w("ochre", 14, 24, 23, 72, 23)),
   deck: sign(k("bone", 20, 18, 90, 14, 90, 86, 24, 91), k("umber", 8, 8, 78, 5, 80, 79, 10, 84), l(20, 8, 22, 82), k("ochre", 50, 30, 64, 43, 51, 58, 37, 45), k("ochre", 72, 20, 92, 19, 92, 30, 72, 31), k("ochre", 72, 58, 92, 57, 92, 68, 72, 69)),
-  draw: sign(leaf(76), leaf(60), at(50, 34, 0.68, -90, nudge("blue"))),
+  // The top one taken; one put down.
+  draw: sign(leaf(79), leaf(66), at(8, 56, 1, -24, m("bone", 4, -7, 4, -7, 62, -7, 62, -7, 62, 7, 62, 7, 4, 7, 4, 7, -4, 0)), at(60, 31, 0.76, -10, pinch("blue"))),
   discard: sign(leaf(76), leaf(60), at(46, 30, 0.68, 90, nudge("umber"))),
   // A leaf torn across.
   goes: sign(k("bone", 12, 6, 84, 6, 84, 34, 66, 46, 50, 36, 32, 48, 12, 40), k("bone", 12, 58, 32, 64, 50, 52, 66, 62, 84, 50, 84, 90, 12, 90), l(26, 20, 70, 20), l(26, 76, 70, 76)),

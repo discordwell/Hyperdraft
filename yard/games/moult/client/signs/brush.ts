@@ -3,11 +3,10 @@
 // the nib is cut broad and held at one slant, so a line that falls to the right is heavy and one that climbs is thin; the hand
 // is not quite steady, and the colour stops a little short of the contour on the right. A point said twice is a corner.
 
-/** The colours of the book, and with a 2 the one darker tone a fold may have. Red is a blow, and what is going to hurt; on a
- * red ground it is the vellum's instead (signs.ts `SIGN_CSS`). */
+/** The colours of the book, and with a 2 the one darker tone a fold may have. Red is a blow, and what is going to hurt. */
 export const PAINTS = {
   blue: "#34569c", blue2: "#213a70", green: "#7a9468", green2: "#557048", ochre: "#d9a441", ochre2: "#ad7629", umber: "#8d5a34", umber2: "#683d20",
-  slate: "#94a2ab", slate2: "#6d7c87", bone: "#f1e2c0", bone2: "#d4bb8b", red: "var(--blow,#b03d24)", red2: "var(--blow2,#82281a)", ink: "#2a1c13",
+  slate: "#94a2ab", slate2: "#6d7c87", bone: "#f1e2c0", bone2: "#d4bb8b", red: "#b03d24", red2: "#82281a", ink: "#2a1c13",
 } as const;
 export type Paint = keyof typeof PAINTS;
 type Pt = readonly [number, number];
