@@ -15,17 +15,17 @@ const part = (a, b, d = 0) => mirror([[a, side(a) - d], ...LINE.filter(([x]) => 
 
 function hull(g) {
   // the hull itself, up to the floor of the bays; a belt of heavier plates stands a little out from it, in pieces, so that one sees it is laid on
-  hue(g, O.side).prism(part(-178, 176, 1.6), -26, FLOOR, { bev: 0.4 })
-  g.sides((s) => { for (let x = -158; x < 114; x += 34) hue(g, O.slab).box(x + 17, -13, s * (WIDE - 1.4), 32.6, 9.5, 3.4, { bev: 0.7 }) })
-  // the gun deck, where the bays are cut out of it: the middle, the stern, and between two bays a block with two trenches for guns
+  hue(g, O.side).prism(part(-158, 150, 1.6), -26, FLOOR, { bev: 0.4 })
+  g.sides((s) => { for (let x = -156; x < 114; x += 34) hue(g, O.slab).box(x + 17, -13, s * (WIDE - 1.4), 32.6, 9.5, 3.4, { bev: 0.7 }) })
+  // the gun deck, where the bays are cut out of it: the middle, and between two bays a block with two trenches for guns
   hue(g, O.deck).prism(rect(-140, 110, -BACK, BACK), FLOOR, DECK, { bev: 0 })
   const block = (x0, x1, trenches, whole) => {
     const at = (a, b) => (whole ? [part(a, b)] : [rect(a, b, BACK - 1, WIDE), rect(a, b, -WIDE, 1 - BACK)]), low = GUN.y - GUN.r - 0.6
     for (const o of at(x0, x1)) hue(g, O.slab).prism(o, FLOOR, low, { bev: 0 })
     let from = x0; for (const [a, b] of [...trenches, [x1, x1]]) { if (a > from) for (const o of at(from, a)) hue(g, O.deck).prism(o, low, DECK, { bev: 0.8 }); if (b > a) g.sides((s) => hue(g, O.dark, KIND.hollow).prism(rect(a, b, s * (BACK - 1), s * (Math.min(side(a), side(b)) - 0.5)), low, low + 0.15, { bev: 0 })); from = b }
   }
-  const pairs = (x) => [[x - 43.6, x - 26], [x + 26, x + 43.6]], [bow, mid, stern] = [84, -14, -112].map(pairs)
-  block(-178, -134, [stern[0]], true); block(-90, -36, [stern[1], mid[0]]); block(8, 62, [mid[1], bow[0]]); block(106, 141, [bow[1]], true)
+  const pairs = (x) => [[x - 43.6, x - 26], [x + 26, x + 43.6]], [fore, mid, aft] = [84, -14, -112].map(pairs)
+  block(-158, -134, [aft[0]], true); block(-90, -36, [aft[1], mid[0]]); block(8, 62, [mid[1], fore[0]]); block(106, 131, [fore[1]], true)
   // the jambs of the bays: a post on each side of the mouth, higher than the deck, and a sill
   for (const { x, s } of BAYS) {
     for (const e of [-1, 1]) hue(g, O.slab).prism([[x + e * MOUTH, s * 45], [x + e * (MOUTH + 3.4), s * 45], [x + e * (MOUTH + 3.4), s * (side(x + e * 25) + 1.8)], [x + e * MOUTH, s * (side(x + e * 22) + 1.8)]], -16, DECK + 4.4, { bev: 0.8 })
@@ -35,36 +35,38 @@ function hull(g) {
     for (const e of [-1, 1]) { hue(g, '#ffffff', KIND.lamp).box(x + e * (MOUTH - 1.1), FLOOR + 0.1, s * 41, 1.1, 0.7, 31, { bev: 0 }); hue(g, O.slab).box(x + e * 6, FLOOR + 0.1, s * 41, 0.9, 0.5, 33, { bev: 0 }) }
     hue(g, '#ffffff', KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.1), 40, 0.7, 1.1, { bev: 0 })
   }
-  // the steps above: slabs laid on slabs, each a little further in, none as long as she is
-  for (const [a, b, w, y] of [[-160, -118, 22, 24], [-115, -62, 22, 25.5], [-59, 6, 22, 24.5], [9, 66, 22, 25.5], [69, 138, 21, 24]]) steps(g, (d) => cut(a + d, b - d, w - d, 5), DECK - 0.5, y, O.slab, 3, 1.7)
-  for (const [a, b, w, y] of [[-150, -122, 13, 29], [-112, -40, 14, 32], [-37, 2, 12.5, 30], [13, 60, 13, 30.5], [74, 122, 11, 28]]) steps(g, (d) => cut(a + d, b - d, w - d, 4), 23, y, O.deck, 3, 1.5)
-  // where she is steered from: a low block, thicker than it is high, and one slit across the front of it
-  steps(g, (d) => cut(-94 + d, -58 - d, 8.5 - d * 0.6, 3), 31, 38, O.slab, 3, 1.4); hue(g, O.dark, KIND.hollow).prism(cut(-88, -63.2, 5.4, 2), 37.5, 39.2, { bev: 0 }); steps(g, (d) => cut(-90 + d, -62 - d, 6.4 - d * 0.6, 2.4), 39, 43, O.deck, 2, 1.4)
-  // at her stern what drives her: four dark mouths, and nothing burns in them
-  for (const z of [-27, -9.5, 9.5, 27]) { hue(g, O.slab).prism(rect(-181, -160, z - 7.4, z + 7.4), -12, 9, { bev: 1 }); hue(g, O.dark, KIND.hollow).box(-181.2, -9, z, 0.6, 14.5, 11.6, { bev: 0 }) }
-  bow_(g); small(g)
+  // along the middle of her one long slab, and on it three heavy blocks, none like another; where she is steered from is the last and highest of them, with one slit across its front
+  steps(g, (d) => cut(-153 + d, 121 - d, 22.5 - d, 5), DECK - 0.5, 23, O.slab, 2, 1.7)
+  for (const [a, b, w, y] of [[-148, -70, 18, 31], [-60, 36, 17, 27.5], [46, 115, 19, 30]]) steps(g, (d) => cut(a + d, b - d, w - d, 5), 22.5, y, O.deck, 2, 2)
+  steps(g, (d) => cut(-28 + d, 14 - d, 11 - d, 4), 27, 32, O.slab, 2, 1.6); steps(g, (d) => cut(-138 + d, -84 - d, 11.5 - d, 4), 30.5, 40, O.slab, 3, 1.6); hue(g, O.dark, KIND.hollow).prism(cut(-128, -89.4, 6.6, 2), 39.5, 41.2, { bev: 0 }); steps(g, (d) => cut(-131 + d, -88 - d, 8 - d * 0.6, 2.4), 41, 45, O.deck, 2, 1.4)
+  bow(g); stern(g); small(g)
 }
-/** The bow: thick plates one over the other, each with its edge forward, from a ridge down to both sides. It hangs over the ice, so that she comes down on it and breaks it with her weight */
-function bow_(g) {
-  const plate = [[142, 26], [151, 24.4], [159, 22.4], [166, 20], [173, 17], [179.5, 13.4]], low = (x) => 17 - 11 * Math.max(0, (x - 120) / 56) ** 1.3, back = (r, w) => r - 15 * Math.min(1, w / 50)
-  for (let i = 0; i + 1 < plate.length; i++) {
-    const [a, ha] = plate[i], [b, hb] = plate[i + 1], lift = 1.7, c = i % 2 ? O.slab : O.side
-    g.sides((s) => {
-      const edge = (r) => { let x = r; for (let n = 0; n < 9; n++) x = back(r, side(Math.min(175.9, x))); return Math.min(175.9, x) }, xa = edge(a), xb = edge(b), wa = side(xa) + 1, wb = Math.max(2, side(xb) + 1), A = [a, ha + lift, 0], B = [b, hb + lift, 0], C = [xb, low(xb) + lift, s * wb], D = [xa, low(xa) + lift, s * wa], down = (p, y) => [p[0], y, p[2]]
-      hue(g, c, KIND.bare, 0.4 + 0.12 * i).face([A, B, C, D], [0.2, 1, s * 0.6]); hue(g, O.deck, KIND.bare, 1).face([B, C, down(C, C[1] - lift - 2.4), down(B, B[1] - lift - 2.4)], [1, 0.1, s * 0.4])
-      hue(g, c, KIND.bare, 0.8).face([D, C, down(C, -4), down(D, -4)], [0.5, 0, s]); hue(g, O.side, KIND.bare, 0.6).face([down(D, -4), down(C, -4), [xb - 10, -26, s * Math.max(0.6, wb - 9)], [xa - 10, -26, s * (wa - 6)]], [0.5, -0.4, s])
-    })
+/** The bow: a blunt wedge with a flat face. Four plates lie on each other there, each as thick as a tower is high, and each ends a little behind the one under it: nowhere else is she armoured like that */
+function bow(g) {
+  const N = [0.5118, 0.8591] // out of her side there
+  /** one layer: d: how far it lies back from the one at the bottom; face: where its flat front is; n plates to a side, and one across the front */
+  const layer = (d, face, y0, y1, c, n) => {
+    const on = (x) => [x, (N[0] * 128 + N[1] * 58 - d - N[0] * x) / N[1]], w = on(face)[1]
+    hue(g, O.dark).prism(mirror([[112, 20], [128, on(128)[1] - 1.5], [face - 2, w - 1.5]]), y0, y1 - 1.6, { bev: 0 }) // what the plates are laid on, seen between them
+    for (let i = 0; i < n; i++) { const x0 = 128 + (face - 128) * i / n + (i ? 0.7 : 0), x1 = 128 + (face - 128) * (i + 1) / n - 0.7, l = [on(x0), on(x1), [x1, 13], [x0, 13]]; g.sides((s) => hue(g, c).prism(l.map(([x, z]) => [x, z * s]), y0, y1, { bev: 1.1 })); hue(g, c).prism(rect(x0, x1, -12.2, 12.2), y0, y1 + 0.8, { bev: 1.1 }) }
   }
-  hue(g, O.deck, KIND.bare, 1).prism([[120, 2.2], [172, 1.4], [181, 0.6], [181, -0.6], [172, -1.4], [120, -2.2]], 6, 13, { bev: 0.5 }) // and the edge it all ends in
-  for (let i = 0; i + 1 < plate.length; i++) { const [a, ha] = plate[i], [b, hb] = plate[i + 1]; g.sides((s) => hue(g, O.deck, KIND.bare, 1).face([[a, ha + 2.8, 0], [b, hb + 2.6, 0], [b, hb + 1.3, s * 1.9], [a, ha + 1.5, s * 1.9]], [0, 1, s * 0.5])) }
+  layer(0, 174, -27, -3, O.side, 2); layer(7, 166, -3, 11, O.slab, 2); layer(17, 155, 11, 23, O.deck, 2)
+}
+/** Behind there is no armour at all: her hull stops like a wall, and there hang four engines on a bare frame, as wide as a bay each, and what feeds them */
+function stern(g) {
+  hue(g, O.dark, KIND.hollow).prism(rect(-159, -157.5, -52, 52), -22, 14, { bev: 0 }); for (const y of [-14, 6]) hue(g, O.side).box(-166, y, 0, 3, 3, 98, { bev: 0.4 })
+  g.sides((s) => {
+    for (const z of [13, 38]) bell(g, -186, -3, s * z, 10.8, { long: 21, skin: '#59636b' }); for (const z of [1.2, 25.6, 50]) hue(g, O.side).prism(rect(-172, -156, s * z - 1.2, s * z + 1.2), -16, 8, { bev: 0.4 })
+    for (const [z, r] of [[7, 3], [19, 3], [32, 3], [44, 3]]) hue(g, O.slab, KIND.bare, 0.3).pipe([[-157, 9, s * z], [-164, 10, s * z], [-170, 5, s * z]], r * 0.5)
+  })
 }
 /** What is no larger than a street of houses: hatches, lockers, the ends of beams. Nobody looks at them, and by them one sees how large the rest is */
 function small(g) {
   let n = 7; const r = () => { n = (n * 16807) % 2147483647; return n / 2147483647 }, put = (x, y, z, k = 1) => hue(g, r() < 0.5 ? O.side : O.slab).box(x, y - 0.1, z, k * (0.7 + 1.8 * r()), 0.4 + 0.9 * r(), k * (0.7 + 1.1 * r()), { bev: 0 })
   g.sides((s) => {
-    for (const [a, b, z, y] of [[-174, -158, 26, DECK], [-174, -158, 48, DECK], [-67, -59, 26, DECK], [-67, -59, 54.5, DECK], [31, 39, 26, DECK], [31, 39, 54.5, DECK], [-174, -168, 38, DECK]]) for (let x = a; x < b; x += 2.6) if (r() < 0.8) put(x, y, s * (z + 2.4 * (r() - 0.5)))
-    for (const [a, b, z, y] of [[-146, -126, 8.4, 29], [-108, -96, 9.6, 32], [-56, -44, 9.6, 32], [-33, -2, 8, 30], [17, 56, 8.6, 30.5], [78, 118, 6.4, 28]]) for (let x = a; x < b; x += 1.9) if (r() < 0.72) put(x, y, s * (z - 6 * r() * r()), 0.8)
-    for (let x = -156; x < 136; x += 3.1) if (r() < 0.6) put(x, DECK, s * (23.2 + 0.6 * r()), 0.7)
+    for (const [a, b, z, y] of [[-67, -59, 26, DECK], [-67, -59, 54.5, DECK], [31, 39, 26, DECK], [31, 39, 54.5, DECK]]) for (let x = a; x < b; x += 2.6) if (r() < 0.8) put(x, y, s * (z + 2.4 * (r() - 0.5)))
+    for (const [a, b, z, y] of [[-82, -73, 14, 31], [-56, -31, 13, 27.5], [17, 33, 13, 27.5], [50, 111, 14.6, 30]]) for (let x = a; x < b; x += 1.9) if (r() < 0.72) put(x, y, s * (z - 6 * r() * r()), 0.8)
+    for (let x = -154; x < 114; x += 3.1) if (r() < 0.6) put(x, DECK, s * (23.4 + 0.6 * r()), 0.7)
   })
 }
 const besides = (g) => { for (const x of GUN.at) barrel(g, x, 0, GUN.r, GUN.long) }
@@ -79,5 +81,5 @@ export const slabs = {
   side, shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), besides: bake(besides, 5, 0), great: bake(great, 6, 0) }),
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -14, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -4, up: DECK - 1.2 }, besides: GUN, great: GREAT,
   muzzles: [...GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 1]), ...GUN.at.map((x) => [x, GUN.in + GUN.out, GUN.y, 0.7])],
-  engines: [-27, -9.5, 9.5, 27].map((z) => [-181, -2, z, 7]), jets: [[136, 6, 47], [-168, 6, 53]], lamp: '#dbf2ff', frost: 0.24, burns: ['#9fd0ff', '#f2faff']
+  engines: [-38, -13, 13, 38].map((z) => [-186, -3, z, 10.8]), jets: [[140, -12, 57], [-150, -18, 59]], lamp: '#dbf2ff', frost: 0.08, burns: ['#a8c4dc', '#f4f9ff']
 }
