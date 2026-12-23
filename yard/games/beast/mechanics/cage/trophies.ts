@@ -196,9 +196,9 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.toolbox.bars * BAR,
   },
   hard_hat: {
-    text: () => `As your turn ends, gain ${N.hard_hat.base} Block, and ${N.hard_hat.block} more for every ${N.hard_hat.per} bars up.`,
+    text: () => `Each card that puts up bars gives ${PLAIN.hard_hat.block} Block; as your turn ends, ${N.hard_hat.block} more for every ${N.hard_hat.per} bars up.`,
     // A deck that builds its bars ends its turns with about 40 up; a plain one with fewer than 10.
-    worth: () => (N.hard_hat.base + N.hard_hat.block * Math.floor(40 / N.hard_hat.per) * FIGHT.reader) * FIGHT.turns * BLOCK,
+    worth: () => N.hard_hat.block * Math.floor(40 / N.hard_hat.per) * FIGHT.reader * FIGHT.turns * BLOCK,
   },
   night_vision: {
     text: () => `What runs in puts up ${barsWord(N.night_vision.base)}, and ${N.night_vision.bars} more for each Creeped Out on it.`,
@@ -218,7 +218,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `Each time the cage is calmed, gain ${PLAIN.laugh_track.block} Block, and ${N.laugh_track.hype} Hype for ${N.laugh_track.per === 1 ? "each" : `every ${N.laugh_track.per}`} panic calmed.`,
+    text: () => `${plainSaid("laugh_track")} ${N.laugh_track.per === 1 ? "Each" : `Every ${N.laugh_track.per}`} panic you calm gives ${N.laugh_track.hype} Hype.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {
@@ -381,7 +381,7 @@ const at: Points = {
   },
   turnEnd: ({ s, port, ctx }) => {
     if (ctx.r.hard_hat) {
-      const block = N.hard_hat.base + N.hard_hat.block * Math.floor(s.bars / N.hard_hat.per);
+      const block = N.hard_hat.block * Math.floor(s.bars / N.hard_hat.per);
       if (block > 0) {
         port.emit("trophies:hard_hat", block);
         port.block(block);

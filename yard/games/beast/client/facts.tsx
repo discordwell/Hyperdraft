@@ -1333,7 +1333,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     const named = (id: string) => dealsOf(game).find((d) => d.id === id);
     const [first, second] = [named("enormous-trousers"), named("same-again-porridge")];
     if (first === undefined) return;
-    push("ending-lost-contract", stateUnder(game, lostAtGate(null), null, "hard"), [FRESH_DEAL_TAG]);
+    push("ending-lost-contract", stateUnder(game, lostAtGate(variant), variant, "hard"), [FRESH_DEAL_TAG]);
     out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
     const opened = pastScenes(engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh));
     push("fight-deal", opened);

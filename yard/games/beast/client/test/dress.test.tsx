@@ -413,16 +413,16 @@ describe("the cover", () => {
       expectPlay(html, "new-run");
     }
   });
-  // Regression (Chromium, 2026-12-21): at 50 px the title in the Arial fallback measured 546 px with tracking.
-  // The last N ran off the paper. Keep the whole line between the cover's two insets.
-  it("fits the title on its paper even in the wider fallback face", async () => {
+  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper in the Arial fallback. It goes over as many
+  // lines as it needs; its longest word, 6.37 times its size across in Arial's bold, stands whole in its own column.
+  it("keeps the title's longest word whole even in the wider fallback face", async () => {
     const client = await clientWith(CREDITS);
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const paper = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
-      const cap = Number(/<h1[^>]*font-size:min\(var\(--fs-title\), (\d+)px\)/.exec(html)![1]);
-      expect(cap * (546 / 50)).toBeLessThanOrEqual(paper - 48);
+      const column = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
+      const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
+      expect(size * 6.37).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {
