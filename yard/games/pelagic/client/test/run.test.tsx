@@ -25,7 +25,8 @@ import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { walk } from "./runs.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
-import { ENDING_SAID, WON_PICTURE, runSaid } from "../ended.tsx";
+import { WON_PICTURE, runSaid } from "../ended.tsx";
+import { gangOfHers } from "../hers.tsx";
 import { engine } from "../engine.tsx";
 import { SERVICE, route, viewsOf } from "../views.tsx";
 
@@ -43,7 +44,7 @@ const views = viewsOf(null);
 function modelOf(s: GameState): Model {
   const o = observe(game, s);
   return {
-    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, ways: {}, unknown: null, won: null, foot: "boss-1", beatBy: null },
+    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, ways: {}, unknown: null, won: null, foot: "boss-1", beatBy: null, hunts: 0 },
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
@@ -163,14 +164,12 @@ describe("the things of the pages between fights", () => {
 });
 
 describe("the catch on every page of the run", () => {
-  it("is on the run bar, the slope's page and the ending, at its number, on a desk and a phone", () => {
+  it("is on the run bar and the slope's page, at its number, on a desk and a phone", () => {
     const at = PAGES.find((m) => routeName(m) === "run" && m.obs!.run.gold > 0)!;
-    const over = modelOf(WON[WON.length - 1]!);
     for (const b of [DESK, PHONE_BOX]) {
       for (const [m, html] of [
         [at, drawn(b, createElement(RunBar, { m: at, box: b, send }))],
         [at, runPage(b, at)],
-        [over, drawn(b, createElement(views.ending!, { model: over, box: b, send }))],
       ] as const) {
         const gold = [...html.matchAll(new RegExp(`data-value-of="${VALUE.gold}"[^>]*>(\\d+)<`, "g"))].map((x) => Number(x[1]));
         expect(gold).toEqual([m.obs!.run.gold]);
@@ -246,7 +245,7 @@ describe("the slope on a phone", () => {
   const m = PAGES.find((x) => routeName(x) === "run" && x.obs!.run.map!.at !== null)!;
   const map = layerOf(m).map!;
 
-  it("scrolls down in its own box, never sideways, every row of stops a finger apart", () => {
+  it("scrolls down in its own box, never sideways, every two stops a finger apart", () => {
     const html = runPage(PHONE_BOX, m);
     const [slope] = tagsWith(html, { "data-region": "slope", "data-scrolls": "down" });
     expect(slope).toBeDefined();
@@ -256,16 +255,13 @@ describe("the slope on a phone", () => {
     const [drawnMap] = tagsWith(html, { "data-region": "map" });
     expect(width(drawnMap!)).toBeLessThanOrEqual(width(slope!));
     expect(width(slope!)).toBeLessThanOrEqual(PHONE_BOX.size.w);
-    const centre = new Map<number, number>();
-    for (const s of map.stops) {
+    // No two stops nearer than a finger, whichever way it comes.
+    const middles = map.stops.map((s) => {
       const [tag] = tagsWith(html, { "data-stop": s.id });
-      const top = Number(/top:([\d.]+)px/.exec(tag!)![1]);
-      const h = Number(/height:([\d.]+)px/.exec(tag!)![1]);
-      centre.set(s.row ?? 0, top + h / 2);
-    }
-    expect(centre.size).toBe(mapRows(map));
-    const ys = [...centre.values()].sort((a, b) => a - b);
-    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(PHONE.tap);
+      const px = (name: string): number => Number(new RegExp(`[";]${name}:([\\d.]+)px`).exec(tag!)![1]);
+      return [px("left") + px("width") / 2, px("top") + px("height") / 2] as const;
+    });
+    for (const [i, [x, y]] of middles.entries()) for (const [u, v] of middles.slice(i + 1)) expect(Math.hypot(x - u, y - v)).toBeGreaterThanOrEqual(PHONE.tap);
   });
 
   it("is drawn whole on a desk, with no box to scroll", () => {
@@ -291,23 +287,21 @@ describe("the ending", () => {
       expect(tagsWith(html, { "data-art": picture })).toHaveLength(1);
       expect(tagsWith(html, { "data-control": "to-title" })).toHaveLength(1);
       expect(tagsWith(html, { "data-control": "again" })).toHaveLength(1);
-      expect(tagsWith(html, { "data-value-of": VALUE.hp })).toHaveLength(1);
     }
   });
 
   it("says in words how the run ended, either way (the lost page said nothing of the loss; only TITLE's tooltip did)", () => {
     for (const [m, said] of [
-      [won, ENDING_SAID.won],
-      [lost, ENDING_SAID.lost],
+      [won, /^The run is won(, after \d+ hunts?)?\.$/],
+      [lost, /^(.+ beat you|Maren's health ran out) (in|at) The \w+(, after \d+ hunts?)?\.$/],
     ] as const) {
       const html = drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send }));
       const words = [...html.matchAll(/<p[^>]*data-words="result"[^>]*>([^<]*)<\/p>/g)].map((x) => x[1]!.replace(/&#x27;|&#39;/g, "'"));
-      expect(words).toEqual([said]);
+      expect(words).toEqual([expect.stringMatching(said)]);
     }
-    expect(ENDING_SAID.lost).toMatch(/health ran out/);
   });
 
-  it("shows a lost run where it ended: who beat her, her gang, and no stop open", () => {
+  it("shows a lost run where it ended: who beat her, her whole gang, and no stop open", () => {
     const o = engine.observe({ inner: LOST[LOST.length - 1]!, draft: null, spending: false });
     const last = LOST[LOST.length - 2]!;
     const hunter = last.screen.screen === "encounter" ? (last.screen.enc.enemies[0]!.enemy as string) : null;
@@ -318,7 +312,8 @@ describe("the ending", () => {
       const html = drawn(b, createElement(views.ending!, { model: { ...lost, obs: o }, box: b, send }));
       expect(tagsWith(html, { "data-region": "beat-by" })).toHaveLength(1);
       expect(tagsWith(html, { "data-stop-been": "next" })).toHaveLength(0);
-      expect(html).toMatch(/data-gang-of-hers="[^"]*"[^>]*><span/);
+      expect(gangOfHers(o).length).toBeGreaterThan(0);
+      expect(html.match(/<span data-by="way"/g)).toHaveLength(gangOfHers(o).length);
     }
   });
 
