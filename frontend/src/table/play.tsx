@@ -496,7 +496,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
       const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
       const marks = !s.hold && s.asked.spots.get(spot)!.every(marksOnly);
-      const asks = s.hold && spot !== TABLE && answer(s.moves, s.hold, spot, nowhere)?.kind === 'ways'; // nothing to show yet: which of them is asked at once
+      const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere)?.kind : undefined;
+      const asks = got === 'ways' || (got === 'more' && el(spot)?.dataset.asks !== undefined); // nothing to show yet: which of them, or what target, is asked at once
       if (marks || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it
         setAim(spot);
@@ -525,7 +526,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, no?.spot ?? thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, note, look, spotAt, athome, refusedUnder, nowhere]);
+  }, [drop, give, make, pick, keep, gather, note, look, spotAt, athome, refusedUnder, nowhere, el]);
 
   // What was clicked early has its turn, one at a time.
   const { yours } = table;
