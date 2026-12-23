@@ -434,7 +434,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const jars = phone ? phoneJars(l.rack) : rackPlaces(l.rack);
   const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
   // A hand that is being dealt stands from its first card on as it will with its last.
-  const faces = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), lines = written(faces, places.length, l.hand.w, letters);
+  const faces = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), lines = written(faces.map((f) => ({ title: nameOf(f), text: f.text })), places.length, l.hand.w, letters);
   const all = phone ? phoneSpots(places.length, l.hand) : entrySpots(lines.form, places.length, l.hand.w, l.hand.h), names = namesOn(faces, all[0]?.w ?? 0, letters), spots = places.flatMap((u, i) => (u === null ? [] : [all[i]!]));
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
@@ -489,7 +489,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const shown = dragged !== null || (choice !== null && lines.form === "long") ? null : m.aim ?? read ?? keyed, slipped = shown === null ? null : [...cards.map(again), ...jarCards].find((c) => c.uid === shown) ?? null;
   // What a slip lies over is not half seen beside it.
   const lies = phone || slipped === null ? undefined : ((i) => (i < 0 ? undefined : slipAt(slipped, spots[i]!).rect))(cards.findIndex((c) => c.uid === slipped.uid));
-  const under = new Set(lies === undefined ? (dragged === null ? [] : [dragged]) : cards.filter((c, i) => c.uid === shown || (l.hand.x + spots[i]!.x + spots[i]!.w > lies.x && l.hand.x + spots[i]!.x < lies.x + lies.w)).map((c) => c.uid));
+  const under = new Set(lies === undefined ? (dragged === null ? [] : [dragged]) : cards.filter((c, i) => c.uid === shown || (l.hand.x + spots[i]!.x + spots[i]!.w > lies.x && l.hand.x + spots[i]!.x < lies.x + lies.w && l.hand.y + spots[i]!.y + spots[i]!.h > lies.y)).map((c) => c.uid));
   return (
     <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
       <Inked />

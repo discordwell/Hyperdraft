@@ -1,6 +1,7 @@
 // How the hand is written on the page under the picture: every card an entry of the book (pages/entry.tsx), all of a hand
 // in the same way. Whole, with its miniature and all its words, while there are few and the words of each stand there at a
-// size one reads; else all of them short: initial, sum, name and miniature, and the words come with the slip (Entry.tsx).
+// size one reads; else all of them short: initial, sum, name and miniature, and the words come with the slip (Entry.tsx);
+// and in two rows where a row has no room for the names.
 // The letters are never made smaller to fit. Nothing here reads a page: how wide a word is, is handed in.
 
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
@@ -43,27 +44,34 @@ export function nameAt(name: string, wide: number, lines: number, sizes: readonl
   return sizes.map(at).find((n) => n.lines <= lines) ?? at(sizes.at(-1)!);
 }
 
-export type Written = { readonly form: "long"; /** The size of its words, px. */ readonly px: number; /** How many lines its miniature stands on. */ readonly mini: number } | { readonly form: "short" };
-type Says = { readonly text: string };
+export type Written = { readonly form: "long"; /** The size of its words, px. */ readonly px: number; /** How many lines its miniature stands on. */ readonly mini: number } | { readonly form: "short" | "rows" };
+type Says = { readonly title: string; readonly text: string };
 
-export const GAP = { long: 22, short: 12 } as const, WIDEST = { long: 236, short: 150 } as const;
-const wideOf = (form: Written["form"], n: number, room: number): number => Math.min(WIDEST[form], Math.floor((room - GAP[form] * (n - 1)) / Math.max(1, n)));
+export const GAP = { long: 22, short: 12, rows: 12 } as const, WIDEST = { long: 236, short: 150, rows: 200 } as const;
+/** How many entries stand side by side. */
+const across = (form: Written["form"], n: number): number => Math.max(1, form === "rows" ? Math.ceil(n / 2) : n);
+const wideOf = (form: Written["form"], n: number, room: number): number => Math.min(WIDEST[form], Math.floor((room - GAP[form] * (across(form, n) - 1)) / across(form, n)));
+
+/** A short entry's name stands so far in, clear of the penwork; each at the largest size it has two lines at, else on this many at most. */
+export const SHORT_X = 11, NAME_LINES = 3;
+export const shortName = (name: string, w: number, measure: Measure): Name => nameAt(name, w - SHORT_X, 2, NAME_PX, measure);
 
 /** How a hand is written that holds `n` places in a row `room` wide. */
 export function written(cards: readonly Says[], n: number, room: number, measure: Measure): Written {
-  if (n >= SHORT_FROM) return { form: "short" };
   const wide = wideOf("long", n, room) - WORDS_X;
-  for (const px of WORDS_PX) {
-    const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide, "book", measure)));
-    if (HEAD + MINI.least + most <= LINES) return { form: "long", px, mini: Math.min(MINI.most, LINES - HEAD - most) };
-  }
-  return { form: "short" };
+  if (n < SHORT_FROM)
+    for (const px of WORDS_PX) {
+      const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide, "book", measure)));
+      if (HEAD + MINI.least + most <= LINES && cards.every((c) => longName(c.title, wide + WORDS_X, measure).lines <= 2)) return { form: "long", px, mini: Math.min(MINI.most, LINES - HEAD - most) };
+    }
+  return { form: cards.every((c) => shortName(c.title, wideOf("short", n, room), measure).lines <= NAME_LINES) ? "short" : "rows" };
 }
+export const longName = (name: string, w: number, measure: Measure): Name => nameAt(name, w - NAME_X, 2, NAME_PX, measure);
 
-/** The places of `n` entries side by side, in the middle of their row. */
+/** The places of `n` entries: side by side in the middle of their row, or in two rows, the first of them the fuller one. */
 export function entrySpots(form: Written["form"], n: number, room: number, h: number): readonly HandSpot[] {
-  const w = wideOf(form, n, room), step = w + GAP[form], x0 = (room - step * n + GAP[form]) / 2;
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w, h, narrow: true, inSight: w }));
+  const w = wideOf(form, n, room), step = w + GAP[form], k = across(form, n), x0 = (room - step * k + GAP[form]) / 2, high = form === "rows" ? Math.floor((h - GAP.rows) / 2) : h;
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + (i % k) * step), y: Math.floor(i / k) * (high + GAP.rows), w, h: high, narrow: true, inSight: w }));
 }
 
 /** A slip pointed at is large enough to read from a chair; one held hides less of the page. Its width, its words, and the highest it stands, px. */

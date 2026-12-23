@@ -14,11 +14,11 @@ import { type Form, boxFor } from "../../../../packages/shell/src/layout/screens
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { LINE, LINES, NAME_PX, WORDS_PX, entrySpots, nameAt, written } from "../hand/lay.ts";
+import { LINE, NAME_PX, WORDS_PX, entrySpots, longName, nameAt, shortName, written } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
 import client from "../index.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
-import { faceOf } from "../table.tsx";
+import { HAND_H, faceOf } from "../table.tsx";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
@@ -44,30 +44,39 @@ function pageOf(ids: readonly string[], energy: number, form: Form, size: { read
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
 }
 
-const DESK = 1167, FIVE = ["cut", "plate", "crusher", "claw", "legs"];
+/** How wide the hand is in a window of 1728 px, and in one of 1280. */
+const DESK = 1000, SMALL = 730, FIVE = ["cut", "plate", "crusher", "claw", "legs"];
 const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
 
 describe("how a hand is written", () => {
-  const says = (words: number) => ({ text: "shell ".repeat(words).trim() });
+  const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() }), short = { form: "short" };
   it("has all its words while there are few cards, and is short from seven on", () => {
     expect(written([says(8), says(8), says(8), says(8), says(8)], 5, DESK, measure).form).toBe("long");
-    expect(written(Array.from({ length: 7 }, () => says(1)), 7, DESK, measure)).toEqual({ form: "short" });
+    expect(written(Array.from({ length: 7 }, () => says(1)), 7, DESK, measure)).toEqual(short);
   });
   it("is short, all of it, if the words of one card do not fit", () => {
-    expect(written([says(8), says(8), says(8), says(8), says(90)], 5, DESK, measure)).toEqual({ form: "short" });
+    expect(written([says(8), says(8), says(8), says(8), says(90)], 5, DESK, measure)).toEqual(short);
   });
-  it("never has a letter smaller than 16 px on a desk, whatever cards are in it", () => {
+  it("has all its words with any five of her cards but one", () => {
+    const whole = ALL.filter((c) => written([{ title: c.name, text: handOf([c.id], 3)[0]!.text }], 5, DESK, measure).form !== "long");
+    expect(whole.map((c) => c.id)).toEqual(["already"]);
+  });
+  it("never has a letter smaller than 16 px on a desk", () => {
     expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
-    for (const c of ALL) for (const n of [5, 6]) {
-      const as = written([{ text: handOf([c.id], 3)[0]!.text }], n, DESK, measure);
-      if (as.form === "long") expect(WORDS_PX).toContain(as.px);
-    }
   });
-  it.each([5, 6, 7, 8, 9, 10])("stands in its row with %i cards, none over another", (n) => {
-    const spots = entrySpots(written([], n, DESK, measure).form, n, DESK, LINE * LINES);
-    expect(spots[0]!.x).toBeGreaterThanOrEqual(0);
-    expect(spots.at(-1)!.x + spots.at(-1)!.w).toBeLessThanOrEqual(DESK);
-    for (const [i, s] of spots.slice(1).entries()) expect(s.x).toBeGreaterThan(spots[i]!.x + spots[i]!.w);
+  it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name whole in its own place", (n, room) => {
+    const { form } = written(ALL.map((c) => ({ title: c.name, text: "" })), n, room, measure), spots = entrySpots(form, n, room, HAND_H), { w, h } = spots[0]!;
+    for (const [i, s] of spots.entries()) {
+      expect(s.x).toBeGreaterThanOrEqual(0);
+      expect(s.x + s.w).toBeLessThanOrEqual(room);
+      expect(s.y + s.h).toBeLessThanOrEqual(HAND_H);
+      for (const o of spots.slice(i + 1)) expect(o.x >= s.x + s.w || o.y >= s.y + s.h).toBe(true);
+    }
+    // Under the initial: two lines of the page, or 38 px where the sum is beside it.
+    for (const c of ALL) {
+      const { px, lines } = form === "long" ? longName(c.name, w, measure) : form === "short" ? shortName(c.name, w, measure) : nameAt(c.name, w, 2, NAME_PX, measure);
+      expect(form === "long" ? lines : lines * (form === "short" ? LINE : px * 1.02), c.name).toBeLessThanOrEqual(form === "long" ? 2 : form === "short" ? h - 3 * LINE : h - 38);
+    }
   });
   it.each([1, 5, 6, 7, 8, 10])("on a phone has %i places a thumb hits, and every name stands in them at 14 px or more, whole", (n) => {
     const spots = phoneSpots(n, { x: 0, y: 0, w: 552, h: 101 });

@@ -18,8 +18,8 @@ import { INK } from "../inks.ts";
 import { Penwork, Slip, nameOf } from "../pages/entry.tsx";
 import { INTO_HAND } from "../pages/times.ts";
 import { saysMore } from "./figures.ts";
-import type { Measure, Name, SlipLaid, Written } from "./lay.ts";
-import { HEAD, LINE, NAME_PX, NAME_X, WORDS_X, linesOf, footPx, nameAt, slipPad, wordsIn } from "./lay.ts";
+import type { Measure, SlipLaid, Written } from "./lay.ts";
+import { HEAD, LINE, NAME_PX, NAME_X, SHORT_X, WORDS_X, footPx, linesOf, longName, nameAt, shortName, slipPad, wordsIn } from "./lay.ts";
 import { forget, measure } from "./measure.ts";
 
 const { initial, fillet } = MANNER.book;
@@ -101,7 +101,7 @@ export function useCard(face: CardFace) {
 /** A card in its place in the row. */
 export function Entry(props: EntryProps): ReactNode {
   const { face, w, h, written, measure: m } = props, { flying, ...card } = useCard(face), name = nameOf(face);
-  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "short" ? shortIn(name, w, h, props.names ?? 2, m) : phoneIn(name, w, h, m);
+  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "short" ? shortIn(name, w, h, props.names ?? 2, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
   return (
     <span {...card} className="h-entry" data-card-zone="hand" data-form={written.form} data-paint={props.paint ? "on" : "off"} data-cut={props.cut === true ? "" : undefined} style={{ width: w, height: h, ...(flying ? { visibility: "hidden" } : {}) }}>
       <span className="h-cut" style={{ height: px(inside.foot + 8) }}><Slip /></span>
@@ -126,7 +126,7 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
   const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m) * LINE;
   return {
     initial: HEAD * LINE - 2, figure: null, foot,
-    name: { left: NAME_X, width: w - NAME_X, top: 0, height: HEAD * LINE - 2, fontSize: px(nameAt(name, w - NAME_X, 2, NAME_PX, m).px) },
+    name: { left: NAME_X, width: w - NAME_X, top: 0, height: HEAD * LINE - 2, fontSize: px(longName(name, w, m).px) },
     mini: { left: WORDS_X, width: wide, top: HEAD * LINE + 5, height: mini * LINE - 8 },
     words: { left: WORDS_X, width: wide, top: top + 3, fontSize: px(size), lineHeight: px(LINE) },
     bar: { left: -8, top: HEAD * LINE - 2, h: foot - HEAD * LINE + 8, k: 0.74 },
@@ -134,8 +134,6 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
 }
 
 /** How many lines the names of a short hand stand on: all of them as many as the longest needs, so that every sum stands on one line. */
-const shortName = (name: string, w: number, m: Measure): Name => nameAt(name, w - SHORT_X, 2, NAME_PX, m);
-const SHORT_X = 11;
 export const namesOn = (faces: readonly CardFace[], w: number, m: Measure): number => Math.max(2, ...faces.map((f) => shortName(nameOf(f), w, m).lines));
 
 function shortIn(name: string, w: number, h: number, lines: number, m: Measure): Inside {
@@ -149,12 +147,17 @@ function shortIn(name: string, w: number, h: number, lines: number, m: Measure):
   };
 }
 
-/** On a phone the sum stands beside the initial and the name under both; what is left under that is the miniature's, if it is enough to know it by. */
-function phoneIn(name: string, w: number, h: number, m: Measure): Inside {
-  const low = h < 70, initial = low ? 22 : 32, of = nameAt(name, w, 2, low ? [15, 14] : [17, 16, 15, 14], m), top = initial + (low ? 1 : 3), under = top + Math.max(2, of.lines) * of.px * 1.04;
+/** Where there is little height the sum stands beside the initial and the name under both; what is left under that is the miniature's, if it is enough to know it by. */
+const BESIDE = {
+  phone: { initial: 32, under: 3, sum: 19, name: [17, 16, 15, 14] },
+  low: { initial: 22, under: 1, sum: 17, name: [15, 14] },
+  desk: { initial: 34, under: 4, sum: 20, name: NAME_PX },
+} as const;
+function besideIn(name: string, w: number, h: number, by: (typeof BESIDE)[keyof typeof BESIDE], m: Measure): Inside {
+  const { initial } = by, of = nameAt(name, w, 2, by.name, m), top = initial + by.under, under = top + Math.max(2, of.lines) * of.px * 1.04;
   return {
     initial, foot: h - 4, words: null, bar: null,
-    figure: { at: { left: initial + 5, top: 0, height: initial, display: "flex", alignItems: "center" }, wide: w - initial - 5, size: low ? 17 : 19 },
+    figure: { at: { left: initial + 5, top: 0, height: initial, display: "flex", alignItems: "center" }, wide: w - initial - 5, size: by.sum },
     name: { left: 0, width: w, top, fontSize: px(of.px), lineHeight: 1.02, alignItems: "flex-start" },
     mini: h - under < 22 ? null : { left: 0, width: w, top: under + 3, height: h - under - 5 },
   };
@@ -243,7 +246,7 @@ ${WRITTEN}
 .h-cut { left: -9px; right: -9px; top: -8px; display: none; }
 /* Whatever is off its lines is cut out of the leaf: one that stands out of the row, and one on its way. */
 [data-cut] > .h-cut, [data-region="fx"] .h-cut { display: block; }
-[data-form="phone"] > .h-cut { left: -6px; right: -6px; top: -5px; }
+[data-form="phone"] > .h-cut, [data-form="rows"] > .h-cut { left: -6px; right: -6px; top: -5px; }
 .h-cut > .m-slip.m-slip, .h-slip > .m-slip.m-slip { left: 0; top: 0; width: 100%; height: 100%; opacity: 1; }
 [data-hand-card] { transition: opacity .1s; }
 /* While a card is read its slip says why it cannot be played, and no tip lies over it. */
