@@ -16,8 +16,6 @@ import type { Told } from "./still-worker.ts";
 
 export { stillKey } from "./still-key.ts";
 
-/** The pictures kept: a deck's, at the sizes of a few windows. A picture is about 15 KB. */
-const KEEP = 400;
 /** The rows of cells a picture has, about: one cell is a whole number of the screen's own pixels. */
 const ROWS = 64;
 /** What of an idle moment is left alone, in ms: a part of a picture takes no more. */
@@ -30,11 +28,18 @@ const SPARE = 4;
  */
 const LATE = 16, PART = 4;
 
+/**
+ * Every picture made, by its key, for as long as the page stands: a card in the hand or a copy of it in flight may load
+ * its picture's address again at any time. A picture is about 15 KB. Regression (a whole run, 2026-12-23): past 400 the
+ * oldest address was taken back, and a card that still wore it lost its picture.
+ */
 const made = new Map<string, string>();
 /** The last picture made of each card, for whoever draws it at a size of its own (the card held in a drag, the wiki). */
 const last = new Map<string, string>();
 /** Every picture asked for and not there yet, and how soon it is wanted. */
 const wanted = new Map<string, When>();
+/** The cards a picture was asked for. */
+const known = new Set<string>();
 /** Those nothing could draw. */
 const lost = new Set<string>();
 const heard = new Set<() => void>();
@@ -65,8 +70,8 @@ export function stillSize(w: number, h: number): string {
 /** A picture by its key, or the last one made of its card: at another size until this one is there, and by `card/<id>` alone. */
 export const stillOf = (key: string): string | null => made.get(key) ?? last.get(key.split("/", 2).join("/")) ?? null;
 
-/** Whether there is a picture of a card, at whatever size. */
-export const hasStill = (card: string): boolean => last.has(`card/${card}`);
+/** Whether a picture of a card was asked for, at whatever size. */
+export const askedStill = (card: string): boolean => known.has(card);
 
 export function onStill(tell: () => void): () => void {
   heard.add(tell);
@@ -81,6 +86,7 @@ export function askStill(key: string, when: When = "now"): void {
   if (typeof document === "undefined" || made.has(key) || lost.has(cardOf(key).card)) return;
   const was = wanted.get(key);
   if (was !== undefined && !sooner(when, was)) return;
+  known.add(cardOf(key).card);
   wanted.set(key, when);
   const by = (drawer ??= hire());
   if (by !== "page" && by.ready) return by.worker.postMessage({ key, when });
@@ -171,13 +177,11 @@ function land(key: string, url: string) {
 }
 
 function done(key: string, url: string | null) {
-  wanted.delete(key);
+  // One hurried while the worker was at it comes twice: the first is kept.
+  if (!wanted.delete(key)) return;
   if (url !== null) {
     made.set(key, url);
     last.set(key.slice(0, key.lastIndexOf("/")), url);
-    const [oldest, gone] = made.entries().next().value!;
-    // One that a card's last picture still is stays loaded.
-    if (made.size > KEEP && made.delete(oldest) && last.get(oldest.slice(0, oldest.lastIndexOf("/"))) !== gone) URL.revokeObjectURL(gone);
   } else lost.add(cardOf(key).card);
   for (const tell of heard) tell();
 }

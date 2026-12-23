@@ -92,7 +92,7 @@ describe("a page with no worker to be had", () => {
 describe("a worker that draws beside the page", () => {
   /** The page's worker, which is the real one's script once `up` is called. */
   function hired() {
-    const at = { worker: null as null | { onmessage: (e: { data: unknown }) => void; onerror: () => void }, sent: [] as unknown[] };
+    const at = { worker: null as null | { onmessage: (e: { data: unknown }) => void; onerror: () => void }, sent: [] as unknown[], made: 0, answers: new Set<string>() };
     let script: { onmessage?: (e: { data: unknown }) => void } | null = null;
     vi.stubGlobal("Worker", class {
       onmessage = (_: { data: unknown }) => {};
@@ -101,7 +101,7 @@ describe("a worker that draws beside the page", () => {
       postMessage(data: unknown) { at.sent.push(data); script?.onmessage?.({ data }); }
       terminate() {}
     });
-    vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: () => "blob:picture", revokeObjectURL: () => {} }));
+    vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: () => (at.answers.add(`blob:${++at.made}`), `blob:${at.made}`), revokeObjectURL: (url: string) => at.answers.delete(url) }));
     const up = async () => {
       script = { postMessage: (data: unknown) => at.worker!.onmessage({ data }) } as typeof script;
       vi.stubGlobal("self", script);
@@ -120,7 +120,7 @@ describe("a worker that draws beside the page", () => {
     // Asked for while the first is in its hands.
     askStill(name("deck3"), "next");
     askStill(name("shown"), "now");
-    await vi.waitFor(() => expect(stillOf(name("deck2"))).toBe("blob:picture"));
+    await vi.waitFor(() => expect(stillOf(name("deck2"))).toMatch(/^blob:/));
     expect(page.drawn).toEqual(["deck1", "shown", "deck3", "deck2"]);
   });
 
@@ -142,6 +142,21 @@ describe("a worker that draws beside the page", () => {
     await vi.waitFor(() => expect(stillOf(name("deck2"))).toBe("data:picture"));
   });
 
+  // Regression (2026-12-23, the 919th press of a whole run): the oldest pictures' addresses were taken back, and a card
+  // that had stood in the hand since, or a copy of it in flight, asked for one that no longer answered.
+  it("never takes back the address of a picture that a card may still wear", async () => {
+    const { up, at } = hired(), { askStill, stillOf } = await stills();
+    askStill(name("held"));
+    await up();
+    await vi.waitFor(() => expect(stillOf(name("held"))).toMatch(/^blob:/));
+    const worn = stillOf(name("held"))!;
+    askStill("card/held/20x9");
+    for (let i = 0; i < 1000; i++) askStill(name(`other${i}`), "later");
+    await vi.waitFor(() => expect(stillOf(name("other999"))).toMatch(/^blob:/), { timeout: 20_000 });
+    expect(at.answers).toContain(worn);
+    expect(stillOf(name("held"))).toBe(worn);
+  });
+
   it("goes on past a card that cannot be drawn", async () => {
     const { up, at } = hired(), { askStill, stillOf, stillComes } = await stills();
     askStill(name("deck"), "later");
@@ -150,7 +165,7 @@ describe("a worker that draws beside the page", () => {
     at.worker!.onmessage = (e) => { try { told(e); } catch (wrong) { wrongs.push(wrong); } };
     askStill(name("torn"), "now");
     askStill(name("whole"), "now");
-    await vi.waitFor(() => expect(stillOf(name("whole"))).toBe("blob:picture"));
+    await vi.waitFor(() => expect(stillOf(name("whole"))).toMatch(/^blob:/));
     expect(wrongs.map(String)).toEqual([expect.stringContaining("no such act")]);
     expect(stillComes("torn")).toBe(false);
   });

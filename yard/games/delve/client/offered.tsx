@@ -15,7 +15,7 @@ import { pagesNext } from "./engine.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
-import { askStill, hasStill, stillKey, stillSize } from "./skin/stills.ts";
+import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
 import { stallOf } from "./stall.tsx";
 import { handCardOf } from "./table.tsx";
@@ -57,9 +57,9 @@ export function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
 /** The cards of a new player's first pages, in the order he meets them: the lesson's, then those a run starts with. */
 export const FIRST_CARDS: readonly string[] = [...new Set([...LESSON_CARDS, ...(game.content.starterDeck as readonly string[])])];
 
-/** What the title and the page a run starts from ask for: the first pages' cards at a hand's size, and then every other card there is. */
+/** What the title and the page a run starts from ask for: the first pages' cards at a hand's size, and then every other card not asked for yet. */
 export function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
-  const { w } = handCardOf(size.w, size.h, false), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card));
+  const { w } = handCardOf(size.w, size.h, false), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
   const at = (when: When) => (card: string) => ({ key: stillAt(card, w, px), when });
   return [...FIRST_CARDS.map(at("next")), ...rest.map(at("later"))];
 }
@@ -79,7 +79,7 @@ export function useOfferedNext(m: Model, box: Box): void {
     const ask = (o: DelveObs | null) => {
       if (o !== null) for (const c of wantedOn(o, { size: { w, h }, form })) askStill(stillAt(c.card, c.w, px), "next");
     };
-    for (const card of Object.keys(game.content.cards)) if (!hasStill(card)) askStill(stillAt(card, CARD.w, px), "later");
+    for (const card of Object.keys(game.content.cards)) if (!askedStill(card)) askStill(stillAt(card, CARD.w, px), "later");
     if (!played) return ask(obs);
     // A way on is stepped to see what is there: one in an idle moment.
     const pages = [...pagesNext(obs)];
