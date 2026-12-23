@@ -81,7 +81,7 @@ export const PILOTS: Readonly<Record<string, () => Pilot>> = {
   bold: knowing(KNOWS, { ...PLAIN, bold: 1.9 }),
   meek: knowing(KNOWS, { ...PLAIN, bold: -1 }),
   // Those that break the rule of the game: no moult at all, every turn, only when nothing is coming, and sitting at a full shell. And the shiniest card with the best hands.
-  never: knowing({ ...KNOWS, moults: false }, PLAIN),
+  never: knowing({ ...KNOWS, moults: false, stays: true }, PLAIN),
   always: lazy(() => true),
   still: lazy((_v, coming) => coming === 0),
   full: lazy(() => false, true),

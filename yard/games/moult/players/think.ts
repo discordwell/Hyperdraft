@@ -17,6 +17,8 @@ export type Mind = {
   readonly on: number; readonly hands: number; readonly then: number;
   /** What it may never do: `false` for a player with no moult of its own. */
   readonly moults: boolean;
+  /** Nor does anything else moult for it: Shell is worth to it what it stops. */
+  readonly stays?: true;
   /** It goes by the numbers of this turn, as on a first run, and climbs out only for 3 Might or more. */
   readonly plain?: true;
 };
@@ -157,7 +159,7 @@ export function think(game: Game, model: PublicModel, m: Mind): readonly Action[
   const es = simIn(game, root);
   if (es.enc.pending !== null) return [pendingChoice(es)];
   const tier = caseDef(game.content, es.enc.caseId).tier;
-  const t: Temper = { death: 90, boss: tier === "boss", ...(m.plain === true ? { plain: true } : {}) };
+  const t: Temper = { death: 90, boss: tier === "boss", ...(m.plain === true ? { plain: true } : {}), ...(m.stays === true ? { stays: true } : {}) };
   const dealt = new Map<number, GameState>();
   const deal = (k: number): GameState => dealt.get(k) ?? (dealt.set(k, model.sample(k)), dealt.get(k)!);
   const lines = search(game, root, m, t, deal);

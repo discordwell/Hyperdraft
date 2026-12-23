@@ -9,7 +9,7 @@ import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { TUNING, holdsRule, mightOf, moultCost } from "../mechanics/moult.ts";
+import { TUNING, holdsNow, holdsRule, mightOf, moultCost } from "../mechanics/moult.ts";
 
 /** Each turn: damage with no Might, how often Might counts in it, Shell, and energy's worth of anything else. */
 export type Rates = { d: number; h: number; b: number; e: number };
@@ -256,7 +256,7 @@ const PACE = [0.25, 0.35, 0.6, 0.8, 0.94, 1] as const;
 /** How a fight still to go adds up: the turns it takes, the health it costs. */
 export type Ahead = { readonly turns: number; readonly loss: number };
 
-export function lookAhead(es: EncSim): Ahead {
+export function lookAhead(es: EncSim, stays = false): Ahead {
   const s = es.enc.mech![MOULT] as unknown as Kept;
   const p = es.enc.player;
   const st = { ...(p.statuses as unknown as { grit: number; exposed: number; shaken: number; bleeding: number }) };
@@ -272,7 +272,9 @@ export function lookAhead(es: EncSim): Ahead {
   for (const g of s.held ?? []) { r.d += 0.7 * (g.n + g.more); r.h += 0.7; }
   // The cards that change a rule: no more Shell; every gain of it shed at once; riveted, no moult and Might for what she wears.
   const shut = holdsRule(es, "riveted"), slips = es.enc.piles.habits.some((uid) => es.run.deck[uid]!.card === ("cant" as never));
-  const grown = slips ? r.b / TUNING.per : shut ? p.block / 10 : 0;
+  // Riveted, she is paid as each of her turns ends, before the foes knock anything off: for what stands and most of what a turn puts on.
+  const rivet = es.enc.piles.habits.map((uid) => es.run.deck[uid]!).find((c) => c.card === ("rivet" as never));
+  const grown = slips ? r.b / TUNING.per : shut ? Math.min(holdsNow(s), p.block + 0.7 * r.b) / ((rivet?.tier ?? 0) > 0 ? 3 : 5) : 0;
   if (slips || holdsRule(es, "noShell")) r.b = 0;
   // Barely Felt It holds while she is Soft: of the hits of a turn, about the half that comes once her Shell is through.
   const small = holdsRule(es, "most"), numb = holdsRule(es, "barely");
@@ -320,13 +322,13 @@ export function lookAhead(es: EncSim): Ahead {
     return { turns, loss: loss - stops };
   };
   const now = from(st.grit, p.block, 0, thins);
-  if (p.block < TUNING.per || shut) return now;
+  if (p.block < TUNING.per || shut || stays) return now;
   // What stands on her then is still on from last turn, all of it.
   const out = from(st.grit + mightOf(es, s as never, p.block, TUNING.per, p.block), 0, 0.33 * moultCost(es), 1);
   return out.loss < now.loss ? out : now;
 }
 
-export type Temper = { readonly death: number; readonly boss: boolean; /** It sees this turn's numbers and nothing behind them. */ readonly plain?: boolean };
+export type Temper = { readonly death: number; readonly boss: boolean; /** It sees this turn's numbers and nothing behind them. */ readonly plain?: boolean; /** It never climbs out: what stands on her is no Might to come. */ readonly stays?: boolean };
 /** A state after a turn has ended, in health. A turn more is dearer the longer the fight has gone on: whoever stands safe behind Shell and Slips would otherwise stand there for ever. */
 export function worthOf(es: EncSim, t: Temper): number {
   const { hp } = es.run;
@@ -334,7 +336,7 @@ export function worthOf(es: EncSim, t: Temper): number {
   // No turn's end may be worth more than having won: a player who gains by the fight going on never ends it.
   if (es.enc.outcome === "victory") return 6 + (t.boss ? 0.55 : 1) * hp;
   if (es.enc.outcome !== null || hp <= 0) return -t.death;
-  const { turns, loss } = lookAhead(es);
+  const { turns, loss } = lookAhead(es, t.stays);
   const goes = loss > 8 ? loss : 8 * Math.exp((loss - 8) / 14);
   const left = hp - goes;
   const dies = 1 / (1 + Math.exp(left / (4 + 0.18 * goes)));
