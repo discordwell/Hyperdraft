@@ -26,15 +26,18 @@ const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 
 const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
 
+/** The pool as a play leaves it. */
+type Left = Pick<FallView, "manaNow" | "mana">;
+
 /** The mana's words: all she may spend now, and what each colour holds. */
-export function manaLine(fall: Pick<FallView, "manaNow" | "mana">): string {
+export function manaLine(fall: Left): string {
   const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${c}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
   // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
   return `${fall.manaNow} to spend now, from your sources; a source of two colours gives either.${each.length === 0 ? "" : ` In the pool: ${each.join(", ")}.`}`;
 }
 
-/** The mana of one kind in the cup: `each` a bead, its number there for who does not see them; else one bead and the number, the bead smaller and closer where four kinds must lie in the cup (`tight`). */
-function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly each: boolean; readonly tight?: boolean; readonly title: string; readonly line: string; readonly field?: string; readonly thing?: string; readonly size: number; readonly quiet: boolean }) {
+/** The mana of one kind in the cup: `each` a bead, its number there for who does not see them; else one bead and the number, the bead smaller and closer where four kinds must lie in the cup (`tight`). `goes`: how many of them the play in the hand spends, faint while it is held. */
+function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly goes: number; readonly each: boolean; readonly tight?: boolean; readonly title: string; readonly line: string; readonly field?: string; readonly thing?: string; readonly size: number; readonly quiet: boolean }) {
   const { glyph, n, each, title, line, size, quiet } = props;
   const style: CSSProperties = { color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 };
   const thing = props.thing === undefined ? {} : { thing: props.thing };
@@ -49,7 +52,7 @@ function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly 
   if (!each) return <Count glyph={glyph} n={n} title={title} line={line} {...(props.field === undefined ? {} : { field: props.field })} {...thing} size={size} quiet={quiet} style={style} />;
   return (
     <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 3, ...(quiet ? { display: "contents" } : {}) }}>
-      {Array.from({ length: n }, (_, i) => <Glyph key={i} name={glyph} size={size} />)}
+      {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= n - props.goes ? "" : undefined} style={{ display: "grid", opacity: i >= n - props.goes ? 0.3 : 1 }}><Glyph name={glyph} size={size} /></span>)}
       <span className="sr-only" data-value-of={props.field}>{n}</span>
     </Count>
   );
@@ -62,12 +65,14 @@ const CUP_SVG = cup();
  * shell's cup, all she may spend now as the big number in it, and under that a bead for each, in its colour, a pearl for mana
  * of any; past a few, one of a colour with its count. Of one kind alone it is that bead and the number, as a card's cost is.
  * A count at each colour beside the sum of them was read as three things to pay with (two first looks, 2026-12-23). With a
- * play in the hand the number says what it leaves.
+ * play in the hand the number says what it leaves, and the beads it spends are faint (a stranger, 2026-12-23, saw too late
+ * that a card had taken all the Glow).
  */
-function ManaCup(props: { readonly fall: FallView; readonly then: number | null; readonly w: number; readonly h: number; readonly quiet: boolean }) {
+function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; readonly w: number; readonly h: number; readonly quiet: boolean }) {
   const { fall } = props;
   const pool = COLOURS.filter((c) => fall.mana[c] > 0);
-  const then = props.then === null || props.then === fall.manaNow ? null : props.then;
+  const then = props.then === null || props.then.manaNow === fall.manaNow ? null : props.then.manaNow;
+  const goes = (c: Colour | "any"): number => (props.then === null ? 0 : Math.max(0, fall.mana[c] - props.then.mana[c]));
   const kinds = pool.length + (fall.mana.any > 0 ? 1 : 0);
   const only = kinds > 1 ? null : (pool[0] ?? "generic");
   const few = fall.manaNow <= (props.quiet ? 4 : 6);
@@ -79,8 +84,8 @@ function ManaCup(props: { readonly fall: FallView; readonly then: number | null;
   const bead = props.quiet ? Math.round(big * 0.75) : Math.max(PHONE.text, Math.round(props.h * 0.2));
   const kindsIn = only !== null ? null : (
     <>
-      {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} each={few} tight={tight} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
-      {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} each={few} tight={tight} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
+      {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} goes={goes(c)} each={few} tight={tight} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
+      {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} goes={goes("any")} each={few} tight={tight} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
     </>
   );
   return (
@@ -132,7 +137,7 @@ export function Sources(props: {
   readonly size: number;
   readonly laid: Laid;
   /** What is left to spend after the play she holds. */
-  readonly then: number | null;
+  readonly then: Left | null;
   /** Whether a step is being told, her turn, and by how much every time here is multiplied (offered.tsx `paceOf`). */
   readonly telling: boolean;
   readonly turn: number;
