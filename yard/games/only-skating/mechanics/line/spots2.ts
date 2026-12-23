@@ -97,6 +97,12 @@ function reads(at: SpotAt, n: number): void {
 
 /** The Bought who does the tricks: the first of them. */
 const front = ({ es }: SpotAt): number | null => kindOf(es, "bought")[0] ?? null;
+/** Whether the line ends on a trick like the one he does, played this turn. */
+const likeHis = ({ s, now }: SpotAt): boolean => now.on[0] !== undefined && s.tricksThisTurn > 0 && (lastTrick(s)?.put[KINDS[now.on[0]]!] ?? 0) > 0;
+/** The one who comes last goes down to his own trick alone: a line that ends on anything else doesn't reach him. */
+const onlyHis = (at: SpotAt, uid: number): boolean => at.now.on[0] !== undefined && uid === front(at) && lastLot(at) && !likeHis(at);
+const lastLot = ({ es }: SpotAt): boolean => es.enc.waves.every((w) => w.came > 0);
+const endsOnHis = (h: boolean): string => `End on his trick: he can't hit, and the third time he's out. Else ${letter(h)} health.`;
 const LETTERS = 3;
 
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket, and what the next one hits for as he steps in and takes hold. */
@@ -267,8 +273,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : (0.25 * Math.min(FLOATER, rising(s))) / FLOATER),
   },
   "a2-debt": {
-    says: (h) => `End on his trick: he can't hit, and the third time he's out. Else ${letter(h)} health.`,
-    rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves 40 coin.`,
+    says: endsOnHis,
+    now: (at) => ({ says: lastLot(at) && front(at) !== null ? `Only a landing that ends on his trick reaches him. Else ${letter(isHard(at.es))} health.` : endsOnHis(isHard(at.es)) }),
+    rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves 40 coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
     name: "Same as his",
     thing: "letters",
     pays: [{ pays: "here", says: "your oldest debt goes with him, or 40 coin" }],
@@ -282,9 +289,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       now.on = next === undefined ? [] : [next];
     },
     does: (at, end) => {
-      const { es, s, now } = at;
-      const [k, him, last] = [now.on[0], front(at), lastTrick(s)];
-      if (k === undefined || him === null || last === null || s.tricksThisTurn === 0 || last.put[KINDS[k]!] === 0) return null;
+      const { es, now } = at;
+      const him = front(at);
+      if (him === null || !likeHis(at)) return null;
       if (end.t !== "ride" && end.landing.fells.includes(him)) return null;
       const n = now.n + 1;
       if (n < LETTERS) return { n, step: true, foe: him, says: `Same as his: he does nothing, and that's ${numberWord(n)} of three.` };
@@ -306,8 +313,12 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     stands: (at, uid) => {
       const k = at.now.on[0];
       if (uid !== front(at) || k === undefined) return [];
-      return [{ id: `his_${KINDS[k]!}`, name: `He does a ${KIND_WORD[KINDS[k]!].one}`, says: `Play a ${KIND_WORD[KINDS[k]!].one} last this turn, and he does nothing.` }];
+      const one = KIND_WORD[KINDS[k]!].one;
+      const only = onlyHis(at, uid) ? [{ id: "his_only", name: "His own trick", says: `No landing reaches him but one that ends on a ${one}.` }] : [];
+      return [...only, { id: `his_${KINDS[k]!}`, name: `He does a ${one}`, says: `Play a ${one} last this turn, and he does nothing.` }];
     },
+    out: onlyHis,
+    outSays: ({ now }) => `Only a landing that ends on a ${KIND_WORD[KINDS[now.on[0]!]!].one} reaches him.`,
     at: ({ now }) => now.n / LETTERS,
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(now.n)} of three`),
     worth: ({ now }) => now.n / LETTERS / 2,

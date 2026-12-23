@@ -246,7 +246,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rises: (at, enemy) => {
       if (enemy !== foe("lord")) return null;
       const floors = floorsOf(isHard(at.es));
-      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0) };
+      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0), up: filling(at) };
     },
     now: (at) => ({ says: floorSays(isHard(at.es), offHer(at)) }),
     at: ({ now }) => covers(now.n),
