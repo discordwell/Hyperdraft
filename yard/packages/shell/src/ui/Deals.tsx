@@ -99,7 +99,7 @@ export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; 
       {laid.map((d) => (
         <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={each} />
       ))}
-      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={phone ? { flex: "0 0 104px" } : widest === undefined ? { flex: "0 1 190px" } : each} />}
+      {props.none !== false && <Laid deal={null} won={0} send={props.send} style={widest !== undefined ? each : { flex: phone ? "0 0 104px" : "0 1 190px" }} />}
     </div>
   );
 }

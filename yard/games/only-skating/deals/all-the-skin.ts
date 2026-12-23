@@ -1,13 +1,13 @@
-// All the Skin You've Got: four hundred health for the whole run, and every trick costs some of it (mechanics/line/boards.ts).
+// All the Skin You've Got: six hundred health for the whole run, and every trick costs some of it (mechanics/line/boards.ts).
 // Nothing heals her: a Rest, the way between the acts, a card, a part or a god's gift.
 
 import type { Content, DealFile } from "../../../packages/core/src/index.ts";
 
 export const allTheSkin = (base: Content): DealFile => ({
   name: "All the Skin You've Got",
-  face: "Four hundred health. Every trick costs three, and nothing gives it back.",
+  face: "Six hundred health. Every trick costs three, and nothing gives it back.",
   sets: {
-    "economy.maxHp": 400,
+    "economy.maxHp": 600,
     "economy.restHeal": 0,
     "economy.bossHealMissing.regular": 0,
     "economy.bossHealMissing.hard": 0,
