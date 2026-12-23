@@ -31,3 +31,10 @@ test('with five out he does not fill his bays with ships that wait', () => { // 
   }
   assert.ok(most > 0 && most <= 3, `${most} wait`)
 })
+
+test('he does not order a swing that the dark mass is sure to stop', () => { // bow to bow with her and the mass before him to starboard, Closing In ordered the same swing three turns running: it comes at once there, the mass stops it, and he neither turned nor went on
+  for (let seed = 1; seed <= 5; seed++) {
+    const s = rules.start(seed, 'match.deadstop'); s.mass = [21, 15]; s.rubble = []; Object.assign(s, { x: 22, y: 21, face: 3, turn: 7 }); Object.assign(s.him, { x: 25, y: 13, face: 1, helm: null, speed: 2 })
+    assert.ok(rules.step(s, 'his').state.him.helm?.by !== 1, `seed ${seed}: he swings to starboard, where the mass is`)
+  }
+})
