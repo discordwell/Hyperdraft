@@ -59,6 +59,10 @@ export type Wears = {
   readonly body: BodyId;
   /** How high its crown stands, as a share of the height the foe is drawn at (his weapon may stand over it), so that his plate and his number stay where they are. */
   readonly tall: number;
+  /** How far he reaches either side of his feet, as shares of his height, where that is not what the drawn one does (spans.ts): his pole may lie over whoever stands next to him. */
+  readonly reach?: { readonly left: number; readonly right: number };
+  /** How high the top of him stands, as a share of the height he is drawn at, where something of his stands over his head: his signs stand over that. */
+  readonly crest?: number;
   /** The parts of the file he goes without, and what his coat is dyed: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
   readonly coat?: number;
@@ -67,7 +71,7 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.27, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** Whose body each foe has, and she (`player`) once she has one. */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   brute: { body: "brute", tall: 0.966 },
