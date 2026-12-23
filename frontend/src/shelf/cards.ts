@@ -35,7 +35,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Polish: the end hangs on the wall in lanterns', at: '2026-12-23T11:10:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Polish: a coin falls first, cameras flash last', at: '2026-12-23T11:19:00Z' } },
+    news: { said: 'Polish: the meadow lives, and evening falls over it', at: '2026-12-23T12:06:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Polish: the last page is built of blocks', at: '2026-12-23T11:07:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
