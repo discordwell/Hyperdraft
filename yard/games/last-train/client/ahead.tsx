@@ -600,7 +600,7 @@ const FRAME = 2;
 export const badgeRect = (plate: Rect, n: number): Rect | null => (n === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(n) - 2 * FRAME, h: SIGHT - 2 * FRAME });
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
- * its plate's edge; on a phone (`over`: the point its intent stands over), where that edge has room for its intent and the
+ * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
  * sight and no more, over its intent at its tail's end (`tail`): at the other it lay over the head of a foe that runs with
  * the train, and over Daisy's plate for one ahead, who faces it. `worded`: a word stands over that intent, and the
  * badge of one that runs with the train stands clear over its end too.

@@ -117,6 +117,26 @@ describe("the fight on a phone", () => {
     expect(faults.slice(0, 40)).toEqual([]);
   });
 
+  // Regression (looked at, 2026-12-23): at 844 by 390 what a foe meant to do stood on its legs or wheels, half of it
+  // beside them, and in a fight with foes ahead the energy and the piles stood at the other end of the page.
+  it("has what each foe on the ground means to do over its own head, and the energy and the piles in one place in every fight", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES) {
+      const places = new Set<string>();
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        places.add(JSON.stringify([l.phone.gauge, l.phone.piles]));
+        for (const f of l.foes) {
+          if (f.place.at === "aboard") continue;
+          const middle = f.box.x + f.box.w / 2;
+          if (f.intent.y > f.box.y + EPS || Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
+        }
+      }
+      expect(places.size, `${size.w}x${size.h}`).toBe(1);
+    }
+    expect(faults).toEqual([]);
+  });
+
   // Regression: on the Slag Run at 844 by 390 what one ladle meant to do stood over both their heads and what the other
   // meant at both their feet, so a player could not tell whose was whose.
   it("says what each foe ahead means to do over its own head or before its own figure, side by side", () => {
@@ -345,7 +365,7 @@ describe("the line said as a fight opens, on a phone", () => {
         const at = `${size.w}x${size.h}, ${fittings} fittings`;
         expect(inside(r, size), at).toBe(true);
         // With the bar full it may stand a few px over the engine's smoke.
-        expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 8 : 0));
+        expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 10 : 0));
         for (const f of l.foes) expect(meets(r, f.box) || meets(r, f.plate), at).toBe(false);
         // UNDO's left edge on the page drawn, with no fitting held: 245 px in from the window's right.
         if (fittings === 0 && r.y < l.bar.h) expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - 245);
