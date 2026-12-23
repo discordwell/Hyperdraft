@@ -49,4 +49,19 @@ describe("UNDO while a replay plays", () => {
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(store.getSnapshot().shell.undoDepth).toBe(0);
   });
+
+  it("the page it leaves is drawn by whoever takes the card home, where there is one", () => {
+    const depths: number[] = [];
+    const { store } = testStore({
+      undone: (draw) => {
+        depths.push(store.getSnapshot().shell.undoDepth);
+        draw();
+        depths.push(store.getSnapshot().shell.undoDepth);
+      },
+    });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.press(play(store))).toBeNull();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(depths).toEqual([1, 0]);
+  });
 });

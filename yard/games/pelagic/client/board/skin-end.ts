@@ -133,6 +133,12 @@ export function paintEndUnder(g: G, s: Scene, act: Act): void {
     f.addColorStop(1, WATER.dim(0.93 * k));
     g.fillStyle = f;
     g.fillRect(-20, -20, m.W + 40, m.H + 40);
+    // Down to its foot, where the floor of the hand has gone into the same dark (fight.tsx).
+    const down = darkOf(e, s.clock), foot = g.createLinearGradient(0, groundAt(m) - 60, 0, m.H);
+    foot.addColorStop(0, WATER.dim(0));
+    foot.addColorStop(1, WATER.dim(down));
+    g.fillStyle = foot;
+    g.fillRect(-20, groundAt(m) - 60, m.W + 40, m.H - groundAt(m) + 80);
   } else if (held > 0.01) {
     const p = struck(e);
     const f = g.createRadialGradient(p.x, p.y, 60, p.x, p.y, m.W * 0.8);
