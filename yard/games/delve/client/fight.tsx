@@ -859,9 +859,11 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
     const t = setTimeout(over, stands);
     return () => clearTimeout(t);
   }, []);
-  const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
   // Where it was let down it stays, whatever comes to stand under it meanwhile.
-  const b = useMemo(() => on ?? props.sky ?? openingBox(props.l, props.opening, props.line), [props.l.stage.w, props.l.stage.h]);
+  const { on, b } = useMemo(() => {
+    const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
+    return { on, b: on ?? props.sky ?? openingBox(props.l, props.opening, props.line) };
+  }, [props.l.stage.w, props.l.stage.h]);
   if (gone) return null;
   const over = on === null ? OPENING_OVER.px : ON_GROUND.over;
   const lead = on === null ? 1 : ON_GROUND.lead;
