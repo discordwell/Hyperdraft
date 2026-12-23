@@ -95,7 +95,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not flat, each card laid next to a wall gives that wall health each time it fires, the Fold's own wall too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. Walls hit the front foe for all the health cards give them, and for none of what they gain on their own. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not flat, each card laid just left of a wall mends it each time it fires, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. With two Folds standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -741,7 +741,7 @@
     },
     {
       "n": 28,
-      "text": "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands, each card laid just left of a wall mends it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
       "rules": [
         "course.fold-strike"
       ],

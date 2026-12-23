@@ -564,9 +564,9 @@ const RULES: readonly MechRule[] = [
   { id: "course.spike", text: spikeRule() },
   // Round 5 (2.4, "What a card counts" and "The rise"; 16.0 item 7): what a road counts, and the rise. A `stacks` rule.
   { id: "course.count", text: countRule() },
-  // Section 3, promise 28 (2026-12-22: the walls hit for what they gained by themselves, so three of them won a fight with
-  // nothing laid). The Fold counts the other walls, no Fold (standing.ts `foldCounted`). An `exact` rule.
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each card laid next to a wall gives that wall health each time it fires, the Fold's own wall too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. Walls hit the front foe for all the health cards give them, and for none of what they gain on their own. ${foldCopiesWords(COURSE_TUNING)}` },
+  // Section 3, promise 28 (2026-12-23: a card mended the walls on both its sides and both hit for it, so its place asked
+  // nothing). The Fold counts the other walls, no Fold (standing.ts `foldCounted`). An `exact` rule.
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each card laid just left of a wall mends it each time it fires, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. ${foldCopiesWords(COURSE_TUNING)}` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.

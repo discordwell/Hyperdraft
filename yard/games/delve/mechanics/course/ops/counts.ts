@@ -65,9 +65,13 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
+/** Whether a block of the course has nothing standing on it. */
+const isFree = (c: CourseState, b: number): boolean => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+/** Whether the block to a thing's left is free, and the one to its right. */
+export const freeLeft = (c: CourseState, w: Built): boolean => isFree(c, w.at - 1);
+export const freeRight = (c: CourseState, w: Built): boolean => isFree(c, w.at + w.width);
 /** The free blocks next to a thing on the course: none, one or two. */
-export const freeBeside = (c: CourseState, w: Built): number =>
-  [w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width)).length;
+export const freeBeside = (c: CourseState, w: Built): number => Number(freeLeft(c, w)) + Number(freeRight(c, w));
 
 /** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
 export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");

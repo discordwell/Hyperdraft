@@ -1197,6 +1197,29 @@ describe("Names", () => {
 });
 
 describe("a standing wall's mend", () => {
+  // Regression (2026-12-23): the shade over a block that takes no card lay over the wall's chips, so what a card held next
+  // to a wall under Raise the Fold gives it could not be read before the card was let go.
+  it("is read over the shade its block wears while a card is held", () => {
+    const s = firstFight();
+    const wall = engine.observe(s).legal.find((l) => l.action.t === "lay" && l.key.endsWith("@1") && cardData(game, s.inner.run.deck[(l.action as { readonly card: number }).card as never]!.card)?.wall !== undefined)!;
+    const laid = engine.step(s, wall.key);
+    if (!laid.ok) throw new Error(laid.reason);
+    const w = engine.step(laid.state, KEY.work);
+    if (!w.ok) throw new Error(w.reason);
+    const chips = (aim: number | null): string => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(w.state);
+      if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
+      const page = renderStore(store);
+      return tagsWith(page.slice(0, page.indexOf(`data-value-of="${VALUE.wall(1)}"`)), {}).filter((t) => t.includes('class="row"')).at(-1)!;
+    };
+    const held = (engine.observe(w.state).legal.find((l) => l.action.t === "lay")!.action as { readonly card: number }).card;
+    expect(chips(null)).not.toMatch(/z-index|pointer-events/);
+    // Over the shade, which keeps the press that says why.
+    expect(chips(held)).toMatch(/pointer-events:none;z-index:1/);
+  });
+
   // T7 r2 fixer, 2026-12-09 (looker-rules 5): a wall standing behind a Cairn read its own tier's mend ("gains 8") where
   // the Work mended it 12 at salt-iron, and nothing before Work showed the health it would have.
   it("is forecast on its block, and its hover reads at the tier the row raises it to", () => {

@@ -165,11 +165,11 @@ const BURST_ORE: ModuleExample = {
   ],
 };
 
-// course.fold-strike, promise 28: a card laid next to a wall gives it the Fold's size (5), 3 times that with two other walls
-// standing and 6 times with three, and the wall hits the front foe for it. What a wall gains on its own hits nothing.
+// course.fold-strike, promise 28: a card laid to the left of a wall mends it by the Fold's size (5), 3 times that with two
+// other walls standing and 6 times with three, and one laid to the right of a wall has it hit the front foe for as much.
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold a card laid next to a wall gives it health, more for each other wall standing, and the wall hits the front foe for that much",
+  title: "Under Raise the Fold a card laid to the left of a wall mends it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
   teaches: [],
   setup: {
     ...STILL,
@@ -177,11 +177,11 @@ const FOLD_STRIKE: ModuleExample = {
     shuffles: [["Fold", "WallA", "WallB", "WallC", "BraceA", "BraceB", "BraceC"], ["WallC", "BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // Block 2 stays free. WallB, laid next to WallA, gives it 15, since two other walls stand by then.
+    // Block 1 stays free. WallB, laid to the right of WallA, has it hit for 15, since two other walls stand by then.
     { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@2,{WallB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 555 }, { check: "observed", id: "course", at: "blocks.2.stands.health", is: 25 }] },
-    // A Brace between the Fold and WallA gives each 15, and WallC, the third other wall, gives WallB 30: hits of 15, 15
-    // and 30. The 5 each wall gains on its own hits nothing.
+    { expect: [{ check: "enemyHp", enemy: "M", is: 555 }, { check: "observed", id: "course", at: "blocks.2.stands.health", is: 10 }] },
+    // A Brace between the Fold and WallA has the Fold hit for 15 and mends WallA 15. WallC, the third other wall, has WallB
+    // hit for 30. The 5 each wall gains on its own hits nothing.
     { act: { do: "endTurn", payload: "{BraceA}@1,{WallC}@4" } },
     {
       expect: [
@@ -190,15 +190,15 @@ const FOLD_STRIKE: ModuleExample = {
           id: "course",
           are: [
             "fired:1@0/Fold", "rang:1@0/Fold", "mended:5@0/Fold",
-            "fired:1@1/BraceA", "mended:15@0/Fold", "wallHits:15@0/Fold", "mended:15@2/WallA", "wallHits:15@2/WallA",
+            "fired:1@1/BraceA", "wallHits:15@0/Fold", "mended:15@2/WallA",
             "fired:1@2/WallA", "mended:5@2/WallA",
             "fired:1@3/WallB", "mended:5@3/WallB",
-            "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB","wallHits:30@3/WallB", ...shaken("WallB"),
+            "fired:1@4/WallC", "built:1@4/WallC", "wallHits:30@3/WallB", ...shaken("WallB"),
             // His second move passes the walls.
             LIGHT_OUT,
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 495 },
+        { check: "enemyHp", enemy: "M", is: 510 },
       ],
     },
   ],
@@ -208,7 +208,7 @@ const FOLD_STRIKE: ModuleExample = {
 // two drystone walls a bluesilver Fold (8) and a stone one (5) give 3 times 13, and each Fold rings.
 const FOLD_TWO: ModuleExample = {
   id: "fold-two",
-  title: "Two Folds add up: a card laid next to a wall gives it what both Folds give, and both Folds ring",
+  title: "Two Folds add up: a wall with a card laid to its right hits for what both Folds give, and both Folds ring",
   teaches: [],
   setup: {
     ...STILL,
@@ -216,11 +216,11 @@ const FOLD_TWO: ModuleExample = {
     shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // FoldA is laid next to WallB and gives it 24. FoldB is laid next to FoldA, and by then both count: 24 and 15. His blow of 8 lands on FoldB.
+    // FoldA, laid to the right of WallB, has it hit for 24. FoldB is laid to the right of FoldA, and by then both count: 24 and 15. His blow of 8 lands on FoldB.
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB","wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA","wallHits:39@2/FoldA", ...shaken("FoldA"), "walled:8@3/FoldB", LIGHT_OUT] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "wallHits:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "wallHits:39@2/FoldA", ...shaken("FoldA"), "walled:8@3/FoldB", LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
         { check: "enemyHp", enemy: "M", is: 507 },
       ],
