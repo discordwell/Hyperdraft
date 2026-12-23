@@ -271,7 +271,7 @@ function checkNumbers(file: string, game: string, commit: string, starts: readon
 const percent = (x: number): string => `${Math.round(x)}%`;
 
 /** What a set of rows came to, for the person at the terminal. */
-function told(rows: readonly KitRow[]): string {
+function told(rows: readonly KitRow[], logs: boolean): string {
   const won = rows.filter((r) => r.result === "won").length;
   const capped = rows.filter((r) => r.result === "capped").length;
   const [lo, hi] = wilson(won, rows.length);
@@ -281,7 +281,7 @@ function told(rows: readonly KitRow[]): string {
   });
   const s = rows.map((r) => r.seconds).sort((x, y) => x - y);
   const mean = s.reduce((x, y) => x + y, 0) / s.length;
-  const logged = rows.filter((r) => r.start !== undefined);
+  const logged = rows.filter((r) => r.start !== undefined && logs);
   const unsaid = logged.filter((r) => r.sameStart === undefined).length;
   const began = logged.length === 0 ? "" : `. ${logged.filter((r) => r.sameStart).length} of ${logged.length} began in the state their log did${unsaid === 0 ? "" : `; of ${unsaid} this build cannot say`}`;
   return `won ${won} of ${rows.length} (${percent((100 * won) / rows.length)}, 95% interval ${percent(lo)} to ${percent(hi)}); lost ${lostIn.join(", ") || "none"}${capped === 0 ? "" : `; ${capped} cut off with no end`}. Seconds a run: ${mean.toFixed(1)} on average, ${s.at(-1)!.toFixed(1)} at most${began}`;
@@ -350,7 +350,7 @@ async function play(a: Args): Promise<void> {
       tick();
     },
   });
-  console.log(`${game} ${build.commit.slice(0, 9)}, ${name}: ${mine.length === 0 ? "no run ended" : told(mine)}`);
+  console.log(`${game} ${build.commit.slice(0, 9)}, ${name}: ${mine.length === 0 ? "no run ended" : told(mine, a["starts"] !== undefined)}`);
   if (bad > 0) {
     console.log(`${bad} runs failed: ${file}.bad says why. Run the command again to try them again.`);
     process.exitCode = 1;
