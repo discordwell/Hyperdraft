@@ -8,7 +8,7 @@ import type { CatsBoard, PlaceName, Trick, Who } from './types';
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: string | null; glare?: number };
+export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; glare?: number };
 
 /** So many ms after this beat begins the cat that goes somewhere in it comes down there (as the frame lets it fly): what it changes, it changes then. 0 where nobody goes anywhere. */
 export function landsMs(beat: CatBeat | null | undefined, trick: Trick | null, at: Layout): number {
@@ -33,16 +33,18 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
   const b = raw as CatBeat, name = (id: unknown) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody';
   const cat = name(b.cat), house = HOUSE[b.side ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
   // A cat of theirs is no card that is held up: it comes over the hedge itself (`acts`), and says what it does beside it while one reads that.
-  const theirs = step.by === 'foe', comes = step.board.cards[step.source ?? ''], glare = theirs && comes && !wasRead('cats', comes.name, comes.text) ? GLARES.fresh : GLARES.known;
+  const theirs = step.by === 'foe', shown = theirs ? step.source : board.trick?.by === 'foe' && board.trick.blanket ? board.trick.lead : null; // the one of theirs that is seen only now
+  const comes = step.board.cards[shown ?? ''], glare = comes && !wasRead('cats', comes.name, comes.text) ? GLARES.fresh : GLARES.known;
   const last = step.board.phase === 'over' && step.beats[step.beats.length - 1] === raw ? 1.7 : 0; // the last cat of a match comes down, and there is a breath before anybody has won
+  const bare = { kind: b.kind, set: b.set }; // whom it names, and who wins, is left out: the frame would give it more time for one than for another (`fallsOn`), and a fight is as long whoever wins it
   switch (b.kind) {
     case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
-    case 'meets': return { ...b, acts: theirs, down: true, lasts: theirs ? 1.3 : 1.05, says: undefined }; // as long as it is on its way: when it is down, they fight
+    case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.25, says: undefined }; // as long as it is on its way: when it is down, they fight
     case 'fight': {
       const t = board.trick, won = b.winner === t?.by, [lead, answer] = b.numbers as [number, number];
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
-      const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? other as string : null;
-      return { ...b, kind: 'bout', home, glare, down: true, lasts: lastsOf(glare, theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
+      const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? { cat: other as string } : null;
+      return { ...bare, kind: 'bout', home, glare, down: true, lasts: lastsOf(glare, theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
     }
     case 'lies': return { ...b, lasts: 0.95 + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
     case 'moves': return { ...b, lasts: 1.1, says: `${cat} goes to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };

@@ -111,6 +111,9 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
 /** So far from where it sits, and so large there. */
 export const nearAt = (x: number, grow: number) => ({ translate: `${x.toFixed(1)}px 0px`, scale: grow.toFixed(3) });
 
+/** From where it would come down to the middle while it is still in the air, from `since` of its flight on; it is there a little before the flight is over. */
+export const arrives = (x: number, grow: number, since: number): Keyframe[] => [{ offset: 0, ...nearAt(0, 1) }, { offset: since, ...nearAt(0, 1), easing: 'cubic-bezier(.4,0,.5,1)' }, { offset: 0.86, ...nearAt(x, grow) }, { offset: 1, ...nearAt(x, grow) }];
+
 /** Low over the ground, a paw at a time, each step shorter than the one before it: so far towards the other, and larger the nearer it is. */
 export function stalks(x: number, grow: number): { goes: Keyframe[]; low: Keyframe[] } {
   const at = [0, 0.34, 0.6, 0.8, 0.93, 1], n = at.length - 1;

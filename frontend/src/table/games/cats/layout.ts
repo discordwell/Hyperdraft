@@ -62,8 +62,8 @@ export interface Layout {
   standU: number;
   /** What the trick is about, between them. */
   stake: Area;
-  /** What the two cats say of themselves. */
-  words: Record<Who, Area>;
+  /** What the two cats say of themselves; `mid`: what theirs does as it comes to meet yours, between the two or under them. */
+  words: Record<Who | 'mid', Area>;
   /** Who of theirs may answer you, while nobody of theirs sits on the sill; and who may lie under the blanket. */
   rivals: Record<'open' | 'covered', Area>;
   tag: number;
@@ -137,7 +137,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
-    words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 } },
+    words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 }, mid: { x: X(539), y: 312 + more * 0.45, w: 188, h: 104 } },
     rivals: { open: { x: X(158), y: 290 + more * 0.45, w: 366, h: 126 }, covered: { x: X(368), y: 290 + more * 0.45, w: 196, h: 126 } },
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
@@ -198,7 +198,7 @@ function small(H: number): Omit<Layout, 's'> {
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
-    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 } },
+    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 }, mid: { x: 101, y: sill + 14, w: 188, h: 48 } },
     rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
