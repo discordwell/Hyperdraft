@@ -22,20 +22,21 @@ const ANSWERS = [0.13, 0.27, 0.46] as const;
 /** When every stroke of the loop falls, s. */
 export const strokesOf = (id: MinersId): readonly number[] => HOW[id].turns.flatMap((t) => Array.from({ length: t.strokes }, (_, n) => t.at + n * t.apart));
 
+/** One stroke of iron on stone at `at`, through so much rock that `cut` Hz is the most of it that comes, and what the galleries give back of it. */
+export function strike(s: Synth, at: number, o: { readonly rock: number; readonly side: number; readonly loud: number; readonly cut: number; readonly echo: number }): void {
+  const blow = (when: number, side: number, loud: number, bright: number) => {
+    const wall = s.filter("lowpass", bright, 0.6), more = s.filter("lowpass", bright * 1.4, 0.6), from = s.ctx.createStereoPanner();
+    from.pan.value = side;
+    wall.connect(more).connect(from).connect(s.out);
+    for (const [times, decay, amp] of [[1, 0.17, 0.9], [2.31, 0.1, 0.5], [3.9, 0.3, 0.16]] as const) s.osc("sine", o.rock * times, when, decay).connect(s.env(when, 0.0015, decay, amp * loud)).connect(wall);
+    s.noise(when, 0.05).connect(s.env(when, 0.001, 0.03, 0.7 * loud)).connect(wall);
+  };
+  blow(at, o.side, o.loud, o.cut);
+  ANSWERS.forEach((late, i) => blow(at + s.vary(late, 0.08), -o.side * (i + 1) * 0.5, o.loud * o.echo ** (i + 1), o.cut * 0.7 ** (i + 1)));
+}
+
 export function drawMiners(ctx: BaseAudioContext, id: MinersId): void {
   const s = new Synth(ctx, hashString(id)), { peak, cut, echo, turns } = HOW[id];
-  /** Iron on stone, through so much rock that `bright` Hz is the most of it that comes. */
-  const stroke = (at: number, rock: number, side: number, loud: number, bright: number) => {
-    const wall = s.filter("lowpass", bright, 0.6), more = s.filter("lowpass", bright * 1.4, 0.6), from = ctx.createStereoPanner();
-    from.pan.value = side;
-    wall.connect(more).connect(from).connect(ctx.destination);
-    for (const [times, decay, amp] of [[1, 0.17, 0.9], [2.31, 0.1, 0.5], [3.9, 0.3, 0.16]] as const) s.osc("sine", rock * times, at, decay).connect(s.env(at, 0.0015, decay, amp * loud)).connect(wall);
-    s.noise(at, 0.05).connect(s.env(at, 0.001, 0.03, 0.7 * loud)).connect(wall);
-  };
   for (const t of turns)
-    for (let n = 0; n < t.strokes; n++) {
-      const at = t.at + n * t.apart + s.between(-0.035, 0.035), rock = s.vary(t.rock, 0.03), loud = peak * s.between(0.8, 1);
-      stroke(at, rock, t.side, loud, cut);
-      ANSWERS.forEach((late, i) => stroke(at + s.vary(late, 0.08), rock, -t.side * (i + 1) * 0.5, loud * echo ** (i + 1), cut * 0.7 ** (i + 1)));
-    }
+    for (let n = 0; n < t.strokes; n++) strike(s, t.at + n * t.apart + s.between(-0.035, 0.035), { rock: s.vary(t.rock, 0.03), side: t.side, loud: peak * s.between(0.8, 1), cut, echo });
 }
