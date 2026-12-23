@@ -1,6 +1,7 @@
 /** Numbers. Four shapes, always the same: a diamond is mana, an amber point Attack, a red round Health, a shield Armor.
  *  The numerals are written with a broad nib. A gem shows what a move being weighed would make of its number. */
 import { useMaybePlay } from '../../here';
+import { useLate, useSettled } from './doing';
 import { valueAt } from '../../kit';
 
 /** Strokes on a box 60 wide and 100 high; `L` and `C` as in a path. */
@@ -87,17 +88,17 @@ export interface GemProps {
 
 export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls, by }: GemProps) {
   const play = useMaybePlay(); // none in a picture outside a match, where nothing is `of` a board
-  const now = of ? play && valueAt(play.board, of) : n, will = (of && play?.preview?.change(of)) || null;
+  const now = of ? play && valueAt(play.board, of) : n, late = useLate(of), seen = useSettled(now, late), will = (of && play?.preview?.change(of)) || null;
   const change = !falls ? will && (by !== undefined && will.by ? { ...will, by } : will) : kind === 'health' ? { to: 0, by: -Number(now) } : null;
   if ((now ?? null) === null && !change) return null;
   if (quiet && !now && !change) return null;
-  const shown = change ? change.to : now, size = Number(shown);
+  const shown = change ? change.to : seen, size = Number(shown);
   const way = !change ? undefined : change.by === null ? 'unsure' : (change.by > 0) === (good === 'up') ? 'good' : 'bad';
   const low = kind === 'health' && most && size < most ? 1 - Math.max(0, size) / most : 0;
   const text = shown === null || shown === undefined ? '' : String(shown);
   return (
     <span
-      ref={of && floats ? play?.bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-good={good} data-change={way}
+      ref={of && floats ? play?.bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-late={late || undefined} data-good={good} data-change={way}
       data-more={printed !== undefined && size !== printed ? (size > printed ? 'more' : 'less') : undefined}
       aria-label={label ? `${label} ${now ?? ''}${change ? `, would be ${text}` : ''}` : undefined}
     >

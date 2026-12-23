@@ -22,9 +22,9 @@ const voices: Record<FrameVoice, Voice> = {
     knock(s, 0, 2100, 0.5, 0.008);
   }),
   aim: v(80, -18, (s) => mallet(s, 0, s.vary(note('D5'), 0.01), 0.07, 0.7)),
-  drop: v(190, -8, (s) => {
-    slap(s, 0, 150);
-    wood(s, 0.002, 240, 0.5, 0.09);
+  drop: v(130, -13, (s) => { // it leaves the hand; `play` is where it lands
+    paper(s, 0, 0.06, 3000, 1300, 0.6);
+    slap(s, 0, 210, 0.6);
   }),
   back: v(190, -14, (s) => {
     paper(s, 0, 0.14, 2600, 1100);

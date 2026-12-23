@@ -115,14 +115,14 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'leaves') cues.push({ voice: 'scurry', pan });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
   if (kind !== 'sick') cues.push(...points(before, after));
-  if (after.turn > before.turn && !after.winner) cues.push({ voice: 'round', after: 0.1 });
+  if (after.turn > before.turn && after.phase !== 'over') cues.push({ voice: 'round', after: 0.1 });
   return cues; // a fight, and a cat that comes down, are said by the scene that shows them (scene.ts)
 }
 
 export default {
   voices: {
     // the hand
-    over: voice(80, -23, (s) => paw(s, 0)),
+    over: voice(80, -23, (s) => paw(s, 0, 1, 0.15)),
     lift: voice(210, -16, (s) => {
       fur(s, 0, 0.12, 700, 1900, 0.8);
       chirrup(s, 0.02, s.between(0.13, 0.17), 430, 640, 0.75);
@@ -154,20 +154,20 @@ export default {
       paw(s, 0);
       paw(s, 0.042, 0.65);
     }),
-    thump: voice(230, -8, (s) => {
+    thump: voice(150, -8, (s) => {
       wood(s, 0, 196, 0.55, 0.1);
       paw(s, 0, 1, 0.8);
       paw(s, 0.034, 0.8, 0.8);
       s.tone({ type: 'sine', freq: 170, to: 95, at: 0, dur: 0.1, attack: 0.002, peak: 0.6 });
     }),
-    couch: voice(560, -9, (s) => {
+    couch: voice(460, -9, (s) => {
       s.burst({ at: 0, dur: 0.16, type: 'lowpass', freq: 1000, to: 320, q: 0.6, attack: 0.006 });
       s.tone({ type: 'triangle', freq: 210, to: 120, at: 0, dur: 0.14, attack: 0.003, peak: 0.6 });
       for (const [i, f] of [s.vary(233, 0.05), s.vary(311, 0.05)].entries()) { // two springs that do not agree
         const wobble = s.ctx.createGain(), spring = s.osc('triangle', f, 0.03, 0.42, f * 0.93);
         wobble.gain.value = f * 0.045;
         s.osc('sine', s.vary(13, 0.1), 0.03, 0.42).connect(wobble).connect(spring.frequency);
-        s.chain(spring, s.filter('bandpass', f * 3, 1.2), s.env(0.03 + 0.02 * i, 0.012, 0.4, 0.5));
+        s.chain(spring, s.filter('bandpass', f * 3, 1.2), s.env(0.03 + 0.02 * i, 0.012, 0.42, 1.1));
       }
     }),
     sun: voice(1050, -11, (s) => {
@@ -207,17 +207,17 @@ export default {
       s.burst({ at: 0, dur: 0.08, type: 'bandpass', freq: s.vary(1150, 0.08), to: 600, q: 0.6, attack: 0.0008, peak: 1.5 });
       claws(s, 0.004, 0.09, 0.7);
     }),
-    flop: voice(420, -2, (s) => {
+    flop: voice(260, -2, (s) => {
       flump(s, 0);
       wood(s, 0.004, 175, 0.5, 0.12);
     }),
-    slam: voice(820, 0, (s) => {
+    slam: voice(640, 0, (s) => s.hall(0.5, 1400, -13, () => {
       thud(s, 0, 98, 0.34);
       s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: 950, to: 380, q: 0.6, attack: 0.0008, peak: 1.8 });
       wood(s, 0, 165, 0.9, 0.18); // the sill
       for (const [i, at] of [0.05, 0.1, 0.17, 0.26].entries()) struck(s, { at, f: s.between(1500, 2100), ring: 0.05, peak: 0.2 * 0.75 ** i, dull: 1.4 }); // the panes
-    }, 2),
-    hurt: voice(520, -3, (s) => {
+    }), 2),
+    hurt: voice(340, -3, (s) => {
       flump(s, 0, 0.9);
       s.tone({ type: 'triangle', freq: 262, to: 185, at: 0.01, dur: 0.34, attack: 0.01, peak: 0.5 });
     }, 2),
@@ -233,7 +233,7 @@ export default {
     sick: voice(820, -6, (s) => {
       for (const [at, dur, f] of [[0, 0.17, 210], [0.25, 0.18, 225], [0.5, 0.24, 260]] as const) meow(s, at, dur, [[0, f], [0.5, f * 1.25], [1, f * 0.9]], { open: 0.55, rough: 1 });
     }, 2),
-    splat: voice(480, -8, (s) => {
+    splat: voice(240, -8, (s) => {
       splash(s, 0, 0.2, 1300, 420, 1, 5);
       s.tone({ type: 'triangle', freq: 240, to: 120, at: 0, dur: 0.12, attack: 0.002, peak: 0.6 });
       struck(s, { at: 0.02, f: 830, ring: 0.18, peak: 0.16, dull: 1.3 });
@@ -279,12 +279,12 @@ export default {
     house: {
       seconds: 32, tail: 3, level: -19,
       draw(s) {
-        s.air({ type: 'lowpass', freq: 420, peak: 0.42, sways: { times: 3, by: 0.3, moves: 0.2 } });
+        s.air({ type: 'lowpass', freq: 420, peak: 0.05, sways: { times: 3, by: 0.3, moves: 0.2 } });
         s.from(0.55, () => s.through([s.filter('lowpass', 1500)], () => {
           for (let i = 0; i < s.seconds; i++) wood(s, i + 0.02, i % 2 ? 610 : 700, 0.05, 0.05);
         }));
         s.from(-0.45, () => {
-          for (const from of [5, 20]) for (let i = 0; i < 4; i++) purrs(s, from + i * 1.35, i % 2 ? 0.95 : 1.2, 0.16 * [0.6, 1, 1, 0.7][i], i % 2 === 0);
+          for (const from of [5, 20]) for (let i = 0; i < 4; i++) purrs(s, from + i * 1.35, i % 2 ? 0.95 : 1.2, 0.1 * [0.6, 1, 1, 0.7][i], i % 2 === 0);
         });
         s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => creak(s, at, 0.3, 150, 0.05)));
       },
@@ -293,7 +293,7 @@ export default {
     garden: {
       seconds: 32, tail: 3, level: -20,
       draw(s) {
-        s.from(-0.3, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.3, sways: { times: 4, by: 0.45, moves: 0.3 } }));
+        s.from(-0.3, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.03, sways: { times: 4, by: 0.45, moves: 0.3 } }));
         s.strew(8, (at) => s.from(s.between(-0.8, 0.3), () => {
           const f = s.between(2300, 3200), many = Math.floor(s.between(2, 5));
           for (let i = 0; i < many; i++) s.tone({ type: 'sine', freq: f * s.between(0.92, 1.1), to: f * s.between(0.86, 1.2), at: at + i * s.between(0.11, 0.17), dur: 0.08, attack: 0.014, peak: 0.055 });
@@ -304,7 +304,7 @@ export default {
     evening: {
       seconds: 32, tail: 3, level: -20,
       draw(s) {
-        s.air({ type: 'lowpass', freq: 340, peak: 0.4, sways: { times: 2, by: 0.35, moves: 0.25 } });
+        s.air({ type: 'lowpass', freq: 340, peak: 0.055, sways: { times: 2, by: 0.35, moves: 0.25 } });
         for (const [pan, f] of [[-0.7, 3700], [0.6, 4150]] as const) s.from(pan, () => s.strew(16, (at) => {
           for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: f, at: at + i * 0.058, dur: 0.036, attack: 0.008, peak: 0.03 });
         }));

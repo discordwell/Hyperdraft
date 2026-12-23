@@ -58,7 +58,7 @@
 /* ---- boats: the frame's marks are the water's business here */
 .dp-boat { position: absolute; left: 0; top: 0; cursor: default; will-change: transform; }
 .dp .dp-boat::after { display: none; }
-.dp .dp-boat[data-acting] { scale: 1; }
+.dp .dp-boat { translate: none !important; scale: 1 !important; } /* its hull is moved by the stage alone: the frame's own slide would send the numbers ahead of it */
 .dp-boat:focus-visible { outline: 3px dotted var(--dp-salt); outline-offset: 4px; border-radius: 50%; }
 .dp-boat[data-usable] { cursor: grab; }
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
@@ -206,6 +206,13 @@
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
 .dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
+/* they ride in it, each in a time of its own */
+@media (prefers-reduced-motion: no-preference) {
+  .dp-door .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
+  .dp-door .dp-pic-hull[data-dark] { animation: dp-drift 13s ease-in-out infinite alternate; }
+}
+@keyframes dp-ride { from { translate: 0 -5px; rotate: -.7deg; } to { translate: 0 6px; rotate: .6deg; } }
+@keyframes dp-drift { from { translate: 22px 5px; rotate: .5deg; } to { translate: -22px -5px; rotate: -.4deg; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
