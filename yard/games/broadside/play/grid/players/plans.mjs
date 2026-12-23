@@ -26,6 +26,16 @@ export const VALUES = {
   scramble2: 0, long: 0, rack: 0, torpedo: 0, grapple: 0, gun: 0, tug2: -0.1, guard: -0.1, decoy: -0.1, decoy2: -0.1, hold2: -0.2, mine: -0.2,
   close: -0.2, boat: -0.2, gundeck: -0.3, rerun2: -0.3, close2: -0.3, spread2: -0.3, layer: -0.3, tug: -0.3, layer2: -0.5, spread: -1,
 }
+/** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
+const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['swarm', 'escorts'], patrol: ['swarm'], escort: ['escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
+/** Such a part counted twice, by `count.mjs wear` against the same deck without it: [in the decks the best sailor had, in a deck it is for], and how many cards for it lay in the two. */
+export const IN = {}
+const kin = (id, deck) => deck.filter((c) => FOR[id].some((p) => of(p, c.replace(/2$/, '')) !== undefined)).length
+/** What a part is worth in this deck: between the two that were counted by how many cards for it the deck holds, and never past either. (The lead, 2026-12-23: "the sailor chooses a part by what the deck holds and not by one list".) */
+export function partIn(id, deck) {
+  const q = IN[id]; if (!q) return VALUES[id] ?? 0
+  const { worth: [mixed, own], cards: [few, many] } = q; return mixed + (own - mixed) * Math.min(1, Math.max(0, (kin(id, deck) - few) / (many - few)))
+}
 /** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
 const mostly = (without, more) => { const l = ['fighters', 'fighters', 'corvette', 'corvette', 'tug', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun']; for (const id of without) l.splice(l.indexOf(id), 1); return [...l, ...more] }
 export const FINISHED = {
