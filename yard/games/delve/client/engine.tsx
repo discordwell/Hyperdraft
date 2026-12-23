@@ -598,6 +598,25 @@ export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
   });
 }
 
+/** Is this the act's map, open for her next stop? */
+export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
+
+/**
+ * The act's map behind the ways on from here, each way stepped only when it is called; null where one leads elsewhere, to
+ * another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
+ * ways lead off it, or from a fight.
+ */
+export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+  const s = seen.get(o)?.state, view = o.inner.screen.view;
+  if (s === undefined || view === "encounter" || view === "over" || onMap(o)) return [];
+  // What leaves a page before what is taken there, and that before what is done there.
+  const last = ({ action: a }: Legal<Shape>): number => (a.t !== "inner" ? 2 : /^(skip|leave)/.test(a.action.t) ? 0 : a.action.t.startsWith("take") ? 1 : 2);
+  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => () => {
+    const r = stepOf(s, l.action), next = r.ok ? engine.observe(r.state) : null;
+    return next !== null && onMap(next) ? next : null;
+  });
+}
+
 /** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
   if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
