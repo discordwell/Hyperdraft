@@ -50,10 +50,10 @@ const THROWS: Readonly<Record<From, Motion>> = {
 };
 
 export type Struck = { readonly from: From; readonly t: number; readonly ms: number; /** How much of the throw, 0 to 1. */ readonly much: number };
-/** What a blow that lands at `t` with `amount` through to her does; `pace`: how much of its time a replay gives it. */
-export function throwsHer(from: From, amount: number, t: number, pace: number): Struck {
+/** What a blow that lands at `t` with `amount` through to her does, in the stage's own time, which Fast runs through twice as fast. */
+export function throwsHer(from: From, amount: number, t: number): Struck {
   const much = from === "held" ? .8 : .36+.64*Math.min(1, amount/18);
-  return { from, t, much, ms: (from === "held" ? 280 : 340+260*much)*pace };
+  return { from, t, much, ms: from === "held" ? 280 : 340+260*much };
 }
 /** The way a blow that comes through to her throws her: `toward` as its beat has it, `heaved` up through her block. */
 export const wayOf = (toward: number | undefined, heaved: boolean): Exclude<From, "held"> => toward === 1 ? "behind" : heaved ? "under" : "front";

@@ -1,8 +1,11 @@
+import { living } from '../alive.ts'
 import type { Act } from '../palette.ts'
+import { inked } from '../scenes/kit.ts'
 import { fallenArt } from './fallen.ts'
 import { frame } from './frame.ts'
 import { restArt, type Part } from './rest.ts'
-import { shopArt } from './shop.ts'
+import { shopArt, shopPieces } from './shop.ts'
+import { bound, hoop } from './things.ts'
 import { treasureArt } from './treasure.ts'
 
 const acts: readonly Act[] = ['blue','sparks','bottom']
@@ -11,10 +14,8 @@ type Size = { readonly w: number, readonly h: number }
 export type Drawing = Size & { readonly body: string }
 
 /** The proportions of the page's own window, for a picture that reaches its every side: 1000 high, less on a phone, where all is drawn larger. */
-const filling = ({ w, h }: Size, art: (w: number, h: number) => string): Drawing => {
-  const high = h < 480 ? 700 : 1000, wide = Math.round(high*w/h)
-  return { w: wide, h: high, body: art(wide,high) }
-}
+const filled = ({ w, h }: Size): Size => { const high = h < 480 ? 700 : 1000; return { w: Math.round(high*w/h), h: high } }
+const filling = (size: Size, art: (w: number, h: number) => string): Drawing => { const f = filled(size); return { ...f, body: art(f.w,f.h) } }
 
 /**
  * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`; `shop-1`, `treasure-1`; or
@@ -32,4 +33,21 @@ export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
   const wide = kind && { shop: shopArt, treasure: treasureArt }[kind]
   if (wide) return size => filling(size,(w,h) => wide(acts[Number(act)-1]!,w,h))
   return undefined
+}
+
+/** The last place drawn alive: a page asks for its own again each time it is drawn, and no other. */
+let last: { readonly of: string, readonly html: string } | null = null
+/** The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing. */
+export function stopAlive(name: string, size: Size): (Size & { readonly html: string }) | null {
+  const act = acts[Number(/^shop-([123])$/.exec(name)?.[1] ?? 0)-1]
+  if (!act) return null
+  const f = filled(size), of = `${name} ${f.w} ${f.h}`
+  if (last?.of !== of) last = { of, html: living(name,shopPieces(act,f.w,f.h),f.w,f.h) }
+  return { ...f, html: last.html }
+}
+
+/** Half of a hoop of the act's yard (things.ts `hoop`), `rx` and `ry` to its sides, with `room` round it for its thickness. */
+export function hoopArt(act: number, rx: number, ry: number, near: boolean, room = 22): string {
+  const depth = acts[act-1] ?? 'blue'
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-rx-room} ${-ry-room} ${2*(rx+room)} ${2*(ry+room)}">${inked(depth,() => hoop(0,0,rx,ry,near,bound[depth]))}</svg>`
 }

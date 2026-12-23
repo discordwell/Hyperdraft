@@ -7,17 +7,20 @@ import type { AudioMix, Beat, BedAt, Delivered, EventOf, GameAudio, GameShape, O
 export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" };
 
 /**
- * The sounds a delivered cue plays: every one its cue table asks for by a `sound` beat, as it asks; then the one `event`
- * names for an event's own values; where it names none (or the cue is a block's edge or a panel), the one `beat` names
- * for each of the cue's other beats, each once.
+ * The sounds a delivered cue plays: every one its cue table asks for by a `sound` beat, as it asks; then, unless one of
+ * those stands in their place (`instead`), the one `event` names for an event's own values; where it names none (or the
+ * cue is a block's edge or a panel), the one `beat` names for each of the cue's other beats, each once.
  */
 export function soundsOf<G extends GameShape>(audio: GameAudio<G>, d: Delivered<EventOf<G>>): readonly Asked[] {
   const out: Asked[] = [];
+  let own = true;
   for (const b of d.beats) {
     if (b.beat !== "sound") continue;
-    const { beat: _, ...ask } = b;
+    const { beat: _, instead, ...ask } = b;
     out.push({ ...ask, from: "beat" });
+    if (instead === true) own = false;
   }
+  if (!own) return out;
   if (d.cue.t === "event" && audio.event !== undefined) {
     const s = audio.event(d.cue.event);
     if (s !== null) return [...out, { sound: s, from: "event" }];
@@ -62,8 +65,10 @@ export type Mix = {
 export const MIX: Mix = {
   busPeak: { effects: -10, ui: -16 },
   momentaryUnderPeak: 12,
-  truePeak: -1,
-  gain: { master: -3, music: -6, effects: 0, ui: -4 },
+  // A whole turn is heard at some -21 LUFS, as loud as a game in a browser is played at; it stood 5 dB under that until
+  // 2026-12-23. The browser's limiter lets a little by in the first milliseconds of a blow, so the ceiling is at -2.
+  truePeak: -2,
+  gain: { master: 2, music: -6, effects: 0, ui: -4 },
   crossfadeMs: 700,
   groundUnder: 0,
   ringOn: false,

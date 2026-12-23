@@ -11,11 +11,12 @@ import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
+import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
+import { endOf, moveOf, rewardPart } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: BeastSound, variant: number): number => hashString(id) + variant * 7919;
@@ -56,7 +57,7 @@ export function bedAt(o: BeastObs): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits" };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", ...SCRIPT_SOUND };
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -66,6 +67,13 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
 }
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
+/** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own. */
+function turnSound(from: string, to: string, lost = false): SoundAsk | null {
+  const [a, b] = [endOf(from), endOf(to)];
+  const move = a === null || b === null ? null : moveOf(a, b, lost);
+  return move === null ? null : TURN_SOUND[move];
+}
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
@@ -73,11 +81,24 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => asked(touchSound(what, on.kind)),
-    model: modelSound,
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
+    },
+    // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
+    // story laid over a page, and of a run's end.
+    page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),
+    over: (from, to, o) => {
+      // The opening's first picture comes as its page does, and is heard with it.
+      if (to === "intro:0") return null;
+      const page = o?.screen.view === "encounter" ? "fight" : "run";
+      return turnSound(from ?? page, to ?? page);
+    },
+    model: (from, to) => {
+      if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
+      if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;
+      return modelSound(from, to);
     },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and

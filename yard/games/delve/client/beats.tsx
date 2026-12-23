@@ -33,7 +33,7 @@ import { COURSE, NOISE } from "../mechanics/types.ts";
 import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
-import { giftBeats, partBeats } from "./keeps.tsx";
+import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
@@ -41,7 +41,7 @@ import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { handedBeats } from "./stall-times.ts";
-import { VILLAIN, courseOf } from "./table.tsx";
+import { VILLAIN, courseOf, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 
@@ -885,11 +885,19 @@ export const cues: CueTable<Shape> = {
   panels: () => [],
 };
 
+/** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */
+function withinOf(cue: EventCue, at: At): Within {
+  const k = cue.within.findIndex((x) => x.block === "enemyAct");
+  if (k < 0) return { theirs: false, again: before(cue).filter((e) => isMech(e, COURSE, "fired") && e.e === "mech" && e.about?.block === 0).length === 1 };
+  const uid = actorOf(cue.within[k]!, cue.within.slice(0, k), at), move = uid === null ? undefined : asShown(uid, at)?.intent;
+  return { theirs: true, past: at.before != null && !reachHeld(at.before) && move?.parts.some((p) => p.part === "hit" && p.flags?.includes("reach") === true) === true };
+}
+
 /** What is seen of a cue. */
 function seenOf(cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   if (cue.t === "event") {
-    const home = cue.within.some((x) => x.block === "enemyAct"), all = [...eventBeats(cue, at), ...partBeats(cue.event, at, home)];
-    return "level" in at && at.level !== "off" && !home ? whereSheIs(all) : all;
+    const within = withinOf(cue, at), all = [...eventBeats(cue, at), ...partBeats(cue.event, at, within)];
+    return "level" in at && at.level !== "off" && !within.theirs ? whereSheIs(all) : all;
   }
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
   return [];
