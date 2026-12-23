@@ -7,12 +7,16 @@ type G = CanvasRenderingContext2D;
 export type Art = (name: string) => HTMLImageElement;
 export type Stands = {
   /** How far its bow stands open, or how far on it is from the one picture to the other, 0 to 1. */ readonly open: number;
+  /** The same for its other half, or for what else is laid on it. */ readonly late?: number;
+  /** So much of it, in dots from its bow, is below the line of her back: it went in there and is not seen. */ readonly into?: number | null;
   /** How far bow and stern hang down on both sides of a hand, in radians. */ readonly buckled: number;
   /** How plainly its plates have burst there, 0 to 1. */ readonly burst: number;
   /** Its teeth run: how many have gone by, and how fast they are gone, 0 to 1. */ readonly runs?: { readonly teeth: number; readonly fast: number };
   /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number; /** How much of it is left to be seen. */ readonly seen?: number } | null;
   /** How much it has gathered, 0 to 1. */ readonly grown?: number;
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
+  /** The blades of its comb stand apart: how far the middle of the upper and of the lower half of them is from where it lay, and how far each half is drawn back, in dots. */ readonly forks?: { readonly aside: P; readonly back: P } | null;
+  /** Its loop is out on its cable: there its middle is. And whether a hand of hers hangs in it: how plainly that is seen, how large, and how it is turned so that it hangs down. */ readonly noose?: { readonly at: P | null; readonly hand: number; readonly size: number; readonly turn: number } | null;
   /** How many small ships have flown from its perches. */ readonly gone?: number;
   /** It is about to go off: how white it is, 0 to 1. */ readonly white?: number;
   /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number; /** And how much of it lies over all of the hull. */ readonly dusk?: number;
@@ -23,6 +27,8 @@ export const QUIET: Stands = { open: 0, buckled: 0, burst: 0 }, /** What is left
 const WIDE = 0.17;
 /** The plates that burst out were painted on a hull so thick, and there their middle is in their picture. */
 const TORN = { thick: 158, x: 240, y: 159, wide: 0.74, high: 0.88 } as const;
+/** How small a ship has to be for its stern, so far from its middle, to end before the next ship. One that points straight down has all the room there is, and past that its stern is on the other side. */
+export const fitsIn = (free: number, astern: number, turn: number): number => { const long = astern * Math.cos(turn); return long <= 0 ? 1 : clamp((free - 6) / long, 0.7, 1); };
 export const turnedBy = ([x, y]: P, a: number): P => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
 type Shears = Extract<Ship['made'], { t: 'shears' }>;
@@ -33,7 +39,7 @@ function blade(g: G, im: HTMLImageElement, { hinge: [x, y], shuts }: Shears, ope
 /** The blade that lies before what the two of them cut. */
 export const paintFront = (g: G, art: Art, made: Shears, open: number): void => { blade(g, art(made.rest), made, open, 1); };
 
-function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load, gone = 0 }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load, gone = 0, forks, noose, late = 0, into = null }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it.
@@ -80,18 +86,52 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
       g.drawImage(im, 0, 0, im.width, y, 0, 0, im.width, y); if (x < im.width) g.drawImage(im, x, y, im.width - x, im.height - y, x, y, im.width - x, im.height - y); g.drawImage(bare, 0, 0, x, bare.height, 0, y, x, bare.height); return;
     }
     case 'lance': {
-      if (open < 0.01) { part(made.rest); return; } const im = art(made.rest), from = made.point * open; g.save(); g.beginPath(); g.rect(from, -im.height, im.width, 3 * im.height); g.clip(); part(made.rest); g.restore(); return;
+      const rest = art(made.rest), dives = art(made.strikes), { before, point } = made, was = g.globalAlpha, heat = clamp(grown ?? 0), on = clamp(late), high = rest.height, reach = (before - 6) * on, HOT = before + point + 100;
+      g.save(); if (into !== null) { g.beginPath(); g.rect(into, -high, 2 * rest.width, 3 * high); g.clip(); }
+      // Its steel is longer as it dives; behind that one picture goes over into the other.
+      g.drawImage(rest, 0, 0, point, high, -reach, 0, point + reach, high); if (on < 1) { g.globalAlpha = was * clamp(2 - 2 * on); g.drawImage(rest, point, 0, rest.width - point, high, point, 0, rest.width - point, high); }
+      if (on > 0) { g.globalAlpha = was * clamp(2 * on); const x = before + point; g.drawImage(dives, x, 0, dives.width - x, high, point, 0, dives.width - x, high); }
+      // The heat of its point: as much of it as its blow has grown, and more as it comes down.
+      const hot = Math.max(0.9 * heat, on * (0.45 + 0.55 * heat)); if (hot > 0.02) { g.globalAlpha = was * hot; g.drawImage(dives, 0, 0, HOT, high, -reach - 4, 0, HOT - before + reach + 4, high); }
+      g.restore(); return;
     }
     case 'fan': {
-      if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), { root, y } = made, STRIP = 6;
-      // From its root on it is narrower or wider, and bent up or down, the more the farther out: laid down in narrow strips.
-      g.drawImage(im, root, 0, im.width - root, im.height, root, 0, im.width - root, im.height);
-      for (let x = 0; x < root; x += STRIP) { const far = (root - x) / root, out = far * far * (3 - 2 * far), high = 1 + (open < 0 ? 0.62 : 0.16) * open * out, w = Math.min(STRIP, root - x); g.drawImage(im, x, 0, w, im.height, x, y - y * high + 150 * open * far * far, w + 0.7, im.height * high); }
+      if (open < 0.01) { part(made.rest); return; } const { root, y, tip, neck, cuts } = made, STRIP = 10, on = clamp((open - 0.4) / 0.25), fan = art(made.rest), comb = art(made.strikes), was = g.globalAlpha;
+      // Narrower from its root on, the more the farther out, until it is as narrow as the comb; that takes its place there. All in narrow strips, one a little over the next.
+      for (const [im, seen] of [[fan, on < 1 ? 1 : 0], [comb, on]] as const) {
+        if (seen === 0) continue; g.globalAlpha = was * seen; const apart = im === comb && open > 0.999 ? forks : null; if (im === comb && open > 0.999 && apart == null) { part(made.strikes); continue; }
+        const from = apart == null ? root : neck; g.drawImage(im, from, 0, im.width - from, im.height, from, 0, im.width - from, im.height);
+        if (apart == null) { for (let x = 0; x < root; x += STRIP) { const w = Math.min(STRIP + 1.5, root - x), far = (root - x) / root, out = far * far * (3 - 2 * far), high = im === fan ? 1 - 0.54 * open * out : 1 + (0.54 / 0.46) * (1 - open) * out; g.drawImage(im, x, 0, w, im.height, x, y - y * high + (im === fan ? 12 * open * out : 0), w, im.height * high); } continue; }
+        // Each blade by itself, bent aside from the neck on, and those of one half drawn back a little: in a few long pieces, each slanted so that it goes on from the last.
+        const N = 14, bent = (x: number): number => Math.max(0, (neck - x) / (neck - tip)) ** 1.5; for (let i = 0; i <= cuts.length; i++) {
+          const top = i === 0 ? 0 : cuts[i - 1]!, high = (cuts[i] ?? im.height) - top, half = i > cuts.length / 2 ? 1 : 0, side = (apart.aside[half] * (i - cuts.length / 2)) / ((cuts.length + 1) / 4), back = apart.back[half];
+          for (let n = 0; n < N; n++) { const a = (neck * n) / N, b = (neck * (n + 1)) / N, [u, v] = [bent(a), bent(b)], k = 1 + (back * (v - u)) / (b - a), slant = (side * (v - u)) / (b - a); g.save(); g.transform(k, slant, 0, 1, a + back * u - k * a, side * u - slant * a); g.drawImage(im, a, top, b - a + 1.5, high, a, top, b - a + 1.5, high); g.restore(); }
+        }
+      }
+      g.globalAlpha = was; return;
+    }
+    case 'noose': {
+      const { at: [ax, ay], to, eye: [ex, ey] } = made, rest = art(made.rest), was = g.globalAlpha, over = clamp(open * 1.7 - 0.35), size = 1 - 0.78 * open, [x, y] = noose?.at ?? [ax + (ex - ax) * open, ay + (ey - ay) * open], away = Math.hypot(x - ex, y - ey), body = (im: HTMLImageElement, from: number, seen: number): void => { if (seen <= 0) return; g.globalAlpha = was * seen; g.drawImage(im, from, 0, im.width - from, im.height, from, 0, im.width - from, im.height); };
+      const out = noose?.at != null && away > 70, way = Math.atan2(ey - y, ex - x);
+      if (out) { const r = 58 * size; g.lineCap = 'round'; for (const [wide, tone] of [[8, '#1d1a20'], [5.4, '#77757c'], [2, '#d0ccd0']] as const) { g.lineWidth = wide; g.strokeStyle = tone; g.beginPath(); g.moveTo(ex + 14, ey); g.lineTo(x + r * Math.cos(way), y + r * Math.sin(way)); g.stroke(); } }
+      if (out) body(art(made.strikes), 86, 1); else { body(rest, to, over < 1 ? 1 : 0); body(art(made.strikes), 108, over); } g.globalAlpha = was;
+      if (noose != null && noose.hand > 0.02) { const im = art(made.hand), [wx, wy] = made.wrist; g.save(); g.globalAlpha = was * noose.hand; g.translate(x, y); g.rotate(noose.turn); g.scale(noose.size, noose.size); g.drawImage(im, -wx, -wy); g.restore(); }
+      g.save(); g.translate(x, y); if (out) g.rotate(way); g.scale(size, size); g.drawImage(rest, 0, 0, to, rest.height, -ax, -ay, to, rest.height); g.restore(); return;
+    }
+    case 'drinks': {
+      part(made.rest); const { r, round } = made; if (grown === undefined || grown < 0.004) return;
+      // It fills from the drill on, and nothing is level where nothing falls: what it has drunk ends in a bow.
+      round.forEach(([x, y], i) => {
+        const on = clamp(grown * round.length - i); if (on < 0.01) return; const end = x - r + 2 * r * on, bow = 0.5 * r * (1 - Math.abs(2 * on - 1)); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.beginPath(); g.moveTo(x - 2 * r, y - r); g.lineTo(end - bow, y - r); g.quadraticCurveTo(end + bow, y, end - bow, y + r); g.lineTo(x - 2 * r, y + r); g.closePath(); g.save(); g.clip(); part(made.strikes); g.restore();
+        if (on < 0.99) { g.beginPath(); g.moveTo(end - bow, y - r); g.quadraticCurveTo(end + bow, y, end - bow, y + r); g.lineWidth = 5; g.strokeStyle = 'rgba(255,120,96,.55)'; g.stroke(); } g.restore();
+      });
       return;
     }
     case 'shears': {
       if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge; blade(g, im, made, open, -1); blade(g, im, made, open, 1);
-      g.save(); g.beginPath(); g.rect(x, -im.height, 2 * im.width, 3 * im.height); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore(); return;
+      g.save(); g.beginPath(); g.rect(x, -im.height, 2 * im.width, 3 * im.height); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore();
+      // Shut, they are one point.
+      if (open > 0.8) { const was = g.globalAlpha; g.globalAlpha = was * clamp((open - 0.8) / 0.15); part(made.strikes); g.globalAlpha = was; } return;
     }
     case 'rake': {
       const rest = art(made.rest), was = g.globalAlpha, on = clamp(open / 0.24), [[ux, uy], [lx, ly]] = made.hinges, [ax, ay] = made.at, far = rest.width, high = rest.height; if (on <= 0) { part(made.rest); return; }

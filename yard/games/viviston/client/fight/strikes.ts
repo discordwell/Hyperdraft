@@ -31,7 +31,7 @@ export const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = M
 const HOPS = 0.07;
 /** When the last of a blow falls. */
 const ends = (q: Strike): number => q.on.at(-1)?.at ?? q.at;
-const blowOf = (a: Aim): Way => a.way ?? (a.self === true ? GOES : BLOWS[a.weapon]);
+const blowOf = (a: Aim): Way => (a.hand === undefined ? a.way : (a.way?.cuts ?? a.way)) ?? (a.self === true ? GOES : BLOWS[a.weapon]);
 /** How far a ship at `home` goes to strike there, and how it leans then. `side`, `down`: which way round its weapon is held: -1 for a bow that points right, and for a ship that is below. */
 export function stand(aim: Omit<Aim, "id">, home: Spot, z: number): Spot & { readonly lean: number; readonly side: 1 | -1; readonly down: 1 | -1 } {
   const { to, size, fixed } = aim, bow = aim.self === true ? { x: 0, y: 0 } : aim.bow, { stand: [x, y], along, turns, by, lies } = blowOf({ ...aim, id: "" }), side = aim.bow.x <= 0 ? 1 : -1, down = to.y >= home.y ? 1 : -1; if (fixed || by === "flies") return { x: 0, y: 0, lean: 0, side, down };
@@ -81,7 +81,7 @@ export class Strikes {
     for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * (blowOf(aim).still === true ? 0.1 : 0.7) * back : 0, how: 0 }); }
     for (const s of this.all) {
       const { b, p, to, has } = this.state(s, now), d = stand({ ...s, to }, home(s.id), z), near = p.near * has, aside = s.fixed ? 0 : (p.aside ?? 0) * d.side * z * s.size * clamp(near);
-      add(s.id, { x: d.x * near + aside, y: d.y * near * (s.fixed ? 1 : (b.dips ?? 1)), lean: d.lean * (p.leans === undefined ? Math.max(0, near) : p.leans * has), how: clamp(Math.max(near, p.dark ?? 0)) });
+      add(s.id, { x: d.x * near + aside, y: d.y * near * (s.fixed ? 1 : (b.dips ?? 1)) - (s.fixed ? 0 : (p.up ?? 0) * z * s.size * has), lean: d.lean * (p.leans === undefined ? Math.max(0, near) : p.leans * has), how: clamp(Math.max(near, p.dark ?? 0)) });
     }
     return out;
   }
