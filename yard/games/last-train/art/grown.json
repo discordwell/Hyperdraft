@@ -89,6 +89,7 @@
    "name": "Brace",
    "paint": "bone",
    "coat": "band",
+   "card": "On the open deck of a carriage of her moving train, Daisy holds the wall. Left of the middle stands a stack of two huge long plank crates, bone white, one on the other, strapped down to the deck by one broad deep plum strap, four fifths of the picture's height. Close behind it Daisy, on her four legs, has put her lowered head and her shoulder hard against the crates and leans on them with all her weight, her hind legs stretched far back and her hooves dug into the planks, her ears flat, her look level and unimpressed. On the other side of the crates, at the left, a foe's blow has just landed: one wide flat burst of lemon-white sparks. The crates have jumped a finger's breadth, and they hold. The tall pale block and the brown-and-white cow leaning on it make one solid wedge. Nobody else is in the picture. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: the chimneys and pale furnace mouths of the Devil's steelworks going by, under an iron-blue night full of pale steam.",
    "car": "A brace car: a flatcar carrying three tall braced plates standing on edge side by side, each crossed by one slate iron band with a round pale steel boss.",
    "work": "the three plates swung out into a fan, lemon-white glints flashing off them"
   },
@@ -277,14 +278,14 @@
   "full_freight": {
    "name": "Full Freight",
    "paint": "azure",
-   "card": "A grand piano, falling, and packed to the lid: huge, level and side-on in mid-air in the middle of the picture, of bright glossy azure blue enamel, its three stout legs hanging straight down, its white keys at the left end, and its great curved lid held open like a sail by all the freight somebody has stuffed in under it, two square grey crates and a fat pale sack. Straight under it on the bare ground lies one small thing: a wide flat-brimmed bone-grey hat with a raspberry-pink band, exactly in the middle of the piano's round dark shadow. Its owner has looked up, and gone. The piano fills two thirds of the picture's height and reads at once by its lid and its legs. Behind it the violet dusk of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Her train with every carriage full, seen from beside the line close to its tail. Nearest to us, large and just right of the middle, runs the last carriage, a flatcar stacked to the sky: crates and barrels of bright glossy azure blue and fat pale sacks, strapped into one leaning tower four fifths of the picture's height, so heavy that the rails bow under its wheels and throw lemon-white sparks. On the very top of the tower, small and quite calm, stands a black-and-white cow, chewing. Ahead of it, smaller and smaller along one long bend to the left, go the other carriages, every one loaded high, and far in front the black locomotive, pulling with all it has, its steam streaming back over the whole train. The tower reads first, then the line of the train that leads away from it. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: a long bare pass of the high range and one far ridge, under a deep bottle-green night that pales to lime along the ridge.",
    "car": "A piano car: a flatcar carrying one full-sized grand piano, side-on, its keys toward screen-left: a long deep curved case on three short stout legs with pale steel ball feet, its great curved lid wide open over it like a sail. It is full: packed in under the lid, to the very top, stand two square ash-grey crates and one fat pale sack. One broad deep plum strap runs round its middle to hold it down. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The case, the lid and the legs are freshly painted a bright azure blue, the colour of the cars that strike; the keys are bone white.",
    "work": "the piano has jumped and come down with all its weight: its three legs are splayed out flat, like a calf's on ice, its case has hit the deck with a wide flat lemon-white flash all along under it, the crates and the sack have bounced up out of it, and five white keys fly up and out toward screen-left like knocked-out teeth"
   },
   "get_off_my_train": {
    "name": "Get Off My Train",
    "paint": "azure",
-   "card": "One big round-shouldered pop-up toaster of bright glossy azure blue enamel with pale steel ends, side-on, has just gone off. It has two slots in its top, end to end. Out of the left one has jumped a thick slice of white toast; out of the right one, exactly as high, has jumped one of the Devil's imps, who had climbed aboard. He hangs in the air beside the toast, just as stiff and just as straight, arms flat at his sides, boots together, eyes wide, a thread of pale smoke rising from him, his hat a hand's breadth above his head. The toaster fills the lower half of the picture; toast and imp stand over it side by side, clear against the pale halo, and reach nearly to the top. Behind it the violet dusk of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "On the open deck of a carriage at full speed Daisy has just kicked, as a cow kicks. She stands left of the middle, her head toward the left, all her weight on her two forelegs, her hind quarters up and both hind legs shot straight out behind her toward the right, with a sharp lemon-white flash at the hooves. The imp who had climbed aboard is leaving: he flies away to the right, off the end of the carriage, folded in the middle, seat first, both long arms and both boots stretched out toward her, his mouth wide open, his hat left behind in the air. Her look is level and a little bored. The carriage's deck, with its low side of bright glossy azure blue planks, runs along the bottom of the picture and ends beneath his boots; under him there is only the track going by. Cow and imp are both large, with clear air between them. Nobody else is in the picture. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: the fences and cattle pens of the Devil's stockyards rushing by, under a deep violet night that glows rose low over the ground.",
    "car": "A toaster car: a flatcar carrying one giant pop-up toaster, side-on: a smooth square body with big round shoulders and a pale steel panel at each end, on four short slate feet. In its top is one long slot, from which just the round upper edges of two thick slices of white toast show, one behind the other. On its near side, close to its front end, toward screen-left, is a stout pale steel lever with a round slate knob, pressed all the way down. It rises above the deck about as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The body and the shoulders are freshly painted a bright azure blue, the colour of the cars that strike.",
    "work": "the toaster has gone off: the lever has snapped up to the top, its front feet have hopped off the planks, lemon-white light blazes out of the slot, and the two thick slices of toast have shot up out of it into the air and turn over toward screen-left, one ahead of the other"
   },
@@ -697,7 +698,7 @@
   "switchback": {
    "name": "Switchback",
    "paint": "bone",
-   "card": "One big seat out of an old railway coach, side-on, the kind whose back swings over so that one can face the other way: a deep buttoned seat and a tall, broad buttoned back, all bone white, on a stout slate pedestal, the back carried by one long pale steel arm. Nobody has touched it. The back has just swung over by itself, from the right-hand side to the left, with a short lemon-white flash, and knocked off the imp who had sat down there without paying: he flies out at the left, still sitting, boots first, one hand on his wide hat. The seat with its back flung over is one bold pale shape, four fifths of the picture's height; the imp is a third of it. Behind it the violet dusk of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Her train climbs a canyon wall backwards. It ran in along the lower track to its very end, and now it goes up the upper one tail first, so that what was last is in front. At the upper right, leading, nearest to us and largest, comes the last carriage with its little railed platform, its planks bone white, its tail lamp throwing a lemon-white beam up the grade; behind it two loaded flatcars; and at the lower left the locomotive, now at the back, pushing hard, sparks under its wheels and white steam standing up from its stack. The train is one bold slanting line from the lower left to the upper right. Under it the lower track, pale steel and empty, leaves the same points at the left edge and slants away the other way, down to the lower right, so that the two tracks together cut one sharp zigzag into the dark rock. Nobody is in the picture. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: the sheer wall of a deep canyon and one far mesa, under a deep violet night that glows rose low over the ground.",
    "car": "A coach-seat car: a flatcar carrying one giant seat out of an old railway coach, side-on, the kind whose back swings over so that one can face the other way: a long, low, deep seat with a fat buttoned cushion on a stout slate pedestal, and a tall, broad, buttoned back as thick as a mattress, carried by one pale steel arm that turns on a big round pin low in the middle of the seat's side. Just now the back stands straight up over the very middle of the seat, leaning neither way, as if it had not made up its mind, with as much empty seat before it as behind it. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The seat, its cushion and its back are all bone white, the colour of the cars that guard the train, with small pale steel buttons.",
    "work": "the back has made up its mind: it has swung hard over on its steel arm to the front end of the seat, toward screen-left, and stands slanted there like a shield held up, with a sharp lemon-white flash of four points on its outer face; the seat's cushion has jumped up in the air behind it"
   },
@@ -1365,7 +1366,7 @@
   },
   "salvage_hook": {
    "name": "Salvage Hook",
-   "object": "a pirate's hook for heavy work: a deep plum leather cuff with a pale steel rim and one buckle, a great pale steel crane hook growing out of it, and hanging in the hook, caught by its rim, one bent slate iron carriage wheel"
+   "object": "the great hook of a wrecking crane: a thick pale steel hook under a fat slate iron pulley block with one jade-green band, and hanging in the hook, caught by its rim, one iron carriage wheel with a piece broken out of it"
   },
   "sand_dome": {
    "name": "Sand Dome",
@@ -1455,8 +1456,6 @@
    "card.emergency_brake": "97b87e757dbb",
    "card.fire_drill": "cd90dc817f44",
    "card.friction": "0fd09a780428",
-   "card.full_freight": "3db137680a62",
-   "card.get_off_my_train": "98af3a9b7f93",
    "card.ghost_car": "a94b0efe29a0",
    "card.golden_calf": "79362c15bfd7",
    "card.governor": "53b3164ae35b",
@@ -1504,7 +1503,6 @@
    "card.steam_whistle": "3f70617c641b",
    "card.stock_pen": "f909b442404e",
    "card.straw_cow": "398ed0b2ee7c",
-   "card.switchback": "3c8016478c85",
    "card.ticket_punch": "b8030080b0c8",
    "card.till_the_cows_come_home": "6fc052c28397",
    "card.train_robbery": "511f5284bd69",
@@ -1813,7 +1811,6 @@
    "relic.old_flatcar": "8044ed83aca2",
    "relic.open_gate": "d70d4f3e0aea",
    "relic.salt_lick": "27e7110f8966",
-   "relic.salvage_hook": "1be568e60420",
    "relic.sand_dome": "b6e718c20486",
    "relic.shock_absorber": "bbb115039777",
    "relic.steam_dome": "b345d31e08cc",
@@ -1822,7 +1819,16 @@
    "relic.ticket_roll": "abc13288520b",
    "relic.time_clock": "3df252734abc",
    "relic.turnstile": "3b39ed183db8"
+  },
+  "place": {
+   "card.brace": "40ad7b72b4cf",
+   "card.full_freight": "fcff22939032",
+   "card.get_off_my_train": "567c8e848039",
+   "card.switchback": "5ffd2ecb2216",
+   "relic.salvage_hook": "b6dbc1bef60c"
   }
  },
- "refused": {}
+ "refused": {
+  "char.cold_front.idle": "2b64018cb856"
+ }
 }

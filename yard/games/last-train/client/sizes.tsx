@@ -468,7 +468,7 @@ export const SIZES: Readonly<Record<string, FinalSize>> = {
   "relic.open_gate": { w: 512, h: 512, box: [14, 90, 498, 422] },
   "relic.pressure_gauge": { w: 768, h: 768, box: [99, 36, 669, 732] },
   "relic.salt_lick": { w: 512, h: 512, box: [34, 14, 476, 498] },
-  "relic.salvage_hook": { w: 512, h: 512, box: [14, 22, 498, 490] },
+  "relic.salvage_hook": { w: 512, h: 512, box: [172, 14, 340, 498] },
   "relic.sand_dome": { w: 512, h: 512, box: [72, 14, 440, 498] },
   "relic.shock_absorber": { w: 512, h: 512, box: [48, 14, 464, 498] },
   "relic.spark_arrestor": { w: 768, h: 768, box: [96, 36, 672, 732] },
