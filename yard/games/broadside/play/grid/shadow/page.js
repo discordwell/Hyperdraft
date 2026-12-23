@@ -301,6 +301,7 @@ function fires(t, v) {
 
 // ---------------------------------------------------------------- while a turn plays
 function land(what, d, t) {
+  if (what === 'hit' && d.plate !== undefined) t.scene.voice.strip(d.plate, d.to === 'him') // the blow has cost a plate of a bow, and one hears it go
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove()), redraw = () => { clear(); t.scene.high.clear(); for (const c of was.bays) bay(t, was.me, c); t.scene.high.done() }
   if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
