@@ -127,7 +127,7 @@ export const fallTierWord = (tier: number): string | null => (tier <= 0 ? null :
 // ---- lines that stand in more than one place --------------------------------------------------------------------------------
 
 /** What the deck's pile says of the draw to come. */
-export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWord(t.draw.perTurn)}, and you never start one without a source, or without a card to play, while one is still here.`;
+export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWord(t.draw.perTurn)}, with a source and a card to play while any are here.`;
 
 /**
  * When a foe shows an Eat, and what comes of one with the food gone (the owner, 2026-12-22: "explain how the mechanic
@@ -175,6 +175,20 @@ export const packRules = (g: Game): readonly MechRule[] => [
 ];
 
 /** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
+/** What only a foe does, or is, by the rule that says it. */
+const OF_FOES: readonly string[] = ["call", "beckon", "gape", "rake", "tail", "swallow", "threads", "shell", "dark"];
+/** Those of them that no foe of the game does now: they are no rule of its, no word and no sign (content/terms.ts, 2026-12-23). */
+export function idleRules(game: Game): ReadonlySet<string> {
+  const done = new Set(
+    Object.values(game.content.enemies).flatMap((d) => {
+      const f = foeOf(game, d.id);
+      const has = [...(f?.dark === true ? ["dark"] : []), ...(f?.threads === undefined ? [] : ["threads"]), ...(f?.shell === undefined ? [] : ["shell"])];
+      return [...has, ...d.pattern.actions.flatMap((a) => opsIn(a.effect)).flatMap((op): readonly string[] => (op.op === "attack" ? (op.flags ?? []) : op.op === "mech" ? [op.ev] : op.op === "summon" ? ["call"] : [op.op]))];
+    }),
+  );
+  return new Set(OF_FOES.filter((r) => !done.has(r)));
+}
+
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const [first = 0, ...further] = t.through;
   return [

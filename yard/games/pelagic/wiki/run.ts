@@ -73,10 +73,11 @@ export function runParts(game: Game): readonly OwnPart[] {
 
 const BY_ID: ReadonlyMap<string, FightKey> = new Map(FIGHTS.map((f) => [idOf(f.key), f.key]));
 
-/** What winning a fight gives, as its page says it; null for the last, which the kit says wins the run. */
+const LAST_ACT = Math.max(...FIGHTS.map((f) => f.act));
+/** What winning a fight gives, as its page says it; null for a boss of the last act, which the kit says wins the run. */
 export function pays(game: Game, id: string): string | null {
   const fight = FIGHTS.find((f) => idOf(f.key) === id);
-  if (fight === undefined || fight.key === "boss-3") return null;
+  if (fight === undefined || (fight.tier === "boss" && fight.act === LAST_ACT)) return null;
   const eco = game.content.economy;
   const t = fallTuning(game);
   const of = `one of ${numberWord(eco.offerSize)} cards`;

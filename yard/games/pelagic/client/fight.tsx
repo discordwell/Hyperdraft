@@ -9,7 +9,7 @@
 // shell's own).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -35,12 +35,14 @@ import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
 import type { Board } from "./board/board.ts";
 import { boardOf } from "./board/board.ts";
+import { clearOf } from "./board/clear.ts";
 import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { unwritten } from "./board/onward.ts";
+import { seenAt } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { homes, kinSize } from "./board/stand.ts";
+import { homes, kinSize, restOf } from "./board/stand.ts";
 import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
@@ -144,7 +146,7 @@ const OUTLINED: CSSProperties = { color: "var(--paper)", WebkitTextStroke: "4px 
  */
 function MathToggle(props: { readonly rect: Rect; /** On a phone what a finger finds is higher than what is drawn. */ readonly phone: boolean }) {
   const on = useMath();
-  const tip = useTip({ title: "Math", line: "Shows the working on the water: what each strike lands and what it is made of, what each creature takes, and the order guards are met in." });
+  const tip = useTip({ title: "Math", line: "Shows the working: what each strike is made of, what of it lands, and what each creature takes." });
   const { rect, phone } = props;
   const chip: CSSProperties = { ...CHIP, borderRadius: 10, fontWeight: 750, letterSpacing: 0.4, ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) };
   const button: CSSProperties = { ...at(rect), minWidth: 0, minHeight: 0, padding: 0, zIndex: 13, cursor: "pointer" };
@@ -250,23 +252,29 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
  * Why a card or a fish was refused, at the place it was, for a moment (board/live.ts `say`). It says the rule in a few
  * words; that the current carries it back says the no (carried.ts).
  */
-function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly phone: boolean; readonly width: number }) {
+function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly b: Board; readonly phone: boolean; readonly width: number }) {
   const w = useSyncExternalStore(live.subscribe, live.said, live.said);
-  if (w === null) return null;
-  const { l, u } = props;
-  const [px, py] = w.on === "water" ? [l.stage.x + w.x * u.k, l.stage.y + w.y * u.k] : [w.x, w.y];
-  // Its middle over the place, and whole on the page: the half that would pass an edge leans in.
-  const half = Math.min(props.width / 2 - 8, 6 + w.text.length * (props.phone ? 3.9 : 4.6));
-  const x = Math.max(half + 6, Math.min(props.width - half - 6, px));
-  const high = props.phone ? 30 : 38;
-  // Never over her health: under it where the fish was let go under it, on the feeding ground, else over it.
-  const life = lifeBox(u, { moves: true, doubt: false, marks: 0 });
-  const [left, middle] = [l.stage.x + lifeLeft(u, u.marenBar.x, life, true), l.stage.y + u.marenBar.y * u.k];
-  const [top, foot] = [middle - life.h / 2 - 6, middle + life.h / 2 + 6];
-  const over = x + half > left && x - half < left + life.w && py > top && py - high < foot;
-  const y = !over ? Math.max(l.stage.y + 40, py) : py > middle - high / 2 ? foot + high : top;
+  const { l, u, b } = props;
+  // It keeps the place it was first said at, whoever moves meanwhile.
+  const place = useMemo(() => {
+    if (w === null) return null;
+    const [px, py] = w.on === "water" ? [l.stage.x + w.x * u.k, l.stage.y + w.y * u.k] : [w.x, w.y];
+    const [wide, high] = [Math.min(props.width - 12, 12 + w.text.length * (props.phone ? 7.8 : 9.2)), props.phone ? 30 : 38];
+    const life = lifeBox(u, { moves: true, doubt: false, marks: 0 });
+    const held = live.scene?.hand ?? null;
+    const body = held === null ? undefined : live.scene?.actor(FIG.follower(held.id));
+    const inWater: readonly Rect[] = [
+      ...seenAt(b, u, restOf(b, u, live.spots)),
+      { x: lifeLeft(u, u.marenBar.x, life, true), y: u.marenBar.y * u.k - life.h / 2, w: life.w, h: life.h },
+      ...(held === null || body === undefined ? [] : [{ x: (held.x - body.w / 2) * u.k, y: (held.y - body.h / 2) * u.k, w: body.w * u.k, h: body.h * u.k }]),
+    ];
+    const taken = inWater.map((r) => ({ ...r, x: l.stage.x + r.x, y: l.stage.y + r.y }));
+    const p = clearOf({ x: px - wide / 2, y: py - high, w: wide, h: high }, taken, { x: 6, y: l.stage.y + 2, w: props.width - 12, h: l.stage.h - 4 });
+    return { x: p.x + wide / 2, y: p.y + high };
+  }, [w?.id]);
+  if (w === null || place === null) return null;
   return (
-    <div key={w.id} role="status" data-region="refused" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", zIndex: 95, pointerEvents: "none", whiteSpace: "nowrap", padding: props.phone ? "5px 10px" : "7px 13px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.phone ? 13 : 16, fontWeight: 700, lineHeight: 1.1 }}>
+    <div key={w.id} role="status" data-region="refused" style={{ position: "absolute", left: place.x, top: place.y, transform: "translate(-50%, -100%)", zIndex: 95, pointerEvents: "none", whiteSpace: "nowrap", padding: props.phone ? "5px 10px" : "7px 13px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.phone ? 13 : 16, fontWeight: 700, lineHeight: 1.1 }}>
       {w.text}
     </div>
   );
@@ -450,7 +458,7 @@ function Hunt(props: Props) {
   const piles = l.piles !== null && (
     <div data-region="piles" className="col" style={{ ...at(l.piles), gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
       <GangItem send={send} />
-      <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
+      <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`Cards you have not drawn yet. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
       <Pile kind="spent" zone={ZONE.discard} n={spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       {limit({ ...CHIP, padding: "2px 6px" })}
@@ -546,7 +554,7 @@ function Hunt(props: Props) {
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
       {/* What the turn will draw past the hand's limit, marked as many as go where she picks no more than she must. */}
       {next !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length - t!.spend!.short} face={faceOf(o.run.deck[0]!, -1)} x={next.x} room={next.w} hand={l.hand} card={{ w: next.w * BACK, h: next.h * BACK }} />}
-      <Said l={l} u={u} phone={phone} width={box.size.w} />
+      <Said l={l} u={u} b={board} phone={phone} width={box.size.w} />
     </div>
   );
 }

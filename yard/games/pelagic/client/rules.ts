@@ -65,6 +65,19 @@ ${LINK} .card-bar { grid-area: name; padding-right: 54px !important; }
 ${LINK} .card-bar > .display { font-size: 19px !important; }
 ${LINK} .card-bar [data-card-name] { max-height: none !important; }
 ${LINK} .card-text { grid-area: words; display: block !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; font-size: ${WORDS}px !important; line-height: 1.26 !important; text-align: left !important; }
+/* The drawers of its front (lore.tsx), and their empty places, each as large as what comes into it (lore/style.ts). */
+[data-lore-tabs] { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 12px; background: ${p.paper}; }
+[data-lore-tabs] > button { padding: 4px 18px; font-size: 18px; }
+[data-lore-tabs] > button[aria-selected="true"] { background: ${p.ink} !important; color: ${p.paper} !important; }
+[data-form="phone"] [data-lore-tabs] { gap: 6px; padding-bottom: 8px; }
+[data-form="phone"] [data-lore-tabs] > button { padding: 2px 13px; font-size: 15px; }
+[data-lore-places] { display: flex; flex-wrap: wrap; gap: 22px 30px; padding: 34px 14px 0; }
+[data-lore-places] > i { width: 61px; height: 56px; border-radius: 14px; background: ${faint(12)}; }
+[data-lore="hunters"] [data-lore-places] { gap: 34px 16px; padding-left: 4px; }
+[data-lore="hunters"] [data-lore-places] > i { width: 192px; height: 122px; }
+:is([data-lore="cards"], [data-lore="keepsakes"]) [data-lore-places] { gap: 48px 50px; padding-left: 27px; }
+:is([data-lore="cards"], [data-lore="keepsakes"]) [data-lore-places] > i { width: 80px; height: 80px; border-radius: 50%; }
+[data-form="phone"] [data-lore="hunters"] [data-lore-places] > i { width: 138px; height: 92px; }
 @media (hover: hover) {
 ${PAGE} button:not(.kw-link):hover { background: ${p.leaf}; color: ${p.ink}; }
 ${LINK}:hover { background: none; }

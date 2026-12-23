@@ -19,11 +19,11 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, inOrder } from "./deck.tsx";
+import { Face } from "./large.tsx";
 import { DRAWINGS } from "./later.tsx";
 import { useCardTip } from "./meant.ts";
 import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
-import { Face } from "./yard.tsx";
 
 // ---- the kinds ------------------------------------------------------------------------------------------------------------
 
