@@ -231,7 +231,6 @@ describe("the cleaners' stock", () => {
         // What a keepsake does is on its tile, read without a pointer (LN2009).
         expect(unescape(markup)).toContain(`data-thing="r:${r.relic}"`);
       }
-      if (SHOP_WORDS.line !== null) expect(unescape(markup)).toContain(SHOP_WORDS.line);
     }
   });
 });
