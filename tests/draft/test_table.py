@@ -148,6 +148,18 @@ def test_who_dies_in_a_fight_falls_with_the_blow_and_does_not_come_home():
     assert knight in last.board["you"]["graveyard"] and knight not in last.board["you"]["creatures"]
 
 
+def test_once_it_is_enough_the_rest_of_an_attack_comes_as_one_blow():
+    """Five more struck a player who was at nought, one after the other, down to -14 (2026-12-23)."""
+    s = Scene(mine=("Attended Knight",), theirs=("Healer's Hawk", "Vorstclaw", "Blade Splicer", "Grave Titan", "Elephant"), colours="W", life=8)
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    t = Table(s)
+    D.apply(s.g, ("attack", tuple(s.id(n) for n in ("Healer's Hawk", "Vorstclaw", "Blade Splicer", "Grave Titan", "Elephant"))))
+    fight = next(h for h in t.do("go:block") if h.kind == "damage")
+    assert [[n for _, _, n in b["blows"]] for b in fight.beats] == [[1], [7, 1, 6, 3]]
+
+
 def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
     """A Clue is gone by the time it draws a card: "it's ability happens"."""
     s = Scene(hand=("Thraben Inspector",), colours="W")
