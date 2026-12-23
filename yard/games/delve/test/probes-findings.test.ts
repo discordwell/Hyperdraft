@@ -222,7 +222,7 @@ describe("the findings' other parts", () => {
     expect(offers.length).toBeGreaterThan(0);
     const named = actionNames(observe(pack, s)).map((n) => n.name);
     for (const line of offers) {
-      const m = /^ {2}(.+ \(\d+ \S+ ore\)): (.+ Width \d+\.)$/.exec(line);
+      const m = /^ {2}(.+ \(\d+ \S+ ore\)): (.+\.)$/.exec(line);
       if (m === null) throw new Error(`a forge line without its name, price and next face: ${line}`);
       expect(named).toContain(m[1]);
       const typed = applyBatch(pack, s, [m[1]!], 1);

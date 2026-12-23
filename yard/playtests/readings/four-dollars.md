@@ -1,10 +1,9 @@
-# Harrow, 1931: the build of 22 December 2026, evening (03dfd675b), read whole at 23:15
+# Harrow, 1931: the build with "Hard is harder from Act 2 on" (528b4ca99), read by 06:20 UTC on 23 December 2026
 
-- **The builds live since then (14a2cc4ad at 22:38, 6dfda27c3 at 23:03) have the same fights,** with rooms, cards and people painted.
-- **On Hard the strongest test player wins 26 of 40 runs, so 50 to 78 in 100.** The player with a person's habits wins 21 of 39, so 39 to 68.
-- **That counts five runs again.** They ended in The Toll on Hill Road because the build told our test players a finished fight there was worth less than an open one. With that mended they were played again and all five were won, each with 3 health lost at most. As first played it was 25 and 17.
-- **It is about as hard as the build of 17:57 (678dd4907):** 41 of the 70 runs both played were won, where that one won 44. This page said "harder" before; that was mostly those five runs.
-- **The weight moved from Act 3 to Act 2.** An ordinary fight of Act 2 costs 8 health where it cost 4, and eight runs ended in one (three before). Act 3's hard fights cost 7 where they cost 12, and one run ended in them (seven before). Act 1 loses nobody.
-- **The dearest ordinary rooms of Act 2:** The Roxy 26 health, The Old Man's Last Box 15 (5 before) and Both Sides of the Street 15, which ended 4 of the 31 runs that met it.
-- **Election Night is the boss of Act 2 to fear:** it ended 5 of 23, where it ended 1 of 24. The Midnight Incline is the one of Act 3, 6 of 21, as before.
-- How: 79 runs on Hard from forty starts by two test players that see only what a player sees; one long run is not in. The comparisons are over the 70 starts both builds played. Kinds of deck were not forced, and Regular was not played.
+- **The builds live since then have the same fights** (the newest, fdcdd80a9, changes pictures, words and the map).
+- **Fights cost more, and as many runs are won.** The strongest test player won 18 of 30 runs on Hard, so 42 to 75 in 100, where it won 20 of the same 30 on the build of 22 December (03dfd675b). The player with a person's habits won 16 of 30, so 36 to 70; on the 29 starts both builds played it was 14 then and 16 now.
+- **Act 3 is where it got dearer.** An ordinary fight there takes 10 health where it took 7, and a hard one 7 to 10 where it took 5 or 6. That is still little of about 60 on arriving, and hard fights of Act 3 ended one run in 60.
+- **Act 2 is still where most runs end,** 16 of the 26 lost ones, and mostly in its ordinary rooms.
+- **Down Number Nine is the one that grew teeth:** 13 health where it took 4, and it ended 5 of 33 meetings, where it ended none. The Women at the Gate (14, was 7) and Five Chairs in Act 3 (13, was 5) grew as much and ended nobody. Both Sides of the Street takes 10 (was 17) and still ended 3 of 22.
+- **What to change first:** if Hard is meant to be harder than it was, give it to the last bosses, which take 11 health and ended 2 of 36. The ordinary rooms ask enough now, and Down Number Nine a little too much.
+- How: 60 runs on Hard, 30 starts for each of two test players that see only what a player sees. Kinds of deck were not forced, and Regular was not played.

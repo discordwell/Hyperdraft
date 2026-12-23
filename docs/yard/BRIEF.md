@@ -5131,3 +5131,54 @@ What it asks, for every game:
   single use.
 - **A relic or a person is good by itself in most decks.** A drawback is
   fine; half of one combination is not.
+
+### 5.112 The harness mended for later games; the battleship; a whale carrying cargo (2026-12-23)
+
+> Yeah figure out how to fix it for future games. I do want the ponderous battleship battlefleet gothic roguelike; I know it might be hard to do like a proper roguelike for this b/c BFG is a pvp game but we're going to test harness tek and my playing abilities
+
+And of Hold Fast's own ship, looking at a frame of bone with organs in clear sacs:
+
+> I like the hands as cranes; I do think that she should look more like a whale carrying cargo, less like a laboratory.
+
+What it asks: what let the story and the look of two games go wrong is changed
+in the harness, and proven on a new game, by its pictures and not by its words.
+The battleship may be hard to make and hard to beat: a match between two
+captains under the same rules, in open space.
+
+### 5.113 Action economy (2026-12-23)
+
+The owner, after playing Hold Fast:
+
+> so it turns out that you can remove original organic parts... once I realized that I realized that I almost always wanted to be removing a normal hand
+>
+> the "can throw enemies immedaitely" upgrade is really good becuase, when a hand drops, it respawns fresh the next turn. So you *want* to cause hands to go limp.
+>
+> The key principle here is action economy, and I think that's something the harness should be aware of because it applies to pretty much all roguelike deckbuilders. Here, if your hands do something and it's left uncompleted, they keep doing it next turn (but they are now weaker). Having an upgrade throw part lets you take only a single turn of *many* hands to grab a ship and toss it, which usually destroys 1.5 entire enemies. Very powerful. Combined with the "first ship you can just pick up power, or the hook, you can save all your other hands and just chuck an enemy straight into another enemy.
+>
+> I suspect that the "bite" ability that spawns 3 hands is really good, though I haven't seen it in play yet. Especially if you get the upgrade where he spawns hands by damaging enemies! And I'd still like to try the wound-throwing hand; I suspect it's really good. There seems to be a "increase your own wounds and then throw them" strategy which is honestly wacky enough that I want to try it!
+
+What it asks, for every game:
+
+- **What somebody gets to do in a turn is the currency under all the others.**
+  A thing gives an act, saves one, gives one back, or takes one from the foes.
+  The harness asks this of a card before its numbers, and the test players
+  count it, turn by turn.
+- **A way to play that is a little mad is worth having whole** (opening one's
+  own wounds and throwing them), and a player can find it.
+- **A choice that is always right is none:** it gets a price, or a second side.
+
+### 5.114 The production quality of a professionally made game (2026-12-23)
+
+> I'd like you to work on the polish. Basically these deckbuilders should have the production quality of a professionally made game; [...] IMO this is well within your capabilities!
+
+> ohh I like the tutorial for the battleship!
+
+What it asks:
+
+- **Polish is the main job of every game.** It is judged by what a player sees
+  and hears, from film, against what professional games do at the same moment.
+  What is met most comes first: the hand, the blow, the end of a fight, the way
+  over the map.
+- **Each game keeps its own hand.** Machinery is shared, a look never.
+- **A game with a rule nobody knows begins with a short lesson** on the real
+  board, one thing to do and one sentence at a time, that can be skipped.

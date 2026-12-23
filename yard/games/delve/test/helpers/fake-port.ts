@@ -168,6 +168,9 @@ export const callsOf = <K extends Call["k"]>(calls: readonly Call[], k: K): Extr
 /** The events of one name the Work emitted, as their numbers in order. */
 export const eventsOf = (calls: readonly Call[], ev: CourseEvent): number[] => callsOf(calls, "emit").filter((c) => c.ev === ev).map((c) => c.n);
 
+/** What each mend gave the wall of card `card`, in order. */
+export const mendsOf = (calls: readonly Call[], card: number): number[] => callsOf(calls, "emit").filter((c) => c.ev === "mended" && c.about?.card === card).map((c) => c.n);
+
 /** The hits a card made, in order. */
 export const hitsBy = (calls: readonly Call[], card: number): number[] => callsOf(calls, "hit").filter((c) => c.card === card).map((c) => c.amount);
 
