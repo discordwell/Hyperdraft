@@ -2,12 +2,13 @@
 // painting. The cable is hauled in length by length; the last ship is as long as she is, with one warm cell that moves.
 
 import type { Spot } from "./arms-types.ts";
-import { C, SMALL, fold, font, grounded, write } from "./ink.ts";
+import { HAND, fine } from "./finger.ts";
+import { C, fold, font, grounded, write } from "./ink.ts";
 import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
-export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; /** Where stands what it takes to catch it. */ top(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
 /** Drawn here, and not by the painted ships. */
 export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
 
@@ -106,13 +107,13 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
-  if (n > 0) { const m = e.burns(f); grounded(t, `burns ${n}`, m.x, m.y, phone ? 11 : 17 * z, "#ffb3a5", 700); }
-  // No hand gets there: said under its name, on a phone in the place of the name, and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
-  if (far !== null && f.kind !== "station") { const size = phone ? 11 : SMALL * z, top = name === ""; grounded(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, C.bone); }
+  if (n > 0) { const m = e.burns(f); grounded(t, `burns ${n}`, m.x, m.y, phone ? HAND : 17 * z, "#ffb3a5", 700); }
+  // No hand gets there: said under its name, on a phone and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
+  if (far !== null && f.kind !== "station") { const size = fine(phone, z), top = name === ""; grounded(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, phone ? e.top(f).y : top ? Math.max(76 * z, p.y - r - 15 * z) : p.y + r + (by === null ? 51 * z : 71 * z), size, C.bone); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
-  const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : SMALL * z;
+  const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = fine(phone, z);
   if (name === "") return;
   // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (2026-12-22).
   if (f.kind === "cable") { write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, Math.max(phone ? 43 : 76 * z, p.y - r - 34 * z), px, C.lamp, "center", "sans", 400); return; }

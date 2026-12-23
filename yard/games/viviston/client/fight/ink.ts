@@ -116,7 +116,7 @@ export function speech(t: CanvasRenderingContext2D, text: string, wide: number, 
   return { lines, w, h: 1.3 * px * lines.length };
 }
 /** The sizes of a name: for a window 934 high, and as they are on a phone. */
-export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
+export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 12, most: 3 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
 /** The places of so many hands under her: from middle to middle, and how wide a name and the words may be there. */
 export function pitch(w: number, z: number, hands: number, phone: boolean): { readonly step: number; readonly name: number; readonly words: number } {
   const step = Math.min(196 * z, (w * (phone ? 0.62 : 0.66)) / Math.max(1, hands));
