@@ -535,9 +535,9 @@ export type Settled = { readonly replay: number; readonly foldOk: boolean; reado
 
 /**
  * Where the playing replay is: its clock in ms, and the speed its cues were laid at (1 Normal, 0.5 Fast). A skip does
- * not change `factor`: after a first skip `t` runs 4 times faster. The stage's time is `t / factor`.
+ * not change `factor`: after a first skip `t` runs 4 times faster (`rate`; absent: 1). The stage's time is `t / factor`.
  */
-export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number };
+export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; readonly rate?: number };
 
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */
 export type Replayer<G extends GameShape> = {
@@ -680,7 +680,7 @@ export type SoundAsk = {
   readonly rate?: number;
   /** Louder or softer than drawn, dB. */
   readonly gain?: number;
-  /** How long after its cue it starts, ms. */
+  /** How long after its cue it starts, ms at Normal: a replay that plays faster brings it as much sooner as everything else. */
   readonly after?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
