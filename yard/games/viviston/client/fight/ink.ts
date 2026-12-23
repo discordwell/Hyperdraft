@@ -1,10 +1,10 @@
 // The board's colours and its writing on a canvas.
 
-// The colours and letters of the first look, whatever the pages have at the moment (asked for so, 2026-12-23).
+// The colours of the pages (`theme.ts`), and three that are lighter here because they stand on the dark.
 export const C = {
-  chalk: "#f8f4ec", bone: "#ebe4d8", flesh: "#e8cbbf", wine: "#6f1d3b", plum: "#43142b", lagoon: "#8fbcb2", sheen: "#8da0b3", steel: "#1b1f25", gun: "#39424d", lamp: "#ffe6a3", abyss: "#14211f",
+  chalk: "#fbefe3", bone: "#f3e2d2", flesh: "#edccbd", wine: "#562543", plum: "#341526", lagoon: "#b7a6c4", sheen: "#a194a3", steel: "#211c24", gun: "#4b434d", lamp: "#ffe9c6", abyss: "#150b15",
   /** Will hurt. Lighter than on paper, because it stands on dark water. */
-  hurt: "#ff5b45", wound: "#b3122c", good: "#a9ecc6",
+  hurt: "#ee7565", wound: "#a52f3a", good: "#cdbbe4",
 } as const;
 
 const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuchet MS", sans-serif', ORDER = '"Bodoni", "Bodoni 72", Didot, serif';
@@ -20,7 +20,7 @@ export function write(g: CanvasRenderingContext2D, text: string | number, x: num
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = Math.max(2.5, px / 4.6);
-  g.strokeStyle = "rgba(9,16,18,.82)";
+  g.strokeStyle = "rgba(21,11,21,.92)";
   g.strokeText(String(text), x, y);
   g.fillStyle = color;
   g.fillText(String(text), x, y);
@@ -102,7 +102,7 @@ export function named(g: CanvasRenderingContext2D, name: string, wide: number, s
 }
 /** What somebody says: in italics, line under line from its corner. */
 export function quote(t: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, px: number, color: string): void {
-  t.save(); spoken(t, px); t.textAlign = "left"; t.textBaseline = "middle"; t.lineJoin = "round"; t.lineWidth = Math.max(2.5, px / 4.6); t.strokeStyle = "rgba(9,16,18,.82)"; t.fillStyle = color;
+  t.save(); spoken(t, px); t.textAlign = "left"; t.textBaseline = "middle"; t.lineJoin = "round"; t.lineWidth = Math.max(2.5, px / 4.6); t.strokeStyle = "rgba(21,11,21,.92)"; t.fillStyle = color;
   lines.forEach((q, i) => { const at = y + (0.65 + 1.25 * i) * px; t.strokeText(q, x, at); t.fillText(q, x, at); });
   t.restore();
 }

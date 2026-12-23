@@ -74,8 +74,8 @@ export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", f
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 /** That mark on its round badge, wine where they fight and sea-green elsewhere: on the chart, and wherever the wiki shows a stop. A page may set another `--rim` and `--ring` round it. */
 export function StopBadge({ kind, size, className, whose }: { readonly kind: StopKind; readonly size: number; readonly className?: string; readonly whose?: string | undefined }) {
-  const [ink, rim] = FOUGHT.has(kind) ? ["#6f1d3b", "rgb(111 29 59 / .75)"] : ["#1c6863", "rgb(28 104 99 / .7)"];
-  const style: CSSProperties = { display: "inline-grid", placeItems: "center", flex: "none", width: size, height: size, borderRadius: "52% 48% 50% 50%", color: ink, background: "radial-gradient(circle at 36% 28%, #fff, #ebe4d8 70%)", boxShadow: `0 0 0 var(--ring, 1.6px) var(--rim, ${rim}), 0 4px 9px rgb(20 33 31 / .36)` };
+  const [ink, rim] = FOUGHT.has(kind) ? ["#992823", "rgb(153 40 35 / .8)"] : ["#562543", "rgb(86 37 67 / .75)"];
+  const style: CSSProperties = { display: "inline-grid", placeItems: "center", flex: "none", width: size, height: size, borderRadius: "50%", color: ink, background: "#fbefe3", boxShadow: `0 0 0 var(--ring, 1.6px) var(--rim, ${rim}), 0 4px 9px rgb(21 11 21 / .36)` };
   return <span className={className} data-whose={whose} style={style}><Mark name={STOP_MARK[kind]} size={size * 0.62} /></span>;
 }
 
@@ -94,10 +94,10 @@ export function Face({ id, size }: { readonly id: string; readonly size: number 
 /** The pod somebody lies in, shut and dark. */
 const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) => (
   <svg className="hf-pod" viewBox="0 0 220 300" style={{ width: w, height: h }} aria-hidden="true">
-    <defs><linearGradient id="hf-pod-hull" x1="0.1" x2="0.95" y1="0.05" y2="0.4"><stop offset="0" stopColor="#c3ccd3" /><stop offset="0.05" stopColor="#77838e" /><stop offset="0.24" stopColor="#333c45" /><stop offset="0.6" stopColor="#141a20" /><stop offset="1" stopColor="#0a0d12" /></linearGradient></defs>
+    <defs><linearGradient id="hf-pod-hull" x1="0.1" x2="0.95" y1="0.05" y2="0.4"><stop offset="0" stopColor="#c9bcc6" /><stop offset="0.05" stopColor="#77626f" /><stop offset="0.24" stopColor="#3a323c" /><stop offset="0.6" stopColor="#1a131a" /><stop offset="1" stopColor="#120a14" /></linearGradient></defs>
     <path d="M110 6C148 6 166 40 171 92L184 226C186 262 158 292 110 294C62 292 34 262 36 226L49 92C54 40 72 6 110 6Z" fill="url(#hf-pod-hull)" />
-    <path d="M47 112H173M39 200H181M110 6V52M74 294V262M146 294V262M58 262H162" fill="none" stroke="#05070a" strokeWidth={2.4} /><path d="M47 114.4H173M39 202.4H181" fill="none" stroke="#ece5d8" strokeOpacity={0.12} strokeWidth={1} />
-    <rect x={82} y={62} width={56} height={34} rx={15} fill="#040609" stroke="#6b7680" strokeOpacity={0.6} strokeWidth={2} /><path d="M88 84C90 70 98 66 108 66" fill="none" stroke="#a9c9d6" strokeOpacity={0.35} strokeWidth={2} />
+    <path d="M47 112H173M39 200H181M110 6V52M74 294V262M146 294V262M58 262H162" fill="none" stroke="#0d070e" strokeWidth={2.4} /><path d="M47 114.4H173M39 202.4H181" fill="none" stroke="#f3e2d2" strokeOpacity={0.12} strokeWidth={1} />
+    <rect x={82} y={62} width={56} height={34} rx={15} fill="#0b060c" stroke="#77626f" strokeOpacity={0.6} strokeWidth={2} /><path d="M88 84C90 70 98 66 108 66" fill="none" stroke="#b7a6c4" strokeOpacity={0.35} strokeWidth={2} />
     <circle cx={66} cy={216} r={2.6} fill="var(--game-heat)" />
     <text x={110} y={163} textAnchor="middle" fill="var(--game-bone)" fillOpacity={0.62} style={{ font: "600 15px var(--font-body)", letterSpacing: ".04em" }}>{nameOf(id)}</text>
   </svg>

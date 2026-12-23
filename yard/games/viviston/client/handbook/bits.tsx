@@ -165,7 +165,7 @@ export function RuleMark({ id, size }: { readonly id: string; readonly size: num
   const mark = RULE_MARKS[id];
   return mark === undefined ? null : <Mark name={mark} size={size} />;
 }
-const BoxShape = ({ i, open }: { readonly i: number; readonly open: boolean }) => <svg viewBox="0 0 34 20" aria-hidden="true"><rect x={1} y={1} width={32} height={18} rx={1} fill={open ? "none" : ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296"][i]} stroke="currentColor" strokeWidth={1.4} strokeDasharray={open ? "3 3" : undefined} />{!open && <path d="M6 4V16M11 4V16M16 4V16M21 4V16M27 2V18" stroke="#0005" strokeWidth={1.4} />}</svg>;
+const BoxShape = ({ i, open }: { readonly i: number; readonly open: boolean }) => <svg viewBox="0 0 34 20" aria-hidden="true"><rect x={1} y={1} width={32} height={18} rx={1} fill={open ? "none" : ["#a9333a", "#3f67b0", "#d9a02b", "#6f7c33", "#a9333a"][i]} stroke="currentColor" strokeWidth={1.4} strokeDasharray={open ? "3 3" : undefined} />{!open && <path d="M6 4V16M11 4V16M16 4V16M21 4V16M27 2V18" stroke="#0005" strokeWidth={1.4} />}</svg>;
 
 // ---------------------------------------------------------------------------
 // A part as it lies on a page: the card of the game.
@@ -194,7 +194,7 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   const drawn = picOf({ id, way }, w, h * pic);
   return (
     <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
-      <Hide family={view.family} id={id} w={w} h={h} pic={drawn.ground ? { ...drawn, h: h * (pic + 0.03) } : drawn} />
+      <Hide family={view.family} w={w} h={h} pic={{ ...drawn, h: h * (pic - 0.015) }} />
       <Grip face={view} size={w * 0.2} />
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
       <span ref={at} className="hf-words" style={{ top: h * pic }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>

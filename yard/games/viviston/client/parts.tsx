@@ -230,7 +230,7 @@ function Further({ card, left: at, says }: { readonly card: CardOffer; readonly 
   const size = lettersOf(face, w - left - 24, h - 42) || 11, family = card.way === "metal" ? "taken" : "grown";
   return (
     <span className="hf-card hf-further" data-family={family} style={{ left: at, width: w, height: h, fontSize: size }}>
-      <Hide family={family} id={`${card.id}${says}`} w={w} h={h} />
+      <Hide family={family} w={w} h={h} />
       <Grip face={face} size={34} />
       <span className="hf-words" style={{ left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
     </span>

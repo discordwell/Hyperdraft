@@ -36,7 +36,7 @@ export function another(then: readonly Part[], now: readonly Part[]): boolean {
 }
 /** A container that has been taken out of the hold: it is still hers, but not there. */
 export const lifted = (p: Part): boolean => isCrate(p) && (p.hurt ?? 0) >= 0.95;
-const PAINTS = ['#4d7fae', '#5f8a4e', '#a8403a', '#d8d2c2', '#5b8fb8', '#c9a63c'] as const;
+const PAINTS = ['#3f67b0', '#6f7c33', '#a9333a', '#d9a02b', '#3f67b0', '#d9a02b'] as const;
 export const paintOf = (c: Pick<Crate, 'paint'>): string => PAINTS[(c.paint < 1 ? Math.floor(c.paint * PAINTS.length) : Math.round(c.paint)) % PAINTS.length]!;
 /** the drawing of this one card, person or arm, if it has one */
 const thing = (p: Part): Thing | undefined => (p.what === undefined ? undefined : THINGS[p.what] ?? FOLK[p.what]);

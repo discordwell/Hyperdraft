@@ -3,7 +3,7 @@
 export const CSS = `
 [data-word] { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: var(--game-faded); text-underline-offset: .2em; }
 [data-word]:focus-visible, [data-word][data-open] { text-decoration-color: currentColor; outline: none; }
-.hs-open { position: fixed; z-index: 1100; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 9px 13px 11px; background: var(--game-chalk); color: var(--game-ink); border-radius: 12px 10px 14px 9px; box-shadow: 0 8px 24px rgb(20 33 31 / .5); font: 400 15px/1.34 var(--font-body); text-align: left; text-transform: none; letter-spacing: 0; }
+.hs-open { position: fixed; z-index: 1100; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 9px 13px 11px; background: var(--game-chalk); color: var(--game-ink); border-radius: 5px; box-shadow: 0 8px 24px rgb(21 11 21 / .5); font: 400 15px/1.34 var(--font-body); text-align: left; text-transform: none; letter-spacing: 0; }
 .hs-means { display: block; } .hs-means + .hs-means { margin-top: 7px; }
 .hs-means b { font: 700 17px/1.25 var(--font-display); margin-right: .45em; } .hs-means i { display: block; font-style: normal; color: var(--game-faded); font-variant-numeric: tabular-nums; }
 .hff-tell [data-word] { pointer-events: auto; cursor: help; }

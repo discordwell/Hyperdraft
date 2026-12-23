@@ -1,5 +1,5 @@
-// Every colour and every typeface of the game: a ship's papers and living tissue. Bone, pale warm grey, wine and
-// blue-green, black metal for the Orders, and one colour that only ever says "this will hurt".
+// Every colour and every typeface of the game. Bone is the ground of what is read, plum the dark, slate what was taken, pale
+// rose the lines, and a dull red only ever says "this will hurt". Red, yellow, blue and olive are the containers' alone.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
@@ -12,50 +12,50 @@ import order600 from "./fonts/bodoni-moda-latin-600-normal.woff2";
 
 const INK = {
   // The water she lies in, from the deepest.
-  abyss: "#14211f",
-  deep: "#233837",
-  tide: "#47605e",
-  shoal: "#7f918b",
-  fog: "#aeb6ac",
+  abyss: "#150b15",
+  deep: "#20101c",
+  tide: "#3a2536",
+  shoal: "#77626f",
+  fog: "#a59098",
   // Paper.
-  chalk: "#f8f4ec",
-  bone: "#ebe4d8",
-  linen: "#d6ccbe",
-  ash: "#aca296",
+  chalk: "#fbefe3",
+  bone: "#f3e2d2",
+  linen: "#e6cdbd",
+  ash: "#b99c94",
   // What is written on it.
-  ink: "#2a1620",
-  faded: "#6e5a5e",
+  ink: "#25121f",
+  faded: "#6a4c58",
   // Her.
-  wine: "#6f1d3b",
-  plum: "#43142b",
-  rose: "#c98d92",
-  flesh: "#e8cbbf",
-  skin: "#f0ddd2",
-  teal: "#1c6863",
-  lagoon: "#8fbcb2",
+  wine: "#562543",
+  plum: "#341526",
+  rose: "#d3a39c",
+  flesh: "#edccbd",
+  skin: "#f6e6d6",
+  teal: "#5b3b73",
+  lagoon: "#b7a6c4",
   // The Orders.
-  steel: "#1b1f25",
-  gun: "#39424d",
-  sheen: "#8da0b3",
+  steel: "#211c24",
+  gun: "#4b434d",
+  sheen: "#a194a3",
   // The city, and the one colour for what hurts.
-  lamp: "#ffe6a3",
-  hurt: "#d4301f",
+  lamp: "#ffe9c6",
+  hurt: "#a8302f",
   white: "#ffffff",
   // By what they are for. What lies behind words that stand on the water; the paper of whatever opens, and the same pointed at.
-  night: "#14211f",
-  panel: "#f8f4ec",
-  raised: "#fffdf8",
+  night: "#150b15",
+  panel: "#fbefe3",
+  raised: "#fff8ef",
   // Blood, the cold light, heat and what the player points at, the lit quarters; what we gain, and what is asked for it.
-  blood: "#b3122c",
-  cold: "#8fbcb2",
-  heat: "#cf7a1e",
-  city: "#ffe6a3",
-  gain: "#1c6863",
-  cost: "#b3261b",
+  blood: "#a52f3a",
+  cold: "#b7a6c4",
+  heat: "#b5443a",
+  city: "#ffe9c6",
+  gain: "#5b3b73",
+  cost: "#a8302f",
 } as const;
 
-/** The paint of the containers, faded by weather. */
-export const PAINTS = ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296", "#7b5570", "#b98a78", "#4d5f78", "#9aa86a"] as const;
+/** The paint of the containers. Nothing else has these colours. */
+export const PAINTS = ["#a9333a", "#3f67b0", "#d9a02b", "#6f7c33", "#a9333a", "#3f67b0", "#d9a02b", "#6f7c33", "#a9333a"] as const;
 
 const FACES = [
   ["Averia Serif", "400", "normal", serif400], ["Averia Serif", "400", "italic", serif400i], ["Averia Serif", "700", "normal", serif700],

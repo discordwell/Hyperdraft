@@ -14,7 +14,6 @@ import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
 import { DRAWN_OUT, below, fit, letters, lettersAt } from "./fit.ts";
 import { Wreck } from "./craft.tsx";
-import { skinned } from "./shapes.ts";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
@@ -145,7 +144,7 @@ function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; re
   const at = h < 200 ? 0.55 : 0.6;
   return (
     <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
-      <Hide family="grown" id={kind} w={w} h={h} pic={{ url: painted(`arm/${kind}`), w, h: h * at, ground: true }} />
+      <Hide family="grown" w={w} h={h} pic={{ url: painted(`arm/${kind}`), w, h: h * at, ground: true }} />
       <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
     </span>
   );
@@ -298,7 +297,7 @@ function Deed({ id, picture, name, w, h, says, slim = false, children }: { reado
   const px = all || (slim ? letters({ name, way: null, text: says?.[0] ?? "" }, w * 1.17, h, 8.5) : 0);
   return (
     <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(slim ? 8.5 : 9.5, Math.min(slim ? 11 : h * 0.1, slim ? 11 : w * 0.056, px || 9)) }}>
-      <Hide family="grown" id={id} w={w} h={h} />
+      <Hide family="grown" w={w} h={h} />
       <span className="hf-deed-pic">{picture}</span>
       <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span><Said text={says?.[0] ?? ""} /></span>}</span>
     </span>
@@ -373,14 +372,14 @@ export function QuietPage(props: Props) {
   const price = <span className="hf-takes">{QUIET.costs(page.days)}</span>;
   const [bw, bh] = phone ? [186, 146] : [384, 272];
   const deed = { className: "hf-deed", style: { width: bw, height: bh } };
-  const skin = (id: string): ReactNode => <svg className="hf-hide" viewBox={`0 0 ${bw} ${bh}`} width={bw} height={bh} aria-hidden="true"><defs><radialGradient id={`deed-${id}`} cx="34%" cy="16%" r="92%"><stop offset="0" stopColor="#fff6ee" /><stop offset=".5" stopColor="#f0dacd" /><stop offset="1" stopColor="#d3a29f" /></radialGradient></defs><path d={skinned(`quiet-${id}`, bw, bh, 1.6)} fill={`url(#deed-${id})`} /></svg>;
+  const skin = <Hide family="grown" w={bw} h={bh} />;
   return (
     <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Head under={page.grow.open ? <Exchange obs={obs} room={page.grow} /> : null}>{QUIET.title}</Head>
       <div className="hf-row hf-offer hf-still">
-        <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin("heal")}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
-        <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin("further")}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
-        <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin("grow")}<Mark name="hand" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
+        <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
+        <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
+        <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin}<Mark name="hand" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
       </div>
     </Page>
   );
@@ -407,7 +406,7 @@ export function GraveyardPage(props: Props) {
               <span className="hf-want"><Hands n={t.hands} size={phone ? 15 : 24} /></span>
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
                 <span className="hf-card hf-salvage" style={{ width: cardW, height: cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
-                  <Hide family="start" id={t.salvage} w={cardW} h={cardH} />
+                  <Hide family="start" w={cardW} h={cardH} />
                   <span className="hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * (phone ? 0.13 : 0.2)} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
                   <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
                 </span>

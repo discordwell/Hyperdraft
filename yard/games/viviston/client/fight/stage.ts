@@ -48,9 +48,9 @@ import { does } from "./foretell.ts";
 let keyed = false;
 /** What the rules say of a ship when it has fired. */
 /** What her own guns are drawn in, as the turn plays and before it. */
-const HERS = "#ffe6a3";
+const HERS = "#ffe9c6";
 /** What she will be sorry for if she does nothing about it. */
-const WARN = "#ff9384";
+const WARN = "#f2907f";
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
 
 /** What the board needs of her: where a part of her is in the window, and the marks a fight leaves. */
@@ -474,7 +474,7 @@ export class Stage {
     });
   }
   /** The picture of a hand's card in a ring. */
-  private disc(g: CanvasRenderingContext2D, slot: string, r: number, rim = "rgba(235,228,216,.75)"): void { const im = picture(slot); if (im === null) return; const k = (r * 2.3) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = "#0d1719"; g.fill(); g.save(); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); g.lineWidth = 2.2 * this.z; g.strokeStyle = rim; g.stroke(); g.restore(); }
+  private disc(g: CanvasRenderingContext2D, slot: string, r: number, rim = "rgba(243,226,210,.75)"): void { const im = picture(slot); if (im === null) return; const k = (r * 2.3) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = "#150b15"; g.fill(); g.save(); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); g.lineWidth = 2.2 * this.z; g.strokeStyle = rim; g.stroke(); g.restore(); }
   /** A thing of ours as it is where no light falls on it and nothing is said of it. */
   private pictured(g: CanvasRenderingContext2D, q: Thing): void {
     const z = this.z, im = q.kind === "wreck" && this.hulls !== null ? piece(q.of ?? "picket", q.id) : null;
@@ -984,7 +984,7 @@ export class Stage {
   /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). */
   loses(n: number): void {
     const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 78 : 130 * z) - 44 * z, now = this.fx.filter((e) => e.k === "say" && this.now - e.from < e.life && Math.abs(e.x - x) < 9 * z);
-    this.fx.push({ k: "say", x, y: [0, -38, -76, -114, -152].map((q) => y + q * z).find((q) => now.every((e) => e.k !== "say" || Math.abs(e.y - q) > 30 * z)) ?? y, text: `−${n}`, color: "#ff7a68", from: this.now, life: 1 });
+    this.fx.push({ k: "say", x, y: [0, -38, -76, -114, -152].map((q) => y + q * z).find((q) => now.every((e) => e.k !== "say" || Math.abs(e.y - q) > 30 * z)) ?? y, text: `−${n}`, color: "#e8695a", from: this.now, life: 1 });
   }
   /** Where something stands that has no place of its own. */
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
@@ -1064,7 +1064,7 @@ export class Stage {
             if (!acts && !waits && now !== undefined && (come === null || !does(f, a, come, held))) return;
             // One mark for each shot nobody knows the place of, side by side.
             const blind = f.acts.filter((q) => q.rib === null && q.n !== undefined), x = from.x + (blind.indexOf(a) - (blind.length - 1) / 2) * 62 * z, y = from.y + r + 44 * z;
-            numbers.push({ id, text: `${a.n}?`, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
+            numbers.push({ id, text: `${a.n}?`, at: { x, y }, to: { x, y: y + 9 }, color: "#fbd0c2", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
             return;
           }
           const gun = DRAWN.has(f.kind) && f.kind !== "station" ? null : (this.hulls?.gun(f.id) ?? null);
@@ -1083,7 +1083,7 @@ export class Stage {
           if (!off && !harmless && f.kind !== "station") { this.way(t, muzzle, to, false, 0.6 * dim, about?.has(id) === true, flies); }
           // One that comes itself stands there already, as an outline.
           if (!off && !harmless && (weapon === "ram" || weapon === "hammer") && !HEAVY.has(f.kind)) { const at = this.place(f.id), d = goesTo(this.strikesAt(f, to), at, z); this.ghosts.push({ id: f.id, at: { x: at.x + d.x, y: at.y + d.y }, lean: d.lean, seen: (about?.has(id) === true ? 1 : 0.7) * dim }); }
-          numbers.push({ id, text: `${a.n}`, with: weapon, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
+          numbers.push({ id, text: `${a.n}`, with: weapon, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#fbd0c2", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
         });
       }
       // A shot she has made somebody fire at a ship is seen like theirs, in the light of her own guns (player five had it only in the sum, 2026-12-22).
@@ -1187,7 +1187,7 @@ export class Stage {
   }
   /** The way something will come: thin and dashed, for nobody shoots here (asked for by the lead, 2026-12-23). `flies`: a missile, and its dashes creep. `hers`: she makes a ship strike another. */
   private way(g: CanvasRenderingContext2D, a: Spot, b: Spot, off: boolean, alpha: number, lit: boolean, flies: boolean, hers = false): void {
-    const z = this.z; g.save(); g.globalAlpha = alpha * (off ? 0.22 : lit ? 0.85 : 0.5); g.lineCap = "round"; g.strokeStyle = hers ? HERS : lit ? "#ffb3a5" : "#ff8b78"; g.lineWidth = (lit ? 2.6 : 1.9) * z; g.setLineDash(flies ? [3 * z, 12 * z] : [7 * z, 11 * z]); if (flies && !this.o.calm) g.lineDashOffset = -((this.now * 14) % 15) * z;
+    const z = this.z; g.save(); g.globalAlpha = alpha * (off ? 0.22 : lit ? 0.85 : 0.5); g.lineCap = "round"; g.strokeStyle = hers ? HERS : lit ? "#f7b1a2" : "#e8695a"; g.lineWidth = (lit ? 2.6 : 1.9) * z; g.setLineDash(flies ? [3 * z, 12 * z] : [7 * z, 11 * z]); if (flies && !this.o.calm) g.lineDashOffset = -((this.now * 14) % 15) * z;
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
   }
   /** Where the ships that strike with themselves will stand as they do. */
@@ -1206,11 +1206,11 @@ export class Stage {
     t.save(); t.globalAlpha = alpha * (1 - (this.astray.get(f.id)?.how ?? 0));
     // Out of reach: its ring is broken and says no number, for no hand can fill it now.
     const far = pull !== null && !this.busy && rules.reach(v, f) !== null;
-    if (far) { t.save(); t.strokeStyle = "rgba(174,188,203,.5)"; t.lineWidth = 3 * z; t.setLineDash([4 * z, 15 * z]); t.beginPath(); t.arc(p.x, p.y, r + 15 * z, 0, 7); t.stroke(); t.restore(); }
+    if (far) { t.save(); t.strokeStyle = "rgba(184,171,185,.5)"; t.lineWidth = 3 * z; t.setLineDash([4 * z, 15 * z]); t.beginPath(); t.arc(p.x, p.y, r + 15 * z, 0, 7); t.stroke(); t.restore(); }
     else if (pull !== null) {
       const rr = r + 15 * z, gap = Math.min(0.06, 0.9 / pull);
       t.lineCap = "butt";
-      for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < grip; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? C.flesh : "rgba(235,228,216,.24)"; t.lineWidth = (on ? 8 : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
+      for (let i = 0; i < pull; i++) { const a = -Math.PI / 2 + (i / pull) * Math.PI * 2, on = caught || i < grip; t.strokeStyle = i < grip && i >= will && (freed || !caught) ? WARN : caught && !freed ? (free !== undefined && i >= (free.grip ?? 0) ? WARN : C.good) : on ? C.flesh : "rgba(243,226,210,.24)"; t.lineWidth = (on ? 8 : 4) * z; t.beginPath(); t.arc(p.x, p.y, rr, a + gap, a + (Math.PI * 2) / pull - gap); t.stroke(); }
     }
     // What it takes to catch it stands on its ring (asked for so by the lead, 2026-12-22), and says what it is a number of: grip that
     // catches and grip that hurts were taken for one (asked for so, 2026-12-23). One that was caught by other means than grip has no count.
@@ -1222,7 +1222,7 @@ export class Stage {
       const room = said === "" || v.foes.every((q) => { if (q.id === f.id || this.felled.has(q.id)) return true; const c = this.catchAt(q); return Math.abs(c.y - at.y) > 1.3 * px || Math.abs(c.x - at.x) > whole + 0.3 * px; });
       const wide = room ? whole : count + 0.7 * px, color = freed || will < grip ? WARN : holds ? C.good : C.chalk;
       // The ring stops for its number: it ran through it, and "15 of 15" looked struck out.
-      t.fillStyle = "rgba(13,23,25,.86)"; t.beginPath(); t.roundRect(at.x - wide / 2, at.y - 0.62 * px, wide, 1.24 * px, 0.5 * px); t.fill();
+      t.fillStyle = "rgba(26,13,26,.86)"; t.beginPath(); t.roundRect(at.x - wide / 2, at.y - 0.62 * px, wide, 1.24 * px, 0.5 * px); t.fill();
       if (!room) write(t, said, at.x, at.y, px, color);
       else { const from = at.x - (whole - 0.8 * px) / 2; if (said !== "") write(t, said, from, at.y, px, color, "left"); write(t, word, from + count + gap, at.y, 0.86 * px, color, "left", "sans", 600); }
     }
@@ -1234,7 +1234,7 @@ export class Stage {
     // A drop at a ship is what the ship itself bleeds, and nothing else (asked for so by the lead, 2026-12-22).
     const bleeds = left > 0 ? (this.fate?.end.events.reduce((n, e) => n + (e.t === "hurt" && e.id === f.id && e.by === "bleeding" ? (e.n ?? 0) : 0), 0) ?? 0) : 0;
     this.bled.delete(f.id);
-    if (bleeds > 0) { t.font = font(30 * z); const at = x + (f.hull > 99 ? 46 : f.hull > 9 ? 33 : 20) * z + t.measureText(`→${left}`).width + 15 * z; drop(t, at, y, 7.5 * z); write(t, `−${bleeds}`, at + 11 * z, y + z, 21 * z, "#ff9384", "left"); this.bled.set(f.id, { x: at + 12 * z, y, r: 22 * z }); }
+    if (bleeds > 0) { t.font = font(30 * z); const at = x + (f.hull > 99 ? 46 : f.hull > 9 ? 33 : 20) * z + t.measureText(`→${left}`).width + 15 * z; drop(t, at, y, 7.5 * z); write(t, `−${bleeds}`, at + 11 * z, y + z, 21 * z, "#f2907f", "left"); this.bled.set(f.id, { x: at + 12 * z, y, r: 22 * z }); }
     t.restore();
   }
   /** Its picture has not come yet: no ring, number or name stands round nothing. One that keeps us waiting is drawn plainly. */
@@ -1307,7 +1307,7 @@ export class Stage {
     if (drifts && !this.o.calm) g.rotate(0.12 * Math.sin(this.now * 0.6 + p.x));
     // The turn a last foe would break: what is in her hands is hers, and shines; what is not says how long it stays.
     const won = end?.over === "won", hers = (won && held || home > 0) && (q.kind === "wreck" || q.kind === "crate");
-    if (hers) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+    if (hers) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,233,198,.85)"); c.addColorStop(0.5, "rgba(255,220,180,.35)"); c.addColorStop(1, "rgba(255,220,180,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
     if (stowed && this.berths.has(q.id)) { /* she carries it herself */ }
     else if (q.kind === "crate") box(g, this.paint(q.id), stowed ? 50 * this.k : 98 * z);
     else if (q.kind === "shell") { g.rotate(this.points(q) - Math.PI / 2); missile(g, 96 * z, !held, this.o.calm ? 0 : this.now, this.iron()); }
@@ -1323,13 +1323,13 @@ export class Stage {
     const says = quick ? (this.givers.holds(q.id) ? null : "ready to throw") : goes ? "comes loose this turn" : held && this.unpaid.has(q.id) ? "not paid" : null;
     if (says !== null) {
       // The bar says one container fewer: this is the one (player seven, 2026-12-22; its words were asked for so by the lead).
-      write(t, says, p.x + j.x, p.y + (quick ? this.freeAt(v, this.homeOf(q.id), RING, this.homeOf) : this.freeAt(v, p, 0, (id) => this.p(id))), this.phone ? 11 : 15 * z, quick ? C.lamp : "#ffb3a5", "center", "sans");
+      write(t, says, p.x + j.x, p.y + (quick ? this.freeAt(v, this.homeOf(q.id), RING, this.homeOf) : this.freeAt(v, p, 0, (id) => this.p(id))), this.phone ? 11 : 15 * z, quick ? C.lamp : "#f7b1a2", "center", "sans");
     }
     // Its edge shows through the hands that lie on it.
     if (quick && q.kind !== "crate") { t.strokeStyle = C.lamp; t.lineWidth = 2.4 * z; t.beginPath(); t.arc(p.x + j.x, p.y + j.y, 42 * z, 0, 7); t.stroke(); }
     if (held && q.kind === "crate") { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; t.strokeRect(p.x + j.x - 49 * z, p.y + j.y - 30 * z, 98 * z, 60 * z); }
     write(t, q.n - this.givers.owed(q.id), p.x + j.x, p.y, 34 * z);
-    if (left !== q.n) write(t, left > 0 ? `→${left}` : "✕", p.x + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
+    if (left !== q.n) write(t, left > 0 ? `→${left}` : "✕", p.x + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#f7b1a2", "left", left > 0 ? "serif" : "sans");
     if (typeof q.land === "string") {
       // Where it comes down, and when.
       const f = this.below(v, q), wait = q.air ?? 0;
@@ -1339,7 +1339,7 @@ export class Stage {
     // Under what is dragged over it, the word at the pointer speaks instead.
     if (drifts && (this.grab === null || Math.hypot(this.mouse.x - p.x, this.mouse.y - p.y - 60 * z) > 96 * z)) {
       const y = p.y + (68 + 20 * above) * z;
-      write(t, end?.over === "won" ? "left behind" : (q.left ?? 0) <= 0 ? "gone this turn" : `gone in ${(q.left ?? 0) + 1} turns`, p.x, y, (this.phone ? 11 : 16 * z), end?.over === "won" ? "#ffb3a5" : C.bone, "center", "sans");
+      write(t, end?.over === "won" ? "left behind" : (q.left ?? 0) <= 0 ? "gone this turn" : `gone in ${(q.left ?? 0) + 1} turns`, p.x, y, (this.phone ? 11 : 16 * z), end?.over === "won" ? "#f7b1a2" : C.bone, "center", "sans");
       this.drifting.push(...[-36, -12, 12, 36].map((x) => ({ x: p.x + x * z, y, r: 13 * z })));
     }
     if (drifts) for (let i = 0; i <= (q.left ?? 0); i++) { t.fillStyle = C.bone; t.beginPath(); t.arc(p.x + (i - (q.left ?? 0) / 2) * 13 * z, p.y + 48 * z, 3.4 * z, 0, 7); t.fill(); }
@@ -1353,7 +1353,7 @@ export class Stage {
     t.save(); t.globalAlpha = alpha;
     if (w.n > 0) {
       const a = (30 + Math.min(34, w.n * 1.7)) * z, b = (15 + Math.min(20, w.n)) * z, c = t.createRadialGradient(p.x, p.y, 0, p.x, p.y, a);
-      c.addColorStop(0, "#2c0310"); c.addColorStop(0.55, "#8d0f28"); c.addColorStop(0.86, "#d2374a"); c.addColorStop(1, "rgba(210,55,74,0)");
+      c.addColorStop(0, "#2a0a14"); c.addColorStop(0.55, "#8f2a30"); c.addColorStop(0.86, "#c23b40"); c.addColorStop(1, "rgba(210,55,74,0)");
       // She opens there herself; where she is not drawn, a plain red mouth.
       if (this.o.her.place("rib:0") === null) { t.fillStyle = c; t.beginPath(); t.moveTo(p.x - a * 1.15, p.y); t.quadraticCurveTo(p.x - a * 0.2, p.y - b * 1.7, p.x + a * 1.15, p.y - b * 0.2); t.quadraticCurveTo(p.x + a * 0.1, p.y + b * 1.8, p.x - a * 1.15, p.y); t.fill(); }
       write(t, w.n, p.x, p.y, 38 * z);
@@ -1362,14 +1362,14 @@ export class Stage {
         const wide = adds > 0 ? 54 * z : 0, from = adds > 0 ? 66 : 44, near = [...v.arms.filter((a) => a.on !== `w${r}`).map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...next];
         const free = (q: Spot): number => Math.min(clear(q, near, 44 * z), clear({ x: q.x + wide + 26 * z, y: q.y }, near, 44 * z));
         const at = this.put(`row${r}`, () => [[from, 0], [from, 44], [from, -42], [-40, 66], [-40, 104], [-40, -56], [-54 - from - wide / z, 0]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })).reduce((best, q) => (free(q) > free(best) + 1 ? q : best)));
-        if (adds > 0) { write(t, `+${adds}`, at.x, at.y, 28 * z, "#ffb3a5", "left"); this.grown.set(r, { x: at.x + 22 * z, y: at.y, r: 24 * z }); }
+        if (adds > 0) { write(t, `+${adds}`, at.x, at.y, 28 * z, "#f7b1a2", "left"); this.grown.set(r, { x: at.x + 22 * z, y: at.y, r: 24 * z }); }
         this.lost.set(r, { x: at.x + wide + 26 * z, y: at.y, r: 26 * z });
-        if (bleeds > 0) { drop(t, at.x + wide + 4 * z, at.y - z, 9 * z); write(t, `−${bleeds}`, at.x + wide + 18 * z, at.y, 28 * z, "#ff9384", "left"); }
+        if (bleeds > 0) { drop(t, at.x + wide + 4 * z, at.y - z, 9 * z); write(t, `−${bleeds}`, at.x + wide + 18 * z, at.y, 28 * z, "#f2907f", "left"); }
         else write(t, "shut", at.x + wide, at.y, 22 * z, C.good, "left");
       } else if (events !== null) {
         const at = this.put(`lost${r}`, () => clearest([[74, 45], [74, 18], [74, -30], [10, 62], [10, 102]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), [...v.arms.map((a) => this.p(a.id)), ...next], 44 * z)), x = at.x - 24 * z, { y } = at;
         this.lost.set(r, { ...at, r: 26 * z });
-        if (bleeds > 0) { drop(t, x, y - z, 9 * z); write(t, `−${bleeds}`, x + 14 * z, y, 28 * z, "#ff9384", "left"); if (!this.o.calm && Math.random() < 0.012 * bleeds) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 }); }
+        if (bleeds > 0) { drop(t, x, y - z, 9 * z); write(t, `−${bleeds}`, x + 14 * z, y, 28 * z, "#f2907f", "left"); if (!this.o.calm && Math.random() < 0.012 * bleeds) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 }); }
         else write(t, "shut", x - 4 * z, y, 22 * z, C.good, "left");
       }
     }
@@ -1379,7 +1379,7 @@ export class Stage {
       // In its middle, or beside the wound's number; above that where the next wound along writes what it bleeds; and on no hand's number.
       const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...this.lost.values(), ...next], beside = [[-62, (v.wounds[r + 1]?.n ?? 0) > 0 ? -38 : 40], [-62, -38], [-14, -46], [38, -44], [-62, 2], [-92, 14], [66, -30], [0, 62]];
       const at = { ...this.put(`grown${r}`, () => clearest((w.n > 0 ? beside : [[0, 0], [-44, 0], [44, 0], ...beside]).map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 24 * z };
-      this.grown.set(r, at); write(t, `+${adds}`, at.x, at.y, (w.n > 0 ? 28 : 36) * z, "#ffb3a5");
+      this.grown.set(r, at); write(t, `+${adds}`, at.x, at.y, (w.n > 0 ? 28 : 36) * z, "#f7b1a2");
     }
     t.restore();
   }
@@ -1400,8 +1400,8 @@ export class Stage {
     const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = front === null ? this.drifting : [...this.drifting, { ...this.frontOf(front), r: 48 * z }];
     // Two halves have a line each: what the hand leaves over what it takes, and the throw over how to hold the ship.
     const lines = m === null ? fold(t, text, px * 17, px, "serif", 700) : m.verb === "move" || waits ? text.split(/(?<=\.) /) : [text], w = Math.max(...lines.map((q) => t.measureText(q).width)) + px * 1.5, h = px * (0.6 + 1.2 * lines.length), p = this.beside(at, w, h, m === null ? clear : clear.concat(this.legalFor(grab.by).flatMap((q) => (q.to === m.to && q.key !== m.key ? this.spot(q) ?? [] : []))));
-    t.fillStyle = "rgba(13,23,25,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
-    t.lineWidth = 1.6 * z; t.strokeStyle = m === null ? "rgba(235,228,216,.4)" : C.chalk; t.stroke(); t.restore();
+    t.fillStyle = "rgba(26,13,26,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
+    t.lineWidth = 1.6 * z; t.strokeStyle = m === null ? "rgba(243,226,210,.4)" : C.chalk; t.stroke(); t.restore();
     lines.forEach((q, i) => write(t, q, p.x + w / 2, p.y + h / 2 + (i - (lines.length - 1) / 2) * 1.2 * px, px, m === null ? C.bone : "#ffffff"));
   }
   /** The hand or the thing a ship is going for has a red ring, and a thin line says whose it is; from the ship that is pointed at, or held in the hand, a strong one. */
@@ -1462,17 +1462,17 @@ export class Stage {
         t.roundRect(up.x - 58 * z, up.y - 40 * z, 116 * z, 80 * z, 12 * z);
         if (itself) this.belongs(t, rib, up);
         // Plain against her fins, and lit with its rib while what is held is over any of it.
-        if (this.grab !== null) { t.globalAlpha = 1; t.fillStyle = hot ? "rgba(255,210,122,.34)" : "rgba(9,16,18,.38)"; t.fill(); t.strokeStyle = hot ? C.lamp : C.bone; t.lineWidth = (hot ? 5 : 3) * z; }
+        if (this.grab !== null) { t.globalAlpha = 1; t.fillStyle = hot ? "rgba(255,233,198,.34)" : "rgba(21,11,21,.38)"; t.fill(); t.strokeStyle = hot ? C.lamp : C.bone; t.lineWidth = (hot ? 5 : 3) * z; }
         if (hot && !itself) this.belongs(t, rib, up);
       }
       else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 36 * this.k, s.y - 25 * this.k, 72 * this.k, 50 * this.k, 4 * this.k);
       else t.arc(s.x, s.y, isWound(to) ? 58 * z : s.r - 5 * z, 0, 7);
       // Dark under light, so that it stands out from skin and from the sky; never filled, as a number may stand in it.
-      if (over && s.r < 45 * z) { t.globalAlpha = 1; t.strokeStyle = "rgba(9,16,18,.75)"; t.lineWidth = 9 * z; t.setLineDash([]); t.stroke(); t.strokeStyle = hot ? "#ffffff" : C.lamp; t.lineWidth = (hot ? 5 : 3.6) * z; }
+      if (over && s.r < 45 * z) { t.globalAlpha = 1; t.strokeStyle = "rgba(21,11,21,.75)"; t.lineWidth = 9 * z; t.setLineDash([]); t.stroke(); t.strokeStyle = hot ? "#ffffff" : C.lamp; t.lineWidth = (hot ? 5 : 3.6) * z; }
       t.stroke(); t.setLineDash([]);
       // A container taken from her back stands before the rib it lay at: which one that is shows before it is let go of (asked for so by the lead, 2026-12-22).
       const stands = hot && this.grab !== null && thingOf(this.view as Fight, to)?.home != null ? thingOf(this.outlook?.then ?? (this.view as Fight), to)?.rib : null;
-      if (stands != null) { const at = this.frontOf(stands); t.strokeStyle = C.lamp; t.fillStyle = "rgba(255,210,122,.34)"; t.beginPath(); t.roundRect(at.x - 58 * z, at.y - 40 * z, 116 * z, 80 * z, 12 * z); t.fill(); this.belongs(t, stands, at); t.stroke(); }
+      if (stands != null) { const at = this.frontOf(stands); t.strokeStyle = C.lamp; t.fillStyle = "rgba(255,233,198,.34)"; t.beginPath(); t.roundRect(at.x - 58 * z, at.y - 40 * z, 116 * z, 80 * z, 12 * z); t.fill(); this.belongs(t, stands, at); t.stroke(); }
       // Two things to do at one place: each has its name, over it or under it. Of a hand they are named when it is the one that is meant: there are many hands.
       const call = this.calls.get(m.key);
       if (names && call !== undefined) {
@@ -1576,7 +1576,7 @@ export class Stage {
           const own = this.phone ? 62 : 74, at = [0, 14, -14, 28, -28].map((q) => ({ x: p.x + (root - p.x) * (0.5 + q / 150), y: p.y - (own + q) * z })).find((q) => read.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > r + n.r * 0.8));
           if (at !== undefined) {
             this.discs.push({ x: at.x, y: at.y, r });
-            t.save(); t.translate(at.x, at.y); this.disc(t, rules.slot(a), r, rules.grown(a) === null ? "rgba(235,228,216,.75)" : C.lamp); t.restore();
+            t.save(); t.translate(at.x, at.y); this.disc(t, rules.slot(a), r, rules.grown(a) === null ? "rgba(243,226,210,.75)" : C.lamp); t.restore();
           }
         }
         if (keyed && !this.phone && a.waits == null) write(t, i + 1, p.x + s * 1.25, p.y - s * 0.9, 15 * z, C.lagoon, "center", "sans");
@@ -1602,7 +1602,7 @@ export class Stage {
     if (lost) { const cx = x + 78 * z, cy = y - 60 * z, c = t.createRadialGradient(cx, cy, 0, cx, cy, 92 * z); c.addColorStop(0, "rgba(255,52,34,.75)"); c.addColorStop(1, "rgba(255,40,30,0)"); t.fillStyle = c; t.beginPath(); t.arc(cx, cy, 92 * z, 0, 7); t.fill(); }
     drop(t, x, y, 21 * z, C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, C.chalk, "left");
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
-    if (after !== v.blood) write(t, `→${after}`, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
+    if (after !== v.blood) write(t, `→${after}`, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#f2907f" : C.good, "left");
     const [least, more] = this.busy || v.over !== null ? [0, 0] : (this.o.rules.next(then)?.bleeds ?? [0, 0]);
     this.later = [];
     const small = this.phone ? 12 : 21 * z, big = 38 * z;
@@ -1616,14 +1616,14 @@ export class Stage {
       t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
       const beside = after !== v.blood && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : up - 0.9 * px;
       if (!beside) { from = x + 42 * z; up = at - 0.5 * px; }
-      drop(t, from, at, 0.34 * px); write(t, word, from + 0.6 * px, at, px, grave ? C.hurt : "#ff9384", "left");
+      drop(t, from, at, 0.34 * px); write(t, word, from + 0.6 * px, at, px, grave ? C.hurt : "#f2907f", "left");
       this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: from + i * px, y: at, r: 0.75 * px }));
     }
     // One a turn from each ship looks like nothing: what they take together is said (asked for so by the lead, 2026-12-22). Of a single ship its own word says it.
     const rakes = v.foes.map((f) => this.rakes(f, end)).filter((n) => n > 0);
     if (rakes.length > 1 && v.over === null) {
       const px = 0.86 * small, at = up - 0.9 * px, from = x + 34 * z;
-      write(t, `${rakes.length} ships burn us for ${rakes.reduce((n, k) => n + k, 0)} a turn`, from, at, px, "#ff9384", "left");
+      write(t, `${rakes.length} ships burn us for ${rakes.reduce((n, k) => n + k, 0)} a turn`, from, at, px, "#f2907f", "left");
       this.later = [...this.later, ...Array.from({ length: 12 }, (_, i) => ({ x: from + i * px, y: at, r: 0.75 * px }))];
     }
   }
@@ -1714,7 +1714,7 @@ export class Stage {
     t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
     t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
     // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.
-    t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;
+    t.translate(x, y); t.fillStyle = "#fff6ec"; t.strokeStyle = "#fff6ec"; t.lineWidth = 2.4 * z;
     t.beginPath(); t.arc(0, 0, 5.5 * z, 0, 7); t.fill(); t.beginPath(); t.arc(0, 0, 17 * z, 0, 7); t.stroke();
     t.restore();
   }
@@ -1756,7 +1756,7 @@ export class Stage {
   private warm(t: CanvasRenderingContext2D): void {
     this.cold = false;
     const x = this.w / 2, y = this.h * 0.4, from = this.now - 0.4, z = this.z, b = { x: x + 60 * z, y: y + 90 * z };
-    this.effects(t, [{ k: "beam", a: { x, y }, b, n: 4, color: "#ffb3a5", from, life: 1 }, { k: "bits", x, y, n: 6, color: "#d2374a", from, life: 1, seed: 1 }, { k: "drops", x, y, n: 4, from, life: 1 }, { k: "ring", x, y, r: 60 * z, color: "#e8cbbf", from, life: 1 }, { k: "mark", x, y, weapon: "saw", color: "#ffb3a5", from, life: 1 }, { k: "say", x, y, text: "−+0123456789", color: "#ff7a68", from, life: 1 }], 0.004);
+    this.effects(t, [{ k: "beam", a: { x, y }, b, n: 4, color: "#f7b1a2", from, life: 1 }, { k: "bits", x, y, n: 6, color: "#c23b40", from, life: 1, seed: 1 }, { k: "drops", x, y, n: 4, from, life: 1 }, { k: "ring", x, y, r: 60 * z, color: "#edccbd", from, life: 1 }, { k: "mark", x, y, weapon: "saw", color: "#f7b1a2", from, life: 1 }, { k: "say", x, y, text: "−+0123456789", color: "#e8695a", from, life: 1 }], 0.004);
   }
   /** `faint`: how much of them is seen. */
   private effects(t: CanvasRenderingContext2D, all: readonly Fx[] = this.fx, faint = 1): void {
@@ -1785,9 +1785,9 @@ export class Stage {
         for (let i = 0; i < 40; i++) {
           const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 437.585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 125.431) % 1, way = (i + u) * 2.4, far = (16 + 62 * w) * (0.35 + 0.65 * (1 - (1 - q) ** 4)) * z, x = e.x + Math.cos(way) * far + 30 * q * z, y = e.y + Math.sin(way) * far * 0.85 - 16 * q * z;
           t.globalAlpha = faint * (1 - q) ** 1.5 * (0.35 + 0.65 * u);
-          if (i % 5 > 2) { t.globalAlpha *= 0.7; t.fillStyle = "#efece4"; t.beginPath(); t.arc(x, y, (0.4 + 0.9 * u) * z, 0, 7); t.fill(); continue; }
+          if (i % 5 > 2) { t.globalAlpha *= 0.7; t.fillStyle = "#fbefe3"; t.beginPath(); t.arc(x, y, (0.4 + 0.9 * u) * z, 0, 7); t.fill(); continue; }
           const r = (9 + 15 * u + 18 * q) * z, soft = t.createRadialGradient(x, y, 0, x, y, r);
-          soft.addColorStop(0, "rgba(240,238,230,.30)"); soft.addColorStop(0.45, "rgba(236,234,226,.13)"); soft.addColorStop(1, "rgba(236,234,226,0)");
+          soft.addColorStop(0, "rgba(251,239,227,.30)"); soft.addColorStop(0.45, "rgba(251,239,227,.13)"); soft.addColorStop(1, "rgba(251,239,227,0)");
           t.fillStyle = soft; t.beginPath(); t.arc(x, y, r, 0, 7); t.fill();
         }
       } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }

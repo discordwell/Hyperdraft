@@ -14,7 +14,9 @@ const FILES = {
 const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(FILES).map(([file, url]) => [file.slice(file.indexOf("/art/") + "/art/".length, -".webp".length), url]));
 const organ = (slot: string): string | undefined => (slot.startsWith("part/") ? PAINTED[`organ/${slot.slice(5).split("-")[0]}`] : undefined);
 /** The address of a picture, as `foe/picket`; null when it is not there. */
-export const painted = (slot: string): string | null => organ(slot) ?? PAINTED[slot] ?? null;
+export const painted = (slot: string): string | null => trial(slot) ?? organ(slot) ?? PAINTED[slot] ?? null;
+/** A picture of the look that is being tried, where one lies in `art/trial`: of a part, or of somebody. It stands for what is there today. */
+const trial = (slot: string): string | undefined => (/^(part|whole)\//.test(slot) ? PAINTED[`trial/${slot.split("/")[1]?.split("-")[0]}`] : undefined);
 
 /**
  * Fetches the pictures no page has asked for yet, a few at a time and behind everything else: what is met first comes
@@ -73,5 +75,5 @@ export function useWhole(name: string, parts: () => Part[], w: number, h: number
 /** A part's picture, on nothing. `shows`: the way it has grown further can be seen in it. Null for what is only words. */
 export function partPicture({ id, way }: Pick<CardOffer, "id" | "way">): { readonly url: string; readonly shows: boolean } | null {
   const url = (way === null ? null : painted(`part/${id}-${way}`)) ?? painted(`part/${id}`);
-  return url === null ? null : { url, shows: organ(`part/${id}`) === undefined };
+  return url === null ? null : { url, shows: trial(`part/${id}`) !== undefined || organ(`part/${id}`) === undefined };
 }

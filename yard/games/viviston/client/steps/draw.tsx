@@ -21,7 +21,7 @@ function Ship({ body: b, at: { x, y }, room }: { readonly body: Body; readonly a
   return (
     <g>
       <path d={`M${x - 19} ${y - 13}H${x + 19}L${x} ${y + 21}Z`} fill={ink("steel")} stroke={ink("sheen")} strokeWidth={1.6} strokeLinejoin="round" />
-      {text(x, y - 3, 14, b.changed ? "#ff9384" : ink("chalk"), n)}
+      {text(x, y - 3, 14, b.changed ? "#f2907f" : ink("chalk"), n)}
       {ring !== null && <><circle cx={x} cy={y} r={r} fill="none" stroke={ink("gun")} strokeWidth={1.6} strokeDasharray="3 4" /><circle cx={x} cy={y} r={r} fill="none" stroke={ink("rose")} strokeWidth={2.4} strokeDasharray={`${round * share} ${round}`} transform={`rotate(-90 ${x} ${y})`} />
         <rect x={x - wide / 2} y={y - r - 6} width={wide} height={12} fill={ink("panel")} />{text(x, y - r, 11.5, ink("ink"), ring)}</>}
       {blows.length > 0 && <g><path d={`M${x + 11} ${y + 22}V${y + 36}M${x + 6.5} ${y + 31.5}L${x + 11} ${y + 36}L${x + 15.5} ${y + 31.5}`} fill="none" stroke={ink("hurt")} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />{text(x + 19, y + 29.5, 13, ink("hurt"), blows.join(" "), { from: true })}</g>}

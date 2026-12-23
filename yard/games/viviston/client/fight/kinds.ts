@@ -38,14 +38,14 @@ function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): 
   if (ship !== null) for (let i = 0; i < 24; i++) way.push(at(ship, p, 34 * z, i / 24));
   for (let i = 0; i <= 16; i++) way.push(at(p, end, 22 * z, i / 16));
   g.lineCap = "round"; g.lineJoin = "round";
-  for (const [w, c] of [[13, "#07090c"], [8, "#4a5664"], [2.5, "rgba(214,234,255,.55)"]] as const) { g.lineWidth = w * z; g.strokeStyle = c; g.beginPath(); way.forEach((q, i) => (i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y))); g.stroke(); }
+  for (const [w, c] of [[13, "#0b060c"], [8, "#5d525f"], [2.5, "rgba(214,234,255,.55)"]] as const) { g.lineWidth = w * z; g.strokeStyle = c; g.beginPath(); way.forEach((q, i) => (i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y))); g.stroke(); }
   // One band for each length that is still out.
   for (let i = 0; i < f.max; i++) {
     const q = way[Math.round(((i + 0.8) / (f.max + 0.6)) * (way.length - 1))] as Spot, out = i < f.hull;
-    g.fillStyle = out ? C.flesh : "rgba(235,228,216,.18)"; g.beginPath(); g.arc(q.x, q.y, (out ? 7.5 : 4) * z, 0, 7); g.fill();
+    g.fillStyle = out ? C.flesh : "rgba(243,226,210,.18)"; g.beginPath(); g.arc(q.x, q.y, (out ? 7.5 : 4) * z, 0, 7); g.fill();
   }
-  g.fillStyle = "#0b0d11"; g.beginPath(); g.arc(p.x, p.y, r * 0.92, 0, 7); g.fill();
-  for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? "#2a323b" : "#6a7887"; g.lineWidth = r * 0.13; g.beginPath(); g.arc(p.x, p.y, r * (0.9 - i * 0.15), 0, 7); g.stroke(); }
+  g.fillStyle = "#120a14"; g.beginPath(); g.arc(p.x, p.y, r * 0.92, 0, 7); g.fill();
+  for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? "#322a34" : "#857788"; g.lineWidth = r * 0.13; g.beginPath(); g.arc(p.x, p.y, r * (0.9 - i * 0.15), 0, 7); g.stroke(); }
 }
 
 /** From where to where the long ship reaches: past the last of its windows. */
@@ -57,39 +57,39 @@ function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: E
   const { z } = e, p = e.p(f.id), [left, right] = reaches(f, windows, e), top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
   if (f.rib !== null) {
     const s = e.front(f.rib), w = 74 * z, h = 30 * z;
-    g.fillStyle = "#171b21"; g.strokeStyle = "rgba(141,160,179,.7)"; g.lineWidth = 2 * z;
+    g.fillStyle = "#1f1820"; g.strokeStyle = "rgba(161,148,163,.7)"; g.lineWidth = 2 * z;
     for (const x of [-46, 34]) g.fillRect(s.x + x * z, p.y, 12 * z, s.y - p.y);
     g.beginPath(); g.roundRect(s.x - w, s.y - h, 2 * w, 2 * h, 5 * z); g.fill(); g.stroke();
-    g.fillStyle = "#050709"; for (const x of [-52, -14, 24]) { g.beginPath(); g.rect(s.x + x * z, s.y - 13 * z, 28 * z, 26 * z); g.fill(); g.stroke(); }
+    g.fillStyle = "#0b060c"; for (const x of [-52, -14, 24]) { g.beginPath(); g.rect(s.x + x * z, s.y - 13 * z, 28 * z, 26 * z); g.fill(); g.stroke(); }
   }
   if (painted) return;
   g.save();
   g.beginPath(); g.moveTo(left, p.y - 12 * z); g.lineTo(left + 70 * z, top); g.lineTo(right - 30 * z, top); g.lineTo(right, top + 26 * z); g.lineTo(right, low - 20 * z); g.lineTo(right - 40 * z, low); g.lineTo(left + 110 * z, low); g.lineTo(left, p.y + 24 * z); g.closePath();
-  const c = g.createLinearGradient(0, top, 0, low); c.addColorStop(0, "#394450"); c.addColorStop(0.2, "#171b21"); c.addColorStop(0.7, "#0b0d11"); c.addColorStop(1, "#1d242d");
-  g.fillStyle = c; g.fill(); g.lineWidth = 2 * z; g.strokeStyle = "rgba(141,160,179,.7)"; g.stroke();
+  const c = g.createLinearGradient(0, top, 0, low); c.addColorStop(0, "#463c47"); c.addColorStop(0.2, "#1f1820"); c.addColorStop(0.7, "#120a14"); c.addColorStop(1, "#241c26");
+  g.fillStyle = c; g.fill(); g.lineWidth = 2 * z; g.strokeStyle = "rgba(161,148,163,.7)"; g.stroke();
   // Ninety guns in rows, every window dark.
-  g.clip(); g.fillStyle = "rgba(141,160,179,.2)";
+  g.clip(); g.fillStyle = "rgba(161,148,163,.2)";
   for (let i = 0; i < 45; i++) for (const y of [top + row, low - row * 1.8]) g.fillRect(left + 86 * z + ((right - left - 140 * z) * i) / 45, y, 7 * z, 9 * z);
   g.restore();
 }
 
 function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): void {
   const p = e.p(f.id), r = e.r(f.id), on = lit(f), soon = next(f), w = r * 1.36, h = r * 1.1;
-  if (on) { const c = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4); c.addColorStop(0, "rgba(255,214,128,.75)"); c.addColorStop(0.4, "rgba(255,180,84,.28)"); c.addColorStop(1, "rgba(255,170,70,0)"); g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, r * 2.4, 0, 7); g.fill(); }
+  if (on) { const c = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4); c.addColorStop(0, "rgba(255,233,198,.75)"); c.addColorStop(0.4, "rgba(255,215,170,.28)"); c.addColorStop(1, "rgba(255,170,70,0)"); g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, r * 2.4, 0, 7); g.fill(); }
   if (painted) return;
   const frame = (): void => { g.beginPath(); g.rect(p.x - w / 2, p.y - h / 2, w, h); };
-  g.fillStyle = on ? "#ffcf7a" : soon ? "#33281a" : "#050709"; frame(); g.fill();
-  g.lineWidth = r * 0.09; g.strokeStyle = on ? "#fff0cf" : soon ? C.lamp : "#56636f"; if (soon) g.setLineDash([r * 0.2, r * 0.16]); frame(); g.stroke(); g.setLineDash([]);
-  g.lineWidth = r * 0.05; g.strokeStyle = "#0b0d11"; g.beginPath(); g.moveTo(p.x, p.y - h / 2); g.lineTo(p.x, p.y + h / 2); g.stroke();
+  g.fillStyle = on ? "#ffe9c6" : soon ? "#2a1c20" : "#0b060c"; frame(); g.fill();
+  g.lineWidth = r * 0.09; g.strokeStyle = on ? "#fff6ec" : soon ? C.lamp : "#685c69"; if (soon) g.setLineDash([r * 0.2, r * 0.16]); frame(); g.stroke(); g.setLineDash([]);
+  g.lineWidth = r * 0.05; g.strokeStyle = "#120a14"; g.beginPath(); g.moveTo(p.x, p.y - h / 2); g.lineTo(p.x, p.y + h / 2); g.stroke();
 }
 
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (player two, 2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
-  if (n > 0) { const m = e.mark(f); write(t, `burns ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
+  if (n > 0) { const m = e.mark(f); write(t, `burns ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#f2907f", "center", "sans", 700); }
   // No hand gets there: said under its name, on a phone in the place of the name, and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
-  if (far !== null && f.kind !== "station") { const size = phone ? 11 : 15 * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#aebccb", "center", "sans", 400); }
+  if (far !== null && f.kind !== "station") { const size = phone ? 11 : 15 * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#b8abb9", "center", "sans", 400); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
@@ -116,7 +116,7 @@ export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: b
   // Between two ships a line says whose it is.
   const to = { x: Math.max(at.x, Math.min(at.x + w, p.x)), y: Math.max(at.y, Math.min(at.y + h, p.y)) }, far = Math.hypot(to.x - p.x, to.y - p.y) || 1, ring = r + 15 * z;
   if (far > ring && f.kind !== "everythingInItsPlace") { t.strokeStyle = color; t.lineWidth = 1.8 * z; t.beginPath(); t.moveTo(to.x, to.y); t.lineTo(p.x + ((to.x - p.x) / far) * ring, p.y + ((to.y - p.y) / far) * ring); t.stroke(); }
-  t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = color; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(at.x, at.y, w, h, 3 * z); t.fill(); t.stroke();
+  t.fillStyle = "rgba(26,13,26,.86)"; t.strokeStyle = color; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(at.x, at.y, w, h, 3 * z); t.fill(); t.stroke();
   lines.forEach((q, i) => write(t, q, at.x + w / 2, at.y + (0.98 + 1.18 * i) * px, px, color));
   return { x: at.x, y: at.y, w, h };
 }

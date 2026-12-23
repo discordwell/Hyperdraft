@@ -6,7 +6,7 @@ export const along = (rack: number, racks: number): number => 0.83 - (0.66 * (ra
 
 const SLOTS = 16;
 /** Which of her sixteen berths each container lies in, and the colour of that berth: both as the ship has them (`racksOf`, `PAINT` and `PAINTS` in `ship/plan.ts`). */
-const BERTHS = ["#4d7fae", "#5f8a4e", "#a8403a", "#d8d2c2", "#5b8fb8", "#c9a63c", "#d8d2c2", "#4d7fae", "#5f8a4e", "#a8403a", "#5b8fb8", "#d8d2c2", "#c9a63c", "#4d7fae", "#a8403a", "#5f8a4e"] as const;
+const BERTHS = ["#3f67b0", "#6f7c33", "#a9333a", "#d9a02b", "#3f67b0", "#d9a02b", "#d9a02b", "#3f67b0", "#6f7c33", "#a9333a", "#3f67b0", "#d9a02b", "#d9a02b", "#3f67b0", "#a9333a", "#6f7c33"] as const;
 /** Which of the six paints this is: the first six berths have one each. The picture of such a container is `art/box/<number>.webp`. */
 export const paintNumber = (paint: string): number => BERTHS.findIndex((p) => p === paint);
 /** The colour of the container in this rack, so that it has one colour on her side, in the bar and wherever else it is drawn. */

@@ -10,14 +10,15 @@ import type { PartFace } from "./face.ts";
 import { faceOf } from "./face.ts";
 import { aside, letters, lies } from "./fit.ts";
 import { Hand, Mark } from "./marks.tsx";
-import { plated, skinned } from "./shapes.ts";
+import { plane } from "./shapes.ts";
 import { Said } from "./steps/said.tsx";
 import { madeBy, whose } from "./whose.ts";
 
 /** A card's height for its width. */
 export const TALL = 1.42;
 
-const outline = (family: Family, id: string, w: number, h: number): string => (family === "taken" ? plated(id, w, h) : skinned(id, w, h, family === "start" ? 0.55 : 1));
+/** What she grows has round corners, what is taken cut ones. */
+const outline = (family: Family, w: number, h: number): string => plane(w, h, Math.min(w, h) * (family === "start" ? 0.035 : 0.06), family === "taken");
 
 /** A picture on a card: its address, null until it is there, and how much of the card it fills from the left and the top. */
 export type Pic = { readonly url: string | null; readonly w: number; readonly h: number; /** It has a ground of its own and fills its place; else it stands on the card's. */ readonly ground: boolean; /** The way it has grown, where the picture itself does not show it. */ readonly shown?: string | undefined; /** No words stand on the card: it does not fade. */ readonly whole?: boolean };
@@ -27,30 +28,29 @@ export function picOf(card: Pick<CardOffer, "id" | "way">, w: number, h: number,
   return { url: pic?.url ?? null, w, h, whole, ground: pic?.shows !== false, ...(pic?.shows === false && card.way !== null ? { shown: card.way } : {}) };
 }
 /**
- * The card's own ground, cut to the shape of its family, and its picture. One with a ground of its own runs to the card's
- * edge and fades where the words begin; one on nothing stands whole on the card's ground.
+ * The card's own ground, one flat plane with a thin light line on the side of the sun and a darker one across from it, and its
+ * picture. One with a ground of its own fills its place and ends on a line; one on nothing stands whole on a plain pane.
  */
-export function Hide({ family, id, w, h, pic }: { readonly family: Family; readonly id: string; readonly w: number; readonly h: number; readonly pic?: Pic }) {
-  const d = useMemo(() => outline(family, id, w, h), [family, id, w, h]);
+export function Hide({ family, w, h, pic }: { readonly family: Family; readonly w: number; readonly h: number; readonly pic?: Pic }) {
+  const d = useMemo(() => outline(family, w, h), [family, w, h]);
   const key = useId();
   const lying = pic !== undefined && pic.h >= h;
   const off = pic === undefined ? 0 : Math.min(pic.w, pic.h) * 0.07;
+  const line = Math.max(1.1, Math.min(2, Math.min(w, h) * 0.008));
   return (
     <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
+      <defs>
+        <clipPath id={`${key}c`}><path d={d} /></clipPath>
+        <linearGradient id={`${key}l`} x2="1" y2="1"><stop className="sun" offset=".5" /><stop className="shade" offset=".5" /></linearGradient>
+      </defs>
       <path className="fill" d={d} />
-      {pic?.ground === true && (
-        <>
-          <defs>
-            <clipPath id={`${key}c`}><path d={d} /></clipPath>
-            <linearGradient id={`${key}g`} x2={lying ? 1 : 0} y2={lying ? 0 : 1}><stop offset=".78" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
-            <mask id={`${key}m`}><rect width={pic.w} height={pic.h} fill={`url(#${key}g)`} /></mask>
-          </defs>
-          {/* The dark that is behind every such picture stands there until the picture does. */}
-          <g clipPath={`url(#${key}c)`} className="hf-pic"><g mask={pic.whole === true ? undefined : `url(#${key}m)`}><rect width={pic.w} height={pic.h} fill="#22383f" />{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" />}</g></g>
-        </>
-      )}
-      {pic?.ground === false && pic.url !== null && <image className="hf-pic" data-shown={pic.shown} href={pic.url} x={off} y={off} width={pic.w - 2 * off} height={pic.h - (lying ? 2 : 1.4) * off} preserveAspectRatio="xMidYMid meet" />}
-      <path className="rim" d={d} />
+      <g clipPath={`url(#${key}c)`}>
+        {pic?.ground === true && <g className="hf-pic"><rect className="dark" width={pic.w} height={pic.h} />{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" />}</g>}
+        {pic?.ground === false && <rect className="pane" width={pic.w} height={pic.h} />}
+        {pic?.ground === false && pic.url !== null && <image className="hf-pic" data-shown={pic.shown} href={pic.url} x={off} y={off} width={pic.w - 2 * off} height={pic.h - (lying ? 2 : 1.4) * off} preserveAspectRatio="xMidYMid meet" />}
+        {pic !== undefined && pic.whole !== true && (lying ? <rect className="light" x={pic.w} width={line} height={h} /> : <rect className="light" y={pic.h} width={w} height={line} />)}
+        <path d={d} fill="none" stroke={`url(#${key}l)`} strokeWidth={line * 2} />
+      </g>
     </svg>
   );
 }
@@ -100,7 +100,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
     const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * 0.11, w * 0.056, 16))) || 9);
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
-        <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
+        <Hide family={face.family} w={w} h={h} pic={{ ...drawn, w: drawn.w - w * 0.022 }} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.12)} />
         {h > 150 && w > 290 && <Kin face={face} />}
         <span className="hf-words" style={{ left: `${pic * 100 + 1}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
@@ -113,7 +113,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
   const drawn = picOf(card, w, h * pic);
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
-      <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn.ground ? { ...drawn, h: h * (pic + 0.03) } : drawn} />
+      <Hide family={face.family} w={w} h={h} pic={{ ...drawn, h: h * (pic - 0.015) }} />
       <Grip face={face} size={w * 0.21} />
       <span ref={at} className="hf-words" style={{ top: h * pic }}>
         <Name face={face} times={times} />
@@ -134,7 +134,7 @@ export function PartStamp({ card, w, h, size }: { readonly card: CardOffer; read
   return (
     <span className="hf-stamp" style={{ width: w, fontSize: size }}>
       <span className="hf-card" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-ground={drawn.ground} style={{ width: w, height: h }}>
-        <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
+        <Hide family={face.family} w={w} h={h} pic={drawn} />
         <Grip face={face} size={Math.min(18, h * 0.44)} />
       </span>
       <b>{face.name}</b>
@@ -155,7 +155,7 @@ export function PartTile({ card, w, times = 1 }: { readonly card: CardOffer; rea
   const drawn = picOf(card, w, h * at);
   return (
     <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: Math.min(Math.max(11, w * 0.105), Math.max(8.5, (w * 1.6) / Math.max(...face.name.split(" ").map((s) => s.length)))) }}>
-      <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
+      <Hide family={face.family} w={w} h={h} pic={drawn} />
       <Grip face={face} size={Math.max(15, w * 0.2)} />
       {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.15} /></span>}
       <span className="hf-words" style={{ top: h * at }}><b>{face.name}{times > 1 && <Times n={times} />}</b></span>

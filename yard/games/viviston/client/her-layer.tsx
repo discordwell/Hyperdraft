@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
-import { drawnBy } from "./art.ts";
+import { drawnBy, painted } from "./art.ts";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
@@ -120,7 +120,16 @@ export type HerProps = Body & {
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
+export function Her({ away = false, ...props }: HerProps): ReactNode {
+  // For the look that is being tried she is a painting, where one lies there: it neither grows nor shows what is pointed at.
+  const still = painted("trial/her");
+  return <><Drawn {...props} away={away || still !== null} />{still !== null && !away && <Painted url={still} view={risen(props.view, props.far)} />}</>;
+}
+const Painted = ({ url, view: { x, y, w, band } }: { readonly url: string; readonly view: Stand }): ReactNode => {
+  const h = band === undefined ? w * HIGH : band[1] - band[0], wide = Math.min(w, h * 3.16);
+  return <img className="hf-still-her" src={url} alt="" draggable={false} style={{ left: x - wide / 2, top: (band === undefined ? y : (band[0] + band[1]) / 2) - wide / 6.32, width: wide }} />;
+};
+function Drawn({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit } = usePoint(), view = risen(asked, far);
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
