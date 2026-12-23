@@ -22,7 +22,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import { HowHard, NewRun, RecordNotice, Tunings, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { HowHard, NewRun, RecordNotice, Tunings } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
@@ -41,6 +41,7 @@ import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Pa
 import { DiscFace, SubscribeJoke } from "./dress.tsx";
 import { GATE_WORDS, GateCard } from "./gate-page.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
+import { ON_HARD } from "./hard.ts";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER } from "./shape.tsx";
@@ -114,9 +115,8 @@ const ACROSS = (): CSSProperties => ({ flex: "1 1 0", maxWidth: 240 });
 const AT_FOOT: CSSProperties = { marginTop: "auto" };
 
 /**
- * The new-run page's words, where the title's stood. What the picked difficulty does is written under the two of them in two
- * lines' room, and the wall of sponsors, Hard's, keeps its room beside the disc, so nothing moves under the pointer that
- * picks. A player who has won on Hard has their contracts across the page's foot, each a way to start beside the disc's;
+ * The new-run page's words, where the title's stood. What Hard does is written under the two difficulties whichever is
+ * picked, and the wall of sponsors, Hard's, keeps its room beside the disc, so nothing moves under the pointer that picks. A player who has won on Hard has their contracts across the page's foot, each a way to start beside the disc's;
  * a phone, which has no room for both, has the shell's own page of them over the hall.
  */
 function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; readonly width: number; readonly high: number; readonly titleSize: number }) {
@@ -129,7 +129,7 @@ function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; r
   if (phone && offered)
     return (
       <div style={{ position: "absolute", inset: 0, background: VEIL }}>
-        <NewRun />
+        <NewRun onHard={ON_HARD} />
       </div>
     );
   const hard = difficulty === "hard";
@@ -149,7 +149,8 @@ function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; r
           {words.title}
         </h2>
         <HowHard difficulty={difficulty} onPick={setDifficulty} look={ACROSS} />
-        <p style={{ margin: 0, fontSize: small, lineHeight: 1.35, minHeight: "2.7em" }}>{signs ? "Sign with a sponsor below, or start without one." : difficultyLine(words, difficulty)}</p>
+        <p data-on-hard="" style={{ margin: 0, fontSize: small, lineHeight: 1.35, textWrap: "balance" }}>{ON_HARD}</p>
+        {offered && <p style={{ margin: 0, fontSize: small, lineHeight: 1.35, visibility: signs ? "visible" : "hidden" }}>Sign with a sponsor below, or start without one.</p>}
         <StreakLine difficulty={difficulty} style={{ fontSize: small }} />
         <Tunings variant={variant} onPick={setVariant} />
         <RecordNotice style={LEFT} />
