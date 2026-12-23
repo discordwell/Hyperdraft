@@ -79,7 +79,7 @@ const SNUG = 1.2; // and a head may stand so far before the feet of the row behi
  * hiding another. The first ones are at the back. */
 function ranks(hall: Hall, who: Who, n: number, f: Floor): Spot[] {
   if (n <= 0) return [];
-  let best: { h: number; rows: { y: number; k: number; n: number; lo: number; cell: number }[] } | null = null;
+  let best: { h: number; worth: number; rows: { y: number; k: number; n: number; lo: number; cell: number }[] } | null = null;
   for (let count = 1; count <= Math.min(n, 7); count++) {
     const sizes = Array.from({ length: count }, (_, j) => BACK ** j), sum = sizes.reduce((a, b) => a + b, 0);
     const step = (f.low - f.roof) / sum; // what one row at full size takes of the height
@@ -93,17 +93,21 @@ function ranks(hall: Hall, who: Who, n: number, f: Floor): Spot[] {
     const ends = at.map(({ y: feet }) => (f.short && feet < f.short.y ? Math.min(f.hi, f.short.hi) : f.hi) - f.lo);
     if (ends.some((e) => e < 40)) break;
     const all = ends.reduce((a, b) => a + b, 0);
-    let left = n;
-    const rows = at.map((row, j) => {
-      const own = j === count - 1 ? left : Math.min(left, Math.max(1, Math.round((n * ends[j]) / all)));
-      left -= own;
-      return { ...row, n: own, lag: count > 1 && own > 1 ? 0.5 : 0, end: ends[j] };
-    });
-    if (rows.some((r) => r.n < 1)) continue;
-    const cells = rows.map((r) => r.end / (r.n + r.lag));
-    const gap = Math.min(...at.slice(1).map((r, j) => (at[j].y - r.y) / at[j].k));
-    const h = Math.min(f.tall, gap * SNUG, (at[count - 1].y - f.roof) / at[count - 1].k, ...cells.map((c, j) => (c * (f.over ?? (hall.phone ? 1.45 : 1.3))) / rows[j].k));
-    if (!best || h > best.h * 1.03) best = { h, rows: rows.map((r, j) => ({ y: r.y, k: r.k, n: r.n, lo: f.lo + (r.lag && j % 2 ? cells[j] * 0.5 : 0), cell: cells[j] })) };
+    for (const even of [false, true]) { // what is left over stands at the back, or in every other row
+      let left = n, room = all;
+      const rows = at.map((row, j) => {
+        const own = even || j < count - 1 ? Math.min(left, Math.max(1, Math.round(even ? (left * ends[j]) / room : (n * ends[j]) / all))) : left;
+        left -= own;
+        room -= ends[j];
+        return { ...row, n: own, lag: count > 1 && own > 1 ? 0.5 : 0, end: ends[j] };
+      });
+      if (rows.some((r) => r.n < 1)) continue;
+      const cells = rows.map((r) => r.end / (r.n + r.lag));
+      const gap = Math.min(...at.slice(1).map((r, j) => (at[j].y - r.y) / at[j].k));
+      const h = Math.min(f.tall, gap * SNUG, (at[count - 1].y - f.roof) / at[count - 1].k, ...cells.map((c, j) => (c * (f.over ?? (hall.phone ? 1.45 : 1.3))) / rows[j].k));
+      const worth = h * (hall.phone ? Math.min(1, Math.min(...cells) / 30) : 1); // below that its two numbers are not read on a phone
+      if (!best || worth > best.worth * 1.03) best = { h, worth, rows: rows.map((r, j) => ({ y: r.y, k: r.k, n: r.n, lo: f.lo + (r.lag && j % 2 ? cells[j] * 0.5 : 0), cell: cells[j] })) };
+    }
   }
   if (!best) return [];
   const { h, rows } = best;

@@ -105,7 +105,7 @@ it('a crowd that attacks goes straight ahead from where it stands, and those tha
     const ahead = board.attack!.lanes.map(({ attacker: id }) => (goes.get(id)!.x - home.get(id)!.x) / at.w);
     expect(Math.min(...ahead)).toBeGreaterThan(at.phone ? -0.2 : -0.065);
     expect(ahead.reduce((a, b) => a + b, 0) / sent).toBeGreaterThan(-0.01);
-    for (const id of board.foe.robots.slice(sent)) expect(goes.get(id)!.h).toBeGreaterThan(at.phone ? 46 : 68);
+    for (const id of board.foe.robots.slice(sent)) expect(goes.get(id)!.h).toBeGreaterThan(at.phone ? 40 : 68);
   }
 });
 
