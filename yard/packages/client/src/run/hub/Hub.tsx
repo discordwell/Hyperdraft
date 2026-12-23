@@ -5,6 +5,7 @@
 
 import { useSnap } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
+import { Laid } from "../Laid.tsx";
 import { Rest } from "../Rest.tsx";
 import { Caller } from "./Caller.tsx";
 import type { Place } from "./Carry.tsx";
@@ -44,8 +45,8 @@ export function Hub(props: { readonly frame: Frame }) {
       <div data-region="hub-place" inert={look || snap.resting ? true : undefined} style={{ display: "contents" }}>
         <Carry place={place} frame={props.frame} page={page} />
       </div>
-      {look && <DayOffLook off={snap.ask!} frame={props.frame} />}
-      {snap.resting && <Rest frame={props.frame} />}
+      {/* The cot goes dark where it stood in the look, and the night's picture comes up out of that dark. */}
+      <Laid page={look ? { key: snap.ask!, shows: <DayOffLook off={snap.ask!} frame={props.frame} /> } : snap.resting ? { key: "rest", shows: <Rest frame={props.frame} /> } : null} leaves={snap.ask === null && !snap.busy && h.at !== "close"} />
     </div>
   );
 }

@@ -163,7 +163,12 @@ export const HUB_CSS = `
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
-.dayoff-look { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); }
+/* One page laid over another (Laid.tsx). */
+.laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
+.laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes sheet-leaves { to { translate: 100% 0; } }
+.dayoff-look { position: absolute; inset: 0; background: var(--ink); }
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
@@ -268,12 +273,8 @@ export const HUB_CSS = `
 .cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; }
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .cutscene[data-over] { pointer-events: none; }
-.beat-page { position: absolute; inset: 0; overflow: hidden; }
-.beat-page[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
-.beat-page[data-goes] { animation: sheet-goes calc(160ms * var(--pace)) var(--ease-in) forwards; }
-@keyframes sheet-goes { to { translate: -100% 0; } }
-.beat-page .act-card { animation: none; }
-.beat-page .act-word { animation-delay: calc(200ms * var(--pace)); }
+.cutscene .act-card { animation: none; }
+.cutscene .act-word { animation-delay: calc(200ms * var(--pace)); }
 .closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
 @keyframes closer { to { scale: 1.02; } }
 .cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }
