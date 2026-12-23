@@ -576,10 +576,19 @@ export class Tips {
     p.took();
     this.taken = p.untook === undefined ? null : { pointerId, untook: p.untook };
   }
+  /** The press of `pointerId` is over, or a drag: its anchor stops waiting for its click. True where one was. */
+  private untake(pointerId: number): boolean {
+    const { taken } = this;
+    if (taken === null || taken.pointerId !== pointerId) return false;
+    taken.untook();
+    this.taken = null;
+    return true;
+  }
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
     if (this.told?.pointerId === e.pointerId) this.told = null;
+    this.untake(e.pointerId);
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
   }
   /**
@@ -587,10 +596,16 @@ export class Tips {
    * on the anchor, or on the explanation standing under the finger. Regression (the kit's shell-things build,
    * 2026-12-20): a held card's explanation, its upgrades with it, stood over the finger at 800 by 360, and the hold's
    * release pressed its Wiki control.
+   *
+   * The anchor waits for that click no longer than the touch: a browser sends none after a long one, and what comes next on
+   * the anchor is another press. The window's guard takes the click where one does come, and ends at the next press or key.
+   * Regression (played by finger and mouse, 2026-12-23): a control held for its words lost the next mouse click on it, and
+   * the next Enter or Space.
    */
   private released(e: TouchAt & { readonly pointerType: string }): void {
     if (e.pointerType === "mouse") return;
-    if (this.heldPress !== null && this.heldPress === e.pointerId && this.on.win !== null) swallowReleaseClick(this.on.win);
+    const took = this.untake(e.pointerId);
+    if ((took || (this.heldPress !== null && this.heldPress === e.pointerId)) && this.on.win !== null) swallowReleaseClick(this.on.win);
     this.fingerDown = this.heldPress = null;
   }
   /**
@@ -612,7 +627,7 @@ export class Tips {
     // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
     // verify, 2026-12-19): a hold that opened a card's words and then dragged it left the card taking the next click, so
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
-    if (this.taken?.pointerId === pointerId) this.taken.untook();
+    this.untake(pointerId);
     this.taken = null;
     this.clear();
   }

@@ -289,6 +289,58 @@ describe("a hold on a control whose words are its name alone", () => {
   });
 });
 
+// Regression (played by finger and mouse, 2026-12-23): Chromium sends no click after a long touch, and the control went on
+// waiting for it: the next mouse click on it did nothing, nor did the next Enter or Space.
+describe("a control held by a finger for its words, then pressed", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** A control as `useTip` draws one: it takes the click it was told to wait for, and every other presses it. */
+  const control = () => {
+    const { win, tips } = page();
+    const said = { presses: 0, waits: false };
+    const el = { isConnected: true } as HTMLElement;
+    const press: Press = { id: tips.id(), el, from: el, words: () => ({ title: "Deck", line: "Every card you own." }), acts: true, took: () => void (said.waits = true), untook: () => void (said.waits = false) };
+    const send = (type: string, more: object = {}) => (win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), more)), undefined);
+    const click = () => {
+      const e = new Event("click", { cancelable: true });
+      win.dispatchEvent(e);
+      if (e.defaultPrevented) return;
+      if (said.waits) said.waits = false;
+      else said.presses++;
+    };
+    const hold = (ends: "pointerup" | "pointercancel") => {
+      send("pointerdown", { pointerType: "touch", ...at() });
+      tips.touchDown(press, at());
+      vi.advanceTimersByTime(TIP_PRESS_MS + 300);
+      expect(open(tips)).toBe("Deck");
+      send(ends, { pointerType: "touch", ...at() });
+    };
+    return { said, send, click, hold };
+  };
+
+  it("does what the next mouse click, Enter or Space says, where the browser sent no click for the hold", () => {
+    for (const ends of ["pointerup", "pointercancel"] as const)
+      for (const next of ["mouse", "key"]) {
+        const c = control();
+        c.hold(ends);
+        c.send(next === "mouse" ? "pointerdown" : "keydown", next === "mouse" ? { pointerType: "mouse", clientX: 100, clientY: 100, button: 0 } : { key: "Enter" });
+        c.click();
+        expect(c.said.presses, `${ends}, then ${next}`).toBe(1);
+      }
+  });
+
+  it("presses nothing with the click a browser does send for the hold, late or not, and only that one", () => {
+    const c = control();
+    c.hold("pointerup");
+    vi.advanceTimersByTime(1_500);
+    c.click();
+    expect(c.said.presses).toBe(0);
+    c.click();
+    expect(c.said.presses).toBe(1);
+  });
+});
+
 describe("a finger during a replay, and a peek", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
