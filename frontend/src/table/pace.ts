@@ -229,8 +229,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return targets.filter((id) => !aimed.includes(id));
   };
   const points = newly(n);
-  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n]) && others(steps[n - 1])
-    && (game.goesOn?.(steps[n], steps[n - 1]) ?? ANSWERS.test(steps[n].kind));
+  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n])
+    && (game.goesOn?.(steps[n], steps[n - 1]) ?? (others(steps[n - 1]) && ANSWERS.test(steps[n].kind)));
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) ? ASKS : 1) : 0;
@@ -277,7 +277,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const faster = again(alike) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, goesOn && f !== OnYou ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
+  const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, goesOn && (f !== OnYou || was === undefined) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? (own.glance ? GLANCE : KNOWN) * faster
