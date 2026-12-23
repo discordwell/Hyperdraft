@@ -617,7 +617,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * else the deck; it can be played only as the newest observation says. `inPlay`: the Styles in play, oldest first. Null
  * off a fight.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly inPlay: readonly CardFace[] } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; /** The picture of the card that lies on top of the discard pile. */ readonly last: string | null; readonly inPlay: readonly CardFace[] } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -637,8 +637,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     return f === undefined ? [] : [counting(faceOf(f), mechOf(m.shown ?? m.obs)?.line.tricksThisTurn ?? 0)];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, inPlay };
-  return { hand, draw: v.unseen.length, discard: v.discard.length, inPlay };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
+  const last = faces.get(v.discard.at(-1) as unknown as number);
+  return { hand, draw: v.unseen.length, discard: v.discard.length, last: last === undefined ? null : look.cardArt(last.card as string), inPlay };
 }
 
 /**
@@ -993,7 +994,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
-  in_line: "waits",
+  in_line: "queue",
   bids_coin: "gold",
   bids_card: "upgrade",
   came_spin: "spin",
@@ -1036,12 +1037,16 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   // What he will do in place of his hit if she rides on now, by the ride's own copy: a man she stops goes for the Pay Wagon.
   const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
   if (sign !== undefined) return { chips: [...standsChips(e), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
-  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, party, traits, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
-  // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
-  // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
+  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [...(callsNobody(p) ? [] : [{ ...chipOf(p, i, party, traits, spare), ...(p.part === "hit" && e.justIn ? { glyph: WAITS_CHIP.glyph } : {}) }]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
+  // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. Its hit wears the sign of one
+  // who waits, with what it will be, never the sign of a hit to come now, and each chip says so. (T7 r1 p1 fixer,
+  // 2026-12-15, the first-timer's found 10; a reader, 2026-12-23: over men who did nothing that turn stood the same 6 and
+  // the same sign as over those who hit.) One whose turn is further off says how far.
   if (!e.justIn) return { chips, unread: false };
   const his = waitOf(e, enc);
-  return { chips: [his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n > 1 ? his.n : null, tip: his.says }, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
+  const turns: readonly IntentChip[] = his === null || his.n < 2 ? [] : [{ glyph: "turns", n: his.n, times: 1, tip: his.says }];
+  const waits = chips.some((c) => c.glyph === WAITS_CHIP.glyph) ? [] : [his === null ? WAITS_CHIP : { ...WAITS_CHIP, tip: his.says }];
+  return { chips: [...waits, ...turns, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
 }
 
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */

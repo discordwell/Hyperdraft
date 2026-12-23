@@ -287,18 +287,20 @@ describe("a foe's intent", () => {
     for (const f of facts.filter((x) => x.figure !== fig.figure)) expect(f.statuses[godGlyph("spin")], f.figure).toBeUndefined();
   });
 
-  // First-timer 10: a Bailiff just in showed a hit he would not make this turn.
-  it("marks a foe just in as waiting out their next turn, before the move it shows", () => {
-    const e = { ...base(), justIn: true };
-    const [first, ...rest] = intentOf(e, { intentsHidden: false })!.chips;
-    expect(first).toEqual(WAITS_CHIP);
+  // First-timer 10: a Bailiff just in showed a hit he would not make this turn. Regression (a reader, 2026-12-23): over
+  // each of three troopers who did nothing that turn stood the number and the very sign of one who hits.
+  it("gives a foe just in the sign of one who waits in the place of his hit's, with what it will be", () => {
+    const open = { intentsHidden: false } as const, now = intentOf(base(), open)!.chips, later = intentOf({ ...base(), justIn: true }, open)!.chips;
+    const parts = base().intent!.parts;
+    expect(parts.some((p) => p.part === "hit")).toBe(true);
     expect(client.glyphs[WAITS_CHIP.glyph]).toBeDefined();
-    expect(rest.length).toBe(base().intent!.parts.length);
-    for (const c of rest) expect(c.tip.startsWith(JUST_IN)).toBe(true);
-    for (const c of intentOf(base(), { intentsHidden: false })!.chips) {
-      expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
-      expect(c.tip.startsWith(JUST_IN)).toBe(false);
-    }
+    expect(later.map((c) => [c.n, c.times])).toEqual(now.map((c) => [c.n, c.times]));
+    parts.forEach((p, i) => p.part === "hit" && expect([later[i]!.glyph, now[i]!.glyph === WAITS_CHIP.glyph]).toEqual([WAITS_CHIP.glyph, false]));
+    for (const c of later) expect(c.tip.startsWith(JUST_IN)).toBe(true);
+    for (const c of now) expect(c.tip.startsWith(JUST_IN)).toBe(false);
+    // One whose move is no hit still says that he waits, first.
+    const guards = { ...base().intent!, parts: [{ part: "block", to: "self", amount: 6 }] } as unknown as NonNullable<ReturnType<typeof base>["intent"]>;
+    expect(intentOf({ ...base(), intent: guards, justIn: true }, open)!.chips[0]).toEqual(WAITS_CHIP);
   });
 });
 

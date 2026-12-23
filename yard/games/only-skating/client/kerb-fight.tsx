@@ -19,7 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
-import { KerbStone, Plasters, STENCIL, useRadio } from "./kerb.tsx";
+import { KerbStone, Plasters, STENCIL, useShellSigns } from "./kerb.tsx";
 import { isFlat, written } from "./line.tsx";
 import { type Aside, type N, Num, wayInk } from "./num.tsx";
 import { KERB, LINE_PRESS } from "./phone/table.ts";
@@ -97,13 +97,13 @@ function HerPlate(props: { readonly plate: PlateModel; readonly then: N | undefi
 export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
   useBarStands();
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
-  const radio = useRadio(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
+  const signs = useShellSigns(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
   // Her parts lie closer over each other where what she owes stands on the iron before them.
   const owes = form === "row" ? 0 : owedW(o.gods, wide) + (phone ? 0 : 10);
   const from = s.edge + 0.84 * s.hp + s.gap, row = form === "row" ? { left: from + s.wide, top: 0.03 * stone, height: 0.62 * stone } : form === "rows" ? { left: from, top: 0.5 * stone, height: 0.46 * stone } : { left: from + s.wide + SHIELD + 2 * s.gap, top: 0, height: stone };
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...signs, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
       <KerbStone iron={iron} stone={stone} joint={l.hero.plate.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {l.line.x > 100 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
