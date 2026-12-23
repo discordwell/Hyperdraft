@@ -535,9 +535,10 @@ export type RingAhead = { readonly places: number; readonly sinks: readonly numb
 /**
  * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
  * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
- * fight is over before it; and `stings` and `ring`: what comes just past `after`, before she can do anything about it.
+ * fight is over before it; and `stings`, `ring` and `back`: what comes just past `after`, before she can do anything about it.
+ * `back`: who joins her as her next turn starts, by their ids, up to the first card nobody has seen, and the fight as it then stands; null for nobody.
  */
-export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null };
+export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look

@@ -19,12 +19,12 @@ import { game } from "../content/index.ts";
 import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
-import type { FallView } from "../mechanics/fall/observe.ts";
+import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { mustSpend } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
-import type { Follower, KinBlock, Order, StrikeRef, Told, Who } from "../mechanics/types.ts";
+import type { Follower, KinBlock, Order, Playing, StrikeRef, Told, Who } from "../mechanics/types.ts";
 import { FALL_EV, payloadText } from "../mechanics/types.ts";
 import type { After, Ahead, Body, FallPayload, FoeAfter, FoeNow, FollowerAfter, GangView, Held, HerNow, HuntStrike, Now, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, StrikerAhead, TurnView, Way } from "./shape.tsx";
 import { KEY } from "./shape.tsx";
@@ -395,7 +395,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     hunt: a.hunt,
     huntEats: a.told.reduce((n, t) => n + (t.ev === FALL_EV.huntEats ? t.n : 0), 0),
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
-    joins: comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id)),
+    joins: [...(comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id))), ...backOf(a)],
     strikes: strikesOn(es, s, draft.orders).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = whole.hunt.find((q) => q.ref === x.ref);
       return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [] };
@@ -416,6 +416,13 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     reaches: end?.reaches ?? 0,
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
   };
+}
+
+/** Who joins her as her next turn starts, as each then stands. */
+function backOf({ back }: Pick<Playing<GameState>, "back">): readonly FollowerView[] {
+  if (back === null) return [];
+  const es = quiet(back.after);
+  return fallView(es, fallOf(es)!).followers.filter((f) => back.ids.includes(f.id));
 }
 
 /** The figures' numbers with the dark strike's doubt on each it may change: a Beckon pulls an untapped follower whatever it was put to do, so each one left standing untapped (`awake`) wears it, a guard too; and so does one that sinks in the hunt's turn, which guarded: pulled before another strike it may live. */
