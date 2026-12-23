@@ -650,9 +650,9 @@ stops it) skips that move and its order runs on: its next move is the one after 
 looks wherever the foes repeat their moves, and a light is what lets the player stop counting. Where they pick at
 random, as the wolves and risen stones behind the meadow's front foe do, nothing can be counted, and a light or a wall
 is the answer. On a fight's opening turn such a foe's list marks its first move as next (LN94, below), which mends T5
-r6's F7: no line said that a foe starts with the first of its moves. The balance read found the fault this
-answers: every point the owner lost in the last act came from foes he could not read, 189 of 249 of them on a first
-turn, and nothing on the screen then said that a foe opens on its first move.
+r6's F7: no line said that a foe starts with the first of its moves. The fault this answers: what a foe of the last
+act does on a first turn has to be readable before it lands, and nothing on the screen then said that a foe opens on
+its first move.
 
 **The first move marked (LN94, 2026-12-11).** On a fight's opening turn, before a foe that repeats its moves has
 moved, its list marks the first of them as next, read or not: the content's `firstMoveShown` (harness unit HR-A;
@@ -674,8 +674,8 @@ it counts, the one whose kind the deck holds more of, and the Fold with a wall; 
 first hand, and no light where it would light nothing (promise 20's T5 r9 row). So every fight opens on the course's own question: what
 to build, and where it will stand for the fight.
 
-**Left as it is in rounds 3 and 4 (LN52).** The balance read measured the first Work: 60% of the health the owner
-lost came there. It offered a first hand that holds the deck's built things below the meadow. Round 3 measured it and
+**Left as it is in rounds 3 and 4 (LN52).** A fight's first Work must cost a newcomer little. The balance read
+offered a first hand that holds the deck's built things below the meadow. Round 3 measured it and
 did not take it: under its scaler the starter's two lasting built things gave Drive Home 5M, so dealing them every
 fight handed the bare starter its engine (13.12). Under round 4's count those two give 3M, and that reason is gone: a
 first hand that holds every built thing below the meadow takes the bare starter from 33.5% to 63.0% of Hard runs and
@@ -2141,7 +2141,7 @@ and 69).
 - **A pool of 200 was not enough.** On confirm seeds 0 to 199 alone the Fold read 71.0% against 69.5% (26 gained,
   23 lost) after reading 80.0% against 65.5% on the dev pool. Only the 500-seed rows are claimed.
 - **Temper and a prop read as traps, and that is the player.** It stands Temper where nothing is to its right and
-  cannot use a wider row (the read's D5). The owner won with both. No player here can show his line (LN58).
+  cannot use a wider row (the read's D5). Each has a line that wins, and no player here can show it (LN58).
 
 **The light below the meadow** (LN53; fork `walls`' population below the meadow: 560 fights in the caves and 480 in
 the Old Country, each place's four decks, 20 dev seeds, Hard, the reference player):

@@ -1,5 +1,5 @@
-// Changed-only arms (harness unit HZ-b, LN378; standing.ts says what a reading rests on): the census's and the growth
-// measure's arms of whole runs, each kept from the result it replaces where what it rests on stands, played where not.
+// Changed-only arms (harness unit HZ-b, LN378; standing.ts says what a reading rests on): the growth measure's arms of
+// whole runs, each kept from the result it replaces where what it rests on stands, played where not.
 
 import { existsSync, readFileSync } from "node:fs";
 import type { BotSpec, GameRef } from "@yard/sim";
@@ -59,7 +59,7 @@ export function armContent(parts: ContentParts): (arm: CensusArm) => string {
 }
 
 type Want = { readonly arm: CensusArm; readonly bot: BotSpec };
-type Play = Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">;
+type Play = Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine">;
 
 export type ArmStanding = {
   readonly tool: string;
@@ -81,7 +81,7 @@ export type ArmStanding = {
    * it is known (`--was`): its arms are stamped from it. With none, such a result stands only on the tree's own content.
    */
   readonly wasParts?: ContentParts;
-  /** The arm a reading of `id` is taken against (the census's dead card, the growth's taking none), or null for none. */
+  /** The arm a reading of `id` is taken against (growth's: taking none), or null for none. */
   readonly against: (id: string) => string | null;
   readonly now: string;
 };
@@ -124,7 +124,7 @@ export class ArmStander {
   /** What an arm asked of `x` rests on. */
   restsOf(x: Play, w: Want): RestsOn {
     const ref: GameRef = x.ref;
-    const how = howOf({ tool: this.s.tool, ref, arm: w.arm, bot: w.bot, difficulty: x.difficulty, seeds: { pool: x.seedPool, from: x.from, runs: x.runs }, per: x.per, engine: x.engine, parts: x.parts?.file ?? null });
+    const how = howOf({ tool: this.s.tool, ref, arm: w.arm, bot: w.bot, difficulty: x.difficulty, seeds: { pool: x.seedPool, from: x.from, runs: x.runs }, per: x.per, engine: x.engine });
     // A drafter that takes cards may take any card of the pool: its arm rests on all of them.
     const own = this.s.parts.own(this.ownCards(w.arm));
     return { how, own, base: this.s.parts.base, engine: this.s.engine, players: this.s.players };
@@ -167,7 +167,8 @@ export class ArmStander {
     // Only an arm that holds its first block can be held to it: a result written part way through a pass (breadth.ts)
     // keeps arms with no runs yet, and one of them played again would differ from its nothing (the IB check).
     const held = same.filter((w) => (this.old.get(w.arm.id)?.runs.length ?? 0) >= n);
-    const pick = [...held.filter((w) => /:base$|:draft:none$/.test(w.arm.id)), ...held.filter((w) => !/:base$|:draft:none$/.test(w.arm.id))].slice(0, REPLAY_ARMS);
+    const reference = (w: Want): boolean => w.arm.id.endsWith(":draft:none");
+    const pick = [...held.filter(reference), ...held.filter((w) => !reference(w))].slice(0, REPLAY_ARMS);
     if (pick.length === 0) return;
     const again = await playArms({ ...x, runs: n }, pick);
     const differs = again.filter((a) => {
@@ -192,8 +193,7 @@ export class ArmStander {
     const runs = Math.min(x.runs, Math.max(1, x.per) * SAMPLE_BLOCKS);
     const played = arms.length === 0 ? [] : await playArms({ ...x, runs }, arms);
     const now = new Map(played.map((a) => [a.arm.id, a] as const));
-    // Each arm carries two readings the checks read: its pay (fights a run) and its runs won (the dud census, the
-    // no-cruise read). Both are weighed: a foe at a run's end moves runs won past their noise while pay stays inside its
+    // Each arm carries two readings: its score (fights a run) and its runs won. Both are weighed: a foe at a run's end moves runs won past their noise while pay stays inside its
     // own (the checker's foe round on the probe pack, 2026-12-14: a card's runs won +50 kept where the new content reads
     // +5, its pay within the noise).
     const MEASURES: readonly (readonly [string, (r: CensusRun) => number])[] = [["", scoreOf], [" (runs won)", wonOf]];
@@ -244,12 +244,6 @@ export function wasOf(file: string, tool: string, game: string): ArmStanding["wa
   } catch {
     return null;
   }
-}
-
-/** What a census reading is taken against: a card's arm and the bare starter's, each against the dead card's. */
-export function censusAgainst(id: string): string | null {
-  const m = /^([^:]+):(?:base|card:[^:]+)$/.exec(id);
-  return m === null ? null : `${m[1]}:dead`;
 }
 
 /** What a growth reading is taken against: every drafter and every size against taking none. */

@@ -1,7 +1,7 @@
 // The build model (src/build-value.ts, tune-fights 2026-12-06): fitted to builds the expert's T2 played on the
 // STAND-IN bench, so a refit's labels can value what a decision leaves for later acts (sim:fit --build-value).
 //
-//   node packages/sim/bin/build-value.ts --relics RELICS.json [--runs 60] [--from 400] [--skills expert,mid,...] \
+//   node packages/sim/bin/build-value.ts --relics RELICS.json [--runs 60] [--from 400] [--skills "expert;greedy;..."] \
 //        [--bench-samples 2] [--lambdas 1,3,10,30,100] [--out policy/build-value.json] [--rows ROWS.json] [--workers N]
 //        [--game ID]
 //
@@ -17,7 +17,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_GAME, gameArg } from "@yard/core";
 import type { BenchJob, BenchRow, BuildRow } from "../src/index.ts";
-import { RUN_POLICY, benchMean, buildValue, chunk, fitBuildModel, gameRefOf, loadGame, manifestOf, needBench, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
+import { runPolicyFor, benchMean, buildValue, chunk, fitBuildModel, gameRefOf, loadGame, manifestOf, needBench, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const opt = (name: string, d: string) => {
@@ -28,7 +28,7 @@ const relicsFile = opt("relics", "");
 if (relicsFile === "") throw new Error("--relics RELICS.json is required");
 const runs = Number(opt("runs", "60"));
 const from = Number(opt("from", "400"));
-const skills = opt("skills", "expert;expert --run elite=1000;mid;newcomer;careless;greedy").split(";");
+const skills = opt("skills", "expert;expert --run elite=1000;greedy").split(";");
 const samples = Number(opt("bench-samples", "2"));
 const lambdas = opt("lambdas", "1,3,10,30,100,300").split(",").map(Number);
 const manifest = manifestOf(gameArg(argv));
@@ -59,7 +59,7 @@ const rows: BuildRow[] = benched.filter((r) => r.won && r.build !== null).map((r
 console.log(`${rows.length} builds left Act 1 alive of ${benched.length} runs (${skills.join(" | ")}, dev[${from}..${from + runs})), each on the bench ${samples} time(s); ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 
 // Five-fold cross-validation of the ridge weight, folds by build.
-const rates = RUN_POLICY.rates;
+const rates = runPolicyFor(game).rates;
 const folds = 5;
 const r2Of = (lambda: number) => {
   let sse = 0;

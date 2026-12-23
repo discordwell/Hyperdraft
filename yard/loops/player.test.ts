@@ -50,6 +50,12 @@ describe("the whole-game test's player", () => {
     throw new Error("no fight's turn in 40 decisions");
   });
 
+  // A look at the draw pile takes its cards back in any order, and only some of the orders are listed.
+  it("plays a key the engine takes and does not list", () => {
+    const unlisted: Engine<GameShape> = { ...template, legal: (o) => template.legal(o).filter((l) => !l.key.startsWith("play:")) };
+    expect(playOut(unlisted, player(unlisted), start(unlisted, 1, "regular")).result).not.toBeNull();
+  });
+
   it("refuses an engine whose keys are not its pack's and that names no bridge", () => {
     const renamed: Engine<GameShape> = { ...template, legal: (o) => template.legal(o).map((l) => ({ ...l, key: `x:${l.key}` as ActionKey })), step: (s, k) => template.step(s, k.slice(2) as ActionKey) };
     expect(() => playOut(renamed, player(renamed), start(renamed, 1, "regular"))).toThrow(/does not offer: an engine whose keys are not its pack's/);

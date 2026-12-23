@@ -3,8 +3,7 @@
 // a new run through a fight to its reward and on, every page routed, every step's replay ending on the engine's view,
 // every number the page shows the engine's. It is the stub's client (games/stub), the shell's proof.
 
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
@@ -14,6 +13,8 @@ import { HERO } from "../../../harness/scaffold/client/table.tsx";
 import { INERT_MS, Store } from "../src/app/store.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { render, tagsWith } from "./helpers.ts";
+import { layHand } from "../src/ui/hand/lay.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 
@@ -25,13 +26,15 @@ const template = ((await import(/* @vite-ignore */ TEMPLATE)) as { readonly defa
 describe("the client template", () => {
   it("typechecks copied into a game's folder, with no edit", () => {
     // A game's folder at the template's depth under a root that holds the repository's packages and base config.
-    const root = mkdtempSync(join(tmpdir(), "yard-template-"));
+    const root = testDir("yard-template-");
     try {
       symlinkSync(join(YARD, "packages"), join(root, "packages"));
       symlinkSync(join(YARD, "tsconfig.base.json"), join(root, "tsconfig.base.json"));
       const game = join(root, "games", "copied");
       mkdirSync(game, { recursive: true });
       symlinkSync(join(YARD, "harness/scaffold/content"), join(game, "content"));
+      // The page reads the game's word list (client/pack.tsx), which a new game's folder holds from its start.
+      symlinkSync(join(YARD, "harness/scaffold/wiki"), join(game, "wiki"));
       cpSync(join(YARD, "harness/scaffold/client"), join(game, "client"), { recursive: true });
       const r = spawnSync(join(YARD, "node_modules/.bin/tsc"), ["-p", join(game, "client")], { encoding: "utf8" });
       expect(`${r.stdout}${r.stderr}`).toBe("");
@@ -139,7 +142,7 @@ describe("the client template", () => {
     for (const ev of events) v = e.fold(v, ev as never);
     const done = at(v);
     expect(done.hand.map((h) => h.uid)).toEqual(uids(o1));
-    if (o1.screen.view === "encounter") expect([done.draw, done.discard]).toEqual([o1.screen.unseenCount, o1.screen.discard.length]);
+    if (o1.screen.view === "encounter") expect([done.draw, done.discard]).toEqual([o1.screen.window.length + o1.screen.unseenCount, o1.screen.discard.length]);
   });
 
   // Regression (the X5b check, 2026-12-08, played by mouse): a step that ends a day and opens the next day's first
@@ -205,10 +208,10 @@ describe("the client template", () => {
 
   // Regression (2026-12-08, the stub's fight at 1024 by 768): the hand's fifth slot ran under UNDO.
   it("keeps the hand's slots clear of the band's right column, UNDO and END TURN", async () => {
-    const { END_COLUMN, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    const { END_COLUMN, HAND_LAY, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
     for (const w of [1024, 1280, 1440]) {
       const l = layoutOf({ size: { w, h: 768 }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0 }, [1]);
-      for (const n of [3, 5, 8]) for (const r of l.slots(n)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
+      for (const n of [3, 5, 8, 10]) for (const r of layHand(n, l.hand.w, HAND_LAY)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
     }
   });
 

@@ -87,12 +87,18 @@ export function newSession(game: Game, gameName: string, runSeed: number, diffic
   return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
 }
 
-/** A batch's commands: separated by ";" or new lines, blanks dropped. */
+/**
+ * A batch's commands: separated by ";" or new lines, blanks dropped. "give up Nip #5" is no command: it is the last part of
+ * the end of the turn before it ("End turn: Bosun 1 strikes; give up Nip #5").
+ */
 export function splitCommands(input: string): string[] {
-  return input
-    .split(/[;\n]/)
-    .map((c) => c.trim())
-    .filter((c) => c !== "");
+  const out: string[] = [];
+  for (const c of input.split(/[;\n]/).map((x) => x.trim())) {
+    const last = out.at(-1);
+    if (last !== undefined && /^give up /i.test(c) && /^end turn:/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
+    else if (c !== "") out.push(c);
+  }
+  return out;
 }
 
 /**

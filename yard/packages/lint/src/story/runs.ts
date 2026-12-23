@@ -5,8 +5,8 @@
 import type { Line, Scene, Story } from "./types.ts";
 import { isSpine } from "./types.ts";
 
-/** Every line a scene can show: its way in, its lines, its way out, its optional step's words. */
-export const linesOf = (s: Scene): readonly Line[] => [...(s.opening ? [s.opening] : []), ...(s.lines ?? []), ...(s.close ? [s.close] : []), ...(s.optional?.lines ?? [])];
+/** Every line a scene can show: its way in, its lines, its way out, its optional step's words and what its choices are answered with. */
+export const linesOf = (s: Scene): readonly Line[] => [...(s.opening ? [s.opening] : []), ...(s.lines ?? []), ...(s.close ? [s.close] : []), ...(s.optional?.lines ?? []), ...Object.values(s.answers ?? {}).flat()];
 
 /** A scene's place in time across the run: act, then day. */
 export const when = (s: Scene): number => s.act * 100 + s.day;
