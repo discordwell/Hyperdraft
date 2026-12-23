@@ -1,6 +1,7 @@
 // How one page goes over into the next. The new page is there at once and can be pressed; what it takes the place of is
 // a copy that goes on its way over it: what was chosen flies to where it is kept, and the rest falls away. A picture that
-// fills the window (the chart, a cove) comes up over the page before it, and a fight comes up out of the chart.
+// fills the window (the chart, a cove) comes over the page before it, and that opens onto the sea again, each in the way
+// passages.ts has for it.
 //
 //   const page = useTurning(kind, pace)   // on the page's outermost element: <div ref={page}>
 //
@@ -15,6 +16,7 @@
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
+import { carries, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
 import { sew } from "./sewn.ts";
 import { holds, saidOf } from "./sums.ts";
 import { asLamp, bump, lastRelic, pour, takeAway } from "./taken.ts";
@@ -28,9 +30,10 @@ type Spot = { readonly x: number; readonly y: number };
  * chosen to be on its way, or for a lantern to be in Pip's hand (`hands`), and a card is sewn (`sews`) before it goes:
  * it sets out with the last stitch, and the picture comes up all the way it flies (`beside`; filmed 2026-12-23: the card
  * stood still for a quarter of a second, and the chart cut in).
- * The trading boat comes `alongside` by herself, so her page is there sooner, and falls `astern` as it is left.
+ * The trading boat that lies `alongside` already is there sooner, and she falls `astern` as she is left. What `rises` is a
+ * fight's hand, gone on with from the title.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page";
 const CHOICES = ".deal-card, .thing";
@@ -52,10 +55,28 @@ const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data
 
 const moves = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && typeof el.animate === "function";
 
+const POSE = ["transform", "translate", "rotate", "scale", "opacity"];
+/** What stirs by itself, a lantern on its rope or Pip breathing, stands in a copy as it was: a copy is still (skin/pages.ts), and all of it straightened up in one frame. */
+function keepsPose(el: HTMLElement, copy: HTMLElement): void {
+  const all = [el, ...el.querySelectorAll("*")], twins = [copy, ...copy.querySelectorAll<HTMLElement>("*")];
+  for (const a of el.getAnimations?.({ subtree: true }) ?? []) {
+    const { target, pseudoElement } = a.effect as KeyframeEffect, twin = target === null ? undefined : twins[all.indexOf(target)];
+    if (!(a instanceof CSSAnimation) || pseudoElement !== null || twin === undefined || a.effect!.getTiming().iterations !== Infinity) continue;
+    const now = getComputedStyle(target!);
+    for (const k of POSE) twin.style.setProperty(k, now.getPropertyValue(k));
+  }
+}
+
 export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button");
+  keepsPose(el, copy);
   // The shell dims a button that is inert, as all of a copy is.
   copy.querySelectorAll("button").forEach((b, i) => { b.style.opacity = getComputedStyle(buttons[i]!).opacity; });
+  for (const [i, b] of copy.querySelectorAll("button").entries()) {
+    // Nor does it keep its size without the names it is known by: Continue ran wide over the sea as it went (filmed 2026-12-23).
+    const { boxSizing, width, height } = getComputedStyle(buttons[i]!);
+    if (width.endsWith("px")) Object.assign(b.style, { boxSizing, width, height });
+  }
   // The string of lights and Pip's boat are the next page's too, with what changed on them.
   for (const x of copy.querySelectorAll(OVERS)) x.remove();
   for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of NAMES) x.removeAttribute(name);
@@ -168,6 +189,8 @@ type Left = {
   readonly copy: HTMLElement;
   /** The dark it lay on. */
   readonly dark: HTMLElement | null;
+  /** The string of lights and Pip's boat, as they were over a covering page. */
+  readonly overs: readonly HTMLElement[];
   readonly form: PageForm;
   readonly pace: number;
   /** No string of lights was over it. */
@@ -187,7 +210,7 @@ function waitOf({ copy, form }: Left): number {
   if (form !== "open" || (chosenOf(copy) === null && copy.dataset["sent"] === undefined)) return 0;
   return handOf(copy) !== null ? TURNS.hands : sews(copy) ? TURNS.sews : TURNS.waits;
 }
-/** How long it takes to come. */
+/** How long one with no way of its own takes to come. */
 const comesOf = (it: Left | null): number => (it !== null && sews(it.copy) && waitOf(it) > 0 ? TURNS.beside : TURNS.comes);
 
 const shadeOf = (el: HTMLElement): { readonly image: string; readonly opacity: string } | null => {
@@ -224,13 +247,25 @@ function keepsDark(el: HTMLElement, dark: HTMLElement): void {
   if (veil !== null && el.querySelector(":scope > .shore-quiet") !== null) { veil.remove(); el.dataset["veiled"] = ""; }
 }
 
+/** What of a fight comes from where, in shares of itself: its hand and what is by it out of the water, Pip's boat and the turn's board from their own sides. */
+const FROM: readonly (readonly [what: string, x: string, y: string])[] = [['[data-zone="hand"]', "0", "46%"], ['[data-region="boat"]', "-110%", "0"], [".lights", "0", "110%"], [".turn-ends", "110%", "0"]];
+/** Gone on with from the title, a fight laid its hand and its buttons down in one frame (filmed 2026-12-23): they come as he does. */
+function risesIn(home: HTMLElement, pace: number): readonly Animation[] {
+  const all: Animation[] = [], times = { duration: TURNS.rises * pace, delay: TURNS.falls * 0.5 * pace, fill: "backwards" } as const;
+  for (const x of home.children) if (moves(x) && x.dataset["leaving"] === undefined) all.push(x.animate([{ opacity: 0 }, {}], { ...times, easing: "ease-out" }));
+  for (const [what, x, y] of FROM) for (const it of home.querySelectorAll(what)) if (moves(it)) all.push(it.animate([{ translate: `${x} ${y}` }, { translate: "0 0" }], { ...times, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }));
+  return all;
+}
+
 /** The page `el` is about to be taken off: a copy of it stands in its place until the next page is there. */
 function leave(el: HTMLElement, form: PageForm, pace: number): void {
   const home = el.parentElement;
   if (pace === 0 || home === null || !moves(el)) return;
+  setsOut(el, form === "covered", pace);
   left?.copy.remove();
   left?.dark?.remove();
   const copy = copyAsItStands(el), dark = form === "open" ? darkOf(el) : null;
+  const overs = form === "open" ? [] : [...home.querySelectorAll<HTMLElement>(OVERS)].filter((x) => x.closest("[data-leaving]") === null).map(copyOf);
   copy.style.zIndex = "3";
   if (dark !== null) {
     copy.querySelector(":scope > .shore-quiet")?.remove();
@@ -241,13 +276,12 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
   rollsTo(copy);
   if (cornerStood !== null) thins(cornerStood, home, TURNS.falls * pace);
   cornerStood = null;
-  left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
+  left = { copy, dark, overs, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
   // Every part of the next page is in place by then, in the same drawing.
   queueMicrotask(() => {
     if (left?.copy !== copy) return;
-    go(null);
-    // Gone on with from the title, a fight laid its hand and its buttons down in one frame (filmed 2026-12-23).
-    if (copy.matches(".harbour")) for (const x of home.children) if (moves(x) && x.dataset["leaving"] === undefined) x.animate([{ opacity: 0 }, {}], { duration: TURNS.comes * pace, easing: "ease-out" });
+    const goes = go(null);
+    untilPressed(copy.matches(".harbour") && home.querySelector('[data-region="fight"]') !== null ? [...goes, ...risesIn(home, pace)] : goes);
   });
 }
 
@@ -261,6 +295,15 @@ function flares(copy: HTMLElement, at: Spot, thing: Element, pace: number, after
   return fire.animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, offset: 0.3, easing: "ease-out" }, { opacity: 0, scale: 1.25 }], { duration: 420 * pace, delay: after, fill: "both" });
 }
 
+/** The title's name goes up, and its boards one by one into the water they stand in, the lowest first: the next page's come up out of it (skin/pages.ts). */
+function sinks(side: HTMLElement, pace: number): readonly Animation[] {
+  const boards = [...side.querySelectorAll("nav > *")].reverse();
+  return [...[...side.children].filter((x) => !x.matches("nav")), ...boards].filter(moves).map((x) => {
+    const n = boards.indexOf(x);
+    return x.animate([{}, { opacity: 0, translate: n < 0 ? "0 -28px" : "0 48px" }], { duration: (n < 0 ? 160 : 200) * pace, delay: Math.max(0, n) * 18 * pace, easing: n < 0 ? "ease-out" : "ease-in", fill: "both" });
+  });
+}
+
 /** A piece that goes leaves the list that scrolls first: at the list's edge it was cut off (filmed 2026-12-23). */
 function outOfList(piece: HTMLElement, copy: HTMLElement): void {
   const list = piece.closest<HTMLElement>(".deal[data-scrolls]");
@@ -272,10 +315,10 @@ function outOfList(piece: HTMLElement, copy: HTMLElement): void {
   copy.append(out);
 }
 
-/** Sends the page left behind on its way. `over`: the next one, where that is a picture that comes up over it. */
-function go(over: HTMLElement | null): readonly Animation[] {
+/** Sends the page left behind on its way. `over`: the next one, where that is a picture that takes `comes` to come over it. */
+function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
   if (left === null) return [];
-  const { copy, dark, form, pace, had } = left, ends: Animation[] = [], waits = waitOf(left), comes = comesOf(left);
+  const { copy, dark, overs, form, pace, had } = left, ends: Animation[] = [], waits = waitOf(left);
   left = null;
   if (dark !== null) {
     const goes = over !== null ? dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: (waits + comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
@@ -292,12 +335,23 @@ function go(over: HTMLElement | null): readonly Animation[] {
       rollsTo(copy);
       const slept = sleptIn(copy) ? TURNS.sleeps * pace : 0;
       if (slept > 0) ends.push(nightOver(copy, slept, "left"));
-      ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: slept + TURNS.comes * pace }));
-    } else ends.push(copy.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 1.1 }], { duration: TURNS.goes * pace, easing: "ease-in", fill: "forwards" }));
+      ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: slept + comes * pace }));
+    } else {
+      // The next page's own are seen where his light has come.
+      copy.append(...overs);
+      ends.push(...opens(copy, pace));
+    }
+  } else if (over !== null && waits === 0) {
+    // With nothing chosen on it, it stands there until the next page is over it.
+    copy.style.zIndex = "0";
+    if (dark === null) copy.parentElement?.prepend(copy); else dark.after(copy);
+    rollsTo(copy);
+    ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: comes * pace }));
   } else {
     const thing = chosenOf(copy);
     for (const piece of copy.querySelectorAll(PIECES)) {
       if (!moves(piece)) continue;
+      if (piece.matches(".title-side")) { ends.push(...sinks(piece, pace)); continue; }
       const to = thing !== null && piece.contains(thing) ? chosenGoes(thing, copy) : null;
       if (to === null) {
         const drops = piece.matches(".deal > *, .things > *");
@@ -364,9 +418,16 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (left?.bare === true) for (const x of document.querySelectorAll(OVERS)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
-      const waits = left === null ? 0 : waitOf(left), comes = comesOf(left);
-      const all = [...go(el), el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comes) * takes, delay: waits * takes, easing: comes === TURNS.beside ? "ease-in-out" : "ease-out", fill: "backwards" })];
-      if (waits > 0) untilPressed([...all, noPressIn(el, waits * takes)]);
+      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
+      const was = left?.form === "covered" ? left.copy : null, home = el.parentElement;
+      el.dataset["turns"] = "";
+      waitsFor(waits * takes, comes * takes);
+      const all = [...go(el, comes)];
+      if (way !== null && home !== null) all.push(...way.run({ el, home, was, after: waits * takes, pace: takes }));
+      else all.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: comes * takes, delay: waits * takes, easing: comes === TURNS.beside ? "ease-in-out" : "ease-out", fill: "backwards" }));
+      all.push(...carries(el));
+      if (waits > 0) all.push(noPressIn(el, waits * takes));
+      untilPressed(all);
     }
     // The last page of a run lost lies on the water of its last fight, which goes on under it.
     if (into === "open" && last && takes > 0 && moves(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TURNS.ends * takes, easing: "ease-in-out" });

@@ -3,7 +3,7 @@
 
 import { once } from "node:events";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { dealsOf, namedTuningOf, withNamedTuning } from "@yard/core";
+import { compareRiskWrites, dealsOf, namedTuningOf, withNamedTuning } from "@yard/core";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { gameRefOf } from "./cli.ts";
 import type { Told } from "./loops.ts";
@@ -18,6 +18,9 @@ type Feeds = readonly (readonly [string, number])[];
 type Said = { readonly tried: number; readonly idled: number; readonly all: number; readonly limit: number; readonly moved: boolean; readonly found: Told | null };
 
 async function work({ ref, seed, at, of }: Given): Promise<void> {
+  // At each step what a second module writes is held to its place (L62), which takes longer than the step. Off for this
+  // thread, which does nothing else: a finder that turned it off left it off for whoever came after it (2026-12-23).
+  compareRiskWrites(false);
   const game = await loadGame(ref);
   const finder = new LoopFinder(game);
   // Each thread measures a part of the pieces, and then hears what all of them give back.

@@ -29,7 +29,7 @@ export type KingRule =
   | { readonly is: "tastes" }
   /** The move in which it cuts, and how deep. */
   | { readonly is: "worst"; readonly on: string; readonly n: number }
-  | { readonly is: "begs"; readonly n: number; readonly more: number }
+  | { readonly is: "begs"; readonly n: number; readonly more: number; /** The Shell it cannot leave alone. */ readonly deep: number }
   /** The knight and what he carries; what it does once it has only her. */
   /** `more`: what each turn puts on its blows. */
   | { readonly is: "minds"; readonly what: string; readonly every: number }
@@ -277,15 +277,15 @@ export const KING: Table<KingRule> = {
     dusk: (a) => void Object.assign(a.mine, { at: worstHurt(a), done: true }),
     cuts: (a, r) => (shows(a.e) === r.on || shows(a.e) === "spares" ? { on: worstHurt(a) ?? "her", n: r.n } : null),
   },
-  // in: it is on her.
+  // in: it is on her. 2026-12-23: with it in the room turn 1 was for putting on, as much as would go; now the thickest shell is the one it wants.
   begs: {
-    words: { name: "Waits to be hit", says: (r) => `It fastens on you if you moult, hit it without killing it, or end a turn alone with it: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
+    words: { name: "Fastens on you", says: (r) => `It fastens on you if you moult, hit it without killing it, or end a turn in ${r.deep} Shell or more: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
     live: true,
-    put: (a) => (a.mine.in ? "sucks" : null),
+    put: (a, r) => (a.mine.in || a.es.enc.player.block >= r.deep ? "sucks" : null),
+    dusk: (a, r) => { if (a.es.enc.player.block >= r.deep) fastens(a); },
     struck: (a) => fastens(a),
     moulted: (a) => fastens(a),
-    acted: (a) => { if (alone(a)) fastens(a); },
-    marks: (a) => (a.mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : alone(a) ? [{ id: "fast", name: "Nobody else left", says: "It fastens on you as this turn ends." }] : []),
+    marks: (a, r) => (a.mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : [{ id: "deep", name: "Likes a thick shell", n: r.deep, says: `End the turn in ${r.deep} Shell or more and it fastens on you.` }]),
     worth: (a, r) => (a.mine.in ? -2.5 * (r.n + r.more * (a.mine.made["sucks"] ?? 0)) : 0),
   },
 

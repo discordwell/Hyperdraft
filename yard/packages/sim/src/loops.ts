@@ -14,7 +14,7 @@
 // Cards that stay in play lie there from the start, as if played on an earlier turn, and the foes have health without end.
 
 import type { Action, CardDef, CardUid, CaseId, EncSim, Game, GameState, RelicDef, RunState } from "@yard/core";
-import { blockWord, cardId, cloneState, compareRiskWrites, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
+import { blockWord, cardId, cloneState, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
 import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
 import { countRefs, readCount } from "./counts.ts";
@@ -135,8 +135,6 @@ export class LoopFinder {
 
   constructor(game: Game, caseId?: CaseId) {
     const { cards, cases, economy, favors, relics, starterDeck } = game.content;
-    // At each step what a second module writes is held to its place (L62), which takes longer than the step.
-    compareRiskWrites(false);
     this.game = { ...game, content: { ...game.content, economy: { ...economy, playsPerTurn: { ...economy.playsPerTurn, limit: LIMIT } } } };
     this.starters = [...new Set(starterDeck)];
     this.pool = [

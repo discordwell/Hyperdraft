@@ -1,7 +1,7 @@
 // The keepers' music. The night ferry's melody (places.ts) comes back in it as each keeper would have it: a wreckers' dance
 // for the Buoy King, a peal of six bells for the Mother of Bells, a slow falling bass for the Last Eclipse. Each has a
 // second layer, as long as the first, that joins it in step once the keeper is under half its health. None comes round
-// before 90 s (the owner's yardstick, 2026-12-23).
+// before 90 s (2026-12-23).
 //
 // Nothing here can be heard by whoever writes it without a browser: render.ts writes every loop to a file and draws it.
 
@@ -60,7 +60,7 @@ const STILL_CHORDS = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A"];
 const KING_FORM = [DANCE_CHORDS, DANCE_CHORDS, WRECK_CHORDS, DANCE_CHORDS, STILL_CHORDS, DANCE_CHORDS, WRECK_CHORDS, DANCE_CHORDS, WRECK_CHORDS] as const;
 
 async function king(ctx: BaseAudioContext): Promise<void> {
-  const d = new Desk(ctx, 71, KING, { gain: -3.2, room: 2.4, dark: 2000, top: 3000 });
+  const d = new Desk(ctx, 71, KING, { gain: -4.7, room: 2.4, dark: 2000, top: 3000 });
   await d.rest();
   const pluck = strings(d, 1.1, 0.2);
   const low = d.place({ gain: -9, wet: -16 });
@@ -125,7 +125,7 @@ async function king(ctx: BaseAudioContext): Promise<void> {
 
 /** The dance in earnest: the drum doubled, the strings shaking, a bell on every bar. */
 async function kingLate(ctx: BaseAudioContext): Promise<void> {
-  const d = new Desk(ctx, 73, KING, { gain: -1, room: 2.4, dark: 2000, top: 3200 });
+  const d = new Desk(ctx, 73, KING, { gain: -2.2, room: 2.4, dark: 2000, top: 3200 });
   await d.rest();
   const deep = drum(d, 104, 50, 0.6, 0.6);
   const tap = drum(d, 250, 170, 0.16, 1.4);

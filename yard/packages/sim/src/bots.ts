@@ -4,7 +4,7 @@
 // the seed or any hidden state.
 
 import type { Action, ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey, caseDef } from "@yard/core";
+import { actionKey, caseDef, uncompared } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
 import { isMove, nothingDone } from "./moves.ts";
@@ -171,7 +171,12 @@ export class SearchBot implements Bot {
     this.last = null;
   }
 
+  /** All it tries it tries on copies, so the comparison of L62 is left to the fight itself: it was a seventh of the time of a long turn (2026-12-23). */
   decide(obs: Observation, model: PublicModel): Decision {
+    return uncompared(() => this.decided(obs, model));
+  }
+
+  private decided(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
       this.rest = [];
       return runDecision(this.game, obs, this.o, model.key);
