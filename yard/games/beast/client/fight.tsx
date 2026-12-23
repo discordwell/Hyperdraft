@@ -62,7 +62,7 @@ import { signText } from "../mechanics/cage/foes/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
-import { lensGrown, lensSmudgeSvg, look } from "./art.tsx";
+import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, DoorWay, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, shutInSays, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
@@ -84,6 +84,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
+import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CLERKS_IN, ComesBack, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, PALETTE, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
@@ -2311,6 +2312,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const heroModel = heroPlate(o, enc, v, hp);
   const grown = lensOn(o, played);
   const lens = grown === null ? null : lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said, grown);
+  // The first fight it is in, in its first turn, by his deck and the case: a page has no other name for the run.
+  const firstOn = grown === 0 && (v?.turn ?? enc.turn) <= 1 && o.screen.view === "encounter" ? `${o.screen.case.id} ${o.run.deck.map((c) => c.uid).join()}` : null;
   // What the things' own rules do, drawn where it happens (signs.tsx; 2026-12-22).
   const signed: readonly Signed[] = l.things.flatMap((t) => {
     const e = things.find((y) => (y.uid as unknown as number) === t.uid);
@@ -2333,7 +2336,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barObs: BeastObs = shutNow === null ? o : { ...o, inCells: o.inCells + (tally === null ? shutNow.heads : Math.round((shutNow.heads * counted) / tally.prices.length)) };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, total, played, theatre, refusal, say, lens, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
+    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, total, played, theatre, refusal, say, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
   const cut = fightCut(m, l);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
   // The door that wins the fight is shutting on what stands in the cage.
@@ -2368,7 +2371,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* His channel's mark in the picture's top corner, faint: the fight is his video (LN18, LN26). A picture, never a control. */}
       {dress?.mark !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x + l.stage.w - MARK.size - MARK.inset, top: l.stage.y + MARK.inset, pointerEvents: "none" }}>{dress.mark(MARK.size)}</div>}
       {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}
-      {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h }, lens.grown)} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
+      {lens !== null && <OnLens lens={lens} first={firstOn} onLands={() => send({ kind: "local", msg: { t: "heard", what: "marks" } })} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
       {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
