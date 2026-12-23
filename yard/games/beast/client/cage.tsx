@@ -1251,11 +1251,11 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
  * back: lit while something is in the cage to lose. Where no card is left to come up, only its place. `small`: a phone's tab.
  */
 export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; readonly risks: boolean; readonly box: Rect; readonly small?: boolean }) {
-  const { of, stops } = props.next;
+  const { of, stops, safe } = props.next;
   const small = props.small === true;
   const tip = useTip({ title: of === 0 ? "No next card" : "The next card", line: `${nextSaid(props.next)}${of === 0 ? "" : " It comes up as you play the one you hold."}${stops > 0 ? " Buffering ends your turn, and the cage bursts." : ""}` });
   const hot = props.risks && stops > 0;
-  const [odds, on] = of === 0 ? ["LAST CARD", null] : stops === 0 ? ["SAFE", `NEXT ${of}`] : [`${stops} IN ${of}`, "BUFFERING"];
+  const [odds, on] = of === 0 ? ["LAST CARD", null] : stops === 0 ? ["SAFE", `NEXT ${safe}`] : [`${stops} IN ${of}`, "BUFFERING"];
   return (
     <div {...tip} data-next-card={`${stops}/${of}`} role="img" aria-label={nextSaid(props.next)} style={{ position: "absolute", left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", ...(of === 0 ? { border: "var(--stroke-hair) dashed var(--line)" } : { border: "var(--stroke) solid var(--card-frame)", background: "var(--back)" }) }}>
       <span className="display" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: small ? 1 : 4, padding: small ? "2px 6px" : "8px 10px", borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1, ...(of === 0 ? { color: "var(--paper)" } : hot ? { background: "var(--hot)", color: "var(--on-hot)" } : { background: "var(--card)", color: "var(--on-card)" }) }}>

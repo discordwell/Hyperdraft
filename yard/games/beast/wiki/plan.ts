@@ -2,20 +2,20 @@
 // pays, what a room pays more for, what Ruth's page does to a card, and what waits at the front gate. The words and the
 // numbers are the cage's own (mechanics/cage), the acts' (content) and the maps' as the game lays them.
 
-import type { ActNo, CaseDef, Game, RelicDef, RunState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, Game, RunState } from "../../../packages/core/src/index.ts";
 import { caseAt, dealOnEntry, makeMap, mulBps, nextStops } from "../../../packages/core/src/index.ts";
 import { layActs, layings } from "../../../packages/wiki/src/plan/core-acts.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import { rolls } from "../../../packages/wiki/src/plan/held.ts";
-import type { Count, Hidden, Pool } from "../../../packages/wiki/src/plan/plan.ts";
+import type { Count, Hidden } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
 import { foeId } from "../content/act3/index.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { cellOf, numberWord, waiting } from "./pack.ts";
+import { cellOf, numberWord } from "./pack.ts";
 import { letIn, ONE_HAND_ROOMS, oneHandPays } from "./parts.ts";
 
 const { cases, economy, map, enemies } = game.content;
@@ -118,23 +118,9 @@ function plainly(): Game {
   return { ...game, content: { ...game.content, cases: Object.fromEntries(Object.entries(cases).map(([id, c]) => [id, bareCase(c)])) as typeof cases } };
 }
 
-/**
- * The trophies of some rarities, as core's own pools have them, but for those that wait for a maker of their mark
- * (mechanics/cage/offers.ts): none of these comes until he has taken one.
- */
-const trophies = (...rarities: readonly RelicDef["rarity"][]): Pool => ({
-  leaves: "left",
-  holds: Object.values(game.content.relics).filter((r) => rarities.includes(r.rarity)).map(({ id }) => {
-    const waits = waiting.find((w) => w.id === id);
-    return { id: `r:${id}`, ...(waits === undefined ? {} : { weight: 0, leans: { once: waits.mark, weight: 1 } }) };
-  }),
-});
-
 const [first, second] = (["gate_one", "gate_two"] as const).map((k) => enemies[foeId(k)]!);
 
 export const own: OwnPlan = {
-  pools: { found: trophies("common", "uncommon", "rare"), sold: trophies("common", "uncommon", "rare", "fence"), boss: trophies("boss") },
-  sets: Object.fromEntries(waiting.map(({ mark, cards, relics }) => [mark, [...cards.map((c) => `c:${c}`), ...relics.map((r) => `r:${r}`)]])),
   steps: { card: ["As found", "Made better"] },
   stops: {
     fight: { mayPay: true, gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
