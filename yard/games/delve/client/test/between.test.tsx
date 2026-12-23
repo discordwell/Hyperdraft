@@ -695,6 +695,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       const page = pageOf(store);
       expect(page).toContain(`data-night-done="${work}"`);
       expect(page).toContain(html(spentWords(work, is ?? pick.card, pick.alike)));
+      expect(textOf(page)).not.toContain(html(spentWords(work, is ?? pick.card, pick.alike)));
       // The fire takes every copy of the card (2026-12-23).
       if (work === "burn") expect([deck.filter((c) => c.card === pick.card.card && c.tier === pick.card.tier), tagsWithAttr(page, "data-alike").length]).toEqual([[], 1]);
       expect(page).toContain("data-way=");

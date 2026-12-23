@@ -272,8 +272,8 @@ const PICKED_ARROW = 56;
 /** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
 export const ALIKE_H = 24;
 
-/** What a night did to a card, on a phone: the slab's room round it and between it and its words, and their width. */
-const NIGHT_DONE = { pad: 8, words: 150 } as const;
+/** What a night did to a card, on a phone: the slab's room round it. */
+const NIGHT_DONE = { pad: 8 } as const;
 
 /**
  * The rest's page: the bunk behind, what the night did, the ways on from it, the forge in the column. While the night is
@@ -298,11 +298,10 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   if (need.spent === true) {
     const h = on.y - GAP - c.y;
     const card = { h: h - 2 * NIGHT_DONE.pad, w: Math.floor((h - 2 * NIGHT_DONE.pad) / 1.4) };
-    const w = card.w + NIGHT_DONE.words + 3 * NIGHT_DONE.pad;
+    const w = card.w + 2 * NIGHT_DONE.pad;
     const done: Rect = { x: Math.round(c.x + (c.w - w) / 2), y: c.y, w, h };
     parts.push(part("done", "area", done));
     parts.push(part("done card", "explain", { x: done.x + NIGHT_DONE.pad, y: done.y + NIGHT_DONE.pad, ...card }, { in: "done", px: 13 }));
-    parts.push(part("did", "words", { x: done.x + 2 * NIGHT_DONE.pad + card.w, y: done.y + NIGHT_DONE.pad, w: NIGHT_DONE.words, h: card.h }, { in: "done", px: 16 }));
   } else parts.push(part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }));
   for (let i = 0; i < need.ways; i++) parts.push(part(`way ${i + 1}`, "control", { x: on.x + 10 + i * (WAY.w + 12), y: on.y + 8, w: WAY.w, h: WAY.h }, { in: "ways on", px: 12 }));
   return { size, parts, forgeScrolls: forge.scrolls };

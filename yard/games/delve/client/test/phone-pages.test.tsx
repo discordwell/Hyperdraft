@@ -580,7 +580,7 @@ describe("the words for the hand that plays", () => {
 describe("the lane's new parts on a phone (delve-merge)", () => {
   // Regression (the page looked at by hand at 750 by 340, 2026-12-22): it said "Keld raised Mattock to bluesilver." and
   // drew no Mattock.
-  it("draws the card a night at the bunk went on, raised or burned, beside what became of it", () => {
+  it("draws the card a night at the bunk went on, raised or burned, and says what became of it where it is held", () => {
     for (const work of ["sit", "burn"] as const) {
       let pick: NightCard | undefined;
       const { markup, model } = onPhone(frame(FRAME.rest), { w: 750, h: 340 }, "touch", (store) => {
@@ -594,7 +594,8 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       expect(n, work).toBe(work === "burn" ? pick!.alike : undefined);
       expect(card.tier, work).toBe(pick!.card.tier + (work === "sit" ? 1 : 0));
       expect(tagsWith(done, { "data-card-zone": work === "sit" ? "sit" : "removed" }), work).toHaveLength(1);
-      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card, n));
+      expect(done, work).toContain(html(spentWords(work, card, n)));
+      expect(textOf(done), work).not.toContain(spentWords(work, card, n));
     }
   });
 
