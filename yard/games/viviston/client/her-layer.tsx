@@ -151,11 +151,13 @@ export type HerProps = Body & {
   readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
+  /** All her hatches stand open. */
+  readonly open?: boolean;
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, open: opens = false, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit, will } = usePoint(), view = risen(asked, far);
   // In the new look the very containers that something pointed at would cost light up behind her ribs.
   const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
@@ -184,6 +186,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  useLayoutEffect(() => { if (!away) bear({ open: opens }); }, [opens, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;
@@ -217,8 +220,8 @@ export function useTouch(on: boolean | "pieces"): void {
       frame = requestAnimationFrame(() => {
         const target = e.target instanceof Element ? e.target : null;
         // Looked at close she reaches far behind the page, where nobody sees her.
-        const free = target !== null && e.clientY >= shown[0] && e.clientY <= shown[1] && target.closest("button, [data-solid], [role=dialog], .hf-bar") === null;
-        const any = free && !(on === "pieces" && target instanceof HTMLElement && target.dataset["hand"]) ? (ship?.pick(e.clientX, e.clientY) ?? null) : null, part = on === "pieces" && any?.startsWith("card:") !== true ? null : any;
+        const board = on === "pieces" && target instanceof HTMLElement ? target.dataset["hand"] : undefined, free = target !== null && e.clientY >= shown[0] && e.clientY <= shown[1] && (/* the board of a fight lies over all of her, and says whether a hand can take what is there */ board !== undefined || target.closest("button, [data-solid], [role=dialog], .hf-bar") === null);
+        const any = free && !board ? (ship?.pick(e.clientX, e.clientY) ?? null) : null, part = on === "pieces" && any?.startsWith("card:") !== true ? null : any;
         if (part !== null) point.at({ lit: part, on: { part, x: e.clientX, y: e.clientY } });
         else if (point.get().on !== null) point.leave();
       });
