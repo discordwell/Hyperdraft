@@ -59,6 +59,22 @@ function honesty(put: Put, x: number, y: number, z: number, tall: number) {
   put(I.workDeep, x+7, at+15, z+3, 3, 3, 1, "end", 0);
 }
 
+/** How near the box stands. */
+const BOX_AT = -9;
+
+/** Where the box stands under a cart, and how tall its post is; null where the shelf is too near the ground for it: half of one behind a price tag reads as nothing. */
+function boxUnder(at: CartAt) {
+  const under = at.shelves.at(-1)!-at.board-5;
+  return under+5-at.ground < HONESTY.h-4 ? null : { x: Math.round((at.from+at.to)/2)-9, y: at.ground-2, tall: Math.max(1, Math.min(6, under-at.ground-19)) };
+}
+
+/** Where what pays for a ware goes: the slot in the box's lid, by its middle and its height from the picture's foot, or over the last shelf of a cart with no box. */
+export function slotOf(at: CartAt): { readonly x: number; readonly y: number; readonly w: number } {
+  const box = boxUnder(at), w = 11;
+  // A thing nearer than the page's own depth is drawn to the left and lower (voxels.ts `Raster.box`): `honesty` cuts the slot 2 before the box's front.
+  return box === null ? { x: (at.from+at.to)/2, y: at.shelves.at(-1)!, w } : { x: box.x+3+w/2+(BOX_AT-2)/2, y: box.y+box.tall+12.5+(BOX_AT-2)*3/8, w };
+}
+
 /** A lamp hung from the end of the cloth, its glass's middle at (x, y). */
 function hung(put: Put, x: number, y: number, z: number, lit: boolean) {
   put(I.iron, x-7, y+9, z+1, 9, 1, 1, "steel", -3);
@@ -89,8 +105,8 @@ export function cart(w: number, h: number, at: CartAt): Raster {
     put(I.wood, to, under+1, 2, 9, 2, 2, "grain", -1);
     put(I.brass, to+9, under, 1, 2, 4, 4, "steel", -1);
   }
-  // Under a shelf too near the ground for it there is no box: half of one behind a price tag reads as nothing.
-  if (under+5-ground >= HONESTY.h-4) honesty(put, Math.round((from+to)/2)-9, ground-2, -9, Math.max(1, Math.min(6, under-ground-19)));
+  const box = boxUnder(at);
+  if (box !== null) honesty(put, box.x, box.y, BOX_AT, box.tall);
   for (const y of shelves) put(I.wood, from-1, y-board, -1, wide+2, board, 13, "grain", 0);
   // The cloth: each stripe falls from the ridge to the hem in steps, and ends in a round.
   const steps = Math.max(2, Math.round((roof-hem)/4)), n = Math.round((wide+8)/STRIPE);
@@ -170,11 +186,25 @@ function millstone(put: Put, x: number, y: number, z: number, radius: number, tu
   put(I.brass, x-1, y-1, z-3, 2, 2, 3, "steel", 0);
 }
 
+/** What cards are in pieces. */
+export const SCRAPS = [I.paper, I.wine, I.paper, I.rootsMetal, I.paperDim, I.azure, I.paper] as const;
+
+/** The pictures of one turn of its stones: not one of the furrows' own eighths, so that they are seen to go round. */
+export const TURN = 7;
+
+/** One whole turn of its stones, its pictures side by side, with no card in it: each stone draws down what is between them, and the crank goes round with the right one. */
+export function crusherTurns(): Raster {
+  const r = new Raster(CRUSHER.w*TURN, CRUSHER.h);
+  for (let k = 0; k < TURN; k++) crusher(false, k/TURN, 6).pixels.forEach((ink, i) => { if (ink) r.pixels[Math.floor(i/CRUSHER.w)*r.w+k*CRUSHER.w+i%CRUSHER.w] = ink; });
+  return r;
+}
+
 /**
  * The stone crusher: two round stones side by side on stone feet, a wide stone mouth over them, a card leaning down between
- * them and its scraps below. `held`: whether a card stands in it; without one, all of it lies in the heap.
+ * them and its scraps below. `held`: whether a card stands in it; without one, all of it lies in the heap, `tall` cells of
+ * it. `turned`: how far its stones have gone round, of 1.
  */
-export function crusher(held: boolean): Raster {
+export function crusher(held: boolean, turned = 0, tall = held ? 6 : 10): Raster {
   const r = new Raster(CRUSHER.w, CRUSHER.h), put = putter(r);
   const at = ROLLERS, mid = (at.x[0]+at.x[1])/2;
   // The slab it stands on, its two feet, and the dark between them.
@@ -194,19 +224,18 @@ export function crusher(held: boolean): Raster {
   put(I.turf, 40, at.y+28, 0, 5, 2, 6, "leaf", 1);
   put(I.turf, 0, 5, -5, 3, 2, 4, "leaf", 0);
   if (held) heldCard(r, 3);
-  millstone(put, at.x[0], at.y, -5, at.r, 0);
-  millstone(put, at.x[1], at.y, -5, at.r, .5);
+  millstone(put, at.x[0], at.y, -5, at.r, turned*8);
+  millstone(put, at.x[1], at.y, -5, at.r, .5-turned*8);
   // The crank the right one is turned by.
-  for (let i = 0; i < 8; i++) put(I.iron, at.x[1]-1+i, at.y-1-i, -9, 3, 2, 2, "steel", -2);
-  put(I.wood, at.x[1]+6, at.y-10, -15, 4, 4, 7, "grain", 2);
+  const arm = (2*turned-.25)*Math.PI, [across, up] = [Math.cos(arm)*Math.SQRT2, Math.sin(arm)*Math.SQRT2];
+  for (let i = 0; i < 8; i++) put(I.iron, at.x[1]-1+Math.round(across*i), at.y-1+Math.round(up*i), -9, 3, 2, 2, "steel", -2);
+  put(I.wood, at.x[1]-2+Math.round(across*8), at.y-2+Math.round(up*8), -15, 4, 4, 7, "grain", 2);
   // What is left of the cards: strips and pieces on their way down, and the heap.
-  const bits = [I.paper, I.wine, I.paper, I.rootsMetal, I.paperDim, I.azure, I.paper];
   if (held) for (const [ink, x, y, w, h] of [[I.paper, mid-3, 20, 2, 7], [I.wine, mid, 18, 2, 8], [I.paper, mid+2, 21, 2, 5], [I.rootsMetal, mid-5, 15, 3, 3], [I.paper, mid+4, 14, 3, 3], [I.paperDim, mid-1, 13, 3, 2]] as const) put(ink, x, y, -2, w, h, 1, "end", 0);
-  const tall = held ? 6 : 10;
   for (let up = 0; up < tall; up += 2) for (let a = up; a < 24-up; a += 2) {
     const n = noise(a, up, 7);
-    put(bits[n % 7]!, mid-12+a, 5+up, -6+(n >> 3) % 3, 2+n % 2, 2, 3, "end", -((n >> 5) % 3));
+    put(SCRAPS[n % 7]!, mid-12+a, 5+up, -6+(n >> 3) % 3, 2+n % 2, 2, 3, "end", -((n >> 5) % 3));
   }
-  for (const [x, z] of [[5, -9], [15, -10], [29, -9], [37, -10]] as const) put(bits[(x+8) % 7]!, x+3, 1, z, 3, 1, 2, "end", -1);
+  for (const [x, z] of [[5, -9], [15, -10], [29, -9], [37, -10]] as const) put(SCRAPS[(x+8) % 7]!, x+3, 1, z, 3, 1, 2, "end", -1);
   return r;
 }

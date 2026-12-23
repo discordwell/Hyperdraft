@@ -68,6 +68,7 @@ import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from ".
 import { Trader } from "./stall.tsx";
 import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
+import { comesUp } from "./stall-moves.tsx";
 import { useWalk } from "./walk.tsx";
 import { dugOre } from "./won.tsx";
 import { Stats } from "./stats.tsx";
@@ -1365,7 +1366,7 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
  * A card the trader sells for gold: pressing it buys it, its price under it. What pressing it does is drawn as a claim
  * the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price costs that much gold.
  *
- * It is drawn as what it is now (`stock`). Bought on this visit, it stands faded under the deck's glyph, with no price
+ * It is drawn as what it is now (`stock`). Bought on this visit, its place stands empty (`EmptyPlace`), with no price
  * under it; past the gold's reach, its face is dimmed (its price reads as any other's), and its tooltip says the gold it
  * costs and the gold there is. Regression (G2 r2, looker-rules 1, looker-first-timer F7: a card bought stood in her row at
  * its price, faded as a card the gold did not reach was, and only its hover said "Sold."; looker-screen 10: a card the
@@ -1386,15 +1387,16 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   return (
     <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
       <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
-        <ActionButton actionKey={props.k} tip={tip} style={bare}>
-          <span style={{ position: "relative", display: "block" }}>
-            <span style={{ display: "block", opacity: STOCK_INK[stock] }}>
+        <ActionButton actionKey={props.k} tip={tip} label={stock === "sold" ? f.said.title : undefined} style={bare}>
+          {stock === "sold" ? (
+            <EmptyPlace {...size} />
+          ) : (
+            <span {...comesUp()} style={{ display: "block", opacity: STOCK_INK[stock] }}>
               <SmallCard layout={layout} size={size}>
                 <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
               </SmallCard>
             </span>
-            {stock === "sold" && <SoldMark glyph="deck" />}
-          </span>
+          )}
         </ActionButton>
       </Peekable>
       <WarePrice price={props.price} stock={stock} claims={costs} />
@@ -1430,25 +1432,24 @@ export function WarePrice(props: { readonly price: number; readonly stock: Stock
 /** What a card she sells is now: for sale, bought on this visit, or past what the gold reaches. */
 export type Stock = "open" | "sold" | "short";
 
-/** How strongly a card she sells is inked, by what it is now. */
-export const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
+/** How strongly a ware still on its shelf is inked, by what it is now. */
+export const STOCK_INK: Readonly<Record<Exclude<Stock, "sold">, number>> = { open: 1, short: 0.6 };
 
 /** An ink let through to what is under it, by `n` of 1. */
 const thin = (ink: string, n: number): string => (n === 1 ? ink : `color-mix(in srgb, ${ink} ${Math.round(n * 100)}%, transparent)`);
 
 /**
  * How a ware that is no card (a keepsake, the take-out tile) is inked: its paper, its frame and its picture as a
- * card's are, and its words whole until it is sold, so the name of a keepsake the gold does not reach reads. Its button
+ * card's are, and its words whole, so the name of a keepsake the gold does not reach reads. Its button
  * takes no dimming of the shell's own (`button`: theme/css.ts dims a disabled button that holds no card). Regression (a
  * player at the hosted copy, 2026-12-22): both dimmed it, to a quarter of its ink, and its name could not be read.
  */
-export function wareInk(stock: Stock) {
+export function wareInk(stock: Exclude<Stock, "sold">) {
   const n = STOCK_INK[stock];
   return {
     button: { opacity: 1 },
     paper: (line: "solid" | "dashed", ink: string) => ({ border: `var(--stroke) ${line} ${thin(ink, n)}`, background: thin("var(--paper)", n) }),
     picture: { opacity: n },
-    words: { opacity: stock === "sold" ? n : 1 },
   } as const;
 }
 
@@ -1459,16 +1460,8 @@ export function stockLine(stock: Stock, price: number, gold: number, thing: "car
   return `Buy it for ${price} gold.`;
 }
 
-/** A glyph over a ware bought on this visit: the deck's over a card, now in the deck; a keepsake's over a keepsake; the removal's over the take-out tile, used. A picture, never a control. */
-export function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
-  return (
-    <span aria-hidden="true" data-sold-mark="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-      <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--ink)" }}>
-        <Glyph name={props.glyph} size={34} />
-      </span>
-    </span>
-  );
-}
+/** The place of a ware that is gone, as large as what stood there: it is left standing empty on its shelf (2026-12-23, as asked), and its tooltip says where the ware is now. */
+export const EmptyPlace = ({ w, h }: Size) => <span data-empty="" style={{ display: "block", width: w, height: h }} />;
 
 /** A keepsake she sells, as the Fence's view holds it. */
 type KeepsakeForSale = FenceView["relics"][number];
@@ -1478,7 +1471,7 @@ type KeepsakeForSale = FenceView["relics"][number];
  * name (2026-12-23: on a paper tile it read as another card), the whole of its place the button that buys it, its price on
  * the shelf's board as a card's is, and what it does in its tooltip. Drawn whether or not the gold reaches it: out of
  * reach, its picture dimmed (its price reads as any other's), and its tooltip says the gold it costs and the gold there is;
- * bought, faded under the keepsake's glyph. Regression: only a keepsake the gold reached was drawn, as a plain button with
+ * bought, its place stands empty. Regression: only a keepsake the gold reached was drawn, as a plain button with
  * the engine's name for it.
  */
 export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
@@ -1487,18 +1480,24 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
-  const ink = wareInk(stock);
+  const ink = wareInk(stock === "short" ? "short" : "open");
+  const pic = { w, h: Math.min(w, h - 64) };
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
-        <span className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
-          <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px", ...ink.words }}>
-            {r.name}
-          </span>
-          <span aria-hidden="true" style={{ width: w, height: Math.min(w, h - 64), flex: "none", ...ink.picture }}>
-            <Art artKey={keepsakeArt(r.relic)} w={w} h={Math.min(w, h - 64)} fit="contain" />
-          </span>
-          {stock === "sold" && <SoldMark glyph="relic" />}
+      <ActionButton actionKey={props.k} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
+        <span {...comesUp()} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+          {r.sold ? (
+            <EmptyPlace {...pic} />
+          ) : (
+            <>
+              <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px" }}>
+                {r.name}
+              </span>
+              <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture }}>
+                <Art artKey={keepsakeArt(r.relic)} {...pic} fit="contain" />
+              </span>
+            </>
+          )}
         </span>
       </ActionButton>
       <WarePrice price={r.price} stock={stock} claims={costs} />

@@ -37,6 +37,7 @@ import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { handedBeats } from "./stall-times.ts";
 import { VILLAIN, courseOf } from "./table.tsx";
 import { gainBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
@@ -732,7 +733,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return walkBeats(at.level ?? "light");
     case "cardGained":
     case "relic":
-      return gainBeats(e, at.before, at.level ?? "light");
+      return at.before?.inner.screen.view === "reward" ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
+    case "cardRemoved":
+    case "gold":
+      return handedBeats(e, at);
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":

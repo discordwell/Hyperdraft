@@ -564,6 +564,39 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     grit(s, 0.3, 0.6, 30, 200, 1500, [-20, -8], 0.8);
   }, 1),
 
+  // ---- The stall by the road
+  // A ware comes up off its board: the wood lets it go, and a breath of air under it. It is heard at every ware the pointer passes, so it is quiet.
+  "stall.lift": fx(130, -15, (s) => {
+    knock(s, 0, 340, 0.035, 0.7);
+    swish(s, 0.008, 0.1, 700, 1900, 0.5);
+  }),
+  // A card pushed through the slot of the honesty box: its paper over the wood, and its edge on the box's floor.
+  "stall.slot": fx(240, -5, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(1900, 0.06), q: 1.3, attack: 0.0006, peak: 0.6 });
+    swish(s, 0, 0.09, 3000, 1300, 0.7);
+    knock(s, 0.085, 250, 0.1, 0.9);
+    s.tone({ type: "triangle", freq: s.vary(380, 0.04), to: 330, at: 0.085, dur: 0.07, peak: 0.4, attack: 0.002 });
+  }),
+  // One coin through the slot: it rings on the iron of the lid, and drops on the wood under it.
+  "stall.coin": fx(260, -8, (s) => {
+    const f = s.vary(3100, 0.03);
+    s.modal(0, [
+      { f, decay: 0.11, amp: 0.5 },
+      { f: f * 1.62, decay: 0.07, amp: 0.3 },
+      { f: f * 2.4, decay: 0.04, amp: 0.15 },
+    ]);
+    s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 5000, attack: 0.0004, peak: 0.35 });
+    knock(s, 0.055, 310, 0.06, 0.8);
+  }),
+  // The crusher's stones go round twice on a card: each turn a heave of stone on stone, the grit under it, and a stop.
+  "stall.mill": fx(460, -3, (s) => {
+    for (const [at, f] of [[0, 210], [0.15, 250]] as const) {
+      scrape(s, at, 0.13, f, f * 2.1, 0.9);
+      grit(s, at + 0.02, 0.12, 22, 500, 2600, [-14, -4]);
+      knock(s, at + 0.13, f, 0.08, 0.8);
+    }
+    grit(s, 0.3, 0.14, 9, 1200, 3800, [-20, -10]);
+  }),
   // ---- Going on
   // A boot on turf and stone: its heel, then its sole, and a little grit under it.
   "walk.step": fx(150, -7, (s) => {
