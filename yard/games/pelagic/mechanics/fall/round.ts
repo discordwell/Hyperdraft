@@ -3,7 +3,7 @@
 // The eaters eat; the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
 // then the strikes land one after another in the order the strikers joined, each finished with all it set off before the
 // next, so one that sinks before its strike does not strike, and its numbers are read as it lands. Then what says "as your
-// turn ends", those that rise, the mana and the hand; and the hunt's turn begins with its Sting.
+// turn ends", the mana and the hand; and the hunt's turn begins with its Sting.
 //
 // The orders stand in `s.orders` from the press until her next turn starts: the strikers are read from them, so one that
 // joins the strike (Lantern Shark's fry) is one more order, and one that only joins the floor does not strike.
@@ -12,24 +12,23 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsKin, setsForth, shellBack, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikePower, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
-import { ROSE } from "./ledger.ts";
 import { loseMana } from "./mana.ts";
+import { ownHears, ownHides } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { gulp } from "./verbs/food.ts";
 import { LAST_BLOW } from "./verbs/index.ts";
-import { lift } from "./verbs/join.ts";
 import { sting } from "./verbs/mark.ts";
 
 const byJoined = (a: Follower, b: Follower): number => a.joined - b.joined;
 
 /** The followers with an order of this kind that still stand, in the order they joined. */
-const ordered = (s: FallState, kind: "s" | "e" | "g" | "r"): readonly Follower[] => {
+const ordered = (s: FallState, kind: "s" | "e" | "g"): readonly Follower[] => {
   const ids = new Set(s.orders.filter((o) => o.kind === kind).map((o) => o.follower));
   return s.followers.filter((f) => ids.has(f.id)).sort(byJoined);
 };
@@ -71,7 +70,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       const back = o.unhurt === true ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
       const room = Math.max(0, leftOf(es, s, f));
       past = goesThrough(es, s, f) ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
-      heard.push(...hitsKin(es, s, f, kin, power));
+      heard.push(...hitsFoe(es, s, f, kin, power));
       if (back !== null) {
         f.damage += back;
         const kins = foeCause(es, kin.uid);
@@ -82,7 +81,8 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       }
     }
     const hunter = theHunter(es);
-    if (past > 0 && hunter !== null) {
+    if (past > 0 && hunter !== null && ownHides(es, s)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
+    else if (past > 0 && hunter !== null) {
       const own = { who, foe: { e: hunter }, cause } as const;
       const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
       took = lost;
@@ -118,7 +118,9 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
       blocks(es, s, kin, f);
     }
   }
-  return lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  const lost = lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  ownHears(es, s, "struck", f, lost);
+  return lost;
 }
 
 // ---- the round ---------------------------------------------------------------------------------------------------------------
@@ -154,12 +156,19 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: Rea
     const one = bearerId(s, f);
     done.add(one);
     const times = strikesOf(es, s, f);
+    let lost = 0;
     for (let i = 0; i < times && fit(es, s, f); i++) {
       if ((i > 0 || !out.has(one)) && !setsOut(es, s, f, STRIKE)) break;
-      lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
+      lost += lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
     }
     f.tapped = true;
+    ownHears(es, s, "struck", f, lost);
   }
+}
+
+/** Those told to guard stand to it, once the strikers have struck: "when it guards", whether or not a strike meets it. */
+function guardsStand(es: EncSim, s: FallState): void {
+  for (const f of ordered(s, "g")) if (fit(es, s, f)) atOnce(es, s, { what: "guards", who: { f: f.id }, n: 1, cause: ruleCause("guard") });
 }
 
 /** With the Gizzard Stone those that guard or eat gulp too, once the strikers have; a Tongue Louse has its host gulp as it guards. */
@@ -183,21 +192,15 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
   strikes(es, s, out, new Map(pairs.map((b) => [bearerId(s, byId(s, b.striker)!), b.kin as EnemyUid])));
+  guardsStand(es, s);
   restGulps(es, s);
   if (es.enc.outcome !== null) return;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
-  const stood = s.followers.map((f) => f.card);
-  for (const f of ordered(s, "r")) {
-    if (!fit(es, s, f)) continue;
-    tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
-    if (fallTuning(es.game).likes.rise !== 0) s.flags[ROSE] = (s.flags[ROSE] ?? 0) + 1;
-    oneThing(es, s, () => lift(es, s, f, ruleCause("rise")));
-  }
   if (es.enc.outcome !== null) return;
 
   loseMana(es, s);
-  spendExtra(es, s, p.spend, es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => stood.includes(uid)));
+  spendExtra(es, s, p.spend);
   guardsSet(es, s);
   huntBegins(es, s);
 }

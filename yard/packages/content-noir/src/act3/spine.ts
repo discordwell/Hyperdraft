@@ -8,11 +8,11 @@ import { caseId, stepKey, wayId } from "@yard/core";
 import { ASHWORTH_PERSON, DOT, HALE_CREPE, IDA } from "../act2/people.ts";
 import { BURIAL_SLIP } from "../act1/fights/box-forty-one.ts";
 import { SIDS_TESTIMONY } from "../act1/fights/cuffed.ts";
-import { COYLE_PAGES, HILL_SIGNED, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
+import { COYLE_PAGES, HILL_SIGNED, DROWNED_MEN, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
 import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
-import { FELDS_NAMES, KIND_EXHIBITS } from "../exhibits.ts";
+import { BLACK_GLASS_SLAB, FELDS_NAMES, KIND_EXHIBITS, MERCHANTS_LETTERS, TONIC_BOTTLE } from "../exhibits.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT, TUESDAY_TAKEN } from "./flags.ts";
-import { LAST_WAVE_TURN, call, later, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, call, later, rewrite, rewritten, says, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
 
 export const THE_CIVIC_IMPROVEMENT_BALL = caseId("the_civic_improvement_ball");
@@ -36,7 +36,7 @@ const OUT_THE_SIDE_DOOR = "out_the_side_door";
  * 3 from the group (rule 141): what Act 1's and Act 2's cases give, and
  * those no case does (exhibits.ts).
  */
-export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES, SIDS_TESTIMONY, BURIAL_SLIP, ...KIND_EXHIBITS, FELDS_NAMES];
+export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES, SIDS_TESTIMONY, BURIAL_SLIP, BLACK_GLASS_SLAB, MERCHANTS_LETTERS, TONIC_BOTTLE, ...KIND_EXHIBITS, FELDS_NAMES];
 
 /**
  * The Ball's portrait of the late mayor in crepe (the split's ruling 5), on the open floor between Augie and the fight:
@@ -45,6 +45,8 @@ export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SA
 const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
 
 /**
+ * The gilt mirror is a turn late, and it plays your own first card at you, until you have backed away from it.
+ *
  * Story v2 C8 (Her Mark 4c). The League's memorial ball for Mayor Hale: Ashworth at the lectern before the gilt mirror,
  * Hale's portrait in crepe beside him. Serving him his papers brings the rupture out of the mirror (the call) and turns
  * the way out into "Back away from the mirror"; he thanks Augie as the step fills, at the lectern (rule 175; the split's
@@ -55,6 +57,7 @@ const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
  */
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
+  mech: says("The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends.", "The mirror is a turn late", { rule: { id: "mirror", away: OUT_THE_SIDE_DOOR } }),
   place: ballroom,
   // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
   // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).
@@ -74,11 +77,11 @@ export const theCivicImprovementBall: CaseDef = {
       at: 0.34, pose: "lips", subject: { person: ASHWORTH_PERSON },
       startProgress: [{ flag: LAPEL_LAMP, amount: 1 }],
       startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
-      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(3, "book")]))],
+      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(2, "book")]))],
       line: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Thank you, Mr. Sloane. I'll read every word." },
     })),
     {
-      steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(3, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
+      steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(2, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
       place: ballroomDark,
       people: [hisPortrait],
       panel: "panel.ball",
@@ -95,7 +98,15 @@ const readingRoom: Place = { plate: "bg/case/the_reading_room", mirror: false, w
 /** Story v2 C8 (the split's ruling 14): Dot at the long table with the Trust's ledgers, on her own figure, where the art run staged her. */
 const dotAtTheTable = { who: DOT, at: 0.08, figure: "person.dot_ledgers" } as const;
 
+/** The books on Dot's table, what each that comes out pays, and what the case pays with none of them. */
+const BOOKS = 3;
+const A_BOOK = 10;
+const PAY = 10;
+
 /**
+ * They burn a card you kept, or a book: a hand with something worthless left in it feeds the fire, and a hand pitched
+ * empty costs a book.
+ *
  * Act3-staged.md section 3.2, with run-whole.md R1 and R5 (2026-12-06), as story v2 C8 rebuilds it (Her Mark 4c): the
  * court's order opens the Trust's books. A race against the reading lamps lit one at a time in the picture (the rival,
  * which only Lamplighters fill, lint 18). Dot will not let go of the books until the porter has seen the order; then
@@ -104,6 +115,7 @@ const dotAtTheTable = { who: DOT, at: 0.08, figure: "person.dot_ledgers" } as co
  */
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
+  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest card you keep burns", { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
   place: readingRoom,
   opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
   people: [dotAtTheTable],
@@ -122,13 +134,14 @@ export const theReadingRoom: CaseDef = {
       steps: [
         // Story v2 C8: the books are on Dot's table now, so the marks are read there.
         step("tuesdays_marks", "Read the marks", [symbols(3, "book")], { at: 0.28, pose: "book", faces: "left", subject: { thing: "the Trust's books", at: 0.1 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
-        step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look" }),
+        step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look", startProgress: [{ flag: DROWNED_MEN, amount: 2 }] }),
       ],
     },
   ],
   optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED), { op: "reward", grant: { grant: "card", tier: "normal" } }] },
   rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
   onClose: [], followUps: [],
+  pays: [{ when: [], says: `${A_BOOK} for every book left`, gold: { min: PAY, max: PAY + BOOKS * A_BOOK }, counts: { base: PAY, per: A_BOOK, of: { count: "mech", id: "case", of: "books left" } }, card: true }],
   // Story v2 C8 and BUILD-WORDS C8: the book, its find shown as page one's picture, with no words (the split's ruling 17).
   find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
 };

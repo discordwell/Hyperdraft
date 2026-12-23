@@ -5,7 +5,9 @@
 import type { OpModule } from "../rules.ts";
 import type { Content } from "../content.ts";
 import type { RewardGrant } from "../ops.ts";
-import { voiceOf } from "../text/grammar.ts";
+import { inPurse } from "../engine/energy.ts";
+import { orList, voiceOf } from "../text/grammar.ts";
+import { thingSaid } from "../text/things.ts";
 
 export const reward: OpModule<"reward"> = {
   execute(op, _ctx, es) {
@@ -18,6 +20,7 @@ export const reward: OpModule<"reward"> = {
     }
     es.run.gold += grant.amount;
     es.log.emit({ e: "gold", delta: grant.amount, after: es.run.gold });
+    inPurse(es);
   },
   text(op, tc) {
     // About a step, as an optional step's printed reward: "gives 10 gold and sets *cufflink*" (2026-12-06, BRIEF 5.14).
@@ -31,13 +34,17 @@ export function grantText(content: Content, g: RewardGrant): string {
     case "gold":
       return `${g.amount} gold`;
     case "card":
-      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : g.tier === "power" ? "a power or a rare card" : "a rare card";
+      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card, likelier to be rare" : g.tier === "power" ? "a power or a rare card" : "a rare card";
     case "relic":
       return g.tier === "boss" ? "a boss relic" : "a relic";
     case "namedRelic":
       return content.relics[g.relic]?.name ?? g.relic;
     case "relicOf":
       return `a choice of ${g.relics.map((r) => content.relics[r]?.name ?? r).join(" or ")}`;
+    case "oneOf":
+      return `your pick of ${orList(g.of.map((t) => thingSaid(t, {}, content.flags)))}`;
+    case "nextLead":
+      return `your pick of ${g.from} for the next lead`;
     case "maxHp":
       return `${g.amount} max health`;
     case "deck":

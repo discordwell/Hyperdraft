@@ -15,9 +15,9 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, StepKey } from "@yard/core";
+import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { actionText, cardText, caseSteps, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
+import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
 import type { LeftOut } from "./left-out.ts";
@@ -184,6 +184,17 @@ function onFillOnPage(html: string, step: StepKey): string | null {
   return span === undefined ? null : span.replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
+/** The step whose filling ends the case with its man, and beside one who gets up again the only other step, which keeps him down. */
+function stepsOfHisFall(content: Content, c: CaseDef): ReadonlySet<StepKey> {
+  const beats = c.beats.map((b) => ({ steps: b.steps.map((def) => ({ key: def.key, def })) }));
+  const ends = endsWith(content, c.id, beats, beats.length - 1);
+  const steps = beats[beats.length - 1]?.steps ?? [];
+  const goal = steps.find((s) => s.key === ends)?.def.goals[0];
+  if (ends === null || goal?.goal !== "defeat") return new Set();
+  const getsUp = typeof goal.enemy === "string" && content.enemies[goal.enemy]?.getsUp !== undefined;
+  return new Set(getsUp && steps.length === 2 ? steps.map((s) => s.key) : [ends]);
+}
+
 /**
  * Rule 138 (R33): every step that does something the moment it fills says so
  * on its case page, in the sentence the screen prints for it, and no other
@@ -198,10 +209,11 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
     const html = files.get(`cases/${c.slug}.html`) ?? "";
     const screen = openingView(model.game, c.def);
     const shown = screen.beats.flatMap((b) => b.steps);
+    const onHisFall = stepsOfHisFall(model.game.content, c.def);
     caseSteps(c.def).forEach((step, i) => {
       const who = `${c.def.name}, step “${step.name}”`;
       const swappers = swappersOn(model.game.content, c.def, step.key);
-      const acts = step.onFill.length > 0 || swappers.length > 0;
+      const acts = step.onFill.length > 0 || swappers.length > 0 || onHisFall.has(step.key);
       const printed = onFillOnPage(html, step.key);
       // A flag in the sentence is said as the screen says it, a link on the page (flag-words.ts).
       const said = shown[i]?.onFill === undefined || shown[i]?.onFill === null ? null : flagsSaid(model.game, shown[i]!.onFill!);
@@ -265,6 +277,8 @@ function pressed(html: string): { readonly open: string; readonly behind: string
  * An enemy whose game writes its moves itself (own.ts `OwnPart.place` "moves": no order of moves holds for one that
  * answers the player) has every one of those lines on its page, one of them at least saying when it makes its moves, and
  * each move as its plate prints it or as a page says it (said.ts `moveDoes`: "Dive: 17 damage" for the plate's "Dive 17").
+ * A part of a move that hangs on a flag may be told by itself, once for every move that has it, and a move that no order of
+ * the foe comes to may be left out, unless the game's wiki says when it comes (own.ts `OwnLines.called`).
  *
  * An enemy held back until asked names its moves behind the press and nowhere before it, and so does each one that
  * another comes back as when it falls (pack.ts `ComesBack`), whose page must be held back.
@@ -275,15 +289,40 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   // Each move that does something, as the screen prints it; an enemy's every move by name too. A Scene's move that does
   // nothing is its quiet turn, which its page says as "it does nothing" (section 7.2 prints a room by what it does).
   const printed = (a: PatternDef["actions"][number], actor: "enemy" | "scene"): string | null => (a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : actionText(itc, a, actor));
-  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null, asPage = false): void => {
+  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null): void => {
     if (text === null || text === "") {
       details.push(`${who}: no pattern on its page`);
       return;
     }
     for (const a of pattern.actions) {
       const said = printed(a, actor);
-      if (said !== null && !text.includes(said) && !(asPage && text.includes(`${a.name}: ${moveDoes(a.name, said)}`))) details.push(`${who}: its page does not print “${said}”`);
+      if (said !== null && !text.includes(said)) details.push(`${who}: its page does not print “${said}”`);
     }
+  };
+  const does = (a: ActionDef, effect: Effect): string => moveDoes(a.name, printed({ ...a, effect }, "enemy")!);
+  /**
+   * How a game's own part may tell a move: whole, or with what hangs on a flag told apart. Then it stands without its
+   * condition ("10 damage. No damage if you have the shield"), or outside the move for good ("He mends 20 at each of his
+   * moves, unless you have the bucket"). `beside`: the words that must then stand somewhere in the part.
+   */
+  const tellings = (a: ActionDef): readonly { readonly effect: Effect; readonly beside: readonly string[] }[] => {
+    let all: { effect: readonly Op[]; beside: readonly string[] }[] = [{ effect: [], beside: [] }];
+    for (const op of a.effect) {
+      const ways: typeof all = [{ effect: [op], beside: [] }];
+      if (op.op === "if" && op.cond.cond === "flag") {
+        const when = conditionText(itc, op.cond).replace(/^(?:if|unless) /, "");
+        for (const branch of [op.then, op.else].filter((b) => b.length > 0)) ways.push({ effect: branch, beside: [when] }, { effect: [], beside: [when, does(a, branch)] });
+      }
+      all = all.flatMap((x) => ways.map((w) => ({ effect: [...x.effect, ...w.effect], beside: [...x.beside, ...w.beside] })));
+    }
+    return all;
+  };
+  const { called } = model.own.lines;
+  const untold = (e: EnemyDef, facts: { readonly behaviour: Behaviour }, text: string): readonly ActionDef[] => {
+    const idle = new Set(facts.behaviour.setByFight.filter((move) => (typeof called === "function" ? called(e.id, move) : called) === undefined));
+    const told = (a: ActionDef): boolean =>
+      tellings(a).some(({ effect, beside }) => (effect.length === 0 && beside.length > 0 ? text.includes(a.name) : text.includes(printed({ ...a, effect }, "enemy")!) || text.includes(`${a.name}: ${does(a, effect)}`)) && beside.every((words) => text.includes(words)));
+    return e.pattern.actions.filter((a) => !idle.has(a.id) && !told(a));
   };
   const enemies = Object.values(model.game.content.enemies);
   for (const e of enemies) {
@@ -308,7 +347,8 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     }
     const text = moves.map((p) => sectionText(told, headed(p.title)) ?? "").join(" ").trim();
     // One told in the game's words alone (own.ts `foe`) prints no move as its plate does; the game's own tests hold what it says.
-    if (model.own.foe === undefined) missing(e.name, e.pattern, "enemy", text, true);
+    if (model.own.foe === undefined && text === "") details.push(`${e.name}: no pattern on its page`);
+    else if (model.own.foe === undefined) for (const a of untold(e, facts!, text)) details.push(`${e.name}: its page does not print “${printed(a, "enemy")}”`);
     const lines = moves.flatMap((p) => p.lines);
     for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
     if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);
@@ -337,12 +377,11 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   };
 }
 
-/** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
-function effectKey(def: CardDef, upgraded: boolean): string {
+/** A card face's behaviour as data: all it holds but what it costs and shows, so whatever a face learns to do is in it. */
+export function effectKey(def: CardDef, upgraded: boolean): string {
   if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
-  const face = upgraded ? def.upgraded : def.base;
-  const passives = "passives" in face ? face.passives : null;
-  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+  const { cost: _cost, symbols: _symbols, keywords, ...does } = upgraded ? def.upgraded : def.base;
+  return JSON.stringify([def.type, [...keywords].sort(), Object.entries({ spent: [], ...does }).sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
 export type Face = { readonly who: string; readonly text: string; readonly effect: string };
@@ -396,7 +435,6 @@ export function checkTextCollisions(model: Model): CheckResult {
   };
 }
 
-/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
 /** Every flag a condition reads anywhere in the content: `{ cond: "flag" }` and a swap `{ swap: "flag" }`, by id. */
 function flagsReadIn(content: Content): ReadonlySet<string> {
   const out = new Set<string>();
@@ -447,6 +485,16 @@ export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): 
   return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere, but behind a press on the page a run is planned from`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
 }
 
+/** An address's part with its %-escapes read; as it stands where they are none a browser could read. */
+function decodedOr(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
   const details: string[] = [];
   let n = 0;
@@ -480,7 +528,8 @@ export function checkLinks(files: ReadonlyMap<string, string>, carried: Readonly
         details.push(`${path}: link to ${raw}, which does not exist`);
         continue;
       }
-      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag)) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
+      // As a browser finds it: an id with a colon in it may be written "c%3Apick" in an address.
+      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag) && !idsOf(resolved).has(decodedOr(frag))) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
     }
   }
   return { id: "links", title: "Every link points to a page that exists", ok: details.length === 0, summary: `${n} links checked`, details };

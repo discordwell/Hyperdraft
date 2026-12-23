@@ -1,44 +1,20 @@
-// What the page's first scripts carry so that no scene stands empty on a slow line, a place as a few hundred bytes
-// (assets/tiny.gen.ts) and everybody's outline (stage/outline.ts), cut in two: what a new run can open on goes with the
-// first scripts, and the rest once that scene stands (app/parts.ts REST). Both grow with every fight made.
+// What a new player's first scene weighs, said at the end of a build: it grew with every fight and painting made until the
+// page's tables were cut in two (tables.ts), and code still can.
 
 import { readdirSync, statSync } from "node:fs";
 import { brotliCompressSync } from "node:zlib";
 import type { Plugin, Rollup } from "vite";
-import { TINY } from "../src/shared/assets/tiny.gen.ts";
-import { bodyOutlines, madeBodies } from "./made-bodies.ts";
 
-const cut = <T>(all: Readonly<Record<string, T>>, first: (name: string) => boolean): readonly [string, string] => {
-  const [a, b]: [Record<string, T>, Record<string, T>] = [{}, {}];
-  for (const [k, v] of Object.entries(all)) (first(k) ? a : b)[k] = v;
-  return [JSON.stringify(a), JSON.stringify(b)];
-};
-
-/** The scene a first run opens on, as next.ts names what is in it. */
-let first: readonly string[] = [];
-
-/** The build's words for them (vite.config.ts `define`). */
-export async function firstAndRest(): Promise<Readonly<Record<string, string>>> {
-  // next.ts says who stands in a scene, by the bodies the page knows of (stage/made.ts), which the build tells it so.
-  (globalThis as { __BODIES__?: readonly string[] }).__BODIES__ = madeBodies();
-  const [{ noir, noirStory }, { sceneKeys }] = await Promise.all([import("@yard/content-noir"), import("../src/shared/assets/next.ts")]);
-  const opens = noir.content.acts[0]!.coldOpens.map((id) => sceneKeys(noir.content, id).opens);
-  first = opens[0] ?? [];
-  const scenes = opens.flat();
-  const stands = new Set(scenes.filter((k) => k.endsWith(".bin")).map((k) => k.slice("bodies/".length, -".bin".length)));
-  const places = new Set([...scenes, ...noirStory.intro.map((p) => p.panel)].map((k) => k.replaceAll("/", ".")));
-  const [outlines, moreOutlines] = cut(await bodyOutlines(), (f) => stands.has(f));
-  const [tiny, moreTiny] = cut(TINY, (f) => places.has(f));
-  return { __OUTLINES__: outlines, __MORE_OUTLINES__: moreOutlines, __TINY__: tiny, __MORE_TINY__: moreTiny };
-}
-
-/** What a new player's first scene may weigh, in KB as the site sends it: on a line of 0.64 Mbit/s each 80 KB are a second. */
-const BUDGET_KB = 1075;
+/** What a new player's first scene may weigh, in KB as the site sends it: on a line of 0.64 Mbit/s each 80 KB are a second, and this is 14 of them. */
+const BUDGET_KB = 1055;
 /** The parts it waits for (shared/app/parts.ts), by the module each is asked for as. */
 const WAITS_FOR = ["src/main.tsx", "src/game.tsx", "src/encounter/fight.ts", "src/stage/app.ts", "src/stage/parts.ts"];
 
-/** Says at the end of a build what the first scene weighs, and when it is over its budget, where the weight is. Advice: the build stands. */
-export function weighsFirstScene(pub: string): Plugin {
+/**
+ * Says at the end of a build what the first scene weighs (`opens`: the keys of its pictures, next.ts `sceneKeys`), and when
+ * it is over its budget, where the weight is. Advice: the build stands.
+ */
+export function weighsFirstScene(pub: string, opens: () => readonly string[]): Plugin {
   return {
     name: "yard-first-scene",
     apply: "build",
@@ -52,11 +28,11 @@ export function weighsFirstScene(pub: string): Plugin {
         c.imports.forEach(add);
       };
       for (const at of WAITS_FOR) chunks.filter((c) => c.facadeModuleId?.endsWith(at) === true || (at === "src/main.tsx" && c.isEntry)).forEach((c) => add(c.fileName));
-      for (const f of Object.keys(bundle)) if (/latin-\d+-(normal|italic)-[^/]*\.woff2$/.test(f)) parts.set(f, Buffer.byteLength((bundle[f] as Rollup.OutputAsset).source));
-      const art = `${pub}art/B/`;
+      for (const f of Object.keys(bundle)) if (/-\d+-(normal|italic)-[^/]*\.woff2$/.test(f) && !/-latin-/.test(f)) parts.set(f, Buffer.byteLength((bundle[f] as Rollup.OutputAsset).source));
+      const art = `${pub}/art/B/`;
       const pictures = readdirSync(art);
-      for (const k of first) {
-        const file = k.startsWith("bodies/") ? `${pub}${k}` : k.startsWith("bg/") ? pictures.filter((p) => p.startsWith(`${k.replaceAll("/", ".")}.`)).map((p) => art + p)[0] : undefined;
+      for (const k of opens()) {
+        const file = k.startsWith("bodies/") ? `${pub}/${k}` : k.startsWith("bg/") ? pictures.filter((p) => p.startsWith(`${k.replaceAll("/", ".")}.`)).map((p) => art + p)[0] : undefined;
         if (file !== undefined) parts.set(k, statSync(file).size);
       }
       const kb = [...parts.values()].reduce((a, b) => a + b, 0) / 1000;

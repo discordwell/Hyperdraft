@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { SCHEMA, caseDef, caseId, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, legalActions, observe, progressSteps, seed, startEncounter } from "@yard/core";
+import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { flat } from "./verify-4a/enemy-sim.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
@@ -183,6 +184,10 @@ describe("Cuffed to the Witness", () => {
     const [duck, , next] = enc(s).piles.hand.map((h) => h.uid);
     const free = play(noir, s, duck!);
     expect(see(free).spendLimit).toBe(2);
+    // The lead's player, 2026-12-22, on Hard: "the caption at the spend slots goes on saying 'Each card you play spends the
+    // next'", and it cost 31 health.
+    const short = (x: GameState) => (see(x).mech as unknown as { case: { says: { short: string } } }).case.says.short;
+    expect([short(s), short(free)]).toEqual(["Each card you play spends the next", "The cuffs are off: spend as you like"]);
     expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
   });
 });
@@ -353,11 +358,19 @@ describe("Fingers Farrow Wants Your Best", () => {
   const CASE = "fingers_farrow";
   // Haymaker costs 2; the rest cost 1.
   const deck = ["haymaker", ...Array<string>(11).fill("jab")];
-  /** Turn 2, with the 2-cost card among five in the hand. */
-  const holding = (s = at(CASE, deck)) => setHand(s, [2, 1, 3, 4, 5]);
+  /** The fight with his handshake undone: what he had of yours is back in the deck. */
+  const met = () => edit(at(CASE, deck), (c) => { const e = enc(c); e.piles.unseen.push(...(e.taken ?? []).map((t) => t.card)); delete e.taken; });
+  /** The 2-cost card among five in the hand. */
+  const holding = (s = met()) => setHand(s, [2, 1, 3, 4, 5]);
   const him = (s: GameState) => see(s).enemies.find((e) => e.name === "Fingers")!;
   const held = (s: GameState) => (him(s).holds ?? []).map((c) => c.name);
   const wants = (s: GameState) => (see(s).mech!["case"] as { now: { wants: { cards: number[] } } }).now.wants.cards[0];
+
+  it("his handshake takes the dearest card of your first hand, before you play one", () => {
+    const s = at(CASE, Array<string>(12).fill("haymaker"));
+    expect([held(s), enc(s).piles.hand.length, him(s).intent?.text]).toEqual([["Haymaker"], 4, "Both Hands 9x2"]);
+    expect(s.run.hp).toBe(70);
+  });
 
   it("as your turn ends he takes the dearest card you did not use, says which, and hits 2 harder for it", () => {
     const s = holding();
@@ -383,15 +396,22 @@ describe("Fingers Farrow Wants Your Best", () => {
     expect(see(after).hand.filter((h) => h.cost === 0).map((h) => h.name)).toEqual(["Haymaker", "Jab"]);
   });
 
-  it("beaten, he drops them all, and one card of the offer comes upgraded", () => {
-    const s = edit(holding(end(noir, holding(), [])), (c) => { for (const e of enc(c).enemies) e.hp = 1; });
-    const jab = enc(s).piles.hand.find((h) => h.uid !== 1)!.uid;
+  it("beaten, he drops them all; one card of the offer comes upgraded, if you had turned out his pockets", () => {
+   const upgraded = (turnedOut: boolean): number => {
+    let s = edit(holding(end(noir, holding(), [])), (c) => {
+      for (const e of enc(c).enemies) e.hp = 1;
+      if (turnedOut) for (const st of progressSteps(enc(c).progress)) { if (st.key === "which_car") st.filled = true; if (st.key === "his_pockets") st.placed = 4; }
+    });
+    if (turnedOut) s = edit(end(noir, s, []), (c) => { for (const e of enc(c).enemies) e.hp = 1; });
+    const jab = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "jab")!.uid;
     const won = play(noir, s, jab, enc(s).enemies[0]!.uid);
     expect(won.run.lastEncounter?.way).toBe("cracked");
     const offers = (g: GameState) => (g.screen.screen === "reward" && g.screen.queue[0]?.choice === "card" ? g.screen.queue[0].options : []);
     let g = won;
     while (g.screen.screen === "reward" && offers(g).length === 0) g = act(noir, g, legalActions(noir, g)[0]!.action).state;
-    expect(offers(g).filter((o) => o.tier > 0).length).toBeGreaterThanOrEqual(1);
+    return offers(g).filter((o) => o.tier > 0).length;
+   };
+   expect(upgraded(true)).toBeGreaterThan(upgraded(false));
   });
 });
 
@@ -487,6 +507,15 @@ describe("He Can't Talk With His Jaw Broke", () => {
     within(paid(s, end(noir, at_(s, "skeets_marsh", 1), [])).gold, 32, 40);
   });
 
+  it("with a pal of his standing there he says nothing, however low he is", () => {
+    const two = end(noir, start_(), []);
+    expect(see(two).enemies.map((e) => e.name)).toEqual(["Skeets Marsh", "Goon"]);
+    const heard = end(noir, at_(two, "skeets_marsh", 5), []);
+    expect(heard.screen.screen).toBe("encounter");
+    const alone = edit(at_(two, "skeets_marsh", 5), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); });
+    expect(end(noir, alone, []).run.lastEncounter?.way).toBe("cracked");
+  });
+
   it("dropped, he says nothing: the step is to carry him out, and there is no card", () => {
     const s = at_(start_(), "skeets_marsh", 3);
     const cold = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
@@ -563,5 +592,448 @@ describe("The Back Room at Dunphy's", () => {
     const down = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
     expect(see(down).beats[0]!.steps.map((x) => x.name)).toEqual(["Open his cash drawer"]);
     expect(end(noir, down, []).run.gold).toBe(s.run.gold);
+  });
+});
+
+describe("The Pot", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const pot = (s: GameState) => see(s).paying!.now.gold;
+
+  it("grows while they both roll, they hit harder for it, and the number over one just in is what he hits for", () => {
+    const one = at("the_pot", JABS);
+    expect([pot(one), see(one).enemies.map((e) => /\d+$/.exec(e.intent!.text)![0])]).toEqual([10, ["6", "6"]]);
+    const two = end(noir, one, []);
+    expect([pot(two), see(two).incoming.total]).toEqual([20, 12]);
+    const three = end(noir, two, []);
+    expect([three.run.hp, pot(three), see(three).incoming.total]).toEqual([58, 30, 14]);
+  });
+
+  it("pays what is in it, and with one of them down it stays as it is", () => {
+    const s = end(noir, at_(at("the_pot", JABS), "nickels", 1), []);
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    const later = end(noir, end(noir, down, []), []);
+    expect(pot(later)).toBe(20);
+    const near = nearlyDone(later);
+    expect(paid(near, end(noir, near, [uidOf(near, "jab")]))).toEqual({ way: "cracked", gold: 20, card: false });
+  });
+
+  it("his dice put 20 more in it at once", () => {
+    const s = edit(end(noir, at("the_pot", ["snoop", ...DUCKS]), []), (c) => { enc(c).progress.optional!.placed = 2; });
+    const drawn = setHand(s, [1]);
+    const more = end(noir, drawn, [1], true);
+    // 20 and his 20, and what they put in as the turn starts.
+    expect(pot(more)).toBe(50);
+  });
+});
+
+describe("Day Twenty", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const swayed = (s: GameState) => (see(s).mech as unknown as { case: { now: { sway: number } } }).case.now.sway;
+
+  it("every Attack is a Sway and so is each man on the saw, and each takes 4 off the bet", () => {
+    const s = at("day_twenty", JABS);
+    const hit = play(noir, s, uidOf(s, "jab"), enc(s).enemies[2]!.uid);
+    expect([swayed(hit), see(hit).paying!.now.gold]).toEqual([1, 36]);
+    const two = end(noir, end(noir, hit, []), []);
+    expect([swayed(two), see(two).paying!.now.gold]).toEqual([3, 28]);
+  });
+
+  it("with 3 or less he owes you one, and with more it is what is left of the bet", () => {
+    const close = (sway: number) => {
+      const s = nearlyDone(edit(at("day_twenty", ["shot_of_rye", ...JABS]), (c) => { enc(c).mech = { case: { sway } }; for (const st of progressSteps(enc(c).progress)) if (st.key === "take_the_saw") st.filled = true; }));
+      const done = end(noir, s, [uidOf(s, "shot_of_rye")]);
+      return { ...paid(s, done), owes: done.run.favors?.length ?? 0 };
+    };
+    expect(close(3)).toEqual({ way: "cracked", gold: 28, card: false, owes: 1 });
+    expect(close(7)).toEqual({ way: "cracked", gold: 12, card: false, owes: 0 });
+  });
+
+  it("at 10 he comes down and nobody pays", () => {
+    const s = edit(at("day_twenty", JABS), (c) => { enc(c).mech = { case: { sway: 9 } }; });
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[2]!.uid);
+    expect(paid(s, down)).toMatchObject({ gold: 0, card: false });
+    expect(down.screen.screen).not.toBe("encounter");
+  });
+});
+
+describe("Taken for a Ride", () => {
+  const ready = (s: GameState) => edit(s, (c) => { enc(c).progress.optional!.placed = enc(c).progress.optional!.def.goal.count - 1; });
+  const health = (s: GameState) => enc(s).enemies.map((e) => e.hp);
+
+  it("the wheel is 18 to everyone, you too, less your Block, and asks 1 more the next time", () => {
+    const s = ready(at("taken_for_a_ride", DUCKS));
+    const behind = play(noir, s, uidOf(s, "duck"));
+    const hit = end(noir, behind, [uidOf(behind, "duck")], true);
+    expect([hit.run.hp, health(hit)]).toEqual([70 - 13, health(s).map((h) => h - 18)]);
+    expect(see(hit).optional).toMatchObject({ filled: false });
+    expect(enc(hit).progress.optional!.def.goal.count).toBe(enc(s).progress.optional!.def.goal.count + 1);
+  });
+
+  it("with the driver down the car hits something every turn, and the way out is the brake", () => {
+    const s = at_(at("taken_for_a_ride", Array<string>(12).fill("jab")), "lester", 1);
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies.find((e) => e.enemy === "lester")!.uid);
+    expect(see(down).beats[0]!.steps.map((x) => x.name)).toEqual(["Get to the brake"]);
+    expect(see(down).optional).toBeNull();
+    const next = end(noir, down, []);
+    expect([next.run.hp, health(next)]).toEqual([70 - 18, health(down).map((h) => h - 18)]);
+  });
+
+  it("grabbed with the symbol before the last word to the driver, it puts nothing on what he has left", () => {
+    const s = edit(ready(at("taken_for_a_ride", Array<string>(12).fill("mark"))), (x) => {
+      const p = enc(x).progress;
+      p.beats[0]!.steps[0]!.placed = 4;
+      p.optional!.placed = p.optional!.def.goal.count - 1;
+      for (const e of enc(x).enemies) e.hp = 5;
+    });
+    const r = act(noir, s, { t: "endTurn", payload: spendPayload([cardUid(uidOf(s, "mark"))], false) });
+    const talk = flat(r.events).flatMap((e) => ((e.e === "placed" || e.e === "stepFilled") && e.step === "talk_the_driver_round" ? [e.e] : []));
+    expect([r.state.run.lastEncounter?.result, talk]).toEqual(["victory", ["stepFilled"]]);
+  });
+
+  it("and what the car does to you is in what the page says you lose", () => {
+    const s = ready(at("taken_for_a_ride", DUCKS));
+    const behind = play(noir, s, uidOf(s, "duck"));
+    const grab = spendPayload([cardUid(uidOf(behind, "duck"))], true);
+    expect(coming(endTurnPlan(noir, behind, grab)!)).toMatchObject({ total: 18, afterBlock: behind.run.hp - end(noir, behind, [uidOf(behind, "duck")], true).run.hp });
+    const t = at_(at("taken_for_a_ride", Array<string>(12).fill("jab")), "lester", 1);
+    const down = play(noir, t, uidOf(t, "jab"), enc(t).enemies.find((e) => e.enemy === "lester")!.uid);
+    expect(coming(endTurnPlan(noir, down, spendPayload([], false))!).afterBlock).toBe(18);
+  });
+});
+
+describe("Mrs. Abernathy Goes In", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const SWING = 8;
+  const one = (s: GameState, id: string) => enc(s).enemies.find((e) => e.enemy === id);
+  /** The second turn, when they have all taken their places. */
+  const second = (deck = DUCKS) => end(noir, at("mrs_abernathy_goes_in", deck), []);
+  const give = (s: GameState, id: string) => act(noir, s, { t: "answer", enemy: one(s, id)!.uid, card: enc(s).piles.hand[0]!.uid }).state;
+
+  it("the hatchet is for you while you hold the glass, and for whoever you give it to", () => {
+    const s = second();
+    // Hers and Regan's, who swings at you with the glass in his hand too.
+    expect(see(s).incoming.total).toBe(14 + SWING);
+    const given = give(s, "stumpy_regan");
+    expect(see(given).incoming.total).toBe(SWING);
+    const after = end(noir, given, []);
+    expect([after.run.hp, one(after, "stumpy_regan")!.hp]).toEqual([s.run.hp - SWING, one(s, "stumpy_regan")!.hp - 14]);
+  });
+
+  it("the doorman hands it back to you every turn, and with him gone it stays where you put it", () => {
+    const back = end(noir, give(second(), "stumpy_regan"), []);
+    expect(see(back).incoming.total).toBe(14 + SWING);
+    const alone = edit(second(), (c) => { const e = enc(c) as { enemies: { enemy: string }[] }; e.enemies = e.enemies.filter((x) => x.enemy !== "the_doorman"); });
+    const stays = end(noir, give(alone, "stumpy_regan"), []);
+    // Regan's own swing is all that comes at you.
+    expect(see(stays).incoming.total).toBe(SWING);
+  });
+
+  it("once you have hit her she comes at you, and she owes you nothing", () => {
+    const s = second(JABS);
+    expect(see(s).paying!.now.owes).toBe("Mrs. Abernathy");
+    const hit = play(noir, s, uidOf(s, "jab"), one(s, "mrs_abernathy")!.uid);
+    expect(see(hit).paying!.now.owes).toBeUndefined();
+    expect(see(give(hit, "stumpy_regan")).incoming.total).toBe(14 + SWING);
+  });
+
+  it("a move the room gave a man, with nothing in it, is still his when the player's copy of the fight is dealt again", () => {
+    const given = give(second(), "the_doorman");
+    const keys = (x: GameState) => legalActions(noir, x).map((l) => l.key);
+    for (let k = 1; k <= 5; k++) expect(keys(publicSample(noir, given, seed(k)))).toEqual(keys(given));
+  });
+
+  it("with both men down she goes home", () => {
+    const s = edit(second(JABS), (c) => { const e = enc(c) as { enemies: { enemy: string; hp: number }[] }; e.enemies = e.enemies.filter((x) => x.enemy !== "the_doorman"); e.enemies.find((x) => x.enemy === "stumpy_regan")!.hp = 1; });
+    const done = play(noir, s, uidOf(s, "jab"), one(s, "stumpy_regan")!.uid);
+    expect(done.run.lastEncounter?.way).toBe("passed");
+  });
+});
+
+describe("Five on the Stairs", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const s = end(noir, at("five_on_the_stairs", JABS), []);
+  const foes = (x: GameState) => enc(x).enemies.map((e) => e.hp);
+
+  it("only the front man hits, 4 and 2 more for each man behind him, and only he can be hit", () => {
+    expect(see(s).incoming.total).toBe(12);
+    const reach = legalActions(noir, s).flatMap(({ action: a }) => (a.t === "play" && a.target !== null ? [a.target] : []));
+    expect([...new Set(reach)]).toEqual([enc(s).enemies[0]!.uid]);
+  });
+
+  it("what is left of the hit that drops him lands on the next man, who steps up", () => {
+    const near = edit(s, (c) => { enc(c).enemies[0]!.hp = 2; });
+    const jab = uidOf(near, "jab");
+    const down = play(noir, near, jab, enc(near).enemies[0]!.uid);
+    const full = foes(near)[1]!;
+    const landed = foes(play(noir, s, jab, enc(s).enemies[0]!.uid))[0]!;
+    expect(foes(down)[0]).toBe(full - (foes(s)[0]! - landed - 2));
+    expect(see(down).incoming.total).toBe(10);
+  });
+});
+
+describe("Four Pieces of a Letter", () => {
+  const s = end(noir, at("four_pieces_of_a_letter", DUCKS), []);
+
+  it("has four Torn Pages in the deck for the fight alone, two books each", () => {
+    const pages = (x: GameState) => Object.values(x.run.deck).filter((c) => c.card === "torn_page").length;
+    expect(pages(s)).toBe(4);
+    const closed = nearlyDone(edit(s, (c) => { const e = enc(c); const p = Object.entries(c.run.deck).find(([, x]) => x.card === "torn_page")!; for (const z of ["window", "unseen", "discard"] as const) e.piles[z] = e.piles[z].filter((u) => u !== Number(p[0])); if (!e.piles.hand.some((h) => h.uid === Number(p[0]))) e.piles.hand.push({ uid: Number(p[0]) as never, paired: false }); }));
+    const page = enc(closed).piles.hand.find((h) => closed.run.deck[h.uid]!.card === "torn_page")!.uid;
+    const done = end(noir, closed, [page]);
+    expect(done.run.lastEncounter?.way).toBe("cracked");
+    expect(pages(done)).toBe(0);
+  });
+
+  it("the janitor burns the card you can see on top of the draw pile", () => {
+    const top = enc(s).piles.window;
+    expect(top).toHaveLength(1);
+    expect(enc(end(noir, s, [])).piles.exhausted).toContain(top[0]);
+  });
+});
+
+describe("Mrs. Toth's Furniture", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const second = (deck = DUCKS) => end(noir, at("mrs_toths_furniture", deck), []);
+  const inside = (s: GameState) => (see(s).mech as unknown as { case: { now: { things: { name: string; inside: boolean }[] } } }).case.now.things.filter((t) => t.inside).map((t) => t.name);
+
+  it("each cousin carries a thing out a turn, and what is left inside is the pay", () => {
+    const s = second();
+    expect([inside(s).length, see(s).paying!.now.says]).toEqual([6, "6 things inside"]);
+    const out = end(noir, s, []);
+    expect(inside(out)).toEqual(["Trunk", "Mattress", "His overcoat", "Sewing machine"]);
+    expect(see(out).paying!.now).toMatchObject({ says: "4 things inside", card: true });
+  });
+
+  it("one you hit puts it down and swings instead", () => {
+    const s = second(JABS);
+    const hit = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(see(hit).incoming.total - see(s).incoming.total).toBe(10);
+    expect(inside(end(noir, hit, []))).toHaveLength(5);
+  });
+
+  it("the optional step carries the last one back in, and asks 1 more the next time", () => {
+    const out = end(noir, second(), []);
+    const back = end(noir, edit(out, (c) => { enc(c).progress.optional!.placed = 1; }), [enc(out).piles.hand[0]!.uid], true);
+    // One back in, and then two more carried out.
+    expect(inside(back)).toHaveLength(3);
+    expect(see(back).optional).toMatchObject({ filled: false, size: 3 });
+  });
+
+  it("with the flat empty the movers go home", () => {
+    let s = second();
+    for (let i = 0; i < 3; i++) s = end(noir, s, []);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["marshal_odom"]);
+    expect(see(s).paying!.now.says).toBe("An empty flat");
+  });
+});
+
+describe("the old cases, each with a line of its own (fights.md 6)", () => {
+  const LONG = Array<string>(24).fill("duck");
+  /** A lens and a key each. */
+  const GUMSHOES = Array<string>(24).fill("gumshoe");
+  const foes = (s: GameState) => enc(s).enemies.map((e) => e.cast ?? e.enemy);
+  /** The step `key` filled, by one of the cards in hand that shows what it asks for. */
+  const fill = (s: GameState, key: string): GameState =>
+    end(noir, edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === key) st.placed = st.def.goals.flatMap((g) => (g.goal === "symbols" ? [g.count - 1] : []))[0]!; }), [enc(s).piles.hand[0]!.uid]);
+
+  it("Down in the Wine Cellar: each rat standing as the turn ends eats 1 of the candle, and once it is gone every rat bites twice", () => {
+    const left = (s: GameState) => (see(s).mech as unknown as { case: { now: { left: { n: number } } } }).case.now.left.n;
+    const s = at("wine_cellar", LONG, 200);
+    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "goon"]);
+    const two = end(noir, s, []);
+    expect([left(s), left(two)]).toEqual([6, 3]);
+    const bites = (x: GameState) => see(x).enemies.filter((e) => e.enemy === "sewer_rat").map((e) => e.intent?.text);
+    expect(bites(two).every((t) => !/x2/.test(t ?? ""))).toBe(true);
+    const dark = end(noir, two, []);
+    expect(left(dark)).toBe(0);
+    expect(bites(dark).filter((t) => /Bite/.test(t ?? "")).every((t) => /x2/.test(t!))).toBe(true);
+  });
+
+  it("The Ashworth Study: the butler never swings, and a key keeps his hand off the bell; what Augie finds brings the driver", () => {
+    const two = end(noir, at("ashworth_study", GUMSHOES), []);
+    expect(foes(end(noir, two, []))).toEqual(["butler", "the footman", "goon"]);
+    expect(foes(fill(two, "search_the_study"))).toContain("the Ashworths' driver");
+  });
+
+  it("The Packard on Pier Nine: a turn that puts nothing on the crates takes 1 off them", () => {
+    const inside = fill(at("the_gray_homburg", GUMSHOES, 200), "the_new_padlock");
+    const some = edit(inside, (c) => { progressSteps(enc(c).progress).find((x) => x.key === "the_crates")!.placed = 2; });
+    const on = (x: GameState) => progressSteps(enc(x).progress).find((y) => y.key === "the_crates")!.placed;
+    // Put on it this turn it stays; left alone the next, it is 1 less.
+    const kept = end(noir, some, []);
+    expect([on(kept), on(end(noir, kept, []))]).toEqual([2, 1]);
+  });
+
+  it("No Name on the Tag: each Ragpicker put down fills 1 on the open step", () => {
+    const s = edit(at("a_clean_pair_of_hands", ["jab", ...GUMSHOES]), (c) => { enc(c).enemies[0]!.hp = 1; });
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(progressSteps(enc(down).progress).find((x) => x.key === "the_coat_lining")!.placed).toBe(1);
+    // The screen says so of the last of them too: his sack closes the case by its steps.
+    const last = edit(fill(at("a_clean_pair_of_hands", GUMSHOES), "the_coat_lining"), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); progressSteps(enc(c).progress).find((x) => x.key === "who_he_was")!.placed = 4; });
+    expect(see(last).ifCleared?.then).toBe("cracked");
+  });
+
+  it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {
+    const s = at("night_court", ["jab", "jab", "jab", ...GUMSHOES]);
+    const up = (x: GameState) => legalActions(noir, x).some(({ action: a }) => a.t === "play" && a.target === enc(x).enemies[0]!.uid);
+    expect(up(s)).toBe(false);
+    expect(see(s).enemies[0]!.traits?.map((t) => t.name)).toEqual(["The sergeant is watching"]);
+    const told = edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === "junes_story") { st.placed = 9; st.filled = true; } });
+    expect([up(told), see(told).enemies[0]!.traits ?? []]).toEqual([true, []]);
+  });
+
+  it("The Shell Game: his take is the pay, 6 less every turn", () => {
+    const s = at("shell_game_act1", LONG);
+    expect(foes(s)).toEqual(["the shell man", "the muscle", "the beat cop"]);
+    expect([see(s).paying?.now.gold, see(end(noir, s, [])).paying?.now.gold]).toEqual([36, 30]);
+  });
+
+  it("A Truck Off Pier Nine: the water costs 4 more every turn, and a symbol no step takes is a bottle, until there are no more", () => {
+    const CASE = "a_truck_off_pier_nine_act1";
+    const two = end(noir, at(CASE, LONG), []);
+    const three = end(noir, two, []);
+    expect([see(two).incoming.total, see(three).incoming.total, see(end(noir, three, [])).incoming.total]).toEqual([8, 12, 16]);
+    // Lips: the cab door asks for a boot or a key.
+    const s = at(CASE, Array<string>(40).fill("sweet_talk"));
+    const fished = (from: GameState) => end(noir, from, enc(from).piles.hand.slice(0, 2).map((x) => x.uid)).run.gold - from.run.gold;
+    expect(fished(s)).toBe(6);
+    expect(fished(edit(s, (c) => { enc(c).mech = { ...enc(c).mech, case: { out: 7 } }; }))).toBe(3);
+  });
+
+  it("Rats in the Coal Cellar: each bites for as many rats as there are, so one put down takes a bite off all of them", () => {
+    const two = hold(end(noir, at("rats_in_the_coal_cellar_act1", ["jab", ...LONG]), []), ["jab"]);
+    const bites = (s: GameState) => see(s).enemies.filter((e) => e.name.startsWith("Sewer Rat")).map((e) => e.intent?.text);
+    expect(bites(two)).toEqual(["Bite 4", "Bite 4", "Bite 4", "Bite 4"]);
+    expect(bites(play(noir, two, uidOf(two, "jab"), enc(two).enemies[0]!.uid))).toEqual(["Bite 3", "Bite 3", "Bite 3"]);
+  });
+
+  it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
+    const three = end(noir, end(noir, at("the_paddy_wagon_act1", LONG), []), []);
+    const bull = see(three).enemies.find((e) => e.enemy === "bull_on_the_take")!;
+    expect(bull.intent).toMatchObject({ answer: { gold: 8 } });
+  });
+
+  it("Dips on the Trolley: what you don't block costs 2 gold a point, and health when that is gone", () => {
+    const two = end(noir, at("dips_on_the_trolley_act1", LONG), []);
+    const due = see(two).incoming.total;
+    expect(due).toBeGreaterThan(0);
+    const purse = (gold: number) => { const s = edit(two, (c) => { c.run.gold = gold; }); const after = end(noir, s, []); return [s.run.hp - after.run.hp, s.run.gold - after.run.gold]; };
+    expect(purse(100)).toEqual([0, 2 * due]);
+    expect(purse(5)).toEqual([due - 3, 5]);
+  });
+
+  it("Twelve Dollars and a Watch: each hit of the Peacoat's that draws blood gives him 1 Grit", () => {
+    let s = at("twelve_dollars_and_a_watch", LONG, 300);
+    const he = () => enc(s).enemies.find((e) => e.enemy === "peacoat");
+    for (let t = 0; t < 6 && (he()?.statuses.grit ?? 0) === 0; t++) s = end(noir, s, []);
+    expect(he()!.statuses.grit).toBe(2);
+  });
+
+  it("The School on Cable Street: the Professor takes half while one of his boys is standing", () => {
+    let s = at("the_school_on_cable_street", Array<string>(24).fill("jab"), 300);
+    for (let t = 0; t < 4 && !foes(s).includes("professor"); t++) s = end(noir, s, []);
+    const he = (x: GameState) => enc(x).enemies.find((e) => e.enemy === "professor")!;
+    const hit = (x: GameState) => { const bare = edit(x, (c) => { he(c).block = 0; }); return he(bare).hp - he(play(noir, bare, enc(bare).piles.hand[0]!.uid, he(bare).uid)).hp; };
+    const alone = edit(s, (c) => { const e = enc(c) as { enemies: { enemy: string }[] }; e.enemies = e.enemies.filter((x) => x.enemy === "professor"); });
+    expect(hit(s)).toBe(Math.ceil(hit(alone) / 2));
+  });
+
+  it("Big Sal: he counts his money only on a turn he is not hit", () => {
+    let s = at("big_sals_back_office", Array<string>(24).fill("jab"), 300);
+    const he = (x: GameState) => see(x).enemies.find((e) => e.enemy === "big_sal");
+    for (let t = 0; t < 8 && !/Count the Money/.test(he(s)?.intent?.text ?? ""); t++) s = end(noir, s, []);
+    expect(he(s)!.intent!.text).toMatch(/10 Block and 4 Grit/);
+    expect(he(play(noir, s, enc(s).piles.hand[0]!.uid, he(s)!.uid))!.intent!.text).toMatch(/Shakedown/);
+  });
+});
+
+/** The hand made these cards, each a different one of the deck's. */
+const hold = (s: GameState, cards: string[]): GameState => {
+  const left = Object.values(s.run.deck).map((c) => [c.uid, c.card] as const);
+  return setHand(s, cards.map((card) => left.splice(left.findIndex((x) => x[1] === card), 1)[0]![0]));
+};
+
+describe("Coffee in the Jungle", () => {
+  const CASE = "coffee_in_the_jungle_act1";
+  const [NEW_MAN, KID, PARTNER, STIFF] = [0, 1, 2, 3];
+  /** Turn 2, the first the men can be spoken to, with this in hand. */
+  const second = (hand: string[]) => hold(end(noir, at(CASE, ["sweet_talk", "sweet_talk", "jab", "case_file", ...DUCKS]), []), hand);
+  const foe = (s: GameState, name: string) => see(s).enemies.find((e) => e.name === name);
+  const pour = (s: GameState, name: string) => act(noir, s, { t: "answer", enemy: foe(s, name)!.uid, card: enc(s).piles.hand[0]!.uid }).state;
+  const gritOf = (s: GameState) => enc(s).enemies[NEW_MAN]!.statuses["grit" as never] ?? 0;
+
+  it("the new man passes you his bottle before your second turn, and nobody has hurt you", () => {
+    const s = end(noir, at(CASE, DUCKS), []);
+    expect(s.run.hp).toBe(70);
+    expect(enc(s).piles.hand.map((h) => s.run.deck[h.uid]?.card)).toContain("sneaky_pete");
+  });
+
+  it("a lips sits a man down for good, and gives the new man Grit", () => {
+    const s = second(["sweet_talk", "sweet_talk"]);
+    const was = gritOf(s);
+    const one = pour(s, "The Bindle Stiff");
+    expect(foe(one, "The Bindle Stiff")).toBeUndefined();
+    expect(gritOf(one) - was).toBe(3);
+    expect(one.run.hp).toBe(s.run.hp);
+  });
+
+  it("one you have hit wants none of it, that turn or later", () => {
+    let s = second(["jab", "sweet_talk"]);
+    s = play(noir, s, uidOf(s, "jab"), enc(s).enemies[KID]!.uid);
+    expect(foe(s, "The Road Kid")!.intent).toMatchObject({ text: "Jostle 12" });
+    expect(foe(s, "The Road Kid")!.intent!.answer ?? null).toBeNull();
+    const next = end(noir, edit(s, (c) => { c.run.hp = 60; }), []);
+    expect(foe(next, "The Road Kid")!.intent!.answer ?? null).toBeNull();
+    expect(foe(next, "The Partner")!.intent!.answer).toMatchObject({ symbol: "lips" });
+  });
+
+  it("with all three sitting the new man comes clean, and what he says fills the step", () => {
+    const s = edit(second(["sweet_talk"]), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.filter((_, i) => i !== KID && i !== PARTNER); });
+    const alone = pour(s, "The Bindle Stiff");
+    expect(STIFF).toBe(3);
+    expect(foe(alone, "The New Man")!.intent!.text).toContain("Comes Clean");
+    expect(see(alone).incoming.total).toBe(0);
+    const told = end(noir, alone, []);
+    expect(progressSteps(enc(told).progress).map((x) => x.filled)).toEqual([true, false]);
+    expect(end(noir, told, []).run.lastEncounter?.way).toBe("cracked");
+  });
+
+  it("the new man put down, his bindle is yours", () => {
+    const s = edit(second(["jab", "case_file", "sweet_talk"]), (c) => { enc(c).enemies[NEW_MAN]!.hp = 1; progressSteps(enc(c).progress)[0]!.placed = 3; });
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[NEW_MAN]!.uid);
+    const after = end(noir, down, [uidOf(down, "case_file"), uidOf(down, "sweet_talk")]);
+    expect(after.run.lastEncounter?.way).toBe("cracked");
+  });
+});
+
+describe("Chalk on the Water Tower", () => {
+  const drink = (s: GameState) => act(noir, s, { t: "mech", id: "case", payload: "buy:the_mark_by_matchlight" } as never).state;
+  const tower = () => edit(at("chalk_on_the_water_tower", ["case_file", ...DUCKS]), (c) => { c.run.gold = 60; });
+  const goons = (s: GameState) => see(s).enemies.filter((e) => e.name === "Goon").length;
+
+  it("a drink a turn buys the brakeman's memory, and his song brings one more man", () => {
+    const s = drink(tower());
+    expect([s.run.gold, see(s).beats[0]!.steps[0]!.placed]).toEqual([54, 1]);
+    expect(goons(s)).toBe(2);
+    expect(legalActions(noir, s).some((a) => a.action.t === "mech")).toBe(false);
+    const two = drink(end(noir, s, []));
+    expect(see(two).beats[0]!.steps[0]!.placed).toBe(2);
+    expect(goons(two)).toBe(3);
+    // The yard has no more than three to send.
+    expect(goons(drink(end(noir, two, [])))).toBe(3);
+  });
+});
+
+describe("Smoke Over Tar Street", () => {
+  it("each turn the smoke takes one more card off your draw, and leaves you two, until her door is open", () => {
+    let s = at("smoke_over_tar_street", Array<string>(30).fill("peephole"));
+    const hands = [enc(s).piles.hand.length];
+    const on = () => { s = end(noir, edit(s, (c) => { c.run.hp = 70; }), []); hands.push(enc(s).piles.hand.length); };
+    for (let i = 0; i < 3; i++) on();
+    expect(hands).toEqual([4, 3, 2, 2]);
+    // The door let go: the smoke is out of it, and you draw all you ever did. The fire comes at you instead.
+    s = end(noir, nearlyDone(s), enc(s).piles.hand.slice(0, 2).map((x) => x.uid));
+    expect(see(s).beats.map((b) => b.steps[0]!.filled)).toEqual([true, true, false]);
+    expect([enc(s).piles.hand.length, see(s).incoming.total]).toEqual([5, 8]);
   });
 });

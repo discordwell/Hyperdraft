@@ -18,6 +18,8 @@ import { spendLimit } from "./turn.ts";
 import { deadSpendable } from "./drunk.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { putAway } from "./held.ts";
+import { inPurse } from "./energy.ts";
+import { noteSpent } from "./zones.ts";
 
 /** What stops the action this enemy shows, at its price now; null when nothing does, or he is not about to act. */
 export function answerOf(es: EncSim, e: EnemyState): Answer | null {
@@ -64,6 +66,7 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null): voi
     enc.paidOff = { ...enc.paidOff, [uid]: (enc.paidOff?.[uid] ?? 0) + 1 };
     log.emit({ e: "answered", enemy: uid, card: null, gold: a.gold });
     log.emit({ e: "gold", delta: -a.gold, after: run.gold });
+    inPurse(es);
     hesitate(es, uid);
     runFoeAnswered(es, uid);
     return;
@@ -73,7 +76,7 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null): voi
   const paired = held.paired;
   enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
   log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0 });
-  enc.spent = (enc.spent ?? 0) + 1;
+  noteSpent(es, [held.uid]);
   putAway(es, held.uid);
   hesitate(es, uid);
   runFoeAnswered(es, uid);

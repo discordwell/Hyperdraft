@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CaseId, EnemyId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -24,7 +24,7 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
-import { ruleOf } from "../../mechanics/cage/foes/index.ts";
+import { putsOf, ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
@@ -50,7 +50,8 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
+import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -733,13 +734,13 @@ describe("Hype in a deck that reads none", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin and Wait For It in a deck where no card read
   // Hype, no Hype count was on the page: Wait For It played, Block rose, and the Hype it gained showed nowhere.
   it("draws the Hype a card raised, says behind its hover what would turn it into something, and states it in the facts", () => {
-    let s = fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "duck", "surprise", "surprise", "hello"]);
+    let s = fightOf("moths", [...STARTER, "reaction_shot"], ["reaction_shot", "duck", "surprise", "surprise", "hello"]);
     expect(render(s).markup).not.toContain(`data-value-of="${VALUE.hype}"`);
-    s = play(s, "wait_for_it");
+    s = play(s, "reaction_shot");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    // The Hype Wait For It gives, by its own card (A3 r1: 3, where it gave 2).
-    const raised = KINDS.wait_for_it.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    // The Hype Reaction Shot gives with nothing in the cage, by its own card (Wait For It pays as the turn ends, 2026-12-22).
+    const raised = KINDS.reaction_shot.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
     expect(raised).toBeGreaterThan(0);
     expect(o.hype).toBe(raised);
     const { markup } = render(s);
@@ -865,21 +866,24 @@ describe("the cards Wait For It leaves", () => {
       most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
     }
     expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
-    expect(most.every((x) => x.exhausted === 0)).toBe(true);
+    // Wait For It alone is used up.
+    expect(most.every((x) => x.exhausted === 1)).toBe(true);
     expect(most[most.length - 1]!.box).toEqual([]);
   });
 });
 
 describe("a card a thing took", () => {
-  it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
+  it("is in the net at that thing's side, named by its hover, and is in no pile and not in the Cardboard Box", () => {
     const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
     const o = engine.observe(s) as BeastObs;
     const t = client.facts.truth(o);
     expect([t[VALUE.box], t[VALUE.exhausted], client.facts.where?.(o)[`card:${hand[4]}`]]).toEqual([0, 0, undefined]);
     const { markup } = render(s);
     expect(markup).not.toContain('data-card-zone="box"');
-    expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
-    expect(markup).toContain("He holds Put Up Bars.");
+    expect(markup).toContain('data-net="1"');
+    expect(markup).toContain("has Put Up Bars.");
+    // The net on his body is its one sign: his plate has no second (plate-signs.ts `wornBy`).
+    expect(markup).not.toContain(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`);
   });
 });
 
@@ -997,7 +1001,7 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
   });
 
-  it("shows a card held what aiming it there does to the next move: SCP-173's lost and back, SCP-096's two harder", () => {
+  it("shows a card held what aiming it there does to the next move: SCP-173's lost and back, SCP-096's run at him", () => {
     const f = foeFight(["scp_173", "moth"], ["surprise", "duck"]);
     const [aimed, duck] = [`play:${f.hand[0]}:e${f.things[0]}`, `play:${f.hand[1]}`];
     const previews = (g: FoeFight) => engine.observe(g.s as BeastState).turn!.previews;
@@ -1008,22 +1012,18 @@ describe("a thing whose own rule stops or changes its move", () => {
     const shy = encOf(crying).enemies[0]!.uid as unknown as number;
     const o = engine.observe(crying);
     const hits = (i: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null | undefined): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit!] : []));
-    const now = o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as unknown as number) === shy)! : null;
-    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual(hits(now!.intent).map((n) => n + 2));
+    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual([12]);
   });
 
-  // Regression (the same order): SCP-096's hits grew with each card aimed at it, and no word on the page said why.
-  it("says why SCP-096's hits grow, on its count and on its hit, and each SCP's hover says its rule", () => {
-    const s = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
-    const shy = encOf(s).enemies[0]!.uid as unknown as number;
-    const { markup } = render(play(s, "surprise", shy));
-    expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
+  it("says why O-5's hits grow, and each SCP's rule on its hover", () => {
+    expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
-    for (const [key, room, rule] of [["scp_096", "room_096", "each card you aim at it makes its hits 2 harder."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
+    for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
       const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
       expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
       expect(traitsLine(thingId(key as ThingKey))).toBeNull();
-      expect(ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+      // One that puts a move in says the first of its rule with its moves there.
+      expect(putsOf(thingId(key as ThingKey))?.says ?? ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
     }
   });
 });
@@ -1189,15 +1189,42 @@ describe("a thing's hover", () => {
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
   });
 
+  // Regression (2026-12-22): the Drain Hands' hover told of two ways they open in other fights, four lines of its twelve, and
+  // at 1024 by 768 it lay over the cage's prices.
+  it("says what this fight has it open with, once, and nothing of how it opens in others", () => {
+    const g = gameAt(null);
+    // One that makes its order's own first move twice (the Fence Walker's) can't be told apart by the move it makes.
+    const inOrder = (enemy: EnemyId, id: ActionId | undefined): boolean => { const { then } = g.content.enemies[enemy]!.pattern; return id !== undefined && then.kind === "cycle" && then.order.includes(id); };
+    const slots = Object.values(g.content.cases).flatMap((c) => c.enemies).filter((s) => (s.opensWith ?? []).length > 0 && !inOrder(s.enemy, s.opensWith![0]));
+    expect(slots.length).toBeGreaterThan(0);
+    for (const { enemy, opensWith } of slots) {
+      const [first, second] = opensWith!;
+      const nameOf = (id: ActionId) => g.content.enemies[enemy]!.pattern.actions.find((a) => a.id === id)!.name;
+      const opening = movesLine(enemy as string, g, first)!;
+      expect(opening, enemy).toMatch(/^After this move /);
+      if (second !== undefined) expect(opening, enemy).toContain(`After this move comes ${nameOf(second)}`);
+      const { then } = g.content.enemies[enemy]!.pattern;
+      const later = movesLine(enemy as string, g, then.kind === "cycle" ? then.order[0] : then.options[0]!.action)!;
+      expect(later, enemy).not.toContain("After this move");
+      for (const line of [opening, later, movesLine(enemy as string, g)!]) expect(line, enemy).not.toContain("some fights");
+    }
+  });
+
   // Regression (A4 r3, the fixer, 2026-12-21; LN746): the content gave the gate's things what A Hundred Days does to them,
   // and Act 1's boss his antimemetic field, as traits, and no page of the game drew a trait, so neither was on the screen.
-  it("says its traits after its moves: what A Hundred Days does to the Doorman, and the Grey Man's field", () => {
+  // The coordinator, 2026-12-22: ten lines at most (plate-signs.test.tsx), so of the Doorman's five the hover says the first
+  // and his wiki page says them all.
+  it("says what its kind does first: the Doorman's first trait, with every one on his page, and the Grey Man's field", () => {
     const g = gameAt(null);
     const doorman = g.content.enemies[BOSSES_LATER.enemies.doorman]!;
     expect(traitsLine(doorman.id as string)).toContain(HUNDRED_DAYS_ON.gate_one.says);
     // Regression (2026-12-22): a trait that ends in his own words had a second full stop after them.
     expect(traitsLine(doorman.id as string)).not.toMatch(/[.!?]"\./);
-    expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(HUNDRED_DAYS_ON.gate_one.says);
+    const [first] = doorman.traits!;
+    expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(`${first!.name}: ${first!.says}`.replaceAll('"', "&quot;"));
+    const page = foeRules(g, doorman).join("\n");
+    for (const t of doorman.traits!) expect(page).toContain(`${t.name}: ${t.says}`);
+    expect(page).not.toMatch(/[.!?]"\./);
     const boss = laterFight(fightId("boss"));
     const grey = encOf(boss).enemies.find((e) => g.content.enemies[e.enemy]!.traits?.some((t) => t.name === FIELD_NAME) === true);
     expect(grey, "the Grey Man stands in Act 1's boss room").toBeDefined();

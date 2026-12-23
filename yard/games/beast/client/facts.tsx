@@ -23,6 +23,7 @@
 // Director and its end, Act 3 to the front gate and Day One; the cover's past videos and book show a device that played
 // the frames' own finished runs. Every page reads content through the run's own game (acts.ts `gameOf`, `gameAt`).
 
+import { CRISP } from "../mechanics/cage/tuning.ts";
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
@@ -110,6 +111,10 @@ function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] 
   const uid = uidOf(x.uid);
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
+  // What sleeps in a room one hand long, and what a harder one hits him for (one-hand.tsx `idleSign`).
+  const room = turn?.cage.oneHand;
+  const still = room?.asleep.includes(uid) === true ? "asleep" : room?.behind.includes(uid) === true ? "lost" : null;
+  if (still !== null) return { unread: false, chips: [{ glyph: still, n: null, times: 1 }] };
   const i = x.intent;
   if (i === null) return null;
   if (i.hesitate) return { unread: false, chips: [{ glyph: "lost", n: null, times: 1 }] };
@@ -185,7 +190,7 @@ export const facts: FactsTable<Shape> = {
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
     // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
-    if (e.pending === null) t[VALUE.free] = freeNow(e.hand, toPlay);
+    if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, toPlay);
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);
@@ -214,10 +219,8 @@ export const facts: FactsTable<Shape> = {
       }
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
-    // Each end of the turn offered now: the health it takes and the things it lets out; and the hits after the press.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
-    const pressed = o.turn?.ends.find((x) => x.payload === "press");
-    if (pressed !== undefined) Object.assign(t, { [VALUE.hits]: pressed.hits.total, [VALUE.hitsPast]: pressed.hits.afterBlock });
+    // Each end of the turn offered now: the health it takes in all, the things it lets out and the bars it breaks or leaves.
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
@@ -783,7 +786,8 @@ export function script(variant: string | null = null): { readonly frames: readon
       }
       reward(s);
       if (o.screen.view === "fence") shopFrames(s);
-      else if (o.screen.view === "study") once("study", () => push("study", pastScenes(s)));
+      // Ruth's page, which goes back to the Rest room's choice; a "?" room's prize opens a page of the same view that does not.
+      else if (o.screen.view === "study" && o.screen.back === true) once("study", () => push("study", pastScenes(s)));
       s = press(s, choiceOf(o, route));
     }
     if (s.screen.screen !== "over" && s.run.act === 1) throw new Missed("the run did not end Act 1");
@@ -1335,6 +1339,17 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
     const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
     if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
+    // The deal that holds one card, as far in as Buffering may be the next: its odds stand where the free cards are counted.
+    const holds = dealsOf(game).find((d) => d.id === "one-more-crisp");
+    if (holds !== undefined) {
+      const next = (s: S): S => {
+        const l = packObs(s).legal.find((x) => x.action.t === "play");
+        return l === undefined ? s : press(s, asKey(l.key));
+      };
+      let s = enter(fight("moths"), { variant: holds.tuning, seed: RUN_SEED, difficulty: "hard" });
+      for (let i = 0; i < CRISP.safe && (cageIn(s)?.next?.stops ?? 0) === 0; i++) s = next(s);
+      push("fight-deal-one", s);
+    }
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {

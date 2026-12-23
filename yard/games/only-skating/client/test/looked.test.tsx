@@ -42,6 +42,7 @@ import { FOES, STARTER, fight, foe } from "../../content/keys.ts";
 import { MAP } from "../../content/map.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
+import { heldOf } from "../../mechanics/line/fit.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
@@ -49,7 +50,7 @@ import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { sumWords } from "../line.tsx";
-import { debtMeans } from "../offer.tsx";
+import { DEBT_MEANS } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
@@ -98,7 +99,7 @@ const lay = (s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[])
 const handUid = (_g: unknown, s: GameState, k: CardKey): number => uidInHand(s, k);
 const fightOf = (key: string, deck: readonly CardKey[], opts: Parameters<typeof fightIn>[3] = {}): GameState => fightIn(game, key, deck, { seed: SEED, ...opts });
 const troopers = (opts: Parameters<typeof fightIn>[3] = {}): GameState => fightOf(fight("a1-first-boots"), STARTER, opts);
-/** The troopers while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The troopers while she owes the Carver: his Bailiff walks in on the first turn. */
 const owing = (): GameState => troopers({ debt: (r: DebtRun): DebtRun => owingRun(r, [blessingOfGod("spin")]) });
 
 const frame = (id: string): GameState => script().frames.find((f) => f.id === id)!.save as GameState;
@@ -117,7 +118,6 @@ describe("a moment of the gods", () => {
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
     expect(saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null)).toEqual({ ev: "seen", n: 1 });
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
-    expect(saidAt(at(mech(DEBT_EV.cut), [{ beat: "hold" }]), null)).toEqual({ ev: "cut", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
@@ -125,7 +125,7 @@ describe("a moment of the gods", () => {
     expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said, answer: null }).said).toBeNull();
   });
 
-  it("is laid on the let-go's own cue in a 720 that ends the fight, before the page cuts", () => {
+  it("is laid on the let-go's own cue in a 720 that ends the fight, and his Bailiff's coming over after it, before the page cuts", () => {
     // The Carver's debt, his Bailiff standing beside one Captain at 1 health; four spins on the bar from tricks that score,
     // so the 720 fells the Captain, the debt goes and its Bailiff with it, and the fight is over.
     const spin = tricksOf("spin").find((k) => (lineData(k)?.points[0] ?? 0) > 0)!;
@@ -145,7 +145,7 @@ describe("a moment of the gods", () => {
     if (!r.ok) throw new Error("refused");
     const shown = playerEvents(r.events, observe(game, s), observe(game, r.state)) as unknown as Log<GameEvent>;
     const fold = (v: ReturnType<typeof playerView>, e: GameEvent) => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
-    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [] });
+    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [], held: heldOf([]) });
     const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(observe(game, r.state)), before: skate(observe(game, s)), timing: { level: "light", reach: () => 0 } }, "normal").cues;
     let said = null as ReturnType<typeof saidAt>;
     const seen: (string | null)[] = [];
@@ -156,7 +156,7 @@ describe("a moment of the gods", () => {
     const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "cut"));
     expect(cut).toBeGreaterThan(0);
     expect(seen.slice(0, cut)).toContain("letGo");
-    expect(seen[cut - 1]).toBe("letGo");
+    expect(seen[cut - 1]).toBe("turned");
     expect(seen[cut]).toBeNull();
   });
 
@@ -304,8 +304,7 @@ describe("the debt's price", () => {
   // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of what a debt does.
   // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
-    const arm = engine.observe(owing()).gods.arm;
-    const means = debtMeans(arm);
+    const means = DEBT_MEANS;
     for (const id of ["stash", "rest-offer"]) {
       const m = page(frame(id));
       const shown = tagsWith(m, "data-blessing").filter((t) => t.tag.startsWith("<button"));
@@ -321,7 +320,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], yours: [], line: null })!.tip).toContain(means);
   });
 });
 

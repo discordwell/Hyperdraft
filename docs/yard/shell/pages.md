@@ -42,6 +42,13 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## The title over a saved run
+
+`goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
+stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won has only its ending left: SEE THE ENDING, after
+NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
+label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
+
 ## A card's face
 
 A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
@@ -50,8 +57,25 @@ nothing else holds the words does the picture go. A game whose player reads the 
 its words are kept at: they go under it, down to 12 px, only to keep the picture.
 
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
+- A card prints its rules in the letters of what it stands in, so inside a button (a reward, a shop) it takes the display face
+  and in the deck's list the body's. `card` in the skin's `fonts.faces` names one face for them wherever the card stands.
 - `roomyRow` (`src/ui/hand.ts`) stands a hand as large as its row allows. `handRow` lays the same cards smaller, then as a fan,
   when there are too many.
+
+## The hand
+
+`<Hand>` (`src/ui/hand/Hand.tsx`) is one hand for every game: the row, the look at one card, the places a card can go, the drag,
+the click that picks up and the click that plays, the number keys, and the questions a hand is asked ("Exhaust 2 cards"). It is
+drawn once over the whole page, after the table. The game says which cards it holds and every way each can go now (`HandCard`),
+where the row, the open table and the places stand, and keeps which card is up in its own state.
+
+- `layHand` (`lay.ts`) lays the row: whole cards while their rules can be read, then narrow faces (cost, picture, name and what
+  it gives), then a fan.
+- A card that can't be played has its reason in `why`, and it is said when the card comes back.
+- `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
+- `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
+
+In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
 
 ## A thing offered
 

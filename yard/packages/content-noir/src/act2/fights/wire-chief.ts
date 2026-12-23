@@ -1,5 +1,6 @@
 // The Wire Chief (docs/yard/four-dollars/fights.md, 34): a man who listens to every line in Harrow. What you pitched last
-// turn he has heard, so it counts for nothing in this one, and each turn he rings somebody else to come and see you.
+// turn he has heard, so it counts for nothing in this one, and each turn he rings somebody else to come and see you. Get
+// round him and you hear what he hears; beat him and the callers hang up.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -11,6 +12,8 @@ import type { Fight } from "../fight.ts";
 const WIRE_CHIEF = caseId("the_wire_chief");
 const VOSS = enemyId("cyril_voss");
 
+/** The calls you hear while you have his headset on, one of which you may take. */
+const OVERHEARD = 3;
 /** How many stand in the vault at once, himself among them. */
 const HOLDS = 5;
 
@@ -27,21 +30,21 @@ const people: readonly EnemyDef[] = [
 export const wireChief: Fight = {
   kase: {
     id: WIRE_CHIEF, name: "The Wire Chief", act: 2, tier: "elite", street: false,
-    mech: says("A symbol you pitched last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
+    mech: says("A symbol you spent last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard", by: VOSS, calls: OVERHEARD } }),
     place: { plate: "bg/case/the_wire_chief", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VOSS }, says: "Say something new. I've heard the rest." },
     people: [],
     enemies: [slot(PRECINCT_DICK), slot(TORPEDO), slot(VOSS)],
     waves: rung as [ReturnType<typeof wave>, ...ReturnType<typeof wave>[]],
     // The longer you are on the line, the more of them know where you are.
-    scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet, quiet], [action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)])]) },
+    scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet], [action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)])]) },
     beats: [
       together(
         step("your_own_line", "Your own line", [symbols(6, "lens", "key"), defeat(VOSS)], { at: 0.36, pose: "key", subject: { thing: "the brass board", at: 0.51 } }),
         step("tell_him_something_new", "Tell him something new", [symbols(7, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
       ),
     ],
-    optional: null, rival: null, onClose: [eliteTake], followUps: [],
+    optional: null, rival: null, onClose: [eliteTake, { op: "if", cond: { cond: "compare", of: { count: "mech", id: "case", of: "on the line" }, atLeast: 1 }, then: [{ op: "reward", grant: { grant: "nextLead", from: OVERHEARD } }], else: [] }], followUps: [],
   },
   enemies: people,
   leads: [

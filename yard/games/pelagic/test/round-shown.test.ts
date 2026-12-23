@@ -10,7 +10,7 @@ import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
-import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
+import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { leftOf } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
@@ -38,7 +38,7 @@ function dice(seed: number): (n: number) => number {
 
 const CARDS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true && cardOf(game, k)?.kind !== "source");
 const KEEPSAKES = Object.keys(SLICE_KEEPSAKES).filter((k) => NAMED_KEEPSAKES[k]!.waits === undefined).map(idOf);
-const WITH_KIN = FIGHTS.filter((f) => Object.keys(FIGHT_SPECS[f.key]!.kin).length > 1);
+const WITH_KIN = FIGHTS.filter((f) => Object.keys(FIGHT_SPECS[f.key]!.kin).length > 1 || FIGHT_SPECS[f.key]!.every !== undefined);
 const SOURCES = ["source_glow", "source_drift", "source_heat"];
 
 const says = (t: Told): string => JSON.stringify([t.ev, t.n, t.who ?? null, t.foe ?? null]);
@@ -58,14 +58,29 @@ function someOrders(g: Game, s: GameState, roll: (n: number) => number): string 
 
 /** With nobody in the way each strike lands as the number over it, while Maren has the health for it. */
 function numbersHold(at: string, s: GameState): void {
-  const strikes = shownStrikes(read(game, s));
+  const es = read(game, s);
+  const strikes = strikesOn(es, fallOf(es)!, []);
   const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
-  // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends strikes for less or not at all.
-  if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
-  const lands = strikes.map((x) => x.amount);
+  // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends, or that a card dropped then makes miss, strikes for less or not at all;
+  // and Carmine, felled as her turn ends, eats his pack before it strikes.
+  if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || t.ev === "missed" || t.ev === "second" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
+  // Nor does one that Carmine eats first.
+  const eaten = new Set(idle.told.flatMap((t) => (t.ev === "meal" && t.who !== undefined && "e" in t.who ? [t.who.e] : [])));
+  const lands = strikes.flatMap((x) => (typeof x.ref !== "string" && eaten.has(x.ref) ? [] : [x.amount]));
   // What fells her stops at the health she has by then, which a keepsake may have mended as her turn ended.
   if (lands.reduce((a, b) => a + b, 0) >= s.run.hp) return;
   expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
+}
+
+/** Who each was before it left and joined again in this round (Beaked Whale, Argonaut), since a body that joins has a number of its own. */
+function joinedAgain(told: readonly Told[]): (id: number) => number {
+  const was = new Map<number, number>();
+  told.forEach((t, i) => {
+    const next = told[i + 1];
+    if (t.ev === "leave" && next?.ev === "join" && next.was?.key === t.was?.key) was.set(next.n, t.n);
+  });
+  const first = (id: number): number => (was.has(id) ? first(was.get(id)!) : id);
+  return first;
 }
 
 type Seen = { ends: number; blocks: number; strikes: number; same: number };
@@ -107,7 +122,8 @@ function playOne(seed: number, seen: Seen): void {
       const r = step(game, s, { t: "endTurn", payload }, { events: true });
       if (!r.ok) throw new Error(`${text}: refused: ${r.rejected.reason}`);
       const came = toldIn(r.events);
-      const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, (t.who as { readonly f: number }).f]);
+      const same = joinedAgain(came);
+      const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, same((t.who as { readonly f: number }).f)]);
       // A strike made now as one sets out has its own block, before these or after them.
       const from = Math.max(0, hers.findIndex((_, k) => JSON.stringify(hers.slice(k, k + blocks.length)) === JSON.stringify(blocks)));
       expect([text, hers.slice(from, from + blocks.length)]).toEqual([text, blocks]);

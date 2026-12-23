@@ -20,8 +20,8 @@ const DRINK = cardId("a_very_good_drink");
 /** How far off he sits, a step a man a turn. */
 const STEPS = 6;
 /** What he puts in front of each of them when you make a fuss. */
-const SHIELD = 10;
-const SWING = 14;
+const SHIELD = 12;
+const SWING = 17;
 
 const swings = action("in_the_way", "You're in the Way", [attack(SWING)], "fist");
 const walks = until("hit", swings, action("walks_over_to_him", "Walks Over to Him", [advance(1)]));
@@ -35,7 +35,7 @@ const cards: readonly CardDef[] = [
 
 const people: readonly EnemyDef[] = [
   // Once Lund has changed his mind there is nobody to walk to but you.
-  { id: TALL_MAN, name: "Tall Man in Gray Gloves", acts: [3], role: "hitter", hp: 70, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [walks], [{ when: { swap: "stepFilled", step: SIGNED }, from: walks, to: swings }]), swings) },
+  { id: TALL_MAN, name: "Tall Man in Gray Gloves", acts: [3], role: "hitter", hp: 90, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [walks], [{ when: { swap: "stepFilled", step: SIGNED }, from: walks, to: swings }]), swings) },
   {
     id: LUND, name: "Caspar Lund", named: true, acts: [3], role: "hostage", hp: 40, untouchable: true, triggers: [], deals: { card: DRINK },
     traits: [{ id: "your_client", name: "Your client", says: "He's paying you, so you can't hit him. He pours you a drink as your turn starts." }],
@@ -46,22 +46,22 @@ const people: readonly EnemyDef[] = [
 export const clientWantsToGo: Fight = {
   kase: {
     id: CASE, name: "The Client Wants to Go", act: 3, tier: "normal", street: false,
-    mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes"),
-    place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
+    mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes to Ashworth"),
+    place: { plate: "bg/case/the_client_wants_to_go", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LUND }, says: "I sold them my years in 1911, and I enjoyed them. No fuss, please." },
     people: [],
     enemies: [slot(TALL_MAN), slot(TALL_MAN), slot(LUND)],
     waves: [],
     scene: { name: "The Penthouse", pattern: null },
     beats: inOrder(
-      step(SIGNED, "Read him what he signed", [symbols(7, "book", "lips")], { at: 0.3, pose: "book" }),
-      step("out_by_the_kitchen", "Out by the kitchen", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
+      step(SIGNED, "Read him what he signed", [symbols(8, "book", "lips")], { at: 0.3, pose: "book" }),
+      step("out_by_the_kitchen", "Down in the elevator", [symbols(4, "boot", "key")], { at: 0.18, pose: "boot", faces: "left", subject: { thing: "the elevator", at: 0.08 } }),
     ),
     optional: null,
     rival: { name: "The way to Lund", meter: STEPS, advancedBy: [TALL_MAN], result: [setFlag(LUND_WENT), { op: "getOut", paid: true }] },
     onClose: [], followUps: [],
     pays: [
-      { when: [{ cond: "flag", flag: LUND_WENT, set: true }], says: "They take him", gold: { min: 75, max: 95 }, card: false },
+      { when: [{ cond: "flag", flag: LUND_WENT, set: true }], says: "They take him, and he stands with Ashworth at the last case", gold: { min: 75, max: 95 }, card: false },
       { when: [], says: "He stays", gold: 0, card: true, owes: CASPAR_LUND },
     ],
   },
@@ -77,8 +77,10 @@ export const clientWantsToGo: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.58, 0.48] },
   story: {
-    speaker: "augie", knows: ["lantern"],
-    cracked: [], passed: [],
+    speaker: "bust/night_man", knows: ["lantern"],
+    cracked: ["Mr. Lund is taking breakfast. He asks what one does after that."],
+    passed: ["The elevator is out of order, sir. There's a gentleman in it."],
+    swap: [{ when: [{ cond: "flag", flag: LUND_WENT, set: true }], then: { cracked: ["Mr. Lund has gone out, sir. The rooms are to let."] } }],
     hands: {},
   },
 };

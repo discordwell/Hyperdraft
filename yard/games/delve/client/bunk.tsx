@@ -36,7 +36,7 @@ import { neverRaised } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeShort, forgeTop, pageObs, raisedCard, runForge, runParts, smallLayout } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -221,7 +221,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
   const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
   const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
-  const layout = size.w === SMALL.w ? smallLayout(names) : size;
+  const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
@@ -287,6 +287,7 @@ export function Rest(props: Props) {
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
   const f = runForge(room);
+  const grid = forgeGrid(o, tiles, m.raised, f.cols, f.maxH, m.spent?.tiles);
   const mid = (room.w - f.clear) / 2;
   const at = choicesAt(room, f.clear);
   const open = nights === null ? null : (m.night ?? null);
@@ -316,9 +317,9 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
+        <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
           <div style={ON_SLAB}>
-            <Forge tiles={tiles} raised={raisedCard(m, o)} at={m.raised?.at} o={o} cols={f.cols} maxH={f.maxH} kept={Math.max(m.raised?.offers ?? 0, m.spent?.tiles ?? 0)} short={forgeShort(o)} />
+            <Forge grid={grid} o={o} short={forgeShort(o)} />
           </div>
         </div>
         {rest.length > 0 && (

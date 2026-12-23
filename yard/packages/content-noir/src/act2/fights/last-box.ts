@@ -5,6 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { action, always, apply, attack, cycle, says, self, step, stoppedBy, summon, symbols, together, wave } from "../../dsl.ts";
 import { PRECINCT_DICK } from "../enemies.ts";
+import { MERCHANTS_LETTERS } from "../../exhibits.ts";
 import { JIMMY_ZELENKO } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
 
@@ -30,7 +31,7 @@ const people: readonly EnemyDef[] = [
     id: HOYT, name: "Perley Hoyt", acts: [2], role: "hostage", hp: 40, named: true, triggers: [], untouchable: true,
     traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He's seventy-one, and it's an honest job." }],
     pattern: cycle([], [
-      stoppedBy({ symbol: "lips" }, action("his_nightstick", "His Nightstick", [attack(30)], "club")),
+      stoppedBy({ symbol: "lips" }, action("his_nightstick", "His Nightstick", [attack(20)], "club")),
       action("goes_on_his_rounds", "Goes On His Rounds", [{ op: "flee", target: self }]),
     ]),
   },
@@ -40,16 +41,19 @@ export const lastBox: Fight = {
   kase: {
     id: LAST_BOX, name: "The Old Man's Last Box", act: 2, tier: "normal", street: false,
     mech: says("The box opens all in one turn. Fall short and the pins drop, but Jimmy holds one more each time.", "All in one turn", { rule: { id: "pins", step: BOX } }),
-    place: { plate: "bg/case/sorkins_vault", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_old_mans_last_box", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: JIMMY }, says: "Shh. She's telling me about herself." },
     people: [],
     enemies: [slot(JIMMY)],
     waves: [wave([slot(HOYT)], 3)],
     // He is easily told; the ones who come after him are not, and they keep coming, surer of themselves every turn.
-    scene: { name: "The Merchants' Vault", pattern: cycle([quiet, quiet], [action("a_light_in_the_bank", "A Light in the Bank", [summon(PRECINCT_DICK, 2, AT_ONCE), apply("grit", 2, { sel: "named", enemy: PRECINCT_DICK })])]) },
-    beats: [together(step(BOX, "The box", [symbols(6, "key", "lens")], { at: 0.45, pose: "key" }))],
+    scene: { name: "The Merchants' Vault", at: { x: 0.92, lift: 0.3 }, pattern: cycle([quiet, quiet], [action("a_light_in_the_bank", "A Light in the Bank", [summon(PRECINCT_DICK, 2, AT_ONCE), apply("grit", 2, { sel: "named", enemy: PRECINCT_DICK })])]) },
+    beats: [together(step(BOX, "The box", [symbols(6, "key", "lens")], { at: 0.38, pose: "key" }))],
     optional: null, rival: null, onClose: [], followUps: [],
-    pays: [{ when: [], says: "What was in it", gold: { min: 45, max: 60 }, card: false, owes: JIMMY_ZELENKO }],
+    pays: [{
+      when: [], says: "What was in it", gold: { min: 0, max: 0 }, card: false,
+      gives: [{ grant: "oneOf", of: [{ gives: "gold", n: 50 }, { gives: "relic" }, { gives: "exhibit", flag: MERCHANTS_LETTERS, owes: JIMMY_ZELENKO }] }],
+    }],
   },
   enemies: people,
   leads: [

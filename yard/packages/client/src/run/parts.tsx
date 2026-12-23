@@ -13,6 +13,7 @@ import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { motionLevel, systemReduced } from "../stage/level.ts";
+import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -71,15 +72,15 @@ export function JobStamp(props: { readonly job: JobView }) {
  * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
  * (the days off an act's days no longer leave room for, rule 109 and ruling 22).
  */
-export function CountPips(props: { readonly on: number; readonly of: number; readonly usable?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
+export function CountPips(props: { readonly on: number; readonly of: number; readonly goes?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
-  const usable = Math.min(props.on, props.usable ?? props.on);
+  const stays = props.on - (props.goes ?? 0);
   const pad = useTapPad(true);
   return (
     <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: props.of }, (_, i) => (
-        <span key={i} className="count-pip" data-on={i < usable ? "true" : i < props.on ? "out" : "false"} />
+        <span key={i} className="count-pip" data-on={i < stays ? "true" : i < props.on ? "goes" : "false"} />
       ))}
       {pad.node}
     </span>
@@ -224,3 +225,23 @@ export const FACE_RAMP_TO = 1280;
 /** The card reward's offers, and Study's cards: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
 export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;
+/** The smallest a face of the deck's grid is drawn to keep every card in sight; past it the grid scrolls. */
+export const STUDY_LEAST = 1;
+/** `.study-grid`'s gap and padding, and what a tile adds to its face (style.ts). */
+const STUDY_GRID = { gap: 14, pad: 16, tile: 12 } as const;
+
+/**
+ * The largest scale, from `most` down to `least`, at which `n` faces stand in a grid `room` big with none out of sight. A
+ * list that scrolled hid the card a player meant under the fold (the lead, 2026-12-22: "all the cards stand on the page
+ * without scrolling up to about 24 at 1728 by 934").
+ */
+export function fitFaces(n: number, room: { readonly w: number; readonly h: number }, most: number, least: number): number {
+  const { gap, pad, tile } = STUDY_GRID;
+  const { w, h } = skin.card.wide;
+  for (let k = most; k > least; k -= 0.01) {
+    const columns = Math.max(1, Math.floor((room.w - 2 * pad + gap) / (w * k + tile + gap)));
+    const rows = Math.ceil(n / columns);
+    if (rows * (h * k + tile) + (rows - 1) * gap + 2 * pad <= room.h) return Math.round(k * 100) / 100;
+  }
+  return least;
+}

@@ -8,8 +8,8 @@ import { cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 
-/** The rule's own words for it: who, and your hand in the order he would take it. */
-type Wants = { readonly by: number; readonly cards: readonly CardUid[] };
+/** The rule's own words for it: who, your hand in the order he would take it, and what is said on the card where he does something else than take it. */
+type Wants = { readonly by: number; readonly cards: readonly CardUid[]; readonly says?: string; readonly small?: string };
 /** Cards of your hand the rule has marked, and the word it hangs on them. */
 type Marked = { readonly cards: readonly CardUid[]; readonly says: string };
 
@@ -21,7 +21,9 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const out = new Map<CardUid, HandTag>();
   const now = m.live ? (m.enc.mech?.["case"] as { readonly now?: { readonly wants?: Wants | null; readonly marked?: Marked | null } } | null | undefined)?.now : undefined;
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
-  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: `${m.enemyName(now.wants.by)} takes this`, small: "He takes it" });
+  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`, small: now.wants.small ?? "He takes it" });
+  // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played.
+  if (m.live) for (const c of m.enc.hand) if (c.twice === true) out.set(c.uid, { by: null, words: "Twice", small: "Twice" });
   for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, words: now!.marked!.says, small: now!.marked!.says });
   return out;
 }
@@ -35,14 +37,14 @@ export function HandTagWords(props: { readonly tag: HandTag; readonly small?: bo
   );
 }
 
-/** What he holds, in a row over his plate: each card its cost and its name; pointing at one reads it whole. */
+/** What he holds, in a row over his plate: each card its cost and its name; pointing at one reads it whole. On a phone one stands over another, no wider than his plate, for the next man's are beside them. */
 export function Holds(props: { readonly m: EncounterModel; readonly uid: number }) {
   const { m } = props;
   const cards = m.enc.enemies.find((e) => e.uid === props.uid)?.holds ?? [];
   if (cards.length === 0) return null;
   const phone = m.layout.phone === true;
   return (
-    <span data-holds={cards.length} role="group" aria-label="Cards of yours he holds" className="enc-holds" style={{ gap: phone ? 2 : 4 }}>
+    <span data-holds={cards.length} role="group" aria-label="Cards of yours he holds" className="enc-holds" style={phone ? { gap: 2, flexDirection: "column-reverse", flexWrap: "nowrap", alignItems: "flex-start", maxWidth: "100%" } : { gap: 4 }}>
       {cards.map((c) => (
         <Held key={c.uid} face={c} size={phone ? 12 : Math.max(13, 16 * m.layout.u)} />
       ))}
@@ -57,7 +59,7 @@ function Held(props: { readonly face: CardFaceView; readonly size: number }) {
   return (
     <span {...tip} data-held={face.card} role="img" aria-label={`${name}, cost ${face.cost ?? "none"}. ${face.text}`} className="enc-held display" style={{ fontSize: size, borderTopColor: BAR[face.type].background }}>
       <span className="enc-held-cost" style={{ fontSize: size * 0.85 }}>{face.cost ?? "\u2013"}</span>
-      {name}
+      <span className="enc-held-name">{name}</span>
     </span>
   );
 }

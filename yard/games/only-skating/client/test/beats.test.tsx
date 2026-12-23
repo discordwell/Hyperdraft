@@ -18,6 +18,7 @@ import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
+import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
@@ -39,7 +40,7 @@ const LEVELS: readonly MotionLevel[] = ["off", "light", "lively"];
 const fold = (v: View, e: GameEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
 
 /** The pack's observation as the client's (shape.tsx `SkateObs`): the cue table reads only the pack's part. */
-const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [] });
+const skate = (o: Observation): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [], held: heldOf([]) });
 
 type Step = { readonly state: GameState; readonly laid: readonly Laid<Shape>[] };
 
@@ -112,7 +113,7 @@ const foeUid = (s: GameState, k: Parameters<typeof foe>[0]): number => {
   return e.uid;
 };
 
-/** The boots while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The boots while she owes the Carver: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED, debt: (r) => owing(r, [blessingOfGod("spin")]) });
 /** Act 1's boss while she owes the Carver: the Pay Wagon and his Bailiff, just in. */
 const wagonFight = (): GameState => fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1, debt: (r) => owing(r, [blessingOfGod("spin")]) });
@@ -326,7 +327,8 @@ describe("a ride and their turn", () => {
   });
 
   it("names each foe as the actor of its own act: the wagon shoots as a boss, the Bailiff come for the debt strikes", () => {
-    const s = wagonFight();
+    // The Bailiff who opened the fight takes aim on its first turn, and swings on the second.
+    const s = take(wagonFight(), "endTurn:ride").state;
     const t1 = take(s, "endTurn:ride");
     const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
@@ -361,9 +363,9 @@ describe("the gods' moments", () => {
     return cues.beats({ t: "event", event, within: [] }, { before: o, obs: o, view: playerView(boots()), level } as never);
   };
 
-  it("hold for a Bailiff come in and for most health cut, and stamp a debt opened", () => {
+  it("hold for a Bailiff come in and for one gone over to her, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
-    expect(debtCue(DEBT_EV.cut)).toEqual([{ beat: "hold", ms: HOLD.cut }]);
+    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "arrive", who: FIG.yours(1), from: "right" }, { beat: "hold", ms: HOLD.turned }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
     expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
   });

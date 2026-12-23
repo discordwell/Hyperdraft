@@ -1,4 +1,4 @@
-// After Hours at Lindauer's (docs/yard/four-dollars/fights.md, 63): three dummies who only move while nobody looks. A lens
+// After Hours at Lindauer's (docs/yard/four-dollars/fights.md, 63): three mannequins who only move while nobody looks. A lens
 // holds one of them for a turn and does nothing for the case, so when to look, and at whom, is the fight.
 
 import type { EnemyDef } from "@yard/core";
@@ -20,7 +20,7 @@ const stiff = action("stands_stiff", "Stands Stiff", []);
 const people: readonly EnemyDef[] = [
   {
     // Which of the three he makes is the room's to say (mechanics case/rooms/act3/stiff.ts).
-    id: DUMMY, name: "Window Dummy", acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
+    id: DUMMY, name: "Mannequin", acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
     pattern: { actions: [nearer, swing, stiff], opener: [], then: { kind: "cycle", order: [nearer.id] }, swaps: [], ruled: true },
   },
 ];
@@ -29,7 +29,7 @@ export const lindauers: Fight = {
   kase: {
     id: CASE, name: "After Hours at Lindauer's", act: 3, tier: "normal", street: false,
     mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one still, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
-    place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
+    place: { plate: "bg/case/after_hours_at_lindauers", mirror: true, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(DUMMY), slot(DUMMY), slot(DUMMY)],
@@ -37,7 +37,7 @@ export const lindauers: Fight = {
     waves: [wave([slot(DUMMY), slot(DUMMY)], 3)],
     scene: { name: "The Street Windows", pattern: null },
     beats: inOrder(
-      step("the_night_gate", "The night gate", [symbols(6, "key", "boot")], { at: 0.2, pose: "key" }),
+      step("the_night_gate", "The night gate", [symbols(6, "key", "boot")], { at: 0.16, pose: "boot", faces: "left", subject: { thing: "the night gate", at: 0.06 } }),
       step("through_housewares", "Through Housewares", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],

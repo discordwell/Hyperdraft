@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import type { Facts } from "../src/reading.ts";
 import { COMMITTED } from "./committed.ts";
+import { row } from "./reading-world.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const dir = testDir("yard-reading-");
@@ -63,7 +64,11 @@ describe.skipIf(!COMMITTED)("reading", () => {
     const stays = readFileSync(join(dir, "e-page/stub-map.md"), "utf8").split("\n");
     expect(stays[2]).toMatch(new RegExp(`^- The build \\w{9}, hosted after this one, is not read: there was time for ${few.length} runs? only, too few to say anything of it\\. So this page stays\\.$`));
     expect(stays.toSpliced(2, 1).join("\n")).toBe(page);
-  }, 120_000);
+    // Somebody put that page right meanwhile: written again, it is the page as it is by then that stays.
+    writeFileSync(join(dir, "full.md"), page.replace("\n- How:", "\n- PUT RIGHT: a person wrote this.\n- How:"));
+    expect(await reading("e", 0, "--before", before, "--last", join(dir, "full.json"))).toMatchObject({ code: 0 });
+    expect(readFileSync(join(dir, "e-page/stub-map.md"), "utf8").split("\n").toSpliced(2, 1).join("\n")).toBe(readFileSync(join(dir, "full.md"), "utf8"));
+  });
 
   it("a run that was given up is played once more with its search bounded, and counts", async () => {
     expect(await reading("d", 0.25)).toMatchObject({ code: 0 });
@@ -81,12 +86,51 @@ describe.skipIf(!COMMITTED)("reading", () => {
     const facts = JSON.parse(readFileSync(join(dir, "d-page/stub-map.json"), "utf8")) as Facts;
     expect(facts.players.map((p) => p.unfinished)).toEqual(facts.players.map(() => 0));
     expect(facts.seeds!.flatMap((s) => s.runs.map((r) => r[0]))).toEqual(expect.arrayContaining(gone));
-  }, 120_000);
+  });
+
+  it("once the quick player is chosen, no slot goes to a run of the slow one that was left unfinished", async () => {
+    mkdirSync(join(dir, "f"));
+    writeFileSync(join(dir, "f/given.jsonl"), `${JSON.stringify({ file: "plain-strongest-0", arm: { arm: "plain", who: "strongest", quick: false }, seeds: "confirm", from: 0, runs: 1 })}\n`);
+    writeFileSync(join(dir, "f/pilot.json"), JSON.stringify({ quick: true, runs: 3, strongestAlone: 0, quickAlone: 0, times: 12 }));
+    expect(await reading("f", 0.25)).toMatchObject({ code: 0 });
+    const its = readdirSync(join(dir, "f"));
+    expect(its).not.toContain("plain-strongest-0.jsonl");
+    expect(its.filter((f) => f.startsWith("plain-strongest-quick-"))).not.toEqual([]);
+  });
+
+  it("runs that an earlier version of the players left are owned up to where nothing is played, and else set aside and played again", async () => {
+    // 2026-12-22: a page was written from forced runs whose player had been mended since, and what it was surest of did not hold.
+    mkdirSync(join(dir, "h"));
+    const file = "plain-strongest-0";
+    const old = Array.from({ length: 30 }, (_, seed) => `${JSON.stringify(row({ seed, kit: "older" }))}\n`).join("");
+    writeFileSync(join(dir, "h/given.jsonl"), `${JSON.stringify({ file, arm: { arm: "plain", who: "strongest", quick: false }, seeds: "confirm", from: 0, runs: 30 })}\n`);
+    writeFileSync(join(dir, "h", `${file}.jsonl`), old);
+    writeFileSync(join(dir, "h/spent.json"), JSON.stringify({ ms: 60_000 }));
+    expect(await reading("h", 0)).toMatchObject({ code: 0 });
+    expect(readFileSync(join(dir, "h-page/stub-map.md"), "utf8")).toContain("How: 30 runs on Hard in 1 minute. **They were played by an earlier version of the test players**");
+    const r = await reading("h", 0.25);
+    expect(r).toMatchObject({ code: 0 });
+    expect(r.said).toContain("the 30 runs there were played by an earlier version of the test players: they are set aside in earlier-1");
+    expect(readFileSync(join(dir, "h/earlier-1", `${file}.jsonl`), "utf8")).toBe(old);
+    const facts = JSON.parse(readFileSync(join(dir, "h-page/stub-map.json"), "utf8")) as Facts;
+    expect([facts.kit.includes("older"), facts.older]).toEqual([false, undefined]);
+    // Its own runs it goes on from.
+    expect(await reading("h", 0.25)).toMatchObject({ code: 0 });
+    expect(readdirSync(join(dir, "h")).filter((f) => f.startsWith("earlier-"))).toEqual(["earlier-1"]);
+  });
+
+  it("a reading that ended before it had drawn enough to name a card draws on when it is given more time", async () => {
+    mkdirSync(join(dir, "g"));
+    writeFileSync(join(dir, "g/pilot.json"), JSON.stringify({ quick: false, runs: 3, strongestAlone: 0, quickAlone: 0, times: 1 }));
+    writeFileSync(join(dir, "g/design.json"), JSON.stringify({ who: "strongest", cards: [], size: 1 }));
+    expect(await reading("g", 0.25)).toMatchObject({ code: 0 });
+    expect(readdirSync(join(dir, "g")).filter((f) => f.startsWith("drawn-"))).not.toEqual([]);
+  });
 
   it("writes no page where no run was played, and says so", async () => {
     const r = await reading("b", 0);
     expect(r.code).toBe(1);
     expect(r.said).toContain("no run was played in the time");
     expect(existsSync(join(dir, "b-page/stub-map.md"))).toBe(false);
-  }, 60_000);
+  });
 });

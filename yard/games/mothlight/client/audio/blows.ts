@@ -3,7 +3,7 @@
 // second sound laid under the first, and a few takes of each keep two alike from sounding alike.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
-import { bell, bubble, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
+import { bell, bubble, embers, flame, fx, glass, hz, lampglass, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
 /** Stone or shell knocked: short, dull, no pitch to speak of. */
@@ -200,6 +200,14 @@ export const BLOWS = {
     }),
   ),
   // A foe gone: the sea takes it.
+  // A lamp taken into a small room, and the door shut after it: what the Nautilus has learned.
+  "foe.learns": fx("effects", 620, -12, 2, (s) =>
+    room(s, 0.6, 1700, -7, (d) => {
+      lampglass(d, 0.01, hz("D5"), 0.42, 0.55);
+      warmth(d, 0, hz("D4"), 0.05, 0.4, 0.45);
+      d.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 620, q: 1.4, attack: 0.002, peak: 0.5 });
+    }),
+  ),
   "foe.falls": blow(1500, -2, 2, (s) =>
     room(s, 1.1, 1100, -8, (d) => {
       thud(d, 0, 82, 0.35, 0.8);

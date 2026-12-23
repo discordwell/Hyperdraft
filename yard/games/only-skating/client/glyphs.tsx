@@ -117,8 +117,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-hands": { svg: god("hands"), title: godTitle("hands") },
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
   // ---- statuses on a foe, and her marks ----
-  strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Strongbox" },
+  strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Taken Coin" },
   dues: { svg: dues, title: "Dues" },
+  grows: { svg: pen("M4 19.5L19 4.5M8.500 4.500H19.500V15.500", 3.200), title: "Next time" },
   grabbed: { svg: pen("M4 20V11a2 2 0 0 1 4 0M8 11V6.5a2 2 0 0 1 4 0V11M12 10V5a2 2 0 0 1 4 0v6M16 10a2 2 0 0 1 4 0v3c0 4-3 7-7 7H8", 2), title: "Grabbed" },
   roped: { svg: look("rope"), title: "Roped" },
   // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).
@@ -139,10 +140,15 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   gets_up: { svg: pen("M3 20.5h18", 2.6) + pen("M12 16.5V4M6.5 9.5 12 4l5.5 5.5", 2.8), title: "Gets Back Up" },
   seen: { svg: pen("M2 12c5-8.5 15-8.5 20 0c-5 8.5-15 8.5-20 0Z", 2.4) + dot(12, 12, 3.4), title: "Seen Better" },
   up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },
+  long: { svg: pen("M6 3h12M6 21h12M7.5 3c0 5 3 6.500 4.500 9-1.500 2.500-4.500 4-4.500 9M16.500 3c0 5-3 6.500-4.500 9 1.500 2.500 4.500 4 4.500 9", 2.2) + dot(12, 17.5, 1.8), title: "Too Long" },
   worms: { svg: pen("M3 8c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M3 14c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M5 20c2.5-4 4.5 4 7 0s4.5 3 6 0", 2.2), title: "Worms" },
   hush: { svg: pen("M3.5 13.5c2.5-3 6-4 8.5-2.5 2.5-1.5 6-.5 8.5 2.5-2.500 3.500-6 5-8.500 5s-6-1.500-8.500-5Z", 2) + pen("M12 22V6.500a1.800 1.800 0 0 1 3.600 0V22", 2.2), title: "Shh" },
   ...NO,
   eaten: { svg: pen("M20 10.5V20H5V4h7.500a3 3 0 0 0 1.500 4 3 3 0 0 0 4 1.500 2.500 2.500 0 0 0 2 1Z", 2.2) + dot(17.5, 4.5, 1.3) + dot(20.5, 6.800, 1), title: "Eaten next" },
+  worm: { svg: pen("M3 19c2.500-4 4.500-4 6 0s4 3.500 5-1-2-6-1-9.500 5-4.500 7-2", 3.4) + dot(20.2, 5.4, 1.2), title: "Eaten for good if you play it first" },
+  put_by: { svg: pen("M4 11h16v9H4z") + pen("M4 11l2.500-6h11l2.500 6") + pen("M12 13v5M9.500 15.600L12 18l2.500-2.400", 2.2), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
+  stamped: { svg: pen("M5 20h14") + pen("M6 16.500h12v-2.500l-4-1.500 1-6a3 3 0 0 0-6 0l1 6-4 1.500z", 2.2), title: "Turned into this by the Inspector: it costs nothing" },
+  chip: { svg: pen("M3.500 4h17l-4 7h-9z", 2.2) + pen("M7.500 13.500l2.200 3 2.300-3 2.300 3 2.200-3", 2.2) + pen("M12 19v2M7 18.500l-1.500 2M17 18.500l1.500 2", 2.2), title: "Out of the Wood Chipper: one free play, then it's gone" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
   sack: { svg: look("sack"), title: "Takes coin" },

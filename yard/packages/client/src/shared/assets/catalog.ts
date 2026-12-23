@@ -12,10 +12,10 @@ import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
 import { ALT_FIGURES, BUST_OF, CAST_AS, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
 import { looks } from "../../assets/acts/index.ts";
-import { BODIES, FACES, PEOPLE as PAINTED_PEOPLE, POSES } from "../../assets/arrived.gen.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./hub-art.ts";
+import { KNOWN } from "./known.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -84,22 +84,26 @@ export const OVERLAYS = [
 const PAINTED: Readonly<Record<string, string | readonly string[]>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
 /** The name a fight's own room goes by, where it is not the case's id (assets/acts/ `rooms`). */
 const ROOM_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.rooms ?? {}));
-const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
+/** Whose paintings a kind goes by: one person's, or several people's who are one of it in turn. */
+export const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
 const paintingOf = (id: string): string => namesOf(id)[0]!;
-const bodied: ReadonlySet<string> = new Set(BODIES);
-const faced: ReadonlySet<string> = new Set(FACES);
+/** The one pose somebody is ever seen in, where it is not his rest: under a towel in a barber's chair (assets/acts/ `keeps`). */
+const KEEPS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.keeps ?? {}));
+/** Whether somebody is ever seen in one pose, and so in what he sits in: a row of barber's chairs. */
+export const keepsPose = (id: string): boolean => KEEPS[id] !== undefined;
+const { bodies: bodied, faces: faced } = KNOWN;
 
 /** Whether somebody of the new fights is painted, so his face is his own wherever a face is shown. */
-export const hasOwnFace = (id: string): boolean => faced.has(paintingOf(id));
+export const hasOwnFace = (id: string): boolean => KEEPS[id] === undefined && faced.has(paintingOf(id));
 
 /** The painting somebody of the new fights stands in, once he is painted: a fighter's rest, or the one of a person who stands by; null before. */
 export function ownPainting(id: string): string | null {
   const name = paintingOf(id);
-  return POSES[name] !== undefined ? `char.${name}.idle` : PAINTED_PEOPLE.includes(name) ? `person.${name}` : null;
+  return KNOWN.poses[name] !== undefined ? `char.${name}.idle` : KNOWN.people.has(name) ? `person.${name}` : null;
 }
 
 /** Whether an enemy fights in a body made from his own painting: until then he borrows another's (`ART_OF`). */
-export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paintingOf(id)}.idle`);
+export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paintingOf(id)}.${KEEPS[id] ?? "idle"}`);
 
 /** Of a kind painted as more than one person, those who have a body of their own; nobody for any other kind. */
 export const selvesOf = (id: string): readonly string[] => (namesOf(id).length < 2 ? [] : namesOf(id).filter(standsAsHimself));
@@ -126,6 +130,7 @@ export const artIdOf = (id: string): string => (standsAsHimself(id) ? paintingOf
 /** The painting of an enemy in a pose, without its ending. A boss painted with one blow gives it both times. */
 export function enemyFile(id: string, pose: string): string {
   const art = artIdOf(id);
+  if (bodied.has(`char.${art}.${KEEPS[id]}`)) return `char.${art}.${KEEPS[id]}`;
   const blow = /^attack\d$/.test(pose) && !bodied.has(`char.${art}.${pose}`) && bodied.has(`char.${art}.attack`) ? "attack" : undefined;
   return `char.${art}.${POSE_FILE[art]?.[pose] ?? blow ?? pose}`;
 }
@@ -156,6 +161,8 @@ export const SUMMARY_BUSTS = ["strand_statement"] as const;
  * Big Sal's and the pour man's pins asked for `bust/big_sal` and `bust/pour_man`, keys the catalog did not know.
  */
 export const SPEAKER_BUSTS = ["big_sal", "foreman", "fulton_kid", "graves", "harbor_cop", "night_man", "peacoat", "pit_miner", "pour_man", "ragman", "stevedore", "truck_driver", "vail", "yard_man"] as const;
+/** Who stands in the office of a morning with something to offer (content `Callers`) and is met nowhere else. */
+export const CALLER_BUSTS = ["carmine", "company_doctor", "irma_krantz", "telegram_boy"] as const;
 /**
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
@@ -196,6 +203,8 @@ const ACT_PLATE: Readonly<Record<number, string>> = { 1: "bg_alley", 2: "bg_alle
 
 /** Cards with their own stand-in art, by act recolour (SPEC §10: Haymaker and Shot of Rye only). */
 const CARD_STANDIN: Readonly<Record<string, string>> = { haymaker: "card_haymaker", shot_of_rye: "card_rye" };
+/** A card with no painting of its own that shows another's. */
+const CARD_LIKE: Readonly<Record<string, string>> = { chalked_hat: "chalked_palm" };
 
 function standinFacing(name: string | null): Facing {
   return name !== null && name.startsWith("detective") ? "right" : "left";
@@ -311,6 +320,12 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = standingBy(p);
     rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${worn}`, standin: null, facing: own?.facing ?? "right", poseScale: 1, role: null, act: null }));
   }
+  // Whoever stands by in a body of his own needs nobody to stand in for him (Frankie, Mr. Laszlo).
+  const standing = new Set(rows.map((r) => r.key));
+  for (const p of Object.keys(content.people).sort()) {
+    const own = standingBy(p);
+    if (own !== null && !standing.has(`person/${p}`)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own.file, standin: null, facing: own.facing, poseScale: 1, role: null, act: null }));
+  }
   // Two of one kind who are two people: each his own man once he has a body.
   for (const fig of SELVES) if (standsAsHimself(fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   // Everybody of the new fights as his own painting shows him, whoever's body he still stands in: the wiki's page of him.
@@ -319,7 +334,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = ownPainting(id);
     if (own !== null) rows.push(row({ key: `own/${id}`, kind: "person", contentId: id, file: own, standin: null, facing: own.startsWith("char.") ? "left" : "right", poseScale: 1, role: null, act: null }));
   }
-  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS, ...CALLER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // The faces of the new fights' people, cut from their own paintings or painted.
   const faces = everybody.filter((id) => hasOwnFace(id) && !(BUSTS as readonly string[]).includes(id));
   for (const id of faces) rows.push(row({ key: `bust/${id}`, kind: "bust", contentId: id, file: `bust.${paintingOf(id)}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
@@ -347,7 +362,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const o of OVERLAYS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
   for (const o of STAGE_PROPS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: o.act }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));
-  for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${CARD_LIKE[c.id] ?? c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
@@ -412,20 +427,21 @@ export function storyArt(): string[] {
   return [...keys].sort();
 }
 
-/** How many rows one list of catalog.gen.ts holds: TypeScript gives up on a list of some eleven hundred (TS2590). */
-const PART = 500;
-
-/** catalog.gen.ts's text for a list of rows. */
+/**
+ * catalog.gen.ts's text for a list of rows. A list for each kind, for TypeScript gives up on one of some eleven hundred
+ * (TS2590), and git keeps both sides' lines of this file (.gitattributes): a list cut by count moved its cut with every
+ * row, and a merge then held it twice.
+ */
 export function catalogSource(rows: readonly CatalogRow[]): string {
-  const parts = Array.from({ length: Math.ceil(rows.length / PART) }, (_, i) => rows.slice(i * PART, (i + 1) * PART));
+  const parts = [...new Set(rows.map((r) => r.kind))].map((kind) => ({ name: `${kind.toUpperCase()}_ROWS`, rows: rows.filter((r) => r.kind === kind) }));
   return [
     "// Generated by scripts/sync-art.ts from content (SPEC §10). Do not edit; run `pnpm client:art`.",
     "// test/shared/assets.test.ts fails when this file is stale.",
     "",
     'import type { CatalogRow } from "./catalog.ts";',
     "",
-    ...parts.map((part, i) => [`const PART_${i}: readonly CatalogRow[] = [`, ...part.map((r) => `  ${JSON.stringify(r)},`), "];", ""].join("\n")),
-    `export const CATALOG: readonly CatalogRow[] = [${parts.map((_, i) => `...PART_${i}`).join(", ")}];`,
+    ...parts.map((part) => [`const ${part.name}: readonly CatalogRow[] = [`, ...part.rows.map((r) => `  ${JSON.stringify(r)},`), "];", ""].join("\n")),
+    `export const CATALOG: readonly CatalogRow[] = [${parts.map((part) => `...${part.name}`).join(", ")}];`,
     "",
   ].join("\n");
 }

@@ -183,7 +183,7 @@ export function Sheet(props: SheetProps) {
         ) : (
           <Running laid={laid} stood={stood} to={runTo!} ms={ms} />
         )}
-        <text {...{ [TIP_SPARE]: "" }} className="display" textAnchor="end" x={n1(title.x)} y={n1(title.y)} fontSize={n1(title.px)} style={{ fontWeight: 700, letterSpacing: ".06em" }} fill={INK.bone} stroke={land.sky[0]} strokeWidth={phone ? 3 : 6} paintOrder="stroke" strokeLinejoin="round">
+        <text {...{ [TIP_SPARE]: "stop" }} className="display" textAnchor="end" x={n1(title.x)} y={n1(title.y)} fontSize={n1(title.px)} style={{ fontWeight: 700, letterSpacing: ".06em" }} fill={INK.bone} stroke={land.sky[0]} strokeWidth={phone ? 3 : 6} paintOrder="stroke" strokeLinejoin="round">
           {props.name}
         </text>
         {!phone && <Margin laid={laid} taken={taken} />}
@@ -394,7 +394,7 @@ function Stop(props: {
   const style = { ...placed(props.box), ...CLEAR, borderRadius: props.round ? "50%" : 12, ...(state === "open" ? { zIndex: 1 } : {}) } as const;
   // A tooltip keeps off her and off every stop she can go to, and hides the least it can of those ahead: they are what
   // its words are weighed against.
-  const attrs: Record<string, string> = { ...(state === "open" || state === "here" ? { "data-tip-clear": "" } : state === "ahead" ? { [TIP_SPARE]: "" } : {}), "data-stop": id, "data-stop-kind": props.kind, "data-stop-been": props.been ?? (state === "open" ? "next" : "ahead"), "data-stop-state": state, ...(state === "here" ? { "aria-current": "location" } : {}) };
+  const attrs: Record<string, string> = { ...(state === "open" || state === "here" ? { "data-tip-clear": "" } : state === "ahead" ? { [TIP_SPARE]: "stop" } : {}), "data-stop": id, "data-stop-kind": props.kind, "data-stop-been": props.been ?? (state === "open" ? "next" : "ahead"), "data-stop-state": state, ...(state === "here" ? { "aria-current": "location" } : {}) };
   if (props.action !== undefined)
     return (
       <ActionButton actionKey={props.action} tip={rests} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>

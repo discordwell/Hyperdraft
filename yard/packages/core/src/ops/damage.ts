@@ -26,7 +26,7 @@ import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { EACH_ENEMY, andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+import { EACH_ENEMY, andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, times, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
@@ -141,8 +141,16 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
     rounds[rounds.length - 1]!.push(h.amount);
     prev = at;
   }
-  const [first, ...rest] = rounds.map((r) => andList(r.map(String)));
-  return words([words("deal", first!, "damage", to), ...rest].join(", then "), besideAmount(tc, op.amount), besideHits(tc, op.times));
+  // Rounds alike in a row are counted: "deal 4 damage 5 times, then 3 twice", never the 4 five times over.
+  const runs: { readonly hit: string; n: number }[] = [];
+  for (const hit of rounds.map((r) => andList(r.map(String)))) {
+    const last = runs.at(-1);
+    if (last?.hit === hit) last.n += 1;
+    else runs.push({ hit, n: 1 });
+  }
+  const often = (n: number): string => (n === 1 ? "" : times(n));
+  const [first, ...rest] = runs;
+  return words([words("deal", first!.hit, "damage", to, often(first!.n)), ...rest.map((r) => words(r.hit, r.n > 2 ? "damage" : "", often(r.n)))].join(", then "), besideAmount(tc, op.amount), besideHits(tc, op.times));
 }
 
 /** Rule 47: in combat, the number a hit would deal now, before Block. */
@@ -156,5 +164,5 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
   const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
-  return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit) : hit;
+  return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit, ctx.source) : hit;
 }

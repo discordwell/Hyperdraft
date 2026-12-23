@@ -30,8 +30,8 @@ import { PhoneFight, besideHer, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
-import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
-import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
+import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
+import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
@@ -111,6 +111,19 @@ describe("the fight's layout on a phone", () => {
         const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
         const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
         for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+      }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`keeps seven foes' plates even and apart at ${w}x${h}, each intent a row above or below its neighbours' (the Last Park with four debts owed)`, () => {
+      const l = phoneLayoutOf(phoneBox(w, h), ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_spin", "bailiff_flip", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park");
+      const foes = [...l.foes].sort((a, b) => a.intent.x - b.intent.x);
+      const widths = foes.map((f) => f.plate.w);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      for (let i = 1; i < foes.length; i++) {
+        expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
+        // A joined row is drawn 21 high.
+        expect(Math.abs(foes[i]!.intent.y - foes[i - 1]!.intent.y), `intents ${i} and ${i + 1}`).toBeGreaterThanOrEqual(21);
       }
     });
 
@@ -292,6 +305,12 @@ describe("every page of a run on a phone", () => {
             if (!drawn(html, { "data-control": CLOSER.at(l.key as string) })) missing.push(`${f.id}: ${l.key} (its closer look)`);
             continue;
           }
+          // The Wood Chipper is fed a card that is held: the card and the machine it goes into (hand.test.tsx holds one).
+          const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string)?.[1];
+          if (fed !== undefined) {
+            if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
+            continue;
+          }
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);
         }
       }
@@ -404,7 +423,13 @@ describe("the stage on a phone", () => {
         const l: FightLayout = phoneLayoutFor(m, box)!;
         expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
+        // The Bailiffs she has paid stand behind her, on no foe's plate (client/yours.tsx).
+        const hers = new Set((enc!.mech as unknown as FightMech).debt.yours.map((b) => FIG.yours(b.id)));
         for (const fig of scene.figures) {
+          if (hers.has(fig.id)) {
+            expect(fig.feet.x + l.stage.x, `${fig.id} at ${w}x${h}`).toBeLessThan(l.hero.feet.x);
+            continue;
+          }
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
           expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);

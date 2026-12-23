@@ -21,6 +21,9 @@ const bounds = (poly: readonly Point[]) => {
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 };
 
+/** How far down its height an overlay has its lit window (fx.mirror_door). */
+const OVERLAY_WINDOW = 0.33;
+
 /** One cut-out sprite clipped to a polygon. */
 class Clipped {
   readonly root = new Container();
@@ -39,9 +42,11 @@ class Clipped {
     // Cover the opening's box (an overlay fills its glass); a figure behind it stands on its foot, `scale` of its height.
     const k = (anchorBottom ? b.h / t.height : Math.max(b.w / t.width, b.h / t.height)) * scale;
     this.sprite.scale.set(k);
-    // An overlay's lit window is a little above its middle (art-acts OVERLAYS.mirror_door): keep it in the glass's middle.
-    this.sprite.anchor.set(0.5, anchorBottom ? 1 : 0.42);
-    this.sprite.position.set(b.x + b.w / 2, anchorBottom ? b.y + b.h : b.y + b.h / 2);
+    this.sprite.anchor.set(0.5, anchorBottom ? 1 : 0);
+    // An overlay's lit window comes as near the glass's middle as the overlay can go and still fill the glass.
+    const h = t.height * k;
+    const top = Math.min(b.y, Math.max(b.y + b.h - h, b.y + b.h / 2 - OVERLAY_WINDOW * h));
+    this.sprite.position.set(b.x + b.w / 2, anchorBottom ? b.y + b.h : top);
   }
 }
 

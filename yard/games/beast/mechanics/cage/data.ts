@@ -1,13 +1,14 @@
 // The cage's data on content, read at the boundary (types.ts `ThingData`, `CardData`, `CaseData`), the trophies the run
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
-import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
-import { statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
+import { rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
+import { pairsOff } from "./deals.ts";
 import { cageTuning } from "./tuning.ts";
 
 type Obj = { readonly [key: string]: Json };
@@ -23,37 +24,38 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
 
 /**
  * A thing's `mech.cage`, or why it does not parse: a push of 0 or more, a class, `hides` true, `counts` a whole number,
- * `shy` a whole number, and nothing else.
+ * and nothing else.
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "shy", "aside", "field", "allOne", "parts", "bag"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
   if (typeof cls !== "string" || !CLASSES.includes(cls as ThingClass)) return `has no class the cage knows (${CLASSES.join(", ")})`;
   if (raw["hides"] !== undefined && raw["hides"] !== true) return "says hides with something other than true";
   if (raw["counts"] !== undefined && !isCount(raw["counts"])) return "counts by something other than a whole number of 0 or more";
-  if (raw["shy"] !== undefined && !isCount(raw["shy"])) return "is shy by something other than a whole number of 0 or more";
   if (raw["aside"] !== undefined && raw["aside"] !== true) return "says aside with something other than true";
   // A4 r3 (the integrator): the antimemetic field's strength, the cards played in a turn to each card it discards.
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
+  if (raw["fieldBlock"] !== undefined && (raw["field"] === undefined || !isCount(raw["fieldBlock"]) || (raw["fieldBlock"] as number) < 1)) return "gives Block for its field's cards with no field, or by something other than a whole number of 1 or more";
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
-  if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
+  if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has keys that make its hits harder by something other than a whole number of 1 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
+  if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
-  const shy = raw["shy"] as number | undefined;
   return {
     push: raw["push"],
     cls: cls as ThingClass,
     ...(raw["hides"] === true ? { hides: true as const } : {}),
     ...(counts === undefined || counts === 0 ? {} : { counts }),
-    ...(shy === undefined || shy === 0 ? {} : { shy }),
     ...(raw["aside"] === true ? { aside: true as const } : {}),
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),
+    ...(raw["fieldBlock"] === undefined ? {} : { fieldBlock: raw["fieldBlock"] as number }),
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
-    ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
+    ...(raw["ring"] === undefined ? {} : { ring: raw["ring"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
+    ...(raw["wanes"] === true ? { wanes: true as const } : {}),
   };
 }
 
@@ -113,17 +115,18 @@ export function readCase(raw: Json | undefined): CaseData | string {
   };
 }
 
-/** A one-hand room's rungs (types.ts `OneHand`), or why they do not parse: at least one, each reached by how many or by which, all of them the one way, and paying what the cage knows. */
+/** A one-hand room's bars and rungs (types.ts `OneHand`), or why they do not parse: a count of bars, and at least one rung, each reached by how many or by which, all of them the one way, and paying what the cage knows. */
 function readOneHand(raw: Json): OneHand | string {
   if (!isObj(raw)) return "is not a record";
   const rungs = raw["rungs"];
-  if (extra(raw, ["rungs"]) !== null || !Array.isArray(rungs) || rungs.length === 0) return "has something other than a list of rungs";
+  if (extra(raw, ["bars", "inside", "dreams", "rungs"]) !== null || !isCount(raw["bars"]) || !["inside", "dreams"].every((k) => raw[k] === undefined || isCount(raw[k])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
   for (const r of rungs as readonly Json[]) {
     if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
     const { at } = r;
-    if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(at) && at > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, or all which";
+    const push = isObj(at) && extra(at, ["push"]) === null ? at["push"] : at;
+    if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(push) && push > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, all which, or all how much push";
     const { pays, n, of } = r["pays"];
-    if (typeof pays !== "string" || !["money", "page", "off", "trophy"].includes(pays)) return "has a rung that pays what the cage does not know";
+    if (typeof pays !== "string" || !["money", "page", "off", "trophy", "copy"].includes(pays)) return "has a rung that pays what the cage does not know";
     if ((pays === "money" && !(isCount(n) && n > 0)) || (pays === "trophy" && !(isCount(of) && of > 0))) return `has a rung that pays no number of ${pays}`;
   }
   return raw as unknown as OneHand;
@@ -194,25 +197,45 @@ export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   return typeof r === "string" ? {} : r;
 }
 
+/** How much harder each key on the Doorman's ring makes his hits than the key before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
+export function keyStepIn(game: Game, caseId: CaseId | string): number {
+  const risen = caseDataOf(game, caseId).gate?.risen;
+  return risen === undefined ? 0 : (thingDataOf(game, risen)?.ring ?? 0);
+}
+
 /** The cage's operations on a face, in order, each with its word and its `n` (a number: the cage's cards never read a core count). */
 export function cageOps(effect: readonly Op[]): readonly { readonly ev: CageCardEv | string; readonly n: number; readonly aimed: boolean }[] {
   return effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : []));
 }
 
+/** One newly walked past takes one of the first this many places in the gate's line (`queueOf`). */
+const NEAR_THE_FRONT = 4;
+
 /**
  * The front gate's queue for a run (`CaseData.queue`; story 6.2): for each Hard room it walked past, that room's first
- * thing, at its own act's size, the last walked past first (the coordinator, 2026-12-22: "newest first"; oldest first, a
- * run met Act 1's things alone). The flags stand in the order walking past set them (content `MapRules.passed`). Empty
- * for a game with no plan, or a run that took every Hard room it met.
+ * thing, at its own act's size. The flags stand in the order walking past set them (content `MapRules.passed`), and each
+ * newly walked past takes one of the first NEAR_THE_FRONT places, those behind it moving down one. Which one is read
+ * from the flags so far, so the page, which has no seed, says the same line. Empty for a game with no plan, or a run
+ * that took every Hard room it met.
+ *
+ * 2026-12-22 (the coordinator: "each thing walked past in one of the first four places"): the last walked past was the
+ * first in, and those are nearly always The Reptile and The Mask, so SCP-682 came in first in 21 of 32 fights. With the
+ * oldest first a run met Act 1's things alone.
  */
 export function queueOf(game: Game, flags: readonly string[]): readonly string[] {
   const passed = game.content.map?.passed ?? {};
   const roomByFlag = new Map(Object.entries(passed).map(([kase, flag]) => [flag as string, kase]));
-  return [...flags].reverse().flatMap((f) => {
+  const line: string[] = [];
+  const walked: string[] = [];
+  for (const f of flags) {
     const kase = roomByFlag.get(f);
     const first = kase === undefined ? undefined : casesOf(game)[kase]?.enemies[0]?.enemy;
-    return first === undefined ? [] : [first as string];
-  });
+    if (first === undefined) continue;
+    walked.push(f);
+    const near = Math.min(line.length + 1, NEAR_THE_FRONT);
+    line.splice(rollBelow(seed(0), walked.join(" ") as RngKey, 0, near), 0, first as string);
+  }
+  return line;
 }
 
 /** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */
@@ -263,7 +286,7 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
 /** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
   const { plain } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }) };
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------
@@ -400,8 +423,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
       if ((j.judge === "first" || j.judge === "last") && !room.includes(j.thing)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} shuts ${j.thing} ${j.judge}, and no ${j.thing} is in its room`);
       if (j.judge === "first" && !room.some((e) => e !== j.thing)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} shuts ${j.thing} first, and its room holds nothing else: it is no harder way to win`);
       if (j.judge === "last" && !room.some((e) => e !== j.thing)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} shuts ${j.thing} last, and its room holds nothing else: it is no harder way to win`);
-      // One called in joins those already loose, so it can go behind the same door (2026-12-22: The Meeting); a wave cannot.
-      if (j.judge === "one-cell" && (c.waves.length > 0 || data.queue === true)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} asks for one door, and a later wave comes in only once the first is shut in`);
+      if (j.judge === "one-cell" && (c.waves.length > 0 || data.queue === true || data.calls !== undefined)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} asks for one door, and more come in once a door may have shut`);
       if (j.judge === "one-cell" && room.length < 2) fault("case", `${path}.step`, `${c.name}'s step ${step.name} asks for one door on one thing: it is no harder way to win`);
     }
     // The room's own moves (its Scene's; the Porter's at the front gate until the Doorman took his place, LN696): a word

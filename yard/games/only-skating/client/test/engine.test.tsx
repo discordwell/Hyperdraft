@@ -11,6 +11,7 @@ import { cardId, endTurnPlan, topTier } from "../../../../packages/core/src/inde
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
+import { lineOf } from "../../mechanics/state.ts";
 import { edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { engine } from "../engine.tsx";
 import type { End, SkateObs } from "../shape.tsx";
@@ -51,7 +52,7 @@ function forewarnedAfterARide(): { readonly fresh: GameState; readonly ridden: G
   return { fresh, ridden };
 }
 
-/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn (the session arm). */
+/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { debt: (r) => owing(r, [blessingOfGod("spin")]) });
 
 // ---- what a step does ------------------------------------------------------------------------------------------------------
@@ -321,6 +322,17 @@ describe("a card's upgrades", () => {
     expect(raised.tier).toBe(topTier(game));
     expect(upgradesOf(raised)).toEqual([]);
     expect(upgradesOf({ ...ollie, type: "junk", upgrade: null })).toEqual([]);
+  });
+
+  it("says of the Inspector's free copies that they cost nothing, wherever her deck is shown, and as what they become", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const flip = engine.observe(s).run.deck.find((c) => c.cost !== null && c.cost > 0)!;
+    const stamped = edit(game, s, (es) => void (lineOf(es)!.company = { ...lineOf(es)!.company, stamped: [flip.uid as number] }));
+    const deck = engine.observe(stamped).run.deck;
+    const free = deck.find((c) => c.uid === flip.uid)!;
+    expect(free).toMatchObject({ cost: 0, text: `Free. ${flip.text}` });
+    expect(upgradesOf(free)[0]!.cost).toBe(0);
+    expect(deck.filter((c) => c.text.startsWith("Free. "))).toHaveLength(1);
   });
 
   it("gives every card of the pool at its first tier an upgrade that changes what it says or costs", () => {

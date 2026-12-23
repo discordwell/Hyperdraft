@@ -14,11 +14,12 @@ import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.
 import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
+import { isThroughBlock } from "./ops.ts";
 import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
 import type { StatusId, StatusStacks } from "./statuses.ts";
 import { statusKit, statusTableOf } from "./statuses.ts";
-import type { EncSim } from "./rules.ts";
+import type { EncSim, Game } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
@@ -27,6 +28,7 @@ import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
+import { beatenHere } from "./engine/down.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps, slotComes } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
@@ -35,9 +37,13 @@ import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
 import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
+import { enemyCount } from "./text/grammar.ts";
 
-/** Enemies of one type and how many (rules 54, 55, 179). */
-export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
+/** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal". */
+export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string };
+
+/** So many of one type coming in. */
+export const arrivalOf = (game: Game, enemy: EnemyId, count: number): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: enemyCount({ game, combat: null }, enemy, count) });
 
 /**
  * Rule 47 made visible: a status a hit counts that is not what the screen
@@ -80,7 +86,8 @@ export type PartView =
   /** Rule 58: who walks out, the actor itself or every enemy of a type, and how many. */
   | { readonly part: "flees"; readonly who: "self" | "all" | EnemyId; readonly count: number }
   /** Rule 63: a Junk card into your discard pile or onto your draw pile. */
-  | { readonly part: "junk"; readonly card: CardId; readonly name: string; readonly to: "discard" | "drawTop" }
+  /** `through`: only because the blow before it gets through your Block as it stands (ops.ts `isThroughBlock`). */
+  | { readonly part: "junk"; readonly card: CardId; readonly name: string; readonly to: "discard" | "drawTop"; readonly through?: true }
   /** Rule 144: a card into your hand. */
   | { readonly part: "card"; readonly card: CardId; readonly name: string }
   /** Rule 143: Drunk it pours you, after the cap. */
@@ -133,18 +140,29 @@ export type PartsAt = {
 
 /** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
+  return landingAndStopped(at, effect).lands;
+}
+
+/** The parts of `effect` that land, and those your Block keeps from landing as it stands (ops.ts `isThroughBlock`). */
+export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands: PartView[]; readonly stopped: PartView[] } {
   const out: PartView[] = [];
+  const stopped: PartView[] = [];
   const walk = walkMove(at.es, at.ctx, effect);
   effect.forEach((op, i) => {
     const here = { ...at, es: walk(i) };
     if (op.op === "playsYours") out.push(...hisParts(here, op));
+    else if (op.op === "if" && isThroughBlock(op.cond)) {
+      const parts = partsOf(here, op.then).map((p): PartView => (p.part === "junk" ? { ...p, through: true } : p));
+      if (evalCondition(here.es, op.cond, here.ctx)) out.push(...parts);
+      else stopped.push(...parts);
+    }
     else if (op.op === "if") out.push(...partsOf(here, evalCondition(here.es, op.cond, here.ctx) ? op.then : op.else));
     else {
       const p = partOf(here, op);
       if (p !== null) out.push(p);
     }
   });
-  return out;
+  return { lands: out, stopped };
 }
 
 /** What the next cards of yours do in his hands (ops/playsYours.ts), a part for each thing: the hits, and the Block that is his. */
@@ -194,10 +212,6 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
 /** The statuses of the actor whose effect this is, an enemy on the board, or null. */
 function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
   return ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.statuses ?? null) : null;
-}
-
-function arrival(es: EncSim, enemy: EnemyId, count: number): ArrivalView {
-  return { enemy, name: enemyDef(es.game.content, enemy).name, count };
 }
 
 /** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number. */
@@ -252,7 +266,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "cuff":
       return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
-      return { part: "arrives", arrivals: [arrival(es, op.enemy, arriving(es, op))] };
+      return { part: "arrives", arrivals: [arrivalOf(es.game, op.enemy, arriving(es, op))] };
     case "flee": {
       const leaving = selectEnemies(es, op.target, ctx).length;
       const who = op.target.sel === "self" ? "self" : op.target.sel === "named" ? op.target.enemy : "all";
@@ -330,7 +344,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
  * case being played.
  */
 export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, actor: EnemyUid | null): StepDef | null {
-  if ("goals" in to) return asked(to, es.run.difficulty);
+  if ("goals" in to) return asked(es.game, to, es.run.difficulty);
   const current = progressSteps(es.enc.progress).find((s) => s.key === key);
   if (current === undefined) return null;
   const e = actor === null ? undefined : enemyByUid(es, actor);
@@ -400,7 +414,7 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).
     const enemy = typeof target === "object" ? (caseSlots(caseHere(es)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
-    const done = es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
+    const done = beatenHere(es, target);
     if (enemy === null) throw new Error(`no enemy is shown as ${cast}`);
     return { goal: "defeat", enemy, cast, done };
   });
@@ -424,11 +438,11 @@ function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
     for (const a of wave) {
       const at = out.findIndex((x) => x.enemy === a.enemy);
       if (at === -1) out.push(a);
-      else out[at] = { ...out[at]!, count: out[at]!.count + a.count };
+      else out[at] = arrivalOf(es.game, a.enemy, out[at]!.count + a.count);
       standing += a.count;
     }
   }
-  return out.length > 0 ? out : (coming[0] ?? []).map((a) => ({ ...a, count: 0 }));
+  return out.length > 0 ? out : (coming[0] ?? []).map((a) => arrivalOf(es.game, a.enemy, 0));
 }
 
 /**
@@ -446,8 +460,8 @@ export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy"
     if (upTo !== undefined && now >= upTo) continue;
     standing.set(slot.enemy, now + 1);
     const at = out.findIndex((a) => a.enemy === slot.enemy);
-    if (at === -1) out.push(arrival(es, slot.enemy, 1));
-    else out[at] = { ...out[at]!, count: out[at]!.count + 1 };
+    if (at === -1) out.push(arrivalOf(es.game, slot.enemy, 1));
+    else out[at] = arrivalOf(es.game, slot.enemy, out[at]!.count + 1);
   }
   return out;
 }

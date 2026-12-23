@@ -229,8 +229,8 @@ describe("the pool's words", () => {
           "Style. When a foe hits you, the last trick in your line happens again.",
         ],
         [
-          "A flip. In the line: you can't wipe out and nothing comes off the bar.",
-          "A flip. In the line: you can't wipe out and nothing comes off the bar. Ride: put a flip on the bar.",
+          "A flip. In the line: you can't wipe out and nothing leaves the bar.",
+          "A flip. In the line: you can't wipe out and nothing leaves the bar. Ride: put a flip on the bar.",
         ],
         [
           "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
@@ -377,8 +377,8 @@ describe("the pool's words", () => {
           "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
         ],
         [
-          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
-          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
+          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
+          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
         ],
         [
           "+5 to the line. Put one of each kind this spot favours on the bar.",
@@ -736,6 +736,19 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     expect([line(after).cards.length, line(after).grip, line(after).landings]).toEqual([0, 2, 1]);
     const back = ride(played(["kick_out"], "bite", ["kick_out"]));
     expect(inHand(game, back, "kick_out").length).toBe(1);
+  });
+  it("Kick Out fells a foe by its own hit: the rest of that foe's move is not done, and the fight goes on", () => {
+    // Regression, 2026-12-22 (an earlier build's saves played on): the wagon that takes coin fell to the landing that
+    // answered its hit, and loading the fallen wagon stopped the game.
+    const s = edit(game, played(["kickflip", "kick_out"], "load"), (es) => {
+      const wagon = es.enc.enemies[0]!;
+      es.enc.enemies.push({ ...structuredClone(wagon), uid: 77 as typeof wagon.uid });
+      wagon.hp = 1;
+    });
+    const after = ride(s);
+    expect(foes(after)).toEqual([77]);
+    // The second one's move is whole: its hit found no line to answer it.
+    expect(read(game, s).run.gold - read(game, after).run.gold).toBe(10);
   });
   it("Chicken: 2 Grip as she rides, and no foe makes its move; fixed, 1; with less they come on as ever", () => {
     const lostTo = (n: number, fixed: readonly CardKey[] = []): readonly number[] => { const s = grip(played(["chicken"], "bite", fixed), n), after = ride(s); return [hp(s) - hp(after), line(after).grip]; };

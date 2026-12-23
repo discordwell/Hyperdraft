@@ -71,6 +71,8 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
+  /** The cards a carved run starts with (content `Carves`). */
+  firstDeck: () => key("firstDeck"),
   /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */
   firstChoicePartner: (card: CardId) => key(`firstChoice/partner/${card}`),
   /** The run's first choice's relics, drawn from a longer list (content `FirstChoice.drawRelics`; ask beast A3-nan-draw). */
@@ -79,8 +81,12 @@ export const rngKeys = {
   openingLeads: (act: ActNo) => key(`openingLeads/a${act}`),
   /** An act's map (run/map.ts): its shape and kinds, try `attempt` (0, then more while a try breaks a promise). */
   map: (act: ActNo, attempt: number) => key(attempt === 0 ? `map/a${act}` : `map/a${act}/try${attempt}`),
+  /** What a side road of an act's map holds (content `Detour.holds`), by the row its first stop stands on. */
+  road: (act: ActNo, from: number) => key(`road/a${act}/${from}`),
   /** A prize stop's relics and card (run/map.ts), by the act and the stop. */
   prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards" | "thing") => key(`prize/a${act}/${stop}/${what}`),
+  /** What the run's deal gives before the first morning (content `DealRules`): the relics drawn, and each page of a draft. */
+  dealGives: (what: string, page: number) => key(`dealGives/${what}/${page}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
   mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */
@@ -94,7 +100,10 @@ export const rngKeys = {
   /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "opens", "boss", "midpoint", "late", "elites"; or the order its callers come in, "callers". */
   deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** What a caller's answer gives (content `Callers`), by the caller. */
-  caller: (id: string, what: "cards" | "relics" | "favor") => key(`caller/${id}/${what}`),
+  caller: (id: string, what: "cards" | "relics" | "favor" | "cut") => key(`caller/${id}/${what}`),
+  /** Who has not been to the office door yet and comes next (content `Door`), and what one of a morning has that is rolled. */
+  doorOrder: (act: ActNo) => key(`door/a${act}`),
+  door: (act: ActNo, day: number) => key(`door/a${act}/${day}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */
@@ -106,6 +115,8 @@ export const rngKeys = {
    * one at random): the encounter, its turn, and the card's place among the cards played that turn, from 1.
    */
   handPick: (enc: EncounterKey, turn: number, place: number) => key(`handPick/${enc}/${turn}/${place}`),
+  /** Who stands where of the people whose places are dealt with the fight (content `EnemySlot.dealt`). */
+  places: (enc: EncounterKey) => key(`places/${enc}`),
   /** The order something a room calls out comes in, `round` by round (mechanics case/rooms: the Starlight's band). */
   calls: (enc: EncounterKey, round: number) => key(`calls/${enc}/${round}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */

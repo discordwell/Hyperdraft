@@ -10,8 +10,9 @@ import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
-import { BETWEEN, FIGHT, OPENING, WIKI } from "./parts.ts";
+import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
+import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
@@ -49,9 +50,6 @@ function systemReduced(): boolean {
   return reducedBySystem;
 }
 
-/** How long after the page first draws its wiki's file is read. */
-const PAGES_AFTER_MS = 1000;
-
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
@@ -63,8 +61,11 @@ export function Screen(props: { readonly frame: Frame }) {
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
+  // The opening's pictures are known from the start; a run gone on with waits for the others to be.
+  const unknown = snap.screen === "encounter" && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
+  useLater(PICTURES, unknown);
   if (guided) return run === null ? null : <run.GuidedEnd />;
-  if (snap.screen === "encounter") return fight === null ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
   if (snap.screen === "title") return <Title />;
   if (snap.screen === "newRun") return <NewRun />;
   if (run === null) return null;
@@ -84,6 +85,9 @@ export function Screen(props: { readonly frame: Frame }) {
   }
 }
 
+/** How long after the page first draws its wiki's file is read. */
+const PAGES_AFTER_MS = 1000;
+
 export function App() {
   const store = useStore();
   const snap = useSnap();
@@ -101,6 +105,8 @@ export function App() {
   useEffect(() => {
     if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
   }, [wikiOpen]);
+  // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
+  useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
   // Its pages are read once what is on screen and the scene behind it have come, so a click on a word finds its page; one
   // made before asks for them itself.
   useEffect(() => {
@@ -138,7 +144,10 @@ export function App() {
     // Rule 186: the seam's beat between two acts, while it stands (the specs follow it to the office's pin).
     if (snap.seam === null) delete document.body.dataset["seam"];
     else document.body.dataset["seam"] = snap.seam.phase;
-  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase]);
+    // A day with a case of its own, on its morning (the specs go on to the case by the office's door).
+    if (snap.dayCase === null) delete document.body.dataset["morning"];
+    else document.body.dataset["morning"] = "true";
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase, snap.dayCase]);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
   // run, else the new run's choice.
@@ -228,7 +237,7 @@ export function App() {
     return () => { gone = true; };
   }, [freezes, fight === null]);
   const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
-  const run = useLater(BETWEEN, snap.closing || snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
+  const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
   if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
   const on: HTMLAttributes<HTMLDivElement> = {
@@ -283,11 +292,6 @@ export function App() {
       <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
-      {snap.closing && run !== null && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <run.Close frame={f} />
-        </div>
-      )}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
         // Until then the scene is only looked at: a press goes on, as on any beat of the opening.
         <div data-region="prologue" data-phase="coming" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />

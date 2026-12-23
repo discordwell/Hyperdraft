@@ -60,7 +60,7 @@ export const NOTES: readonly Note[] = [
   // Roof's at Section Four, where nobody comes in (the Her Mark 4b look, for the maintainer).
   { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-wave-tail], [data-stander="waiting"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
-  { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
+  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
   { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get a Hunch: ${count(hunch.wilds)} ${hunch.wilds === 1 ? "wild, which fits" : "wilds, which fit"} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
   { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },
@@ -96,7 +96,10 @@ export function Margin() {
   const [placed, setPlaced] = useState<Placed | null>(null);
   // The note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
-  const off = snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
+  // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
+  // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
+  const away = snap.seam !== null || snap.cutscene !== null;
+  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
   const taught = snap.profile.taught;
   useLayoutEffect(() => {
     if (off) {
@@ -112,7 +115,8 @@ export function Margin() {
       const r = e.getBoundingClientRect();
       return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
     };
-    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0;
+    // A label that waits for the pointer is not there to point at: on a phone the arrow stopped at the map's, short of the map.
+    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     for (const n of NOTES) {
       if (taught.includes(n.id) || !n.on(snap)) continue;
       const el = find(n.at);

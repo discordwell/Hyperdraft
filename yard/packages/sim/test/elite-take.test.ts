@@ -74,7 +74,9 @@ describe("the elite's take", () => {
       const s = closed(noir, caseId);
       expect(s.run.lastEncounter?.result).toBe("victory");
       const got = choices(noir, s);
-      expect(got.map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
+      // What a case pays of its own comes after the take: the Wire Chief's leads overheard.
+      expect(got.slice(0, 2).map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
+      expect(got.slice(2).map((c) => c.choice)).toEqual(caseId === "the_wire_chief" ? ["thing"] : []);
       expect(got[1]!.cards).toHaveLength(5);
       expect(new Set(got[1]!.cards).size).toBe(5);
       expect(powers.has(got[1]!.cards[0]!)).toBe(true);
@@ -93,10 +95,10 @@ describe("the elite's take", () => {
     expect(got.map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
     expect(powers.has(got[1]!.cards[0]!)).toBe(true);
     expect(got[1]!.rarities.slice(1)).toEqual(["rare", "rare"]);
-  }, 60_000);
+  });
 
   it("names the take by who opens the case: Big Sal's", () => {
     const got = choices(noir, closed(noir, "big_sals_back_office"));
     expect(got[1]!.take).toBe("Big Sal's take");
-  }, 60_000);
+  });
 });

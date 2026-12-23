@@ -19,6 +19,8 @@ import type { Shape } from "../engine.tsx";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { Deck, pilesOf } from "../pages/deck.tsx";
+import type { Bed } from "../road/cove.tsx";
+import { bedShown } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { burnedWords, endedWords } from "../road/ending.tsx";
@@ -49,7 +51,7 @@ export function PhoneRoad(props: Props) {
   if (lit?.run.map !== undefined && model.shell.settings.speed !== "instant") return <><PhoneChart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />{bar}</>;
   if (o.road.choice !== null) return <PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} />;
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
-  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />{bar}</>;
 }
@@ -146,20 +148,24 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
   );
 }
 
-function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
-  // Rest spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
-  const [resting, setResting] = useState(false);
+function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
+  // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
+  const [picked, setPicked] = useState<string | null>(null);
+  const stay = (control: string, key: ActionKey | null, name: string, does: string, deed: string) => (
+    <div>
+      {picked === control && key !== null && <ActionButton actionKey={key} control={control} moveOn={control} className="go" attrs={{ "data-at-once": "" }}>{deed}</ActionButton>}
+      <button type="button" className="ph-answer" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} onClick={() => setPicked(picked === control ? null : control)}>
+        <b className="display">{name}</b>
+        <span>{does}</span>
+      </button>
+    </div>
+  );
   return (
     <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide head="A quiet cove" ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
       foot={
-        <div className="ph-two">
-          <div>
-            {resting && props.rest !== null && <ActionButton actionKey={props.rest} control="rest" moveOn="rest" className="go" attrs={{ "data-at-once": "" }}>Rest here</ActionButton>}
-            <button type="button" className="ph-answer" data-control="pick-rest" data-opens={props.rest ?? undefined} aria-pressed={resting} data-picked={resting ? "" : undefined} disabled={props.rest === null} onClick={() => setResting(!resting)}>
-              <b className="display">Rest</b>
-              <span>{props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt"}</span>
-            </button>
-          </div>
+        <div className="ph-three">
+          {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
+          {stay("rest", props.rest, "Rest", props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt", "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
               <b className="display">Mend your wings</b>

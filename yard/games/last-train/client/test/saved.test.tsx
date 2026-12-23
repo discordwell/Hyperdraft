@@ -2,7 +2,9 @@
 // the harness, 2026-12-22): Last Train had no `migrateSave`, so every new build refused the run its player was in the
 // middle of, several times a day. The runs in saves/ are ones the build of 22 December 2026 (f66d3a9a5) wrote in a
 // browser, played by mouse: a later build must go on with them, so they stay as they were written. The older ones are of
-// that day's 18:00 (the trunk at 4ceb03594), whose engine played runs by random steps, its player's health kept full.
+// that day's 18:00 (the trunk at 4ceb03594), whose engine played runs by random steps, its player's health kept full; the
+// grown ones are written the same way by the build of that night (15a980d6e), before its cards and foes had the numbers
+// they have now: they stand in Act 2, on the map, in a fight and at the Cash Cow's.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -44,7 +46,7 @@ function foughtOut(state: LtState): string {
 }
 
 describe("a run an earlier build saved", () => {
-  it.each([["map", "board"], ["cards", "reward"], ["fight", "encounter"], ["burnt", "encounter"], ["older-fight-1", "encounter"], ["older-fight-2", "encounter"], ["older-fight-3", "encounter"], ["older-off-duty", "study"]])("is opened where it stands: %s", (name, screen) => {
+  it.each([["map", "board"], ["cards", "reward"], ["fight", "encounter"], ["burnt", "encounter"], ["older-fight-1", "encounter"], ["older-fight-2", "encounter"], ["older-fight-3", "encounter"], ["older-off-duty", "study"], ["grown-map", "board"], ["grown-fight", "encounter"], ["grown-shop", "fence"]])("is opened where it stands: %s", (name, screen) => {
     const o = openEnvelope<Shape>(left(name), now);
     expect(o.kind).toBe("ok");
     if (o.kind !== "ok") return;
@@ -52,7 +54,8 @@ describe("a run an earlier build saved", () => {
     const was = JSON.parse(left(name)) as Saved;
     expect(state.inner.screen.screen).toBe(screen);
     expect(state.inner.run.deck).toEqual(was.state.inner.run.deck);
-    expect(laidOn(state)).toEqual((was.state as unknown as { readonly lays: readonly Lay[] }).lays);
+    // A build before the fight held them kept the cards laid beside it.
+    expect(laidOn(state)).toEqual((was.state as unknown as { readonly lays?: readonly Lay[] }).lays ?? laidOn(was.state));
     expect(undo?.keys).toEqual(was.undo?.keys);
     // It is played on, and is this build's own from then on.
     const next = engine.legal(engine.observe(state))[0]!;
@@ -63,7 +66,7 @@ describe("a run an earlier build saved", () => {
   });
 
   // The grown game keeps more of a fight (2026-12-22): a fight begun before it is fought to its end in it.
-  it.each(["fight", "burnt", "older-fight-1", "older-fight-2", "older-fight-3"])("is fought to the end of the fight it stands in: %s", (name) => {
+  it.each(["fight", "burnt", "older-fight-1", "older-fight-2", "older-fight-3", "grown-fight"])("is fought to the end of the fight it stands in: %s", (name) => {
     const o = openEnvelope<Shape>(left(name), now);
     if (o.kind !== "ok") throw new Error(o.kind);
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(o.envelope.state));

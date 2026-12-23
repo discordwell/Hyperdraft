@@ -90,7 +90,7 @@ export type RuleKit = {
   /** The push of everything in the cage, and the bars it is short of it. */
   readonly cagePush: () => number;
   readonly short: () => number;
-  /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage. */
+  /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage as a card counts them (the `headsRead` point folded in: Clicker). */
   readonly headsOf: (th: ThingView) => number;
   readonly heads: () => number;
   /** Put up n bars, told. */
@@ -170,13 +170,16 @@ export type PointCtx = { readonly s: CageState; readonly port: CagePort; readonl
 /** What a point that folds a number is given: the state and the rules' context, with no port (it changes nothing). */
 export type FoldCtx = { readonly s: CageState; readonly ctx: RuleCtx };
 
+/** Hears one part of a push past the thing's own number and its panic: what gives it, by key, and how much (under 0: takes). */
+export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => void;
+
 /**
  * The points of the cage's rules a family acts at. Each is called where its comment says, for every family in
  * `families()`' order; one that returns a number is folded (each family given what the one before returned). None is
  * called for a family that leaves it out, so a family that builds nothing changes nothing.
  */
 export type Points = {
-  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, Night-Vision Camera, The Tally Wall, Studio Audience. `block`: the run's cells before this fight; `ahead`: the bars the last fight's won dares put up in it (types.ts `barsAhead`). */
+  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, The Tally Wall, Studio Audience. `block`: the run's cells before this fight; `ahead`: the bars the last fight's won dares put up in it (types.ts `barsAhead`). */
   readonly init?: (p: PointCtx & { readonly block: readonly Cell[]; readonly ahead: number }) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
@@ -197,7 +200,7 @@ export type Points = {
   readonly hush?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** What a noise frightens one thing by, `n` as every thing hears it (once more for each Spooked on it): a thing's own ears (cage/foes). Returns the Fright. */
   readonly hears?: (p: FoldCtx & { readonly th: ThingView; readonly n: number }) => number;
-  /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `heard` who heard it, by uid, `big` whether it is the big noise's size. */
+  /** A card's noise has landed (before the run-in): Whistle, The Padded Cage, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `heard` who heard it, by uid, `big` whether it is the big noise's size. */
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly heard: readonly number[]; readonly big: boolean }) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
@@ -228,13 +231,15 @@ export type Points = {
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).
    */
   readonly echoed?: (p: PointCtx & { readonly from: ThingView; readonly n: number }) => void;
-  /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Clicker, Foam Finger, Name Tags. */
+  /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Foam Finger, Name Tags, Night-Vision Camera. */
   readonly ran?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. Returns the push. */
-  readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number }) => number;
+  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. `told`: hears what each adds or takes, for the page's sum. Returns the push. */
+  readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number; readonly told?: PushTold }) => number;
   /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Collector's Shelf. Returns the heads. */
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
-  /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Hard Hat, Folding Chairs, Turnstile. */
+  /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Clicker. Returns the count. */
+  readonly headsRead?: (p: FoldCtx & { readonly n: number }) => number;
+  /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Folding Chairs, Turnstile. */
   readonly door?: (p: PointCtx & { readonly mark: TurnMark; readonly cell: Cell; readonly mid: boolean; readonly held: boolean }) => void;
   /** The bars a door leaves standing, `left` as the cage's rules leave them of `before` for a push of `push`: Measure Twice, Folding Chairs. Returns the bars left. */
   readonly barsLeft?: (p: FoldCtx & { readonly held: boolean; readonly mid: boolean; readonly push: number; readonly before: number; readonly left: number }) => number;
@@ -246,9 +251,9 @@ export type Points = {
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Late Checkout's Block. */
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
-  /** The turn ends, before the door (`payload` the end he chose): a hold this turn. */
+  /** The turn ends, before the door (`payload` the end he chose): a hold this turn, Hard Hat. */
   readonly turnEnd?: (p: PointCtx & { readonly payload: DoorPayload }) => void;
-  /** The bars a thing's move cuts (`n` as it says): Gaffer Tape, Steel Bars' weld. Returns the bars it cuts. */
+  /** The bars a thing's move cuts (`n` as it says): Steel Bars' weld. Returns the bars it cuts. */
   readonly cut?: (p: FoldCtx & { readonly n: number }) => number;
   /** The cage was calmed, `taken` panic off it: Laugh Track. */
   readonly calmed?: (p: PointCtx & { readonly taken: number }) => void;
@@ -259,9 +264,9 @@ export type Points = {
    * Returns the bars. (A3 r1, P-build's report: the call in addBars is the integrator's.)
    */
   readonly barsPut?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number; /** They go up as a later turn starts. */ readonly later?: true }) => number;
-  /** The Hype he is given, before it is his (rules.ts `addHype`; `card` null at a turn's start or end): Superfan's better face. Returns the Hype. */
+  /** The Hype he is given, before it is his (rules.ts `addHype`; `card` null at a turn's start or end): Superfan's better face, Double or Nothing. Returns the Hype. */
   readonly hypeGiven?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
-  /** He gained `n` Hype, whatever gave it: The Front Row. */
+  /** He gained `n` Hype, whatever gave it: The Front Row, Double or Nothing's line. */
   readonly hyped?: (p: PointCtx & { readonly n: number }) => void;
   /** A dare was taken (its card's `dared`): Poker Chip. */
   readonly dared?: (p: PointCtx) => void;

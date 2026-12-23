@@ -41,14 +41,14 @@
 // the cards that gave it so the parts add up to the share of the whole.
 
 import type { CountDef, EncSim, Json } from "../../../../../packages/core/src/index.ts";
+import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey } from "../../types.ts";
-import { POOL_WORDS, key } from "../../types.ts";
+import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
-import { partLeft, withinPart } from "../parts.ts";
 
 // ---- the state ---------------------------------------------------------------------------------------------------------
 
@@ -165,9 +165,9 @@ function spill(p: PointCtx, from: number, past: number, card: number | null, cre
   let rest = past;
   while (rest > 0) {
     let to: ThingView | undefined;
-    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && p.kit.takes(th, rest) > 0 && partLeft(p.s, th) > 0 && (to === undefined || th.left < to.left)) to = th;
+    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && p.kit.takes(th, rest) > 0 && (to === undefined || th.left < to.left)) to = th;
     if (to === undefined) break;
-    const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, p.kit.takes(to, rest)), card);
+    const took = p.port.loseNerveFrom(to.uid, p.kit.takes(to, rest), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
     if (creeped === undefined) p.kit.gave(to.uid, took);
@@ -188,10 +188,9 @@ function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: t
   if (th === undefined) return;
   const own = creeped === undefined;
   if (own && p.kit.misses(uid)) return;
-  const fits = p.kit.takes(th, fright, own);
-  const lands = withinPart(p.s, p.port, th, fits);
-  // What a part of its nerve keeps off is gone (cage/parts.ts), and what its own rule does; what its nerve cannot take is `over`.
-  const n = p.kit.meets(th, fright, own) - (fits - lands);
+  const lands = p.kit.takes(th, fright, own);
+  // What its own rule keeps off is gone; what its nerve cannot take is `over`.
+  const n = p.kit.meets(th, fright, own);
   if (n <= 0) return;
   const card = cardOfSrc(src);
   const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
@@ -405,7 +404,11 @@ const at: Points = {
     if (p.ctx.r.glow_stick) give(p, p.th.uid, DREAD_TROPHY.glow, NONE, "glow");
   },
   // Found Footage's price: a Creeped Out thing pushes more in the cage.
-  push: ({ s, ctx, th, push }) => (ctx.r.found_footage && creepOf(s, th.uid) > 0 ? push + DREAD_TROPHY.footagePush : push),
+  push: ({ s, ctx, th, push, told }) => {
+    if (!ctx.r.found_footage || creepOf(s, th.uid) <= 0) return push;
+    told?.("found_footage", DREAD_TROPHY.footagePush);
+    return push + DREAD_TROPHY.footagePush;
+  },
 };
 
 // ---- the words -------------------------------------------------------------------------------------------------------------
@@ -436,8 +439,8 @@ function shareWord(n: number): string {
   }
 }
 
-/** What a cash-in turns Creeped Out into, for its clause and the sentence that joins it to a stack (words.ts `cageCardText`): "three times the Fright". */
-export const asFright = (k: number): string => (k >= 200 ? `${shareWord(k)} the Fright` : `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`);
+/** What a cash-in turns Creeped Out into: "three times the Fright". */
+const asFright = (k: number): string => (k >= 200 ? `${shareWord(k)} the Fright` : `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`);
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -457,8 +460,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "hauntTwo":
       return `this fight, every loose thing gains Creeped Out ${num} with each of your first 2 cards each turn`;
     case "tickNow":
-      // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
-      return `turn the Creeped Out on every loose thing into ${asFright(k)}`;
+      return `turn all Creeped Out into ${asFright(k)}`;
     case "scareByCreep":
       return k === 100 ? `frighten ${who} 1 for each Creeped Out on it` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
@@ -476,7 +478,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepLooseByNoise":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise`;
     case "barsOnOwnRun":
-      return `what runs in puts up ${k === 100 ? "" : `${shareWord(k)} `}its push in bars`;
+      // This card's own run-ins alone: "what runs in puts up its push in bars" read as the whole turn's (a first-time player, 2026-12-22).
+      return `put up bars for ${k === 100 ? "" : `${shareWord(k)} `}the push it drives in`;
     default:
       return ev;
   }
@@ -498,7 +501,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:ticked":
       return `Creeped Out lands on ${it ?? "a thing"}: ${n} Fright.`;
     case "dread:blackout":
-      return `Blackout Curtains: Creeped Out lands on ${it ?? "a thing"} once more for each Spooked: ${n} Fright.`;
+      return `Blackout Curtains: Creeped Out frightens ${it ?? "a thing"} one more time for each Spooked: ${n} Fright.`;
     case "dread:cashed":
       return `${thing} takes ${n} Fright, and its Creeped Out is gone.`;
     case "dread:halved":
@@ -604,6 +607,15 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
 const SHORT = 0.5;
 
 /**
+ * The most a cash-in kept in his hand (Lights Flicker) lands of a stack, in percent; 0 with none. Counted at the leaf with
+ * the landings the stack still has, so a search keeps the card until it runs a thing in (2026-12-22).
+ */
+function cashHeld(es: EncSim): number {
+  const at = es.enc.piles.hand.flatMap((h) => faceOf(es.game, es.run, h.uid)?.effect ?? []);
+  return Math.max(0, ...at.map((o) => (o.op === "mech" && o.id === CAGE && o.ev === "tickNow" && typeof o.n === "number" ? o.n : 0)));
+}
+
+/**
  * The family's state at a search's leaf, in health (value.ts `cageValue`; judge-buildable 5): the next two landings on
  * each loose thing, as far as its nerve left (Overnight Challenge's gives first, Double Feature's and Blackout Curtains'
  * landings more), less the panic the next landing puts past its nerve (none under Night Light, nor under Found Footage
@@ -618,6 +630,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
   if (loose.length === 0) return 0;
   const haunt = d.haunt.reduce((a, h) => a + h.n, 0);
+  const cash = cashHeld(es);
   let v = 0;
   let most = 0;
   for (const e of loose) {
@@ -625,7 +638,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
     most = Math.max(most, stack);
     const spooks = ctx.r.blackout ? s.spooked.filter((u) => u === e.uid).length : 0;
     const lands = (2 * stack + 3 * haunt) * (1 + spooks + d.doubleTick.length);
-    v += FOE_HP * Math.min(lands, e.hp);
+    v += FOE_HP * Math.min(lands + share(stack, cash), e.hp);
     const first = (stack + haunt) * (1 + spooks + d.doubleTick.length);
     const spills = ctx.r.night_light || (ctx.r.found_footage && loose.length > 1);
     if (!spills && first > e.hp) v -= BAR * (first - e.hp) * SHORT;
@@ -721,8 +734,9 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     text: () => "Creeped Out that lands past a thing's nerve makes no panic.",
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
+  // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
   blackout: {
-    text: () => "Creeped Out lands once more on a Spooked thing for each Spooked on it.",
+    text: () => "For each Spooked on a thing, its Creeped Out frightens it one more time each turn.",
     worth: () => FOE_HP * FIGHT.stack * FIGHT.turns * FIGHT.makers * FIGHT.makers,
   },
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the

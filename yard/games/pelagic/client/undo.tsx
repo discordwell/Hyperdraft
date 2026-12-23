@@ -45,7 +45,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
 }
 
 /** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
-const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" };
+const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", w: "wait" };
 
 /**
  * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what
@@ -60,6 +60,7 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
+  if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
   return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
 }
 
@@ -122,8 +123,9 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
           {face !== null && (
             <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 2, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
-              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). */}
-              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone ? "normal" : "nowrap" }}>{face.who}</span>
+              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). A name
+                  longer than the button, "The One That Hasn't Eaten", takes two of its small lines and stays inside. */}
+              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone || face.who.length > 18 ? "normal" : "nowrap" }}>{face.who}</span>
               {face.did !== null && <Glyph name={face.did} size={phone || face.who.length > 14 ? 12 : 14} style={{ flex: "none" }} />}
             </span>
           )}

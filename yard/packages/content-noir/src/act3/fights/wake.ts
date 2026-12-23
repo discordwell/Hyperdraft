@@ -1,5 +1,5 @@
 // The Wake for Augie Sloane (docs/yard/four-dollars/fights.md, 50), one of the act's openings: five hired mourners hold
-// your five best cards, and you choose whom to ask first.
+// your five best cards. A word gets one back; a beating hands it along the row.
 
 import type { ActionDef, EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
@@ -26,7 +26,7 @@ const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "f
 const people: readonly EnemyDef[] = [
   {
     // In his chair or on his feet is the room's to say (mechanics case/rooms/act3/wake.ts).
-    id: MOURNER, name: "Hired Mourner", acts: [3], role: "bruiser", hp: 56, getsUp: GETS_UP, triggers: [],
+    id: MOURNER, name: "Hired Mourner", acts: [3], role: "bruiser", hp: 90, getsUp: GETS_UP, triggers: [],
     pattern: { actions: [stands, ...weeps], opener: [], then: { kind: "cycle", order: [stands.id] }, swaps: [], ruled: true },
   },
 ];
@@ -34,7 +34,7 @@ const people: readonly EnemyDef[] = [
 export const wake: Fight = {
   kase: {
     id: CASE, name: "The Wake for Augie Sloane", act: 3, tier: "normal", street: false,
-    mech: says("Give a mourner his symbol or beat him, and your card comes back, free. Every turn the next one stands up.", "The next one stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
+    mech: says("Give a mourner his symbol, and your card comes back, free. Beat him, and the next one takes it.", "The next one stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
     place: { plate: "bg/case/the_wake_for_augie_sloane", mirror: false, ways: [] },
     opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "He asked questions. We shall all miss him." },
     people: [{ who: ASHWORTH_PERSON, at: { x: 0.075, lift: 0.06 }, figure: "person.ashworth_lectern" }],
@@ -42,7 +42,7 @@ export const wake: Fight = {
     waves: [],
     scene: { name: "The Parlor", pattern: null },
     beats: inOrder(
-      step("sign_your_own_book", "Sign your own book", [symbols(5, "book", "lens")], { at: 0.3, pose: "book" }),
+      step("sign_your_own_book", "Sign your own book", [symbols(6, "book", "lens")], { at: 0.3, pose: "book" }),
       step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], {
         at: 0.2, pose: "lips", faces: "left", subject: { person: ASHWORTH_PERSON },
         startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
@@ -62,5 +62,10 @@ export const wake: Fight = {
     },
   ],
   spot: { district: "flats", spot: [0.38, 0.52] },
-  story: { speaker: "augie", knows: ["hill", "press"], cracked: [], passed: [], hands: {} },
+  story: {
+    speaker: "bust/dot", knows: ["hill", "press"],
+    cracked: ["There's a correction in the late edition, mister. Page nine. They regret you're alive."],
+    passed: ["You beat up your own mourners, mister. It's a good headline."],
+    hands: {},
+  },
 };

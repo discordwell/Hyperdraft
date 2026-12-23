@@ -23,16 +23,44 @@ The box answers from the game's own pages at once, with no line to the site. Whe
 after it from the same pages (`src/server/ask.py`; `HYPERDRAFT_YARD_ASK=off` turns it off, its key stands in the server's
 environment alone). It is told which act the player has reached and says nothing of what is held back.
 
+While a name is typed, the pages it may be of are listed. An answer is a place of its own: a page opened under it stands alone,
+and the way back leads to the answer. On a phone the box stands in the panel's head, and lets go of the keyboard once asked.
+
 ## The page to plan from
 
 `packages/wiki/src/plan/`. `plan.ts` is the contract, `odds.ts` works the odds out and rolls nothing, `core.ts` reads a game on
-core, `page.ts` draws it in the game's skin. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
-a point. What a map hides under one word is one stop, and what it may be lies behind a press.
+core, `page.ts` draws it in the game's skin and letters. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
+a point. What a map hides under one word is one stop, and what it may be lies behind a press, each with how likely it is.
+
+Its numbers are Regular's. Its section "On Hard" says what Hard changes, read from the pack and the content (`src/hard.ts`); a
+foe's own page says the same of that foe. What only a shop sells reads "For sale only" and is counted by how often it is seen.
+An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
+Each fight's row names its foes and what each can take there, on Hard too where that is another number (`cases.ts` `foesOf`),
+as its tile does on the page of fights. In an act the wiki holds back they stay behind that act's press.
+Over each list stands how many of those he has found in it a run meets by the end of each act, and how often at least one: of
+the words he searched and the way he set (`met.ts`). A card's own page, and an artifact's, says its chance by the end of each
+act on the usual way and what can bring it (`chance.ts`); in a game without a plan it keeps the strip of others of its rarity.
+
+What a game adds, each only where its data cannot say it:
+
+| Where | What |
+| --- | --- |
+| `plan.ts`, `own.hard` | A line for each thing the game's own rules change on Hard |
+| `plan.ts`, `own.acts` | Lines said openly of an act, by its number: what its dark does. A line every act has is said once over them all |
+| `plan.ts`, `own.fights` | What one fight gives that no other does, by the fight's id: a line after its foes, shut where they are |
+| `plan.ts`, `own.pays` | What a stop of a kind pays in an act beside the money core counts, as numbers from least to most: Delve!'s ore, by its metal. The page sums it beside the way he sets (`met.ts` `paidAlong`) |
+| `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
+| `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
+| `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
+| `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
+| `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 
 ## Checks
 
     pnpm wiki:check --game <id>        what a page lacks, which words are cut, which claim has no proof
     pnpm wiki:build --game <id>        the pages as files
+
+    vitest run --project 'game*' packages/wiki/test/run-examples.test.ts    each worked example of Harrow, 1931, in two seconds
 
 Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, no
 advice, nothing of a surprise in the open.

@@ -17,11 +17,14 @@ import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
+import { wakingWords } from "../mechanics/noise/index.ts";
+import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { namedLine } from "./foes.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RUN_PAGES } from "./run.ts";
 
@@ -65,7 +68,6 @@ export const T = {
   noise: "noise",
   ring: "ring",
   mark: "mark",
-  tell: "tell",
   arrival: "arrival",
   level: "noise-level",
   keepsake: "keepsake",
@@ -152,7 +154,7 @@ const OP_SAYS: OpSays = {
   stone: (o) => ({ reads: whoReads(o.who) }),
   light: () => ({ makes: [T.light] }),
   edgeTier: () => ({ reads: [T.edge] }),
-  foldMend: (o) => ({ reads: [...countTerms(o.count), ...whoReads(o.who)] }),
+  foldMend: (o) => ({ reads: [...countTerms(o.count), ...(o.who === null ? [] : whoReads(o.who))] }),
   loose: () => ({ makes: [T.ore, T.noise] }),
   oreHits: (o) => ({ reads: [T.ore, ...whoReads(o.who)] }),
   status: (o) => gives(o.who, o.status, ["puts"]),
@@ -194,6 +196,7 @@ const OP_SAYS: OpSays = {
   robWalls: (o) => ({ reads: [T.wall, ...whoReads(o.who)] }),
   unbatter: () => ({ reads: [T.wall, T.batter] }),
   hitBack: () => ({ reads: [T.wall] }),
+  strikeOff: () => ({ reads: [T.wall, T.front] }),
   rebuild: () => ({ reads: [T.wall, T.cairn] }),
   stagger: () => ({ reads: [T.wall] }),
   spread: () => NONE,
@@ -309,7 +312,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   crook: { makes: [T.wall] },
   everlit: { makes: [T.light, T.noise] },
   splitting: { makes: [T.noise], reads: [T.cracks] },
-  echostone: { reads: [T.mark, T.tier] },
+  echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
@@ -530,8 +533,8 @@ export const terms: GameTerms = {
       page: [
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
-        "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands keeps the tier it last fired at until it fires again.",
-        "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
+        "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands keeps the tier it last fired at until it fires again, and one that adds to every dig keeps the highest.",
+        "A lifted card hits, guards and digs for more, and counts more for each ore. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -645,6 +648,7 @@ export const terms: GameTerms = {
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
         "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
         "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat. With a Rebuild standing its card comes back to the hand a tier higher, and the wall just left of the Rebuild is thrown at the front foe at each Work.",
+        ...namedLine("wall", "a wall"),
       ],
       rules: ["course.guard-first", "course.wall-flat"],
     }),
@@ -667,7 +671,6 @@ export const terms: GameTerms = {
         "Cairns standing is how many Cairns stand on the course. Some cards count as a Cairn, and Heaped Cairn counts as two.",
         "A Cairn counts only on the course and only while it stands.",
         "A card that counts them reads the course as it fires: a Cairn built to its left in this Work counts, one laid to its right does not yet.",
-        "Set the Foot, and everything else standing with it, counts as a Cairn to the cards on its right for the Work it is laid in.",
       ],
       rules: ["course.count"],
     }),
@@ -681,6 +684,7 @@ export const terms: GameTerms = {
         "A card that says it is a light lights every foe while it stands, on its block or beside the course.",
         "Lights lit counts every light standing in this fight, beside the course too. A card that counts as more than one says so.",
         "A foe no light falls on is in the dark, and what the dark does depends on the place.",
+        ...namedLine("light", "a light"),
       ],
       rules: ["light.fell", "light.salt", "light.hall", "course.count"],
     }),
@@ -691,7 +695,7 @@ export const terms: GameTerms = {
       forms: ["in the dark", "unlit"],
       short: "Where no light falls. What the dark does depends on the place: a light ends it, for every foe.",
       page: [
-        "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
+        "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
         "In the caves every unlit night thing is Ravenous: each of its hits deals more.",
         "In the Old Country no foe's intent shows until a light stands.",
         `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place, and your Guard meets it on the meadow too.`,
@@ -850,14 +854,16 @@ export const terms: GameTerms = {
       forms: ["ore"],
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
-        "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
+        "Ore goes to the pack as the fight is won. A Fight you choose on the map pays more, in its place's metal.",
         "After a fight won, dig on takes a little more, and what its noise wakes waits with the act's boss.",
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
+        "Half the ore dug or shaken loose in a Work with Burst the Vein, rounded up, goes up in its blast and never reaches the pack.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
+        ...namedLine("ore", "ore"),
       ],
-      rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
+      rules: ["course.face", "course.plain-pay", "course.dig-on", "course.forge"],
     }),
     row({
       id: T.forge,
@@ -903,40 +909,28 @@ export const terms: GameTerms = {
       name: "the dark hears you",
       kind: "term",
       forms: ["marks?", "[Tt]he dark (?:hears|has heard|heard)(?: you)?"],
-      short: "Each time the fight's noise comes to a multiple of 3, the dark hears you, and something comes in soon after.",
+      short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. It stirs what sleeps by the seam, or wakes it.",
       page: [
-        "Each multiple of 3 is a mark. The rings on the seam's face count the noise toward the next one.",
-        "After a Work in which the dark heard you, a tell warns you at the start of the next turn, and something comes in a turn or two later.",
+        `Each multiple of 3 is a mark. One mark of a fight wakes what sleeps there: ${wakingWords(NOISE_TUNING.wakesAt)}. Each before it stirs it.`,
+        "Between the seam and the one asleep stands a wave for each mark it takes, and the noise fills them.",
         "One Work wakes one thing, however many times the dark heard you in it.",
-        "While three things it woke are here or on their way, a mark wakes nothing.",
+        "Once it is up, a mark wakes nothing more in that fight.",
       ],
       rules: ["noise.mark", "noise.bill", "noise.one-a-work"],
-    }),
-    row({
-      id: T.tell,
-      name: "tell",
-      kind: "term",
-      forms: ["tell"],
-      short: "The warning that something is coming. It shows at the start of the turn after the dark hears you.",
-      page: [
-        "After a Work in which the dark heard you, the tell shows at the start of the next turn: \"Something stirs out in the dark, and it is coming.\"",
-        "One thing of the place comes in at the start of the turn after the tell, or the one after that.",
-      ],
-      rules: ["noise.bill"],
     }),
     row({
       id: T.arrival,
       name: "arrival",
       kind: "term",
-      forms: ["arrivals?", "came in"],
-      short: "A foe the noise woke. It comes in after the fight starts, at the fight's noise level.",
+      forms: ["arrivals?"],
+      short: "A foe the noise woke. It steps in front of the others as the Work that woke it ends. A Crawler hangs over the last block instead.",
       page: [
-        "An arrival shows its intent at once, unless the place's dark hides it, and first acts in the foes' turn after the turn it came in.",
+        "One sleeps in the rock beside each fight's seam. It first acts in the foes' turn of the turn after the Work that woke it.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
-        "When the room is cleared, what the noise told and had not brought in goes on ahead and waits with the act's boss.",
+        "What the winning Work wakes goes on ahead and waits with the act's boss.",
         "One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one heavier instead: by a level for a fight won, by health for a dig on.",
         "In the boss's fight it steps in front of him at the start of turn 2.",
-        "Brace the Door makes what was told come a turn later, and only once.",
+        "Brace the Door keeps what its own Work wakes out until the next turn starts.",
       ],
       rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.waits", "noise.held-back"],
     }),
@@ -948,7 +942,7 @@ export const terms: GameTerms = {
       short: "How strong an arrival comes. Each level above the first gives it 30% more health and 2 more on each hit.",
       page: [
         "The fight's noise level is the level it opened at and its marks.",
-        "An arrival comes at the fight's noise level when its tell was owed.",
+        "What sleeps by the seam wakes at the fight's noise level, the mark that wakes it counted.",
         "Each level above the first gives it 30% more health and 2 more on each hit.",
         "Each later fight of the act opens a noise level higher for every 12 noise of the act's count.",
       ],
@@ -1014,7 +1008,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Cracks"],
       short: "As its turn starts, the foe loses 1 health for each point, and Guard does not stop it. Cracks never wear off.",
-      page: [...madeLines("Cracks", T.cracks)],
+      page: [...madeLines("Cracks", T.cracks), ...namedLine("cracks", "Cracks")],
       rules: [],
     }),
     row({

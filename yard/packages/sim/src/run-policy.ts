@@ -14,11 +14,11 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Game, Observation, Sym } from "@yard/core";
+import type { Game, HubHeal, Observation, Sym } from "@yard/core";
 import { facesTaken, relicsOffered } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn, workFeatures } from "./policy.ts";
+import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, healActFeatures, optionFeatures, ratesIn, workFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 import { runPolicyFor } from "./own-table.ts";
@@ -147,6 +147,11 @@ export function stopActs(obs: Observation): Observation["legal"] {
   return own.size === 0 ? [] : obs.legal.filter((l) => own.has(l.key));
 }
 
+/** What an act in a rest's place heals and costs, where its module says it heals (core `HubOffer.heals`). */
+export function healsAt(obs: Observation, legal: Observation["legal"][number]): HubHeal | null {
+  return (obs.screen.view === "board" ? obs.screen.hub?.find((h) => h.key === legal.key)?.heals : undefined) ?? null;
+}
+
 /** What a module's offer says it is worth to this run (core `HubOffer.worth`), or undefined where it says nothing. */
 export function offerWorth(obs: Observation, key: string): number | undefined {
   const s = obs.screen;
@@ -219,6 +224,11 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
         const x = on === undefined ? null : workFeatures(game, obs, a.t === "removeCard" ? "remove" : "copy", on, rates, shares);
         return { legal, score: x === null ? -1 : dot(w, x) };
       }
+      // A full kit leaves the piece whose symbol the deck shows least.
+      if (a.t === "leavePiece") {
+        const symbol = obs.screen.view === "study" ? obs.screen.pieces?.find((q) => q.kind === a.kind)?.symbol : undefined;
+        return { legal, score: -obs.run.deck.filter((c) => c.symbols.some((s) => s === symbol)).length };
+      }
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
@@ -233,14 +243,18 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts). So has a single
   // offer that may be left (HubOffer.leave), after what its module lists to be taken.
   // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
-  // the module's first as a Study at that stop (policy.ts `STOP_ACT`), the others behind it in order.
+  // one that heals as that rest, for what it heals and costs; of the others the module's first as a Study at that stop
+  // (policy.ts `STOP_ACT`), the rest behind it in order.
   // An offer that carries its own worth to this run (core `HubOffer.worth`) is weighed by that. Where the module's acts are all
   // there is to do, at a stop that waits for its answer, the best of them is taken, whatever it is worth.
   const own = stopActs(obs);
   const must = obs.legal.every((l) => l.action.t === "mech");
   const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l) && hubLeave(game, obs, l) === null && offerWorth(obs, l.key) === undefined);
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
-    if (own.includes(legal)) return { legal, score: dot(w, STOP_ACT) - own.indexOf(legal) };
+    if (own.includes(legal)) {
+      const heals = healsAt(obs, legal);
+      return { legal, score: heals === null ? dot(w, STOP_ACT) - own.indexOf(legal) : dot(w, healActFeatures(obs.run, heals)) };
+    }
     if (legal.action.t === "mech") {
       const said = offerWorth(obs, legal.key);
       const leave = hubLeave(game, obs, legal);

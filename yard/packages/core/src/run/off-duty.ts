@@ -9,9 +9,10 @@ import type { DeckWork } from "../ops.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace } from "../engine/lookup.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { mulBps } from "../math.ts";
-import { settleRun } from "../mechanic.ts";
+import { doubledCard, settleRun } from "../mechanic.ts";
 import { endDay } from "./days.ts";
-import { healRun, nextChoice } from "./rewards.ts";
+import { leavePiece, piecesToLeave } from "./kit.ts";
+import { gainGold, healRun, nextChoice } from "./rewards.ts";
 import { removable } from "./fence.ts";
 import { economyValue } from "./economy.ts";
 
@@ -58,7 +59,7 @@ export function openStudy(sim: Sim, back = false): void {
  * Rule 11: a playable card not yet upgraded. Junk has no upgrade, and a basic card is the setting's (content `basic`;
  * ask T3-settings: pelagic's basic sources are never practised).
  */
-function upgradable(game: Game, run: RunState): CardInstance[] {
+export function upgradable(game: Game, run: RunState): CardInstance[] {
   return deckCards(run).filter((c) => c.tier < topTier(game) && practisable(cardDef(game.content, c.card)));
 }
 
@@ -72,16 +73,18 @@ export const practisable = (def: CardDef): boolean => def.type !== "junk" && def
 export function workable(game: Game, run: RunState, does: DeckWork, of?: readonly CardUid[]): CardInstance[] {
   if (of !== undefined) return workable(game, run, does).filter((c) => of.includes(c.uid));
   if (does === "remove") return removable(game, run);
-  return does === "copy" ? deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk") : upgradable(game, run);
+  if (does === "upgrade") return upgradable(game, run);
+  return game.content.economy.deck === "stays" ? [] : deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk");
 }
 
 const WORK_ACTION = { upgrade: "upgrade", remove: "removeCard", copy: "copyCard" } as const satisfies Record<DeckWork, Action["t"]>;
 
-/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go. */
+/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go, or which piece to leave behind. */
 export function studyActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "study") return [];
   if (screen.does === "letGo") return favorsOf(state.run).map((favor) => ({ t: "letGo", favor }));
+  if (screen.does === "leavePiece") return piecesToLeave(state.run, screen.piece!).map((p) => ({ t: "leavePiece", kind: p.kind }));
   const does = screen.does ?? "upgrade";
   const out: Action[] = screen.left > 0 ? workable(game, state.run, does, screen.of).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
   out.push({ t: "finishStudy" });
@@ -109,6 +112,7 @@ function doWork(sim: Sim, does: DeckWork, uid: CardUid, of?: readonly CardUid[])
   const { card, tier } = cardOf(run, uid);
   const made = createCard(run, card, tier, "run", gainPlace(sim.state));
   sim.log.emit({ e: "cardGained", card: made, def: card, tier, lifetime: "run" });
+  doubledCard(sim, uid, made);
 }
 
 /** Upgrades one card (rule 11); the day ends when none are left or on finishStudy. */
@@ -120,13 +124,28 @@ export function studyAction(sim: Sim, action: Action): void {
     dropFavor(sim, action.favor, "letGo");
     return studyDone(sim);
   }
+  if (action.t === "leavePiece") {
+    if (screen.piece === undefined) throw new Error("no piece has come to a full kit");
+    leavePiece(sim, screen.piece, action.kind, gainGold);
+    return studyDone(sim);
+  }
   if (screen.then !== undefined || screen.does !== undefined) {
-    const does = screen.does === undefined || screen.does === "letGo" ? "upgrade" : screen.does;
-    if (action.t === "finishStudy") return studyDone(sim);
+    const does = screen.does === undefined || screen.does === "letGo" || screen.does === "leavePiece" ? "upgrade" : screen.does;
+    if (action.t === "finishStudy") {
+      if (screen.back !== true) return studyDone(sim);
+      // None worked on yet: back to the things it was one of, all of them still there.
+      state.screen = screen.then!;
+      return;
+    }
     if (action.t !== WORK_ACTION[does]) throw new Error(`not this page's action: ${action.t}`);
     doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card, screen.of);
     settleRun(sim, "card");
     screen.left -= 1;
+    // A card worked on is the thing taken: the others are left.
+    if (screen.back === true) {
+      delete screen.back;
+      screen.then!.queue.shift();
+    }
     if (screen.left === 0 || workable(game, state.run, does, screen.of).length === 0) studyDone(sim);
     return;
   }

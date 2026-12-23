@@ -16,7 +16,8 @@ export const act1Jobs: Readonly<Record<string, readonly JobId[]>> = {
   ashworth_study: [QUIET_JOB, EVIDENCE],
   the_paddy_wagon_act1: [QUIET_JOB],
   wine_cellar: [RUSH_JOB, NEIGHBOR],
-  smoke_over_tar_street: [NEIGHBOR],
+  // No kind that brings a man: there is nobody in the fire but her.
+  smoke_over_tar_street: [EVIDENCE, LESSON],
   rats_in_the_coal_cellar_act1: [NEIGHBOR, LESSON],
   chalk_on_the_water_tower: [EVIDENCE, OLD_FILE],
   a_clean_pair_of_hands: [EVIDENCE, OLD_FILE],
@@ -25,4 +26,6 @@ export const act1Jobs: Readonly<Record<string, readonly JobId[]>> = {
   cuffed_to_the_witness: [EVIDENCE, RUSH_JOB],
   nobody_touches_him: [OLD_FILE, LESSON],
   visiting_hours: [WALK_IN, QUIET_JOB, NEIGHBOR],
+  taken_for_a_ride: [WALK_IN, CASH_UP_FRONT, ERRAND],
+  five_on_the_stairs: [WALK_IN, CASH_UP_FRONT, RUSH_JOB],
 };

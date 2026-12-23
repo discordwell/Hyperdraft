@@ -120,16 +120,30 @@ export function SentMark(props: { readonly line: LineView; readonly foe: number;
   );
 }
 
-/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other. */
-export function OfferNotes(props: { readonly run: Observation["run"]; readonly all: boolean; readonly phone?: boolean }) {
-  const { run, all } = props;
+/** A choice of cards as the rules offer it. */
+type CardChoice = Extract<Extract<Observation["screen"], { view: "reward" }>["choice"], { choice: "card" }>;
+
+/** How many words stand over the cards she is offered (`OfferNotes`): her parts', and that the cards are her own. */
+export const offerNotes = (run: Observation["run"], { all, own }: Pick<CardChoice, "all" | "own">): number =>
+  Number(own === true) + run.relics.filter((r) => (all === true && r.relic === ("shopping_cart" satisfies PartKey as string)) || r.relic === ("dumpster_key" satisfies PartKey as string) || r.relic === ("no_skating_sign" satisfies PartKey as string)).length;
+
+/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other; and, of cards of her own (deals/everything-must-go.ts), that one stays. */
+export function OfferNotes(props: { readonly run: Observation["run"]; readonly choice: CardChoice; readonly phone?: boolean }) {
+  const { run, choice } = props;
+  const all = choice.all === true;
+  if (offerNotes(run, choice) === 0) return null;
   const note = { relics: run.relics, phone: props.phone === true };
   const only = mostKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
+      {choice.own === true && (
+        <span data-own-cards="" className="display" style={{ fontSize: props.phone === true ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.2, color: "var(--game-brass, var(--hot))" }}>
+          {choice.options.length === 2 ? "Keep one. The other goes." : `Keep one. The other ${numberWord(choice.options.length - 1)} go.`}
+        </span>
+      )}
       {all && <PartNote part="shopping_cart" {...note} />}
       <PartNote part="dumpster_key" {...note} />
-      <PartNote part="no_skating_sign" says={`Only ${KIND_WORD[only].many} here.`} {...note} />
+      <PartNote part="no_skating_sign" says={`No tricks here but ${KIND_WORD[only].many}.`} {...note} />
     </div>
   );
 }

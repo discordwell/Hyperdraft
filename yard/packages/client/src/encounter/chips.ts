@@ -14,7 +14,7 @@ import { STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -138,20 +138,21 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
   return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
 
-/**
- * Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. `text` is the action as
- * written, so an arrival's cap shows ("Call the Boys: 1 Goon arrives, up to 2 Goons").
- */
+/** Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. Its name is the tooltip's title already. */
 function nothingLine(i: IntentView): string {
   switch (i.nothing) {
     case "falls":
       return "It will not live to act. Nothing this turn.";
     case "closes":
       return "The case closes before it acts. Nothing this turn.";
-    default:
-      return `${i.text}. Nothing this turn.`;
+    default: {
+      const says = i.text.startsWith(`${i.name}: `) ? i.text.slice(i.name.length + 2) : i.text;
+      return `${says.charAt(0).toUpperCase()}${says.slice(1)}. Nothing this turn.`;
+    }
   }
 }
+
+const junkGoes = (p: Extract<PartView, { part: "junk" }>): string => (p.to === "discard" ? "into your discard pile" : "on top of your draw pile");
 
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
@@ -204,8 +205,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "arrives":
       case "call": {
         const count = p.arrivals.reduce((n, a) => n + a.count, 0);
-        const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
-        out.push({ ...plain("board", String(count), count === 0 ? { title: i.name, line: nothingLine(i) } : { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        // Nobody comes, so nobody is announced: with nothing else in the move, he is shown doing nothing.
+        if (count === 0) break;
+        const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
+        out.push({ ...plain("board", String(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
       case "cuff":
@@ -232,7 +235,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
         break;
       case "junk":
-        out.push(plain("harm", "1", { title: `${i.name} · ${p.name}`, line: words("junk", { card: p.name, pile: p.to === "discard" ? "discard pile" : "draw pile, on top" }).line }));
+        out.push(plain("harm", "1", { title: `${i.name} · ${p.name}`, line: p.through === true ? `If the blow gets through your Block, a ${p.name} goes ${junkGoes(p)}. It can't be played or spent.` : words("junk", { card: p.name, pile: p.to === "discard" ? "discard pile" : "draw pile, on top" }).line }));
         break;
       case "card":
         out.push(plain("board", "1", { title: `${i.name} · ${p.name}`, line: words("gift", { card: p.name }).line }));
@@ -285,10 +288,18 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "mend":
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
         break;
+      case "mech":
+        out.push(plain("case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
+        break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
         break;
     }
+  }
+  // What the blow brings with it if it gets through, and will not while your Block is enough: struck out beside it.
+  for (const p of i.stopped ?? []) {
+    if (p.part !== "junk") continue;
+    out.push({ family: "none", sym: partSymbol(p), times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: `${i.name} · No ${p.name}`, line: `Your Block stops the blow, so no ${p.name} goes ${junkGoes(p)}.`, page: `c:${p.card}` }, hit: null });
   }
   // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
   if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i), page: "t:intent" }, hit: null });
@@ -317,7 +328,7 @@ export function comingChip(i: IntentView): Chip {
  */
 export function tellChip(tell: TellView): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
-  const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
+  const names = and(tell.arrivals.map((a) => a.said));
   const n = tell.upTo !== null ? `≤${count}` : String(count);
   return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }

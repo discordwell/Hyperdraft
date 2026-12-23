@@ -60,10 +60,13 @@ describe("a card taken", () => {
     expect(flat(r.events).flatMap((e) => (e.e === "mech" ? [e.told] : []))).toEqual(["Scraps stays at home from here on."]);
   });
 
-  it("does not send home the card she took just before it, which has had no fight to be cast in", () => {
-    const s = taking(g, cast(start, {}), ["lanternfish", "glass-shrimp"]);
-    expect(down(g, s)).toEqual(expect.arrayContaining([id("lanternfish"), id("glass-shrimp")]));
-    expect(runOf(s).home).toHaveLength(2);
+  // A run of 2026-12-22 lost its Coelacanth, which joins free and so is never cast, to the first card taken after the last starting one had gone.
+  it("never sends home a card she chose: with none left of those she started with, the deck is one card more", () => {
+    const keys = ["coelacanth", "strawberry-squid", "glass-shrimp", "lanternfish", "vent-shrimp", "punch", "bloom", "megamouth", "fangtooth", "argonaut", "pompeii-worm", "sperm-whale"];
+    const s = taking(g, cast(start, {}), keys);
+    expect(down(g, s)).toEqual(expect.arrayContaining(keys.map(id)));
+    expect(down(g, s).length).toBeGreaterThan(leastIn(g, 1));
+    expect(down(g, s)).toEqual(expect.arrayContaining([id("grouper")]));
   });
 
   it("is put back beside the other in one tap, and the deck then holds one more", () => {
@@ -84,7 +87,7 @@ describe("the deck", () => {
     const r = step(g, more, way.action);
     if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no fight on the first row");
     const piles = r.state.screen.enc.piles;
-    const all = [...piles.window, ...piles.unseen, ...piles.hand, ...piles.discard, ...piles.exhausted];
+    const all = [...piles.window, ...piles.unseen, ...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.exhausted];
     expect(all).not.toContain(home);
     expect(all).toContain(uidOf(more, "lanternfish"));
     // Nor is it changed while the fight is on.

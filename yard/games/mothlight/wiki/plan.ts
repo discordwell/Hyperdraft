@@ -71,11 +71,15 @@ function says(change: Change): string {
       return omenSays(change.omen);
   }
 }
-const waits = (act: ActNo): Hidden => ({
-  title: `What waits there in Act ${act}`,
-  lines: [],
-  named: choices.filter((c) => c.act === act).map((c) => ({ name: c.name, lines: c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`) })),
-});
+const waits = (act: ActNo): Hidden => {
+  // The chart lays the act's choices in an order of its own, each as likely to come first.
+  const all = choices.filter((c) => c.act === act);
+  return {
+    title: `What waits there in Act ${act}, 1 in ${all.length} each`,
+    lines: [],
+    named: all.map((c) => ({ name: c.name, lines: c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`) })),
+  };
+};
 
 // ---- the keepers ---------------------------------------------------------------------------------------------------
 
@@ -126,7 +130,7 @@ export const own: OwnPlan = {
       hidden: acts.map(waits),
     },
     dark: { name: "A choice", instead: true, gives: ["Two or three answers, each saying what it gives and what it costs."] },
-    ambush: { name: "An ambush", gives: [`Each foe starts with more Flame: ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },
+    ambush: { name: "An ambush", gives: [`Each foe starts with Flame, at least ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },
   },
   hidden: Object.fromEntries(acts.map((act) => [act, keepers(act)])),
   taken: "Not all that the dark water gives is counted, nor that a page's first card leans to your kind, and you carry no Dark Lantern, which is never offered what only a light is good for.",

@@ -15,7 +15,6 @@ import { useRef } from "react";
 import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
@@ -36,9 +35,12 @@ import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
+import { nameOf } from "./intro.ts";
+import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
+import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
-import { ART, THING, VALUE, pageObs, placeOf } from "./shape.tsx";
+import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -158,22 +160,25 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
 /** A pair's arrow, its gaps and its button's edge, beside its two faces. */
 const PAIR_ROOM = 44;
 
-const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
+export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
 /**
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number }) {
+function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
   const w = props.box.size.w;
   const h = props.box.size.h - props.top;
   return (
-    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: 0.28 }}>
-      <Art artKey={placeOf(props.o)} w={w} h={h} fit="cover" />
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+      <Art artKey={props.behind?.art ?? placeOf(props.o)} w={w} h={h} fit="cover" />
     </div>
   );
 }
+
+/** A place's picture behind a page, by its art key: dim, or lit where the page is that place. */
+export type Behind = { readonly art: string; readonly lit?: boolean };
 
 /** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
 type Met = MetLayout & { readonly art: string };
@@ -182,14 +187,14 @@ type Met = MetLayout & { readonly art: string };
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
  */
-export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; readonly children: ReactNode }) {
+export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The place she stands in, where it is not the act's own water. */ readonly behind?: Behind; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
   const met = props.met;
   return (
     <>
-      <Water o={o} box={props.box} top={barHeight(props.box, o)} />
+      <Water o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
           <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
@@ -401,9 +406,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 }
 
 /**
- * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake. A boss gives one
- * keepsake (relicPool's boss list holds one an act), which is no choice: it is drawn alone, as itself, and taken by a
- * touch like any other (LN2045's boss relic choice). A Treasure's keepsakes are the Treasure's page.
+ * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake to take or leave. What
+ * a boss leaves lies where it went down, and a Treasure's keepsakes in their hoard (lying.tsx).
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -414,7 +418,7 @@ export function Reward(props: Props) {
   const card = choice.choice === "card";
   const takes = card ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
   const offers = keepsakeOffers(m, relicsOffered(choice));
-  // SKIP a card, or LEAVE a keepsake where it may be left (a boss's may not).
+  // SKIP a card, or LEAVE a keepsake.
   const on = card ? keyWhere(m.legal, (a) => a.t === "skipCard") : keyWhere(m.legal, (a) => a.t === "leaveRelic");
   const drawn = new Set<string>([...takes, ...offers.map((r) => r.key), on].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
@@ -424,154 +428,40 @@ export function Reward(props: Props) {
       {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
+  // Where the foot has no control, the line stands in the same place.
+  const row = stopLayout(props.box, o, true).foot;
+  const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />;
+  // What a boss leaves lies where it went down.
+  if (choice.choice === "bossRelic") {
+    return (
+      <Lying m={m} box={props.box} send={props.send} region="reward" art={ART.stop(`boss-${o.run.act}`)} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={props.box} />} offers={offers} leave={on} others={others}>
+        {said}
+      </Lying>
+    );
+  }
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
-      {choice.choice === "card" ? (
-        <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
-      ) : (
-        <Keepsakes offers={offers} box={props.box} gap={l.gap} />
-      )}
-    </StopPage>
+    <>
+      <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
+        {choice.choice === "card" ? (
+          <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
+        ) : (
+          <Keepsakes offers={offers} box={props.box} gap={l.gap} />
+        )}
+      </StopPage>
+      {said}
+    </>
   );
 }
 
-/** The Treasure (screens.json: an old octopus den's hoard): one of its keepsakes, or none (LEAVE). */
+/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
 export function Treasure(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   if (o === null || o.screen.view !== "reward" || o.screen.choice.choice === "card") return null;
   const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
-  const drawn = new Set<string>(offers.flatMap((r) => (r.key === null ? [] : [r.key])));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
-  if (leave !== null) drawn.add(leave);
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, leave !== null || others.length > 0);
-  const foot = leave === null && others.length === 0 ? null : <Foot box={props.box} others={others}>{leave !== null && <MoveOn k={leave} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />}</Foot>;
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="treasure" foot={foot} head={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />}>
-      <Keepsakes offers={offers} box={props.box} gap={l.gap} />
-    </StopPage>
-  );
-}
-
-// ---- a Rest, and its practice -------------------------------------------------------------------------------------------------
-
-/** A Rest's page: rest or practise while they are chosen at (the board), and the practice once chosen (core's Study). */
-export function Rest(props: Props) {
-  const o = pageObs(props.model);
-  if (o?.screen.view === "study") return <Practise {...props} />;
-  return <RestChoice {...props} />;
-}
-
-/**
- * A Rest (screens.json: a den in the slope): rest, with the health it gives back, or practise, which improves one card.
- * Each is a large control with its word and what it gives.
- */
-function RestChoice(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  if (o === null) return null;
-  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
-  const rest = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "rest");
-  const study = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "study");
-  const drawn = new Set<string>([...(rest === null ? [] : [rest]), ...(study === null ? [] : [study])]);
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, others.length > 0);
-  // The two stand side by side, as large as the body leaves room for under the title.
-  const side = Math.max(l.tap * 2, Math.min(isWide(props.box) ? 280 : 196, l.body.h - 2 * l.pad - l.head - l.gap));
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="rest" foot={others.length === 0 ? null : <Foot box={props.box} others={others} />} head={<Title glyph="stop-rest" word={STOP_WORDS.rest} thing={THING.term(TERM.rest)} box={props.box} />}>
-      <div className="row" style={{ gap: l.gap * 2, justifyContent: "center", flexWrap: "nowrap" }}>
-        {rest !== null && (
-          <Choice k={rest} side={side} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
-            {STOP_WORDS.heal(heal)}
-          </Choice>
-        )}
-        {study !== null && (
-          <Choice k={study} side={side} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} claim={{}}>
-            {STOP_WORDS.practiseLine}
-          </Choice>
-        )}
-      </div>
-    </StopPage>
-  );
-}
-
-/** One of a Rest's two things: its mark, its word and what it gives, the whole of it the control that takes it. */
-function Choice(props: { readonly k: ActionKey; readonly side: number; readonly glyph?: GlyphName; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip(props.tip);
-  const big = props.side >= 160;
-  const huge = props.side >= 240;
-  return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn={props.word.toLowerCase()} control={`rest-${props.word.toLowerCase()}`} style={{ width: props.side, height: props.side, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: 8, textTransform: "none", whiteSpace: "normal" }}>
-      {props.glyph !== undefined && <Glyph name={props.glyph} size={huge ? 104 : big ? 64 : 36} />}
-      <span className="display" style={{ fontSize: big ? "var(--fs-xl)" : "var(--fs-lg)" }}>
-        {props.word}
-      </span>
-      <span {...props.claim} style={{ fontSize: big ? "var(--fs-lg)" : "var(--fs-md)", minHeight: "1.2em" }}>
-        {props.children}
-      </span>
-    </ActionButton>
-  );
-}
-
-/**
- * The practice (core's Study): each card that can be improved, shown beside what it becomes before it is chosen
- * (screens.json "Rest site"), the pair the button that improves it; DONE goes on, or BACK to rest or practise while no
- * card is improved yet (StudyView.back).
- */
-function Practise(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  if (o === null || o.screen.view !== "study") return null;
-  const s = o.screen;
-  const finish = keyWhere(m.legal, (a) => a.t === "finishStudy");
-  const drawn = new Set<string>(finish === null ? [] : [finish]);
-  const pairs = s.upgrades.flatMap((up) => {
-    const was = o.run.deck.find((c) => c.uid === up.uid);
-    if (was === undefined) return [];
-    const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
-    if (key !== null) drawn.add(key);
-    return [{ was, up, key }];
-  });
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, true);
-  const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
-  const back = s.back === true;
-  const foot = (
-    <Foot box={props.box} others={others}>
-      {finish !== null && <MoveOn k={finish} word={back ? STOP_WORDS.back : STOP_WORDS.done} moveOn={back ? "back" : "done"} tip={back ? STOP_WORDS.backTip : STOP_WORDS.doneTip} box={props.box} />}
-    </Foot>
-  );
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
-      <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-        {pairs.map((p) => (
-          // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
-          // words were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
-          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} />
-        ))}
-      </div>
-    </StopPage>
-  );
-}
-
-/** A card beside what practice makes it, the pair the button that improves it. */
-function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
-  const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text }, { page: THING.card(props.was.card) });
-  const tips = useForm() !== "phone";
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
-        <span aria-hidden="true" className="display">
-          →
-        </span>
-        <StaysHome uid={props.was.uid} />
-        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
-      </ActionButton>
-    </span>
-  );
+  const others = othersOf(m, new Set<string>([...offers.map((r) => r.key), leave].flatMap((k) => (k === null ? [] : [k]))));
+  return <Lying m={m} box={props.box} send={props.send} region="treasure" art={ART.stop(`treasure-${o.run.act}`)} title={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />} offers={offers} leave={leave} others={others} />;
 }
 
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------
@@ -585,8 +475,8 @@ export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; r
 export type UnknownNow = {
   readonly piece: string | null;
   readonly title: string;
-  /** Its opening line, by who says it, or null where it has none in words. */
-  readonly line: { readonly by: string | null; readonly text: string } | null;
+  /** What is said there, by who says it (null: nobody): its opening, and what is said back. */
+  readonly lines: readonly { readonly by: string | null; readonly text: string }[];
   readonly ways: readonly Way[];
   readonly step: string | null;
   readonly cards: readonly StepCard[];
@@ -597,16 +487,10 @@ const MECH = `mech:${FALL}:`;
 /** The fall's offer a hub key is (`way:a1-net:0`, `practise:12`), or null for another module's. */
 const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.slice(MECH.length) : null);
 
-/** A speaker's name in the story's cast, or null for the narrator. */
-function speaker(by: string): string | null {
-  if (by === "narrator") return null;
-  return story.cast.find((c) => c.id === by)?.name ?? null;
-}
-
 /**
  * The Unknown the player stands at, read from the offers the fall lists at it (mechanics/fall/gang.ts: each way is a
  * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
- * piece names the story's scene (bible/story.ts), its title and opening line. Null where the hub lists neither.
+ * piece names the story's scene (bible/story.ts), its title and what is said there. Null where the hub lists neither.
  */
 export function unknownNow(o: Observation): UnknownNow | null {
   if (o.screen.view !== "board") return null;
@@ -638,9 +522,8 @@ export function unknownNow(o: Observation): UnknownNow | null {
   }
   if (ways.length === 0 && cards.length === 0) return null;
   const scene = piece === null ? undefined : story.scenes.find((s) => s.key === piece);
-  const opening = scene?.opening;
-  const line = opening === undefined || opening.text === "" ? null : { by: speaker(opening.by), text: opening.text };
-  return { piece, title: scene?.title ?? STOP_WORDS.unknown, line, ways, step, cards };
+  const lines = [scene?.opening, ...(scene?.lines ?? [])].flatMap((l) => (l === undefined || l.text === "" ? [] : [{ by: l.by === "narrator" ? null : nameOf(l.by), text: l.text }]));
+  return { piece, title: scene?.title ?? STOP_WORDS.unknown, lines, ways, step, cards };
 }
 
 /** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */
@@ -662,7 +545,7 @@ export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
 }
 
 /**
- * An Unknown (screens.json "Event"): the picture of its story, a line, and two or three ways, each saying on its button
+ * An Unknown (screens.json "Event"): the picture of its story, what is said there, and two or three ways, each saying on its button
  * what it costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows
  * each beside what it becomes.
  */
@@ -680,12 +563,12 @@ export function Unknown(props: Props) {
   if (now?.step === null && now.piece !== null) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
-        {now.line !== null && (
-          <p data-line="unknown" style={{ margin: 0, width: "100%", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1.35 }}>
-            {now.line.by !== null && <span className="display">{now.line.by}: </span>}
-            {now.line.text}
+        {now.lines.map((s) => (
+          <p key={s.text} data-line="unknown" style={{ margin: 0, width: "100%", fontSize: !phone ? "var(--fs-lg)" : now.lines.length > 1 ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: phone && now.lines.length > 1 ? 1.2 : 1.35 }}>
+            {s.by !== null && <span className="display">{s.by}: </span>}
+            {s.text}
           </p>
-        )}
+        ))}
         {now.ways.map((w) => (
           <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
         ))}

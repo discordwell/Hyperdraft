@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
+import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -42,14 +43,16 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
  * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
  * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
+ * A move its own rule puts in at a card (SCP-096 runs at him once he aims at it) is what the card's preview showed.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
+const PUT_IN: ReadonlySet<string> = new Set(Object.values(game.content.enemies).flatMap((e) => mechFoePuts(game, e.id)?.move ?? []));
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
-      return !e.hesitate && e.again !== true;
+      return !e.hesitate && e.again !== true && !PUT_IN.has(e.action);
     case "shuffled":
     case "arrived":
     case "turnStarted":
@@ -59,7 +62,7 @@ function reveals(e: GameEvent): boolean {
     default:
       return false;
   }
-}
+};
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
@@ -143,11 +146,14 @@ function wonLastOf(state: GameState, o: Observation): string | null {
  */
 function paidOf(state: GameState, o: Observation): Paid | undefined {
   if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
-  const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
+  const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
+  const cells = block?.cells ?? [];
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
+  // As the fight paid it. Regression (a first-time player, 2026-12-22): Mixed Bag taken from this very page counted the
+  // fight's cells again, and the page said +25 where the purse had gained 16.
+  const mixed = block?.mixed ?? trophiesOf({ run: state.run } as never).mixed_bag;
   const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
@@ -162,7 +168,6 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const tier = (of === "elite" || of === "boss") && own > 0 ? { n: own, of, ...goldRange(g.content.economy, of) } : undefined;
   // Every other coin of the fight. Regression (the first player, shot 0087, 2026-12-22): the page said "+3" while the purse
   // went from 23 to 31, for the room's bonus had paid 5.
-  const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
@@ -183,13 +188,46 @@ function fallenOf(state: GameState): readonly Fallen[] {
   return fallenIn(state.run.seed as number, state.run.act, planRow(state), s.enc.caseId as string);
 }
 
+/** The state behind each page seen, for the pages behind its ways on. */
+const seen = new WeakMap<BeastObs, GameState>();
+
+/**
+ * The shops behind the ways on from the plan, each stepped to only when it is called: the pictures of what one sells are
+ * drawn before he walks in (cards-next.ts). Nothing is saved or recorded.
+ */
+export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
+  const state = seen.get(o);
+  if (state === undefined || o.screen.view !== "board") return [];
+  const g = played(state), kinds = g.content.map?.kinds, stops = state.run.map?.stops ?? [];
+  const shops = o.legal.filter(({ action: a }) => a.t === "travel" && kinds?.[stops.find((x) => x.id === a.stop)?.kind ?? ""]?.does.does === "fence");
+  return shops.map((l) => () => {
+    const r = step(g, state, l.action);
+    return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
+
+/**
+ * A run an earlier build saved, on this build's content under its own deal, or null where this build cannot play it on
+ * (core's `continueRetired`). Core fills in what the cage did not keep yet; what a family of its card words did not, one
+ * level down, is filled in here. Regression (the harness's reader, 2026-12-22): every new build refused the run its player
+ * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's.
+ */
+export function goesOn(state: GameState): GameState | null {
+  const s = state.screen;
+  const cage = s.screen === "encounter" ? (s.enc.mech?.[CAGE] as unknown as CageState | undefined) : undefined;
+  if (s.screen !== "encounter" || cage?.fam === undefined) return continueRetired(game, state);
+  const filled = { ...cage, fam: famsFilled(cage.fam) } as unknown as NonNullable<typeof s.enc.mech>[string];
+  return continueRetired(game, { ...state, screen: { ...s, enc: { ...s.enc, mech: { ...s.enc.mech, [CAGE]: filled } } } });
+}
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state): BeastObs => {
@@ -198,7 +236,9 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    seen.set(page, state);
+    return page;
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
@@ -224,7 +264,7 @@ export const engine: Engine<Shape> = {
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   // Each end of the turn is named by the pack's own `endTurnNames` entry ("End turn: shut the door on two", "End turn:
   // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
-  name: (obs, key) => spokenName(obs, key as string),
+  name: (obs, key) => spokenName(obs, key as string, (uid) => calledIn([obs as BeastObs], uid)),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),

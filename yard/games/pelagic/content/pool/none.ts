@@ -38,14 +38,14 @@ export const NONE: Cards = {
     name: "Grab", rarity: "common", step: 3, builds: ["gulp", "ink"],
     cost: cost(1),
     plain: {
-      text: "Hold a kin still: your biggest follower strikes it and is not struck back.",
-      rule: ["cast: fight(big,aim)"],
-      ask: one("kin"),
+      text: "Hold a foe still: your biggest follower strikes it and is not struck back.",
+      rule: ["cast: answer(big,aim)"],
+      ask: one("foe"),
     },
     practised: {
-      text: "Hold a kin still: your biggest follower and each that has grown strike it, and none is struck back.",
-      rule: ["cast: fight_grown(aim)"],
-      ask: one("kin"),
+      text: "Hold a foe still: your biggest follower strikes it and is not struck back. Draw a card.",
+      rule: ["cast: answer(big,aim); draw(1)"],
+      ask: one("foe"),
     },
   }),
 
@@ -123,7 +123,7 @@ export const NONE: Cards = {
   }),
 
   "carry-stones": trick({
-    name: "Carry Stones", rarity: "common", step: 3, builds: ["ink", "vent"],
+    name: "Carry Stones", rarity: "common", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "Take two of your sources back to your hand. You can lay two more this turn.",
@@ -155,7 +155,7 @@ export const NONE: Cards = {
   }),
 
   "same-again": trick({
-    name: "Same Again", rarity: "uncommon", step: 3, builds: ["ink", "vent"],
+    name: "Same Again", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "The next trick you play this turn happens twice.",
@@ -209,7 +209,7 @@ export const NONE: Cards = {
   }),
 
   "leave-it-to-wait": trick({
-    name: "Leave It to Wait", rarity: "uncommon", step: 3, builds: ["ink", "vent"],
+    name: "Leave It to Wait", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "Set a card from your hand aside. After as many turns as half its cost, you play it for nothing.",
@@ -254,7 +254,7 @@ export const NONE: Cards = {
   // ---- rare ------------------------------------------------------------------------------------------------------
 
   "eight-arms": trick({
-    name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink", "vent"],
+    name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink"],
     cost: cost(3),
     plain: {
       text: "For the rest of the fight, the first other trick you play each turn happens twice.",

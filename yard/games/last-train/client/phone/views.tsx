@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Difficulty, ViewProps, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
@@ -41,7 +42,7 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
+import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout } from "../find.tsx";
 
 type Props = ViewProps<Shape>;
@@ -148,7 +149,7 @@ function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; r
 /** The board's look under the rail. */
 const BOARD: CSSProperties = { borderRadius: "var(--radius)", textAlign: "center", padding: 8, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: GAP };
 const BUTTONS: CSSProperties = { display: "flex", gap: 8, justifyContent: "center", flexWrap: "nowrap" };
-const BUTTON: CSSProperties = { fontSize: WAY_PX, minHeight: TAP, padding: "0 14px" };
+const BUTTON: CSSProperties = { fontSize: WAY_PX, minHeight: TAP, padding: `0 ${BUTTON_PAD}px` };
 /** A tooltip sized by its words alone (a price, the pay, a heading): a finger's size at least. */
 const FINGER: CSSProperties = { minWidth: TAP, minHeight: TAP, justifyContent: "center" };
 /**
@@ -169,8 +170,15 @@ export function PhoneTitle(props: Props) {
   const words = store.game.words;
   const save = props.model.shell.save;
   const credits = (words.credits ?? []).length > 0;
-  const row = [...(save.kind === "ok" ? ["CONTINUE"] : []), "NEW RUN", "SETTINGS", ...(credits ? ["CREDITS"] : [])];
+  const going = goingOn(save);
+  const row = [...(going === null ? ["NEW RUN"] : going.first ? [going.label, "NEW RUN"] : ["NEW RUN", going.label]), "SETTINGS", ...(credits ? ["CREDITS"] : [])];
   const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length), link: START_LINK });
+  const button: CSSProperties = { ...BUTTON, padding: `0 ${L.pad}px` };
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={button}>
+      {going.label}
+    </TipButton>
+  );
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <PhonePoster L={L} alt={words.title} />
@@ -182,19 +190,16 @@ export function PhoneTitle(props: Props) {
         )}
         {save.kind === "stale" && <SaveRefused save={save} />}
         <div style={BUTTONS}>
-          {save.kind === "ok" && (
-            <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={BUTTON}>
-              CONTINUE
-            </TipButton>
-          )}
-          <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={BUTTON}>
+          {going?.first === true && onward}
+          <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={button}>
             NEW RUN
           </TipButton>
-          <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })} style={BUTTON}>
+          {going?.first === false && onward}
+          <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })} style={button}>
             SETTINGS
           </TipButton>
           {credits && (
-            <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => props.send({ kind: "drawer", open: CREDITS_DRAWER })} style={BUTTON}>
+            <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => props.send({ kind: "drawer", open: CREDITS_DRAWER })} style={button}>
               CREDITS
             </TipButton>
           )}

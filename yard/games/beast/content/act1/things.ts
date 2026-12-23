@@ -9,7 +9,7 @@
 // draft's; A6 tunes them. Each moves in a fixed cycle the screen shows, a hit or a hit of several, so a player reads
 // what comes next from what came before (fights.first-turn: no first move is more than a cold open's).
 //
-// - The Third Chair: the angry one of the three, bigger than an Office Chair and slower to scare.
+// - The Third Chair: the one of the three that stands and waits, bigger than an Office Chair and slower to scare.
 // - Left Shoes: forty of them, hopping, in the prize cupboard: many small kicks.
 // - The Thing in the Wall: it taps in the padded cell's wall and wants that cell, and walks in by itself after a turn
 //   without a sound. It hid until 2026-12-22, when its question took that place.
@@ -24,10 +24,10 @@
 // nerve of the Hard rooms they replace (A Thousand Eyes, The Hall Monitor, Side by Side: 36 to 48 a room). SCP-173 is
 // the one before the middle room (LN716: "SCP-173 early"; LN729, LN730), the smallest:
 // - SCP-173: it moves only while nobody is looking at it (mechanics/cage/foes/scp_173.ts): his last card of the turn aimed
-//   at it holds back its move, and a turn it is not looked at, it closes in and snaps. Euclid, as the wiki has it. Two Hall
-//   Moths with it, and turn one is theirs.
-// - SCP-096: nobody may see its face. Each card aimed at it makes every hit after it 2 harder (`shy`, its count), so
-//   noise is the way to frighten it; Lose Count answers it as it answers the boss. Euclid. A night guard with it.
+//   at it holds back its move, and a turn it is not looked at, it closes in and snaps. Euclid, as the wiki has it. Three
+//   Hall Moths with it, and turn one is theirs.
+// - SCP-096: nobody may see its face. It sobs until a card is aimed at it, and then runs at him every turn
+//   (mechanics/cage/foes/scp_096.ts), so noise is the way to frighten it. Euclid. Two night guards with it.
 // - SCP-1048, the bear that builds bears: it builds one, then another (calls, each once), and its bears are small, soft
 //   and many. Keter. A bear it built is with it from the start.
 // The Same Thing of Side by Side is a plain fight's thing now (no longer Hard). The eyes and the Hall Monitor stay in
@@ -37,6 +37,7 @@
 
 import type { ActionDef, EnemyDef, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import { RUNS, SOBS } from "../../mechanics/cage/foes/scp_096.ts";
 import { STANDS } from "../../mechanics/cage/foes/scp_173.ts";
 import type { ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -54,15 +55,15 @@ const move = (name: string, how: Move["how"], hit: number, times = 1): Move => (
 /** A move that brings the case's nth call in (`mech.cage.calls`, each once) and hits nothing. */
 const builds = (name: string, nth: number): Move => ({ name, how: "fist", hit: 0, times: 1, cage: { ev: "call", n: nth } });
 
-/** A thing of Act 1: content/things.ts's shape, with an opener run once before the cycle and the SCPs' rules. */
-type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly shy?: number };
+/** A thing of Act 1: content/things.ts's shape, with an opener run once before the cycle, and `besides`, the moves only its own rule puts in (mechanics/cage/foes `puts`). */
+type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly besides?: readonly Move[] };
 
 /** Each thing as content/things.ts writes the eight: nerve, push, class, its moves in order. Draft numbers (A6). */
 export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // Two quick wheels and then the big one: 8, 10, 8, 10 a turn alone.
-  third_chair: { name: "The Third Chair", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Wheel Round", "club", 4, 2), move("Swivel and Charge", "club", 10)], winds: ["Glare at You", "Charge Right Over You"] },
+  third_chair: { name: "The Third Chair", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Wheel Round", "club", 4, 2), move("Swivel and Charge", "club", 10)], winds: ["Stand Quite Still", "Come Straight at You"] },
   // Three little kicks, then a stamp: 6 a turn. What it asks is in mechanics/cage/foes/shoes.ts (2026-12-22).
-  shoes: { name: "Left Shoes", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Kick", "club", 2, 3), move("Stamp", "club", 6)], winds: ["Line Up in Pairs", "Stampede"], waits: true },
+  shoes: { name: "Left Shoes", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Kick", "club", 2, 3), move("Stamp", "club", 6)], winds: ["Every Toe to You", "All at Once"], waits: true },
   // A tap, two taps, a knock. Alone in its room. More nerve than a shout gets through in two turns, for a turn without a
   // sound brings it in by itself (mechanics/cage/foes/tapper.ts).
   tapper: { name: "The Thing in the Wall", role: "regular", nerve: 36, push: 10, cls: "euclid", moves: [move("Tap", "reach", 3), move("Tap Tap", "reach", 3, 2), move("Knock", "reach", 8)] },
@@ -77,8 +78,9 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // SCP-173 (LN703, LN716): the snap, then a scrape closer. 14, 6, from turn two; the last card of a turn aimed at it keeps
   // it still (mechanics/cage/foes/scp_173.ts; 2026-12-22). The snap was second, and it was in the cage before it came to it.
   scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move("Snap", "reach", 14), move("Scrape Closer", "reach", 6)], waits: STANDS },
-  // SCP-096 (LN703): it sobs into its hands, wails, then runs at whoever looked. 4, 7, 12, each 2 more for every look.
-  scp_096: { name: "SCP-096", role: "elite", nerve: 34, push: 13, cls: "euclid", shy: 2, moves: [move("Sob", "reach", 4), move("Wail", "reach", 7), move("Run at You", "reach", 12)] },
+  // SCP-096 (LN703): it sobs into its hands, from turn two, and runs at whoever looked (mechanics/cage/foes/scp_096.ts;
+  // 2026-12-22). 4, 7, 12 before, and 2 more for every look.
+  scp_096: { name: "SCP-096", role: "elite", nerve: 34, push: 13, cls: "euclid", moves: [move("Sob", "reach", SOBS)], besides: [move(RUNS.move, "reach", RUNS.hit)], waits: "Hide Its Face" },
   // SCP-1048 (LN703): it builds a bear, hugs, builds another, then waves and hugs round and round. 0, 8, 0, then 3x2, 8.
   // Measured as SCP-173 is: the reference player loses about 11 with the starter, 13 with the plain-cover deck.
   scp_1048: {
@@ -100,18 +102,17 @@ function effectOf(m: Move): Op[] {
 /** The enemy a thing of Act 1 makes: `beast_<key>`, Act 1's, its opener once and its moves cycling in order. */
 export function actOneThingDef(key: ActOneThingKey): EnemyDef {
   const t = ACT_ONE_THINGS[key];
-  const all = [...(t.opener ?? []), ...t.moves];
+  const all = [...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])];
   const order = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.hit > 0 ? { how: m.how } : {}) }));
   const [first, ...rest] = [...order, ...windUpOf(key, t)];
   if (first === undefined) throw new Error(`content/act1/things.ts: ${key} has no move`);
   const opened = t.opener?.length ?? 0;
-  const [head, ...tail] = order.slice(opened);
+  const [head, ...tail] = order.slice(opened, opened + t.moves.length);
   if (head === undefined) throw new Error(`content/act1/things.ts: ${key} has no move after its opener`);
   const data: ThingData = {
     push: t.push,
     cls: t.cls,
     ...(t.hides === true ? { hides: true as const } : {}),
-    ...(t.shy === undefined ? {} : { shy: t.shy }),
   };
   return {
     id: actOneThingId(key),

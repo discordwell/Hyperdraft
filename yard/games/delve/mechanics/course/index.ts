@@ -6,34 +6,36 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
-import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
-import { handTopple, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
-import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
-import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
+import { KIT } from "../../content/kit.ts";
+import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
+import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
-import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stayFirst } from "./ops/row.ts";
+import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
+import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperTiers } from "./standing.ts";
 import { strikeWall, strikeWalls, tellWalls } from "./struck.ts";
-import { reachesSeam, sizeAt, standingTier } from "./tiers.ts";
+import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
@@ -101,9 +103,9 @@ function lightStands(es: EncSim, c: CourseState): boolean {
   return isLit(c, dataFn(es.game));
 }
 
-/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) the front foe stands in the light of Wren's lamp. */
+/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) whoever stands in the light of Wren's lamp is. */
 function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
-  return lit(c, dataFn(es.game)) || (c.place === "fell" && foe === frontOf(es));
+  return lit(c, dataFn(es.game)) || (c.place === "fell" && inLamplight(es, foe));
 }
 
 /**
@@ -195,14 +197,17 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
  * LN523): told in `beforeBlock`, "Drystone Wall takes 6." came before the wolf's hit that caused it, and so did a bitten
  * foe's status and a wall gone to the discard pile.
  */
-function afterHit(es: EncSim, s: Json): void {
+function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
   const c = st(s);
   guardLeft(c, es.enc.player.block);
-  const due = c.due;
-  if (due === undefined) return;
+  const struck = c.due?.walls ?? [];
   delete c.due;
-  tellWalls(es, c, due.walls);
+  tellWalls(es, c, struck);
+  sendBack(es, c, hit, struck);
 }
+
+/** The tiers above its metal a thing that adds to every dig stands at, for the view (tiers.ts `liftAfter`). */
+const standsAt = (d: CourseCardData, b: Built): { readonly lift?: number } => (b.lift === undefined || !ridesDigs(d) ? {} : { lift: b.lift });
 
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
 function countsTo(d: CourseCardData): { readonly of?: number } {
@@ -307,7 +312,7 @@ function init(es: EncSim): Json {
  */
 function paid(c: CourseState, t: CourseTuning): number {
   const seam = t.seamPays === "by-ore" || (c.seam.ore === 0 && c.seam.start > 0) ? c.dug : 0;
-  return seam + c.loose + (c.extra ?? 0);
+  return Math.max(0, seam + c.loose + (c.extra ?? 0) - (c.burnt ?? 0));
 }
 
 /**
@@ -352,9 +357,13 @@ function observe(es: EncSim, s: Json): Json {
   // the same Work, one or two of them in the free blocks before it. `liftFor` is the cards it needs there, by uid: none
   // when it digs alone; undefined when no such row makes it dig.
   const lifters = handOf(es, r.t).filter((h) => r.data(h.card).ops.some((o) => o.op === "tier" || o.op === "edgeTier"));
+  // Under the keepsakes held (2026-12-22): Night's Bargain's Pick digs a metal it is too soft for by itself, and the
+  // hint said no card in the hand could.
+  const worked = withHeld(r, es.run.relics);
+  const reads = startReads(es, c);
   const digsWith = (h: (typeof diggers)[number], before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
     const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h) }, ...before], r.t);
-    return canDig(laid!.data, tierAt(c, laid!, r, rest) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
+    return canDig(laid!.data, tierAt(c, laid!, worked, keptRow(es.run.relics, rest), reads) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
   };
   /** Each way to lay these lifters, in this order, in the free blocks left of `end`: every start for one, the first that fits for the next. */
   const placings = (cards: readonly (typeof lifters)[number][], end: number): { uid: number; at: number }[][] => {
@@ -388,7 +397,7 @@ function observe(es: EncSim, s: Json): Json {
   };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -402,12 +411,13 @@ function observe(es: EncSim, s: Json): Json {
     // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
     beside: c.built.filter((b) => b.at < 0).map((b) => {
       const d = r.data(b.card);
-      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}) };
+      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...standsAt(d, b) };
     }),
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
     extra: c.extra ?? 0,
+    burnt: c.burnt ?? 0,
     lost: c.lost ?? 0,
     wallsLost: c.wallsLost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
@@ -435,6 +445,13 @@ function observe(es: EncSim, s: Json): Json {
         .map((d) => [d.uid, (c.kept?.[String(d.uid)] ?? 0) + (cardData(es.game, d.card)?.kind === "edge" ? (c.edgeUp ?? 0) : 0)] as const)
         .filter(([, n]) => n > 0),
     ),
+    lifts: Object.fromEntries(
+      Object.values(es.run.deck).flatMap((d) => {
+        const data = cardData(es.game, d.card);
+        const n = data === null ? 0 : faceTiers(es.run.relics, d.card, data, { es, c });
+        return n > 0 ? [[d.uid, n] as const] : [];
+      }),
+    ),
     honed: { ...c.honed },
     raised: { ...c.raised },
     foes: es.enc.enemies.map((e) => ({
@@ -444,12 +461,12 @@ function observe(es: EncSim, s: Json): Json {
       lit: foeLit(es, c, e.uid),
       night: isNight(es.game, e.enemy),
       snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
-      ...(snapsPast(e.enemy) ? { snapsPast: true } : {}),
+      ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard")),
+      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
-      ...(countsRow(e.enemy) ? { counts: true } : {}),
+      ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),
     example: example(es, c),
   };
@@ -543,7 +560,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
-  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by its own metal, never by a tier it was given. What stands keeps the tier it last fired at until it fires again. A card that gains a tier each time it fires keeps it for the rest of the fight." },
+  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The tiers, the lights and the cards a card gives go by its own metal, never by a tier it was given. What stands keeps the tier it last fired at until it fires again, and a card that adds to every dig keeps the highest it has fired at. A card that gains a tier each time it fires keeps it for the rest of the fight." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
@@ -573,10 +590,10 @@ const RULES: readonly MechRule[] = [
   { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them. Two cards change that, and say how: Get Behind the Wall and Gatepost.` },
   { id: "course.face", text: `While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than ${numberWord(COURSE_TUNING.digReach)} below the seam's metal. Ore goes to the pack as the fight is won.` },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
-  // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
-  { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
+  // 2026-12-23: what a plain fight chosen on the map pays, read off the tuning (`plainOre`).
+  { id: "course.plain-pay", text: `A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves, ${COURSE_TUNING.plainOre[2]} in the Old Country, about one raise at the forge.` },
   // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnHealth`).
-  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. Where nobody waits with the act's boss yet, it wakes one of what that fight's noise sends to wait there. Where one does, it gives him more health: for every dig of the act so far, itself counted, ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the Old Country.` },
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health where it is more than his own.` },
   // 2026-12-22 (digsite.ts), read off content/digs.ts (`SWING_NOISE`).
   { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Something in the rock may wake, once it has heard the swings its page shows: then it stands in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
@@ -599,7 +616,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
-  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
   { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
@@ -612,6 +629,14 @@ const RULES: readonly MechRule[] = [
   // that lists it on the fight screen is ask T3-moves-order.
   { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped." },
 ];
+
+/** The King's part of a move that mends him (content/act3/foes.ts `mends`). */
+const MENDS = "mends";
+/** What he gets back by it now: what he has lost, up to `n`, and nothing while she has the menders' bucket (content/kit.ts). */
+function mended(es: EncSim, n: number, by: EnemyUid): number {
+  const e = es.enc.enemies.find((x) => x.uid === by);
+  return e === undefined || es.run.flags.includes(KIT.dew) ? 0 : Math.min(n, e.maxHp - e.hp);
+}
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
 const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your course" };
@@ -646,17 +671,17 @@ export const course: Mechanic = {
       // Keepsake point `close` (Ore Sack): the ore a fight won pays.
       const n = es.enc.outcome === "victory" ? atPoint("close", { es, c, n: paid(c, courseTuning(es.game)) }) : paid(c, courseTuning(es.game));
       const dug = n === 0 ? ore : { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n };
-      // LN117 (2026-12-11, the maintainer): a harder fight pays ore beyond what was dug (forge.ts `harderPay`), and says so.
-      const more = harderPay(es.game, es.enc.caseId);
+      // A plain fight chosen on the map pays ore beyond what was dug (forge.ts `plainPay`), and says so.
+      const more = plainPay(es.game, es.enc.caseId);
       if (more === null) return keep(dug);
-      emitMech(es, COURSE, "harder", more.n, () => `The harder fight pays ${harderPayWords(more)}.`);
+      emitMech(es, COURSE, "paid", more.n, () => `The fight pays ${plainPayWords(more)}.`);
       return keep({ ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n });
     },
     carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
   // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
-  // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `harderPay`.
-  pays: harderPays,
+  // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `plainPay`.
+  pays: plainPays,
   // A Standing Stone keeps half of Wren's Guard as her turn starts (2026-12-22; ask A3-guard-stays): core reads it before
   // the modules' turn start.
   keepsBlock: (es, s) => guardKept(st(s), dataFn(es.game), es.enc.player.block),
@@ -715,6 +740,7 @@ export const course: Mechanic = {
       ravenous(es, c, r.t);
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
       stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      stay(c, port, handWaits(es, c, laid));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
       foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);
     },
@@ -762,13 +788,13 @@ export const course: Mechanic = {
     const c = st(s);
     const t = courseTuning(es.game);
     const n = (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
-    return atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n });
+    return drawnTo(es, atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n }));
   },
   intentHidden: (es, s, enemy) => {
     const c = st(s);
     // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
     if (lit(c, dataFn(es.game)) || revealed(c) || seenInDark(es, c, enemy)) return false;
-    const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es));
+    const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && !inLamplight(es, enemy));
     // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
     return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;
   },
@@ -797,6 +823,10 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
+  foePuts: (game, enemy) => {
+    const put = putsOf(enemy);
+    return put == null ? null : { move: moveIdOf(game, enemy, put.move), says: put.says };
+  },
   foes: {
     ...FOE_RULES,
     attack: foeAttack,
@@ -811,8 +841,15 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
-  // Words alone: what it says is done by the foe's own rule (course/foes).
-  enemyOp: { apply: () => {}, text: (ev) => ASIDE_TEXT[ev] ?? ev },
+  // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
+  // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.
+  enemyOp: {
+    apply: (es, _s, ev, n, by) => {
+      if (ev === MENDS && by !== null) runEffect(es, [{ op: "mend", amount: mended(es, n, by), target: { sel: "self" } }], { source: { src: "enemy", enemy: by }, target: null, subject: null, paired: false }, null);
+    },
+    text: (ev, n) => (ev === MENDS ? `mends ${n}` : (ASIDE_TEXT[ev] ?? ev)),
+    now: (es, _s, ev, n, by) => (ev === MENDS ? mended(es, n, by) : n),
+  },
   hitWords,
   observe,
   narrate: (view) => courseLines(view),

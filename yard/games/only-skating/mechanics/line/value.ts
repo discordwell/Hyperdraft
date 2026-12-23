@@ -20,19 +20,20 @@
 //
 // `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
-import type { CardId, CardUid, DeckCard, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, DeckCard, EncSim, EnemyId, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
-import { lineOf } from "../state.ts";
+import { lineOf, lineRunOf } from "../state.ts";
+import { NO_COMPANY, companyWorth, lineStarts, noCompany, waitsAdds, waitsWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { heldOf } from "./fit.ts";
-import { getsUpWith, secondPart } from "./habits.ts";
+import { cardsFor, heldOf } from "./fit.ts";
+import { getsUpWith, ownFoes, secondPart } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -45,7 +46,9 @@ import { lineTuning } from "./tuning.ts";
 export const FOE_HP = 0.6;
 /** A point of her Block in health: about half of it meets a hit. */
 export const BLOCK_HP = 0.5;
-/** The share of turn ends the searching player rides on (synthesis 2.4, the session arm): how often a Grip held meets a ride. */
+/** Block past this meets no hit: about two turns of the hardest rooms' hits. Unbounded, a player whose Block stays rides on behind a foe with two health to pile up more. */
+const BLOCK_ENOUGH = 80;
+/** The share of turn ends the searching player rides on (synthesis 2.4): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
 /** The rides on one line that cost its worth nothing, and the share of it each ride after them takes. */
 const RIDES_FREE = 3;
@@ -94,6 +97,15 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   return { tricks, plain, bar };
 }
 
+/** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
+function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
+  const w = waitsAdds(es, s);
+  if (w === null) return hand;
+  const bar = { ...hand.bar } as Bar;
+  for (const k of KINDS) bar[k] += w.bar[k];
+  return { tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
+}
+
 // ---- a landing next turn -------------------------------------------------------------------------------------------------
 
 /** The foes' health and Block standing: what any landing can take at most. */
@@ -105,12 +117,16 @@ function inVelvet(es: EncSim): number {
   return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id));
 }
 
-/** The health the foes standing will get back up with. */
-const toRise = (es: EncSim, s: LineState): number => es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0);
+/** The foes of the rooms still to come, by the health each comes in with. */
+const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: number }[] =>
+  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
 
-/** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of one that gets back up. */
-const toCome = (es: EncSim, s: LineState): number =>
-  inVelvet(es) + toRise(es, s) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
+/** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
+const toRise = (es: EncSim, s: LineState): number =>
+  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, es.run.act, e.enemy, e.hp), 0);
+
+/** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
+const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);
 
 /** What a line of these points and this bar takes off the foes, landed on the best one she may land on; `mult`, what the cards still to come add to its multiplier. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead, mult: number): number {
@@ -177,9 +193,9 @@ export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; 
   return { grip: false, wipeOut: true, free: s.deathGrip.armed && !s.deathGrip.spent };
 }
 
-/** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
+/** The line as a landing leaves it, for the same fight: no cards or points, no symbols but the worms', the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: lineStarts(s.company), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -195,9 +211,9 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const handFresh = nextHand(es, energy);
   // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
   const owed = s.next.energy - wipe.energy;
-  const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
+  const handOpen = withWaiting(es, s, owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh);
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
-  const plain = landsNext(es, fresh, 0, 0, emptyBar(), handFresh);
+  const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
@@ -205,12 +221,11 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - RIDES_FREE));
   let v = FOE_HP * (open - plain) * (open > plain ? keeps : 1);
   v -= Math.max(0, closingHit(es, s) - closingHit(es, { ...s, closing: 0 }));
-  if (open < standing(es)) v -= s.held;
+  // What Dead Hang holds is owed at any landing but the one that ends the fight, and none does while a room is still to come.
+  if (open < standing(es) + toCome(es, s)) v -= s.held;
   v -= wipe.hp;
   if (due.grip) v -= grip;
-  // The codex arm: Grip lasts until she lands, so an open line keeps the Grip a landing would lose.
-  if (t.bargain === "codex") v += grip * Math.max(0, s.grip - (due.grip ? 1 : 0));
-  v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
+  v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s), BLOCK_ENOUGH);
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
@@ -230,37 +245,36 @@ export function lineWonValue(es: EncSim, s: LineState): number {
   return takenOut(es, s);
 }
 
-/** The fights a card taken out of the deck would still have been in. */
-const FIGHTS_AHEAD = 7;
+/** The fights a run still has before it from the middle of each act, which a card taken out of the deck would have been in: six or seven an act, and none after the last park. */
+const FIGHTS_AHEAD: Readonly<Record<number, number>> = { 1: 16, 2: 11, 3: 7, 4: 0 };
+const fightsAhead = (es: EncSim): number => FIGHTS_AHEAD[es.run.act] ?? 0;
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the card the Wood Chipper did, by what it was to her deck: a gain where the deck is better without it. */
+function companyGives(es: EncSim, s: LineState): number {
+  const w = usualFight(lineTuning(es.game));
+  const before = lineRunOf(es.run)?.company ?? NO_COMPANY;
+  return fightsAhead(es) * companyWorth(es, s, before, w) + waitsWorth(es, s, w);
+}
+
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
-  const coin = s.paid === 0 ? 0 : -COIN_HP * s.paid;
-  if (s.chipped == null) return coin;
+  const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
+  if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, s.chipped]));
+  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
 
 /** The most health taken off the case's own foes so far, over their health (promise 40): never falls; a mend or an arrival does not lower it. */
 export function lineProgress(es: EncSim, s: LineState): number {
-  const kase = caseDef(es.game.content, es.enc.caseId);
   let start = 0;
   let taken = 0;
-  es.enc.arrived.forEach((origin, i) => {
-    const m = /^s(\d+)$/.exec(origin);
-    const slot = m === null ? undefined : kase.enemies[Number(m[1])];
-    if (slot === undefined) return;
-    const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
-    const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    if (max <= 0) return;
+  for (const { uid, max, back, on } of ownFoes(es)) {
     // One that gets back up has that health to lose too, and has lost all of its first once it is up.
-    const back = secondPart(es.game, slot.enemy, max);
-    const up = on !== undefined && s.gotUp.includes(i + 1);
+    const up = on !== undefined && s.gotUp.includes(uid);
     start += max + back;
-    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
-  });
+    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[uid - 1] ?? 0, max - Math.max(0, on.hp)));
+  }
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }
 
@@ -269,7 +283,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
 /**
  * A fight of the probe pack, as the parts and cards read it: her turns; landings and rides (she rides on 37% of turn
  * ends, 2.4); tricks a turn; the trick points and spins a landing holds; spins and grinds played; Ultimates and
- * three-kind landings; rides paid for before a landing; blessings awake; the share of a spin's landings it helps to a
+ * three-kind landings; rides paid for before a landing; blessings held; the share of a spin's landings it helps to a
  * 720; Block she holds. The draft's reading; A3 and T5 measure it.
  */
 export const A_FIGHT = {
@@ -300,7 +314,7 @@ export const A_FIGHT = {
 
 /** The line's multiplier at a fight's usual landing, as it reads trick points: spin's figure and the additions (LN665). */
 const usualTimes = (t: LineTuning): number =>
-  spinTimes(t, t.bargain, A_FIGHT.spins, false) + t.adds.perTrick * A_FIGHT.symbols + (t.adds.kinds[A_FIGHT.kinds] ?? 0);
+  spinTimes(t, A_FIGHT.spins, false) + t.adds.perTrick * A_FIGHT.symbols + (t.adds.kinds[A_FIGHT.kinds] ?? 0);
 
 /** What one symbol adds through the additions (LN665), in foe health: its quarter, and its share of a new kind's step. */
 const mixWorth = (t: LineTuning): number =>
@@ -308,7 +322,7 @@ const mixWorth = (t: LineTuning): number =>
 
 /** One spin symbol on a landing, in foe health: spin's step on the line, and its share of the 720's jump. */
 function spinWorth(t: LineTuning): number {
-  const c = t.spin[t.bargain].plain;
+  const c = t.spin.plain;
   const jump = Math.max(0, c.at720 - (1 + c.step * (t.seven20 - 1)));
   return A_FIGHT.line * (c.step + (A_FIGHT.seven20Share * jump) / t.seven20);
 }
@@ -359,7 +373,7 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
   const tier = (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0;
   const s = lineOf(es);
   if (s === null) return 0;
-  const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
+  const lands = landsNext(es, freshOf(s, t), 0, 0, lineStarts(s.company), nextHand(es, es.game.content.economy.energy));
   const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es, s)) / Math.max(1, lands) - 1));
   return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
@@ -393,8 +407,8 @@ export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckC
   const row = PART_ROWS[key];
   const held = deck === undefined ? null : heldOf(deck);
   const usual = PART_SCALE * row.worth(usualFight(t), t.parts, t, held);
-  if (held === null || row.works === undefined || held.size === 0) return usual;
-  const share = held.cards.filter((c) => row.works!(c, held)).length / held.size;
+  if (held === null || (row.works ?? row.suits) === undefined || held.size === 0) return usual;
+  const share = cardsFor(key, held) / held.size;
   return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
 }
 const USUAL_FIT = 0.3;

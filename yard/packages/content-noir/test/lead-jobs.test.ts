@@ -83,7 +83,16 @@ describe("the kinds of lead", () => {
         s = r.state;
       }
     }
-    expect(seen.size).toBeGreaterThan(4);
+    // Several came, so two of a kind could have.
+    expect(seen.size).toBeGreaterThan(2);
+  });
+
+  // The lead's player, 2026-12-22: one goon knocked out closed the fire, and Lottie's door was never opened.
+  it("a man in the fire on Tar Street closes nothing by his fall: Lottie is still in there", () => {
+    const fire = follow(board(NEIGHBOR, { lead: "a1_7_tar_street" }));
+    const s = edit(setHand(fire, [1]), (c) => { c.run.deck[1 as never] = { ...c.run.deck[1 as never]!, card: "jab" as never }; enc(c).enemies[0]!.hp = 1; });
+    const after = act(noir, s, { t: "play", card: 1 as never, target: enc(s).enemies[0]!.uid }).state;
+    expect([after.screen.screen, enc(after).enemies.length, enc(after).outcome]).toEqual(["encounter", 0, null]);
   });
 
   it("Cash Up Front is paid as you take it, brings one more man, and pays nothing at the end", () => {

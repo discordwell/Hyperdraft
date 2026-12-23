@@ -11,10 +11,10 @@ import { cardTextAt, createLog, legalAction, makeMap, newRun, observe, seed, ste
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
-import { WICK_TUNING, lanternOf } from "../mechanics/wick.ts";
+import { WICK_TUNING, flameOf, lanternOf } from "../mechanics/wick.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Setup } from "./table.ts";
-import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet } from "./table.ts";
+import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, withEnergy } from "./table.ts";
 
 type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; readonly run: () => void };
 
@@ -23,11 +23,6 @@ const { spark, carry } = WICK_TUNING;
 const ENERGY = game.content.economy.energy;
 const DRAW = game.content.tuning.draw;
 const n = (key: string, i = 0): number => nums(key)[i]!;
-/** A fight laid out with this much energy in hand. */
-function withEnergy(state: GameState, energy: number): GameState {
-  enc(state).player.energy = energy;
-  return state;
-}
 /** Wins on the shore with a card that costs 1 or nothing, with this much energy before it is played. */
 function won(energy: number, set: Setup & { readonly gold?: number; readonly first?: string; readonly last?: string } = {}) {
   const s = fight([set.first ?? "dust", set.last ?? "firefly", ...FILL], { lit: 2, room: "1_shore", foes: [1], ...set });
@@ -116,12 +111,22 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(won(1, { lit: 0 })).toMatchObject({ lit: 1, last: "lit" });
     },
   },
+  "win-heals": {
+    says: "fact", shows: "two lights, and a win with 2 energy left at 40 health",
+    run: () => {
+      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_shore", foes: [1] }), 3);
+      s.run.hp = 40;
+      const over = play(s, "play:1:e1").run;
+      expect(lanternOf(over)).toMatchObject({ lit: 0, last: "out", healed: 6 });
+      expect(over.hp).toBe(46);
+    },
+  },
   "beacon-takes": {
     says: "fact", shows: "the last fight of Act 1 won with two lights in the lantern, and 1 energy left",
     run: () => {
-      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_beacon", foes: [1] }), 2);
+      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_quay", foes: [1] }), 2);
       const over = play(s, "play:1:e1").run;
-      expect(lanternOf(over)).toMatchObject({ lit: 0, last: "given", gave: 6 });
+      expect(lanternOf(over)).toMatchObject({ lit: 1, last: "given", gave: 6 });
       expect(over.maxHp - s.run.maxHp).toBe(6);
     },
   },
@@ -129,7 +134,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact", shows: "the first fight of Act 2 with the lantern dark, and with one light",
     run: () => {
       const first = (lit: number) => page(fight(FILL, { room: "2_shore", lit })).enemies[0]!.statuses["grit"] ?? 0;
-      expect([first(0), first(1)]).toEqual([4, 0]);
+      expect([first(0), first(1)]).toEqual([5, 0]);
+    },
+  },
+  "hand-dark": {
+    says: "fact", shows: "the first hand of a fight of Act 2 with the lantern dark, and with one light",
+    run: () => {
+      const first = (lit: number) => page(fight([...FILL, ...FILL], { room: "2_shore", lit })).hand.length;
+      expect([first(0), first(1)]).toEqual([4, 5]);
     },
   },
   "cover-dark": {
@@ -143,11 +155,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "no", shows: "Burn Both Ends with two lights: the Flame after it, and the lights after a win that would keep them",
     run: () => {
       const s = fight(["ends", "furnace", ...FILL], { lit: 2 });
-      expect(flame(s)).toBe(2 * carry);
+      expect(flame(s)).toBe(flameOf(2));
       const one = play(s, "play:1");
-      expect([flame(one), page(one).mech]).toMatchObject([2 * carry, { wick: { lit: 1 } }]);
+      expect([flame(one), page(one).mech]).toMatchObject([flameOf(2), { wick: { lit: 1 } }]);
       const none = play(one, "play:2");
-      expect([flame(none), page(none).mech]).toMatchObject([2 * (2 * carry + n("furnace")), { wick: { lit: 0 } }]);
+      expect([flame(none), page(none).mech]).toMatchObject([flameOf(2) + n("furnace") + n("furnace", 1), { wick: { lit: 0 } }]);
       expect(won(1, { first: "ends", lit: 2 }).lit).toBe(2);
     },
   },
@@ -167,15 +179,15 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "yes", shows: "Breakwater with Flame and without",
     run: () => {
       const deals = (lit: number) => lost(play(fight(["jetty", ...FILL], { lit }), "play:1:e1"))[0]!;
-      expect(deals(2) - deals(0)).toBe(2 * carry);
+      expect(deals(2) - deals(0)).toBe(flameOf(2));
     },
   },
   "flame-power": {
     says: "no", shows: "a Pilot Light with the Flame of three lights, beside a card's hit",
     run: () => {
       const s = play(fight(["pilotlight", "fold", "firefly", ...FILL], { lit: 3 }), "play:1", "play:2");
-      expect([flame(s), lost(s)]).toEqual([3 * carry, [n("pilotlight", 1)]]);
-      expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight", 1) + n("firefly") + 3 * carry]);
+      expect([flame(s), lost(s)]).toEqual([flameOf(3), [n("pilotlight", 1)]]);
+      expect(lost(play(s, "play:3:e1"))).toEqual([n("pilotlight", 1) + n("firefly") + flameOf(3)]);
     },
   },
   "flame-bleed": {

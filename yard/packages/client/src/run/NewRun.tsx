@@ -16,7 +16,7 @@
 // powerful' and 'even more powerful' ... I like the regular and hard selections").
 
 import type { ReactNode } from "react";
-import type { TuningName } from "@yard/core";
+import type { Difficulty, TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -27,6 +27,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
 import { Tally } from "./Streak.tsx";
+import { Folder } from "./Bench.tsx";
 import { NightCover } from "./Title.tsx";
 
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
@@ -42,7 +43,7 @@ function VariantOption(props: { readonly name: TuningName; readonly title: strin
       data-variant={props.name}
       data-chosen={props.chosen ? "true" : undefined}
       onClick={props.onChoose}
-      // Chosen is paper on the ink, apart from the spot fill of REGULAR, the one button that starts the run.
+      // Chosen is paper on the ink, apart from the spot fill of the difficulty he played last.
       style={{ flex: 1, padding: "8px 12px", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...(props.chosen ? { background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--paper)" } : {}) }}
     >
       {props.title.toUpperCase()}
@@ -71,7 +72,10 @@ export function NewRun() {
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ page: "t:hard", title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
+  const hard = useTip({ page: "t:hard", title: "Hard", line: `Enemies come in a turn earlier, a ${game.content.cards[game.content.hardJunk]!.name} is in your deck for good, and you have to follow the first lead ringed in red.`, below: true });
+  // The lit one is what he played last (two runs by hand, 2026-12-22, F47).
+  const last = snap.past.last[0]?.difficulty ?? "regular";
+  const lit = (d: Difficulty) => (d === last ? { className: "spot-fill", style: { borderColor: "var(--spot)" } } : { style: {} });
   const option = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <NightCover region="new-run">
@@ -97,12 +101,12 @@ export function NewRun() {
             ))}
           </div>
         )}
-        <button type="button" data-control="regular" className="spot-fill" style={{ ...option, borderColor: "var(--spot)" }} onClick={() => store.newRun("regular")}>
+        <button type="button" data-control="regular" className={lit("regular").className} style={{ ...option, ...lit("regular").style }} onClick={() => store.newRun("regular")}>
           REGULAR
           <Tally n={snap.past.streaks.regular.now} />
         </button>
         <div className="row" style={{ gap: 10, alignItems: "stretch", flexWrap: "nowrap" }}>
-          <button type="button" {...hard} data-control="hard" style={{ ...option, flex: 1 }} onClick={() => store.newRun("hard")}>
+          <button type="button" {...hard} data-control="hard" className={lit("hard").className} style={{ ...option, flex: 1, ...lit("hard").style }} onClick={() => store.newRun("hard")}>
             HARD
             <Tally n={snap.past.streaks.hard.now} />
           </button>
@@ -111,6 +115,7 @@ export function NewRun() {
             ?
           </button>
         </div>
+        <Folder />
         {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
         {/* Its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen look
             (2026-12-09) found every button 60 px higher on the second visit, the same click landing on the start row. */}

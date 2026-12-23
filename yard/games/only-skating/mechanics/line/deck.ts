@@ -20,6 +20,7 @@ import type { Prices } from "./effects.ts";
 import { OWN, READS } from "./deck-fit.ts";
 import { fxWorth } from "./effects.ts";
 import { COIN_HP } from "./value.ts";
+import { secondPart } from "./habits.ts";
 import { receiverOf } from "./park.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -81,7 +82,7 @@ function meanTimes(t: LineTuning, bar: BarRead): number {
   let spin = 0;
   let p = Math.exp(-bar.spin);
   for (let j = 0, sum = 0; j < 16 && sum < 0.999; j++) {
-    spin += p * spinTimes(t, t.bargain, j, false);
+    spin += p * spinTimes(t, j, false);
     sum += p;
     p *= bar.spin / (j + 1);
   }
@@ -260,7 +261,7 @@ function past(mean: number, n: number): number {
 // ---- against the foes to come --------------------------------------------------------------------------------------------
 
 /**
- * A fight as a deck meets it: its foes' health, one wave's after another's, what they hit for a turn while all of a wave
+ * A fight as a deck meets it: its foes' health, one wave's after another's and what they get back up with, what they hit for a turn while all of a wave
  * stand, how many open it, and how much harder they hit each turn it lasts.
  */
 export type Stands = { readonly id: string; readonly act: number; readonly hp: number; readonly hits: number; readonly foes: number; readonly grows: number };
@@ -287,7 +288,7 @@ export function standsOf(game: Game): readonly Stands[] {
     const last = act === "4" ? receiverOf(game) : null;
     const waves = [c.enemies, ...c.waves.map((w) => w.enemies)].map((w) => w.map((s) => s.enemy));
     if (last !== null) waves.push([last]);
-    const read = waves.map((w) => w.flatMap((id) => game.content.enemies[id] ?? [])).map((w) => ({ hp: w.reduce((n, e) => n + (e.hardBaseHp ?? e.hp), 0), hits: w.reduce((n, e) => n + hitsOf(e), 0) }));
+    const read = waves.map((w) => w.flatMap((id) => game.content.enemies[id] ?? [])).map((w) => ({ hp: w.reduce((n, e) => n + (e.hardBaseHp ?? e.hp) + secondPart(game, Number(act), e.id, e.hardBaseHp ?? e.hp), 0), hits: w.reduce((n, e) => n + hitsOf(e), 0) }));
     const hp = read.reduce((n, w) => n + w.hp, 0);
     const habit = last === null ? undefined : foeLineOf(game, last)?.habit;
     return [{ id: c.id as string, act: Number(act), hp, hits: read.reduce((n, w) => n + w.hits * w.hp, 0) / Math.max(1, hp), foes: c.enemies.length, grows: habit === undefined ? 0 : (habit.hard ?? habit.n) }];

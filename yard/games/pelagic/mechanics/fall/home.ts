@@ -1,6 +1,7 @@
 // The cards that stay at home. She owns every card she takes (core's `run.deck`); those listed in `FallRun.home` are in no
-// fight. A card taken goes into the deck and another comes out, one she started with while there is one, the one she has cast
-// least; the deck never holds fewer than the act's least beside its sources. All of it only where a card can be left at home (`FallTuning.collection`).
+// fight. A card taken goes into the deck, and of those she started with the one she has cast least comes out for it. What she
+// chose herself never leaves unless she says so, and the deck has no most. It never holds fewer than the act's least beside
+// its sources. All of it only where a card can be left at home (`FallTuning.collection`).
 //
 // `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
 
@@ -12,9 +13,6 @@ import { sourcesLine } from "./button.ts";
 import { cardOf, faceAt, idOf } from "./data.ts";
 import { TOGETHER } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
-
-/** The cards she took last that no new card sends home: one just taken has not had a fight to be cast in. */
-const FRESH = 2;
 
 /** How many cards beside its sources a deck holds at least in this act. */
 export const leastIn = (game: Game, act: number): number => fallTuning(game).least[Math.min(Math.max(act, 1), 3) - 1]!;
@@ -47,10 +45,10 @@ export const firstRows = (game: Game, run: RunState): Record<string, number> => 
 
 /**
  * The run's state with every card in its place: a card just taken goes in, and where the deck then holds more than the
- * least, the card cast least goes home: of those she started with while any is left, then of those that are `hers`, never
- * one of the last two taken before it. Of those cast alike, one that has the most of its like beside it (a third Rockfish
- * before the first Nip), then the cheapest, then the oldest. A deck below the least, as an act begins or a card is given
- * up, is filled from home: hers first, then the most cast, then the newest.
+ * least, one that is not `hers` goes home for it: the one cast least. Of those cast alike, one that has the most of its like
+ * beside it (a third Rockfish before the first Nip), then the cheapest, then the oldest. With none of those left the deck is
+ * one card more. A deck below the least, as an act begins or a card is given up, is filled from home: hers first, then the
+ * most cast, then the newest.
  */
 export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const all = owned(run);
@@ -63,11 +61,10 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
   const own = (c: CardInstance): number => Number(hers(c));
   for (const one of taken) {
-    const fresh = new Set(mine.filter((c) => c.uid < one.uid && gainedOnTheWay(c)).slice(-FRESH));
     const like = (c: CardInstance): number => down().filter((x) => x.card === c.card && x.tier === c.tier).length;
     const out = down()
-      .filter((c) => c.uid < one.uid && !fresh.has(c))
-      .sort((a, b) => own(a) - own(b) || castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid)[0];
+      .filter((c) => c.uid < one.uid && !hers(c))
+      .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid)[0];
     if (out !== undefined && down().length > least) home.add(out.uid);
   }
   const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => own(b) - own(a) || castOf(r, b) - castOf(r, a) || b.uid - a.uid);
@@ -93,9 +90,9 @@ export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
  * `follows` the deck by itself (a plain source); or it comes `always` (Hard's silt).
  */
 export type Stands = "counts" | "free" | "follows" | "always";
-export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number };
+export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number; readonly grown: number };
 /**
- * Her cards for the deck's page: who stays home and how often each was cast, the act's least beside how many go down that
+ * Her cards for the deck's page: who stays home, how often each was cast and what each has grown for the fights to come, the act's least beside how many go down that
  * it counts, and the deck's sources in words. `practice`: what the shop asks for the next one, and `dearer` for the one after it.
  */
 export type DeckView = {
@@ -114,6 +111,7 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
     stands: counts(game, c) ? "counts" : canStay(game, c) ? "free" : cardOf(game, c.card) === null ? "always" : "follows",
     home: r.home.includes(c.uid),
     cast: castOf(r, c),
+    grown: (r.grown?.[String(c.uid)] ?? 0) + (r.next?.[String(c.uid)] ?? 0),
   }));
   return { least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
 }

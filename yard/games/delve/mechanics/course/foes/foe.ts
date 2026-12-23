@@ -33,22 +33,28 @@ export type FoeCtx = {
   readonly open: () => readonly number[];
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+  /** Says that another foe steps onto a block of hers, and for which card of hers. */
+  readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
-  readonly strike: (amount: number, flags?: readonly string[]) => void;
+  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[]) => void;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
   /** Its Rise now. */
   readonly rise: number;
+  /** The dark has drawn in on the fight, as this turn started (rule noise.draws-in). */
+  readonly drawn: boolean;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
-  /** Makes a move now, the one it shows or the one named. */
-  readonly make: (move?: string) => void;
+  /** Makes a move now, the one it shows or the one named; the walls of `unmet`, by their uids, do not meet its hits. */
+  readonly make: (move?: string, unmet?: readonly number[]) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
   readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
   /** Brings the blow of the move it shows down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
   readonly strikeWall: (uid: number) => void;
   /** It falls now, whatever health it has left. */
   readonly fall: () => void;
+  /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
+  readonly topple: (onto: FoeRef) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
@@ -73,15 +79,20 @@ export type WorkDone = {
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
-  readonly says: (hard: boolean) => string;
+  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), in a fight; none on its wiki page. */ n?: number) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
+  /**
+   * The move its rule puts in the place of its order's, by name, and when, in a sentence of its own (core `FoePut`): its
+   * wiki page says it with its order, and the wiki's check holds it in play against wiki/readings.ts.
+   */
+  readonly puts?: { readonly move: string; readonly says: string };
   /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
   readonly turns?: true;
   /** Its moves show in the dark too, all of them or those named: each is a mark on her own things, or counts what was hers. A move that is none of its order's (content `asides`) shows without this. */
   readonly seen?: true | readonly string[];
-  /** What it has of hers now, in a line on its hover after its question; null with nothing. */
-  readonly has?: (me: FoeState, thing: (uid: number) => string) => string | null;
+  /** What it has of hers now, or does once the dark has `drawn` in, in a line on its hover after its question; null with nothing. */
+  readonly has?: (me: FoeState, thing: (uid: number) => string, drawn: boolean) => string | null;
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */

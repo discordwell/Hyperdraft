@@ -4,10 +4,10 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, advance, cycle, fleeAll, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
+import { action, advance, cycle, fleeAll, later, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
 import { PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
-import { WALT_HOME } from "../flags.ts";
+import { RANG_MIDPOINT, WALT_HOME } from "../flags.ts";
 import { MRS_SABO_PERSON, NELL } from "../people.ts";
 
 const WOMEN_AT_THE_GATE = caseId("the_women_at_the_gate");
@@ -42,7 +42,7 @@ export const womenAtTheGate: Fight = {
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
     // More of them than it is worth beating: what is in the crates is why you came.
-    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4), wave([slot(PRECINCT_DICK)], 7), wave([slot(TORPEDO)], 9), wave([slot(PRECINCT_DICK)], 11)],
+    waves: [wave([slot(TORPEDO), later(RANG_MIDPOINT, PRECINCT_DICK)], 4), wave([slot(PRECINCT_DICK)], 6), wave([slot(TORPEDO)], 8), wave([slot(PRECINCT_DICK)], 10), wave([slot(TORPEDO)], 12)],
     scene: { name: "The Ore Track", pattern: null },
     beats: [
       together(
@@ -59,7 +59,7 @@ export const womenAtTheGate: Fight = {
   people: [{ id: MRS_URBAN, name: "Mrs. Urban" }],
   leads: [
     {
-      def: { id: leadId("a2_27_the_women_at_the_gate"), act: 2, kind: "midpoint", title: "The Women at the Gate", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: WOMEN_AT_THE_GATE }, reads: [] },
+      def: { id: leadId("a2_27_the_women_at_the_gate"), act: 2, kind: "midpoint", title: "The Women at the Gate", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: WOMEN_AT_THE_GATE }, reads: [RANG_MIDPOINT] },
       says: "They come up at shift change and walk right past us. My Walt too. He carried me over a doorstep once.",
       by: "bust/nell", pin: "bust/nell",
       story: { channel: "door", shows: { glass: "office/glass/nell" } },
@@ -67,9 +67,10 @@ export const womenAtTheGate: Fight = {
   ],
   spot: { district: "cut", spot: [0.61, 0.65] },
   story: {
-    speaker: "augie", knows: ["cut"],
+    speaker: "bust/mrs_sabo", knows: ["cut"],
     picture: { cracked: "close/down_number_nine", when: [{ when: [{ cond: "flag", flag: WALT_HOME, set: true }], then: "close/down_number_nine.walt_home" }] },
-    cracked: [],
+    cracked: ["He came when I called him. Eleven years married, and that's the first time."],
+    passed: ["That was my husband you hit. I'd have liked to be asked first."],
     hands: { by: "bust/nell" },
   },
 };

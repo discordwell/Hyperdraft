@@ -7,6 +7,7 @@
 // - An answer is whole without the page round it, its first sentence names what it is about, and it opens with "Yes." or
 //   "No." where every way of asking it can be answered so.
 // - Every number and every name is read from the pack (pack.ts).
+// - It says what happens, and gives no advice: 2026-12-22, a reader found three lines on these pages that told him how to play.
 // - `also` are other ways to say the question. Nothing shows them.
 //
 // "Break" is the word of the marks on a thing's line (client/cage.tsx: "3 more Fright to break", "Exact break") and
@@ -15,11 +16,11 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, listedOr, manyHits, numberWord, readMakes, removal, restHeals, share, waiting } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
-const hypeOf = (k: "hype_man" | "turn_it_up" | "wait_for_it"): number => cardSays(k, "hype");
+const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
 /** What three Loud 1 cards and one of the big noise's least have in common. */
 const big = cage.bigLoud;
 
@@ -77,7 +78,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "loud-in-cage",
       q: "Does a loud card frighten what is already in the cage?",
-      a: "Yes. Loud lands on everything not shut in, so noise made after a break adds panic in the cage. Make the noise first.",
+      a: "Yes. Loud lands on everything not shut in, so noise made after a break adds panic in the cage, and noise made before it adds none.",
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
     },
   ],
@@ -85,7 +86,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "bag-size",
       q: "How many cards should my deck have?",
-      a: `Up to ${bagFree} cards cost you nothing. The last boss counts your deck, and for each card over ${bagFree} each of its hits lands 1 harder, so take one more only if it is worth that.`,
+      a: `Up to ${bagFree} cards cost you nothing. The last boss counts your deck, and for each card over ${bagFree} each of its hits lands 1 harder.`,
       also: ["Is a big deck bad?", "Can I have too many cards?", `What does 22/${bagFree} on my deck mean?`, `What does ${bagFree + 3} +3 on my deck mean?`, "Does the size of my deck matter?"],
     },
     {
@@ -141,7 +142,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hold-or-burst",
       q: "Should I hold the door or let the cage burst?",
-      a: "Hold the door when it costs less health than what gets out would. The Hold Door button shows the health it takes, and the End Turn button shows the hits coming if the cage bursts. What gets out has to be caught again, and hits harder.",
+      a: `Holding the door costs ${doorPrice} health for each bar short, and what is in the cage is shut in. If the cage bursts, what gets out hits you, has to be caught again, and hits harder. The Hold Door button and the End Turn button each show all the health that end takes, the hits after it included.`,
       also: ["Is holding the door worth it?", "When should I hold the door?"],
     },
   ],
@@ -179,7 +180,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "quiet-or-loud",
       q: "Is a quiet card better than a loud one?",
-      a: "A loud card is better while everything is loose, since its Loud frightens all of them. A quiet card is better once something is in the cage, since Loud would add panic there.",
+      a: "They do different things. While everything is loose, a loud card's Loud frightens all of it. Once something is in the cage, Loud adds panic there, and a quiet card adds none.",
       also: ["Should I play loud or quiet cards?", "When should I play a quiet card?"],
     },
   ],
@@ -201,7 +202,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "when-calm",
       q: "When should I calm the cage?",
-      a: "Calm the cage after the last loud card of your turn, when what is in it has panic. Each point of panic you take off is one bar less to put up.",
+      a: "A calm takes off the panic that is there as you play it, and a loud card after it adds panic again. Each point of panic you take off is one bar less to put up.",
       also: ["Is calming the cage worth it?", `When do I play ${cardName("duck")}?`],
     },
   ],
@@ -215,7 +216,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hourglass over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so. Use the time to get it into the cage, or put up Block before the hit lands.",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -249,7 +250,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${hypeOf("wait_for_it")} and ${cardSays("wait_for_it", "hypeByLeft")} more for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],
@@ -279,7 +280,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      a: "Skipping pays nothing, and your deck stays as it is. A card you take is drawn like any other, and takes a place in your hand.",
       also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
@@ -352,4 +353,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],
+  // 2026-12-22: these three come only to a run that holds something they act on, and nothing on their pages said so.
+  ...Object.fromEntries(
+    waiting.map(({ key, id, name, mark, makers }) => [
+      `r:${id}`,
+      [
+        {
+          id: `${key.replaceAll("_", "-")}-comes`,
+          q: `When can I be offered ${name}?`,
+          a: `${name} is offered only once you have ${listedOr(makers)}, which can make a thing ${mark === "Special Guest" ? "a Special Guest" : mark}.`,
+          also: [`Where do I get ${name}?`, `Why do I never see ${name}?`],
+        },
+      ],
+    ]),
+  ),
 };

@@ -19,8 +19,9 @@ import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
 import { artManifest, personEntry } from "../shared/assets/resolve.ts";
 import type { Lying } from "../stage/scene.ts";
-import { arrivalsOf, roomIntentOf, standersOf, standingOf } from "../stage/scene.ts";
+import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
+import { payLines } from "./pays.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -167,6 +168,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     rowK,
     ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
+    pays: payLines(enc),
   });
   const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
@@ -211,7 +213,7 @@ export function augieOf(enc: EncounterView, pv: Presented): EncounterModel["augi
 }
 
 function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {
-  const st = standersOf(layout, snap.stage === null ? standingOf(enc) : { ...snap.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id);
+  const st = standersOf(layout, snap.stage === null ? standingOf(enc) : { ...snap.stage, lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id);
   const m = artManifest();
   // A figure seen through an opening shows only inside it: its box is the part of it there.
   const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined, clip: readonly Point[] | null) => {

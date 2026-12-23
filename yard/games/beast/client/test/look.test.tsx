@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -40,6 +41,7 @@ import { DIRECTOR, SMUDGE } from "../skin/names.ts";
 import { CAST_REACH } from "../skin/reach.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
+import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 
 /** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
 function fileOf(url: string): string {
@@ -172,10 +174,11 @@ describe("the glyphs", () => {
   });
 
   // His pink is his alone (packet section 1): his chalk, his tallies, his route, the play triangle, the tag on a cage,
-  // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out.
+  // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out, and the heart he hangs on two
+  // in one cell, whole or broken (A Cell for Two).
   it("puts his pink on his own things alone", () => {
     const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift"];
+    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift", "paired", "leftOver"];
     expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
     expect(CHALK).toBe(PALETTE.pink);
   });
@@ -189,13 +192,17 @@ describe("the glyphs", () => {
 });
 
 describe("the finals", () => {
-  it("names every final the art run keeps, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].sort());
+  // Regression (2026-12-22): a first visit fetched the Counting Man's four figures and the Porter's, which no page shows
+  // since The Grey Man and the Doorman took their places. The game draws its cards' pictures itself.
+  it("names every final the art run keeps but the ones no page shows, and each name draws its own file (G4.wire.md, screen.wired)", () => {
+    const unshown = /^(card|char\.beast_counting|char\.villain)\./;
+    expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].filter((name) => !unshown.test(name)).sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
       expect(call, name).not.toBeNull();
-      const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : art.picture(call!.key);
-      expect(url, name).not.toBeNull();
+      // A painting with its people drawn again on it is the file its drawing stands on.
+      const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : filesOf(art, call!.key)[0];
+      expect(url ?? null, name).not.toBeNull();
       expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
       expect(existsSync(fileOf(url!)), `${name} at ${fileOf(url!)}`).toBe(true);
     }
@@ -270,7 +277,7 @@ describe("the figures", () => {
   });
 
   it("cages a thing and sits the Beast down for the rest of the fight: nothing goes down in a death", () => {
-    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: "flash", defeat: "stays" });
+    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: key === "hero" ? "flash" : "own", defeat: "stays" });
   });
 
   it("stands in for a figure with an organic silhouette of its own, never one built from boxes", () => {
@@ -464,14 +471,16 @@ describe("the drawings made in code", () => {
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.intro(2), ART.lost, ART.endCard, ART.reading, "scene/a1-home", "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.lost, ART.endCard, ART.reading, "scene/a1-home", "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.cage, 300, 260),
       draw(look.cell, 160, 220),
       draw(look.tally(12), 120, 40),
       draw(look.camera, 120, 88),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
     ];
-    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));
+    // The Doorman is drawn in the paintings' own inks, to stand among the painted.
+    const his = new Set(coloursIn(DOORMAN_DRAWN.body));
+    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c) && !his.has(c));
     expect(strays).toEqual([]);
   });
 
@@ -579,7 +588,8 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(close).toContain("data-lock");
     // A4 r3 (LN696, LN697): at the gate the Doorman, fought there; SCP-3125 speaks in its room, not over the speakers.
     expect(who(at("scene/a3-boss"))).toEqual(["keeper", "player", "villain"]);
-    expect(at("scene/a3-boss")).toMatch(/data-who-painted="villain"/);
+    // Regression (2026-12-22): the Porter stood there, small and white-haired, though the Doorman is at the gate.
+    expect(at("scene/a3-boss")).toMatch(/data-who="villain"><g data-who-drawn="villain"/);
   });
 
   // Packet "The last boss and the ending": no shot before the control room; then on his lens in every shot; standing in
@@ -664,8 +674,38 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(p, named[i]).not.toBe(cup);
       expect(others, named[i]).not.toContain(p);
     }
-    // Act 1's close, which the seam names by its scene, is the painting the style made of it.
-    expect(art.picture("scene/a1-close")).toBe(art.picture(ART.close(1)));
+  });
+
+  // Regression (a first-time player, 2026-12-22): Act 1's close was told on its painting as it was made, with the
+  // Counting Man in the cage, though the run's boss is The Grey Man.
+  it("tells Act 1's close on its painting, with The Grey Man in the cage and the painting's own bars before him", () => {
+    expect(art.picture(ART.close(1))).toBeNull();
+    const close = at(ART.close(1));
+    expect([...close.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual([art.picture("panel/act1_close")]);
+    // Another boss for the act needs another drawing here.
+    expect(story.cast.find((p) => p.id === "boss-1")?.name).toBe("the Grey Man");
+    expect(who(close)).toEqual(["boss-1"]);
+    expect(close).toMatch(/<g clip-path="url\(#between-bars\)">.*data-who="boss-1"/s);
+  });
+
+  // Regression (2026-12-22): the opening's words were the Doorman's and The Grey Man's, and its paintings showed the
+  // Porter, small and white-haired, and the Counting Man.
+  it("tells the opening on its paintings, with the Doorman and The Grey Man drawn on them as the fights show them", () => {
+    for (const [i, people] of [[2, ["villain"]], [3, ["boss-1", "villain"]]] as const) {
+      const key = ART.intro(i);
+      expect(art.picture(key), key).toBeNull();
+      const page = at(key);
+      const files = [...page.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+      expect(files, key).toEqual([expect.stringContaining(`panel.intro_${i}`)]);
+      expect(who(page), key).toEqual(people);
+    }
+    // Regression (2026-12-22): at his desk the window is wider than the painting, and the Doorman's cap was cut off.
+    const seen = (w: number, h: number) => /viewBox="([^"]+)"/.exec(at(ART.intro(2), w, h))![1]!.split(" ").map(Number);
+    expect(seen(1705, 650).slice(0, 3)).toEqual([0, 0, PLATE.w]);
+    expect(seen(1705, 650)[3]!).toBeLessThan(PLATE.h * 0.8);
+    expect(seen(488, 340)).toEqual([0, 0, PLATE.w, PLATE.h]);
+    // Another villain needs other drawings here.
+    expect(story.cast.find((p) => p.id === "villain")?.name).toBe("the Doorman");
   });
 
   it("draws the end card as his cell with one mark on the wall, and his own reading with the book upside down", () => {

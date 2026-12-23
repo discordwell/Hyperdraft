@@ -15,10 +15,11 @@ import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, obse
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { perTrick } from "../mechanics/debt/bailiff.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords } from "../mechanics/feats.ts";
-import { armOf, debtRunOf } from "../mechanics/state.ts";
-import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
+import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
@@ -171,15 +172,6 @@ export const turnOf: TurnOf = (state) => {
   return turnIn(g, state, observe(g, state));
 };
 
-/** A blessing's name in an arm, by debt/blessings.ts; its id where the arm's data has none. */
-function blessingName(arm: Arm, id: string): string {
-  try {
-    return blessingsOf(arm).find((b) => b.id === id)?.name ?? id;
-  } catch {
-    return id;
-  }
-}
-
 /** The places the gods' screen has: two an act across four acts (LN612). */
 const ACTS = [1, 2, 3, 4] as const;
 const PER_ACT = 2;
@@ -190,16 +182,15 @@ const PER_ACT = 2;
  * Bailiff stands between fights.
  */
 export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
-  const arm = armOf(g);
   const blessings = r?.blessings ?? [];
   const places = ACTS.flatMap((a) => {
     const taken = blessings.filter((b) => b.act === a);
     return Array.from({ length: PER_ACT }, (_, i) => {
       const b = taken[i];
-      return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingName(arm, b.id), god: b.god, awake: b.awake }, dark: b === undefined && act > a };
+      return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  return { arm, places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
@@ -221,6 +212,19 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
     const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
     return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
   });
+}
+
+/**
+ * Her deck as every page that shows it says it: a card the Inspector has turned into a free copy costs nothing and says
+ * so, as its stamp does in her hand. Not on the page that doubles one, for the double costs what the card prints.
+ */
+export function freeInDeck(state: GameState, obs: Observation): Observation {
+  const free = new Set(mechOf(obs)?.line.company.stamped ?? lineRunOf(state.run)?.company?.stamped ?? []);
+  if (free.size === 0) return obs;
+  const says = <P extends { readonly cost: number | null; readonly text: string }>(p: P): P => ({ ...p, cost: 0, text: `Free. ${p.text}` });
+  const said = <C extends CardFaceView & { readonly uid: number }>(c: C): C => (free.has(c.uid) ? { ...says(c), upgrade: c.upgrade === null ? null : { ...c.upgrade, to: says(c.upgrade.to) } } : c);
+  const { screen, run } = obs;
+  return { ...obs, run: { ...run, deck: run.deck.map(said) }, screen: screen.view === "study" && screen.does !== "copy" ? { ...screen, upgrades: screen.upgrades.map(said) } : screen };
 }
 
 /**

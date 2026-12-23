@@ -27,18 +27,18 @@ const lit = (s: GameState): number => lightsLit(courseIn(s, game), dataFn(game))
 const beside = (s: GameState): readonly number[] => courseIn(s, game).built.filter((b) => b.at < 0).map((b) => b.uid);
 
 describe("the Lamp-eater eats her newest light and grabs her", () => {
-  it("of two set in one Work the one further right, then the other, with a grasp of 14 each turn; then, with none, 28", () => {
+  it("of two set in one Work the one further right, then the other, with a grasp of 14, and 4 more for the one in it; then, with none, 28 and 8", () => {
     const f = fight(["lamp", null, "lamp"]);
     const [first, , second] = f.uids as readonly number[];
     expect(headOf(f)).toMatchObject({ name: "Feed", nothing: null, text: "Feed: 14 damage (reaches past your walls) and eats your newest light" });
     const one = asShown(f);
     expect([eaten(one), one.lost, beside(one.next), lit(one.next)]).toEqual([[second], 14, [first], 1]);
     const two = asShown({ ...f, s: one.next, payload: "" });
-    expect([eaten(two), two.lost, beside(two.next), lit(two.next)]).toEqual([[first], 14, [], 0]);
+    expect([eaten(two), two.lost, beside(two.next), lit(two.next)]).toEqual([[first], 18, [], 0]);
     expect(stateOfFoe(two.next, f.foes[0]!)?.holds).toEqual([second, first]);
     const three = { ...f, s: two.next, payload: "" };
-    expect(headOf(three)).toMatchObject({ name: "Reach", text: "Reach 28 (reaches past your walls)" });
-    expect(asShown(three).lost).toBe(28);
+    expect(headOf(three)).toMatchObject({ name: "Reach", text: "Reach 36 (reaches past your walls)" });
+    expect(asShown(three).lost).toBe(36);
   });
 
   it("two of them eat a light each, the first in the line the newest; with one light between them the second makes its whole move, and says so", () => {
@@ -107,10 +107,10 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     expect([eaten(still), still.lost, lit(still.next)]).toEqual([[], 0, 1]);
   });
 
-  it("a Dry Fountain, the design's first turn, with a light lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, eats the Lampstone and grabs for 14", () => {
+  it("a Dry Fountain, the design's first turn, with two lights lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, eats the Lampstone and grabs for 14", () => {
     const f = foeFight([{ key: "household", full: 100 }, { ...EATER, full: 155 }], [{ kind: "lightroom", tier: 2 }, "lamp", { kind: "ineyes", tier: 3 }, null, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
       hard: true,
-      before: (_es, c) => void c.built.push({ uid: 9001, card: kindId("lamp"), tier: 1, at: -1, width: 0, health: 0, flat: false, n: 0 }),
+      before: (_es, c) => void c.built.push(...[9001, 9002].map((uid) => ({ uid, card: kindId("lamp"), tier: 1 as const, at: -1, width: 0 as const, health: 0, flat: false, n: 0 }))),
     });
     const t = asShown(f);
     expect([t.lost, eaten(t), read(t.next, game).enc.enemies.map((e) => [e.enemy, e.hp])]).toEqual([24 + 14, [f.uids[1]], [["delve_hungry", 59]]]);

@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, cycle, defeat, onHard, saysOnHard, step, symbols, together } from "../../dsl.ts";
+import { action, cycle, defeat, exposes, heHesitates, onHard, saysOnHard, step, symbols, together } from "../../dsl.ts";
 
 export const THE_OTHER_MR_SLOANE = caseId("the_other_mr_sloane");
 const OTHER = enemyId("the_other_sloane");
@@ -16,7 +16,7 @@ const SIGNED = stepKey("which_of_us_signed_it");
 const PLAYS = 3;
 const AFTER = 2;
 const THROWN = 8;
-const THROWN_ON_HARD = 13;
+const THROWN_ON_HARD = 18;
 const rule = (thrown: number): CaseRules => ({ says: { line: `He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: ${thrown}.`, short: `Next three: hits, his Block, or ${thrown}` } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -45,7 +45,7 @@ export const otherSloane: Fight = {
     beats: [
       together(
         step(SIGNED, "Which of us signed it", [symbols(4, "lips", "book")], { at: 0.2, pose: "book" }),
-        step("the_open_drawer", "The open drawer", [symbols(4, "boot", "key")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the filing cabinet", at: 0.07 } }),
+        step("the_open_drawer", "The open drawer", [symbols(4, "boot", "key")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the filing cabinet", at: 0.07 }, onFill: [heHesitates(OTHER), exposes(OTHER, 3)] }),
         step("defeat_the_other", "Defeat the other Sloane", [defeat(OTHER)], { at: 0.36, pose: "boot", names: OTHER }),
       ),
     ],

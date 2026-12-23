@@ -161,7 +161,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Kick Out** | Hands | uncommon | 1, two hand tricks | Ride: when a foe hits you, land on it. | Land: this is back in hand next turn. | Riding on is an attack too. | `land` |
 | **Chicken** | Hands | rare | 1, a hand trick, +4 | Ride: spend 2 Grip to make every foe lose its turn. | two hand tricks, and 1 Grip | They blink first, for as long as the Grip lasts. | `flinch` |
 | **Stunt Double** | none | rare | Style, 1 | When a foe hits you, the last trick in your line happens again. | costs 0 | They play your best trick for you. |  |
-| **No Comply** | flip | uncommon | 1, a flip | In the line: you can't wipe out and nothing comes off the bar. | Ride: put a flip on the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
+| **No Comply** | flip | uncommon | 1, a flip | In the line: you can't wipe out and nothing leaves the bar. | Ride: put a flip on the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
 | **Bomb the Hill** | none | uncommon | 1, plain, +5 | Ride: gain 1 energy next turn for each ride on this line. | and draw 1 card for each | The longer she rides, the bigger the turn after. | `ridden` |
 
 ### Landing 5, the end of the first shelf
@@ -241,6 +241,7 @@ Where a part comes from is half of what it does.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
 - **The rest** can turn up at any shop or hard fight. A shop asks 200 coin for a common part, 300 for an uncommon and 400 for a rare.
 - **A boss** also takes a card out of her deck, one she picks.
+- **The Undercity** holds one of its own three a run, past Old No, and nobody else has it: the part that is somebody (below).
 
 A list with nothing left to give deals an ordinary part.
 
@@ -250,10 +251,10 @@ A part that only does something beside something else you have is not offered to
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Flat Bar** | boss | Every card costs 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
+| **Flat Bar** | boss | Whatever a card costs, you pay 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. | any boss | The three Ollies go away by being played. |  |
 | **The Strongbox** | boss | Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. At 150 coin it does nothing, at 300 it is 75 a landing. |  |
-| **Wood Chipper** | rare | The first card you play each fight leaves your deck for good. | the run list | Ten fights take the starter out, one card at a time, and she picks which. |  |
+| **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | When a line rides on a second time, the foes lose their turn. | the Provost's own | A line held for two rides gets a turn in which nobody hits back. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
 | **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
@@ -306,10 +307,24 @@ A part that only does something beside something else you have is not offered to
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 1 coin for every 2 it had to spare. | the shop's list | Showing off is the wage. |  |
+| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 60, and 10 more for each time it could have won the whole fight. | the shop's list | Showing off is the wage. |  |
 | **Unbending Plate** | rare | Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, for a deck that builds one. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
+
+### Who comes up from the Undercity
+
+One of the Management has had enough and quits: it waits past Old No, large, on the map from the run's first stop, and whoever beats Old No takes it along beside what he pays. It is one of the ones met on the way down, and it does in every fight after it, for him, what it did down there to him. It stands behind him in every fight and has its count over its head. Each takes hold of another moment of a turn, so each asks for another deck (`mechanics/line/company.ts`; `content/map.ts` `detours.holds`).
+
+| Part | Who | Says | What it does to a run |
+|---|---|---|---|
+| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins on every landing for the rest of the run, and the deck gets smaller as the bar gets longer. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | Holding back. It stays held from one fight into the next, so every fight asks: is this the one I use it in? Played, it is there for all three rooms of a hard fight, for a dear card's energy each time; won, it is an ordinary card again and the winding starts from nothing. |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand. | Beating yourself. What he begins on is what he is rid of, and what he ends on is what he wants nine of: the deck stays the size it is, gets sharper, and costs less each time. How little is enough now, so that the next one beats it too: three rooms are a climb, and a big one early leaves nothing to climb to. His sign says how far the line is from the last landing, and which card turns into which, so he rides once more to beat it. |
+
+Put aside for these two: every card ever kept in every first hand (the same first turn every fight); one card that doubles each turn (carried through two acts it fells anybody); a held card used up by one landing (in a fight of three rooms it was spent on the first); no landing smaller than the best (one Ollie a turn wins the run); every fight opening with the best landing (ordinary fights are over before he plays); a card more for each best (the deck went from 20 cards to 38, and the trick he wanted came once a fight); the last trick worth double for each best (one card wins the run, and nothing else ever beats it); the best landing of the whole run as the one to beat (one freak landing in Act 2 and he never lifts the stamp again); a copy that is free only until it is played (a strong player lost as often as with nobody).
+
+Put aside: a card no page above shows (in a fight of two or three turns it is in hand half the time, so half the nights he paid for it, it is not there) and a door in Act 2 (nothing changes for the eight stops until then).
 
 ### The parts from before
 
@@ -460,7 +475,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Flat Bar** sets the printed cost to 1, free cards included. What makes a card cheaper still counts after that.
 - **Razor Tail** and **Locals Only** together make plain cards free tricks that Snap.
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
-- **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A skipped card still pays nothing. The key is a part you chose.
+- **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A copy out of the Chipper is a first card like any other to the Can of Worms: it eats the copy, and the deck loses only the card that was fed. A skipped card still pays nothing. The key is a part you chose.
 - **Bail Money** pays every time, as long as you hold 75. The rest of that turn cannot hurt her.
 - **The Provost's Whistle** puts a foe's move off, and the foe still shows it until she rides: she may land instead, and then he makes it.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
@@ -478,7 +493,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
 - **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
-- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. At 1 coin for every 4 it paid about 9 coin in two fights of three, less than the pay it takes away. At 1 for every 2 it pays 28 to 41 in more than four fights of five.
+- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. It goes by how many times the landing could have won the whole fight, every foe from the health it came with: by what it had to spare, a run that lands in the thousands was paid thousands, and the shop had no question left to ask her.
 - **Unbending Plate** rounds up, so 1 Block stays 1.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
 - **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.

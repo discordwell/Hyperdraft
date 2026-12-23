@@ -4919,3 +4919,110 @@ Read as:
   polygons our agents fall into.
 - Of Pelagic: the keepsake that gives everyone Gulp carried a run alone;
   two 1/1 bodies with Shoal beat a 2/2.
+
+### 5.104 HOLD FAST: the play stands, the look is wrong; and a traditional deckbuilder (2026-12-22)
+
+The owner, after playing HOLD FAST (id `viviston`, the living ship of
+5.103), word for word:
+
+> Okay, nice work on the space game.
+>
+> The enemies are bit too goofy! They should look more alien.
+>
+> Escape pods: take 1 leave 2 *in order* feels unsatisfying, even if it is weaker. Also because a lot of people have drawbacks it would be nice to be able to avoid taking them if we desire.
+>
+> These humans should look like posthumans. People with a more-or-less arbitrary ability to alter their biology, so they're going to have human faces but a lot of absolutely wild variety. This is a science fiction setting; the alien ships should look alien; the lamps and letterboxes and suchlike just don't fit. Medium-hard SF setting
+>
+> I like the grabbing hands mechanic or maybe you could take it to a completely different setting. Basically I like the game so far re: gameplay just a lot of stylistic choices don't line up
+>
+>
+> Since we still have plenty of claude credit, while you work on that, I would also like you to make me a more "traditional" roguelike deckbuilder on the new model. Claude's choice; just don't use the same tired AI tropes of dreams and light.
+
+What it asks:
+
+- **HOLD FAST.** Its rules stay. Its ships become alien, each people of
+  them with a logic of its own; what she takes from them is alien
+  hardware and no household thing; the people aboard are posthuman, a
+  human face over any body at all; the setting is medium-hard science
+  fiction, the chart too. At a lifeboat all three stand there at once,
+  and nobody comes aboard anywhere without the player's yes.
+- **For every game:** a comic world is not a safe default. The look, the
+  names and the foes belong to the setting the owner gave; when it is a
+  serious one, only the people in it may be funny.
+- **For every game:** an offer whose choices come one after another, the
+  earlier ones gone, feels bad even when it is balanced. Show them
+  together, weaker if need be. A gift with a drawback can be refused.
+- **A new game, the traditional kind:** one hero, a deck, energy, foes that
+  show what they will do, a branching map, shops, relics, bosses. World
+  and hero are Claude's choice. **Never dreams or light**, nor the other
+  worn themes a model reaches for first: lanterns, memory, echoes,
+  whispers, tides, stars, clockwork, mirrors, weaving, ink, forgotten
+  gods, keepers of lighthouses, archives and gardens. This holds for
+  every world we choose ourselves from now on.
+
+### 5.105 HOLD FAST: three peoples in warships, and shields for everybody (2026-12-22)
+
+The owner, on the first pictures of its new ships, word for word:
+
+> so the ship designs, I don't like them. I really would like them to look more like hostile alien corvettes. There's the Melk, who are violent, warlike border-dwellers. There's the Bitaxi, avian nomads whose large ships hold greenhouses. The final boss and some of the harder enemies come from the Lishanist Court, an authoritarian ultratech, massive, stable civilization.
+
+And minutes later:
+
+> oh and we're going to give everyone holtzmann shileds in HOLD FAST. Easiest way to explain the melee shit
+
+What it asks:
+
+- **Ships are warships:** a bow, weapons, engines, hostile. Alien is not
+  the same as abstract: the ships he turned down were forms of which
+  nobody could say where the front was, which is what the brief had asked
+  for.
+- **The Melk, the Bitaxi, the Lishanist Court** are his, by name and by
+  what he says of each. The last boss and some of the harder foes come
+  from the Court.
+- **Shields that stop what is fast and let through what is slow**, for
+  everyone. It is why shots can be caught, why ships fight at arm's
+  length, and why a freighter with hands is dangerous. In the game the
+  word is "shield".
+- **For every game:** when the owner is awake and the look is new, he sees
+  a handful of pictures before the rest is painted. 34 ships were painted
+  before he had seen one.
+
+### 5.106 HOLD FAST: true posthumans (2026-12-23)
+
+The owner, on the first pictures of its people, word for word:
+
+> posthuman pics aren't great.
+>
+> some people are going to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precise fingers). A few terratos, people who have adapted themselves to become large and powerful for industrial deep space conditions with four large tentacles, perfectly suited for zero G. A lot of fashion: the bartender with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. Think true posthuman.
+
+What it asks:
+
+- **Biology is a choice there**, as ordinary as clothes or the tools of a
+  trade. Nearly everybody is a person you would know again, dressed, with
+  one change made beautifully. The pictures he turned down were bodies
+  with a face somewhere in them.
+- **Three kinds:** for the work (Doctor Weight, a xenosurgeon), the
+  terratos (large, four tentacles, industrial deep space, zero gravity),
+  and fashion, a lot of it (the bartender with feathers, the man in a suit
+  with a wolf's fur in place of hair, flexible feet).
+- He sees the first eight before the rest are painted.
+
+### 5.107 HOLD FAST: saws and hammers, no hands but ours, terratos (2026-12-23)
+
+The owner, on nine ships and eight people, word for word:
+
+> terratos should look more inhuman. because they're holtzmann shields enemy ships should be using melee attacks, slow missiles; like more sawblades and hammers. our theme is hands we don't need *them* to have hands. TBQH I would like you to try a different art style for the ships
+
+And two minutes later:
+
+> melk are good. lishanist court no. Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they weren't having a good time
+
+What it asks:
+
+- **Enemy ships strike:** saws, hammers, rams, and slow missiles, because
+  of the shields. **No enemy has hands**, nor claws or arms that do the
+  same: hands are the player's.
+- **The Melk's look is right. The Lishanist Court's was not** (slender,
+  seamless, bright). The ships are to be tried in another art style.
+- **A terrato is a humanoid ball of tentacles:** a person, deeply
+  inhuman, and having a good time.

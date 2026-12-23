@@ -5,9 +5,12 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { DealOffer, DealWall } from "../../../../packages/shell/src/ui/Deals.tsx";
@@ -40,7 +43,12 @@ function Name() {
 
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const go = save.kind === "ok";
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
+      {going.words.title}
+    </TipButton>
+  );
   return (
     <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), background: `url("${titleSky}") center/cover` }}>
@@ -51,14 +59,11 @@ export function Title({ box, model, send }: Props) {
       <div className="title-side">
         <Name />
         <nav>
-          {go && (
-            <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className="first">
-              Continue
-            </TipButton>
-          )}
-          <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => send({ kind: "newRunPage" })} className={go ? undefined : "first"}>
+          {going?.first === true && onward}
+          <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => send({ kind: "newRunPage" })} className={going?.first === true ? undefined : "first"}>
             New run
           </TipButton>
+          {going?.first === false && onward}
           <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
           </TipButton>
@@ -84,6 +89,14 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
       <span>{props.line}</span>
     </button>
   );
+}
+
+const PIP = art.picture("panel/pip")!;
+
+/** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
+function OnTheQuay() {
+  const c = useComing(PIP, () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), { across: 470, fit: "contain" });
+  return <img ref={c.ref} src={PIP} alt="" draggable={false} onLoad={c.onLoad} style={{ aspectRatio: "6 / 5", ...c.style }} />;
 }
 
 export function NewRun(props: Props) {
@@ -122,10 +135,10 @@ export function NewRun(props: Props) {
     >
       <div className="setting-out" data-deals={laid ? "" : undefined}>
         <div className="pip" aria-hidden="true">
-          <img src={art.picture("panel/pip") ?? undefined} alt="" draggable={false} />
+          <OnTheQuay />
         </div>
         <div className="setting-how">
-          <div className="ways" role="radiogroup" aria-label="Difficulty">
+          <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">
             {ways.map((d) => (
               <Way key={d.v} {...d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} setting={`difficulty-${d.v}`} />
             ))}

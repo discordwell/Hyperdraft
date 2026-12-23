@@ -61,7 +61,7 @@ function linesOf(d: EnemyDef): readonly string[] {
     ...[after(loose, { fright: 14, inCage: true }), after(loose, { fright: 9, inCage: true }), after(loose, { fright: 17, panic: 3, inCage: true, push: 8 }), after(loose, { push: 2 })].flatMap((p) => chips(loose, null, p)),
     ...chips(caged, null, after(caged, { panic: 0, fright: 14, push: 5 }), true),
     ...intents.flatMap((i) => i?.chips.map((c) => c.tip) ?? []),
-    movesLine(d.id) ?? "",
+    ...[null, ...d.pattern.actions.map((a) => a.id)].map((next) => movesLine(d.id, undefined, next) ?? ""),
     traitsLine(d.id) ?? "",
   ];
 }

@@ -11,7 +11,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
-import { CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
+import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
 import { StepPairs, StopPage, Title, facesFor, stopLayout } from "./stops.tsx";
 
@@ -61,7 +61,7 @@ function Cost(props: { readonly n: number; readonly on: readonly ActionKey[] }) 
 }
 
 /** The practice, closed: its price, and shut where she has not the catch for it. None once every card is practised. */
-export function PractiseButton(props: ViewProps<Shape>) {
+export function PractiseButton(props: ViewProps<Shape> & { /** The page says already that any one thing ends the visit. */ readonly quiet?: boolean }) {
   const o = pageObs(props.model)!;
   const cards = practices(o);
   const price = o.deck?.practice ?? 0;
@@ -76,7 +76,7 @@ export function PractiseButton(props: ViewProps<Shape>) {
         <Cost n={price} on={cards.map((c) => c.key)} />
       </UiButton>
       {!can && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.poor(price)}</span>}
-      {can && practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
+      {can && props.quiet !== true && practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function Practise(props: ViewProps<Shape>) {
     title
   );
   return (
-    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head}>
+    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
       <StepPairs cards={cards} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
     </StopPage>
   );

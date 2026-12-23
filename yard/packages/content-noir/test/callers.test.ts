@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { CallerDef, GameState, LegalAction } from "@yard/core";
 import { SCHEMA, contentHash, dealFor, initialRun, leadId, legalActions, metIn, observe, seed, sentTo, step } from "@yard/core";
 import { SEALED_LETTER } from "../src/act1/callers.ts";
+import { act2Callers } from "../src/act2/callers.ts";
 import { act3Callers } from "../src/act3/callers.ts";
 import { noir } from "../src/index.ts";
 
@@ -12,14 +13,15 @@ const get = (id: string): CallerDef => callers.list.find((c) => c.id === id)!;
 
 /** The office on a morning, `first` the first of the act's callers to come, with a lead on the board and money and two relics to pay with. */
 function morning(first: string, more: { act?: 1 | 2 | 3; day?: number; gold?: number; called?: GameState["run"]["called"] } = {}): GameState {
-  const run = initialRun(noir, { seed: seed(4), difficulty: "regular", forced: {}, flags: [], deal: { places: { 1: { callers: [first] } }, last: [] } } as never);
+  const run = initialRun(noir, { seed: seed(4), difficulty: "regular", forced: {}, flags: [], deal: { places: { [more.act ?? 1]: { callers: [first] } }, last: [] } } as never);
   run.act = more.act ?? 1;
   run.day = more.day ?? 3;
   run.hp = 30;
   run.gold = more.gold ?? 300;
   run.relics = Object.values(noir.content.relics).filter((r) => r.rarity === "common" && r.maxHp === undefined).slice(0, 2).map((r) => r.id);
   run.leads = [{ lead: leadId("a1_the_ice_house"), lastDay: 11, soured: false }];
-  if (more.called !== undefined) run.called = [...more.called];
+  // Whoever comes on an act's first morning has been, unless it is he who is asked for.
+  run.called = more.called !== undefined ? [...more.called] : callers.list.filter((c) => c.id !== first && c.on !== undefined && c.on.answered === undefined).map((c) => ({ id: c.id, way: "", act: 1, day: 1 }));
   return { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
 }
 /** The answer that brings `c` back, given, and everybody else it brings back seen already. */
@@ -43,6 +45,30 @@ function answered(s: GameState, way: string): GameState {
   return out;
 }
 
+// Regression (a player's log, 2026-12-22): 60 gold to Rosa on day 3 for 30 back in Act 2 and more in Act 3, and nothing in the
+// run said so afterwards.
+describe("what somebody promised you", () => {
+  it("stands open in the run until he has been back about all of it, each time with what it came to", () => {
+    let s = morning("rosa_wants_a_partner");
+    expect(observe(noir, s).run.promises).toBeUndefined();
+    s = answered(s, "partner");
+    const rosa = { name: "Rosa Wants a Partner", by: "bust/rosa", label: "Go in with her", says: get("rosa_wants_a_partner").ways[0]!.later! };
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [] }]);
+    s.run.act = 2;
+    s.run.day = 2;
+    s = answered(s, "take");
+    const first = { act: 2, day: 2, pays: "", gets: "30 gold" };
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [first] }]);
+    s.run.act = 3;
+    s = answered(s, "take");
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "140 gold and 1 of 2 relics" }] }]);
+  });
+
+  it("is not there for an answer nobody comes back about", () => {
+    expect(observe(noir, answered(morning("rosa_wants_a_partner"), "supper")).run.promises).toBeUndefined();
+  });
+});
+
 describe("callers at the office", () => {
   it("one comes on each of two mornings, and nothing else can be done until he is answered; the day goes on after", () => {
     let s = morning("rosa_wants_a_partner");
@@ -60,8 +86,8 @@ describe("callers at the office", () => {
   });
 
   it("every answer can be given, costs and brings what it says, and leaves you in the office the same morning", () => {
-    // Act 3's own give other things (act3-callers.test.ts).
-    for (const c of callers.list.filter((x) => !act3Callers.includes(x))) for (const w of c.ways) {
+    // Act 2's and Act 3's own give other things (act2-callers.test.ts, act3-callers.test.ts).
+    for (const c of callers.list.filter((x) => !act2Callers.includes(x) && !act3Callers.includes(x))) for (const w of c.ways) {
       const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, ...sentFor(c) });
       if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
       const name = `${c.id}: ${w.id}`;
@@ -84,7 +110,9 @@ describe("callers at the office", () => {
     for (const c of callers.list) {
       const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, gold: 0, ...sentFor(c) });
       if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
+      if (c.needs !== undefined && "hurt" in c.needs) s.run.hp = 10;
       const here = office(s)!;
+      expect(here.name, c.id).toBe(c.name);
       expect(here.ways.length, c.id).toBe(c.ways.length);
       expect(here.ways.filter((w) => w.key !== null).length, c.id).toBe(legalActions(noir, s).length);
       expect(legalActions(noir, s).length, c.id).toBeGreaterThan(0);
@@ -104,6 +132,19 @@ describe("callers at the office", () => {
     const due = (): GameState => morning("big_sals_terms", { act: 2, day: 6, called: [{ id: "big_sals_terms", way: "big", act: 1, day: 3 }] });
     expect(sentTo(answered(due(), "pay").run, { tier: "boss" })).toBeNull();
     expect(sentTo(answered(due(), "not_today").run, { tier: "boss" })).not.toBeNull();
+  });
+
+  it("a piece for the kit is not promised where the kit has no room: it says the gold it pays instead", () => {
+    const s = morning("big_sal_on_the_landing", { act: 3 });
+    const said = (g: GameState): string => JSON.stringify(office(g)!.ways.find((w) => w.label.startsWith("Twenty")));
+    expect(said(s)).toContain("the bell off Big Sal's door");
+    expect(answered(s, "coat").run.kit).toHaveLength(1);
+    const full = structuredClone(s);
+    full.run.kit = (["candle", "chant", "chalk"] as const).map((kind) => ({ kind, name: kind, from: "caller" as const, elite: false }));
+    expect(said(full)).toContain("15 gold, for your kit is full");
+    const after = answered(full, "coat");
+    expect(after.run.kit).toEqual(full.run.kit);
+    expect(after.run.gold - full.run.gold).toBe(15 - 20);
   });
 
   it("who called in the last run comes last in the next", () => {

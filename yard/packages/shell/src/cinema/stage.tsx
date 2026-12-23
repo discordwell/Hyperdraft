@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { stageGaveUp } from "./available.ts";
 import { type Cinema, unavailable, world } from "./scene.tsx";
 import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
+import { frameEnd } from "../stage/frame-end.ts";
 import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
@@ -31,11 +33,12 @@ export function makeStage(style:Cinema) {
     director.enters = true;
     let scene:ReturnType<typeof world>;
     try { scene = world(surface,style,backdrop); }
-    catch (error) { console.warn("Using illustrated stage",error); fail(true); return; }
+    catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
     let facts:StageProbe;
     function draw() {
+      end.drew();
       const current = latest.current;
       const level = levelOf(current.motion());
       const reduced = level === "off";
@@ -67,15 +70,15 @@ export function makeStage(style:Cinema) {
             force = Math.max(force,effect.force ?? 0);
             jolt = Math.max(jolt,(effect.force ?? 0) * power);
           }
+          if (effect.kind === "jolt") jolt = Math.max(jolt,effect.force * power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force);
+        const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
-        if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
         // The model turns about its middle; one that went over turns about its feet.
         if (pose.low) {
@@ -85,7 +88,7 @@ export function makeStage(style:Cinema) {
         }
         const [across,aloft] = scene.stands(rig.who);
         const x = pose.x+across*size, y = pose.y-aloft*size;
-        return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+        return {id:rig.who,pose:pose.pose,x,y,place:pose.x,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
@@ -103,8 +106,9 @@ export function makeStage(style:Cinema) {
     const drawn = () => {
       if (!active) return;
       try { draw(); }
-      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); }
+      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); }
     };
+    const end = frameEnd(drawn);
     // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):
     // one loss put the painted stage in this one's place for the rest of the run, though the browser had given the
     // graphics back within the second.
@@ -115,15 +119,15 @@ export function makeStage(style:Cinema) {
       const stamp = driver.time.now();
       return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
     });
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
+    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
       const moving = facts.moving || director.moving(driver.time.now());
       if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
-        drawn();
+        end.ask();
         previous = clock.now();
       }
       return active;

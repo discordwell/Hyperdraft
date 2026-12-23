@@ -1,7 +1,9 @@
 // Room 9 (SPEC §7.8, story section 12): after a lost run, one panel with no
 // spot colour: green walls, a hanging bulb, a bare table. One scene plays, the
 // first eligible in order, each once; with none eligible, Strand reads back a
-// true line from the dead run. A press moves on to the summary. The words build
+// true line from the dead run. Two buttons stand under it (the owner, 2026-12-22, on wanting the next run the moment one
+// ends): AGAIN, FROM THE TOP begins it at once, as hard and by the same witness, and THE STATEMENT opens the summary.
+// The words build
 // (BUILD-WORDS W10, 2026-12-09; act3.read.md Part 3): no heading over the line;
 // the panel's corner names the room; each scene is one thing on the table, its
 // own painting (the coffee, a blank toe tag, the statement and the pen, the
@@ -12,6 +14,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
+import { witnessOf } from "@yard/content-noir";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import type { ClientProfile } from "../shared/session/profile.ts";
@@ -49,8 +52,8 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
 }
 
 /**
- * Story section 12's hint when no scene is left: Strand reads back from the statement's last page, the same line after
- * any lost run (the summary's struck tile marks the case that ended it). Not its turn (screen look 3, defect 5,
+ * Story section 12's hint when no scene is left and nothing in the run is proved (run/hindsight.ts): Strand reads back
+ * from the statement's last page (the summary's struck tile marks the case that ended it). Not its turn (screen look 3, defect 5,
  * 2026-12-05): the owner, 2026-12-04 (BRIEF 5.4), "I don't want a timer", and no turn number stands anywhere a player
  * looks.
  */
@@ -96,7 +99,10 @@ export function Room9() {
     document.documentElement.dataset["act"] = "none";
     if (scene !== null) store.markRoom9(scene.id);
   }, [scene, store]);
-  const line = scene?.line ?? READ_BACK;
+  const [proved] = useState(() => store.readBack());
+  const line = scene?.line ?? proved ?? READ_BACK;
+  // While a scene plays, what he can prove stands under it.
+  const under = scene === null ? null : proved;
   // The scene's own painting when it is on disk; else the bare room with Strand at the desk, as before the words build.
   const thingKey = `panel/room9.${scene?.thing ?? "last_page"}`;
   const thing = resolveAsset(thingKey, NO_SPOT_ACT);
@@ -112,13 +118,31 @@ export function Room9() {
   const panelStyle: CSSProperties = phone && frame !== null
     ? { position: "absolute", left: (frame.size.w - PANEL.w * cover) / 2, top: (frame.size.h - PANEL.h * cover) / 2, width: PANEL.w, height: PANEL.h, transform: `scale(${cover})`, transformOrigin: "0 0", overflow: "hidden" }
     : { position: "absolute", left: "50%", top: 40, width: PANEL.w, height: PANEL.h, transform: `translateX(-50%) scale(${grown})`, transformOrigin: "50% 0", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" };
+  const run = snap.obs?.run;
+  const teller = witnessOf(run?.tuning?.name);
+  const next = (
+    <div className="room9-next">
+      <button type="button" data-control="statement" data-move-on="statement" onClick={() => store.dismissRoom9()}>
+        THE STATEMENT
+      </button>
+      <span className="room9-again">
+        <button type="button" className="spot-fill btn-big" data-control="again" data-move-on="again" onClick={() => store.again()}>
+          AGAIN, FROM THE TOP
+        </button>
+        <span className="serif small" data-region="again-on">
+          on {run?.difficulty === "hard" ? "Hard" : "Regular"}
+          {teller === null ? "" : `, the way ${teller.name} tells it`}
+        </span>
+      </span>
+    </div>
+  );
   const kicker = (
     <div className="kicker" style={{ position: "absolute", left: phone ? 12 : 16, top: 12, background: "var(--ink)", padding: "2px 6px" }}>
       ROOM 9, FOURTH PRECINCT
     </div>
   );
   return (
-    <div data-region="room9" className="run-screen" style={{ display: "block", cursor: "pointer" }} onClick={() => store.dismissRoom9()}>
+    <div data-region="room9" className="run-screen" style={{ display: "block" }}>
       <div style={panelStyle}>
         {own ? (
           <Art assetKey={thingKey} act={NO_SPOT_ACT} />
@@ -153,11 +177,10 @@ export function Room9() {
             <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
             <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
               {line}
+              {under !== null && <span className="room9-proved">{under}</span>}
             </p>
           </div>
-          <button type="button" data-control="room9-next" data-move-on="go-on" onClick={() => store.dismissRoom9()} style={{ flex: "none" }}>
-            GO ON
-          </button>
+          {next}
         </div>
       ) : (
         <div className="col" style={{ position: "absolute", left: "50%", top: 60 + PANEL.h * grown, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
@@ -165,11 +188,10 @@ export function Room9() {
             <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
             <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>
               {line}
+              {under !== null && <span className="room9-proved">{under}</span>}
             </p>
           </div>
-          <button type="button" data-control="room9-next" data-move-on="go-on" onClick={() => store.dismissRoom9()} style={{ marginTop: 8 }}>
-            GO ON
-          </button>
+          {next}
         </div>
       )}
     </div>

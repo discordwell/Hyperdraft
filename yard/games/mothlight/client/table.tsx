@@ -155,7 +155,7 @@ export const statusHelp = {
   Exposed: "Takes 50% more damage from attacks. More stacks extend the effect.",
   Shaken: "Attacks deal a third less damage. More stacks extend the effect.",
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
-  Hesitate: "It loses its next move.",
+  Hesitate: "It does nothing on its next turn.",
 };
 
 export function statusChips(s: Statuses): StatusChip[] {
@@ -174,7 +174,7 @@ const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.i
 
 function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChip {
   const said = (line: string) => {
-    if (i.nothing === "falls") return `This enemy falls before it can use ${i.name}.`;
+    if (i.nothing === "falls") return `This enemy is gone before it can use ${i.name}.`;
     if (i.nothing === "closes") return `The fight ends before ${i.name}.`;
     if (i.nothing === "noEffect") return `${i.name} has no effect.`;
     return `${i.name}: ${line}.`;

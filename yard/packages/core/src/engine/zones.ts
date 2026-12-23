@@ -6,6 +6,7 @@
 // created, moves `from: "deck"`.
 
 import type { CardUid, EnemyUid } from "../ids.ts";
+import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
@@ -168,6 +169,23 @@ export function toDiscard(es: EncSim, uid: CardUid): void {
   move(es, uid, "discard", () => piles.discard.push(uid) - 1);
 }
 
+/** Cards are spent: counted for the case, and kept in mind for the turn after (the `takeBack` operation). */
+export function noteSpent(es: EncSim, uids: readonly CardUid[]): void {
+  if (uids.length === 0) return;
+  es.enc.spent = (es.enc.spent ?? 0) + uids.length;
+  es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), ...uids];
+}
+
+/** A step of the case filled: the cards whose face says so come back from the discard pile and cost nothing (content CardFace.returns), as far as the hand has room. */
+export function comeBackOnStep(es: EncSim): void {
+  const { piles } = es.enc;
+  for (const uid of piles.discard.filter((u) => faceOf(es.game, es.run, u)?.returns === "stepFilled")) {
+    if (piles.hand.length >= es.game.content.economy.handCap) return;
+    toHandOrDiscard(es, uid);
+    piles.hand.find((h) => h.uid === uid)!.free = true;
+  }
+}
+
 /** Rule 6 as V13 extends it: a card Exhausted from the hand by an effect, until the encounter ends. */
 export function toExhausted(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
@@ -261,6 +279,14 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid, at?: number): void {
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
   for (const h of es.enc.piles.hand.filter((x) => isFleeting(es, x.uid))) vanish(es, h.uid);
+  const { thrown, toTop } = handAtEndOfTurn(es);
+  const forGood = dealRule(es.game, "thrownIsGone") === true;
+  for (const uid of thrown) forGood ? loseForRun(es, uid) : toDiscard(es, uid);
+  for (let i = toTop.length - 1; i >= 0; i--) toDrawTop(es, toTop[i]!);
+}
+
+/** The cards of the hand as it stands that the turn's end throws away, left to right, and those it puts on top of the draw pile. The rest stay. */
+export function handAtEndOfTurn(es: EncSim): { readonly thrown: readonly CardUid[]; readonly toTop: readonly CardUid[] } {
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
   const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true || es.enc.turnState.handStays === true).map((h) => h.uid)]);
   const toTop: CardUid[] = [];
@@ -275,9 +301,8 @@ export function discardHandAtEndOfTurn(es: EncSim): void {
       if (keep.to === "drawTop") toTop.push(h.uid);
     }
   }
-  for (const h of candidates) if (!kept.has(h.uid)) toDiscard(es, h.uid);
-  const top = candidates.filter((h) => toTop.includes(h.uid));
-  for (let i = top.length - 1; i >= 0; i--) toDrawTop(es, top[i]!.uid);
+  const uids = candidates.map((h) => h.uid);
+  return { thrown: uids.filter((u) => !kept.has(u)), toTop: uids.filter((u) => toTop.includes(u)) };
 }
 
 /** Where a card is now. A card in no pile (just created, or outside the encounter) is in the "deck". */

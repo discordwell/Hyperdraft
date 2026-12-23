@@ -97,15 +97,19 @@ export type GameEvent =
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
    * drawn down where it stood, as a kill is, and told apart from one by this field, the narration (`Words.caged`) and the
-   * observation (`EncounterView.caged`). Read the three ways back with `defeatHow`. A field and not a third `how`, so a
-   * client whose tables name the two ways is unchanged (the first game's).
+   * observation (`EncounterView.caged`). `taken` (Pelagic): it goes off as one that fled, but a module has it now, on your
+   * side or inside another, and says so itself. Read the four ways back with `defeatHow`. Fields and not more words for
+   * `how`, so a client whose tables name the two ways is unchanged (the first game's).
    */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly up?: undefined }
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly taken?: undefined; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly taken?: undefined; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "fled"; readonly caged?: undefined; readonly taken: true; readonly up?: undefined }
   /** Beaten, and he will get up on turn `up` (engine/down.ts): he lies where he fell till then. */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly up: number }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
+  /** A part of his move that had to get through your Block (ops.ts `isThroughBlock`) did not; `card` is the name of the one it would have put in your deck, if any. */
+  | { readonly e: "keptOut"; readonly enemy: EnemyUid; readonly card: string | null }
   /** An enemy changed its place in the row, from 0, the others keeping their order (engine/damage.ts `moveEnemy`). */
   | { readonly e: "moved"; readonly enemy: EnemyUid; readonly at: number }
   /**
@@ -144,8 +148,9 @@ export type GameEvent =
    * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2
    * 2.6). `place` and `people` are the beat's own when it changes the picture or moves the bystanders, null when it
    * keeps them; `line` is said as it opens. The owner, 2026-12-04: "often this might mean changing the background."
+   * `over`: what was left of the beat before it, where a room goes on without it (mechanics case/rooms/act2/lines.ts).
    */
-  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
+  | { readonly e: "beatOpened"; readonly beat: number; readonly over?: readonly StepKey[]; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
   /** `page`: a page you owe on, not a race (content RivalDef `page`); `after` null once it is torn out. */
@@ -163,7 +168,7 @@ export type GameEvent =
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
-  | { readonly e: "relic"; readonly relic: RelicId }
+  | { readonly e: "relic"; readonly relic: RelicId; /** Drawn as the case closed, not named and not chosen (rule 43). */ readonly drawn?: true }
   /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */
   | { readonly e: "relicWorn"; readonly relic: RelicId }
   /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */
@@ -210,11 +215,11 @@ export type EndingPanel = { readonly panel: string; readonly lines: readonly { r
 
 export type GameEventKind = GameEvent["e"];
 
-/** The three ways an enemy leaves a fight (rule 58; ask T3-caged): killed at 0, fled, or caged alive by a module. */
-export type DefeatHow = "killed" | "fled" | "caged";
+/** The ways an enemy leaves a fight (rule 58; ask T3-caged): killed at 0, fled, caged alive by a module, or taken over by one. */
+export type DefeatHow = "killed" | "fled" | "caged" | "taken";
 
-/** A `defeated` event's way: its `how`, or "caged" for one a module caged. */
-export const defeatHow = (e: Extract<GameEvent, { readonly e: "defeated" }>): DefeatHow => (e.caged === true ? "caged" : e.how);
+/** A `defeated` event's way: its `how`, or what a module did with it. */
+export const defeatHow = (e: Extract<GameEvent, { readonly e: "defeated" }>): DefeatHow => (e.caged === true ? "caged" : e.taken === true ? "taken" : e.how);
 
 export type BlockKind =
   | "play"

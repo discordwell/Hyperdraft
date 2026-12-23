@@ -15,6 +15,8 @@
 import type { View } from "@yard/core";
 import type { Object3D } from "three";
 import { Application, Container, Graphics, ImageSource, Sprite, Texture } from "pixi.js";
+// Of what the library's renderer would load by itself a stage uses the filters alone: nothing on it is pressed or read out.
+import "pixi.js/filters";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -42,9 +44,7 @@ import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
 import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
-import { hasBody } from "./made.ts";
 import { keepsShape } from "./noir-cast.ts";
-import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -295,7 +295,7 @@ export class StageApp {
     try {
       const app = new Application();
       // No ticker: the stage renders itself when its picture changes (see the header).
-      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false });
+      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false, manageImports: false });
       return new StageApp(app, deps, size);
     } catch {
       return null;
@@ -615,7 +615,9 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off" } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        // His bubbles go up whether he moves or not.
+        if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;
       } else if (city && !solid && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
@@ -710,7 +712,7 @@ export class StageApp {
 
   /** Whether he is a body of his own (body.ts) in the 3D fight: a fighter who has one, or someone who only stands by or waits and has one. */
   private solid(r: Rig): boolean {
-    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) && !keepsShape(r.id) : isMade(paintingFile(r.id, r.role, "idle")));
+    return this.cinema != null && isMade(paintingFile(r.id, r.role, "idle")) && !(r.kind === "fighter" && keepsShape(r.id));
   }
 
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */

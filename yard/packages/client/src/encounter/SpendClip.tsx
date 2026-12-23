@@ -37,9 +37,9 @@ import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
-import { poolWords, receiptRows } from "./plan.ts";
+import { lostWhy, poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { PaysNow, SaysShort } from "./Says.tsx";
+import { GoneNow, PaysNow, SaysShort, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -123,10 +123,11 @@ function Receipt(props: Planned) {
 
 /**
  * Over END TURN while a choice is pending: it cannot be pressed, and why is its tooltip (a disabled button takes no
- * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06.
+ * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A mouse's press on it is a
+ * press on a button that waits, and opens no page: the wiki came out over the scry's own DONE.
  */
 function EndTurnWaits() {
-  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." });
+  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." }, { holderClicks: true });
   return <span {...tip} data-end-turn-waits="true" role="note" aria-label="End turn: finish the choice first. Your turn goes on after it." style={{ position: "absolute", inset: 0, zIndex: 3, cursor: "not-allowed" }} />;
 }
 
@@ -304,6 +305,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
   const lost: SymbolPool | null = s !== null && spending && s.lost.symbols.length + s.lost.wilds > 0 ? s.lost : null;
+  const lostSays = s === null || lost === null ? "" : lostWhy(s, enc, poolWords(lost));
   const sym = Math.max(16, 22 * u);
   // Rule 29: the Floor's wilds a step takes are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
@@ -318,12 +320,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rule = (
     <>
       <SaysShort m={m} reduced={reduced} />
+      {layout.phone !== true && <GoneNow m={m} reduced={reduced} />}
       <PaysNow m={m} reduced={reduced} />
     </>
   );
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-      <Words text="End without spending? Your hand is discarded." />
+      <Words text={goneNow(m) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
   );
   return (
@@ -343,6 +346,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       )}
       <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
         {layout.phone !== true && rule}
+        {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
+        {layout.phone === true && !asking && <GoneNow m={m} reduced={reduced} />}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
@@ -364,7 +369,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {lost !== null && (
-          <Part tip={{ page: "t:spend", title: "Lost", line: `No step left in this case takes ${poolWords(lost)}.` }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+          <Part tip={{ page: "t:spend", title: "Lost", line: lostSays }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}

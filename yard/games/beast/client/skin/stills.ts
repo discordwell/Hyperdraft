@@ -1,19 +1,18 @@
 import * as THREE from "three";
-import { askFor } from "../../../../packages/shell/src/art/coming.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
-import type { Still, Stills } from "../../../../packages/shell/src/cinema/use-still.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { actNamed } from "./acts.ts";
 import { makeCast } from "./cast.ts";
-import { ROOM, type Room } from "./hero.ts";
+import { ROOM, type Room } from "./places.ts";
 import { Piece, gloss, ink, navy, steel, white } from "./kit.ts";
 import { MOTIONS } from "./motions.ts";
 import { GROUNDS, HIGH, TAU, WIDE, darken, drawMarks, type Pen } from "./paint.ts";
+import { pictureQueue, type Pictures } from "./queue.ts";
 import { shotOf, type Put, type Shot } from "./shots.ts";
 
-// Each card's picture: a still of his act for it (shots.ts), drawn by the game itself the first time the card is shown.
-// One is drawn at a time, a piece of the work in each idle moment, on a canvas of its own, and kept for the page's life.
+// Each card's picture: a still of his act for it (shots.ts), drawn by the game itself, before the card is shown where it can be (cards-next.ts).
+// They are drawn a piece of the work in each moment the queue gives (queue.ts), on a canvas of its own, and kept for the page's life.
 // The canvas is kept too: a browser makes one only once the graphics card is done with all it was given, so each new one
 // is a wait in the middle of a fight. Where the page draws no 3D nothing is drawn and the card keeps its sign.
 
@@ -39,7 +38,7 @@ function makeCage(material: THREE.Material): THREE.Group {
 
 type Studio = {
   readonly renderer: THREE.WebGLRenderer;
-  /** Where he is drawn, read back without a wait (`taken`). */
+  /** Where he is drawn, read back without a wait (`draw`). */
   readonly plate: THREE.WebGLRenderTarget;
   readonly scene: THREE.Scene;
   readonly camera: THREE.OrthographicCamera;
@@ -72,9 +71,9 @@ function pose(set: Studio, card: string, shot: Shot): 1 | -1 {
   // From the start in small steps: what he throws leaves his hand on its way.
   const act = (at: number): Act => ({ name, began: 0, at, to: AIM, blows: { landed: 0, of: 0, next: 0 } });
   him.root.rotation.y = 0;
-  him.animate(0, 0, 0, null, room);
-  for (let at = 0; at < shot.at; at += .02) him.animate(at, 0, 0, act(at), room);
-  him.animate(1, 0, 0, act(shot.at), room);
+  him.animate(0, 0, 0, null, null, room);
+  for (let at = 0; at < shot.at; at += .02) him.animate(at, 0, 0, act(at), null, room);
+  him.animate(1, 0, 0, act(shot.at), null, room);
   // What flies is drawn on the picture by hand (paint.ts), where it hides nobody's face.
   for (const one of him.root.children) if (one instanceof THREE.Mesh) one.visible = false;
   him.root.rotation.y = -face * shot.turn;
@@ -106,13 +105,11 @@ function pose(set: Studio, card: string, shot: Shot): 1 | -1 {
 }
 
 /**
- * Puts what was drawn on the plate on a sheet. It is asked for and comes some frames later: a canvas copied at once waits
- * for all the graphics card has to do, the fight's own frames too (seconds, where the card is a program). The plate's
- * rows run upward, and its colours have their share of the edge's clear in them.
+ * Puts what was read back from the plate on a sheet. It is asked for and comes some frames later: a canvas copied at once
+ * waits for all the graphics card has to do, the fight's own frames too (seconds, where the card is a program). The
+ * plate's rows run upward, and its colours have their share of the edge's clear in them.
  */
-async function taken(set: Studio): Promise<void> {
-  const { renderer, plate, them } = set, from = new Uint8Array(WIDE * HIGH * 4);
-  await renderer.readRenderTargetPixelsAsync(plate, 0, 0, WIDE, HIGH, from);
+function unpack(them: Pen, from: Uint8Array): void {
   const image = them.createImageData(WIDE, HIGH), to = image.data, row = WIDE * 4;
   for (let y = 0; y < HIGH; y++) to.set(from.subarray((HIGH - 1 - y) * row, (HIGH - y) * row), y * row);
   for (let at = 3; at < to.length; at += 4) {
@@ -144,12 +141,6 @@ function compose(set: Studio, shot: Shot, face: 1 | -1): void {
   drawMarks(pen, shot.marks, false, face);
 }
 
-/** An idle moment, or after a while any. */
-const idle = (): Promise<void> => new Promise((then) => {
-  if (typeof requestIdleCallback === "function") requestIdleCallback(() => then(), { timeout: 1500 });
-  else setTimeout(then, 40);
-});
-
 /** Does a piece of the work and marks on the page's timeline what it took (`still:canvas`, `still:pose`). */
 function timed<T>(what: string, work: () => T): T {
   const start = performance.now(), made = work();
@@ -157,7 +148,7 @@ function timed<T>(what: string, work: () => T): T {
   return made;
 }
 
-async function open(): Promise<Studio> {
+async function open(idle: () => Promise<void>): Promise<Studio> {
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
@@ -175,7 +166,7 @@ async function open(): Promise<Studio> {
   const set = timed("set", () => {
     const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss(), cage = makeCage(material);
     light(scene, { rim: 0xbdfff6, key: 0xfff0e4 });
-    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19 and are never shut in a fight.
+    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
     const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
     for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
     gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);
@@ -191,59 +182,47 @@ async function open(): Promise<Studio> {
   return set;
 }
 
-async function draw(set: Studio, card: string, shot: Shot): Promise<string> {
+/** Draws one card's picture in two pieces, between them its way back from the graphics card; others are drawn meanwhile. */
+async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<string> {
   await idle();
   const face = timed("pose", () => pose(set, card, shot));
-  await idle();
-  // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.
-  timed("render", () => { set.renderer.setRenderTarget(set.plate); set.renderer.render(set.scene, set.camera); });
-  await taken(set);
+  const coming = timed("render", () => {
+    // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.
+    set.renderer.setRenderTarget(set.plate);
+    set.renderer.render(set.scene, set.camera);
+    // Asked for in the same piece: what is drawn on the plate next comes after it in the graphics card's own queue.
+    return set.renderer.readRenderTargetPixelsAsync(set.plate, 0, 0, WIDE, HIGH, new Uint8Array(WIDE * HIGH * 4));
+  });
+  const pixels = (await coming) as Uint8Array;
   if (set.renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
   await idle();
-  timed("compose", () => compose(set, shot, face));
-  const blob = await new Promise<Blob | null>((then) => set.pen.canvas.toBlob(then, "image/webp", .92));
+  const picture = timed("compose", () => {
+    unpack(set.them, pixels);
+    compose(set, shot, face);
+    return new Promise<Blob | null>((then) => set.pen.canvas.toBlob(then, "image/webp", .92));
+  });
+  const blob = await picture;
   if (blob === null) throw new Error("the canvas gave no picture");
-  return URL.createObjectURL(blob);
+  // Decoded before a card has it, so its window is never empty for a frame.
+  const url = URL.createObjectURL(blob), image = new Image();
+  image.src = url;
+  await image.decode();
+  return url;
 }
 
-/** Draws each card's picture as it is asked for, by its key in the pool, as `shotOf` says it is taken. */
-export function makePictures(shotOf: (card: string) => Shot): Stills {
-  const drawn = new Map<string, Still>();
-  const waiting = new Map<string, { readonly tells: Set<() => void>; readonly over: () => void }>();
-  let set: Studio | null = null, busy = false;
-
-  async function work(): Promise<void> {
-    busy = true;
-    for (let card = waiting.keys().next().value; card !== undefined; card = waiting.keys().next().value) {
-      let still: Still = "none";
-      try {
-        // A canvas the browser took back draws nothing: a new one.
-        if (set?.renderer.getContext().isContextLost() === true) set = null;
-        set ??= await open();
-        still = { url: await draw(set, card, shotOf(card)) };
-      } catch (error) {
-        console.warn("A card's picture was not drawn", card, error);
-      }
-      drawn.set(card, still);
-      const { tells, over } = waiting.get(card)!;
-      waiting.delete(card);
-      over();
-      for (const tell of tells) tell();
-    }
-    busy = false;
-  }
-
+/** Draws each card's picture by its key in the pool, as `shotOf` says it is taken, in the queue's order (queue.ts). */
+export function makePictures(shotOf: (card: string) => Shot): Pictures {
+  let studio: Promise<Studio> | null = null;
+  const queue = pictureQueue(async (card, pause) => {
+    // A canvas the browser took back draws nothing: a new one.
+    if (studio !== null && (await studio).renderer.getContext().isContextLost()) studio = null;
+    studio ??= open(pause);
+    return { url: await draw(await studio, card, shotOf(card), pause) };
+  });
   return {
-    of: (card) => (unavailable() ? "none" : (drawn.get(card) ?? "waiting")),
-    ask(card, told) {
-      if (unavailable() || drawn.has(card)) return () => {};
-      let row = waiting.get(card);
-      if (row === undefined) waiting.set(card, (row = { tells: new Set(), over: askFor(`act/${card}`) }));
-      const { tells } = row;
-      tells.add(told);
-      if (!busy) void work();
-      return () => void tells.delete(told);
-    },
+    of: (card) => (unavailable() ? "none" : queue.of(card)),
+    ask: (card, told) => (unavailable() ? () => {} : queue.ask(card, told)),
+    soon: (next, rest) => { if (!unavailable()) queue.soon(next, rest); },
   };
 }
 /** The cards' pictures on this page; the pages read them through site.tsx, since this comes behind the title. */

@@ -284,6 +284,8 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         else liftDown(enc, ev.enemy);
       }
       return;
+    case "keptOut":
+      return;
     case "stoodUp":
       if (enc !== null) {
         liftDown(enc, ev.enemy);
@@ -350,7 +352,12 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) enc.augie = ev.step;
       return;
     case "beatOpened":
-      if (enc !== null) enc.augie = ev.augie;
+      if (enc === null) return;
+      enc.augie = ev.augie;
+      for (const key of ev.over ?? []) {
+        const left = stepOf(enc, key);
+        if (left !== undefined) left.filled = left.over = true;
+      }
       return;
     case "held":
       if (enc !== null) enc.held = { symbols: [...ev.symbols], wilds: ev.wilds };

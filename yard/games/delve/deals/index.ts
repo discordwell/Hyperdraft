@@ -10,10 +10,16 @@
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { BORROW_WHAT_YOU_LIKE } from "./borrow-what-you-like.ts";
 import { DOUBLE_OR_NOTHING } from "./double-or-nothing.ts";
+import { JUST_THE_ONE } from "./just-the-one.ts";
+import { PASS_IT_DOWN } from "./pass-it-down.ts";
+import { STOP_HITTING_YOURSELF } from "./stop-hitting-yourself.ts";
 import { YOU_BROKE_IT } from "./you-broke-it.ts";
 
 export const DEALS: Readonly<Record<string, DealFile>> = {
   "double-or-nothing": DOUBLE_OR_NOTHING,
   "borrow-what-you-like": BORROW_WHAT_YOU_LIKE,
   "you-broke-it": YOU_BROKE_IT,
+  "pass-it-down": PASS_IT_DOWN,
+  "just-the-one": JUST_THE_ONE,
+  "stop-hitting-yourself": STOP_HITTING_YOURSELF,
 };

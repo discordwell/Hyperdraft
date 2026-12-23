@@ -364,7 +364,7 @@ export function exprOf(text: string): Fn {
 
 const WHENS: ReadonlySet<string> = new Set<LineWhen>([
   "joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "trick", "lays", "vents", "drops", "draws", "ink", "starts", "ends",
-  "hostleaves", "noroom", "grows", "survives", "sourcesinks", "massstrike", "cast", "act", "laid", "fight", "won",
+  "hostleaves", "noroom", "grows", "survives", "sourcesinks", "massstrike", "guards", "cast", "act", "laid", "fight", "won",
 ]);
 const HEAD = /^(\w+)(?: (me|other|yours|any|kin|fry|host))?(?: if (.+?))?(?: (once|oncefight|each))?$/;
 
@@ -373,7 +373,7 @@ function aimForOf(src: string, calls: ReadonlySet<string>): AimFor {
   if (!/\baim\b|\bpicked\b/.test(src)) return null;
   if (/\b(?:sink|marrow)\(aim|\bdown\(/.test(src)) return "sinks";
   if (calls.has("regain") || calls.has("raiseup")) return "spent";
-  if (/\b(?:hit|sting|dazzle|numb|fight_grown|turnkin|swallow)\(aim|\bfight\(\w+,aim/.test(src)) return "hurts";
+  if (/\b(?:hit|sting|dazzle|numb|turnkin|swallow)\(aim|\b(?:fight|answer)\(\w+,aim/.test(src)) return "hurts";
   return "helps";
 }
 

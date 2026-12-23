@@ -35,7 +35,7 @@ export const GOLD: Cards = {
   }),
 
   "sea-spider": follower({
-    name: "Sea Spider", animal: "sea spider", rarity: "common", step: 2, builds: ["bones", "gulp"], starts: true,
+    name: "Sea Spider", animal: "sea spider", rarity: "common", step: 2, builds: ["bones", "gulp", "vent"], starts: true,
     cost: cost(1, "drift", "heat"), body: [2, 3],
     plain: {
       text: "Act: sink another follower. This grows by its toughness.",
@@ -195,7 +195,7 @@ export const GOLD: Cards = {
   }),
 
   "barrel-shrimp": follower({
-    name: "Barrel Shrimp", animal: "barrel shrimp", rarity: "uncommon", step: 2, builds: ["bones", "shoal"], starts: true,
+    name: "Barrel Shrimp", animal: "barrel shrimp", rarity: "uncommon", step: 2, builds: ["bones", "shoal", "vent"], starts: true,
     cost: cost(0, "drift", "heat"), body: [1, 2],
     plain: {
       text: "When it joins, sink another follower. From then on, a fry joins as each of your turns starts.",
@@ -241,7 +241,7 @@ export const GOLD: Cards = {
   }),
 
   "immortal-jelly": follower({
-    name: "Immortal Jelly", animal: "immortal jelly", rarity: "uncommon", step: 2, builds: ["bones", "rise"],
+    name: "Immortal Jelly", animal: "immortal jelly", rarity: "uncommon", step: 2, builds: ["bones", "rise", "vent"],
     cost: cost(1, "drift", "heat"), body: [2, 2],
     plain: {
       text: "The first time it sinks each turn, it joins again.",
@@ -286,7 +286,7 @@ export const GOLD: Cards = {
 
   "blanket-octopus": follower({
     name: "Blanket Octopus", animal: "blanket octopus", rarity: "uncommon", step: 4, builds: ["sting", "ink"],
-    cost: cost(1, "glow", "heat"), body: [2, 4],
+    cost: cost(1, "glow", "heat"), body: [3, 5],
     plain: {
       text: "Any Sting put on a follower is put on the hunter too.",
       rule: ["stung yours: sting(hunter,n)"],
@@ -360,12 +360,12 @@ export const GOLD: Cards = {
     name: "The Night Rise", rarity: "rare", step: 5, builds: ["rise", "shoal"],
     cost: cost(2, "glow", "drift"),
     plain: {
-      text: "For the rest of the fight, all followers have Rise, join Quick, and cost 1 less each time they join.",
+      text: "For the rest of the fight, all followers have Rise and join Quick.",
       rule: ["keep: nightrise=1"],
     },
     practised: {
-      text: "For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they join.",
-      rule: ["keep: nightrise=2"],
+      text: "For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they rise.",
+      rule: ["keep: nightrise=1", "keep: risesoff=1"],
     },
     fact: "The biggest migration on Earth happens every night.",
   }),

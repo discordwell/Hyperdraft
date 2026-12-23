@@ -34,16 +34,25 @@ const cost = (id: string, upgraded: boolean) => {
   return (upgraded ? d.upgraded : d.base).cost;
 };
 
+/** What the face gives of `op`: its number, or what it starts at and how much more for each of what it counts. */
+const amount = (id: string, upgraded: boolean, op: "damage" | "block"): { readonly base: number; readonly per: number } => {
+  const d = cardDef(g.content, cardId(id));
+  if (d.type === "junk") throw new Error("junk");
+  const found = opsIn((upgraded ? d.upgraded : d.base).effect).find((o) => o.op === op) as { readonly amount: number | { readonly base: number; readonly per: number } } | undefined;
+  if (found === undefined) throw new Error(`${id} has no ${op}`);
+  return typeof found.amount === "number" ? { base: found.amount, per: 0 } : found.amount;
+};
+
 describe("section 6.1 starter cards", () => {
-  it.each([[false, "discard"], [true, "hand"]])("Jab (upgraded %s) deals 6 to the chosen enemy only, costs 1 and goes to the %s", (up, to) => {
+  it.each([[false, "discard"], [true, "hand"]])("Jab (upgraded %s) deals its damage to the chosen enemy only, costs 1 and goes to the %s", (up, to) => {
     const s = play(g, withCard("jab", up), 1, 2);
-    expect([hp(s, 1), hp(s, 2)]).toEqual([200, 194]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([200, 200 - amount("jab", up, "damage").base]);
     expect(enc(s).player.energy).toBe(2);
     expect(where(s, 1)).toBe(to);
   });
-  it.each([[false, 3], [true, 4]])("Duck (upgraded %s) gains 5 Block, costs 1, and the next turn has %i energy", (up, next) => {
+  it.each([[false, 3], [true, 4]])("Duck (upgraded %s) gains its Block, costs 1, and the next turn has %i energy", (up, next) => {
     const s = play(g, withCard("duck", up), 1);
-    expect(enc(s).player.block).toBe(5);
+    expect(enc(s).player.block).toBe(amount("duck", up, "block").base);
     expect(enc(s).player.energy).toBe(2);
     expect(enc(end(g, s)).player.energy).toBe(next);
   });
@@ -107,9 +116,10 @@ describe("section 6.2 reward cards", () => {
     expect(hits).toEqual(Array(times).fill(9));
   });
   // 2026-12-06, BRIEF 5.10: Heavy Blade, Grit counted by the card and again by rule 65.
-  it.each([[false, 0, 15], [false, 3, 27], [true, 0, 15], [true, 3, 27]])("Haymaker (upgraded %s) at %i Grit deals %i for 2 energy", (up, grit, n) => {
+  it.each([[false, 0], [false, 3], [true, 0], [true, 3]])("Haymaker (upgraded %s) at %i Grit deals its damage for 2 energy, each Grit counted on the card and once more", (up, grit) => {
     const s = play(g, edit(withCard("haymaker", up), (c) => { enc(c).player.statuses.grit = grit; }), 1, 1);
-    expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - n, 1]);
+    const deals = amount("haymaker", up, "damage");
+    expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - (deals.base + (deals.per + 1) * grit), 1]);
   });
   it("Haymaker spent places its boot and gains 1 Grit at the end of the turn", () => {
     const r = act(g, withCard("haymaker"), spendAction([1] as never));
@@ -345,12 +355,12 @@ describe("section 6.4 enemies", () => {
     return { log, s };
   }
 
-  // Encounter v2 batch B2 (2026-12-04): his second action turns the study's lamps down.
-  it("The Butler: 18 HP, advances its meter by 1, turns the lamps down, then advances it each turn, and never attacks", () => {
+  it("The Butler: 18 HP, rings for a Goon and advances its meter by turns, and never attacks", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
     const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: ["butler" as never], result: [] });
-    expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
-    expect(log.map((l) => l.intents[0])).toEqual(["Feed the Fire: Advance 1", 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens', "Feed the Fire: Advance 1"]);
+    // The Goon he rang for on turn 1 swings on turn 2, and nobody before him.
+    expect(log.map((l) => l.hp).slice(0, 2)).toEqual([70, 70]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Reach for the Bell: 1 Goon arrives", "Feed the Fire: Advance 1", "Reach for the Bell: 1 Goon arrives"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
   // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6; 48 HP since Her
@@ -391,27 +401,11 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     expect(oc.screen.scene.intent?.text).toBe("1 Sewer Rat arrives");
   });
 
-  it('the Ashworth Study prints its rival result and optional reward: "The locked cabinet" now asks 3 of book, and set *letter_burned*; sets *cufflink*', () => {
+  it('the Ashworth Study prints its rival result and optional reward: "The locked cabinet" now asks 4 of book, and set *letter_burned*; sets *cufflink*', () => {
     const s = start(g, { case: "ashworth_study", deck });
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
-    expect(o.screen.meter?.result).toBe('"The locked cabinet" now asks 3 of book, and set *letter_burned*');
+    expect(o.screen.meter?.result).toBe('"The locked cabinet" now asks 4 of book, and set *letter_burned*');
     expect(o.screen.optional?.reward).toBe("gives 10 gold and sets *cufflink*");
   });
-
-  it("the Ashworth Study: the Butler turns the lamps down on his second action, shown a turn ahead; the Scene does nothing", () => {
-    let s = start(g, { case: "ashworth_study", deck });
-    const scene: (string | null)[] = [];
-    const butler: (string | null)[] = [];
-    for (let t = 1; t <= 4; t++) {
-      const o = observe(g, s);
-      if (o.screen.view !== "encounter") throw new Error("not in the study");
-      scene.push(o.screen.scene.intent?.text ?? null);
-      butler.push(o.screen.enemies.find((e) => e.enemy === "butler")?.intent?.text ?? null);
-      s = end(g, s, []);
-    }
-    expect(scene).toEqual([null, null, null, null]);
-    expect(butler).toEqual(["Feed the Fire: Advance 1", 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens', "Feed the Fire: Advance 1", "Feed the Fire: Advance 1"]);
-  });
-
 });

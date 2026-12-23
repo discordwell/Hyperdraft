@@ -189,11 +189,11 @@ describe("the pages around the fights (looker-screen 5)", () => {
 describe("the fight's coin on the pages after it (looker-screen 6)", () => {
   const run = { gold: 99, maxHp: 70 };
   it("goes from a fight's cards to its hard fight's part, and never onto a Stash or the run's first pick", () => {
-    const won = { won: 15, cut: null };
+    const won = { won: 15 };
     const card = { view: "reward", choice: { choice: "card" } };
-    expect(wonOf({ before: { screen: { view: "reward", choice: { choice: "eliteRelic" } }, run }, after: { screen: card, run } }, won)).toEqual(won);
-    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", choice: { choice: "prizeRelic" } }, run } }, won)).toEqual({ won: null, cut: null });
-    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", opening: true, choice: { choice: "prizeRelic" } }, run } }, won)).toEqual({ won: null, cut: null });
+    expect(wonOf({ before: { screen: { view: "reward", choice: { choice: "eliteRelic" } }, run }, after: { screen: card, run } }, won)).toBe(15);
+    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", choice: { choice: "prizeRelic" } }, run } }, won)).toBeNull();
+    expect(wonOf({ before: { screen: card, run }, after: { screen: { view: "reward", opening: true, choice: { choice: "prizeRelic" } }, run } }, won)).toBeNull();
   });
 });
 
@@ -265,7 +265,7 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
   });
 
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords(4)).toMatch(/^Every turn you end without landing/);
+    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
   });
 
   it("names who the boss is on its stop", () => {

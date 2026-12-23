@@ -1,0 +1,130 @@
+// What a boss has of the stage besides his own body (2026-12-22, the coordinator: "Each of their moves a thing of its own
+// that reads without a word: what he winds up, what it does to the course, to her, to him, and his fall"). Each boss is one
+// of these (king.ts, mason.ts, tor.ts); what he does not say for himself he does as any other foe. All of it is drawn
+// from the stage's own clock, and nothing here holds the replay.
+
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { BossSeen } from "../plan.ts";
+import type { Lighting } from "../skin.tsx";
+import type { Blow } from "./foes.ts";
+import { modelOf } from "./cast.ts";
+import { surface } from "./paint.ts";
+import { chance, chip, type View } from "./pieces.ts";
+import { Model, cached } from "./voxels.ts";
+
+export const clamp = (x: number) => Math.min(1, Math.max(0, x));
+export const part = (t: number, a: number, b: number) => clamp((t-a)/(b-a));
+export const both = (u: number) => u*u*(3-2*u), out = (u: number) => 1-(1-u)**3, fall = (u: number) => u**2.2;
+
+/** A thing on its way from one value to another. */
+export type Way = { readonly from: number; readonly to: number; readonly t0: number; readonly ms: number };
+export const still = (v: number): Way => ({ from: v, to: v, t0: 0, ms: 1 });
+export const at = (w: Way, now: number) => w.from+(w.to-w.from)*clamp((now-w.t0)/w.ms);
+export const goes = (w: Way, to: number, now: number, ms: number): Way => (to === w.to ? w : { from: at(w, now), to, t0: now, ms });
+export const onWay = (w: Way, now: number): boolean => w.from !== w.to && now < w.t0+w.ms;
+
+/** A thing by itself, and the cell of it that is put where it is stamped. */
+export type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y: number };
+export const sprite = (m: Model, k = 1): Sprite => { const s = m.stand(false, k); return { img: surface(s.raster), x: s.x, y: s.raster.h-s.y }; };
+export const put = (v: View, s: Sprite, x: number, y: number, alpha = 1) =>
+  v.stamp(s.img, (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(y/v.unit)-s.y)*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
+
+/** A thing turned so many degrees about its joint, in the plane of the stage. */
+export const turned = (degrees: number, build: (m: Model) => void): Model => {
+  const m = new Model(), a = degrees*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
+  m.turn({ o: [0,0,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => build(m));
+  return m;
+};
+const corners = cached(8, key => {
+  const [art, k] = key.split(":"), s = modelOf(art!, "idle").stand(false, Number(k));
+  return { x: s.x-s.raster.w/2, up: s.y };
+});
+/** Where a figure's model has its corner, in cells of the stage from the place it is stood by: `k` of them to one of its own. */
+export const corner = (art: string, k: number) => corners(`${art}:${k}`);
+/** Chips thrown up from (`x`, `y`) and down again, `s` of the way (0 to 1): so many, over so much of the floor, and so high (px). */
+export function burst(v: View, s: number, seed: number, many: number, x: number, y: number, wide: number, high: number, inks: readonly string[]) {
+  if (s > 0 && s < 1) for (let i = 0; i < many; i++) chip(v, inks[i%inks.length]!, [x+(chance(seed, i)-.5)*wide*(1+s), y-high*(.3+.7*chance(seed, i+40))*4*s*(1-s)], 1+Math.round(chance(seed, i+80)), 1);
+}
+
+/** The stage under a boss's things: where it is drawn, and Wren's place on it. */
+export type Hall = View & { readonly her: { readonly x: number; readonly y: number } };
+/** Stands a figure on the stage, as the stage stands the others. */
+export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
+export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };
+/** One who comes in by a way of his own: where he is, how far off he still is (1 to 0), how he goes, and how much of his size he has there. */
+export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number };
+/** How far (px) up a block of the course is thrown, and how far round, in degrees. */
+export type Thrown = { readonly up: number; readonly turn: number };
+/** A move of his: which, when each of its blows lands, when it begins and how long its beat is (to the first blow, where it has one), and where he and Wren stand (px). */
+export type Doing = { readonly move: string; readonly lands: readonly number[]; readonly t: number; readonly dur: number; readonly from: number; readonly to: number; readonly spots: readonly number[] };
+/** What he throws for each of his blows that land at `lands`, of a move begun at `t`: out of his hands at `first` of the way to the first of them, and at `next` of the way from one to the next. */
+export const flights = (lands: readonly number[], t: number, first: number, next: number): { readonly t0: number; readonly t1: number }[] =>
+  lands.map((t1, i) => ({ t0: i === 0 ? t+(t1-t)*first : lands[i-1]!+(t1-lands[i-1]!)*next, t1 }));
+
+/** He is in his new place after this (ms), as the line makes room. */
+const YIELDS = 380;
+
+/** One with nothing of his own stands in for the fight that has no boss. */
+export class Boss {
+  protected who: FigureId | null = null;
+  /** How far (px) he still is from his place as the line makes room beside him. */
+  private aside = still(0);
+  protected fell: (Body & { readonly t0: number }) | null = null;
+  /** How long (ms) his fall takes. */
+  protected readonly falls: number = 0;
+
+  /** The room is his: he stands in it, or has just gone down in it. */
+  get here(): boolean { return this.who !== null; }
+  is(who: FigureId): boolean { return this.who === who; }
+  /** He is going down, or is down: he is drawn so and no more as he stood. */
+  down(who: FigureId): boolean { return this.fell?.who === who; }
+
+  protected clear() {
+    this.who = this.fell = null;
+    this.aside = still(0);
+  }
+  /** The page has him so: from nothing at once (`fresh`), or on from how he stands. */
+  protected shows(_k: BossSeen, _now: number, _playing: boolean, _fresh: boolean) {}
+  seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean): void {
+    if (k === null) return void (playing || this.clear());
+    const fresh = jump || this.who !== k.who;
+    if (fresh) this.clear();
+    this.who = k.who;
+    this.shows(k, now, playing, fresh);
+  }
+
+  does(_: Doing) {}
+  /** The page has a new place for him, `off` px from where he is: he goes there, and his plate goes with him. */
+  yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
+  off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }
+  /** One of his comes in. */
+  enters(_who: FigureId, _t: number, _dur: number) {}
+  /** He goes down from where he stands. */
+  goesDown(body: Body, t: number) { this.fell = { ...body, t0: t }; }
+  moving(now: number): boolean { return onWay(this.aside, now) || (this.fell !== null && now < this.fell.t0+this.falls); }
+
+  /** His picture with what he has on him now. */
+  art(art: string, _now: number): string { return art; }
+  /** How tall he is, and how far under the place the page has for his feet, `gone` px from his place. */
+  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number } { return { height, down: 0 }; }
+  /** How far (px) his head is over where the page has it by now. */
+  over(_height: number, _now: number): number { return 0; }
+  /** How many steps darker a figure stands in his room that wears no lamp of its own, and how much of the dark lies over the page's ground under it. */
+  dims(_now: number): number { return 0; }
+  dusk(_now: number): number { return 0; }
+
+  /** The light of his room, over the room as it is painted; and what of it he will need, painted one a call, so that no frame waits for it. */
+  light(_v: Hall, _rw: number, _rh: number) {}
+  paints(_v: Hall, _rw: number, _rh: number) {}
+  /** Behind everybody, right before himself, and before everybody; he stands at `home`, his foot at `y`. */
+  behind(_v: View, _home: number, _y: number, _height: number) {}
+  beside(_v: View, _home: number, _y: number, _height: number) {}
+  before(_v: View, _home: number, _y: number, _height: number) {}
+  /** Where one of his is on the way in to its place at (`home`, `y`); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
+  way(_who: FigureId, _home: number, _y: number, _v: View, _there: boolean): Coming | null { return null; }
+  /** How far (px) up one so tall is thrown that stands at `x`; and each block of the course. */
+  tossed(_x: number, _height: number, _now: number): number { return 0; }
+  shaken(_spots: readonly number[], _unit: number, _now: number): ReadonlyMap<number, Thrown> { return new Map(); }
+  /** His fall, where he stood: what of it is behind those who still stand, and before them. */
+  fallen(_v: View, _stands: Stands, _front: boolean) {}
+}

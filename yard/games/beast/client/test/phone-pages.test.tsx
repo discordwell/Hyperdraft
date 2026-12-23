@@ -36,7 +36,7 @@ import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { OPEN_TAKE_OUT, choiceParts, rewardParts, shopParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { fullestOf } from "../offer.tsx";
+import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { AIM_WHY } from "../phone/play.tsx";
 import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
@@ -200,7 +200,7 @@ describe("the run's pages on a phone", () => {
       expect(faces.length, at(s)).toBe(parts.cards.length);
       const l = phoneRewardLayout(box.size, {
         bar: barNeedsOf(o, true),
-        cell: fullestOf(o).length > 0,
+        cell: shutInOf(o).length > 0,
         cards: parts.cards.length,
         trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,
@@ -356,7 +356,7 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("touch", AIM_WHY)).toBe("Tap a loose thing to play it on. One in the cage can't be picked.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
     // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Clicker: Each time a thing runs into the cage, gain 2 Block.")).toBe("Clicker: Each time a thing runs into the cage, gain 2 Block.");
+    expect(sayFor("touch", "Clicker: Cards that count heads in the cage count 2 more.")).toBe("Clicker: Cards that count heads in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

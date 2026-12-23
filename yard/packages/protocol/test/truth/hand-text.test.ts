@@ -13,6 +13,12 @@ import { act, bigStep, caseOf, edit, enc, flat, gameWith, noir, POST, screen, st
 const begin = (deck: string[]) => start(noir, { case: "ninth_street_shakedown", deck });
 const textOf = (s: GameState, uid: number, game = noir) => screen(game, s).hand.find((h) => h.uid === uid)!.text;
 
+/** Leaves the case's first enemies standing, as many as `hps` has numbers, each at his number. */
+const only = (c: GameState, hps: readonly number[]): void => {
+  const e = enc(c);
+  e.enemies = e.enemies.slice(0, hps.length).map((x, i) => ({ ...x, hp: hps[i]! }));
+};
+
 /** Plays the card, answers any choice with the first legal answer, and returns every event. */
 function playOut(s: GameState, uid: number, target: number | null, game = noir) {
   const r = act(game, s, { t: "play", card: cardUid(uid), target: target === null ? null : enemyUid(target) });
@@ -34,11 +40,12 @@ describe("hand card numbers", () => {
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
-  it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
-    const s = begin(["jab", "jimmy", "duck", "snoop", "jab"]);
+  it("a Paired Pass the Hat does not count itself among the Paired cards in your hand", () => {
+    const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
-    expect(textOf(s, 2)).toBe("Deal 3 damage 4 times (twice, and again for each Paired card in your hand).");
-    expect(playOut(s, 2, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
+    expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
+    const after = observe(noir, playOut(s, 2, null).state).screen;
+    expect(after.view === "encounter" && after.block).toBe(8);
   });
 
   it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {
@@ -92,7 +99,7 @@ describe("hand card numbers", () => {
 
   it("Bar Brawl under Lead Pipe shows each hit as it lands when a kill between two hits gives Grit: 4, 6 and 6, then 6 and 8, then 8", () => {
     const deck = ["bar_brawl", "jab", "duck", "snoop", "jab"];
-    const hp = (s: GameState, ...hps: number[]) => edit(s, (c) => enc(c).enemies.forEach((e, i) => { e.hp = hps[i]!; }));
+    const hp = (s: GameState, ...hps: number[]) => edit(s, (c) => only(c, hps));
     const rats = (relics: string[], ...hps: number[]) => hp(start(noir, { case: "rats_in_the_coal_cellar_act1", deck, relics }), ...hps);
     // The first rat falls to the first hit (Grit 2), the second to its second hit (Grit 4).
     const s = rats(["lead_pipe"], 4, 9, 30);
@@ -124,7 +131,7 @@ describe("hand card numbers", () => {
     const g = gameWith({ cards: [drawsOnKill] });
     const deck = ["public_record", "ht_draws_on_kill", "jab", "duck", "snoop", "sweet_talk", "case_file", "gumshoe", "jab", "duck"];
     const rats = (...hps: number[]) => {
-      const s = edit(start(g, { case: "rats_in_the_coal_cellar_act1", deck }), (c) => enc(c).enemies.forEach((e, i) => { e.hp = hps[i]!; }));
+      const s = edit(start(g, { case: "rats_in_the_coal_cellar_act1", deck }), (c) => only(c, hps));
       return playOut(s, 2, null, g).state;
     };
     // The first rat falls to the first hit, and the Habit draws from the unseen pile: the next hits read a hand
@@ -145,6 +152,14 @@ describe("hand card numbers", () => {
 
 // Rule 76 (2026-12-06, BRIEF 5.8): the Exposed you put on an enemy is kept at the coming drop, and the screen says so.
 describe("the kept Exposed on the screen", () => {
+  it("a blow marked to miss says Miss once, in place of all its hits; two branches that come to the same are said once", () => {
+    const s = edit(begin(["double_cross", "bar_brawl", "jab", "snoop", "duck"]), (c) => {
+      for (const h of enc(c).piles.hand) if (h.uid <= 2) h.miss = true;
+    });
+    expect(textOf(s, 1)).toBe("Miss.");
+    expect(textOf(s, 2)).toBe("Miss.");
+  });
+
   it("Rough Up's Exposed is marked as kept until the enemy turn's drop, and lasts into the next turn", () => {
     const s = playOut(begin(["rough_up", "jab", "duck", "snoop", "jab"]), 1, 1).state;
     const o = observe(noir, s);

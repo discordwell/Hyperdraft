@@ -6,11 +6,11 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, EncounterView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
 import { cardId, caseId, cloneState, goldBounds, indexById, observe, parseSpendPayload, publicSample, rngKeys, seed, spendAction, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { caseStory, noir, noirStory } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
 
-/** A deck of upgraded Jabs: 9 damage for 1 energy, and nothing to spend but boots. */
+/** A deck of upgraded Jabs: a blow for 1 energy that comes back to the hand, and nothing to spend but boots. */
 const JABS = Array.from({ length: 10 }, () => ({ card: cardId("jab"), upgraded: true }));
 
 /** A deck of wilds, for spending. */
@@ -95,10 +95,10 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
   // from 70 HP, and it went red as Act 2 was made to hit harder. How hard a case is, the simulated players measure.
   const HEALTH = 9999;
   const hardy: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, maxHp: HEALTH } } };
-  /** Whether somebody there can end the case first, by closing it himself or by taking the hero away: it then pays nothing. */
+  /** Whether it can end first and pay nothing: somebody there closes it or takes the hero away, or its story says what is said then. */
   const endsUnpaid = (c: CaseDef): boolean => {
     const there = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => noir.content.enemies[s.enemy]);
-    return /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
+    return caseStory(noirStory, c.id)?.unpaid !== undefined || /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
   };
   const fightThrough = (game: Game, id: CaseId, hp: number, policy = attackOnly, deck = JABS) => playEncounter(game, encounterState(game, setup(id, deck, hp), 1), rand(1), { cap: 2000, deep: false, policy });
   /**
@@ -107,21 +107,27 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
    */
   const outOfReach = (c: CaseDef): boolean => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => noir.content.enemies[s.enemy]?.untouchable === true);
 
-  it.each(ordinary.map((c) => [c.name, outOfReach(c) ? "attacks and what they spend" : "attacks alone", c] as const))("%s: %s, given the time, end it", (_name, _by, c) => {
-    const r = outOfReach(c) ? fightThrough(hardy, c.id, HEALTH, attackThenSpend, [...JABS.slice(5), ...WILD.slice(5)]) : fightThrough(hardy, c.id, HEALTH);
+  /** Whether everybody is whole again every few turns (Around the Block): this deck never has them all down in time. */
+  const startsOver = (c: CaseDef): boolean => JSON.stringify(c.mech ?? null).includes('"id":"laps"');
+  const mustSpend = (c: CaseDef): boolean => outOfReach(c) || startsOver(c);
+
+  it.each(ordinary.map((c) => [c.name, mustSpend(c) ? "attacks and what they spend" : "attacks alone", c] as const))("%s: %s, given the time, end it", (_name, _by, c) => {
+    const r = mustSpend(c) ? fightThrough(hardy, c.id, HEALTH, attackThenSpend, [...JABS.slice(5), ...WILD.slice(5)]) : fightThrough(hardy, c.id, HEALTH);
     expect(r.outcome).toBe("victory");
-    expect([...waysOf(c), ...(outOfReach(c) ? ["cracked"] : [])]).toContain(r.final.run.lastEncounter?.way);
+    expect([...waysOf(c), ...(mustSpend(c) ? ["cracked"] : [])]).toContain(r.final.run.lastEncounter?.way);
   });
 
+  /** Whether what you still hold hurts you (the Dance's ruler): spending nothing is then the one way to lose. */
+  const holdingHurts = (c: CaseDef): boolean => c.enemies.some((s) => JSON.stringify(noir.content.enemies[s.enemy]!.pattern).includes('"count":"held"'));
   // Ten upgraded Jabs at a new run's health is a deck that meets Act 1.
-  it.each(ordinary.filter((c) => c.act === 1).map((c) => [c.name, c] as const))("an attack-only bot passes Act 1's %s from a new run's health", (_name, c) => {
+  it.each(ordinary.filter((c) => c.act === 1 && !holdingHurts(c)).map((c) => [c.name, c] as const))("an attack-only bot passes Act 1's %s from a new run's health", (_name, c) => {
     const r = fightThrough(noir, c.id, noir.content.economy.maxHp);
     expect(r.outcome).toBe("victory");
     expect(waysOf(c)).toContain(r.final.run.lastEncounter?.way);
   });
 
   // Regression: the simulated players stopped with an error on the first turn after they beat the man on the lid.
-  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
+  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true && c.enemies.length > 0).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
     const { final, events } = playLogged(encounterState(noir, setup(id, JABS, 70), 1), attackOnly, 60);
     const beaten = events.findIndex((e) => e.e === "defeated");
     expect(beaten).toBeGreaterThan(-1);
@@ -179,14 +185,14 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
 });
 
 describe("rule 182: an elite's last wave comes back, so its case is never passed", () => {
-  it("the attack-only line in Big Sal's office, the talk and the ledger untouched, brings Sal in, puts him down, and brings his collectors back without closing", () => {
-    const { final, events } = playLogged(encounterState(noir, setup("big_sals_back_office", JABS, 70), 1), attackOnly, 120);
+  it("the attack-only line at the payday window, the crowd untouched, brings the Peacoat in, puts him down, and brings his men back without closing", () => {
+    const { final, events } = playLogged(encounterState(noir, setup("twelve_dollars_and_a_watch", JABS, 70), 1), attackOnly, 120);
     const why = events.flatMap((e) => (e.e === "waveIn" ? [e.why] : []));
-    // Both Goons down clears the room: Sal comes in from behind his desk (rule 180), and the attacks put him down.
-    const sal = events.find((e) => e.e === "arrived" && e.def === "big_sal");
+    // Both pickpockets down clears the room: the Peacoat comes in (rule 180), and the attacks put him down.
+    const him = events.find((e) => e.e === "arrived" && e.def === "peacoat");
     expect(why[0]).toBe("cleared");
-    expect(sal).toBeDefined();
-    expect(events.some((e) => e.e === "defeated" && sal?.e === "arrived" && e.enemy === sal.enemy)).toBe(true);
+    expect(him).toBeDefined();
+    expect(events.some((e) => e.e === "defeated" && him?.e === "arrived" && e.enemy === him.enemy)).toBe(true);
     expect(why.filter((w) => w === "again").length).toBeGreaterThanOrEqual(2);
     expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
     // Never an empty board while it is open (rule 180): every Tier 0 step above checked it.
@@ -202,13 +208,12 @@ describe("rules 176-180: a cleared room brings only the next wave, and the last 
   ] as const)("killing the first Ragpicker on turn 1 brings only wave 2; the last wave, its coin at %i, comes in on turn %i", (coin, turn) => {
     let s = withCoin(encounterState(noir, setup("somebodys_been_in_her_room"), 1), 1, coin);
     const before = enc(s).enemies[0]!.uid;
-    // Two Jabs: 18 into the 14-HP picker.
-    for (let i = 0; i < 2; i++) {
+    while (enc(s).enemies.some((e) => e.uid === before)) {
       const r = step(noir, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: enc(s).enemies[0]!.uid });
       if (!r.ok) throw new Error("rejected");
       s = r.state;
     }
-    expect(enc(s).enemies.some((e) => e.uid === before)).toBe(false);
+    expect(enc(s).turn).toBe(1);
     // Wave 2 is in, at once and alone (rule 180), and shows its intent for this enemy turn (rule 54).
     expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker"]);
     expect(view(s).enemies[0]!.intent).not.toBeNull();
@@ -298,12 +303,12 @@ describe("rule 180's Tier 0 check: no enemy turn starts on an empty board in a c
     const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[0]!.enemy, cast: null, ownStep: null }], waves: [] };
     const game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, ...indexById([bare]) } } };
     let s = encounterState(game, setup("t_bare_elite"), 1);
-    for (let i = 0; i < 2; i++) {
+    while (enc(s).enemies.length > 0) {
       const r = step(game, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: enc(s).enemies[0]!.uid });
       if (!r.ok) throw new Error("rejected");
       s = r.state;
     }
-    expect(enc(s).enemies).toEqual([]);
+    expect(enc(s).turn).toBe(1);
     const end = observe(game, s).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(() => tier0Step(game, s, end, false)).toThrow(InvariantError);
   });

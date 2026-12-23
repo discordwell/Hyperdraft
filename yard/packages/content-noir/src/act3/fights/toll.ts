@@ -11,8 +11,8 @@ const CASE = caseId("the_toll_on_hill_road");
 const GATEKEEPER = enemyId("the_man_at_the_gate");
 
 /** What a gate does to somebody who does not pay: so much, and so much more with each turn. */
-const TOLL = 12;
-const RISES = 4;
+const TOLL = 15;
+const RISES = 5;
 /** What he takes to let you by, and how much dearer it gets each time. */
 const PRICE = 12;
 const DEARER = 6;
@@ -34,7 +34,7 @@ export const toll: Fight = {
   kase: {
     id: CASE, name: "The Toll on Hill Road", act: 3, tier: "normal", street: false,
     mech: says("Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. One gate a turn.", "One gate a turn", { rule: { id: "gates" } }),
-    place: { plate: "bg/district/crown_hill", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_toll_on_hill_road", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: GATEKEEPER }, says: "Evening. And what did you bring us?" },
     people: [],
     enemies: [slot(GATEKEEPER)],
@@ -62,8 +62,8 @@ export const toll: Fight = {
   ],
   spot: { district: "crown_hill", spot: [0.82, 0.78] },
   story: {
-    speaker: "augie", knows: ["hill"],
-    cracked: [], passed: [],
+    speaker: "bust/fulton_kid", knows: ["hill"],
+    cracked: ["You still got your name? Say it. Go on, say it."],
     hands: {},
   },
 };

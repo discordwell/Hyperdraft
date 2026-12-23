@@ -30,6 +30,7 @@ import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
 import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
+import { DOUBLES } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
 
@@ -39,8 +40,8 @@ export const PARK = "a4-park";
 /** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
 export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly fast: number; readonly block: number; readonly hooks: number };
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 10, hp: 1300, reach: 16, fast: 12, block: 35, hooks: 5 },
-  hard: { velvet: 60, arm: 14, hp: 5000, reach: 22, fast: 22, block: 60, hooks: 7 },
+  regular: { velvet: 60, arm: 10, hp: 2500, reach: 16, fast: 12, block: 35, hooks: 5 },
+  hard: { velvet: 60, arm: 14, hp: 7000, reach: 22, fast: 22, block: 60, hooks: 7 },
 };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
 export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 10 };
@@ -78,7 +79,7 @@ const RAILS: Foe = {
   name: "Bailiff on the Rails",
   hp: DEBT_TUNING.park.hp,
   cycle: [move("Hook", "hook", hit(DEBT_TUNING.park.hit))],
-  traits: [{ id: "on_account", name: "On Velvet's Account", says: "His hook doubles each turn he stands." }],
+  traits: [{ id: "on_account", name: "On Velvet's Account", says: DOUBLES }],
 };
 
 /** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */

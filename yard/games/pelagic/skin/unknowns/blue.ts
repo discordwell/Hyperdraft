@@ -1,12 +1,10 @@
 import { eyeOf } from '../profile.ts'
+import { bottle } from '../stops/things.ts'
 import { actor, again, at, band, coat, define, faint, fine, food, glow, lamp, ledge, line, lit, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stroke, swim, trail, use, water, type Picture } from './kit.ts'
 
 /** A small lanternfish as the school shows it: a dark back over a lit side, and its light round it. */
 const spark = define('spark',glow(0,6,74,46,p.glow,.75) + path('M-34 0L-52 -15L-46 0L-52 15ZM-36 0Q-10 -21 22 -13Q38 -8 42 1Q32 15 6 15Q-18 13 -36 0Z','#24524a',p.ink,3) +
   path('M-28 4Q6 18 39 3Q28 15 6 15Q-14 13 -28 4Z',p.glow) + oval(24,-3,8,8,p.foam) + oval(26,-3,5,5,p.pupil) + stroke('M-24 4h0M-12 9h0M1 10h0M14 9h0',p.foam,8))
-
-/** A stoppered bottle with a light in it, as Maren carries one. */
-const bottle = lamp(0,20,26) + path('M-14 -34H14V-14Q34 -4 34 16V44Q34 56 22 56H-22Q-34 56 -34 44V16Q-34 -4 -14 -14Z',p.glass+'99',p.ink,5) + oval(0,24,17,17,p.foam) + path('M-13 -50H13V-34H-13Z','#9b927d',p.ink,5) + stroke('M-23 14V38',p.foam,6,.9)
 
 const caught = (iris: number, mouth: string) => path('M-66 0L-122 -44L-106 0L-122 44Z',coat('#efe6c8'),p.ink,5) + path('M-30 -44Q0 -84 50 -52ZM-14 44L20 74L40 40Z',coat('#5f7f80'),p.ink,5) +
   path('M-76 0C-52 -60 30 -68 92 -24Q114 -6 106 12C60 62 -40 60 -76 0Z',coat('#93a3a6','#f1eed8'),p.ink,5) + path('M-34 -38Q-22 0 -34 34L-20 38Q-6 0 -18 -44ZM2 -50Q14 0 2 44L18 46Q30 0 18 -52Z','#3f6860') +

@@ -13,6 +13,8 @@ export const KEEP_CLEAR = [
   '[data-region="caption"]',
   '[data-region="day-line"]',
   ".hot-label",
+  "[data-padlock]",
+  '[data-thing="calendar"]',
   "[data-pin]",
   "[data-pin-tag]",
   // The map's signs and the district names it shows (the words build's look, 2026-12-09: the map's first note stood over

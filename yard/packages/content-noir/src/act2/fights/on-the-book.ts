@@ -19,7 +19,7 @@ const THE_BIG_BOOK = stepKey("the_big_book");
 const PAGE = 3;
 const EACH = 8;
 const ENERGY = 2;
-/** What a quarter of the sack costs in cash. */
+/** What a quarter of the sack costs in cash: one a turn, so that the whole of it is not bought on turn 1. */
 const FLOUR = 15;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -43,7 +43,7 @@ const people: readonly EnemyDef[] = [
 export const onTheBook: Fight = {
   kase: {
     id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false,
-    mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")] } }),
+    mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")], onceATurn: true } }),
     place: { plate: "bg/case/on_the_book", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: POPE }, says: "I'll put it on the book." },
     people: [],
@@ -53,7 +53,7 @@ export const onTheBook: Fight = {
     beats: [
       together(
         step("the_flour", "Mrs. Sabo's flour", [symbols(4, "key", "boot", "lips")], { at: 0.3, pose: "lips" }),
-        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.4, pose: "book", subject: { thing: "the big ledger on the counter", at: 0.54 } }),
+        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.38, pose: "book", subject: { thing: "the big ledger on the counter", at: 0.54 } }),
       ),
     ],
     optional: null,

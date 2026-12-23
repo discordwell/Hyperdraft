@@ -256,15 +256,13 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
   });
 
   // A3 r2 referee (G1, L52): the dare's clause took no trophies, so every dare face printed the base stakes for the whole
-  // run under Stunt Mat (forfeit halved), Prize Budget (2 more forfeit) and Double or Nothing (pay twice).
-  it("a dare face says the stakes the run's trophies set: half the forfeit, Prize Budget's price, twice the pay", () => {
+  // run under Stunt Mat (forfeit halved) and Prize Budget (2 more forfeit).
+  it("a dare face says the stakes the run's trophies set: half the forfeit, and Prize Budget's price", () => {
     const cases: readonly [KindKey, readonly string[], string][] = [
       ["last_to_leave", [], "Dare 7 health for 10 prize money: "],
       ["last_to_leave", ["stunt_mat"], "Dare 3 health for 10 prize money: "],
       ["last_to_leave", ["prize_budget"], "Dare 9 health for 10 prize money: "],
       ["last_to_leave", ["stunt_mat", "prize_budget"], "Dare 5 health for 10 prize money: "],
-      ["last_to_leave", ["double"], "Dare 7 health for 20 prize money: "],
-      ["triple_dog", ["double"], "Dare 7 health for 40 prize money: "],
     ];
     for (const [k, held, stakes] of cases) expect([k, held, under(k, held)]).toEqual([k, held, expect.stringContaining(stakes)]);
   });
@@ -430,6 +428,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     things: () => things,
     loseNerve: () => 0,
     useUpCard: () => {},
+    remake: () => false,
     restoreNerve: () => {},
     cage: () => {},
     count: () => {},
@@ -461,6 +460,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     handToBox: () => {},
     fromBox: () => {},
     showMove: () => {},
+    showAgain: () => {},
     cardName: () => "",
     hand: () => [],
     take: () => {},
@@ -553,7 +553,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
-    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
+    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, chalk: 0,
     picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, pays: { at: 0, rungs: [], shut: [] }, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };

@@ -573,9 +573,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // The opening's hand with every block taken: the wall, the Lampstone, and a Pick on the seam's face that digs. The
   // Lampstone lights the dark and the third wolf shies as it comes in; the Lampstone goes beside the course. The next
-  // Work digs the seam out with the Mattock and the noise tells of an arrival, while a Brace keeps the wall standing.
-  // Later the wall breaks, and the told wolf comes in under the light and shies, so it loses its first move. The fight
-  // is won, and the reward offers the forge for the ore dug: the first reward drawn, the one the resize sweep drags.
+  // Work digs the seam out with the Mattock and wakes the wolf that sleeps beside it, while a Brace keeps the wall
+  // standing: it stands in front, under the light. Later the wall breaks. The fight is won, and the reward offers the
+  // forge for the ore dug: the first reward drawn, the one the resize sweep drags.
   moment("the full row", () => {
     let s = layRow(firstFight(), "Drystone Wall", "Lampstone", "Pick", "Pick");
     push("fell-row", s, [composeTag("meadow")]);
@@ -583,20 +583,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (!heard(lit.log, "shied")) throw new Missed("no night thing shied from the Lampstone");
     if ((courseOf(lit.s)?.beside.length ?? 0) === 0) throw new Missed("the Lampstone did not go beside the course");
     push("fell-lit", lit.s);
-    s = press(lay(lay(lit.s, "Brace", 1), "Mattock", 2), KEY.work);
-    if ((look(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
-    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell before the arrival was told");
-    push("fell-told", s);
-    let came = false;
-    for (let i = 0; i < 6 && inFight(s) && !came; i++) {
-      const w = pressed(fill(s), KEY.work);
-      s = w.s;
-      came = heard(w.log, "arrived");
-    }
-    if (!came || !inFight(s)) throw new Missed("the told wolf never came in");
-    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== false) throw new Missed("the drystone wall never broke");
-    const o = look(s).inner.screen;
-    if (o.view !== "encounter" || !o.enemies.some((x) => x.intent?.hesitate === true)) throw new Missed("the told wolf did not shy from the light");
+    const woke = pressed(lay(lay(lit.s, "Brace", 1), "Mattock", 2), KEY.work);
+    s = woke.s;
+    if (!heard(woke.log, "arrived")) throw new Missed("the dig woke nothing");
+    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell in the Work that woke the wolf");
+    push("fell-woken", s);
+    for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.stands?.wall === true) === true; i++) s = press(fill(s), KEY.work);
+    if (!inFight(s) || courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== false) throw new Missed("the drystone wall never broke");
     push("fell-broken", s);
     s = fightOut(s, 12);
     if (s.inner.screen.screen !== "reward") throw new Missed(`the fight ended on ${s.inner.screen.screen}, not the reward`);
@@ -731,13 +724,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
   // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
-  // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
+  // `startDay`; LN117 (2)), and the reward names the fight and what it pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
   // fought by `walkOut`; each page is drawn with her own health.
   //
   // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the rewards the run meets to the act's end are frames too: the reward
-  // after a harder fight, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
-  // (2026-12-12): the harder way is taken on each row that offers it until one has paid, then plain ways, and a reward
+  // after a plain fight chosen on the map, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
+  // (2026-12-12): the harder way is taken on each row that offers it until one has shown its keepsakes, then plain ways, and a reward
   // is a frame for each of these it shows; the run goes on into the next act when the first has not shown them all.
   // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), so the run page
   // before it is a frame in place of the reward whose choice went straight into it.
@@ -748,10 +741,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardKeepsake, FRAME.rewardPaid, FRAME.bossWay, FRAME.bossKeepsakes, FRAME.rewardActEnd];
     const got = new Set<string>();
     let s = withHealth(start, TOUGH);
-    let harder = false;
     for (let i = 0; i < 200 && wanted.some((w) => !got.has(w)) && s.inner.screen.screen !== "over"; i++) {
       if (inFight(s)) {
-        harder = s.inner.screen.screen === "encounter" && game.content.cases[s.inner.screen.enc.caseId]?.tier === "elite";
         s = walkOut(s, 30);
         continue;
       }
@@ -772,8 +763,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         s = raiseAll(s);
         const o = look(s);
         const next = o.next ?? null;
-        // A reward is a frame for each thing it shows: what a harder fight paid, and the fight its choice opens.
-        const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
+        // A reward is a frame for each thing it shows: what the fight paid, and the fight its choice opens.
+        const ids = [...(o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
         for (const id of ids) {
           if (got.has(id)) continue;
           push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
@@ -782,7 +773,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           // The act's seam: the step from the act's last reward goes on into the next act, with nothing played over it.
           if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(skipReward(shown(s))));
         }
-        harder = false;
         s = withHealth(skipReward(s), TOUGH);
         continue;
       }
@@ -798,7 +788,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         push(FRAME.bossWaits, waited);
         push(FRAME.fightWaits, press(waited, stops[0]!.key));
       }
-      const pick = !got.has(FRAME.rewardPaid) ? (stops.find((x) => x.does === "harder") ?? stops.find((x) => x.does === "fight")) : stops.find((x) => x.does === "fight");
+      const pick = !got.has(FRAME.rewardKeepsake) ? (stops.find((x) => x.does === "harder") ?? stops.find((x) => x.does === "fight")) : stops.find((x) => x.does === "fight");
       const on = pick ?? stops.find((x) => x.does !== "rest") ?? stops[0];
       if (on === undefined) throw new Missed("the run page offers no stop");
       s = press(s, on.key);

@@ -2,7 +2,7 @@
 // core starts it, goes from stop to stop, closes each fight as won and answers each choice through the functions a
 // player's step calls. Only the road is laid here, one stop a row in place of a map, so that it is the way asked for.
 
-import type { Action, ActNo, CaseDef, CaseId, Game, GameState, MapState, MapStop, PayWay, RelicDef, Sim, StopKind } from "@yard/core";
+import type { Action, ActNo, CaseDef, CaseId, Difficulty, Game, GameState, MapState, MapStop, PayWay, RelicDef, Sim, StopKind } from "@yard/core";
 import {
   LAST_STOP,
   SCHEMA,
@@ -29,7 +29,7 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
-import { layAct, layings } from "./core-acts.ts";
+import { layActs } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { answerCaller, followAny } from "./core-board.ts";
 import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
@@ -58,19 +58,32 @@ function evenPages(game: Game): Game {
 }
 
 /**
- * The game with each fight that pays by how it ended (core's `PayWay`) ended the way that pays its page of cards, where one
- * does. A fight dealt here is won with the room as it opened, so Two Undertakers paid as with both of them standing, and no
- * run was dealt its cards (Harrow, 2026-12-22): he ends it for what he wants of it, as he takes what he may.
+ * The way he ends a fight that pays by how it ended (core's `PayWay`): one that pays its page of cards, where one does,
+ * sooner without a relic beside it, for the plan counts none there. What each way brings is said by the fight's name.
+ */
+export function endsFor({ pays }: Pick<CaseDef, "pays">): PayWay | undefined {
+  return pays?.find((w) => w.card && w.relic !== true) ?? pays?.find((w) => w.card) ?? pays?.[0];
+}
+
+/**
+ * The game with each such fight ended that way. A fight dealt here is won with the room as it opened, so Two Undertakers
+ * paid as with both of them standing, and no run was dealt its cards (Harrow, 2026-12-22): he ends it for what he wants
+ * of it, as he takes what he may.
  */
 function endedForCards(game: Game): Game {
   const cases = Object.entries(game.content.cases);
-  const best = (c: CaseDef): PayWay | undefined => (c.pays === undefined || c.pays.length < 2 ? undefined : c.pays.find((w) => w.card));
-  if (!cases.some(([, c]) => best(c) !== undefined)) return game;
+  if (!cases.some(([, c]) => (c.pays?.length ?? 0) > 1)) return game;
   const ended = (c: CaseDef): CaseDef => {
-    const way = best(c);
+    const way = endsFor(c);
     return way === undefined ? c : { ...c, pays: [{ ...way, when: [] }] };
   };
   return { ...game, content: { ...game.content, cases: Object.fromEntries(cases.map(([id, c]) => [id, ended(c)])) as typeof game.content.cases } };
+}
+
+/** The game with every lead paying as its case does: a kind of lead (core `Jobs`) pays in the case's place, half of them no cards, and which of the board's leads he follows is his to say. */
+function plainLeads(game: Game): Game {
+  const { jobs, ...content } = game.content;
+  return jobs === undefined ? game : { ...game, content };
 }
 
 /**
@@ -86,13 +99,13 @@ function pagesAsCounted(game: Game): Game {
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
-export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}): Deal {
-  const game = pagesAsCounted(endedForCards(evenPages(own.deal?.game ?? source.game)));
+export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}, difficulty: Difficulty = "regular"): Deal {
+  const game = pagesAsCounted(plainLeads(endedForCards(evenPages(own.deal?.game ?? source.game))));
   const mapped = onMap(game);
   const roads = roadsOf(game);
   const log = createLog(false);
   return (n, route, pick) => {
-    const run = initialRun(game, { seed: seed(n + 1), difficulty: "regular" });
+    const run = initialRun(game, { seed: seed(n + 1), difficulty });
     const state: GameState = { schema: SCHEMA, contentHash: "plan", run, screen: { screen: "board" } };
     const sim: Sim = { game, state, log };
     const acts = game.content.acts.map((a) => a.act);
@@ -100,7 +113,10 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
     const begins = route.reduce<number[]>((at, way) => [...at, at.at(-1)! + way.length], [1]);
     const dealt = Array.from({ length: begins.at(-1)! }, () => ({ free: [] as string[], sale: [] as string[] }));
     let at = 0;
+    // Whether what this step lays comes of somebody who called of a morning, which no stop gives and the plan does not count.
+    let called = false;
     const lay = (what: Partial<Dealt>, to = at): void => {
+      if (called) return;
       dealt[to]!.free.push(...(what.free ?? []));
       dealt[to]!.sale.push(...(what.sale ?? []));
     };
@@ -111,6 +127,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
     let next: number | null = null;
     for (let steps = 0; steps < STEPS; steps++) {
       const { screen } = state;
+      called = false;
       if (screen.screen === "over") return dealt;
       if (next !== null && run.act === acts[next]) {
         run.map!.at = null;
@@ -138,11 +155,13 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
             run.map = { ...road, at: road.stops.at(-1)!.id };
           }
           const es = encSim(sim);
+          called = es.enc.tonight === true;
           es.enc.outcome = "victory";
           finishEncounter(es);
           break;
         }
         case "reward": {
+          called = screen.stays === true || screen.tonight === true;
           const head = screen.queue[0]!;
           const opening = (head as { readonly opening?: true }).opening === true;
           if (head.choice === "card") {
@@ -150,7 +169,9 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
             lay({ free: options.flatMap((o) => [`c:${o.card}`, ...((o as { readonly partner?: { readonly card: string } }).partner === undefined ? [] : [`c:${(o as { readonly partner?: { readonly card: string } }).partner!.card}`])]) }, opening ? 0 : at);
             rewardAction(sim, { t: "takeCard", card: options[pick(options.length)]!.card });
           } else if (head.choice === "thing") {
-            rewardAction(sim, { t: "takeThing", at: pick(head.options.length) });
+            // A relic among them is said and not counted: it is one he has not seen.
+            const others = head.options.flatMap((o, i) => (o.gives === "relic" ? [] : [i]));
+            rewardAction(sim, { t: "takeThing", at: others[pick(others.length)] ?? 0 });
           } else {
             lay({ free: head.options.map((id) => `r:${id}`) }, opening ? 0 : at);
             const relic = head.options[pick(head.options.length)]!;
@@ -172,7 +193,8 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
         }
         case "board": {
           if (!mapped) {
-            if (!answerCaller(sim, pick)) followAny(sim, route[act]![run.day - 1]!, pick);
+            called = answerCaller(sim, pick);
+            if (!called) followAny(sim, route[act]![run.day - 1]!, pick);
             break;
           }
           const choosing = choosingAt(game, run);
@@ -216,13 +238,9 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
     known.set(key, kinds);
     return kinds;
   };
-  const maps = new Map<ActNo, Laid>();
+  let maps: ReadonlyMap<ActNo, Laid> | undefined;
   /** The act's own maps, counted, as its plan is. */
-  const laid = (act: ActNo): Laid => {
-    const had = maps.get(act) ?? layAct(game, layings(game), act);
-    maps.set(act, had);
-    return had;
-  };
+  const laid = (act: ActNo): Laid => (maps ??= layActs(game)).get(act)!;
   /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
   const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
     const kind = counted(Object.entries(laid(act).behind?.[row] ?? {}), pick);

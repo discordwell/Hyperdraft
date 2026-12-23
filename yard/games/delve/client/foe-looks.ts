@@ -5,7 +5,7 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "under" | "n" | "holds">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -30,8 +30,12 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
   switch (f.ask) {
-    // Shut from the first card it stops until the Work is over.
-    case "shell": return said(told.done, "stops") > 0 ? "shut" : null;
+    // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
+    case "shell": {
+      const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
+      const shut = broke + said(told.done, "stops") > 0;
+      return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
+    }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
     case "climber": return told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
@@ -56,6 +60,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "gnawer": return said(told.will, "gnaws") > said(told.done, "gnaws") ? "gapes" : null;
     // Cold hangs at its mouth while it has a block to freeze that struck it.
     case "thaw": return said(told.will, "frost") > said(told.done, "frost") ? "cold" : null;
+    // The vein in a rock of Bluesilver, a run of blue for each ore in it.
+    case "pebble": return f.as === "veined" && (f.n ?? 0) > 0 ? `vein-${f.n}` : null;
     // The ore on its back, a lump each.
     case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
@@ -70,6 +76,17 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     }
     default: return null;
   }
+}
+
+/** The Hall Miners on her course, by their uids: the block each stands on, whether he came onto it in the turn being replayed, and whether he has been felled in it. */
+export function menOn(course: Pick<CourseView, "foes">, signs: readonly FoeSign[]): ReadonlyMap<number, { readonly block: number; readonly came: boolean; readonly gone: boolean }> {
+  const men = new Map<number, { readonly block: number; readonly came: boolean; readonly gone: boolean }>(course.foes.flatMap((f) => (f.ask === "hallminer" && f.at !== undefined ? [[f.uid, { block: f.at, came: false, gone: false }] as const] : [])));
+  for (const s of signs) {
+    if (s.kind === "steps" && "block" in s.on) men.set(s.foe, { block: s.on.block, came: true, gone: false });
+    const his = s.kind === "topples" ? men.get(s.foe) : undefined;
+    if (his !== undefined) men.set(s.foe, { ...his, gone: true });
+  }
+  return men;
 }
 
 /** A figure's art key with what it does. */
@@ -90,6 +107,8 @@ export const DIGS_SEAM = "digs-seam";
 /** The Great Digger's own moves: into the ground at its own place, once it has struck; and up through the block `n` it cracked, before it strikes. */
 export const GOES_UNDER = "goes-under";
 export const COMES_UP = "comes-up";
+/** Who the noise woke comes up out of the ground at the front (beats.tsx, skin/stage.ts). */
+export const WAKES_UP = "wakes-up";
 /** A Root Gnawer's own move where something of hers has stood longest: to that thing (its block `n`), its teeth in it, and it worries it until it comes down. */
 export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
@@ -104,6 +123,45 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
+export const STONE_FROM = "stone-from";
+/**
+ * A boss's own moves (2026-12-22, the coordinator, of The King: "make each of his five moves a thing of its own that is read
+ * without words"; of the other two: "Each of their moves a thing of its own that reads without a word"). Each beat only
+ * names what he is about: his blows and what comes of them have beats of their own. The last is his fall.
+ */
+export const BOSS_FALLS = "boss-falls";
+export const KING_CALLS = "king-calls";
+export const KING_DARKENS = "king-darkens";
+export const KING_STRIKES = "king-strikes";
+export const KING_CRASHES = "king-crashes";
+/** The Great Tor falls on her with both fists, gathers boulders out of the ground, rams her shoulder first, and hurls rocks up that come down on the whole course. */
+export const TOR_SLAMS = "tor-slams";
+export const TOR_GATHERS = "tor-gathers";
+export const TOR_RAMS = "tor-rams";
+export const TOR_HAILS = "tor-hails";
+/** It strikes back at a card of hers that struck it. */
+export const TOR_SNAPS = "tor-snaps";
+/** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */
+export const MASON_HAULS = "mason-hauls";
+export const MASON_STEPS = "mason-steps";
+export const MASON_SPEARS = "mason-spears";
+export const MASON_CALLS = "mason-calls";
+export const MASON_RINGS = "mason-rings";
+export const MASON_STANDS = "mason-stands";
+export const MASON_BREAKS = "mason-breaks";
+/**
+ * A slab of the hall's floor heaves up under him for each 4 points of Rise, and he stands on what he has called up ("the rise
+ * that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how
+ * tall he is himself, and a slab. A phone keeps one height for every foe and has room over their heads, so there he is all of
+ * his; on a desk his marks are under the run bar by a hair on the most slabs.
+ */
+export const KING_STANDS = { body: { desk: .88, phone: 1 }, slab: .038, most: 4, each: 4 } as const;
+export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));
+/** How far the head of a King so tall (`body`) is over the height the page keeps for him, as a share of it, on so many slabs. */
+export const kingOver = (body: number, slabs: number): number => body+slabs*KING_STANDS.slab-1;
+/** A Hall Miner goes over backward onto the King behind him. */
+export const TOPPLES = "topples";
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */

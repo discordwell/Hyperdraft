@@ -209,14 +209,17 @@ describe("Ruth", () => {
 // ---- the front gate ----------------------------------------------------------------------------------------------------------
 
 describe("the front gate", () => {
-  it("holds the Doorman at the gate, and behind his doors the thing of each Hard room walked past, by the flag its room set, the last first, then his guard and walker", () => {
+  // Who of them comes first is the line's own rule (mechanics/cage/data.ts `queueOf`), and test/act3.test.ts holds it.
+  it("holds the Doorman at the gate, and behind his doors the thing of each Hard room walked past, by the flag its room set, then his guard and walker", () => {
     const s0 = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const walked of [0, 2, 5]) {
       const gate = atLast(atAct(s0, 3, walked));
       expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
       expect(encOf(gate).enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.doorman);
       const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
-      expect(cageIn(gate).waiting ?? []).toEqual([...rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string).reverse(), "beast_a3_gate_guard", "beast_a3_fence_walker"]);
+      const line = cageIn(gate).waiting ?? [];
+      expect(line.slice(0, walked).toSorted()).toEqual(rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string).toSorted());
+      expect(line.slice(walked)).toEqual(["beast_a3_gate_guard", "beast_a3_fence_walker"]);
     }
     // Act 1's first two Hard rooms walked past: their flags held.
     const two = atAct(s0, 3, 2);

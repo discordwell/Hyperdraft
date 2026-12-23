@@ -8,8 +8,11 @@ import type { Content } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
 import { artIdOf, buildCatalog, parseManifest, selvesOf, standsAsHimself } from "./catalog.ts";
-import { HASHES, MANIFEST, fileAt } from "./carried.ts";
+import { HASHES, fileAt } from "./carried.ts";
 import { svgUrl } from "./draw/seed.ts";
+import { KNOWN } from "./known.ts";
+import type { Tables } from "./tables.ts";
+import { add } from "./tables.ts";
 import { CAST_AS, WEARS } from "../../assets/cast.ts";
 import { skin } from "../theme/skin.ts";
 
@@ -57,7 +60,7 @@ function carriedStatus(): ArtStatus | null {
 export async function initAssets(
   c: Content,
   fetchStatus: () => Promise<ArtStatus | null> = async () => carriedStatus() ?? ((await fetchJson("status.json")) as ArtStatus | null),
-  fetchManifest: () => Promise<unknown> = async () => MANIFEST ?? (await fetchJson("manifest.json")),
+  fetchManifest: () => Promise<unknown> = async () => KNOWN.manifest ?? (await fetchJson("manifest.json")),
 ): Promise<void> {
   content = c;
   drawn.clear();
@@ -65,6 +68,32 @@ export async function initAssets(
   status = s ?? { style: skin.art, source: null, real: {}, standins: {} };
   manifest = parseManifest(m);
 }
+
+/** How often the page has learnt of more pictures: whoever draws by the tables draws again when it changes (App.tsx). */
+let learnt = 0;
+const ears = new Set<() => void>();
+export const timesLearnt = (): number => learnt;
+export const onLearnt = (fn: () => void): (() => void) => {
+  ears.add(fn);
+  return () => void ears.delete(fn);
+};
+
+/** The rest of the page's tables has come (parts.ts PICTURES): what was made from the first of them is made again. */
+export function learn(rest: Tables): void {
+  add(KNOWN, rest);
+  rows.clear();
+  for (const r of buildCatalog(noir.content)) rows.set(r.key, r);
+  status = carriedStatus() ?? status;
+  manifest = parseManifest(KNOWN.manifest) ?? manifest;
+  drawn.clear();
+  learnt++;
+  for (const fn of [...ears]) fn();
+}
+
+/** Whether every picture of a case is known: the opening's from the start, any other's once the rest of the tables has come. */
+export const knowsCase = (id: string): boolean => KNOWN.cases === null || KNOWN.cases.has(id);
+/** Whether every picture there is is known. */
+export const knowsAll = (): boolean => KNOWN.cases === null;
 
 async function fetchJson(file: string): Promise<unknown> {
   try {

@@ -9,6 +9,7 @@ import type { StageCue, StageProbe, StageProps } from "../../../../packages/shel
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
@@ -118,19 +119,20 @@ function makeWeather(first: Mood) {
 
 /** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
 function makeTold() {
-  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number }>();
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number }>();
   return {
     /** `came`: it joined a fight under way, so it is seen to get up. */
     set(t: number, id: string, next: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       if (f === undefined) {
-        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER }));
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER }));
         const fresh = new Drift(came && !still ? 1 : 0);
         fresh.send(t + 200, 0, 1300);
         f.numbers.set("fresh", fresh);
         return;
       }
       if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
+      if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
       for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
     },
@@ -139,10 +141,11 @@ function makeTold() {
     at(t: number, id: string, fell: number | undefined): Tells {
       const f = figures.get(id);
       if (f === undefined) return {};
-      const fed = t - f.fedAt;
+      const fed = t - f.fedAt, braced = t - f.bracedAt;
       return {
         ...Object.fromEntries([...f.numbers].map(([k, n]) => [k, n.at(t)])),
         fed: fed < 0 || fed > 3200 ? 0 : Math.min(1, fed / 350, (3200 - fed) / 900),
+        braced: braced < 0 || braced > 720 ? 0 : Math.min(1, braced / 90, (720 - braced) / 170),
         fallen: fell === undefined ? 0 : Math.min(1, Math.max(0, (t - fell) / 260)),
       };
     },
@@ -184,6 +187,7 @@ export function Crossing(props: StageProps) {
     let facts: StageProbe;
 
     function draw() {
+      end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
       const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
       const { w, h } = now.scene.rect, unit = 5 / h;
@@ -239,7 +243,7 @@ export function Crossing(props: StageProps) {
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
-      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().tier === 2).map((id) => `enemy/${id}`);
+      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       met = false;
       if (held) { director.snap(); fray.clear(); }
       draw();
@@ -250,6 +254,7 @@ export function Crossing(props: StageProps) {
       try { draw(); }
       catch (error) { active = false; console.warn("Using illustrated stage", error); fail(true); }
     };
+    const end = frameEnd(drawn);
     const graphics = graphicsOf(surface, clock, drawn);
     replay.setReach((who, target) => director.reachMs(who, target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
@@ -264,10 +269,10 @@ export function Crossing(props: StageProps) {
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
-      drawn();
+      end.ask();
     });
     update.current();
-    latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
@@ -278,7 +283,7 @@ export function Crossing(props: StageProps) {
       const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
-        drawn();
+        end.ask();
         previous = now;
         drew = true;
       }

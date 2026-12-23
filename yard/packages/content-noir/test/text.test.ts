@@ -2,14 +2,14 @@
 // upgraded. Units: operations and text (U2) renders; noir content (U6) encodes.
 
 import { describe, expect, it } from "vitest";
-import { cardDef, cardId, cardText, conditionText, flagId, relicDef, relicId, relicText, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, conditionText, enemyCount, enemyId, flagId, relicDef, relicId, relicText, upgradeText } from "@yard/core";
 import { noir } from "../src/index.ts";
 
 const tc = { game: noir, combat: null };
 
 const CARDS: readonly [string, string, string][] = [
-  ["jab", "Deal 6 damage.", "Deal 6 damage. This goes back to your hand."],
-  ["duck", "Gain 5 Block.", "Gain 5 Block. Next turn, gain 1 energy."],
+  ["jab", "Deal 6 damage.", "Deal 8 damage. This goes back to your hand."],
+  ["duck", "Gain 5 Block.", "Gain 7 Block. Next turn, gain 1 energy."],
   ["rough_up", "Deal 9 damage. Apply 1 Exposed.", "Deal 9 damage to all enemies. Apply 1 Exposed to all enemies."],
   ["snoop", "Scry 3. Draw 1 card.", "Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it."],
   ["sweet_talk", "Apply 2 Shaken.", "Apply 2 Shaken."],
@@ -17,7 +17,7 @@ const CARDS: readonly [string, string, string][] = [
   ["case_file", "Draw 2 cards.", "Costs 0. Draw 3 cards."],
   ["gumshoe", "Deal 4 damage. Gain 4 Block.", "Deal 7 damage. Gain Block equal to the damage dealt."],
   ["flurry", "Deal 3 damage 4 times.", "Deal 3 damage 4 times, and again for each 3 Grit you have."],
-  ["haymaker", "Deal 15 damage, plus 3 for each Grit you have. Spent: gain 1 Grit.", "Deal 15 damage, plus 3 for each Grit you have. If this defeats the target, deal damage to all enemies equal to what was left over. Spent: gain 1 Grit."],
+  ["haymaker", "Deal 15 damage, plus 3 for each Grit you have. Spent: gain 1 Grit.", "Deal 18 damage, plus 3 for each Grit you have. If this defeats the target, deal damage to all enemies equal to what was left over. Spent: gain 1 Grit."],
   ["bar_brawl", "Deal 4 damage to all enemies 3 times.", "Deal 4 damage to all enemies 3 times, and again for each Drunk you have."],
   ["dutch_courage", "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust.", "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Gain 1 energy. Exhaust."],
   ["paper_trail", "Deal 3 damage, plus 2 for each card you have scried this case.", "Deal 3 damage, plus 2 for each card you have scried this case. If you have scried 10 or more cards this case, Fill 2."],
@@ -69,4 +69,9 @@ describe("a flag's meaning reads as a clause inside a condition", () => {
     expect(conditionText(tc, { cond: "flag", flag: flagId("cufflink"), set: true })).toBe("if you took a cufflink off Mr. Ashworth's desk");
     expect(conditionText(tc, { cond: "flag", flag: flagId("letter_burned"), set: false })).toBe("unless the butler burned the letter");
   });
+});
+
+// More than one of a kind reads as a person says it: the line of who comes in read "2 Window Dummys".
+it.each([["committee_lady", "2 Committee Ladies"], ["hollow_man", "2 Dead Men"], ["goon", "2 Goons"]])("two of %s read %s", (id, says) => {
+  expect(enemyCount(tc, enemyId(id), 2)).toBe(says);
 });

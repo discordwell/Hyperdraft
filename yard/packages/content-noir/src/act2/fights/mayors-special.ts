@@ -4,10 +4,10 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, says, step, summon, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
-import { PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../flags.ts";
+import { PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, SURVEY_READ } from "../flags.ts";
 
 export const MAYORS_SPECIAL = caseId("the_mayors_special");
 /** Hale on the stump, with his own health and moves; he is drawn as himself. */
@@ -52,7 +52,7 @@ export const mayorsSpecial: Fight = {
     place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
     people: [],
-    enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO)],
+    enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO), later(RANG_BOSS, TORPEDO)],
     waves: [wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss)],
     // Somebody gets on at every halt, every other turn, until the book is read.
     scene: { name: "The Special", pattern: cycle([], [rolling, halt], [{ when: { swap: "stepFilled", step: BOOK }, from: halt, to: action("straight_through", "Straight Through", []) }]), at: { x: 0.2, lift: 0.42 } },
@@ -63,7 +63,7 @@ export const mayorsSpecial: Fight = {
           at: 0.34, pose: "book", startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }], onFill: [fleeAll(BANDSMAN), fleeAll(LADY), fleeAll(WISHER)],
           line: { who: { by: "enemy", enemy: HALE }, says: "Mr. Ashworth has been very generous to this city." },
         }),
-        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }] }),
+        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }], onFill: [heHesitates(HALE), exposes(HALE, 3)] }),
         step("defeat_hale_on_the_special", "Defeat Mayor Hale", [defeat(HALE)], { at: 0.36, pose: "boot" }),
       ),
     ],
@@ -73,8 +73,8 @@ export const mayorsSpecial: Fight = {
   leads: [],
   spot: { district: "flats", spot: [0.2, 0.3] },
   story: {
-    speaker: "augie", knows: [],
-    cracked: [],
+    speaker: "bust/bandsman", knows: [],
+    cracked: ["We kept playing till he hit the floor, mister. Nobody told us to stop."],
     hands: {},
   },
 };

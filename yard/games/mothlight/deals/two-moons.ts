@@ -14,6 +14,6 @@ export const TWO_MOONS: DealFile = {
   sets: Object.fromEntries(
     cards.flatMap((c) => (c.type === "junk" ? [] : (["base", "upgraded"] as const).map((side): [string, number] => [`cards.${c.id}.${side}.cost`, c[side].cost + DEARER]))),
   ),
-  // What makes a card happen twice does nothing here, and a second copy of a rule that only holds brings nothing.
-  leaves: [...["twins", "third", "smoulder"].map(cardKey), relicId("moth_candle")],
+  // What makes a card happen twice does nothing here, a second copy of a rule that only holds brings nothing, and no card costs nothing.
+  leaves: [...["twins", "third", "smoulder", "dance"].map(cardKey), relicId("moth_candle")],
 };

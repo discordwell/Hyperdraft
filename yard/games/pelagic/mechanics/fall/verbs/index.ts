@@ -10,11 +10,13 @@ import { cardId, createCard, gainPlace, healPlayer } from "../../../../../packag
 import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { cardByUid, wordsOf } from "../data.ts";
+import { cardByUid, wholeCost, wordsOf } from "../data.ts";
 import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
+import { costNow } from "../mana.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
+import { floorNow } from "../own.ts";
 import { castTrick } from "../play.ts";
 import { DID, LAST, SANK } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
@@ -22,14 +24,14 @@ import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
 import { gain, lay, unlay } from "./ground.ts";
-import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
+import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
 import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
 
 // ---- what a line hands a verb -------------------------------------------------------------------------------------------
 
-type Any = Body | CardRef | "kins" | "foes" | "everything" | null | undefined;
+type Any = Body | CardRef | "kins" | "foes" | "followers" | null | undefined;
 const mine = (x: Any): Follower | null => (isFollower(x) ? x : null);
 const foe = (x: Any): EnemyState | null => (isFoe(x) ? x : null);
 /** The card a thing is: its own number, or that of the card a follower came from. */
@@ -53,7 +55,7 @@ const cost = (c: Ctx, x: Any): number => {
   if (uid !== null) return costOf(c.es, uid);
   if (!isFollower(x)) return 0;
   const face = wordsOf(c.es.game, x.key, x.tier).face;
-  return face === null ? 0 : face.cost.generic + Object.values(face.cost.pips).reduce((n, k) => n + k, 0);
+  return face === null ? 0 : wholeCost(face.cost);
 };
 /** Her other followers that cost less than this. What has no card costs nothing. */
 const cheaperThan = (c: Ctx, most: number): readonly Follower[] => {
@@ -85,7 +87,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   heat: count((c) => sourcesOf(c.s, "heat")),
   yours: count((c) => c.s.followers.length),
   allgrown: count((c) => c.s.followers.reduce((n, f) => n + growthOf(c.s, f), 0)),
-  room: count((c) => fallTuning(c.es.game).floor - c.s.followers.length),
+  room: count((c) => floorNow(c.es, c.s) - c.s.followers.length),
   held: count((c) => Math.max(1, c.s.kept.length)),
   unspent: count((c) => c.s.mana.glow + c.s.mana.drift + c.s.mana.heat + c.s.mana.any + c.s.sources.filter((x) => !x.rested && x.colours.length === 2).length),
   turn: count((c) => c.es.enc.turn),
@@ -113,7 +115,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
   lastblow: now((c) => me(c) !== null && c.s.flags[LAST_BLOW] === me(c)!.id),
-  all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), everything: word("everything"), now: word("now"), fight: word("fight"),
+  all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), followers: word("followers"), now: word("now"), fight: word("fight"),
   // Of the event, and of what she named.
   me: now((c) => c.me), it: now((c) => c.it), sub: now((c) => c.sub ?? c.it), foe: now((c) => c.foe),
   host: now((c) => (me(c) === null ? null : hostOf(c.s, me(c)!))),
@@ -163,7 +165,9 @@ const spentAim = (c: Ctx, x: Any): number | null => {
 const raise = (c: Ctx, uid: number, quick: unknown): Follower => join(c.es, c.s, { card: uid }, { cause: c.cause, quick: Boolean(quick) });
 const sunkCards = (c: Ctx): readonly number[] => spentOf(c.es, c.s).filter((u) => kindOf(c.es, u) === "follower");
 const takeBack = (c: Ctx, uid: number | null): void => {
-  if (uid !== null && lies(c.es, uid, c.s) === "spent") moveCard(c.es, c.s, uid, "hand", c.cause);
+  if (uid === null || lies(c.es, uid, c.s) !== "spent") return;
+  moveCard(c.es, c.s, uid, "hand", c.cause);
+  tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, cause: c.cause });
 };
 /** Raises these one after another, from wherever each lies, as far as it is off the floor when it comes to it. */
 const raiseEach = (c: Ctx, uids: readonly number[], quick: unknown, then: (f: Follower) => void = () => {}): void => {
@@ -202,13 +206,17 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const key = uid === null ? "" : (cardByUid(c.es, uid)?.key ?? "");
     join(c.es, c.s, { key, power: 0, toughness: 3 }, { cause: c.cause });
   }),
-  joinfree: v("me copy", 1, (c, x, too) => {
-    if (isFollower(x)) {
-      if (too && stands(c.s, x)) copy(c.es, c.s, x, c.cause);
-      return;
+  // With `n`, one of a name for each `n`, the first in order that is off the floor: every copy hears the same sinking.
+  joinfree: v("me n", 1, (c, x, n) => {
+    const uid = isFollower(x) ? null : cardIn(x);
+    if (uid === null || lies(c.es, uid, c.s) === "floor") return;
+    if (n !== undefined) {
+      const { key, tier } = cardByUid(c.es, uid)!;
+      const came = `came.${key}.${tier}`;
+      if (c.s.flags[came] === whole(n)) return;
+      c.s.flags[came] = whole(n);
     }
-    const uid = cardIn(x);
-    if (uid !== null && lies(c.es, uid, c.s) !== "floor") raise(c, uid, false);
+    raise(c, uid, false);
   }),
   copyjoin: v("me full", 1, (c, x, full) => void (isFollower(x) && copy(c.es, c.s, x, c.cause, { growth: Boolean(full) }))),
   ghostcopy: v("temp", 0, (c, temp) => {
@@ -248,7 +256,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   // ---- one body and another
   board: v("me on", 2, (c, x, on) => void (isFollower(x) && isFollower(on) && board(c.es, c.s, x, on))),
-  fuse: v("most", 0, (c, most = 2) => fuse(c.s, named(c).slice(0, whole(most)))),
+  fuse: v("most", 0, (c, most = 2) => fuse(c.es, c.s, named(c).slice(0, whole(most)), c.cause)),
   hatch: v("full", 0, (c, full) => {
     const b = biggest(c.es, c.s);
     if (b === null) return;
@@ -338,11 +346,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (draws) draw(c.es, c.s, back.length, c.cause);
   }),
   escape: v("free", 0, (c, free) => void (me(c) !== null && lift(c.es, c.s, me(c)!, c.cause, { n: free ? FREE : 0, from: c.es.enc.turn + 1, until: c.es.enc.turn + 1 }))),
-  riseturn: v("b", 1, (c, b) => {
-    if (!isFollower(b)) return;
-    topOf(c.s, b).rise = true;
-    given(c, "rise", 1, b);
-  }),
+  rise: v("b", 1, (c, b) => void (isFollower(b) && rise(c.es, c.s, b, c.cause))),
   // ---- doing again
   again_joins: v("turns", 1, (c, turns) => {
     for (const f of [...allMine(c.s)])
@@ -386,12 +390,6 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (!isFollower(b)) return;
     for (const e of x === "kins" ? [...kinOf(c.es)] : isFoe(x) && isKin(c.es, x) ? [x] : []) if (e.hp > 0) strikeNow(c.es, c.s, b, c.cause, { at: e.uid, unhurt: true });
   }),
-  // Her biggest, and each that has grown.
-  fight_grown: v("kin", 1, (c, x) => {
-    if (!isFoe(x) || !isKin(c.es, x)) return;
-    const big = biggest(c.es, c.s);
-    for (const f of c.s.followers.filter((o) => o === big || growthOf(c.s, o) > 0)) if (x.hp > 0) strikeNow(c.es, c.s, f, c.cause, { at: x.uid, unhurt: true });
-  }),
   morestrike: v("b n", 2, (c, b, n) => {
     if (!isFollower(b)) return;
     topOf(c.s, b).more += whole(n);
@@ -429,10 +427,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   hurt: v("b n", 2, (c, b, n) => void (isFollower(b) && hurt(c.es, c.s, b, whole(n), c.cause))),
   sting: v("x n", 2, (c, x, n) => {
     const by = c.foe === null ? undefined : { e: c.foe.uid as number };
-    if (x === "foes" || x === "everything" || x === "kins") {
+    if (x === "followers") for (const f of [...c.s.followers]) sting(c.es, c.s, f, whole(n), c.cause);
+    else if (x === "foes" || x === "kins") {
       if (x !== "kins" && hunterOf(c.es) !== null) sting(c.es, c.s, hunterOf(c.es)!.uid, whole(n), c.cause);
       for (const e of kinOf(c.es)) sting(c.es, c.s, e.uid, whole(n), c.cause);
-      if (x === "everything") for (const f of [...c.s.followers]) sting(c.es, c.s, f, whole(n), c.cause);
     } else if (isFoe(x)) sting(c.es, c.s, x.uid, whole(n), c.cause);
     else if (isFollower(x)) sting(c.es, c.s, x, whole(n), c.cause, by);
   }),
@@ -469,8 +467,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   feast: v("stays", 0, (c, stays) => {
     const n = c.s.fall;
-    for (const f of [...c.s.followers]) gulp(c.es, c.s, f, n, c.cause, "gulp", true);
-    if (!stays) c.s.fall = Math.max(0, c.s.fall - n);
+    let ate = false;
+    for (const f of [...c.s.followers]) ate = gulp(c.es, c.s, f, n, c.cause, "gulp", true) > 0 || ate;
+    // With nobody to eat it, it lies where it was.
+    if (!stays && ate) c.s.fall = Math.max(0, c.s.fall - n);
   }),
   grow: v("b n", 2, (c, b, n) => {
     if (isFollower(b)) grow(c.es, c.s, b, whole(n), c.cause);
@@ -519,7 +519,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s), "trick"))),
   alltricks: v("free", 0, (c, free) => {
     for (const uid of [...spentOf(c.es, c.s)]) if (kindOf(c.es, uid) === "trick") takeBack(c, uid);
-    if (free) c.s.flags[NEXT_FREE] = 1;
+    if (!free) return;
+    c.s.flags[NEXT_FREE] = 1;
+    given(c, "free", 1);
   }),
   spend: v("n", 1, (c, n) => {
     let k = 0;
@@ -532,7 +534,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   comeback: v("yes", 1, (c, yes) => {
     const uid = cardIn(c.me as Any);
-    if (uid !== null && yes) moveCard(c.es, c.s, uid, "hand", c.cause);
+    if (uid === null || !yes) return;
+    moveCard(c.es, c.s, uid, "hand", c.cause);
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, cause: c.cause });
   }),
   wait: v("n half", 1, (c, _n, half) => {
     const uid = cards(c).find((u) => lies(c.es, u, c.s) === "hand") ?? dearest(c.es, handOf(c.es));
@@ -553,11 +557,13 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   cheaper: v("x n", 2, (c, x, n) => {
     const uid = cardIn(x);
-    if (uid !== null) cheaper(c.es, c.s, uid, { n: whole(n), until: null });
+    if (uid === null) return;
+    cheaper(c.es, c.s, uid, { n: whole(n), until: null });
+    if (lies(c.es, uid, c.s) === "hand") tell(c.es, c.s, FALL_EV.given, wholeCost(costNow(c.es, c.s, uid)), { who: { c: uid }, cause: c.cause, gives: "costs" });
   }),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
-    if (uid !== null) c.s.flags[`${SAILS}${uid}`] = 1;
+    if (uid !== null && !Object.keys(c.s.flags).some((k) => k.startsWith(SAILS))) c.s.flags[`${SAILS}${uid}`] = 1;
   }),
   // ---- sources and mana
   mana: v("n colour", 1, (c, n, colour) => gain(c.es, c.s, Math.min(whole(n), 999), c.cause, colour as Colour | undefined)),
@@ -577,7 +583,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   // Two of a word: she takes `n` of her sources back (it says how many went), or (Whale Tooth) this follower keeps a share of its growth.
   carry: v("n share", 1, (c, n, share) => {
     if (isFollower(n)) {
-      if (n.card !== null) c.s.flags[`${NEXT_GROW}${n.card}`] = Math.floor(n.growth * Number(share ?? 1));
+      const kept = Math.floor(n.growth * Number(share ?? 1));
+      if (n.card !== null) c.s.flags[`${NEXT_GROW}${n.card}`] = kept;
+      if (n.card !== null && kept > 0) tell(c.es, c.s, FALL_EV.given, kept, { who: { f: n.id }, cause: c.cause, gives: "next" });
       return 0;
     }
     let k = 0;
@@ -613,19 +621,21 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   rungrow: v("n", 1, (c, n) => {
     const uid = cardIn(c.me as Any);
-    if (uid !== null) c.s.flags[`${RUN_GROW}${uid}`] = whole(n);
+    if (uid === null) return;
+    c.s.flags[`${RUN_GROW}${uid}`] = whole(n);
+    tell(c.es, c.s, FALL_EV.given, whole(n), { who: { f: me(c)!.id }, cause: c.cause, gives: "run" });
   }),
 };
 
 /** A cost taken off that leaves nothing to pay. */
-const FREE = 99;
+export const FREE = 99;
 /** How often she has played a card this fight that counts it (Jet), by its number: play.ts counts, once the play is over. */
 export const PLAYED = "played ";
 /** The next trick that costs mana costs nothing (Everything She Knows). */
 export const NEXT_FREE = "nextfree";
 /** Mana more each turn, for the fight (Grave Goods). */
 export const MORE_MANA = "moremana";
-/** A card that comes back to her hand as her next turn starts, for 1 less, by its number (Torn Sail). */
+/** The one card that comes back to her hand as her next turn starts and costs nothing that turn, by its number (Torn Sail). */
 export const SAILS = "sail ";
 /** What a card has grown for the rest of the run (Greenland Shark), and for the next fight it joins (Whale Tooth), by its number: the run takes both as the fight closes (state.ts `wonGrowth`). */
 export const RUN_GROW = "rungrow ";
@@ -659,5 +669,8 @@ function biggestSunkLast(c: Ctx): number | null {
 /** A kin as a card with its body, made for this fight or for the run. The pack has one for each kin, under the kin's own id. */
 function kinCard(c: Ctx, e: EnemyState, lifetime: "encounter" | "run"): number | null {
   const id = cardId(e.enemy);
-  return c.es.game.content.cards[id] === undefined ? null : (createCard(c.es.run, id, 0, lifetime, gainPlace(c.es.state)) as number);
+  if (c.es.game.content.cards[id] === undefined) return null;
+  const card = createCard(c.es.run, id, 0, lifetime, gainPlace(c.es.state));
+  if (lifetime === "run") c.es.log.emit({ e: "cardGained", card, def: id, tier: 0, lifetime });
+  return card as number;
 }

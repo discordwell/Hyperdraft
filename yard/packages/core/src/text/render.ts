@@ -29,6 +29,8 @@ import { attackNow, hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
+import { SYMBOLS } from "../symbols.ts";
+import { symbolsSeen } from "../engine/triggers.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
@@ -60,6 +62,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   if (face.keywords.includes("steady")) parts.push("Never misses.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
+  if (face.returns === "stepFilled") parts.push("Whenever a step fills, this comes back to your hand and costs nothing until you use it.");
   if (face.keywords.includes("both")) parts.push("Has Both.");
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
@@ -126,18 +129,54 @@ export type PartCtx = (part: number) => TextCtx;
 export function effectSentences(at: PartCtx, effect: Effect): string[] {
   const out: string[] = [];
   let prev: Op | null = null;
-  for (const item of groups(effect)) {
+  const parts = effect.length > 0 && at(0).combat?.ctx.misses === true ? missedParts(effect) : effect.map((op, part) => ({ op, part }));
+  const tcOf = (i: number): TextCtx => at(parts[i]!.part);
+  for (const item of groups(parts.map((p) => p.op))) {
     if (item.kind === "statuses") {
-      out.push(sentence(statusGroupText(at(item.at), item.ops, (k) => at(item.at + k))));
+      out.push(sentence(statusGroupText(tcOf(item.at), item.ops, (k) => tcOf(item.at + k))));
       prev = item.ops[item.ops.length - 1]!;
       continue;
     }
     const op = item.op;
-    const tc = at(item.at);
+    const tc = tcOf(item.at);
     out.push(op.op === "if" ? ifSentence(tc, op, prev) : sentence(opText(tc, op)));
     prev = op;
   }
   return out;
+}
+
+/**
+ * What is left of an attack that will miss (rule 167), each operation with its part: "miss" once, where its first damage
+ * stands, and the rest of what it does. A hit after that one, and what waits for a hit to defeat somebody, say nothing.
+ */
+function missedParts(effect: Effect): { readonly op: Op; readonly part: number }[] {
+  const out: { op: Op; part: number }[] = [];
+  let said = false;
+  effect.forEach((op, part) => {
+    const hit = damageIn(op);
+    if (hit !== null && !said) {
+      said = true;
+      out.push({ op: hit, part });
+    }
+    out.push(...unhit([op]).map((left) => ({ op: left, part })));
+  });
+  return out;
+}
+
+/** The first damage an operation deals at once: itself, or a part of either way of it. */
+function damageIn(op: Op): Op | null {
+  const within: Effect = op.op === "if" ? [...op.then, ...op.else] : op.op === "repeat" ? op.effect : [];
+  return op.op === "damage" ? op : within.reduce<Op | null>((found, o) => found ?? damageIn(o), null);
+}
+
+/** The effect without its damage, and without what waits for that damage to defeat the target. */
+function unhit(effect: Effect): Op[] {
+  return effect.flatMap((op): Op[] => {
+    if (op.op === "damage" || (op.op === "if" && op.cond.cond === "targetDefeated")) return [];
+    if (damageIn(op) === null) return [op];
+    if (op.op === "repeat") return [{ ...op, effect: unhit(op.effect) }].filter((o) => o.effect.length > 0);
+    return op.op === "if" ? [{ ...op, then: unhit(op.then), else: unhit(op.else) }].filter((o) => o.then.length + o.else.length > 0) : [op];
+  });
 }
 
 /** A foe's move in a fight: each part read from the state the parts before it leave (rule 68). Any other effect: as `tc` is. */
@@ -238,6 +277,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "targetAtMost":
+      return `if the target has ${quantity(tc, cond.health, () => "health", { after: "or less" }).replaceAll("on the target", "on it")}`;
     case "targetHurt":
       return "if the target has half its health or less";
     case "targetAboutToAttack":
@@ -334,6 +375,13 @@ function sameJson(a: unknown, b: unknown): boolean {
 
 function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null): string {
   const then = clauses(tc, op.then);
+  // Both ways come to the same as it stands: it is said once, with no condition.
+  if (op.else.length > 0 && clauses(tc, op.else) === then) return `${capitalize(then)}.`;
+  // Only its other way does anything: "Unless the target has half its health or less, apply 6 Bleeding."
+  if (op.then.length === 0) {
+    const cond = conditionText(tc, op.cond);
+    return `${cond.startsWith("unless ") ? cond.replace("unless ", "If ") : cond.replace("if ", "Unless ")}, ${clauses(tc, op.else)}.`;
+  }
   if (op.cond.cond === "paired") {
     if (op.else.length === 0) {
       return `Paired: ${more(tc, op.then, prev) ?? then}.`;
@@ -365,6 +413,11 @@ function more(tc: TextCtx, then: Effect, prev: Op | null): string | null {
   const rest = then.length === 1 ? "" : ` and ${clauses(tc, then.slice(1))}`;
   if (op.op === "damage" && prev.op === "damage") {
     if (prev.times !== 1 || !sameJson({ ...op, times: 1 }, prev) || typeof op.times !== "number") return null;
+    // Hits that land otherwise than they read (Soldier Dace feels one a turn) are said as they land, not as the same again.
+    if (tc.combat?.landed !== undefined) {
+      const { landed: _landed, landedBy: _by, ...combat } = tc.combat;
+      if (opText(tc, op) !== opText({ ...tc, combat }, op)) return null;
+    }
     return `${opText(tc, { ...op, times: 1 })} ${op.times === 1 ? "again" : `${times(op.times)} more`}${rest}`;
   }
   const n = op.op === "block" ? op.amount : op.op === "draw" || op.op === "gainEnergy" || op.op === "gainGrit" ? op.n : null;
@@ -387,7 +440,9 @@ export function passivesText(tc: TextCtx, passives: Passives): string {
 }
 
 /** A trigger in words. What it does only on a condition is a sentence of its own: "..., gain 3 Block for each enemy about to attack. If no enemy is about to attack, draw 1 card." */
-export function triggerText(tc: TextCtx, trigger: Trigger): string {
+export function triggerText(now: TextCtx, trigger: Trigger): string {
+  // It counts the hand and the room of a turn to come, never the ones you are looking at.
+  const tc: TextCtx = trigger.on === "turnStart" && now.combat !== null ? { ...now, combat: { ...now.combat, countsUnknown: true } } : now;
   const at = trigger.effect.findIndex((op, i) => i > 0 && op.op === "if");
   if (at === -1) return triggerSentence(tc, trigger);
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
@@ -439,6 +494,8 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       return `When the meter fills, ${cond}${body}.`;
     case "cardSpent":
       return `Whenever you spend ${spent ?? "a card"}, ${cond}${body}.`;
+    case "symbolSpent":
+      return `The first time you spend each symbol, ${cond}${body}${stillToCome(tc)}.`;
     case "turnEnd":
       return `At the end of your turn, ${cond}${body}.`;
     case "hunch":
@@ -466,6 +523,16 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
     case "mech":
       return `When ${trigger.ev}, ${cond}${body}.`;
   }
+}
+
+/** What a Habit in play still waits for a first of (the `symbolSpent` hook), in brackets; nothing for a card anywhere else. */
+function stillToCome(tc: TextCtx): string {
+  const es = tc.combat?.es;
+  const source = tc.combat?.ctx.source;
+  if (es === undefined || source?.src !== "card" || !es.enc.piles.habits.includes(source.card)) return "";
+  const seen = symbolsSeen(es, { src: "habit", card: source.card });
+  const left = SYMBOLS.filter((s) => !seen.includes(s));
+  return left.length === 0 ? " (you have spent them all)" : ` (${andList(left)} still to come)`;
 }
 
 /** Rule 29's numbers where the content gives none. */
@@ -530,7 +597,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `Whoever comes in first comes ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":
@@ -593,7 +660,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
     case "restAndStudy":
       return `When you ${w.dayOffName.rest.toLowerCase()}, you also ${w.dayOffName.study.toLowerCase()}.`;
     case "goldTimes":
-      return `Fights pay ${mod.set ?? 1 + delta} times the ${moneyWord(w)}.`;
+      return `Fights pay ${(mod.set ?? 1 + delta) * 2 === 1 ? "half" : `${mod.set ?? 1 + delta} times`} the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":
@@ -608,10 +675,12 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
 
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
- * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 cases".
+ * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases".
  */
 export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1): string {
-  const fight = encounterWord(wordsOf(tc.game));
+  const w = wordsOf(tc.game);
+  const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
+  const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
   return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
 }
 

@@ -15,22 +15,21 @@
 // the closing-in hit, Dead Hang, a Bailiff in every fight while she owes, a feat that lets a debt go.)
 
 import type { CaseDef, EncounterView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { cardId, caseId, createLog, gameForRun, needsTarget, newRun, observe, relicId, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { cardId, caseId, createLog, dealsOf, gameForRun, needsTarget, newRun, observe, relicId, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
 import { CARD_KEYS, fight as fightId, foe } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
-import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { armOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, Kind } from "../mechanics/types.ts";
-import { BLESSINGS_OF, DEBT, KINDS } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, KINDS } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -186,11 +185,11 @@ export const facts: FactsTable<Shape> = {
 
 /**
  * A new run's seed. For a player who has started a run before, it opens on the Levy's cold open, Boots on the Stair (three troopers on
- * the stair), with a first hand of a Boneless and four Ollies, so a line of three is the first turn's (`compose:fight`).
+ * the stair), with tricks and plain cards in the first hand, so a line of three is the first turn's (`compose:fight`).
  * Its first row of the map offers a Rest, a fight, a Stash and the Shop side by side, and its Act 1 offers a hard fight
  * beside a plain one further on.
  */
-export const RUN_SEED = 22;
+export const RUN_SEED = 40;
 
 /** The seed of every fight a moment enters (`enter`). A moment's deck of five is dealt whole by the first hand on any seed. */
 export const ENTER_SEED = 1000;
@@ -399,14 +398,6 @@ function withEnergy(s: S): S {
  */
 type Setup = { readonly variant: string | null; readonly deck?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly owes?: readonly BlessingId[]; readonly paid?: readonly BlessingId[] };
 
-/** A blessing's god in the game's arm (debt/blessings.ts); a blessing the arm lacks is a missed moment. */
-function godOfBlessing(g: Game, id: BlessingId): Kind {
-  const arm = armOf(g);
-  const god = blessingsOf(arm, debtTuning(g)).find((b) => b.id === id)?.god;
-  if (god === undefined) throw new Missed(`the ${arm} arm has no blessing ${id}`);
-  return god;
-}
-
 /**
  * The debt's run state as a run's stops leave it (types.ts `DebtRun`): the blessings `paid` first, each debt let go by a
  * feat; then those she `owes`, each a debt still owed. Each is taken in the act its place in that order
@@ -414,7 +405,7 @@ function godOfBlessing(g: Game, id: BlessingId): Kind {
  */
 function owing(g: Game, owes: readonly BlessingId[], paid: readonly BlessingId[] = []): DebtRun {
   const perAct = Math.max(1, debtTuning(g).perAct);
-  const blessings = [...paid, ...owes].map((id, i) => ({ id, god: godOfBlessing(g, id), act: 1 + Math.floor(i / perAct), debt: i + 1, awake: true }));
+  const blessings = [...paid, ...owes].map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + Math.floor(i / perAct), debt: i + 1 }));
   return {
     blessings,
     owed: blessings.slice(paid.length).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
@@ -423,7 +414,6 @@ function owing(g: Game, owes: readonly BlessingId[], paid: readonly BlessingId[]
     nextId: blessings.length + 1,
     offer: null,
     offers: [],
-    receipts: [],
   };
 }
 
@@ -797,7 +787,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("ending-lost", s);
   });
 
-  // A debt at Act 1's boss (synthesis 7.1, the session arm): a blessing of the Carver taken, so his Bailiff walks in on
+  // A debt at Act 1's boss (synthesis 7.1): a blessing of the Carver taken, so his Bailiff walks in on
   // the first turn beside the Pay Wagon; spins built to four over the turns it takes, the counter under the bar saying
   // how many more as it comes within reach; the 720 on the bar to land (`compose:boss`); landed, the feat lets the debt
   // go (LN263, LN498) and the gods say the owner's line.
@@ -858,7 +848,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("line-held", asDrawn(s));
   });
 
-  // A Bailiff in a plain fight while she owes (the session arm: every fight until the debt is paid).
+  // A Bailiff in a plain fight while she owes (every fight until the debt is paid).
   moment("a Bailiff comes in", () => {
     const s = at("a1_first_boots", { owes: ["callus"] });
     if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("no Bailiff stands for the debt");
@@ -892,9 +882,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("seized", s);
   });
   moment("Sand", () => {
+    // He comes down once his people are off the floor.
     let s = withHealth(at("a3_boss"), TOUGH);
+    const his = (x: S): boolean => encOf(x)?.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss") === true;
+    for (let i = 0; i < 8 && inFight(s) && !his(s); i++) s = turn(worn(s));
     for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
-    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in four turns");
+    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in his first four turns");
     push("sand", asDrawn(build(s, 2)));
   });
 
@@ -931,10 +924,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("the Last Park", () => {
     const g = gameForRun(game, variant === null ? {} : { tuning: variant });
     const perRun = debtTuning(g).perRun;
-    const arm = armOf(g);
     const each = Math.ceil(perRun / KINDS.length);
-    const eight = KINDS.flatMap((k) => (BLESSINGS_OF[arm] as readonly BlessingId[]).filter((id) => godOfBlessing(g, id) === k).slice(0, each)).slice(0, perRun);
-    if (eight.length < perRun) throw new Missed(`the ${arm} arm has ${eight.length} blessings to hold, not ${perRun}`);
+    const eight = KINDS.flatMap((k) => BLESSINGS.filter((id) => blessingDef(id).god === k).slice(0, each)).slice(0, perRun);
+    if (eight.length < perRun) throw new Missed(`there are ${eight.length} blessings to hold, not ${perRun}`);
     const deck = KINDS.flatMap((k) => tricksOf(k).slice(0, 3).flatMap((c) => [c, c, c]));
     const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
     push("last-ask", asked);
@@ -986,6 +978,19 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       if (encOf(out)?.enemies.some((e) => e.enemy === foe("receiver")) !== true) throw new Missed("Velvet hit at 1 brought no Receiver");
       push("last-receiver", out);
     });
+  });
+
+  // The boards (deals/), as a player who has won on Hard meets them: on the new-run page and on a won run's, each one's
+  // first fight with a trick in the line, and a run lost on the one of the longest name.
+  moment("the boards", () => {
+    out.push({ id: "new-run-boards", tags: ["page:newRun", DEALS_TAG], save: null });
+    const won = out.find((f) => f.id === "ending-down-4");
+    const lost = out.find((f) => f.id === "ending-lost");
+    if (won === undefined || lost === undefined) throw new Missed("no ending to stand the boards on");
+    push("ending-boards", stateUnder(game, won.save as S, null, "hard"), [`${ENDING_TAG}:a4-down`, `${ENDING_SEEN_TAG}:3`, DEALS_TAG]);
+    const boards = dealsOf(game);
+    for (const b of boards) push(`board-${b.id}`, build(engine.newRun({ seed: runSeed, difficulty: "hard", variant: b.tuning }, engine.profiles.fresh), 1));
+    push("ending-lost-board", stateUnder(game, lost.save as S, boards.reduce((a, b) => (b.name.length > a.name.length ? b : a)).tuning, "hard"));
   });
 
   // Every fight of the pack, by act: its first turn, entered from a new run. The wiring check holds each to a frame tagged

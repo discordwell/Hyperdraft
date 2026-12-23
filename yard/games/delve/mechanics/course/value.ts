@@ -26,10 +26,11 @@ import type { OneMore } from "../noise/index.ts";
 import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
+import { moveHit } from "./foes/hits.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, freeBeside, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -231,21 +232,16 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
   // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
-  const extra = (c.extra ?? 0) + oreCarried(c.foes);
+  const extra = (c.extra ?? 0) + oreCarried(c.foes) - (c.burnt ?? 0);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
 
-/** The blocks a Lake Eel's Shock is read at where no row says (2026-12-22): most of the caves' five, with a gap left. */
-const LIKELY_STRETCH = 3;
-
-/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits), on Hard at Hard's sizes. */
+/** A foe's hits a turn on average over its pattern's moves (`moveHit`), on Hard at Hard's sizes. */
 function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
   if (def === undefined) return 0;
   const moves = def.pattern.actions;
-  let sum = 0;
-  for (const a of moves) for (const op of (difficulty === "hard" ? a.hardEffect : undefined) ?? a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1) * (op.flags?.includes("stretch") === true ? LIKELY_STRETCH : 1);
-  return sum / moves.length;
+  return moves.reduce((sum, a) => sum + moveHit(a, difficulty), 0) / moves.length;
 }
 
 /**
@@ -305,12 +301,13 @@ function reached(where: "next" | "right", thing: Built, len: number): number {
 
 /**
  * The blocks a Temper lifts edges in (A3 r1 B1): those to its right on its block, every block from beside the course,
- * less the blocks a thing standing holds, where no edge can be laid.
+ * less the blocks a thing standing holds, where no edge can be laid. `nextAlone`: a deal's Temper, which lifts the next card.
  */
-function temperRoom(thing: Built, c: CourseState): number {
+function temperRoom(thing: Built, c: CourseState, nextAlone: boolean): number {
   const from = thing.at < 0 ? 0 : thing.at + thing.width;
+  const to = nextAlone ? Math.min(c.len, from + 1) : c.len;
   let n = 0;
-  for (let x = from; x < c.len; x++) if (!c.built.some((b) => b !== thing && b.at >= 0 && b.at <= x && x < b.at + b.width)) n++;
+  for (let x = from; x < to; x++) if (!c.built.some((b) => b !== thing && b.at >= 0 && b.at <= x && x < b.at + b.width)) n++;
   return n;
 }
 
@@ -328,17 +325,13 @@ function givenAt(r: Reading): number {
   return FOLD_LAID * r.c.built.filter((x) => onCourse(x) && r.data(x.card).wall !== undefined).reduce((n, w) => n + freeBeside(r.c, w), 0);
 }
 
-/** The free blocks next to a thing on the course: none, one or two. */
-const freeBeside = (c: CourseState, w: Built): number =>
-  [w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width)).length;
-
 /**
  * HP a standing Fold yields at one Work (2.4): what the cards laid next to the walls give them (`foldGives` times its M),
  * struck at `who` and held against the coming hits. A3 r1 cap 5: under `foldCopies` "add" every Fold standing yields its own.
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const given = givenAt(r) * foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
-  return FOE_HP * given * targets(op.who, r.b) + Math.min(given, r.b.threat);
+  return (op.who === null ? 0 : FOE_HP * given * targets(op.who, r.b)) + Math.min(given, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
@@ -693,6 +686,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
   // A4 r2 (LN456): the edges Temper counts, as `temperBar` decides (standing.ts `counted`); no card marks one.
   const temperCounts = (cd: CourseCardData, tier: number): boolean => counted({ kind: cd.kind, tier }, t, starter, c.seam.metal);
   const tempers = c.built.filter((x) => data(x.card).ops.some((o) => o.op === "edgeTier"));
+  const nextAlone = (x: Built): boolean => data(x.card).ops.some((o) => o.op === "edgeTier" && o.at === "next");
   if (leaf.temperTerm > 0 && tempers.length > 0) {
     const draws = drawShare(es, c, t, temperCounts);
     if (draws > 0) {
@@ -704,7 +698,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       let tiers = 0;
       let room = 0;
       for (const tp of tempers) {
-        const right = temperRoom(tp, c);
+        const right = temperRoom(tp, c, nextAlone(tp));
         const lift = temperTiers(t, Math.min(right, inHand), false);
         tiers = t.temperCopies === "add" ? tiers + lift : Math.max(tiers, lift);
         room = Math.max(room, right);
@@ -735,7 +729,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       foldPaid = t.foldCopies !== "add";
     }
     // A3 r1 (bold B1): a Temper on its block is paid only while blocks to its right are free for the edges it lifts.
-    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c) > 0) {
+    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c, nextAlone(thing)) > 0) {
       road += 2 * leaf.roadBonus.edge;
       temperPaid = t.temperCopies !== "add";
     }

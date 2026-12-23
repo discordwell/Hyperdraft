@@ -3,6 +3,8 @@
 // Nothing here animates: hover and focus are cuts, and every motion of a game
 // event comes from the effects layer on the replay's clock.
 
+import { PAYS } from "../shared/layout/encounter.ts";
+
 export const ENCOUNTER_CSS = `
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
@@ -44,8 +46,8 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
-.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); padding: calc(6 * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
-.enc-pays-list .enc-pays { justify-content: space-between; }
+.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(${PAYS.gap} * var(--u)); padding: calc(${PAYS.pad} * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
+.enc-pays-list .enc-pays { justify-content: space-between; height: calc(${PAYS.line} * var(--u)); }
 .enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
 .enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
@@ -57,8 +59,9 @@ export const ENCOUNTER_CSS = `
 .enc-tune-next { display: inline-flex; align-items: center; gap: 0.25em; margin-left: 0.2em; color: var(--paper); opacity: 0.85; }
 /* Your cards in his hands, and his hand on one of yours (Holds.tsx). */
 .enc-holds { position: absolute; left: 0; bottom: calc(100% + 4px); display: flex; flex-wrap: wrap-reverse; width: max-content; max-width: 150%; pointer-events: auto; }
-.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; white-space: nowrap; }
-.enc-held-cost { width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
+.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; white-space: nowrap; max-width: 100%; box-sizing: border-box; }
+.enc-held-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
 .enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
@@ -95,6 +98,9 @@ export const ENCOUNTER_CSS = `
 }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
+/* Gone by and never filled: as one that waits, struck through. */
+.enc-tile[data-tone="over"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
+.enc-tile[data-tone="over"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--on-step-wait) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)); }
 .enc-tile[data-tone="done"] { background: var(--step-done); color: var(--on-step-done); border: 2px solid var(--on-step-done); --cut: var(--step-done); }
 .enc-tile[data-tone="lost"] { background: var(--chip-harm); color: var(--on-chip-harm); border: 2px solid var(--chip-harm-rim); --cut: var(--chip-harm); }
 .enc-tile[data-tone="optional"] { background: none; color: var(--step-join); border: 2px dashed var(--step-join); --cut: var(--step-band); }
@@ -102,6 +108,18 @@ export const ENCOUNTER_CSS = `
 .enc-optional { align-items: center; gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); border: calc(3 * var(--u)) dotted var(--step-join); border-radius: calc(9 * var(--u)); }
 .enc-optional .enc-tile[data-tone="optional"] { border-color: transparent; }
 .enc-optional[data-done="true"] { border-style: solid; border-color: var(--on-step-done); }
+/* Open, it is pressed to go first: its frame lights under the pointer and while a symbol it takes is held or staged for the
+   case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
+.enc-optional[data-control] { position: relative; cursor: pointer; }
+.enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 16%, transparent); border-color: var(--paper); }
+.enc-optional[data-wanted="true"] { border-color: var(--spot); }
+.enc-optional[data-selected="true"] { border-style: solid; border-color: var(--spot); }
+.enc-optional[data-hot="true"] { border-style: solid; border-color: var(--spot); background: color-mix(in srgb, var(--spot) 26%, transparent); }
+.enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+.enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
+.enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
+.enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
+.enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
 .enc-tile-name { font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; }
@@ -135,9 +153,6 @@ export const ENCOUNTER_CSS = `
 .enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-10 * var(--u)); right: calc(-6 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
 .enc-gap { width: calc(6 * var(--u)); }
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
-button.enc-first { align-self: center; min-height: 0; width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-button.enc-first[data-selected="true"] { background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
-button.enc-first[data-wanted="true"] { outline: calc(3 * var(--u)) solid var(--spot); outline-offset: calc(2 * var(--u)); }
 /* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's
    face, the boxes, and at its end what a full track costs, on the red that costs you. */
 .enc-meter {
