@@ -36,7 +36,7 @@ export const glowCards: CardDef[] = [
     "Draw $0. While your lantern is lit, put out a light and gain $1.1.", { burns: true }),
   habit("vigil", "Night Watch", "rare", 1, () => [block(6)], (up) => [
     // It paid an energy more each time, and with 8 to 14 of them no turn was hard to end on 1 (three guests, 2026-12-23).
-    on("dusk", up ? [next(oil(1), draw(scale(own("watched"), 2))), does("watch")] : [next(oil(1), draw(2))], sparked),
+    on("dusk", [next(oil(1 + up), draw(2))], sparked),
   ],
     "Gain $0. End your turn with 1 energy: next turn, gain $t0.0.0 and draw $t0.0.1."),
   habit("smoulder", "Smoulder", "rare", 0, () => [], (up) => [rule("asOne", 0), ...(up ? [] : [on("empty", [does("shadow")])])],

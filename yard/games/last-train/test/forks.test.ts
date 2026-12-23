@@ -11,8 +11,8 @@ import type { ActionKey, Game, GameEvent, GameState, LogEntry } from "../../../p
 import { cloneState, contentAt, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FITTING_KEYS } from "../content/keys.ts";
 import type { CardKey } from "../content/keys.ts";

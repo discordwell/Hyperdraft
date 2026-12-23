@@ -14,7 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import type { MotionLevel } from "../../../../packages/shell/src/stage/rig.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";

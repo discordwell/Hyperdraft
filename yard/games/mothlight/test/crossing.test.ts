@@ -96,6 +96,7 @@ it("uses Block already built and the Block on Breakwater itself, without consumi
 
 it("Sea Wall throws the Block a Wick trigger granted too, once it has absorbed the hit", () => {
   const open = fight(["anchor", "wall", "fold"], { relics: ["clock", "star"], room: "1_steps", foes: [400] });
+  enc(open).player.energy -= 1;
   const set = play(open, "play:1", "play:2", "play:3");
   const next = play(set, "endTurn:");
   // From two cards, and from Flame twice, the second as the turn ends.

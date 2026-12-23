@@ -3,7 +3,7 @@
 // holder of the state; everything here is a function of it. The shell records the run itself, from the setup and the
 // action keys (packages/shell/src/session/record.ts), so a game's engine carries no recorder.
 //
-// The client template (docs/yard/harness/X5-shell.md section 3): a game's T7 copies this folder to
+// The client template (docs/yard/harness/X5-shell.md section 3): `pnpm yard new` copies this folder to
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
