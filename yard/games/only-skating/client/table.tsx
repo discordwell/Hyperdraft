@@ -541,7 +541,7 @@ export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   const place = placeIn(enc);
   const here = foesLaid(enc);
   const owed = (enc.mech as Partial<FightMech> | undefined)?.debt?.owed ?? [];
-  const asked = (l: FightLayout): FightLayout => (owed.some((d) => d.stands !== null) ? { ...l, foes: l.foes.map((f) => (owed.some((d) => d.stands === f.uid) ? { ...f, asks: true } : f)) } : l);
+  const asked = (l: FightLayout): FightLayout => (box.form !== "phone" && owed.some((d) => d.stands !== null) ? { ...l, foes: l.foes.map((f) => (owed.some((d) => d.stands === f.uid) ? { ...f, asks: true } : f)) } : l);
   if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return asked(of(box, here, place));
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
