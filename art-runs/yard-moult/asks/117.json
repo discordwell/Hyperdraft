@@ -1,0 +1,42 @@
+[
+ {
+  "out": "../book/page/chest-1.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it. A SQUARE picture, composed for that shape from the start: one thing, whole and large, standing on the lower edge; nothing that matters in the outer tenth at either side. What it is: An OYSTER as big as a cart, a real one, lying on its deep shell on the bare ground, its flat upper shell raised wide open like a lid and seen from the side and a little from above. The outside is rough grey-brown layers with weed on them, the inside smooth and pale like milk with one dark scar. On its thick wet grey flesh with a dark frilled edge lie three small things that people have lost, well apart from each other: a knotted cloth bundle, a leather purse, a little iron box. It is alive and is about to shut. No pearl, no person. It is a miniature on a leaf of that book. Everything behind the people and things, where a painter of that time laid gold instead of a wall or a sky, is left fully transparent, with clean real alpha: the gold is laid in later. Only what matters is painted, large and few, standing on one narrow level strip of floor. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/relic/wedge.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture of a thing a player owns: 40 px wide in the bar at the head of the page, 300 px on a page of its own, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. It is drawn to be seen as small as a thumbnail: few lines, a strong plain shape. What it is: A HURDLE: one panel of the kind that sheep are penned with, as high as a man's chest, woven of split hazel rods in and out of six upright stakes, the two outer stakes longer and pointed below. Two rods are broken in the middle, where something has struck it. Seen straight from the front, by itself. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/person/lugg.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../in/person/lugg.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest, nothing is cut off by the edge. The contour is firm: about one part in 110 of the figure's height. Make the SECOND reference picture again from the beginning in the manner of the first: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, filling the sheet the same way. What it is: Ivo Lugg, who sets broken plate and takes off limbs by the side of the road, a short thick bald man of forty with a calm, kind, inattentive human face. From the neck down he has grown a squat brown shell like an edible crab's, chipped at the edges; sleeves of a grey linen smock rolled above two small neat human hands; a fine-toothed bow saw hangs from one of them. He is looking at your arm. One person alone, whole, three-quarter view, facing LEFT, standing. A grown-up, tired, true face: not comic, not a villain, not handsome. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/page/shop-1.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/person/lugg.png",
+   "../in/person/pask.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height from the start, whole figures; nothing that matters in the outer tenth at either side. What it is: A leaf in TWO REGISTERS, one above the other, parted by one narrow plain band, like two shelves; each has its own level floor and its figures are whole. ABOVE: Ivo Lugg of the SECOND reference picture, a short thick bald man of forty with a calm, kind, inattentive face, in his own squat brown shell like an edible crab's, the sleeves of a grey linen smock rolled above two small neat human hands, stands beside a practice post, a plain stake as high as a man with notches cut in it. On the other side of the post stands Dame Gunnora Tull of the FOURTH reference picture, in her shell, a head taller than he is, her great claw raised to strike it, and he is pushing her elbow a little higher with two fingers. BELOW: Hamo Pask of the THIRD reference picture, the dealer in old plate, a broad heavy man of fifty with a wide patient face and grey stubble, in his own thick brown shell like a shore crab's with a canvas coat over it, stands behind a plank on two trestles and weighs one old breastplate on a steelyard, reading the weight; on the plank and under it a few stoppered jars and one odd armoured boot. It is a miniature on a leaf of that book. Everything behind the people and things, where a painter of that time laid gold instead of a wall or a sky, is left fully transparent, with clean real alpha: the gold is laid in later. Only what matters is painted, large and few, standing on one narrow level strip of floor. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ }
+]

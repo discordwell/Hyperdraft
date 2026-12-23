@@ -1,14 +1,5 @@
 [
  {
-  "out": "../book/relic/wedge.png",
-  "size": "1024x1024",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture of a thing a player owns: 40 px wide in the bar at the head of the page, 300 px on a page of its own, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. It is drawn to be seen as small as a thumbnail: few lines, a strong plain shape. What it is: A short heavy iron splitting wedge, its head beaten over into a ragged mushroom by years of hammering, its edge ground bright. One thing alone, no hand holding it, close to and turned a little so that its shape is plain; it fills the page and has a simple strong outline, light parts and dark parts far apart, because it will be seen as small as a thumbnail. Old, used and mended, a real one. Nothing written or stamped on it. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
   "out": "../book/relic/stone.png",
   "size": "1024x1024",
   "transparent": true,

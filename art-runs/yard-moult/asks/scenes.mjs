@@ -25,7 +25,7 @@ write(113, [
 ]);
 
 const PASK = "Hamo Pask, the dealer in old plate, a broad heavy man of fifty with a wide patient face and grey stubble, in his own thick brown shell like a shore crab's with a canvas coat over it and a pencil behind his ear, as in the SECOND reference picture";
-const CART = `A long low timber cart drawn to the right by two black ground beetles as big as oxen, true beetles in plain harness. At its tail stands ${PASK}, writing a figure on a slate. Far at the left stands ${TULL}, ${HERS}, dented from the fight, watching it go. On the box of the cart sits a thin footman in a livery of ultramarine with ochre edges, looking straight ahead. Roped down on the cart lies`;
+const CART = `A long low timber cart drawn to the right by two black ground beetles as big as oxen, true beetles in plain harness. At its tail stands ${PASK}, writing a figure on a slate. Far at the left, on the bare ground under one tree, sits ${TULL}, ${SOFT}, resting, a heel of bread in one hand, her back against her own old shell, which stands empty behind her on its own feet, ultramarine with ochre edges, dented all over and split down the back; she watches the cart go. On the box of the cart sits a thin footman in a livery of ultramarine with ochre edges, looking straight ahead. Roped down on the cart lies`;
 const YARD = "A castle yard: nothing of it is seen but one narrow tower with a blue banner at the right.";
 const TRIES = `${LOY}, ${WEARS}, a champion's gold collar over it, stands in the middle,`;
 const INSIDE = `and looking out of it, ${LOY}. The blue shell he has worn until now stands empty at the left on a wooden stand.`;

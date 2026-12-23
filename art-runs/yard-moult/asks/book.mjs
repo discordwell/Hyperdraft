@@ -65,16 +65,23 @@ const frame = (k) => ({
 })[kindOf(k)];
 /** What the pages' frames are (the pages' builder, 23 December): beside the words of an event stands a narrow upright leaf. */
 const LEAF = "An UPRIGHT picture, 2 to 3, composed for that narrow height from the start: one person or one thing fills it, WHOLE and large, standing on the lower edge, with one or two things beside it at most. Nothing that matters lies in the outer tenth at either side nor in the upper sixth.";
-const SHAPE = (k) => (k.startsWith("event/") || k === "page/shop-1" ? { size: "1024x1536", words: LEAF }
+const SHAPE = (k) => (k === "page/shop-1" ? { size: "1024x1536", words: "An UPRIGHT picture, 2 to 3, composed for that narrow height from the start, whole figures; nothing that matters in the outer tenth at either side." }
+  : k.startsWith("event/") ? { size: "1024x1536", words: LEAF }
   : k === "page/rest-1" ? { size: "1536x1024", words: "A picture 3 to 2, composed for that shape from the start, standing on the lower edge; nothing that matters in the outer tenth at either side nor in the upper sixth." }
   : k === "page/chest-1" ? { size: "1024x1024", words: "A SQUARE picture, composed for that shape from the start: one thing, whole and large, standing on the lower edge; nothing that matters in the outer tenth at either side." }
   : k === "page/lost" ? { size: "2048x1024", words: "A picture 2 to 1, composed for that shape from the start, whole figures, nothing that matters in the outer tenth at either side." } : null);
 /** Said anew for the new shapes, whole. */
 const ANEW = {
-  "page/shop-1": "Hamo Pask, the dealer in old plate, a broad heavy man of about fifty with a wide patient face, small eyes and grey stubble, in his own thick brown shell like a shore crab's with a canvas coat over it, a pencil behind his ear, stands behind a plank on two trestles and holds up a steelyard with a pair of old breastplates of different colours hanging from its hook; he reads the weight and not the customer. Under the plank stand a row of stoppered jars and one odd armoured boot.",
+  // Two trades at one stall, one over the other as the page has its two rows: strokes are taught, things are sold (REASONS, 23 December).
+  "page/shop-1": "A leaf in TWO REGISTERS, one above the other, parted by one narrow plain band, like two shelves; each has its own level floor and its figures are whole. ABOVE: Ivo Lugg of the SECOND reference picture, a short thick bald man of forty with a calm, kind, inattentive face, in his own squat brown shell like an edible crab's, the sleeves of a grey linen smock rolled above two small neat human hands, stands beside a practice post, a plain stake as high as a man with notches cut in it. On the other side of the post stands Dame Gunnora Tull of the FOURTH reference picture, in her shell, a head taller than he is, her great claw raised to strike it, and he is pushing her elbow a little higher with two fingers. BELOW: Hamo Pask of the THIRD reference picture, the dealer in old plate, a broad heavy man of fifty with a wide patient face and grey stubble, in his own thick brown shell like a shore crab's with a canvas coat over it, stands behind a plank on two trestles and weighs one old breastplate on a steelyard, reading the weight; on the plank and under it a few stoppered jars and one odd armoured boot.",
+  // Three things and time for one: it shuts.
+  "page/chest-1": "An OYSTER as big as a cart, a real one, lying on its deep shell on the bare ground, its flat upper shell raised wide open like a lid and seen from the side and a little from above. The outside is rough grey-brown layers with weed on them, the inside smooth and pale like milk with one dark scar. On its thick wet grey flesh with a dark frilled edge lie three small things that people have lost, well apart from each other: a knotted cloth bundle, a leather purse, a little iron box. It is alive and is about to shut. No pearl, no person.",
+  "relic/wedge": "A HURDLE: one panel of the kind that sheep are penned with, as high as a man's chest, woven of split hazel rods in and out of six upright stakes, the two outer stakes longer and pointed below. Two rods are broken in the middle, where something has struck it. Seen straight from the front, by itself.",
   "page/rest-1": "Dame Gunnora Tull has lain down for the night in the open wood, on her side on the bare ground, like a cow in a field, in her shell, her crusher claw under her head for a pillow, her eyes shut, her travelling bag beside her. No tent and no blanket; a small fire of a few sticks, as on the road's own sign for a rest, burns low beside her. A big hedge snail as long as her arm has stopped beside her feet. One tree stands behind her.",
   "page/lost": "A shell lies on its side, ultramarine with ochre edges, split and broken open at the breast, the huge crusher claw torn off and lying a little way off; there is nobody in it. Two sexton beetles as big as dogs, black with ochre bands, true beetles, have begun to dig the ground away under one end of it, as they do with whatever is dead. Nobody else. No blood.",
 };
+/** What lies beside the key picture where the old picture would mislead. */
+const BESIDE = { "page/chest-1": [], "page/shop-1": ["../book/person/lugg.png", "../in/person/pask.png", "../book/hero/idle.png"] };
 /** Where the old pictures left room for words there is none now. */
 const noRoom = (p) => p.replace(/[^.]*\b(?:third|thirds|half|quarter) of the picture\b[^.]*\./g, " ").replace(/[^.]*words will stand there\./g, " ");
 /** Where on the screen it stands, and that it is cut out. */
@@ -101,7 +108,7 @@ function over(k, { as = k, more = "" } = {}) {
   const again = painted.has(as);
   const model = again ? [`../in/${as}.png`] : (old.refs ?? []).map((r) => r.replace("../in/", "../book/").replace("hero/soft-a", "hero/soft"));
   const sheets = [...(she ? [...(k === "hero/idle" ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
-  const refs = [...new Set([SAMPLE, ...model, ...sheets])];
+  const refs = [...new Set([SAMPLE, ...(BESIDE[k] ?? [...model, ...sheets])])];
   const what = ANEW[k] ?? (SHAPE(k) === null ? (x) => x : noRoom)(again ? (isSoft(k) ? "" : k === "hero/out" ? OUT : matter(old.prompt)) : old.prompt.replace(PALE, "").replace(BEAST, BEAST).replace(said(PLATE), "Every beast in it is the real animal, very large, with no human expression.").replace(CUT, "").replace(END, ""));
   const lead = again && SHAPE(k) !== null && !(k in ANEW) ? "The SECOND reference picture shows who and what is meant, in another manner and another format: compose it new for this one." : /^ground\//.test(k) ? "The SECOND reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again && !(k in ANEW) ? "Make the SECOND reference picture again from the beginning in the manner of the first: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, " + (/^(foe|hero|cast)\//.test(k) ? "with an empty margin of a sixteenth of the sheet left on all four sides, also where the reference picture touches its edge or is cut by it: there the missing tip is drawn whole." : "filling the sheet the same way.") : "";
   const seen = sheets.length > 0 ? " The other reference pictures show the same person as this book draws them." : "";
@@ -129,9 +136,11 @@ const LISTS = {
     ...rest("vinegaroon", "seam-louse", "courser", "doorhead", "doorhead-open", "master-gunner", "barber-surgeon", "taster", "headsman", "petitioner", "sir-aubrey", "bet-hannaway", "kings-leg", "kings-tongue", "dowager-1", "dowager-2", "king-at-nineteen", "loy-kings-shell", "loy-hers", "loy-running", "loy-sitting", "loy-walks", "loy-gauntlet")],
   105: cards(true),
   109: cards(false),
-  106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && !["person/loy", "page/title", "page/map-1"].includes(k)),
+  // What was changed because nobody could say why it was there: the stall, the chest that is an oyster, the hurdle she begins with.
+  117: ["page/chest-1", "relic/wedge", "person/lugg", "page/shop-1"],
+  106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && !["person/loy", "page/title", "page/map-1", "page/chest-1", "page/shop-1", "person/lugg"].includes(k)),
   // 107, the stops where nobody fights, is written in scenes.mjs.
-  108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k)),
+  108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k) && k !== "relic/wedge"),
 };
 let all = 0;
 /** What the first lists (110.mjs, scenes.mjs) ask for already is not asked for twice. */
