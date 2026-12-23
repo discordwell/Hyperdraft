@@ -45,6 +45,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${TITLE}::before { height: 2px; }
 /* Under CONTINUE stands where her run does, and beside the last row how many she has won: neither had room (2026-12-23). */
 ${TITLE} button:has(> [data-region="goes-on"]) { line-height: 1; }
+${TITLE} .col > button:first-child:has(> [data-region="goes-on"]) { font-size: ${gothic(42)}; }
 [data-form="phone"] ${TITLE} button:has(> [data-region="goes-on"]) { height: 50px !important; font-size: ${gothic(27)} !important; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
 [data-form="phone"] ${TITLE}::after, [data-form="phone"] ${TITLE} [data-region="last-runs"] { display: none !important; }
