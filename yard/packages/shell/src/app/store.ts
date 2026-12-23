@@ -358,13 +358,13 @@ export class Store<G extends GameShape> {
    * The run a new one takes the place of: the one on the page, else the one in the slot; null when there is none, or it
    * has ended. `counts`: giving it up is a run lost, since its first fight has begun.
    */
-  private leaving(): { readonly obs: ObsOf<G>; readonly difficulty: Difficulty; readonly counts: boolean } | null {
+  private leaving(): { readonly left: (profile: ProfileOf<G>) => ProfileOf<G>; readonly obs: ObsOf<G>; readonly difficulty: Difficulty; readonly counts: boolean } | null {
     // A start is no run: the run it left waiting in the slot is the one given up.
     const s = this.started === null ? this.session : null;
-    if (s !== null) return s.mode !== "run" || s.over() ? null : { obs: s.obs(), difficulty: s.runKept()?.difficulty ?? this.last, counts: s.runKept()?.fought === true && this.counts(s.variant()) };
+    if (s !== null) return s.mode !== "run" || s.over() ? null : { left: (p) => s.leftOn(p), obs: s.obs(), difficulty: s.runKept()?.difficulty ?? this.last, counts: s.runKept()?.fought === true && this.counts(s.variant()) };
     const env = this.slot.env;
     if (env === null || this.isOver(env.state)) return null;
-    return { obs: this.game.engine.observe(env.state), difficulty: env.run?.difficulty ?? this.last, counts: (env.run?.fought === true || this.opensOnFight(env.state)) && this.counts(env.variant) };
+    return { left: (p) => this.game.engine.profiles.left?.(p, env.state) ?? p, obs: this.game.engine.observe(env.state), difficulty: env.run?.difficulty ?? this.last, counts: (env.run?.fought === true || this.opensOnFight(env.state)) && this.counts(env.variant) };
   }
 
   /** The run a new one gives up, for the new-run page to say so before he presses; null when it gives up none. */
@@ -1144,8 +1144,8 @@ export class Store<G extends GameShape> {
     // Read before the run is written: the first steps are for somebody who has not played here.
     const { storage, uncounted } = this.deps;
     const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
-    const profile = this.profileNow();
     const gone = mode === "run" ? this.leaving() : null;
+    const profile = gone?.left(this.profileNow()) ?? this.profileNow();
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
     // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();

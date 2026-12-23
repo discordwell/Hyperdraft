@@ -135,11 +135,16 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
         tears(at, man);
       }
     },
-    hears: (at, heard) => {
+    hears: (at, heard, landing) => {
       const off = plates(heard);
       const n = off.reduce((sum, h) => sum + h.n, 0);
-      return off.length === 0 ? null : { n, later: true, name: off.length === 1 ? "A plate off" : `${off.length} plates off`, says: `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}.` };
+      if (off.length === 0) return null;
+      const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
+      const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
+      const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
+      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says };
     },
+    hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
     at: ({ es }) => (es.enc.turn > 1 ? 1 : 0),
     // How much is left of what the shut doors put up (`n`).
