@@ -15,6 +15,7 @@ import type { Shape } from "./engine.ts";
 import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
+import { First } from "./first/first.tsx";
 import { Greets } from "./greets.tsx";
 import { Her, within } from "./her-layer.tsx";
 import { Mark } from "./marks.tsx";
@@ -40,6 +41,8 @@ export function Title({ box, model, send }: Props) {
   const { save } = model.shell;
   const { sure } = model.local;
   const phone = isPhone(box);
+  // The build cannot ask the store: somebody new is told of the recording, and nobody else.
+  const notice = import.meta.env.SSR ? save.kind === "none" : store.recordNotice;
   const { w, h } = box.size;
   // One run is kept, however it set out. The page of another way to set out cannot go on with it, but says that it is there and asks before a new one takes its place.
   const held = save.kind === "ok" && store.lastStep()?.ended == null, elsewhere = save.kind === "stale";
@@ -55,13 +58,12 @@ export function Title({ box, model, send }: Props) {
   // The page may stand at the address of another way to set out (content/starts.ts).
   const way = store.pageVariantName() ?? USUAL, other = book.starts[way]?.parts;
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
-  const view = phone ? within(box, 104, h - (store.recordNotice ? 74 : 58), 0.7) : within(box, 222, h - 104);
+  const view = phone ? within(box, 104, h - (notice ? 74 : 58), 0.7) : within(box, 222, h - 104);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
-      <Water place="title" />
-      <Her {...body} size={box} view={view} />
+      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" /><Her {...body} size={box} view={view} /></>}
       <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} />
       <div className="hf-title">
         <Name />
@@ -80,7 +82,7 @@ export function Title({ box, model, send }: Props) {
           </div>
         )}
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
-        {store.recordNotice && <p className="hf-notice">{RECORD_NOTICE}</p>}
+        {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
       </div>
       <span className="hf-corner"><SoundSwitch model={model} send={send} /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
     </div>
