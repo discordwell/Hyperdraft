@@ -9,12 +9,14 @@ export type Sight = {
   readonly lens: number;
   /** How far it is at its own business, 0 to 1: it looks away from whoever sits there. */
   readonly away: number;
+  /** How far its other hand is up at the lens itself, 0 to 1, and over 1 as it knocks on it. */
+  readonly taps: number;
   /** How far its hand is out, 0 to 1, at a point from its own middle, across and up, in its own heights. */
   readonly points: number;
   readonly x: number;
   readonly y: number;
 };
-export const NOTHING: Sight = { lens: 0, away: 0, points: 0, x: 0, y: 0 };
+export const NOTHING: Sight = { lens: 0, away: 0, taps: 0, points: 0, x: 0, y: 0 };
 
 /**
  * In ms: how long it takes to turn to the lens, how long it holds that, how long it takes to turn back, and a hand to go
@@ -35,6 +37,23 @@ export function intoLens(since: number | null): number {
   if (since === null || since < 0) return 0;
   const k = Math.floor(since / LENS.every), at = since - k * LENS.every - (k === 0 ? 0 : LENS.within * chance(k));
   return ease(at / LENS.turns) * (1 - ease((at - LENS.turns - LENS.holds) / LENS.back));
+}
+
+/** In ms: how long it takes to come up to the lens, when it knocks on it, how long it stays and takes to go; `near`: how much larger it is there. */
+export const TAPS = { comes: 520, at: [820, 1120], knock: 110, stays: 1750, goes: 560, near: 0.6 } as const;
+
+/**
+ * Every fourth look but the first is a closer one: it comes up to the lens and knocks on it twice, as one who wonders
+ * whether it still records. `near`: how far it has come; `knock`: how far into a knock it is; both 0 to 1.
+ */
+export function atLens(since: number | null): { readonly near: number; readonly knock: number } {
+  const k = since === null || since < 0 ? 0 : Math.floor(since / LENS.every);
+  if (since === null || k % 4 !== 2) return { near: 0, knock: 0 };
+  const at = since - k * LENS.every - LENS.within * chance(k);
+  return {
+    near: ease(at / TAPS.comes) * (1 - ease((at - TAPS.stays) / TAPS.goes)),
+    knock: Math.max(0, ...TAPS.at.map((ms) => 1 - Math.abs(at - ms) / TAPS.knock)),
+  };
 }
 
 /** Tells the first time a pointer is moved or a finger is put down on the page, and each press as it goes down, with what it is on. */

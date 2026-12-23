@@ -174,14 +174,24 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
    * At his own business he watches the door he is there to shut, on the title behind his raised hand. Then straight into the
    * lens with his head and his eyes (cast.ts `eyes`), and the hand he waves with out at what he shows.
    */
-  function look({ lens, away, points, x, y }: Sight, time: number): void {
+  function look({ lens, away, taps, points, x, y }: Sight, time: number): void {
     head.rotation.y -= away * (.3 + .07 * sin(time * .7));
     // The camera looks along the world's own depth, so a head that faces it is turned by nothing in the world.
     if (lens > 0) head.quaternion.slerp(suit.getWorldQuaternion(straight).invert(), lens);
     const { arm, elbow, palm } = arms[0]!;
     palm.scale.set(HAND * (1 - .34 * points), HAND * (1 + .12 * points), HAND);
-    if (points === 0) return;
-    const w = points * points * (3 - 2 * points), was = [arm, elbow, palm].map((j) => j.quaternion.clone());
+    const w = max(points * points * (3 - 2 * points), min(1, taps));
+    if (w === 0) return;
+    const was = [arm, elbow, palm].map((j) => j.quaternion.clone());
+    if (taps > 0) {
+      // Flat against the glass. The stage has no nearer and farther, so a hand there is a larger one, and larger still as it
+      // knocks.
+      palm.scale.setScalar(HAND * (1 + .5 * min(1, taps) + .22 * max(0, taps - 1)));
+      reach(0, [-30, 22, 36], 0);
+      palm.quaternion.copy(elbow.getWorldQuaternion(straight).invert());
+      [arm, elbow, palm].forEach((j, k) => { j.quaternion.slerp(was[k]!, 1 - w); });
+      return;
+    }
     // From his shoulder on the straight way there, as long as his arm is; a height of his is about a hundred and fifteen.
     way.set(x * 115 - arm.position.x, y * 115 - arm.position.y, 0).normalize().setZ(.3).normalize().multiplyScalar(UPPER_LONG + FORE_LONG - 2).add(arm.position);
     reach(0, [way.x, way.y, way.z], 0);

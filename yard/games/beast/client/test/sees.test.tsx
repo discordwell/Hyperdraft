@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Quaternion, Vector3 } from "three";
 import type { Sight } from "../../../../packages/shell/src/cinema/sight.ts";
-import { LENS, NOTHING, intoLens, watchSomebody } from "../../../../packages/shell/src/cinema/sight.ts";
+import { LENS, NOTHING, TAPS, atLens, intoLens, watchSomebody } from "../../../../packages/shell/src/cinema/sight.ts";
 import { REARS, actNamed } from "../skin/acts.ts";
 import { makeCast } from "../skin/cast.ts";
 
@@ -38,6 +38,18 @@ describe("a look into the lens", () => {
     expect(starts.length).toBeGreaterThan(40);
     expect(Math.min(...gaps)).toBeGreaterThan(8000);
     expect(new Set(gaps).size).toBeGreaterThan(20);
+  });
+
+  it("is a closer one once in a while, never the first: he comes up to it and knocks twice", () => {
+    expect(atLens(null)).toEqual({ near: 0, knock: 0 });
+    let comes = 0, knocks = 0, was = { near: 0, knock: 0 };
+    for (let ms = 0; ms < 8 * LENS.every; ms += 10) {
+      const is = atLens(ms);
+      if (is.near > 0 && was.near === 0) { comes += 1; expect(ms).toBeGreaterThan(LENS.every); }
+      if (is.knock > 0 && was.knock === 0) { knocks += 1; expect(is.near).toBe(1); }
+      was = is;
+    }
+    expect([comes, knocks]).toEqual([2, 2 * TAPS.at.length]);
   });
 
   it("turns his face straight at the camera, however the page turned him", () => {

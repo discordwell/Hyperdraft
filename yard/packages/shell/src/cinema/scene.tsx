@@ -7,7 +7,7 @@ import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
-import { type Sight, LENS, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
+import { type Sight, LENS, TAPS, atLens, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -432,26 +432,30 @@ export function makeTitle(style:Cinema) {
       },
     });
     const opened = performance.now();
-    let drawn = 0, points = 0, wheel = {x:0,y:0};
+    let drawn = 0, points = 0, free = 1, wheel = {x:0,y:0};
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms/1000;
-      let act:Act | null = null;
+      let act:Act | null = null, close = {near:0,knock:0};
       if (sees !== undefined) {
         const on = document.querySelector(`:is(${sees.wheel}):is(:hover,:focus-visible)`)?.getBoundingClientRect();
         if (on !== undefined) wheel = fromHim(on.x+on.width/2,on.y+on.height/2);
         const by = Math.min(100,Math.max(0,ms-drawn))/LENS.hand;
         points = Math.min(1,Math.max(0,points+(on === undefined ? -by : by)));
+        const since = came === null ? null : ms-came, comes = atLens(since);
+        // While he shows the wheel or plays his own move he does not come up to the lens, and goes back if he was there.
+        free = Math.min(1,Math.max(0,free+(on === undefined && pressed === null ? by : -by)));
+        close = {near:comes.near*free,knock:comes.knock*free};
         // With his hand out at the wheel he looks at whom he shows it to.
-        const lens = Math.max(points,intoLens(came === null ? null : ms-came));
-        scene.sees("hero",{lens,away:(1-lens)*ownBusiness(ms-opened),points,...wheel});
+        const lens = Math.max(points,close.near,intoLens(since));
+        scene.sees("hero",{lens,away:(1-lens)*ownBusiness(ms-opened),taps:close.near+close.knock,points,...wheel});
         if (pressed !== null && ms-pressed >= sees.ms) pressed = null;
         if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
       }
       drawn = ms;
-      const hero = scene.place("hero","hero",across(),up,tall,time,0,0,0,1,1,act);
+      const hero = scene.place("hero","hero",across(),up-.1*tall*close.near,tall*(1+TAPS.near*close.near),time,0,0,0,1,1,act);
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
-      scene.draw(time);
+      scene.draw(time,.35*close.knock);
     };
     let previous = -100;
     function tick(ms:number) {
