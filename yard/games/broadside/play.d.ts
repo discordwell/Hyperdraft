@@ -18,7 +18,7 @@ declare module "*/run/road.mjs" {
     readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly end: string; readonly cross: readonly (readonly number[])[] };
   };
   /** Who waits in a match, as he stands on the map. */
-  export type Captain = { readonly name: string; readonly about: string; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
+  export type Captain = { readonly name: string; readonly about: string; readonly asks: string; /** he holds the end of an act, and does not get away */ readonly stays?: number; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
   /** The fights of an act: who stands at the first stop, by what is carried; the other short ones by it; the captains; those who hold its end. */
   export type Fights = { readonly first?: readonly string[]; readonly kinds: readonly (readonly string[])[]; readonly captains: readonly string[]; readonly end: readonly string[] };
   /** What a fight began with and every key that was played in it: enough to play it again. */
@@ -79,6 +79,10 @@ declare module "*/players/captain.mjs" {
   export function captain(state: Fight, temper: unknown, how?: Hard | object): readonly string[];
 }
 
+declare module "*/pieces/palette.js" {
+  export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
+}
+
 declare module "*/run/sailor.mjs" {
   import type { Road, Run } from "*/run/road.mjs";
   /** From a stop to the next or into a fight; `keys`: the same as the keys that do it. */
@@ -94,7 +98,7 @@ declare module "*/shadow/core.mjs" {
 declare module "*/shadow/words.mjs" {
   export type Card = { readonly name: string; readonly text: string; readonly goes: string; readonly cost: number };
   type Said = { readonly name: string; readonly text: string };
-  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>> };
+  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>> };
 }
 
 declare module "*/run/chart.mjs" {

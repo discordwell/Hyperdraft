@@ -2,9 +2,11 @@
 // `pnpm client:build --game broadside`. It serves the build under a sub-path as the host does, starts a run by the title's
 // button, looks at the lessons and leaves them (before the run, from the drawer on the map and in a fight), goes to a fight,
 // lays a card, ends a turn, reloads, goes on, and holds the page's run against the saved one after each. It fails on any
-// error of the page. About two minutes. --match: instead of all that, a fight is won with its last key, and
-// then a match, from a run that stands before its first captain: he orders, a turn is played, the page is read again before he has ordered and after it, and it is the same match. Half a minute.
-import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
+// error of the page. About two minutes.
+// --match: instead of all that a fight is won with its last key, then a match, from a run that stands before its first
+// captain: he orders, a turn is played, the page is read again before he has ordered and after it, and it is the same match.
+// --title: takes the picture behind the title, client/title.webp, of the ships as the build has them.
+import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
@@ -21,7 +23,7 @@ const server = createServer((q, r) => { if (q.url === `${AT}runlog`) return r.wr
 await new Promise((go) => server.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = []
-const match = process.argv.includes('--match')
+const shows = process.argv.includes('--title'), match = shows || process.argv.includes('--match')
 const R = road(fight)
 /** The first run played by lot in which this is so: how it stood there, and one key before. */
 function lot(is) {
@@ -31,7 +33,7 @@ function lot(is) {
 const CELL = 0.03 // of the page's width: what a cell has at least where the board has the eye
 const must = (is, why) => { if (!is) throw new Error(why) }
 check: try {
-  const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })
+  const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 }, deviceScaleFactor: shows ? 1.5 : 1 })
   page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 700))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 700))); page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
   let n = 0; const shot = async (name) => { if (pictures) await page.screenshot({ path: join(pictures, `${phone ? 'phone' : 'desk'}-${++n}-${name}.png`) }) }
   const press = (l) => (phone ? l.tap() : l.click()), title = (c) => page.locator(`[data-control="${c}"]`)
@@ -49,6 +51,18 @@ check: try {
     /** The run opened again from what is saved: it stands where it stood. state: this one is put in its place first, from another page of the site, for the shell saves its own run as it goes. */
     const again = async (state) => { if (state) { await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => { localStorage.setItem('broadside.shadow.refresher', '1'); const k = 'yard.broadside.save'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), state: s, rec: null, undo: null })) }, state); await page.goto(address) } else await page.reload(); await title('continue').waitFor(); await press(title('continue')); await there(); if (state) must((await mine()).seed === state.seed && (await mine()).at === state.at, 'the run that was put in did not open') }
     const his = async () => (await saved()).match.keys.filter((k) => k.startsWith('his')), ordered = async (n) => { for (let i = 0; i < 150 && (await his()).length < n; i++) await page.waitForTimeout(200); must((await his()).length === n, `he has not ordered ${n} times`); must((await his()).every((k) => k.startsWith('his:')), 'the plain captain ordered: the real one failed'); await rest(); await agree(`after his orders ${n}`) }
+    if (shows) { // the picture behind the title, taken of the look's own ships as a match begins, she whole; whoever takes it anew looks at it
+      const { s } = lot((s) => s.place === 'fight' && s.fight.captain); await again({ ...s, hull: s.of, fight: { ...s.fight, lights: s.fight.lightsMax } }); await ordered(1); await page.waitForTimeout(1500)
+      await T(() => {
+        const t = window.table, him = t.scene.where('him'), style = document.createElement('style'); style.textContent = '.tb > *:not(canvas){visibility:hidden!important}'; document.head.append(style)
+        t.scene.lend(({ cam, space, ship, her }) => {
+          const stays = new Set([her, space.scene.children.find((o) => o !== her && Math.hypot(o.position.x - him[0], o.position.z - him[1]) < 1), ...(ship.stays?.() ?? [])]); for (const o of space.scene.children) if (!o.isLight && !stays.has(o) && o.name !== 'sky' && o.type !== 'Object3D') o.visible = false
+          return { still: false, leave() {}, frame(_, clock) { cam.aspect = innerWidth / innerHeight; cam.fov = 30; cam.near = 20; cam.far = 9000; cam.clearViewOffset(); cam.position.set(her.position.x - 530, 230, her.position.z - 530); cam.lookAt(her.position.x + 200, -60, her.position.z - 50); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); space.aim(cam, her.position.x + 200, her.position.z - 50, 900, { far: 0.3, w: innerWidth, h: innerHeight, px: 1 }); ship.frame(cam, clock); space.render(cam) } }
+        })
+      }); await page.waitForTimeout(3000)
+      const png = (await page.screenshot()).toString('base64'), webp = await page.evaluate(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', 0.82).split(',')[1] }, png)
+      await over(); writeFileSync(join(import.meta.dirname, '../client/title.webp'), Buffer.from(webp, 'base64')); console.log(`client/title.webp is taken, ${Math.round(webp.length * 0.75 / 1024)} KB`); break check
+    }
     // a fight that is won with the next key: the page of the stop comes, and the run goes on from it
     const wins = lot((s, was) => was.place === 'fight' && s.place === 'stop'); await again(wins.was); await rest(); await page.waitForTimeout(1500); await T((k) => void window.table.press(k), wins.key); await rest(); await page.waitForTimeout(3500); await shot('won')
     must(await T(() => [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), 'nothing came after a fight that was won'); must((await saved()).place === 'stop', 'the run did not go on after a fight that was won'); await agree('after a fight that was won')
