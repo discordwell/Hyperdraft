@@ -1,7 +1,7 @@
 // What the pages share: a card's and a thing's face, the run bar, the page on the piano's front (front.tsx), and what stands or lies on it.
 
 import type { ComponentProps, ReactNode } from "react";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace, ObsOf, ViewProps } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -72,7 +72,7 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
   return (
     <RunBar
       // Its letters are the shell's size for a page as low as a laptop's, which is a little under what is read here at a glance.
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px", ...(phone ? { height: PHONE_BAR, ...(props.clear === true ? { borderBottom: "none", background: "linear-gradient(180deg, rgb(23 22 27 / .9) 0, rgb(23 22 27 / .72) 55%, transparent 100%)" } : {}) } : {}) }}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px", ...(phone ? { height: PHONE_BAR, ...(props.clear === true ? { zIndex: 1, borderBottom: "none", background: "linear-gradient(180deg, rgb(23 22 27 / .9) 0, rgb(23 22 27 / .72) 55%, transparent 100%)" } : {}) } : {}) }}
       left={
         <>
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
@@ -141,7 +141,7 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   const held = (
     <span style={{ display: "flex", alignItems: "flex-end", gap: phone ? 6 : 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
-      <span style={{ boxSizing: "border-box", width: phone ? 236 : large ? 380 : 300, marginBottom: phone ? 5 : 18, padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+      <span style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : 18, padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
         <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
         <Does text={thing.text} size={phone ? 13 : large ? 23 : 19} />
         {props.says}
@@ -157,13 +157,15 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
 /** Cards looked at in a drawer: like ones stand once, with how many there are. */
 export function Pile(props: { readonly cards: readonly { readonly id: string; readonly level: number }[]; readonly zone: string }) {
   const many = new Map<string, number>(), phone = useForm() === "phone";
+  // As many beside each other as the drawer (the shell's `drawerWidth`) holds.
+  const room = Math.max(360, (useDesignBox()?.size.w ?? 0) * 0.64) - 32, row = Math.floor((room + 8) / 130), wide = phone ? Math.floor((room + 8) / row) - 8 : 172;
   for (const c of props.cards) many.set(`${c.id}:${c.level}`, (many.get(`${c.id}:${c.level}`) ?? 0) + 1);
   const each = [...many].map(([k, n]) => ({ face: faceOf(k.split(":")[0]!, Number(k.split(":")[1])), n })).sort((a, b) => a.face.title.localeCompare(b.face.title));
   return (
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
         <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Key face={face} w={phone ? 128 : 172} h={phone ? 212 : 330} zone={props.zone} tips />
+          <Key face={face} w={wide} h={phone ? 212 : 330} zone={props.zone} tips />
           {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
         </span>
       ))}

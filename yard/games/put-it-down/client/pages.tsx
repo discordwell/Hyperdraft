@@ -95,7 +95,7 @@ export function MapPage(props: Props) {
       <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>
       <Names map={map} p={plan(map, w, phoneHigh(map), true)} phone />
       <Bar {...props} />
-      <UndoButton style={{ position: "absolute", right: 36, bottom: 6, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
+      <UndoButton style={{ position: "absolute", left: 10, bottom: 6, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
     </div>
   );
   return (
@@ -118,7 +118,7 @@ export const MapDrawer = (props: Props) => {
 // What a fight or a find leaves.
 
 /** How large a thing stands on the piano: as high as the picture over the board leaves it room, and several as wide as they fit beside each other. */
-const standsHigh = ({ w, h }: Size, keys: "plain" | "cards", n: number, phone: boolean): number => phone ? ((cut) => (keys === "cards" ? cut.board - 8 - 0.055 * h : Math.min(150, h - PHONE_BAR - cut.keys - cut.board - 8, n > 1 ? (w - 40) / n - 250 : 150)))(cutOf(h, true, keys)) : ((cut) => Math.min(n > 1 ? Math.min(240, (w - 36 * (n + 1)) / n - 312) : 300, h - BAR_H - cut.keys - cut.board - 24))(cutOf(h, false, keys));
+const standsHigh = ({ w, h }: Size, keys: "found" | "cards", n: number, phone: boolean): number => phone ? ((cut) => (keys === "cards" ? cut.board - 8 - 0.03 * h : Math.min(150, h - PHONE_BAR - cut.keys - cut.board - 8, n > 1 ? (w - 40) / n - 250 : 150)))(cutOf(h, true, keys)) : ((cut) => Math.min(n > 1 ? Math.min(240, (w - 36 * (n + 1)) / n - 312) : 300, h - BAR_H - cut.keys - cut.board - 24))(cutOf(h, false, keys));
 /** `between`: keys with nothing on them among them. */
 const spread = (items: readonly Item[]): readonly (Item | null)[] => items.flatMap((x, i) => (i === 0 ? [x] : [null, x]));
 
@@ -130,8 +130,8 @@ export function OfferPage(props: Props) {
   if (cards === null)
     return (
       <Page
-        {...props} at="reward" picture="bg/offer" title={BOARD.find} region="options"
-        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={standsHigh(size, "plain", artifacts?.length ?? 1, phone)} />)}
+        {...props} at="reward" picture="bg/offer" title={BOARD.find} keys="found" region="options"
+        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={standsHigh(size, "found", artifacts?.length ?? 1, phone)} />)}
         items={[act({ at: "decline", says: KEYS.leave, moveOn: "leave" })]}
       />
     );
@@ -224,7 +224,7 @@ const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.m
   const about = u.v === "gain" ? words.artifactWords(id) : u.v === "card" ? words.card(id, Number(u["up"] ?? 0)).text : null;
   return (
     <span key={i} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", letterSpacing: "normal" }}>
-      {u.v === "gain" && <Art artKey={`relic/${id}`} w={72} h={72} style={{ width: props.size * 2 + 32, height: props.size * 2 + 32, maxWidth: 72, maxHeight: 72, flex: "none" }} fit="contain" />}
+      {u.v === "gain" && <Art artKey={`relic/${id}`} w={72} h={72} style={{ width: props.size < 16 ? 40 : 72, height: props.size < 16 ? 40 : 72, flex: "none" }} fit="contain" />}
       <span style={{ textAlign: u.v === "gain" ? "left" : "center" }}>
         <span className="display" style={{ display: "block", fontSize: props.size, lineHeight: 1.2 }}>{words.words([u]).replace(/\.$/, "")}</span>
         {about !== null && <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: props.size - 3, lineHeight: 1.25 }}>{about}</span>}

@@ -28,7 +28,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { FIGHT, endsAt } from "./engine.ts";
 import { Key } from "./key.tsx";
-import { PHONE_BAR, freeOfBar, onPage, phoneFight } from "./phone.ts";
+import { BAR_READS, freeOfBar, onPage, phoneFight } from "./phone.ts";
 import { Rungs } from "./rungs.tsx";
 import { INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
@@ -178,7 +178,7 @@ export function FightPage(props: Props) {
       <Points />
       <Behind picture="bg/fight" w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: PHONE_BAR / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
       <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>

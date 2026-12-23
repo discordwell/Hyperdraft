@@ -18,7 +18,7 @@ type Step = { readonly size: number; readonly back: number };
 const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
 /** On a phone, where a key is as wide as a thumb's length and no more. */
-const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }];
+const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }, { size: 12, back: 0.2 }];
 /** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
 const NAME_LEAST = 16, IN_SIGHT_LEAST = 13;
 const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
@@ -27,7 +27,7 @@ const parted = (title: string): string => title.split(" ").map((word) => PARTED[
 const LIP = 12;
 /** The black keys end here, whatever the picture gives way. */
 const BLACK = 0.27;
-/** A covered key lower than this lies in a phone's hand: its name takes two lines of 12 px, and its picture what is left. */
+/** A covered key lower than this lies in a phone's hand, or is held as small: its name takes two lines of 12 px, and its picture what is left. */
 const LOW = 120;
 
 export type KeyProps = {
@@ -43,15 +43,15 @@ export type KeyProps = {
 
 export function Key({ face, w, h, zone, playable = true, selected = false, tips = false, sight, front, style }: KeyProps) {
   const flying = useFlying(face.uid);
+  const phone = useForm() === "phone";
   const text = useRef<HTMLDivElement>(null);
   const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
-  const phone = useForm() === "phone";
   const steps = phone ? PHONE : zone === "hand" ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
-  const low = sight !== undefined && h < LOW;
+  const low = sight !== undefined && (phone || h < LOW);
   const least = sight === undefined ? (phone ? 13 : NAME_LEAST) : low ? 11 : IN_SIGHT_LEAST;
-  const name = low ? (h < 90 ? 12 : 13) : Math.min(28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
+  const name = low ? (h < 90 ? 12 : 13) : phone && w < 130 ? 13 : Math.min(phone ? 19 : 28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
   // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
   useLayoutEffect(() => {
     const it = called.current;
@@ -108,7 +108,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
           {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}
         </span>
         {sight === undefined && (
-          <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
+          <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: phone && size < 14 ? 1.15 : 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
         )}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lip, background: `linear-gradient(180deg, ${INK.bone}, #b9ac93)`, borderTop: `1px solid ${INK.ivory}`, display: "flex", alignItems: "center", justifyContent: "center" }}>{front?.says}</div>

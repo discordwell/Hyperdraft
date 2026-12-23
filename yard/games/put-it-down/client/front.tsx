@@ -48,6 +48,7 @@ button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY
 .pid-white[aria-checked="true"] { transform: translateY(12px); }
 .pid-white[aria-checked="true"], .pid-white:disabled { background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
 .pid-phone .pid-cost { padding: 6px 12px 7px; min-width: 44%; max-width: 92%; }
+.pid-phone .pid-sharp { height: 42%; }
 .pid-phone .pid-says { bottom: calc(var(--pid-lip) + 5px); gap: 3px; }
 .pid-phone .pid-plain { padding-bottom: calc(var(--pid-lip) + 6px) !important; }
 .pid-lamp { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
@@ -63,15 +64,15 @@ button.pid-stands:not(:disabled):is(:active, [data-down]) { transform: translate
 button.pid-stands:disabled { filter: brightness(0.74) saturate(0.7); }
 `;
 
-/** How deep the keys are, in shares of the page: as they lie on the first page, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them. */
-const DEEP = { plain: 0.27, end: 0.2, trades: 0.35, cards: 0.43 } as const;
+/** How deep the keys are, in shares of the page: as they lie on the first page, where a thing is found, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them. */
+const DEEP = { plain: 0.27, found: 0.27, end: 0.2, trades: 0.35, cards: 0.43 } as const;
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
-/** The same on a phone: how high the keys are, in shares of the page, and the board in px on the lowest page and on the highest. With cards among the keys the board is one line, and what stands stands on it. */
-const PHONE_CUT = { plain: { keys: 0.33, board: [72, 100] }, end: { keys: 0.3, board: [66, 92] }, trades: { keys: 0.45, board: [58, 84] }, cards: { keys: 0.55, board: [62, 84] } } as const;
+/** The same on a phone: how high the keys are, in shares of the page, and the board, in px, on the lowest page and on the highest. With cards among the keys the board is one line, and what stands stands on it. */
+const PHONE_CUT = { plain: { keys: [0.33, 0.33], board: [80, 102] }, found: { keys: [0.29, 0.31], board: [50, 80] }, end: { keys: [0.3, 0.3], board: [66, 92] }, trades: { keys: [0.5, 0.45], board: [56, 84] }, cards: { keys: [0.62, 0.56], board: [58, 82] } } as const;
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? (({ keys: deep, board: [low, high] }) => ({ keys: Math.round(h * deep), board: Math.round(low + (high - low) * Math.max(0, Math.min(1, (h - 300) / 130))) }))(PHONE_CUT[keys]) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * (keys === "end" ? 0.16 : keys === "trades" ? 0.17 : 0.19)) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? ((t, { keys: [d0, d1], board: [b0, b1] }) => ({ keys: Math.round(h * (d0 + (d1 - d0) * t)), board: Math.round(b0 + (b1 - b0) * t) }))(Math.max(0, Math.min(1, (h - 300) / 130)), PHONE_CUT[keys]) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * (keys === "end" ? 0.16 : keys === "trades" ? 0.17 : 0.19)) });
 
 export function Front(props: {
   readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
@@ -97,7 +98,7 @@ export function Front(props: {
   const cards = props.keys === "cards";
   const keys = Math.max(!phone ? 13 : cards || props.keys === "trades" ? 9 : 7, wide);
   const each = w / keys;
-  const rises = props.keys === "cards" ? Math.round(deep * RISES) : 0;
+  const rises = props.keys === "cards" ? Math.round(deep * (phone ? 0.06 : RISES)) : 0;
   const front = Math.round(deep * FRONT) + 6;
   const type = Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
   let at = Math.floor((keys - wide) / 2);
@@ -105,7 +106,7 @@ export function Front(props: {
   /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */
   const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
   const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
-  const name = phone ? (cards ? 24 : props.keys === "trades" ? 28 : 36) : Math.min(78, Math.round(h * 0.086));
+  const name = phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * 0.086));
   return (
     <>
       <style>{CSS}</style>

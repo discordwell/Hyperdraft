@@ -9,6 +9,8 @@ export type Fit = { readonly k: number; readonly q: number };
 export const WHOLE: Fit = { k: 1, q: 1 };
 /** The least side of what a finger presses, and the height of the bar (the shell's). */
 export const TAP = 44, PHONE_BAR = 48;
+/** How far down it there is something to read: over the landing it is clear, and somebody's number may come up to there. */
+export const BAR_READS = 40;
 /** One rung for a finger that drags an end: the rungs themselves stand closer than a thumb can tell apart. */
 export const DRAG_RUNG = 17;
 
