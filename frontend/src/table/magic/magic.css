@@ -208,6 +208,8 @@
 .mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
 .mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
+.mx :is(.mx-unit, .mx-other) > .t-chosen { right: 5px; top: 5px; } /* the question lies over the edge */
+.mx-count { display: inline-flex; gap: 5px; margin-left: 10px; vertical-align: -.05em; } .mx-count i { width: .72em; height: .72em; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--t-aim); } .mx-count i[data-got] { background: var(--t-aim); }
 @media (min-width: 701px) { .mx-asked:not(.mx-ends, [data-kind=mulligan]) > div { display: flex; align-items: center; gap: 4px 16px; } .mx-asked:not([data-kind=mulligan]) .mx-answers { margin-top: 0; } }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
