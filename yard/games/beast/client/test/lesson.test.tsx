@@ -82,7 +82,7 @@ describe("the lesson's fight", () => {
       for (const [size, form] of SIZES) expect(drawn(l.page(size, form), l.points()), `${what}, ${size.w}x${size.h}: ${l.points()}`).toBe(true);
     };
     l.pick("put_up_bars");
-    expect(l.says()).toBe("Now the room.");
+    expect(l.says()).toBe("Now the cage.");
     l.drop();
     expect(l.says()).toBe("Click a card.");
     expect(l.points()).toContain(TAKES_THING);
@@ -90,7 +90,7 @@ describe("the lesson's fight", () => {
     l.pick("surprise");
     expect(l.says()).toBe("Now the thing to frighten.");
     l.play("surprise");
-    expect([l.step(), l.says()]).toEqual(["fill", "Fill its bar: it runs into your cage."]);
+    expect([l.step(), l.says()]).toEqual(["fill", "Frighten it until it runs into your cage."]);
     l.play("surprise");
     expect([l.step(), l.says()]).toEqual(["loud", "Loud frightens everything, even in your cage."]);
     rings("the Loud card");
@@ -147,7 +147,7 @@ describe("the lesson's fight", () => {
     l.undo();
     l.undo();
     expect(cageOf(l.obs())!.door.heads).toBe(0);
-    expect(l.says()).toBe("Fill its bar: it runs into your cage.");
+    expect(l.says()).toBe("Frighten it until it runs into your cage.");
     expect(l.points()).toContain(TAKES_THING);
     l.play("surprise");
     expect(l.says()).toMatch(/^It pushes \d+\. Put up \d+ bars\.$/);

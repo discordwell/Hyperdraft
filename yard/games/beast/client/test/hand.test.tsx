@@ -34,7 +34,7 @@ import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, 
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../pictured.tsx";
 import { QUIET_LINE, gloss, readsAt } from "../skin.tsx";
-import { STUDY_LEAST } from "../study.tsx";
+import { LARGE } from "../study.tsx";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import { SLOT, framedOf, layoutFrom, readAgainst, revealed, slotOf } from "../table.tsx";
@@ -262,7 +262,7 @@ describe("a card's Loud mark", () => {
   });
 
   // Asked for, 2026-12-23: the sentence "Loud 2." or "Quiet." goes from the face, since the mark says it.
-  it("says what the words leave out, no more and no less, and a card read large says it all in words too", () => {
+  it("says what the words leave out, no more and no less, on a large card too", () => {
     let left = 0;
     for (const id of Object.keys(game.content.cards))
       for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
@@ -271,7 +271,7 @@ describe("a card's Loud mark", () => {
         // Lights Out says nothing else, and Free Samples counts its Loud: both keep their words.
         if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
         if (face.text !== "") expect(text, face.title).not.toBe("");
-        expect(readsAt(face, STUDY_LEAST, 258)!.text, face.title).toBe(face.text);
+        expect(readsAt(face, LARGE.most, 374)!.text, face.title).toBe(text);
       }
     expect(left).toBeGreaterThan(200);
   });

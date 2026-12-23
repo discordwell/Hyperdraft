@@ -17,15 +17,28 @@ import type {
   Screen,
 } from "../state.ts";
 
-/** A deep copy of plain JSON. */
+/** Whether a value of plain JSON is a list or a record, which a copy copies further. */
+const nests = (v: Json): v is readonly Json[] | { readonly [key: string]: Json } => typeof v === "object" && v !== null;
+
+/**
+ * A deep copy of plain JSON. Built key by key: a spread first and then its own keys read again took twice as long, and this
+ * is what a preview of a card does most, a third to a half of a Beast! page's time (2026-12-23).
+ */
 export function copyJson(v: Json): Json {
-  if (v === null || typeof v !== "object") return v;
-  if (Array.isArray(v)) return v.map(copyJson);
-  // The spread copies the record at once; only what is itself a record or a list is copied further.
-  const out: Record<string, Json> = { ...(v as Readonly<Record<string, Json>>) };
-  for (const k in out) {
-    const x = out[k]!;
-    if (typeof x === "object" && x !== null) out[k] = copyJson(x);
+  if (!nests(v)) return v;
+  if (Array.isArray(v)) {
+    const out: Json[] = [];
+    for (let i = 0; i < v.length; i++) {
+      const x = v[i]!;
+      out.push(nests(x) ? copyJson(x) : x);
+    }
+    return out;
+  }
+  const from = v as Readonly<Record<string, Json>>;
+  const out: Record<string, Json> = {};
+  for (const k in from) {
+    const x = from[k]!;
+    out[k] = nests(x) ? copyJson(x) : x;
   }
   return out;
 }
