@@ -24,7 +24,7 @@ So people met the hardest place there is, and changed themselves for it. That is
      press, guillotine, weight, lance, drill, shears; or it lets a **missile** go, heavy and slow, that creeps the last metres.
    - **No enemy has hands**, or arms, claws, talons, or anything that grabs like one. What takes from us does it with a hook on a chain, a magnet, a scoop, a net, a loop of cable. Hands are ours.
    - The words: a ship **strikes**, what it does is a **blow**, and what creeps is a **missile**, which a hand can catch. A container thrown back at walking pace goes through a hull.
-   - So a ship alongside **burns** us, caught or not: two shields rubbing burn, and ours has skin behind it. Broken, it stops.
+   - Two shields rubbing burn, and ours has skin behind it. A ship built for that lies close and **burns** us, caught or not, until it is broken. There are few of them (the Oxpecker, the Eider); no other ship does it.
    - Light goes through a shield, or everybody would be blind. That is why the mirrors of Viviston are weapons, and why the siege takes them first.
    - It shows. Something fast hits a shield, flashes and stops dead. A hand laid on it slowly: the shield dints round the fingers, holds, and lets it in.
 2. **Thrust costs mass.** Everything here falls, and distance is days. The stops of an act go round Corrigan at about the same height, so a ship can cross between them, and back; what she has
@@ -200,7 +200,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | a port | a dock |
 | a graveyard | a wreck field |
 | a lifeboat | an escape pod |
-| scrapes us | burns us (the shields rub) |
+| scrapes us | burns us (the shields rub; only a ship built for it) |
 | a shell, a slug | a missile, slow and heavy |
 | shoots, fires, a shot | strikes, a blow |
 | a slug in the air, comes down | a missile on its way, lands |

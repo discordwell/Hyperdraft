@@ -193,6 +193,6 @@ else if (import.meta.main) {
     console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
     console.log(flag("brief", "") === "" ? table.text : table.brief);
     if (flag("learn", "") !== "") writeFileSync(LEARNT, `${JSON.stringify(learnt(played), null, 1)}\n`);
-    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
+    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify({ ...table.data, fights: played.flatMap((p, run) => p.fights.map((f) => ({ run, ...f }))) }, null, 1));
   }
 }

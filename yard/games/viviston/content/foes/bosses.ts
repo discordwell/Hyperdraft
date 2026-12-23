@@ -2,7 +2,6 @@
 
 import { type Act, type C, foe, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { graze, GRAZES } from "./common.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
@@ -44,15 +43,14 @@ export const clerk = foe({
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9, big: 18, small: 8, cables: 1, porters: 2, graze: 1 },
-  text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, it burns us for {graze} a turn, and a Lapwing comes every second turn, up to {porters:word}.",
+  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 11, big: 22, small: 10, cables: 1, porters: 2 },
+  text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    if (turn === 1) return [shot(n.first), graze(n.graze)];
-    if (turn % 2 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small), graze(n.graze)];
-    return [...(turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
+    if (turn === 1) return [shot(n.first)];
+    if (turn % 2 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small)];
+    return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
-  does: GRAZES,
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
@@ -96,11 +94,10 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
 }
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
+  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
-  text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Burns us for {graze} a turn. Nothing shoves it.",
-  plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
-  does: GRAZES,
+  text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
+  plan: (_f, turn, _roll, n): readonly Act[] => [turn % 2 === 0 ? { t: "call", of: "station", most: n.most, always: true } : { t: "none" }],
   on: {
     // Forty kilometres of it: nothing holds that.
     caught: () => false,
@@ -127,7 +124,7 @@ export const everythingInItsPlace = foe({
 });
 /** One of ninety. */
 export const station = foe({
-  act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 14 }, meek: true,
+  act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 16 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
   text: "Strikes when it's open. A hand on a shut one holds it shut. We don't have to break it.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],

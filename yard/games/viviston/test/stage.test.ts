@@ -838,7 +838,7 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
 
 test("a gun that loads says what it will fire and when, caught or not, and one that breaks this turn neither that nor what it scrapes", async () => {
   const at = async (more: object): Promise<string[]> => {
-    const s = board({ hand: ["palm:3", "palm:9"], foes: [{ kind: "picket", acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }], ...more }], on: { a1: "f1" }, turn: 3 }), stage = up();
+    const s = board({ hand: ["palm:3", "palm:9"], foes: [{ kind: "tick", acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }], ...more }], on: { a1: "f1" }, turn: 3 }), stage = up();
     await lies(stage, s);
     const all = written.map((q) => q.s);
     expect(clashes()).toEqual([]);
@@ -852,7 +852,7 @@ test("a gun that loads says what it will fire and when, caught or not, and one t
 
 test("what a gun will fire next turn has one place at its ship, whatever holds the ship and whatever is dragged past it", async () => {
   // It looked for a free place in every picture, and hopped about the ship (asked for so, 2026-12-23).
-  const gun = { kind: "picket", hull: 30, acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }] as Act[] }, other = { kind: "bailiff", hull: 30, acts: [{ t: "shot", n: 9, rib: 2 }] as Act[] };
+  const gun = { kind: "tick", hull: 30, acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }] as Act[] }, other = { kind: "bailiff", hull: 30, acts: [{ t: "shot", n: 9, rib: 2 }] as Act[] };
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const row of [[other, gun, other], [other, gun, other, other, other]]) {
     const at: Spot[] = [];
     for (const on of [{}, { a0: "f2" }, { a0: "f2", a1: "f2" }, { a0: "f2", a1: "f2", a2: "f2" }]) {
@@ -1834,13 +1834,13 @@ test("that a scrape ends when its ship breaks is said of the smallest that scrap
     return undefined;
   };
   const at = (kinds: { kind: string; hull: number }[], turn = 2): State => board({ hand: ["palm", "palm"], foes: kinds, turn });
-  const two = [{ kind: "picket", hull: 60 }, { kind: "picket", hull: 30 }];
+  const two = [{ kind: "tick", hull: 60 }, { kind: "tick", hull: 30 }];
   expect((await says(at(two)))?.at).toBe("f2");
   expect(await says(at(two, 1))).toBeUndefined();
   expect(await says(at([two[0]!]))).toBeUndefined();
   // And so it is: caught, it goes on, and broken, it takes nothing.
-  const lost = (hull: number): number => { const s = board({ hand: ["palm:30"], foes: [{ kind: "picket", hull }, { kind: "bumboat", hull: 90, acts: [] }], on: { a0: "f1" }, turn: 2 }); return s.blood - step(K, s, "end").state.blood; };
-  expect([lost(90), lost(20)]).toEqual([KINDS["picket"]!.n["graze"], 0]);
+  const lost = (hull: number): number => { const s = board({ hand: ["palm:30"], foes: [{ kind: "tick", hull }, { kind: "bumboat", hull: 90, acts: [] }], on: { a0: "f1" }, turn: 2 }); return s.blood - step(K, s, "end").state.blood; };
+  expect([lost(90), lost(20)]).toEqual([KINDS["tick"]!.n["graze"], 0]);
 });
 
 // Asked for so by the lead, 2026-12-22: the cells were taken for what has to be broken, and nobody saw what a long fight costs the city.
