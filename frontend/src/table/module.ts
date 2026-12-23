@@ -72,6 +72,8 @@ export interface About {
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
+  /** What it is made of now, drawn by the game under its words (the parts of a robot). */
+  made?: ReactNode;
   /** Terms this card has that its text does not say; each is explained from `terms`. */
   terms?: string[];
   /** Its page in the wiki, when it has one: an anchor there. */
@@ -137,6 +139,8 @@ export interface GameModule<B extends Board = Board> {
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
    * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
   spoken?: Readonly<Record<string, string>>;
+  /** Those of them that say what the table shows anyway ("Bench"): told only where a card is held open to be read. */
+  plain?: readonly string[];
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;

@@ -4,7 +4,7 @@ import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
 import { Ending, paintAhead } from './Ending';
-import { Face } from './Face';
+import { Face, Rows } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
 import { allDown } from './Smash';
 import lesson from './lesson.json';
@@ -12,6 +12,7 @@ import SAID from './said.json';
 import { shopOf, type Clankers, type Robot } from './types';
 import './clankers.css';
 import './lesson.css';
+import './read.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
 
@@ -61,8 +62,10 @@ export default defineGame<Clankers>({
   DeckFace,
   Ending,
   terms: SAID.terms,
+  says: () => [],
   about: (card) => ({
     text: card.text,
+    made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
