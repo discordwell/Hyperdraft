@@ -32,8 +32,9 @@ function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
   return gold === 0 && health === 0 ? null : { gold, health };
 }
 
-/** What an answer to the dark water did to health and gold, to stand by Pip on the chart where nothing moves and the answer was not seen (road/deeds.tsx); null for nothing of either. */
+/** What a step did to health and gold, to stand by Pip on the chart: a beacon lit, or an answer to the dark water (where that was not seen, road/deeds.tsx); null for nothing of either. */
 export function gotBy({ before, after }: Pick<Committed<Shape>, "before" | "after">): string | null {
+  if (after.run.act > before.run.act) return after.run.hp > before.run.hp ? `+${after.run.hp - before.run.hp} health` : null;
   if (before.road.choice === null || after.road.choice !== null || after.screen.view !== "board") return null;
   const hp = after.run.hp - before.run.hp, paid = after.run.gold - before.run.gold;
   const said = (n: number, of: string): string[] => (n === 0 ? [] : [`${n > 0 ? "+" : "−"}${of}`]);

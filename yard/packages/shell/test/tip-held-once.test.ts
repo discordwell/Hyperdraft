@@ -1,0 +1,77 @@
+// "Right-click to keep this open." (ui/Tip.tsx `rememberHeld`) stands on a tooltip with marked words until the mouse has
+// held one, and never again in that browser (as asked, 2026-12-23).
+// A page's load is the modules' own state, so a reload here is the modules read again over the same storage.
+
+import { createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { KeyValueStore } from "../src/session/save.ts";
+
+const el = (): HTMLElement =>
+  ({ isConnected: true, parentElement: null, getAttribute: () => null, hasAttribute: () => false, closest: () => null, matches: () => false, querySelectorAll: () => [] }) as unknown as HTMLElement;
+
+function browser(): KeyValueStore {
+  const kept = new Map<string, string>();
+  return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v), removeItem: (k) => void kept.delete(k) };
+}
+const refuses: KeyValueStore = {
+  getItem: () => { throw new Error("refused"); },
+  setItem: () => { throw new Error("refused"); },
+  removeItem: () => { throw new Error("refused"); },
+};
+
+let leave = (): void => {};
+/** The page loaded in a browser that keeps `storage`: what a hover's tooltip says there, and a right click or a finger on it. */
+async function load(storage: KeyValueStore) {
+  leave();
+  vi.resetModules();
+  const { TipLayer, rememberHeld, tips } = await import("../src/ui/Tip.tsx");
+  const { setInputKind } = await import("../src/app/input.ts");
+  const { render, tagsWith, testStore } = await import("./helpers.ts");
+  const { tiny } = await import("./fixture/game.tsx");
+  setInputKind("mouse");
+  const { store } = testStore({ storage, game: { ...tiny, words: { ...tiny.words, terms: { game: "tiny", terms: [{ id: "block", name: "Block", kind: "term", short: "Hits take it before health.", page: [], rules: [], makes: [], reads: [] }] } } } });
+  leave = rememberHeld(store);
+  const words = { title: "Guard", line: "Gain 5 Block." };
+  return {
+    says: (): boolean => {
+      tips.clear();
+      tips.show(tips.id(), words, el(), false);
+      const drawn = render(store, createElement(TipLayer));
+      expect(drawn).toContain("Guard");
+      return tagsWith(drawn, { "data-tip-hold-mouse": "" }).length > 0;
+    },
+    holds: (by: "mouse" | "touch"): void => {
+      const e = el();
+      tips.hold({ id: tips.id(), words, el: e, from: e, page: null }, by);
+      tips.clear();
+    },
+  };
+}
+
+describe("the line that says a right click keeps a tooltip open", () => {
+  afterEach(() => leave());
+
+  it("stands there before, is gone after the first right click, and is still gone after a reload", async () => {
+    const kept = browser();
+    const first = await load(kept);
+    expect(first.says()).toBe(true);
+    expect(first.says(), "said until it is done, not once").toBe(true);
+    first.holds("mouse");
+    expect(first.says()).toBe(false);
+    expect((await load(kept)).says()).toBe(false);
+    expect((await load(browser())).says(), "another browser").toBe(true);
+  });
+
+  it("is not learnt by a finger's hold", async () => {
+    const page = await load(browser());
+    page.holds("touch");
+    expect(page.says()).toBe(true);
+  });
+
+  it("goes for the page where the browser keeps nothing it is told", async () => {
+    const page = await load(refuses);
+    expect(page.says()).toBe(true);
+    page.holds("mouse");
+    expect(page.says()).toBe(false);
+  });
+});

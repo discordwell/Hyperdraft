@@ -18,9 +18,10 @@ import { PALETTE } from "./skin.tsx";
 /** What he does at one card of the hand: he is there, he goes there next, or he would be there once the card held is played. */
 export type AtCard = "here" | "leaves" | "next" | "would";
 
-/** What he does at each card of the hand, by uid: from the cage as it is, and what the card held would do. */
-export function behindAt(cage: CageView | null, preview: PlayPreview | null): ReadonlyMap<number, AtCard> {
+/** What he does at each card of the hand, by uid: from the cage as it is, what the card held would do, and where he has gone since the step began. */
+export function behindAt(cage: CageView | null, preview: PlayPreview | null, told: CageTold | null): ReadonlyMap<number, AtCard> {
   const out = new Map<number, AtCard>();
+  if (told?.behind !== undefined) return out.set(told.behind, "here");
   const at = cage?.things.find((x) => x.foe?.behind !== undefined)?.foe?.behind;
   if (at === undefined) return out;
   const to = preview?.does.find((s) => s.kind === "comesUp")?.on;
