@@ -158,7 +158,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
-  if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);
+  if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;

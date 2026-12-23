@@ -50,7 +50,7 @@ describe("the Cow Tipper tips the carriage it stands on", () => {
     const { game, s } = against(foes, { hand: [], cars: ["brace", "brace", "brace"] });
     const on = aboard(game, s, { 2: 0 });
     expect(bracketed(game, on)).toEqual([2]);
-    expect(intent(game, on)).toContain("tips the carriage it stands on off the rails, destroyed");
+    expect(intent(game, on)).toContain("destroys the carriage it stands on");
     const { said, state } = endsAsSaid(game, on);
     expect(said.acts[0]!.takes).toBe(2);
     expect(train(game, state)).toEqual({ cars: [1, 3], boarders: {} });
@@ -126,8 +126,8 @@ describe("the Devil, aboard, kicks the carriage he stands on loose and walks up 
       es.enc.enemies[0]!.statuses = { ...es.enc.enemies[0]!.statuses, grit: 6 } as never;
       es.enc.player.block = 10;
     }, game);
-    expect(intent(game, s)).toContain("throws the brake for 40 damage");
-    expect(intent(game, strong)).toContain("throws the brake for 46 damage");
+    expect(intent(game, s)).toContain("it hits you for 40 instead");
+    expect(intent(game, strong)).toContain("it hits you for 46 instead");
     expect(seen(game, strong).enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", hits: 1, perHit: 46 }]);
     const { state } = endsAsSaid(game, strong);
     expect(health(s) - health(state)).toBe(36);

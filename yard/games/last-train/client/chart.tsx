@@ -45,6 +45,7 @@ import { BERTH, BERTH_CARRIAGES } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
+import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
@@ -233,7 +234,7 @@ function whichOf(map: MapFacts, id: string): string {
  * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
  * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
  */
-const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them lay Drag", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
+const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
@@ -375,7 +376,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 export function RiderHeld(props: { readonly rider: Aboard }) {
   const { key, name, text } = props.rider;
   const phone = useForm() === "phone";
-  const tip = useTip({ title: name, line: text }, { page: "t:pick-up" });
+  const tip = useTip({ title: name, line: text }, { page: `u:${riderPage(key)}` });
   return (
     <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
       <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />

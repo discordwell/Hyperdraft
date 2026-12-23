@@ -525,7 +525,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     expect(left(END) - left(HIGHBALL)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
     expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
-    expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a highball/);
+    expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a Highball/);
     expect(DRAG_LINE).not.toMatch(/next/);
   });
 });
@@ -600,7 +600,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     expect(after[0]).toBe(1);
     const end = select(elements(drawn(storeOf(coupledAndLaid), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
-    expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
+    expect(line).toMatch(/laid couple and activate once, then the foes act\./);
     expect(line).toMatch(/whole train activates as your next turn starts/);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });

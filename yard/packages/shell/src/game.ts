@@ -1703,6 +1703,12 @@ export type WikiParts<G extends GameShape = GameShape> = {
    */
   thingPage?(title: string): string | null;
   /**
+   * The signs of each move of a foe by its id, as the game's fight draws them: a glyph of the game's set and the number
+   * beside it ("" for none), by the move's name. The foe's page draws them before the line that opens with that name
+   * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone.
+   */
+  foeSigns?(id: string): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  /**
    * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
    */

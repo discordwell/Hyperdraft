@@ -287,9 +287,9 @@ export const HAND: Family<
   tallies: {
     drawnPast: {
       reads: (ctx) => ctx.s.turn.count.drawnPast ?? 0,
-      each: "card drawn this turn past your hand",
-      many: "cards drawn this turn past your hand",
-      asks: (least) => (least === 1 ? "if you've drawn past your hand this turn" : `if you've drawn ${numberWord(least)} cards past your hand this turn`),
+      each: "extra card drawn this turn",
+      many: "extra cards drawn this turn",
+      asks: (least) => (least === 1 ? "if you've drawn an extra card this turn" : `if you've drawn ${numberWord(least)} extra cards this turn`),
       mean: 1,
       found: 0.5,
       grows: SCALE_COUNTS.drawnPast,
@@ -344,9 +344,9 @@ export const HAND: Family<
   hears: {
     // 2026-12-13, LN217: the owner's Dining Car, "Whenever you draw your third card this turn, gain 1 energy."
     drawn: { says: () => "you draw a card", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn`), often: 6 },
-    drawnPast: { says: () => "you draw a card past your hand", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn past your hand`), often: 1, grows: SCALE_COUNTS.drawnPast },
+    drawnPast: { says: () => "you draw an extra card", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} extra card this turn`), often: 1, grows: SCALE_COUNTS.drawnPast },
     cinderDrawn: { says: () => "you draw a Cinder", often: 0.6 },
-    shuffled: { says: () => "you shuffle your deck", often: 0.3 },
+    shuffled: { says: () => "you shuffle", often: 0.3 },
     // Each once in a fight of five turns or so.
     fight: { says: () => "a fight starts", opens: () => "as each fight starts", often: 0.2 },
     won: { says: () => "you win a fight", opens: () => "after each fight", often: 0.2 },
