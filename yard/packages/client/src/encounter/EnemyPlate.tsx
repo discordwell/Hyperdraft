@@ -136,9 +136,10 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });
   return (
     <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
-      <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
+      {/* A phone has no room beside his neighbour's health for the face too. */}
+      {!(m.layout.phone === true && props.swap !== null) && <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
         {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
-      </span>
+      </span>}
       <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
         {when}
       </span>

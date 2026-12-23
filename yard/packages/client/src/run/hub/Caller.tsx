@@ -2,6 +2,7 @@
 // an answer before a lead is picked: who it is and what he says, and his answers, each with what it costs, what it brings and what comes of it
 // another day. An answer that cannot be paid for stands there shut. The run's bar over it holds what they are paid with.
 
+import { useRef } from "react";
 import type { Action, BoardView, RunView } from "@yard/core";
 import { actionKey } from "@yard/core";
 import { nameOf } from "@yard/content-noir";
@@ -38,7 +39,9 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
   const { act, day } = props.run;
   const { name, by, at, says, ways } = props.caller;
   const { acting } = useSnap();
-  const given = acting === null ? null : actionKey(acting);
+  // Kept while his page leaves, when the answer is no longer under way.
+  const given = useRef<string | null>(null);
+  if (acting !== null && isAnswer(acting)) given.current = actionKey(acting);
   const who = nameOf(useStore().game.content, by);
   const there = at === undefined ? undefined : PAINTED_FOR_IT.has(at) ? "dark" : PAINTED_THERE.has(at) ? "" : undefined;
   const words = at !== undefined && HAND_AT_LEFT.has(at) ? "right" : undefined;
@@ -58,7 +61,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         </div>
         <div className="caller-ways">
           {ways.map((w) => (
-            <ActionButton key={w.label} actionKey={w.key} className={w.key !== null && w.key === given ? "caller-way given" : "caller-way"}>
+            <ActionButton key={w.label} actionKey={w.key} className={w.key !== null && w.key === given.current ? "caller-way given" : "caller-way"}>
               <b>{w.label}</b>
               {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
               {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}

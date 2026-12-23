@@ -1,5 +1,5 @@
 // A card in the hand (SPEC §6.1, §6.3). Press it to select it, and PLAY
-// (PLAY ON one target, or AIM) and SPEND stand on the half the press did not
+// (or AIM, with several targets) and SPEND stand on the half the press did not
 // land on; press its spend band to stage it in one press; or drag it up to
 // the stage to play it, or right to the clip or the case to spend it. A
 // staged card leaves an empty dashed place. During a hand choice each card shows the choice's glyph instead. A drawn
@@ -128,9 +128,9 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
-  // Its controls stand on the card as it stands up.
+  // Its controls stand at the card's two sides as it stands up, half on it: its words and symbols stay to be read.
   const big = raisedRect(r);
-  const ctlW = Math.max(big.w, 232);
+  const ctlW = big.w + 132;
   const ctlLeft = Math.min(Math.max(-(ctlW - r.w) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
   const ctlTop = big.y - r.y + underName(r.w) * RAISED.k;
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
@@ -172,15 +172,11 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         <>
           {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
           <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: RAISED.rise + (overBand(r.w) + 2) * RAISED.k }) }}>
-            {control.kind === "play" && (
-              <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
-                {keyWord}PLAY ▲
-              </ActionButton>
-            )}
-            {control.kind === "playOn" && (
-              <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
-                {keyWord}PLAY ON {m.enemyName(control.target).toUpperCase()}
-              </ActionButton>
+            {(control.kind === "play" || control.kind === "playOn") && (
+              // At whom, the aim's line and ring show: his name here lay over the card's words, cut short (2026-12-23).
+              <span style={{ flex: 1, display: "flex" }}>
+                <ActionButton keyboardOnly actionKey={control.key}>{keyWord}PLAY ▲</ActionButton>
+              </span>
             )}
             {control.kind === "aim" && (
               <span style={{ flex: 1, display: "flex" }}>
