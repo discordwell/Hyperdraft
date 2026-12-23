@@ -215,9 +215,8 @@ describe("the lines said over a fight", () => {
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), Ruth's at the room's open door, and the script's
-  // lines by its own turn (LN699), the terminal's spinner verb among them.
-  it("say the front gate's lines by its chain's stage and the script's turn", () => {
+  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's at the room's open door.
+  it("say the front gate's lines by its chain's stage", () => {
     const o = opening();
     if (o.screen.view !== "encounter") throw new Error("not a fight");
     const gate = (stage: string, turn: number): BeastObs => {
@@ -232,9 +231,8 @@ describe("the lines said over a fight", () => {
     expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
     expect(text(gate("two", 2))).toBe("");
     expect(text(gate("door", 1))).toBe(boss.lines![5]!.text);
-    expect(text(gate("script", 1))).toBe(["claude --dangerously-skip-permissions", "/fast", "/ultracode"].join(" "));
-    expect(text(gate("script", 3))).toContain("Cogitating…");
-    expect(captions(at(gate("script", 3), 1)).length).toBeLessThanOrEqual(CAPTION_LINES);
+    // The script's own lines come from who says them (script.test.tsx).
+    expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
   });
 
@@ -415,16 +413,16 @@ describe("the cover", () => {
       expectPlay(html, "new-run");
     }
   });
-  // Regression (Chromium, 2026-12-21): at 50 px the title in the Arial fallback measured 546 px with tracking.
-  // The last N ran off the paper. Keep the whole line between the cover's two insets.
-  it("fits the title on its paper even in the wider fallback face", async () => {
+  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper in the Arial fallback. It goes over as many
+  // lines as it needs; its longest word, 6.37 times its size across in Arial's bold, stands whole in its own column.
+  it("keeps the title's longest word whole even in the wider fallback face", async () => {
     const client = await clientWith(CREDITS);
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const paper = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
-      const cap = Number(/<h1[^>]*font-size:min\(var\(--fs-title\), (\d+)px\)/.exec(html)![1]);
-      expect(cap * (546 / 50)).toBeLessThanOrEqual(paper - 48);
+      const column = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
+      const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
+      expect(size * 6.37).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {

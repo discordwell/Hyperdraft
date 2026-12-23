@@ -447,7 +447,7 @@ describe("what a foe holds or does on the stage", () => {
 
   it("gets a foe the fight already had up where it lay, and walks one called in onto the stage, though each has its place in the line", () => {
     const came = { e: "arrived", enemy: 3, def: "delve_household", hp: 45, cast: null, from: null, at: 0 } as unknown as DelveEvent;
-    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { inner: { screen: {} }, foes: had.map((uid) => ({ uid })) } as unknown as DelveObs })[0];
+    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })), inner: { screen: {} } } as unknown as DelveObs })[0];
     expect(beat([1, 3])).toMatchObject({ beat: "own", move: "gets-up", who: foeFigure(3) });
     expect(beat([1])).toMatchObject({ beat: "arrive", who: foeFigure(3) });
   });

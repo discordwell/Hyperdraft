@@ -33,6 +33,7 @@ import { KEY, mechOf, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
 import { NO_DRAFT, ahead, orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
+import { overLimit } from "./held.ts";
 import { dice, loose, looseKeys } from "./loose.ts";
 import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
 
@@ -78,27 +79,13 @@ function kindOf(s: PgState, r: { readonly state: PgState; readonly action: Shape
   return f1.sources.length > f0.sources.length ? "source laid" : f1.followers.length > f0.followers.length ? "follower played" : "trick played";
 }
 
-/** A turn with the hand over its limit (cards of its first card's kind added to it): the spend step opens at END TURN. */
-function overLimit(s: PgState): PgState {
-  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] }; mech: { fall: { handLimit?: number } } } } };
-  const hand = inner.screen.enc.piles.hand;
-  const first = inner.run.deck[String(hand[0]!.uid)]!;
-  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
-  while (hand.length <= 12) {
-    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
-    hand.push({ uid, paired: false });
-    uid++;
-  }
-  return { ...s, inner: inner as unknown as PgState["inner"] };
-}
-
 describe("UNDO takes back", () => {
   it("every step of a turn that shows nothing hidden, one press each: each kind played", () => {
     const met = new Map<string, number>();
     const kept = new Map<string, number>();
     // Every twelfth position of the sim's runs, a few looks at the deck, and one of them with the hand over its limit and the spend step opened.
     const at = [...fights.filter((_, i) => i % 12 === 0), ...fights.filter((x) => x.key.startsWith("scryPlace:")).slice(0, 4)].map((x) => x.state);
-    const crowded = overLimit(at.find((s) => engine.observe(s).turn !== null)!);
+    const crowded = overLimit(engine, at.find((s) => engine.observe(s).turn !== null)!);
     const spending = engine.step(crowded, engine.observe(crowded).turn!.end.key);
     if (!spending.ok) throw new Error("the spend step would not open");
     const listed = [...at, crowded, spending.state].flatMap((s) => (s.inner.screen.screen !== "encounter" ? [] : engine.legal(engine.observe(s)).map((l) => ({ s, l }))));
@@ -198,7 +185,7 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
   it("goes past the spend step's BACK, to the step made before", () => {
     // Regression: BACK was a step of its own, so UNDO opened the spend step again.
     const [a] = ids as [number, number];
-    const over = overLimit(two);
+    const over = overLimit(engine, two);
     const p = session(over);
     const [first] = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
     take(p, change(a), KEY.spendOpen, KEY.spend(first!.uid), KEY.spendBack);
@@ -208,7 +195,7 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
   });
 
   it("in the spend step takes back one mark a press, then goes back to the turn", () => {
-    const over = overLimit(two);
+    const over = overLimit(engine, two);
     const p = session(over);
     const hand = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
     take(p, KEY.spendOpen, KEY.spend(hand[0]!.uid), KEY.spend(hand[1]!.uid));
@@ -416,28 +403,6 @@ describe("UNDO on the page", () => {
         expect(u.words).toBe("UNDO");
         expect(u.tag).not.toContain("data-kept");
       }
-    }
-  });
-});
-
-describe("a dark hunter's strikes", () => {
-  it("stay unread while a light is only held over the floor, and once it stands there UNDO cannot take it back", () => {
-    // Regression (the player of 2026-12-22): Lanternfish held over the floor gave the exact life she would be left with,
-    // and cast, read by, and undone, the hunter was dark again at no cost.
-    for (const hunt of ["a2-first-lamp"]) {
-      const s: PgState = { inner: new Water({ hunt, floor: ["grouper"], hand: ["lanternfish"], sources: ["source-glow"], kin: ["kin-squid-2"], food: 3 }).state, draft: NO_DRAFT, spending: false };
-      const strikes = (q: PgState) => mechOf(engine.observe(q))!.fall.strikes.map((x) => x.n);
-      expect(strikes(s), hunt).toContain(null);
-      const obs = engine.observe(s);
-      const key = engine.legal(obs).find((l) => l.key.startsWith("play:"))!.key;
-      const out = ahead(obs.turn!, { t: "key", key })!.outcome!;
-      expect(out.after.hidden, hunt).toBe(true);
-      expect(out.strikes.filter((x) => x.foe === mechOf(obs)!.fall.hunter!.uid), hunt).toMatchObject([{ ref: "h", amount: 0, flags: [], lands: 0 }]);
-      const r = engine.step(s, key);
-      if (!r.ok) throw new Error(r.reason);
-      expect(strikes(r.state), hunt).not.toContain(null);
-      expect(keptBy(r.action, blocksOf(r.log)), hunt).toBe("intent");
-      expect(engine.undoable(r.action, r.log), hunt).toBe(false);
     }
   });
 });

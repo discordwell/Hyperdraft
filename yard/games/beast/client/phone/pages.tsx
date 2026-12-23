@@ -17,6 +17,7 @@ import type { Page, Part } from "./rect.tsx";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
+import { restBays } from "../rest-room.tsx";
 import { machineInside } from "../machine.tsx";
 
 // ---- a popout ------------------------------------------------------------------------------------------------------
@@ -194,23 +195,17 @@ export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
 /** The desk's columns of a row's rooms (grid.tsx `columnsOf`), by how many rooms the row has. */
 export const columnsOf = (n: number): readonly number[] => (n <= 1 ? [3] : n === 2 ? [2, 4] : n === 3 ? [1, 3, 5] : [0, 2, 4, 6]);
 
-/** The run page's needs: the bar, the plan's rows and each row's rooms, what the Rest room offers, a heal just taken. */
-export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly offers: readonly ("rest" | "study" | "fence")[]; readonly rested: boolean; readonly plain: number; /** What waits with the Doorman has words to say (behind.ts `doorsNote`). */ readonly note?: boolean };
+/** The run page's needs: the bar, the plan's rows and each row's rooms, a heal just taken. */
+export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly rested: boolean; readonly plain: number; /** What waits with the Doorman has words to say (behind.ts `doorsNote`). */ readonly note?: boolean };
 
-/** What an offer's control says (views.tsx `offerWords`), for its width: "Sleep +99", "Make three cards better", "Shop". */
-export const OFFER_WORDS = { rest: "Sleep +99", study: "Make three cards better", fence: "Shop" } as const;
-/** An offer's control: its padding (10 a side), its glyph (22), a gap, its words at 13 px in the display face. */
-const offerW = (what: keyof typeof OFFER_WORDS): number => Math.ceil(10 + 22 + 6 + textW(OFFER_WORDS[what].length, 13, "display") + 10);
-/** The "or" between two offers (12 px), a plain action's control, the rest just taken's chip ("+99" at 20 px). */
-const OR_W = 22;
+/** A plain action's control, and the rest just taken's chip ("+99" at 20 px). */
 const PLAIN_W = 112;
 const RESTED_W = 96;
 /** The least room the note on the Doorman's doors is written in (behind.ts `doorsNote`): two lines of 13 px take nine names. */
 const NOTE_LEAST = 560;
 
 /**
- * The run page: the row over the plan (the heal just taken, or what the Rest room offers, one or the other; any plain
- * action; the plan's key, a tap away), and the plan across under it, the whole width. His block between fights is the
+ * The run page: the row over the plan (the heal just taken; any plain action; the plan's key, a tap away), and the plan across under it, the whole width. His block between fights is the
  * bar's cells item, a tap away (its popout is the desk's block card). A row wider than the page scrolls across
  * (`rowScrolls`); none the run makes is.
  */
@@ -219,12 +214,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
   const c = content(size, false);
   const key: Rect = { x: c.x + c.w - TAP, y: c.y, w: TAP, h: TAP };
   parts.push(part("key", "explain", key));
-  const row: { readonly name: string; readonly kind: "control" | "explain" | "words"; readonly w: number; readonly px: number }[] = [];
+  const row: { readonly name: string; readonly kind: "control" | "explain"; readonly w: number; readonly px: number }[] = [];
   if (need.rested) row.push({ name: "rested", kind: "explain", w: RESTED_W, px: 20 });
-  need.offers.forEach((o, k) => {
-    if (k > 0) row.push({ name: `or ${k}`, kind: "words", w: OR_W, px: 12 });
-    row.push({ name: `offer ${o}`, kind: "control", w: offerW(o), px: 13 });
-  });
   for (let k = 0; k < need.plain; k++) row.push({ name: `plain ${k + 1}`, kind: "control", w: PLAIN_W, px: 14 });
   const width = row.reduce((a, x) => a + x.w, 0) + Math.max(0, row.length - 1) * GAP;
   const room = key.x - GAP - c.x;
@@ -236,7 +227,7 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
   // The row stands in the middle of the room left of the key, as the desk's choice stands in the middle of the page.
   let x = rowScrolls || noted ? c.x : Math.round(c.x + (room - width) / 2);
   for (const it of row) {
-    const r = it.kind === "words" ? { x, y: c.y + 12, w: it.w, h: 20 } : { x, y: c.y, w: it.w, h: TAP };
+    const r = { x, y: c.y, w: it.w, h: TAP };
     if (r.x + r.w <= key.x - GAP + 0.5) parts.push(part(it.name, it.kind, r, { px: it.px }));
     x += it.w + GAP;
   }
@@ -252,6 +243,12 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
     });
   }
   return { size, parts, plan, geometry: g, rowScrolls };
+}
+
+/** The Rest room: the whole page its bays (rest-room.tsx), each one control. */
+export function phoneRestLayout(size: Size, need: { readonly bar: BarNeeds; readonly things: readonly string[] }): Page {
+  const c = content(size, false);
+  return { size, parts: [...phoneBar(size, need.bar).parts, part("offer", "area", c), ...restBays(c.w, c.h, need.things.length).map((r, i) => part(`offer ${need.things[i]}`, "control", { ...r, x: c.x + r.x, y: c.y + r.y }, { in: "offer", px: 13 }))] };
 }
 
 // ---- the reward -----------------------------------------------------------------------------------------------------

@@ -766,7 +766,7 @@ describe("the dare's trophies: their words from data and their worth (A3 r1 synt
   const relic = (id: string): { readonly id: never } => ({ id: id as never });
 
   it("the dare words the Stunt Mat, and no other trophy", () => {
-    expect(dareRelicText(fixture, relic(STUNT_MAT))).toBe("Each dare you take has its forfeit halved, rounded down.");
+    expect(dareRelicText(fixture, relic(STUNT_MAT))).toBe("Each fight starts with 5 Block. Each dare you take has its forfeit halved, rounded down.");
     expect(dareRelicText(fixture, relic(PRIZE_BUDGET)), "Prize Budget is worded whole by its cage half").toBeNull();
     expect(dare.relicText).toBe(dareRelicText);
   });

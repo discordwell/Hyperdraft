@@ -208,14 +208,16 @@ describe("a touch", () => {
 
 describe("the page", () => {
   test("goes down with one water and comes back with another, and leaves a hunt's beginning and a run's end to their own", () => {
-    expect([turned("newRun", "run"), turned("title", "fight"), turned("run", "service"), turned("run", "rest")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.down"));
+    expect([turned("title", "fight"), turned("run", "service"), turned("run", "rest")].map((a) => a?.sound)).toEqual(Array(3).fill("ui.down"));
     expect([turned("reward", "run"), turned("fight", "reward"), turned("rest", "run"), turned("run", "title")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.up"));
     expect([turned("run", "fight"), turned("fight", "ending")]).toEqual([null, null]);
     for (const from of PAGE_KINDS) for (const to of PAGE_KINDS) if (from !== to && to !== "ending" && !(from === "run" && to === "fight")) expect(turned(from, to), `${from} to ${to}`).not.toBeNull();
   });
 
-  test("a picture of the story sinks into the next, and the last one down to the slope; an act's begins with its own sound", () => {
-    expect([overTurned("intro:0", "intro:1"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.down", "ui.down", undefined]);
+  test("each picture of the story comes in with its own, and the last one goes down to the slope; an act's begins with its own sound", () => {
+    expect([turned("newRun", "run"), overTurned("intro:0", "intro:1"), overTurned("intro:1", "intro:2")].map((a) => a?.sound)).toEqual(["ui.whale", "ui.hollis", "ui.pack"]);
+    expect([overTurned("scene:2", "scene:3"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.slope", "ui.slope", undefined]);
+    expect(turned("title", "run")?.sound).toBe("ui.slope");
   });
 
   const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };

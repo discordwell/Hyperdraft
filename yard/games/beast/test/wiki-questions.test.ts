@@ -693,26 +693,20 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(answer("hard-differs")).toContain("Buffering");
     },
   },
-  // Each of these comes once the run holds any one of what its answer names (test/trophy-offers.test.ts), and here none before.
+  // Each of these is met in some acts alone (content/relics.ts): its answer says from where, and the offers of each act keep to it.
   ...Object.fromEntries(
-    (
-      [
-        ["velvet_rope", "Plus One, Under Observation or Name Tags, "],
-        ["collector_shelf", "Plus One, Under Observation or Name Tags, "],
-        ["seekers_lamp", "Peekaboo or Musical Chairs, "],
-        ["night_vision", "a card or a trophy that makes things Creeped Out, "],
-        ["gaffer", "a card that is used up or uses up others, "],
-        ["foam_finger", "a card or a trophy that uses Hype, "],
-      ] as const
-    ).map(([key, makers]): [string, Proof] => [
-      comesId(key),
+    Object.values(game.content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, at: r.acts }])).map(({ id, at }): [string, Proof] => [
+      comesId(id.replace(/^beast_/, "")),
       {
         says: "fact",
-        shows: "The starting deck is never offered it, on either difficulty, and the answer names what brings it.",
+        shows: "The offers of each act hold it in the acts its answer names, on either difficulty, and in no other.",
         plays: [],
         holds: () => {
-          for (const difficulty of ["regular", "hard"] as const) expect(relicPool(game, newRun(game, { seed: seed(7), difficulty }).run, ["common", "uncommon", "rare", "boss"])).not.toContain(trophyId(key));
-          expect(answer(comesId(key))).toContain(`once you have ${makers}`);
+          for (const difficulty of ["regular", "hard"] as const) {
+            const { run } = newRun(game, { seed: seed(7), difficulty });
+            expect(ACTS.map((a) => a.act).filter((act) => relicPool(game, { ...run, act }, ["common", "uncommon", "rare", "boss"]).includes(id))).toEqual(at);
+          }
+          expect(answer(comesId(id.replace(/^beast_/, "")))).toMatch(at.length === 1 ? /only in the last act\.$/ : new RegExp(`from Act ${at[0]} on\\.$`));
         },
       },
     ]),
