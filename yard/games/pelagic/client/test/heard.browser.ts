@@ -262,8 +262,8 @@ async function others(): Promise<void> {
   await press("it is put down where it was", 700);
   await open("fight-stones");
   const pearl = control("stone:glow");
-  const hole = await pointOf(control("stone-0"));
-  await drag("a pearl, nowhere", pearl, { x: hole.x + 500, y: hole.y - 200 });
+  const hole = await pointOf('[data-hole="0"]');
+  await drag("a pearl, nowhere", pearl, { x: hole.x - 300, y: hole.y - 300 });
   await drag("a pearl, into its stone", pearl, hole);
   await open("fight-followers");
   await click("the pile", control("pile-unseen"), 700);

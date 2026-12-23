@@ -157,6 +157,8 @@ export class Store<G extends GameShape> {
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
+  /** When a step of the game, or its replay as it ended, last changed what the page shows (the page's clock). */
+  changedAt = -Infinity;
   private lastKind: "own" | "other" = "other";
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: Settings;
@@ -359,8 +361,11 @@ export class Store<G extends GameShape> {
 
   getSnapshot = (): Snapshot<G> => this.snap;
 
-  /** What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the glass (app/turn.ts). */
-  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G> } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot };
+  /**
+   * What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the
+   * glass (app/turn.ts). `follow` is for one who draws nothing, as the page's sound: he is told once a change is drawn.
+   */
+  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
 
@@ -605,6 +610,7 @@ export class Store<G extends GameShape> {
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
     this.lastCommitted = c;
+    this.changedAt = this.deps.clock.now();
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
     const depth = this.session?.undoDepth() ?? 0;
     if (depth === 0) this.keptOn = this.pageNow();
@@ -642,6 +648,7 @@ export class Store<G extends GameShape> {
     if (session === null) return;
     // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
     session.ready();
+    this.changedAt = this.deps.clock.now();
     this.shownObs = session.obs();
     this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
