@@ -243,7 +243,7 @@ function Life({ who, l, name, after, unsure, children }: { who: Who; l: Layout; 
     <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} className="ty-life" data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} />
-      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-late={felt} data-came={came ? '' : undefined}>
+      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
         <b>{life > 0 ? life : <Skull />}</b>
         {will !== null && <em className="ty-will" data-way={will > life ? 'up' : 'down'} data-dies={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
       </span>
