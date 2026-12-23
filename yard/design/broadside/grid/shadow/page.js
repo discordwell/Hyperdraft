@@ -70,6 +70,7 @@ function marks(t, future) {
   // whom she comes down on is marked even when she is lost before she goes (a fresh player, 2026-12-22, took it that small ships cannot be crushed)
   const goes = future.turns.at(-1).over === 'lost' ? coming(rules, rules.afloat(future.state), 2) : future
   const lost = outOf(hits), then = brings(goes.turns[0]) ?? { n: [], full: {} }
+  for (const q of now.small) if (q.kind === 'mine') t.tag(t.scene.flat(q.at), 4, `<em>${cards.mine.name}</em>`, 'chip laid').style.setProperty('--tone', cards.mine.tone)
   for (const c of now.me.bays) bay(t, now.me, c.n === null || lost.has(c.bay) ? c : { ...c, n: then.n[c.bay] || c.n }, v, hits.filter((h) => (h.tug ?? h.bay) === c.bay || h.side?.includes(c.bay)))
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full[side]) {
     const holds = then.full[side], bold = holds && now.me.fires
@@ -132,7 +133,7 @@ function bay(t, me, c, v, hits = []) {
   const beside = [...v.foes, ...v.small.filter((q) => !q.rides)].some((q) => q.cells.some((w) => c.cells.some((d) => Math.abs(w[0] - d[0]) + Math.abs(w[1] - d[1]) <= 1))), to = sc.flat([c.at[0] - o * me.facing[1] * (beside ? 0.1 : 1.15), c.at[1] + o * me.facing[0] * (beside ? 0.1 : 1.15)])
   if (!beside) sc.high.line([at, to], 1.6, '#ffffff', 0.7, { y: 2 })
   const out = hits.some((h) => h.lost && h.card !== 'tug'), n = c.id && (c.n === null ? c.takes : c.n)
-  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? '<em>Tug</em>' : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
+  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>${cards[c.boat].name}</em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
 }
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
