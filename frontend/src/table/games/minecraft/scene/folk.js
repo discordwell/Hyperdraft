@@ -153,6 +153,7 @@ export function poseOf(f, how, t = 0) {
     else if (how === 'strike') Object.assign(P, { legL: { r: [32, 0, 0] }, legR: { r: [-36, 0, 0] }, body: { r: [20, -20, 0] }, armL: { r: [30, 0, 0] }, armR: { r: [-78, 0, 0] }, right: { r: [62, 0, 0] }, head: { r: [-14, 14, 0] } });
     else if (how === 'walk') Object.assign(P, { legL: { r: [28 * Math.sin(t * 9), 0, 0] }, legR: { r: [-28 * Math.sin(t * 9), 0, 0] }, armL: { r: [-24 * Math.sin(t * 9), 0, 0] }, armR: { r: [-30, 0, 0] }, right: { r: [30, 0, 0] } });
     else if (how === 'work') Object.assign(P, { legL: { r: [10, 0, 0] }, legR: { r: [-16, 0, 0] }, body: { r: [16, 0, 0] }, armL: { r: [-64, 0, 0] }, armR: { r: [-112, 0, 0] }, right: { r: [44, 0, 0] } });
+    else if (how === 'roar') Object.assign(P, { legL: { r: [12, 0, -10] }, legR: { r: [-12, 0, 10] }, body: { r: [-12, 0, 0] }, armL: { r: [-34, 0, -74] }, armR: { r: [-34, 0, 74] }, right: { r: [40, 0, 0] }, head: { r: [-22, 0, 0] } });
     else Object.assign(P, { armL: { r: [4, 0, -4] }, armR: { r: [-24, 0, 4] }, right: { r: [44, 0, 0] }, head: { r: [b, 0, 0] } });
     if (f.name.startsWith('Zombie') && how !== 'sit') { P.armL = { r: [-84, 0, 0] }; P.armR = { r: [-78, 0, 0] }; }
     if (f.name === 'Skeleton Archer' && how !== 'sit') { P.armL = { r: [-88, 0, 0] }; P.left = { r: [88, 0, 0] }; P.armR = { r: [-80, -34, 0] }; }
@@ -164,6 +165,7 @@ export function poseOf(f, how, t = 0) {
   } else if (f.kind === 'beast') {
     const h = f.legs[1];
     if (how === 'sit') Object.assign(P, { root: { t: [0, -h + 1, 0] }, legFL: { r: [-86, 10, 0], t: [0, -.4, 1] }, legFR: { r: [-86, -10, 0], t: [0, -.4, 1] }, legBL: { r: [-80, 24, 0] }, legBR: { r: [-80, -24, 0] }, head: { r: [16, 8, 6], t: [0, -2.4, 0] }, tail: { r: [20, 30, 0] } });
+    else if (how === 'roar') Object.assign(P, { root: { r: [-16, 0, 0] }, legFL: { r: [-34, 0, 0] }, legFR: { r: [-18, 0, 0] }, legBL: { r: [16, 0, 0] }, legBR: { r: [16, 0, 0] }, head: { r: [-20, 0, 0] }, tail: { r: [-40, 0, 0] } });
     else if (how === 'strike') Object.assign(P, { root: { r: [-10, 0, 0] }, legFL: { r: [-40, 0, 0] }, legFR: { r: [-30, 0, 0] }, legBL: { r: [30, 0, 0] }, legBR: { r: [24, 0, 0] }, head: { r: [14, 0, 0] } });
     else Object.assign(P, { legFL: { r: [-10, 0, 0] }, legFR: { r: [8, 0, 0] }, legBL: { r: [10, 0, 0] }, legBR: { r: [-8, 0, 0] }, head: { r: [b, 0, 0] }, tail: { r: [-24, 0, 0] } });
   } else if (f.kind === 'snow') { P.armR = { r: [0, -30, how === 'sit' ? -34 : 8] }; P.armL = { r: [0, 30, how === 'sit' ? 34 : -8] }; if (how === 'sit') { P.head = { r: [20, 0, 6] }; P.body = { r: [0, 0, 0] }; } } else if (f.kind === 'creep') {
