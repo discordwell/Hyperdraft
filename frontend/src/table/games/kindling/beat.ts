@@ -59,6 +59,11 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     if (id && board[hand].hand?.includes(id)) set[`${hand}.hand`] = board[hand].hand!.filter((h) => h !== id);
     set[`${hand}.hand_size`] = Math.max(0, board[hand].hand_size - 1);
   };
+  /** Whom a charm or a power is for: its light goes to them, and is there when the first of it is told. */
+  const reaches = () => {
+    const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
+    return [...new Set(those)].filter((x) => x !== id && sideOf(board, x)).slice(0, 5);
+  };
   switch (b.kind) {
     case 'draw':
     case 'take':
@@ -149,12 +154,9 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'relight':
       set[`${who}.candles`] = b.left;
       return { ...raw, kind: b.kind, set };
-    case 'charm': {
+    case 'charm':
       drop(who);
-      // Whom it is for: its light goes to them, and is there when the first of it is told.
-      const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
-      return { ...raw, kind: 'charm', reaches: [...new Set(those)].filter((x) => sideOf(board, x)).slice(0, 5), set };
-    }
+      return { ...raw, kind: 'charm', reaches: reaches(), set };
     case 'place':
       drop(who);
       if (id && known('place')) {
@@ -208,7 +210,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       set[`${id}.damage_up`] = (c?.damage_up ?? 0) + (b.n ?? 0);
       return { ...raw, kind: 'rage', good: true, set };
     case 'power':
-      return { ...raw, kind: 'power', source: id, set };
+      return { ...raw, kind: 'power', source: id, reaches: reaches(), set };
     default:
       return null;
   }
