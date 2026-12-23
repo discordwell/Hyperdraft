@@ -9,6 +9,7 @@ import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/in
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { staysFor } from "./going.ts";
 import type { Lesson } from "./lesson.ts";
 import { lessonAfter, lessonAt, missNow, readLesson, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
@@ -242,7 +243,7 @@ const AGAIN: Lesson = { done: [], again: true };
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...lessonShown(i), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...lessonShown(i), shell: i.shell }),
   turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -280,6 +281,10 @@ export const slice: Slice<Shape> = {
         const { land: _under, ...rest } = local;
         return rest;
       }
+      case "goes": {
+        const { stands: _over, ...rest } = local;
+        return rest;
+      }
       case "lesson":
         if (msg.to === "skip") return withLesson(local, { done: local.lesson?.done ?? [], over: true }, null);
         // While a turn plays out its first step waits for the end of it (`onSettle`).
@@ -314,7 +319,7 @@ export const slice: Slice<Shape> = {
     const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action, step.before);
     // The step that stood stands on while it is still the one to do; the next comes once this step has played out.
     const stands = local.step !== undefined && !whistle && stepNow(step.after, lesson) === local.step ? local.step : null;
-    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(last === null ? {} : { beforeLast: last }), ...(land === undefined ? {} : { land }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
+    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(last === null ? {} : { beforeLast: last }), ...(land === undefined ? {} : { land }), ...((before.screen.view === "fence" || before.screen.view === "study") && step.after.inner.screen.view === "board" && staysFor(step.before, step.after) > 0 ? { stands: true as const } : {}), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
     return withLesson(next, lesson, stands);
   },
   onCue: (d, was, view) => {

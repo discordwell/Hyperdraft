@@ -23,7 +23,7 @@ import { Fires } from "./fire.ts";
 import { Kit } from "./flames.ts";
 import { makeGear } from "./gear.ts";
 import { makeHeaven } from "./heaven.ts";
-import { makeLand } from "./land.ts";
+import { goesBy, makeLand } from "./land.ts";
 import { Light } from "./light.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
@@ -147,7 +147,22 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** How a vehicle of the train is placed in it: the engine 0, each flatcar its number, the caboose after them. */
   const place = (id: FigureId): number | null => (id === FIG.engine ? 0 : id === FIG.caboose ? running.flatcars + 1 : flatcarOfFigure(id));
   const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
+  /** The one who fell and lies on this page (`StageFigure.lies`): how far off it went down, how far the ground had to go by then, and the train's way as she came to a stand. */
+  let fell: { readonly who: FigureId; readonly way: number; readonly far: number; rests: number | null } | null = null;
+  /** It goes by with the ground it fell on, and comes to rest as the train does. */
+  const lying = (f: StageFigure): Carry => {
+    const as = { dy: 0, turn: 0, breathes: false, value: 1 } as const;
+    if (fell === null || fell.who !== f.id) return { ...as, dx: 0 };
+    const by = goesBy(f.feet.y, { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE });
+    const left = travel.toRest * by;
+    if (left === 0) fell.rests ??= travel.way;
+    if (fell.rests !== null) return { ...as, dx: (travel.way - fell.rests) * by, brought: 1 };
+    // Where the ground has farther to go than it lies off, it keeps up until its own piece of it comes.
+    const of = fell.way > 0 && fell.way < fell.far ? fell.way : fell.far;
+    return { ...as, dx: 0, brought: 1 - Math.min(1, left / of) };
+  };
   const carryOf = (f: StageFigure): Carry | null => {
+    if (f.kind === "down") return lying(f);
     const n = place(f.id);
     // The menu is lettered on its car and the railway's mark on the tender (../title.tsx): nothing that is read sways.
     if (f.id === FIG.menu || (running.page === "title" && n !== null)) return STILL;
@@ -273,6 +288,16 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
+      travel.stand(running.stands === 1, now);
+      // A fight is won: she comes to a stand beside what fell.
+      if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls();
+      const down = s.figures.find((f) => f.kind === "down");
+      if (down === undefined) fell = null;
+      else if (fell?.who !== down.id) {
+        const at = now ? null : figure(down.id);
+        const far = travel.toRest * goesBy(down.feet.y, { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE });
+        fell = { who: down.id, way: at === null ? 0 : down.feet.x - at.x, far, rests: far === 0 ? travel.way : null };
+      }
       const engine = s.figures.find((f) => f.id === FIG.engine);
       const large = running.engine / FULL_ENGINE;
       trip.aim({ rail: running.rail, scale: large, land: running.land ?? large }, engineAt, engine === undefined ? null : { y: engine.feet.y, height: engine.height }, now);
@@ -352,8 +377,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         ride.kick(b.who, place(b.who) ?? 0, 9);
         ride.jolt(9, place(b.who) ?? 0);
       } else if (b.cue === "won") {
-        // It runs free as long as a highball is held, and settles by itself.
-        travel.whistle();
+        // It runs free as long as a highball is held, and settles by itself; where she stands to be paid she has pulled for the last time (`place`).
+        if (running.stands !== 1) travel.whistle();
         travel.ran();
         fires.flare(travel.clock);
         ride.jolt(-6);
@@ -387,7 +412,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const hard = travel.hard;
         // Where the page's own picture of her train still lies over it, the train stands as that shows it, and then pulls out.
         const waits = itStands() && running.page !== "run" && running.page !== "fight";
-        if (waits) travel.stand();
+        if (waits) travel.waits();
         else if (travel.setOff()) {
           const e = figure(FIG.engine);
           if (e !== null) smoke.burst("whistle", e);
@@ -412,7 +437,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         // About the engine's own wheels, held at the left of the picture, so the cars come in one by one behind it.
         else camera = { x: view.left + 24, y: rail, zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
       }
-      const all = scene.figures.map((s) => standing(s, f.where));
+      const all = scene.figures.filter((s) => s.kind !== "down").map((s) => standing(s, f.where));
       going = {
         moving,
         dt: moving ? f.dt : 0,
@@ -460,9 +485,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         layers.set(layer, on);
       }
       inPainting(at, on.gear);
-      // One who has come aboard has left his handcar on the line.
+      // One who has come aboard has left his handcar on the line, and nothing runs on one that lies.
       const figure = scene?.figures.find((x) => x.id === who);
-      const aboard = figure?.rides !== undefined;
+      const aboard = figure?.rides !== undefined || figure?.kind === "down";
       if (aboard) on.gear.visible = false;
       const root = layer.parent?.parent;
       const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x } : undefined;

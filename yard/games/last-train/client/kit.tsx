@@ -72,9 +72,10 @@ export function CutTitle(props: { readonly children: ReactNode; readonly px: num
 /**
  * Somebody speaks: a deep plum plate with a corner of it drawn out toward the mouth. `mouth`: on which side of the plate
  * it is, how far along that side the corner stands (px from the plate's left, or its top), and toward which end of itself it points.
+ * None: it is told, and nobody says it.
  */
-export function Say(props: { readonly children: ReactNode; readonly mouth: { readonly side: "above" | "below" | "left" | "right"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
-  const { side, at, toward = "left" } = props.mouth;
+export function Say(props: { readonly children: ReactNode; readonly mouth?: { readonly side: "above" | "below" | "left" | "right"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
+  const { side = "", at = 0, toward = "left" } = props.mouth ?? {};
   return (
     <div data-say={side} data-toward={toward} style={{ ...({ "--mouth": `${at}px` } as CSSProperties), ...props.style }}>
       {props.children}
@@ -156,6 +157,7 @@ body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-reg
 [data-cut="own"] { text-transform: none; }
 [data-say] { position: relative; box-sizing: border-box; width: max-content; background: ${DEEP}; color: ${BONE}; font-family: var(--font-body); font-size: 26px; line-height: 1.2; letter-spacing: normal; padding: 12px 18px 14px; border-radius: 6px; }
 [data-say]::after { content: ""; position: absolute; left: var(--mouth); width: 26px; height: 24px; background: inherit; }
+[data-say=""]::after { content: none; }
 [data-say="below"]::after { top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 0 100%); }
 [data-say="below"][data-toward="right"]::after { clip-path: polygon(0 0, 100% 0, 100% 100%); }
 [data-say="above"]::after { bottom: calc(100% - 1px); clip-path: polygon(0 100%, 100% 100%, 0 0); }

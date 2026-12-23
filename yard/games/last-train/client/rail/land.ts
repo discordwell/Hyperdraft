@@ -166,6 +166,8 @@ function hash(n: number): number {
 
 /** How much faster and larger the ground's foot goes by than the rail. */
 export const DEPTH = 1.3;
+/** How many px what lies on the ground at the row `y` goes by for one of the train's way. */
+export const goesBy = (y: number, g: { readonly rail: number; readonly height: number; readonly scale: number }): number => g.scale * (1 + (DEPTH * (y - g.rail)) / Math.max(1, g.height - g.rail));
 /** Whether the title or the new-run page stands on it. */
 const moonlit = (g: Going): boolean => g.page === "title" || g.page === "newRun";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
