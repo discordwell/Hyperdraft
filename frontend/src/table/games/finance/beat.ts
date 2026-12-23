@@ -73,11 +73,10 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
   };
   /** What is played is paid as it is let go, not when all it does is over. */
   const pays = () => ({ [`${seat}.cash`]: n0(board[seat].cash) + n0(all.slice(0, all.findIndex((r) => r.what === 'play')).find((r) => r.what === 'cash' && r.seat === seat)?.n) });
-  const sideOf = (r: Raw) => (board.cards[r.id ?? ''] as Card | undefined)?.side;
-  /** Those of one side who die together burst together, and their Debt is paid together: the events of it that follow this one, or go before it. */
-  const falling = (whose: Who, from: number, step: 1 | -1): Raw[] => {
+  /** Those who die together burst together, on both sides, and each side pays their Debt at once: the events of it that follow this one, or go before it. */
+  const falling = (from: number, step: 1 | -1): Raw[] => {
     const row: Raw[] = [];
-    for (let i = from + step; all[i] && (dies(all[i]) ? sideOf(all[i]) === whose : due(all[i]) && all[i].seat === whose); i += step) row.push(all[i]);
+    for (let i = from + step; all[i] && (dies(all[i]) || due(all[i])); i += step) row.push(all[i]);
     return row;
   };
   switch (raw.what) {
@@ -114,8 +113,9 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
     }
     case 'capital': {
       if (due(raw)) {
-        if (falling(seat, at, -1).some(due)) return null;
-        const paid = [raw, ...falling(seat, at, 1).filter(due)], sum = paid.reduce((all, r) => all - Number(r.n), 0);
+        const ours = (r: Raw) => due(r) && r.seat === seat;
+        if (falling(at, -1).some(ours)) return null;
+        const paid = [raw, ...falling(at, 1).filter(ours)], sum = paid.reduce((all, r) => all - Number(r.n), 0);
         const { capital, capital_after_bill: left } = board[seat];
         return { kind: 'capital', source: seat, targets: [seat], set: { [`${seat}.capital`]: Math.max(0, capital - sum), [`${seat}.capital_after_bill`]: left - sum }, good: false, by: seat, says: `loses ${sum} Capital for the Debt of ${both(paid.map((r) => r.by!))}`, lost: sum, ends: endsIt(board, seat, sum) };
       }
@@ -181,8 +181,8 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
         } };
       }
       if (raw.into) return { kind: 'join', joins: id, into: raw.into, says: line(`${named(id)} becomes one with ${named(raw.into)}`), lasts: 1.1 }; // it goes in there; the board of the next beat is without it
-      const go = [id, ...falling(home, at, 1).filter(dies).map((r) => r.id!)], owes = debts(go);
-      return { kind: 'burst', burst: go, owes, to: home, lasts: (owes.length ? 1.25 : 1) + 0.14 * (go.length - 1), says: line(`${both(go)} ${go.length > 1 ? 'die' : 'dies'}`), set: { [`${home}.floor`]: board[home].floor.filter((c) => !go.includes(c)) } };
+      const go = [id, ...falling(at, 1).filter(dies).map((r) => r.id!)], owes = debts(go);
+      return { kind: 'burst', burst: go, owes, to: home, lasts: (owes.length ? 1.25 : 1) + 0.14 * (go.length - 1), says: line(`${both(go)} ${go.length > 1 ? 'die' : 'dies'}`), set: Object.fromEntries(SIDES.map((s) => [`${s}.floor`, board[s].floor.filter((c) => !go.includes(c))])) };
     }
     case 'take':
       if (!home || home === seat) return null;
