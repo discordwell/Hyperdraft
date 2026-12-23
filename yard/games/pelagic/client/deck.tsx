@@ -30,7 +30,7 @@ import { bodyWord } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
-import { ART, THING, pageObs } from "./shape.tsx";
+import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 
 /** "Nip", "Nip and Scraps", "Nip, Scraps and Whisk". */
 const listed = (names: readonly string[], last = "and"): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`);
@@ -335,29 +335,31 @@ function Rows(props: Page) {
 
   const first = key !== null && cards.some((c) => c.uid === key) ? key : ([...rows.home, ...rows.down][0]?.uid ?? null);
   const row = (which: Row, head: ReactNode, empty: string | null): ReactNode => (
-    <section style={{ display: "flex", flexDirection: "column", flex: "none" }}>
+    <section style={{ display: "flex", flexDirection: "column", flex: which === "down" && !l.strip ? "1 0 auto" : "none" }}>
       <header className="row" style={{ height: l.head, gap: phone ? 10 : 16, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
         <h3 style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{DECK_WORDS[which]}</h3>
         {head}
       </header>
-      <div
-        data-row={which}
-        data-zone={`deck-${which}`}
-        data-drop={DECK_DROP[which]}
-        data-lit={held !== null && held.over === DECK_DROP[which] && held.from !== which ? "" : undefined}
-        className="row"
-        style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + l.label + 2 * l.pad, borderRadius: "var(--radius)", background: GROUND[which], ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : {}) }}
-      >
-        {rows[which].map((c) => (
-          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: which }), refuse(c.uid))} />
-        ))}
-        {rows[which].length === 0 && empty !== null && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{empty}</span>}
-      </div>
+      <Ground {...behind[which](o)} w={box.size.w - 24}>
+        <div
+          data-row={which}
+          data-zone={`deck-${which}`}
+          data-drop={DECK_DROP[which]}
+          data-lit={held !== null && held.over === DECK_DROP[which] && held.from !== which ? "" : undefined}
+          className="row"
+          style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + l.label + 2 * l.pad, position: "relative", flex: "1 1 auto", minWidth: 0, alignContent: "flex-start", ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : {}) }}
+        >
+          {rows[which].map((c) => (
+            <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: which }), refuse(c.uid))} />
+          ))}
+          {rows[which].length === 0 && empty !== null && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{empty}</span>}
+        </div>
+      </Ground>
     </section>
   );
   const hunt = huntsAhead(o.run.map);
   return (
-    <div ref={root} data-region="gang-drawer" className="col" style={{ gap: l.gap }}>
+    <div ref={root} data-region="gang-drawer" className="col" style={{ gap: l.gap, ...(l.strip ? {} : { minHeight: "100%" }) }}>
       {row(
         "home",
         <>
@@ -385,8 +387,26 @@ function Rows(props: Page) {
   );
 }
 
-/** Home lies in lighter water than the deep they go down to. */
-export const GROUND: Readonly<Record<Row, string>> = { home: "color-mix(in srgb, var(--ink), var(--game-sky) 34%)", down: "color-mix(in srgb, var(--ink), black 30%)" };
+const DEN = "color-mix(in srgb, var(--ink), transparent 58%)";
+const DEEP = "linear-gradient(color-mix(in srgb, var(--ink), transparent 62%), color-mix(in srgb, var(--ink), black 34%) 96%)";
+/** What lies behind the rows: the den, with nobody in, for those that stay; the water they are hunted in, darker the deeper, for the others. Shaded, so that what is written under a card is plain. */
+export const behind = {
+  home: (o: PgObs) => ({ art: ART.stop(`rest-${o.run.act}-empty`), at: "50% 84%", shade: DEN }),
+  down: (o: PgObs) => ({ art: placeOf(o), at: "50% 70%", shade: DEEP }),
+} as const satisfies Readonly<Record<Row, (o: PgObs) => object>>;
+
+/** A row's ground, `w` wide: its picture, and what stands on it. */
+export function Ground(props: { readonly art: string; readonly at: string; readonly shade: string; readonly w: number; readonly children: ReactNode }) {
+  return (
+    <div style={{ position: "relative", flex: "1 0 auto", display: "flex", borderRadius: "var(--radius)", overflow: "hidden", textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)" }}>
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+        <Art artKey={props.art} w={props.w} h={Math.round(props.w * 0.54)} fit="cover" style={{ objectPosition: props.at }} />
+        <div style={{ position: "absolute", inset: 0, background: props.shade }} />
+      </div>
+      {props.children}
+    </div>
+  );
+}
 
 const faceFor = (cards: readonly Entry[], uid: number) => {
   const c = cards.find((x) => x.uid === uid);
@@ -471,12 +491,17 @@ export function Sources(props: { readonly plain: readonly { readonly uid: number
 
 // ---- a card taken -------------------------------------------------------------------------------------------------------------
 
-/** The face a card just taken was offered as (stops.tsx `Offered`, on a reward and at the cleaners), or null for one that comes by itself. */
+/** The face a card just taken was offered as (stops.tsx `Offered`: on a reward, at the cleaners and in an Unknown), or null for one that comes by itself. */
 export function offeredAs(o: PgObs | null, card: string): { readonly uid: number; readonly from: string } | null {
   const s = o?.screen;
   if (s?.view === "reward" && s.choice.choice === "card") {
     const i = s.choice.options.findIndex((f) => f.card === card);
     return i < 0 ? null : { uid: 1000 + i, from: "reward" };
+  }
+  if (s?.view === "board") {
+    const takes = (s.hub ?? []).flatMap((h) => { const p = String(h.key).split(":take:"); return p.length === 2 ? [p[1]] : []; });
+    const at = takes.indexOf(card);
+    return at < 0 ? null : { uid: 3000 + at, from: "unknown" };
   }
   const i = s?.view === "fence" ? s.cards.findIndex((c) => !c.sold && c.card.card === card) : -1;
   return i < 0 ? null : { uid: 2000 + i, from: "shop" };
@@ -521,7 +546,7 @@ const ON_ITS_WAY = 820;
 
 /**
  * The word under the bar, at `top`. On a desk's stops it hangs from the bar in one line, by the deck's mark, and leaves the
- * place under it in sight; on the slope it stands at the page's right, over the map's key; on a phone at its foot, at the right.
+ * place under it in sight; on the slope it stands at the page's right, over the map's key; on a phone at its foot, at the right, and at a stop over LEAVE.
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox; readonly top: number }) {
   const went = props.m.local.went;
@@ -533,7 +558,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox; re
   const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
   if (out.length + back.length + grew.length === 0) return null;
   const hangs = !phone && o.screen.view !== "board";
-  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: PHONE.gap } : hangs ? { right: props.box.size.w < 1400 ? NOTE.edge : NOTE.mark, top: props.top - 1, transformOrigin: "100% 0" } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
+  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : hangs ? { right: props.box.size.w < 1400 ? NOTE.edge : NOTE.mark, top: props.top - 1, transformOrigin: "100% 0" } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
   const row = phone || hangs;
