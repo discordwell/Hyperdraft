@@ -118,7 +118,7 @@ function scratches(p:T.Object3D) {
     c.stroke();
   }
   name('VELVET',274,246,164,-.065,.98);
-  name('WHEELS',692,586,119,.082,.96);
+  name('WHEELS',692,540,119,.082,.96);
   for(let i=0;i<2;i++) Object.values(symbols).forEach((path,j)=>{
     c.save();
     c.translate(984+j*109,113+i*123);
@@ -140,17 +140,17 @@ export function names(s:Stage) {
   scratches(p);
   ledge(p,-.69,-1.19,-2.12,5.73,.68);
   poolOfLight(p,P.fill,-.11,1.38,-2.26,5.42,3.81,.31);
-  const w=stand(s,'wheels',1.63,-1.34,-.01,2.16,'idle',-.12,true);
+  const w=stand(s,'wheels',1.63,-1.2,-.01,2.16,'idle',-.12,true);
   reach(w,1,[25,64,7],[51,74,3]);
   joint(w,'crown').rotation.x=-.28;
-  const scuff=stand(s,'hero',-.5,-1.29,1.06,1.42,'idle',3.43,true);
+  const scuff=stand(s,'hero',-.5,-1.13,1.06,1.36,'idle',3.43,true);
   joint(scuff,'crown').rotation.x=-.43;
   // He points at hers, and looks up at the one over it.
-  const n=nibs(s,-2.32,-1.42,.45,2.5);
+  const n=nibs(s,-2.32,-1.3,.45,2.5);
   n.scale.x*=-1;
   limbs(n).turn('crown',-.1,0,-.24);
   reach(n,-1,[-44,54,20],[-70,70,30]);
-  contact(s,-2.31,-1.38,-.43,2.42);
+  contact(s,-2.31,-1.26,-.43,2.42);
 }
 
 // A heavy cloth pulled across the park's high returns. Load the folds
@@ -283,12 +283,12 @@ export function pool(s:Stage) {
   const p=s.actors, lip=.13;
   poolOfLight(p,P.fill,0,.9,-11.5,13,2.8,.5);
   for(const d of both) {
-    player(s,'attendant',.35+1.12*d,lip,-10,1.42,'idle',.063,d<0);
+    player(s,'attendant',.35+1.12*d,lip,-10,1.15,'idle',.063,d<0);
     handcart(p,.35+.58*d,lip,-9.8);
   }
   player(s,'lord',.35,lip,-10,1.5,'idle',.24);
   player(s,'wheels',-2.42,lip+.05,-10,1.24,'idle',.13);
-  player(s,'hero',-1.55,lip+.03,-9.9,1.36,'idle',.24);
+  player(s,'hero',-1.5,lip+.03,-9.9,1.2,'idle',.24);
   const velvet=player(s,'velvet',2.3,lip,-10,1.36,'idle',-.03,true);
   hover(velvet,lip+.05,.04);
   poolOfLight(p,P.violet,2.3,lip+.08,-8.1,1.8,.3,.5);

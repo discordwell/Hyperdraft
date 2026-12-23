@@ -37,7 +37,13 @@ function kerchief(his: Limbs): T.Mesh {
 function unladen(a:T.Group): Limbs {
   const his=limbs(a);
   his.without('weapon-crate');
-  const wrist=his.hand(-1), cuff=new T.Mesh(new T.CylinderGeometry(6.1,7.1,8,20),worn(0x4a3323));
+  const wrist=his.hand(-1), cuff=new T.Group(), hem=[[3.4,-3.6],[6.5,-4.3],[7.1,-3.6],[6.7,0],[6.2,3.6],[5.6,4.3],[3.2,3.4]] as const;
+  cuff.add(new T.Mesh(new T.LatheGeometry(hem.map(([r,y])=>new T.Vector2(r,y)),24),worn(0x3c2a1e)));
+  for(const y of [-2.2,1.9]) {
+    const strap=new T.Mesh(new T.TorusGeometry(6.7-.12*y,.55,6,24),worn(0x1f1712));
+    strap.rotation.x=Math.PI/2; strap.position.y=y;
+    cuff.add(strap);
+  }
   cuff.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-.7,.42,.43).normalize());
   cuff.position.set(8.4,-5,-5.2);
   wrist.add(cuff);
@@ -182,17 +188,17 @@ export function bunker(s:Stage) {
   for(const [w,h,k] of [[13,.52,1],[9,1.9,.7]] as const) poolOfLight(p,P.bone,.3,1.72,-5.3,w,h,k);
   poolOfLight(p,P.bone,-1.5,-.9,-5.2,4.6,3.4,.62);
   sandbags(p,0,-1.1,-5,17,3);
-  planks(p,0,-1.72,-1.4,9.4);
-  const w=stand(s,'wheels',-1.5,-1.72,1.2,3.95,'idle',.14);
+  planks(p,0,-1.28,-1.4,9.4);
+  const w=stand(s,'wheels',-1.5,-1.28,1.2,3.5,'idle',.14);
   joint(w,'crown').rotation.set(.2,.42,0);
-  const n=nibs(s,1.95,-1.93,-2.2,4.1), his=limbs(n);
+  const n=nibs(s,1.95,-1.47,-2.2,3.66), his=limbs(n);
   his.turn('chest',.2,0,.7);
   his.turn('crown',-.1,.1,-.12);
   reach(n,-1,[-46,30,22],[-63,34,46]);
   const held=snapped(his.hand(-1),-6,-4,8,.78);
   held.scale.setScalar(34);
-  contact(s,1.95,-1.62,-3.2,3.6);
-  poolOfLight(p,P.bone,.3,-1.5,-1.1,5.6,.7,.5);
+  contact(s,1.95,-1.2,-3.2,3.4);
+  poolOfLight(p,P.bone,.3,-1.08,-1.1,5.6,.7,.5);
 }
 
 export function fire(s:Stage) {

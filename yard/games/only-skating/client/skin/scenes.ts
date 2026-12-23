@@ -62,9 +62,9 @@ function stash(s:Stage) {
   hover(velvet,y+.008,.063);
   wallShadow(s,velvet,3.42,.674,-3.13,1.32,.19);
   poolOfLight(p,P.violet,1.83,y+.13,-1.92,3.16,.68,.61);
-  const wheels=stand(s,'wheels',-2.42,-1.32,1,2.26);
+  const wheels=stand(s,'wheels',-2.42,-1.26,1,2.26);
   joint(wheels,'crown').rotation.x=-.13;
-  const scuff=stand(s,'hero',-.86,-1.45,2,1.98,'idle',.07);
+  const scuff=stand(s,'hero',-.86,-1.29,2,1.98,'idle',.07);
   joint(scuff,'crown').rotation.x=-.27;
 }
 
@@ -178,11 +178,11 @@ function gate(s:Stage) {
   hover(v,-1.02,.033);
   poolOfLight(p,P.violet,1.34,-.91,.54,1.63,.37,.4);
   for(let i=0;i<11;i++) {
-    const troop=player(s,'levy',-4.07+i*.81,-1.97,1.96,1.06,'idle',2.94+.08*Math.sin(i*4),false,i);
+    const troop=player(s,'levy',-4.07+i*.81,-1.7,1.96,1.06,'idle',2.94+.08*Math.sin(i*4),false,i);
     joint(troop,'weapon').rotation.z=.31;
   }
-  player(s,'wheels',-2.13,-2.61,3.5,2.25,'idle',2.91,true);
-  player(s,'hero',2.5,-2.5,3.3,1.9,'idle',.12,true);
+  stand(s,'wheels',-2.13,-2.33,3.5,2.25,'idle',2.91,true);
+  stand(s,'hero',2.5,-2.1,3.3,1.9,'idle',.12,true);
 }
 
 function through(s:Stage) {
@@ -217,8 +217,8 @@ function through(s:Stage) {
   const w=stand(s,'wheels',1.16,-1.17,.18,1.52,'idle',3.3);
   w.scale.x*=.94;
   stand(s,'hero',-.2,-.96,-.72,1.24,'roll',3.45);
-  stand(s,'sergeant',2.55,-1.45,1.4,1.92,'march',-.14);
+  stand(s,'sergeant',2.55,-1.3,1.4,1.92,'march',-.14);
   for(let i=0;i<3;i++) emptySack(p,3.24+i*.26,-1.42-.17*i,1.72,1.17);
-  for(let i=0;i<4;i++) player(s,'levy',-4.1+i*.65,-2.56,2.66,1.33,'march',2.75,false,i);
+  for(let i=0;i<4;i++) player(s,'levy',-4.1+i*.65,-2.1,2.66,1.33,'march',2.75,false,i);
   poolOfLight(p,P.ion,.24,.22,-4,4.74,2.83,.239);
 }

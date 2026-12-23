@@ -337,7 +337,7 @@ function PriceClose(props: { readonly price: DebtPrice; readonly deck: OfferProp
 }
 
 /** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
-const HIS = { w: 1208, h: 815, at: { x: 175, y: 72, w: 598, h: 700 } } as const;
+const HIS = { w: 2096, h: 1808, at: { x: 983, y: 511, w: 1042, h: 1198 } } as const;
 
 /** The Bailiff as the price draws him, `h` tall over what is said of him: after her, lit cold with the gods' violet behind him, or paid, a shadow with his back to her. */
 function Him(props: { readonly says?: string; readonly gone: boolean; readonly h: number }) {

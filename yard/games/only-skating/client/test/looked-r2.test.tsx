@@ -121,6 +121,17 @@ describe("the seams between acts", () => {
     expect(store.getSnapshot().model.seam).toBeNull();
     expect(over()?.words ?? "").not.toContain(first);
   });
+
+  // Seen on a desk, 2026-12-23: the shell had put a box round a scene's picture, the rule that kept the heads in found
+  // no picture any more, and Wheels said her line with her head cut off.
+  it("are cut on a desk from the ground, never from their heads", () => {
+    const store = storeOf(frame("seam-1"));
+    store.send({ kind: "local", msg: { t: "seamOf", act: 1 } });
+    const o = client.views.over(store.getSnapshot().model)!;
+    const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
+    const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
+    expect(picture?.tag).toMatch(/object-position:50% 10%/);
+  });
 });
 
 // ---- a foe's intent and plate -------------------------------------------------------------------------------------------

@@ -1,7 +1,6 @@
 import { oldestRail } from './world.ts';
 import * as T from 'three';
 import { heights } from './pictures.ts';
-import { makeCast, setPose } from './cast.ts';
 import { sitter, type Sitter } from './sitter.ts';
 import { inTheLight } from './studio-light.ts';
 import { step as defaultStep, type Step } from './palette.ts';
@@ -46,14 +45,16 @@ function seat(model: T.Group) {
   return rest;
 }
 export function portraitWindow(key: string, moves: readonly Move[]): Window {
-  const actor = makeCast(key,0,defaultStep,true);
+  // As he is seen: in his body out of a file, where he has one.
+  const actor = sitter(key,0,defaultStep,true);
   const limits = new T.Box3(), size = heights[key]!;
   actor.root.scale.setScalar(size);
   actor.root.position.y = size / 2;
   for (const move of moves) {
-    setPose(actor, move);
+    actor.pose(move, 0);
+    actor.settle();
     const rail = move === 'sit' ? seat(actor.root) : null;
-    limits.expandByObject(actor.root, true);
+    actor.root.traverseVisible(o => { if (o instanceof T.Mesh) limits.expandByObject(o, true); });
     rail?.removeFromParent();
   }
   const round = (n: number) => Math.ceil(n / 16) * 16;

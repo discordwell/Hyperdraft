@@ -157,16 +157,16 @@ export function lastPage(s:Stage) {
   const p=s.actors;
   poolOfLight(p,0x020614,0,.1,-3,13,8.4,.72,true);
   poolOfLight(p,P.fill,1.9,1.4,-2.4,6.2,4.6,.42);
-  const n=nibs(s,2.95,-3.05,-1.1,5.9,-.2), his=limbs(n);
+  const n=nibs(s,2.95,-2.7,-1.1,5.9,-.2), his=limbs(n);
   his.turn('chest',.12,0,.16);
   his.turn('crown',.16,.1,.05);
   reach(n,-1,[-32,34,24],[-48,20,46]);
   nibsDoor(p,4.3,1.1,-2.4,2.2);
-  const scuff=player(s,'hero',-3.4,-3.1,-.9,5.1,'idle',.42);
+  const scuff=player(s,'hero',-3.4,-2.75,-.9,5.1,'idle',.42);
   joint(scuff,'crown').rotation.set(.3,.36,.12);
   reach(scuff,1,[24,51,9],[30,36,24]);
   const book=booklet(p,'last',6);
-  book.position.set(-.3,-.95,1.1);
+  book.position.set(-.3,-.63,1.1);
   book.rotation.set(-.36,.02,-.03);
   poolOfLight(p,P.fill,-.2,-.3,1.7,7.4,3.4,.16);
 }
