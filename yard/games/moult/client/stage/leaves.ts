@@ -37,4 +37,5 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "hero/out": { url: new URL("../pictures/book/hero/out.webp", import.meta.url).href, w: 943, h: 684, foot: [0.667, 0.955], tall: 0.899, order: new URL("../pictures/book/hero/out.order.webp", import.meta.url).href, pen: new URL("../pictures/book/hero/out.pen.webp", import.meta.url).href },
   "hero/soft": { url: new URL("../pictures/book/hero/soft.webp", import.meta.url).href, w: 610, h: 881, foot: [0.53, 0.985], tall: 0.88, pen: new URL("../pictures/book/hero/soft.pen.webp", import.meta.url).href },
   "hero/soft-hurt": { url: new URL("../pictures/book/hero/soft-hurt.webp", import.meta.url).href, w: 779, h: 796, foot: [0.42, 0.985], tall: 0.8, pen: new URL("../pictures/book/hero/soft-hurt.pen.webp", import.meta.url).href },
+  "hero/soft-jab": { url: new URL("../pictures/book/hero/soft-jab.webp", import.meta.url).href, w: 1041, h: 696, foot: [0.55, 0.985], tall: 0.695, pen: new URL("../pictures/book/hero/soft-jab.pen.webp", import.meta.url).href },
 };

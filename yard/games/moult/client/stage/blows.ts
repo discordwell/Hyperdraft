@@ -41,6 +41,8 @@ export type Blow = {
   readonly cast?: "worn" | "thrown" | "clapped";
   /** She comes down on top of it, and not before it. */
   readonly onto?: true;
+  /** It is the empty shell behind him that comes down, and he keeps out of its way. */
+  readonly husk?: true;
 };
 
 const make = (b: Blow) => (more: Partial<Blow> = {}): Blow => ({ ...b, ...more });

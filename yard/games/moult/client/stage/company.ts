@@ -14,7 +14,7 @@ import type { Blow } from "./blows.ts";
 import { lead } from "./blows.ts";
 import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
-import { reachOf } from "./reach.ts";
+import { reachOf, risesOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
 import { CAST_AT, LANDS_MS, MOULT, QUIET, cardBlow, grown, moveBlow, readMove, wordAt } from "./told.ts";
@@ -100,6 +100,9 @@ type Doing =
   | { readonly is: "fall"; readonly t: number; readonly from: Sample }
   | { readonly is: "leave"; readonly t: number; readonly ms: number; readonly to?: number; readonly how?: "walks" }
   /** Thrown over on its back, off what it ran into, and home. */
+  /** A shell he has fallen out of: it stands there empty, and leans; and then it comes down, `far` before where it stood. */
+  | { readonly is: "leans"; readonly t: number; readonly from: Sample }
+  | { readonly is: "comes"; readonly t: number; readonly blow: Blow; readonly far: number }
   | { readonly is: "over"; readonly t: number; readonly ms: number; readonly from: Sample }
   | { readonly is: "turn"; readonly t: number; readonly ms: number };
 
@@ -189,13 +192,16 @@ const FLAT: Bent = { sx: 0.8, sy: 0.62 };
 /** What she does bare with the crouch for a picture until its own comes. */
 const FLINCHES = new Set(["hurt", "guard", "slip"]);
 
+/** The moves by which a shell of his that is broken comes down; how far it leans till then; and whether one does. */
+const TUMBLES = new Set(["tumbles", "tumbles_king"]), LEANS = 0.1;
+const leaning = (a: { readonly doing: Doing | null }): boolean => a.doing?.is === "leans" || a.doing?.is === "comes";
 /** She and the shell she is getting out of, in one picture. */
 const BOTH = new Set(["hero/out", "hero/free"]);
 /** How much of a blow's own bending is left where its pose is painted; and how long of its stay a painted one is held before she goes on up through it. */
 const PAINTED = 0.3, MEETS = 0.4;
 
 /** How high what she strikes with is in a picture, a share of her height. */
-const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.57, "hero/jab": 0.83, "hero/soft-crush": 0.71, "hero/soft-jab": 0.61, "hero/guard": 0.5, "hero/idle": 0.86 };
+const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.57, "hero/jab": 0.83, "hero/soft-crush": 0.71, "hero/soft-jab": 0.53, "hero/guard": 0.5, "hero/idle": 0.86 };
 /** The painted picture; of a foe that is not painted at all, the outline. */
 const picOf = (key: string) => PICTURES[key] ?? (key.startsWith("foe/") && PICTURES[`${key.slice(0, key.lastIndexOf("/"))}/rest`] !== undefined ? undefined : outlineOf(key));
 const has = (key: string): boolean => picOf(key) !== undefined;
@@ -291,7 +297,17 @@ export class Company {
       if (!playing || was === undefined) this.adopt(a, f, now, was === undefined);
     }
     // Who the scene has no more went down (and lies there), or was never told of: it is not there.
-    for (const a of this.actors.values()) if (!here.has(a.who) && !a.fallen && a.doing?.is !== "leave" && !playing) a.gone = true;
+    for (const a of this.actors.values()) if (!here.has(a.who) && !a.fallen && a.doing?.is !== "leave" && !leaning(a) && !playing) a.gone = true;
+    if (!playing) this.leftStanding();
+  }
+  /** The empty shell stands there as long as it has still to come down, and no longer; on a page opened after it broke, the King's, which is known by what it does. */
+  private leftStanding(): void {
+    const loy = [...this.actors.values()].find((a) => a.foe === "loy_open" && !a.fallen && !a.gone), move = loy === undefined ? "" : (wordAt(loy.next).split(":")[1] ?? "");
+    const stands = [...this.actors.values()].filter((a) => a.doing?.is === "leans" && !a.gone);
+    if (!TUMBLES.has(move)) { for (const a of stands) a.gone = true; return; }
+    if (stands.length > 0 || loy === undefined || move !== "tumbles_king") return;
+    const h = this.husk({ ...loy, foe: "loy_king", tall: Math.min(this.tallAs("loy_king", loy.y), (loy.y - 40) / risesOf("loy_king")), beast: beastOf("loy_king"), pose: "empty" });
+    h.doing = { is: "leans", t: Number.NEGATIVE_INFINITY, from: { pose: "", s: shape(), gx: 0, gy: 0, smear: 0 } };
   }
   private fight = 0;
   /** The step that plays is the one the fight begins with. */
@@ -391,9 +407,9 @@ export class Company {
     for (const a of this.actors.values()) {
       if (a.doing?.is === "fall") a.fallen = true;
       if (a.fallen && a.leaves < Number.POSITIVE_INFINITY) a.gone = true;
-      if (a.doing?.is === "leave") a.gone = true;
+      if (a.doing?.is === "leave" || a.doing?.is === "comes") a.gone = true;
       if (a.doing?.is === "fall" && this.still) a.gone = false;
-      a.doing = a.fallen ? { is: "fall", t: Number.NEGATIVE_INFINITY, from: { pose: a.pose, s: shape(), gx: 0, gy: 0, smear: 0 } } : null;
+      a.doing = a.doing?.is === "leans" ? { ...a.doing, t: Number.NEGATIVE_INFINITY } : a.fallen ? { is: "fall", t: Number.NEGATIVE_INFINITY, from: { pose: a.pose, s: shape(), gx: 0, gy: 0, smear: 0 } } : null;
       a.knocks = [];
       a.swells = [];
       a.put = null;
@@ -459,6 +475,16 @@ export class Company {
     if (f.force > 0.1) this.kicks(t + f.ms * f.lands, a.x, a.y, 0, f.force, a.tall);
   }
 
+  /** The empty shell he left comes down, on her: its head end lands where she stands. */
+  private comesDown(blow: Blow, t: number, to: FigureId | null): void {
+    const h = [...this.actors.values()].find((x) => x.doing?.is === "leans" && !x.gone), v = this.actors.get(to ?? HERO);
+    if (h === undefined) return;
+    if (this.still || v === undefined) return void (h.gone = true);
+    const lands = t + lead(blow);
+    h.doing = { is: "comes", t, blow, far: Math.max(0, (this.stood(h, t) - this.stood(v, t)) - 0.62 * this.size(h)) };
+    this.feel(lands, 12, 0.03, h.face, v.x, v.y);
+    this.kicks(lands, v.x, v.y, 0, 1, h.tall);
+  }
   /** What it was stays there for a while as somebody else: the shell he came out of. */
   private husk(a: Actor): Actor {
     this.count += 1;
@@ -491,6 +517,14 @@ export class Company {
     }
     const h = this.husk(a);
     for (const [k, high] of [0.72, 0.45].entries()) this.burst({ kind: "chips", t: t + 40 * k, x: h.x, y: h.y - was * high, dir: k === 0 ? 1 : -1, force: 1, size: was, of: pic, floor: h.y, n: 10, big: true });
+    if (foe === "loy_open" && h.foe !== "loy_open" && h.foe !== "loy_cast") {
+      // It stays on its feet, with nobody in it, till she ends her turn.
+      h.doing = { is: "leans", t, from };
+      h.pose = "empty";
+      this.changes(a, foe);
+      if (!this.still) a.doing = { is: "enter", t: t + 60, ms: 620, how: "rolls", far: -0.3 * a.tall, high: was * 0.42 };
+      return;
+    }
     h.fallen = true;
     h.beast = { ...h.beast!, falls: h.foe === "loy_open" ? h.beast!.falls : HUSK, hangs: 0 };
     h.doing = { is: "fall", t, from };
@@ -643,6 +677,7 @@ export class Company {
 
   /** A figure begins a blow: how far it goes to it, from the pictures' own widths, so that what strikes touches. */
   private strike(a: Actor, blow: Blow, t: number, to: FigureId | null): void {
+    if (blow.husk === true) this.comesDown(blow, t, to);
     // Shut in, it can only throw itself about in there.
     if (a.shut) return void a.swells.push({ t, ms: 460, to: { rot: 0.05, x: 0.04, shake: 0.012 } });
     const from = this.sample(a, t);
@@ -988,6 +1023,17 @@ export class Company {
         return { ...stay, gx: (d.to ?? 900) * ease.in(k), smear: 40 * k };
       }
       case "turn": return stay;
+      case "leans": {
+        // Off its balance, toward her, and it creaks.
+        const k = part(u, 0, 700);
+        return { ...stay, s: add(add(mix(d.from.s, shape(), ease.both(k)), { rot: LEANS }, ease.both(k)), { rot: 0.008 * Math.sin(t / 900), shake: 0.004 * (1 - k) }) };
+      }
+      case "comes": {
+        const b = d.blow, top = b.wind + b.wait, k = ease.in(part(u, top * 0.6, top + b.go)), on = part(u, top + b.go, top + b.go + 420);
+        const s = add(shape(), { rot: LEANS + 0.09 * ease.both(part(u, 0, top * 0.6)) + 1.28 * k, shake: 0.006 * part(u, 0, top) * (1 - k) });
+        if (on > 0) add(s, { sy: 1.03, sx: 0.9 }, settle(on, 2));
+          return { ...stay, s, gx: d.far * k * a.face };
+      }
       case "over": {
         const k = part(u, OVER.sticks, OVER.lands), on = part(u, OVER.lands, d.ms);
         const s = mix(d.from.s, rest, ease.out(k));
@@ -1118,7 +1164,8 @@ export class Company {
     const looks: Look[] = [];
     const hero = this.actors.get(HERO);
     const seq = this.order.map((id) => this.actors.get(id)).filter((a): a is Actor => a !== undefined && !a.gone);
-    const down = [...this.actors.values()].filter((a) => a.fallen && !a.gone);
+    const down = [...this.actors.values()].filter((a) => (a.fallen || a.doing?.is === "leans" || (a.doing?.is === "comes" && t < a.doing.t + a.doing.blow.wind)) && !a.gone);
+    const over = [...this.actors.values()].filter((a) => a.doing?.is === "comes" && t >= a.doing.t + a.doing.blow.wind && t < a.doing.t + lead(a.doing.blow) + 520 + SCRAPES_MS[2] && !a.gone);
     const up = [...[...this.actors.values()].filter((a) => a.doing?.is === "leave" && !a.fallen && !a.gone && t < a.doing.t + a.doing.ms), ...seq.filter((a) => !a.fallen && a.kind === "foe" && a.doing?.is !== "leave" && !(a.doing?.is === "enter" && t < a.doing.t))];
     const active = this.last?.who ?? null;
     up.sort((p, q) => (p.who === active ? 1 : 0) - (q.who === active ? 1 : 0));
@@ -1136,6 +1183,7 @@ export class Company {
       looks.push(...both);
       if (!front) for (const a of up) looks.push(this.look(a, t));
     } else for (const a of up) looks.push(this.look(a, t));
+    for (const a of over) looks.push(this.look(a, t));
     return { looks, shove: this.shoved(t, clock), bursts: this.bursts, numbers: this.numbers.filter((n) => clock >= n.t && clock < n.t + STANDS_MS), t };
   }
 
@@ -1174,7 +1222,7 @@ export class Company {
     }
     // Bare, she is a drawing already, and a picture of her own.
     const hers = a.kind === "hero" && !pic.startsWith("hero/soft") && !BOTH.has(pic), sheds = a.doing?.is === "moult" && t < a.doing.t + a.doing.m.splits, has = sheds ? this.kept : this.colour(t);
-    const lands = a.fallen && a.doing?.is === "fall" ? a.doing.t + a.beast!.falls.ms * a.beast!.falls.lands + 140 : Number.POSITIVE_INFINITY;
+    const lands = a.doing?.is === "comes" ? a.doing.t + lead(a.doing.blow) + 520 : a.fallen && a.doing?.is === "fall" ? a.doing.t + a.beast!.falls.ms * a.beast!.falls.lands + 140 : Number.POSITIVE_INFINITY;
     return { done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: !BOOK ? 0 : part(t, lands, lands + SCRAPES_MS[0]) + part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2]), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
 
@@ -1343,6 +1391,8 @@ export class Company {
         if (t < a.leaves + SINKS_MS) return true;
         a.gone = true;
       }
+      if (d?.is === "leans") { if (t < d.t + 700) return true; continue; }
+      if (d?.is === "comes") { if (t < d.t + lead(d.blow) + 520 + SCRAPES_MS[2]) return true; a.gone = true; continue; }
       if (d !== null && !(d.is === "fall" && t > d.t + a.beast!.falls.ms + 800)) {
         const over = d.is === "blow" ? Math.max(lead(d.blow), (d.hits.at(-1) ?? 0) - d.t) + d.blow.stop + d.blow.stay + d.blow.back : d.is === "moult" ? d.m.home + 500 : d.is === "fall" ? a.beast!.falls.ms + 800 : d.ms;
         if (t < d.t + over) return true;
