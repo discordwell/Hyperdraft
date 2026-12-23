@@ -33,7 +33,7 @@ export const rowWith = (row: Rect, places: readonly Rect[]): Rect => ({ ...row, 
 export function jarCard(r: RackView, ways: readonly Way[]): HandCard {
   const uid = r.card.uid as unknown as number;
   const why = ways.length > 0 ? undefined : (r.card.why ?? undefined);
-  return { uid, face: faceOf(r.card, uid), ways, why, says: null, tip: { title: r.card.name, line: `${r.card.text} ${why ?? "Costs nothing. Used once."} ${r.says}` } };
+  return { uid, face: faceOf(r.card, uid), ways, why, says: null, tip: { title: r.card.name, line: `${r.card.text} ${why ?? "Costs nothing. Used once."}` } };
 }
 
 /** The jar itself, as it stands in the shop and on the bar; where there is none, any. */

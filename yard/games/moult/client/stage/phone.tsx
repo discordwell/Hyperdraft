@@ -27,6 +27,7 @@ import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
 import { reachOf, tallOf } from "./outline.ts";
 import { fromAbove, risesOf } from "./reach.ts";
+import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { CAST_AT } from "./told.ts";
 
@@ -104,7 +105,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   const start = began.map((x) => alive.find((e) => e.uid === x.uid) ?? x);
   const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
-  const row = all.length <= 5 ? all : alive;
+  const outside = (e: Foe): boolean => !inSuit(e.enemy, all), row = (all.filter(outside).length <= 5 ? all : alive).filter(outside);
   // Five on a narrow page: their marks take a row more.
   const parts = partsOf(box.size), p = parts.upright && row.length > 4 ? { ...parts, feet: parts.feet - 20 } : parts;
   // Upright the page is narrow, and what is as wide as it is high is small there anyway: no foe stands higher than on its side.
@@ -130,6 +131,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     });
     x += slot + gap;
   });
+  const suit = row.find((e) => e.enemy === SUIT);
+  if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, 104, onKnees(foes)));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
   const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98));
   const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, p.stands - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
@@ -245,7 +248,7 @@ ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
 ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { display: none; }
-${F} [data-control="moult"] { min-height: 48px !important; padding: 2px 8px !important; }
+${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }

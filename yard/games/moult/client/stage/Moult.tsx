@@ -62,12 +62,13 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
   const why = v.moult.why ?? undefined;
   const tip = useTip({ title: "Moult", line: climbWords(v, props.enc, props.then), key: "M" });
   const off = () => onPeek(false);
+  // As high as its longest reason needs from the start, so nothing over it moves when there is one.
   return (
     <span ref={host} onPointerEnter={() => onPeek(can)} onPointerDown={() => onPeek(can)} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "block" }}>
-      <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" onPressed={off} style={{ width: "100%", minHeight: phone ? 48 : 60, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
+      <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" onPressed={off} style={{ width: "100%", height: phone ? 60 : 66, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
-          <span style={{ fontSize: "var(--fs-sm)" }}>{why ?? `${v.moult.might} Might`}</span>
+          <span style={{ fontSize: phone && why !== undefined ? 14 : "var(--fs-sm)" }}>{why ?? `${v.moult.might} Might`}</span>
         </span>
         {why === undefined && (
           <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
