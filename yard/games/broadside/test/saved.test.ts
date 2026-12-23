@@ -136,14 +136,14 @@ describe("a match against a captain", () => {
     const r = engine.step(began, his(began) as ActionKey);
     expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
   });
-  it("is recorded as neither won nor lost when he gets away", () => {
+  it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };
     for (const key of [his(s), "end"]) {
       const r = engine.step(s, key as ActionKey);
       if (!r.ok) throw new Error(r.reason);
       if (r.state.log.length > s.log.length) {
         expect(r.state.log.at(-1)!.away).toBe(1);
-        expect(engine.marks!(r.log, s, r.state)).toEqual([]);
+        expect(engine.marks!(r.log, s, r.state)).toMatchObject([{ t: "fought", result: "away" }]);
         return;
       }
       s = r.state;
