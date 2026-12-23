@@ -49,7 +49,7 @@ export const wineCellar: CaseDef = {
   street: false,
   place: cellar,
   // The door swings shut and locks behind him, which is why the owner's door needs keys (encounter v2 6.1).
-  opening: { who: { by: "person", person: BRIDGET }, says: "I dropped the bottle in the dark when the rats came, and now the door won't open!" },
+  opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
   // should have slight animation ... while still being clear that they're not interactable with." Bridget among the barrels.
   people: [bridget(0.07)],
@@ -57,7 +57,7 @@ export const wineCellar: CaseDef = {
   // the next lead's man), who has followed her down to lean on her about the money. Nobody else comes: the candle is the
   // case's own clock.
   grows: GROWS,
-  mech: says("The rats are eating your candle: 1 for each one standing as your turn ends. In the dark they bite twice.", "Each rat eats 1 of the candle a turn", { rule: { id: "the_candle", tallow: TALLOW, who: SEWER_RAT } }),
+  mech: says("The rats are eating your candle: 1 for each one standing as your turn ends. In the dark they bite twice.", "Each rat eats 1 of the candle", { rule: { id: "the_candle", tallow: TALLOW, who: SEWER_RAT } }),
   enemies: [rat, rat, rat, { enemy: GOON, cast: null, ownStep: null }],
   waves: [],
   // The room acts at the drain: its chips stand there and its rats come up out of it (screen T0, 2026-12-04).

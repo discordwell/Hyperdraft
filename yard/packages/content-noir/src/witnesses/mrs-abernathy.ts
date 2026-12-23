@@ -6,8 +6,6 @@ export const MRS_ABERNATHY: Witness = {
   name: "Mrs. Abernathy",
   called: "Mrs. Abernathy",
   face: "bust/mrs_abernathy",
-  says: "I kept him honest. I had the hatchet.",
-  last: "I'll have that hatchet back now.",
   exactly: "You take all of a case's cards or none of them. The Hangover can get the hatchet too. A card that stays in your hand as the turn ends is safe, and so is one that goes back on your draw pile.",
   deal: {
     name: "Mrs. Abernathy",

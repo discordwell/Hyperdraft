@@ -33,9 +33,9 @@ const people: readonly EnemyDef[] = [
 export const toll: Fight = {
   kase: {
     id: CASE, name: "The Toll on Hill Road", act: 3, tier: "normal", street: false,
-    mech: says("Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. One gate a turn.", "One gate a turn", { rule: { id: "gates" } }),
+    mech: says("Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more.", "Spending opens one gate a turn", { rule: { id: "gates" } }),
     place: { plate: "bg/case/the_toll_on_hill_road", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: GATEKEEPER }, says: "Evening. And what did you bring us?" },
+    opening: null,
     people: [],
     enemies: [slot(GATEKEEPER)],
     waves: [],
@@ -55,7 +55,7 @@ export const toll: Fight = {
   leads: [
     {
       def: { id: leadId("a3_66_the_toll_on_hill_road"), act: 3, kind: "pool", title: "The Toll on Hill Road", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Envelope for the top of the Hill Road, forty dollars when it's there. Five gates. The last boy came back without his name.",
+      says: "Envelope for the top of the Hill Road, forty dollars when it's there. Five gates.",
       by: "bust/fulton_kid",
       story: { channel: "door", circles: ["hill"] },
     },
@@ -63,7 +63,7 @@ export const toll: Fight = {
   spot: { district: "crown_hill", spot: [0.82, 0.78] },
   story: {
     speaker: "bust/fulton_kid", knows: ["hill"],
-    cracked: ["You still got your name? Say it. Go on, say it."],
+    cracked: [],
     hands: {},
   },
 };

@@ -62,10 +62,10 @@ export type FindDeal =
   | { readonly choose: FoundPiece };
 
 /**
- * Rule 190's deal, pure: what closing `def` would do to `kit`. An elite case's piece (rule 191) replaces the piece of its
- * kind; in a kit of three pieces besides the book, the player chooses which of the four stays behind. Any other case's
- * piece goes in if the kit lacks its kind and holds fewer than three pieces besides the book (the book outside the cap),
- * and is otherwise refused for 15 gold. Null when the case shows no find.
+ * Rule 190's deal, pure: what closing `def` would do to `kit`. A piece of a kind the kit lacks goes in; in a kit of three
+ * pieces besides the book (the book outside the cap), the player chooses which of the four stays behind. Of a kind it
+ * holds, an elite case's piece takes the other's place (rule 191) and any other is refused for 15 gold. Null when the
+ * case shows no find.
  */
 export function dealFind(kit: readonly KitPiece[], def: Finds): FindDeal | null {
   const find = def.find;
@@ -73,12 +73,8 @@ export function dealFind(kit: readonly KitPiece[], def: Finds): FindDeal | null 
   const elite = def.tier === "elite";
   const piece: FoundPiece = { ...find, from: def.id, elite };
   const same = kit.find((p) => p.kind === find.kind) ?? null;
-  if (elite) {
-    if (same !== null) return { piece, replaced: same };
-    return find.kind === "book" || kitPieces(kit).length < KIT_CAP ? { piece, replaced: null } : { choose: piece };
-  }
-  if (same === null && (find.kind === "book" || kitPieces(kit).length < KIT_CAP)) return { piece, replaced: null };
-  return { refused: find, gold: REFUSED_FIND_GOLD };
+  if (same !== null) return elite ? { piece, replaced: same } : { refused: find, gold: REFUSED_FIND_GOLD };
+  return find.kind === "book" || kitPieces(kit).length < KIT_CAP ? { piece, replaced: null } : { choose: piece };
 }
 
 /** What a piece is good for in the act's boss case (rule 193): `own`, a step of its own; the steps it starts, with how much; and whose action turns into which other. */

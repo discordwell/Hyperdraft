@@ -1247,12 +1247,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // Ghost Story, Night Terrors, Cold Spot and four more stood in the deck's list with no sign at all.
   creep: { glyph: "creeped" },
   creepLoose: { glyph: "creeped" },
-  creepOthers: { glyph: "creeped" },
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
   creepByGuests: { glyph: "creeped", per: "guest" },
   doubleCreep: { glyph: "creeped", bare: true },
+  doubleCreepLoose: { glyph: "creeped", bare: true },
   copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
   blockByCreep: { glyph: "block", per: "creeped", as: "share" },
   jitter: { glyph: "jittery" },

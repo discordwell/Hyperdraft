@@ -87,7 +87,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(screen(after.state)).toContain("  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.");
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
-    expect(words("hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing. Loud 2.");
+    expect(words("hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing. Loud 2.");
   });
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
@@ -98,11 +98,11 @@ describe("T5 r9: the defects this round's lookers found", () => {
     const first = playKind(s, "surprise");
     expect(first.lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
     expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every card of Loud 3 or more as printed is Loud ${CAGE_TUNING.bullhorn} more. Price: every card you aim after a card of Loud 3 or more this turn is Loud ${CAGE_POOL.bullhornAimed} more.`);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Cards printed Loud 3 or more get Loud +${CAGE_TUNING.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`);
   });
 
   // A3 r2 (judge-true-text TT-1): The Bullhorn read the Loud the families had lifted, so Up to Eleven made Hello,
-  // Everybody! (printed Loud 2) a card it lifted, where its words say "as printed".
+  // Everybody! (printed Loud 2) a card it lifted, where its words say "printed".
   it("The Bullhorn lifts only a card of Loud 3 or more as printed: not a card Up to Eleven made big", () => {
     const s = handOf(packFight([...STARTER, "eleven"], { relics: ["bullhorn"] }), ["eleven", "hello"]);
     const lifted = playKind(s, "eleven");
@@ -141,8 +141,8 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each read level. The
   // cards round (2026-12-22) gave both a job of their own: Block that stays, and a count of the turn's cards.
   it("R7: Take Cover and Lean on It are priced at what a plain scare's place buys", () => {
-    expect(words("take_cover")).toBe("Gain 7 Block, and Block you have left stays for your next turn. Quiet.");
-    expect(words("lean_on_it")).toBe("Gain 1 Block and put up 1 bar for each card played this turn, this one too. Quiet.");
+    expect(words("take_cover")).toBe("Gain 7 Block, and Block stays for next turn. Quiet.");
+    expect(words("lean_on_it")).toBe("Gain 1 Block and put up 1 bar for each card played this turn, this too. Quiet.");
   });
 
   // Looker-screen S1: with a hold and a burst on the control, Incoming read the burst ("15, 10 after Block") and did not

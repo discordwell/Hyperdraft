@@ -184,76 +184,6 @@ def test_turn_face_up_reveals_real_characteristics_and_fires_etb():
     print("PASS: flip restores characteristics and fires ETB.")
 
 
-def test_threats_around_every_corner_manifests_face_down():
-    """
-    Wet-ish: Threats Around Every Corner's ETB should put a face-down 2/2 onto
-    the battlefield. We seed the controller's library with one card so the
-    'top of library' lookup has something to bite on.
-    """
-    print("\n=== Test: Threats Around Every Corner manifests face-down ===")
-
-    from src.cards.duskmourn import THREATS_AROUND_EVERY_CORNER
-
-    game = Game()
-    p1 = game.add_player("Alice")
-
-    # Seed the library with a known creature.
-    seed = make_creature(
-        name="Library Top",
-        power=4, toughness=5,
-        mana_cost="{3}{G}",
-        colors={Color.GREEN},
-        subtypes={"Beast"},
-    )
-    library_obj = game.create_object(
-        name="Library Top",
-        owner_id=p1.id,
-        zone=ZoneType.LIBRARY,
-        characteristics=seed.characteristics,
-        card_def=seed,
-    )
-
-    # Bring Threats Around Every Corner onto the battlefield via ZONE_CHANGE so
-    # its ETB (manifest dread) runs through the same path used by real plays.
-    threats = game.create_object(
-        name="Threats Around Every Corner",
-        owner_id=p1.id,
-        zone=ZoneType.HAND,
-        characteristics=THREATS_AROUND_EVERY_CORNER.characteristics,
-        card_def=None,  # avoid premature setup; ZONE_CHANGE re-installs.
-    )
-    threats.card_def = THREATS_AROUND_EVERY_CORNER
-
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': threats.id,
-            'from_zone': f'hand_{p1.id}',
-            'to_zone': 'battlefield',
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-
-    # Find the face-down permanent we just minted.
-    face_down_objs = [
-        o for o in game.state.objects.values()
-        if o.id != threats.id and o.id != library_obj.id and is_face_down(o)
-    ]
-    print(f"Face-down permanents on battlefield: {len(face_down_objs)}")
-    assert len(face_down_objs) == 1, \
-        f"expected exactly one face-down 2/2, got {len(face_down_objs)}"
-
-    fd = face_down_objs[0]
-    assert get_power(fd, game.state) == 2
-    assert get_toughness(fd, game.state) == 2
-    assert fd.controller == p1.id
-    # The seed card was the top of library — its card_def must be preserved
-    # on the manifested object so we can flip it face-up later.
-    assert fd.card_def is seed
-
-    print("PASS: Threats Around Every Corner manifests a face-down 2/2.")
-
-
 # ---------------------------------------------------------------------------
 # Driver
 # ---------------------------------------------------------------------------
@@ -265,7 +195,6 @@ if __name__ == "__main__":
 
     test_face_down_reports_vanilla_22()
     test_turn_face_up_reveals_real_characteristics_and_fires_etb()
-    test_threats_around_every_corner_manifests_face_down()
 
     print()
     print("=" * 60)

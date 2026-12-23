@@ -1,8 +1,8 @@
 // How a game dresses its pages (packages/shell/src/game.ts `Frame`, `BarDress`, `Caption`; ask T6-video-bar): the
 // window its pages stand in, the run bar's dress (a picture at its left, dress items, a middle, a progress line), the
 // line said over the stage, and the end-turn control's own drawing beside its plain words. The template has none: a
-// game whose screen is dressed (a video, a stage play, a ledger) fills `DRESS` at T7, and the views draw it with the
-// shell's parts. What the screen checks read is the shell's (`screen.dress` holds it); how it looks is the skin's.
+// game whose screen is dressed (a video, a stage play, a ledger) fills `DRESS`, and the views draw it with the
+// shell's parts. How it looks is the skin's.
 
 import type { ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";

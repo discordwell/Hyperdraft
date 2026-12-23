@@ -55,7 +55,7 @@ const peek = (s: CageState): VolumeState | undefined => s.fam?.volume;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-/** A share in percent as a person says it before a noun: "the panic in the cage", "one and a half times that many". */
+/** A share in percent as a person says it before a noun: "the panic in the cage", "1½ times that many". */
 function timesOf(n: number, noun: string): string {
   switch (n) {
     case 50:
@@ -63,7 +63,7 @@ function timesOf(n: number, noun: string): string {
     case 100:
       return noun;
     case 150:
-      return `one and a half times ${noun}`;
+      return `1½ times ${noun}`;
     case 200:
       return `twice ${noun}`;
     default:
@@ -154,20 +154,20 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   switch (ev) {
     case "mosh":
-      return `calm the cage: every loose thing takes ${timesOf(k, "the panic calmed")} as Fright`;
+      return `calm the cage: ${timesOf(k, "the panic calmed")} lands on every loose thing`;
     case "aimByNoise":
       return `frighten ${who} ${num} for each point of big noise`;
     case "stack":
-      return `this fight, each Loud of ${said.bigLoud} or more puts up ${k === 150 ? "half again as many" : timesOf(k, "as many")} bars`;
+      return `this fight, each Loud of ${said.bigLoud} or more puts up ${k === 150 ? "1½ times the" : timesOf(k, "as many")} bars`;
     case "loudUp":
       // Synthesis 10, the authors' words.
-      return `every card you play after this one this turn is Loud ${num} more`;
+      return `this turn, cards after this one get Loud +${num}`;
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
-      return "after what it frightens has run in, calm the cage";
+      return "after its run-ins, calm the cage";
     // The face's last sentence, its Loud's (words.ts `clausesOf`).
     case "loudAsTop":
-      return `as loud as your loudest card this turn, and at least Loud ${num}`;
+      return `as loud as your loudest card this turn, Loud ${num} at least`;
     default:
       return ev;
   }
@@ -178,7 +178,7 @@ function line(ev: string, n: number): string | null {
     case "volume:noNoise":
       return "There is no big noise this turn to read.";
     case "volume:loudUp":
-      return `Every card you play after this one this turn is Loud ${n} more.`;
+      return `This turn, cards after this one get Loud +${n}.`;
     case "volume:lifted":
       return `Up to Eleven: this card is Loud ${n} more.`;
     case "volume:stack":
@@ -263,7 +263,7 @@ export const volume: Family = {
   now,
   grows,
   // Mosh Pit's floor of Fright and its calm, one sentence.
-  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `${last.text}, then calm the cage: each takes ${timesOf(k, "the panic calmed")} as Fright` : null),
+  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `${last.text}. Calm the cage: ${timesOf(k, "the panic")} lands on each` : null),
   line,
   counts: (): readonly CountDef[] => [],
   value,

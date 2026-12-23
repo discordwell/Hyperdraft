@@ -38,6 +38,7 @@ const NAMED: { readonly [K in keyof Laid]-?: (value: string) => string } = {
   habits: (v) => `--habits ${v}`,
   route: (v) => `--route ${v}`,
   routeNumbers: (file) => `--route-numbers ${heldIn(file)}`,
+  camp: (v) => `--camp ${v}`,
   draft: (v) => `--draft ${v}`,
 };
 

@@ -1,4 +1,4 @@
-// The pilot learns the game (stage A2; harness/stages/A2.md): a behaviour test for each mechanic action. The actions are
+// The pilot learns the game (stage A2): a behaviour test for each mechanic action. The actions are
 // the course's end-turn payload (mechanics/course/index.ts `endTurn`: its menu, and what `search.seeds` and
 // `search.grow` build: a Work laying no card, and a card laid on a block, by what the card does there) and the plan's
 // promises (bible/plan.ts): the hit, the dig on the face (7), Guard (6), a wall laid left of the hits (24), a light (14,
@@ -9,7 +9,7 @@
 //
 // The pilot is the measuring player (harness/jobs/ladder.ts `measuringRung`: the turn search with its two probes, the
 // game's beam, its run policy and the run search over the forge's acts), which every later measure plays by, and the
-// job's pilot (the turn search on the prior run policy, harness/jobs/A2.job.ts). Each position is a fight of the pack
+// job's pilot (the turn search on the prior run policy). Each position is a fight of the pack
 // with the deck it names, small enough that the first hand draws all of it, so the hand is the deck less what is
 // raised on the course.
 //
@@ -293,8 +293,10 @@ both(
 both(
   "Raise the Fold set before the walls it mends (promise 28)",
   {
+    // 2026-12-23: a run's deck behind the hand, since a wall under the Fold hits or is mended by where a card is laid, and
+    // the Brace alone was one card a turn to lay.
     what: "two drystone walls standing, the Great Tor at full health, and the Fold in hand",
-    at: { fight: 7, deck: ["wall", "wall", "fold", "brace"], built: [{ kind: "wall", at: 0, health: 6 }, { kind: "wall", at: 1, health: 6 }], foes: [{ does: "Gather" }] },
+    at: { fight: 7, deck: ["wall", "wall", "fold", "brace"], pile: RUN, built: [{ kind: "wall", at: 0, health: 6 }, { kind: "wall", at: 1, health: 6 }], foes: [{ does: "Gather" }] },
     holds: (row) => expect(kinds(row)).toContain("fold"),
   },
   {

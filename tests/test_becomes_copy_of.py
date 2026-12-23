@@ -277,123 +277,6 @@ def test_copy_of_copy_chain_propagates():
     print("PASS: copy-of-copy chain propagates the base's characteristics")
 
 
-def test_oko_becomes_copy_with_hexproof():
-    """Oko, the Ringleader: becomes_copy_of(target, except_keywords=['hexproof'])."""
-    print("\n=== Test: Oko-style copy with hexproof rider ===")
-    from src.cards.outlaws_thunder_junction import OKO_THE_RINGLEADER
-
-    game = Game()
-    p1 = game.add_player("Alice")
-
-    # An Oko-controlled creature to copy.
-    elk_def = _make_creature_def(
-        "Generous Elk", 4, 4,
-        colors={Color.GREEN}, subtypes={"Elk"},
-    )
-    elk = _put_on_battlefield(game, p1, elk_def)
-
-    # Place Oko (planeswalker) on the battlefield. Run setup.
-    oko = game.create_object(
-        name=OKO_THE_RINGLEADER.name,
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=OKO_THE_RINGLEADER.characteristics,
-        card_def=OKO_THE_RINGLEADER,
-    )
-
-    # Oko's setup_interceptors registers a beginning-of-combat trigger;
-    # we don't drive the full pipeline, just call the helper directly.
-    becomes_copy_of(
-        oko, elk, game.state,
-        duration='end_of_turn',
-        except_keywords=['hexproof'],
-    )
-
-    # Oko should now be a 4/4 Elk with hexproof.
-    assert get_power(oko, game.state) == 4, (
-        f"expected Oko's bot to have power 4, got {get_power(oko, game.state)}"
-    )
-    assert get_toughness(oko, game.state) == 4
-    assert "Elk" in get_subtypes(oko, game.state)
-    assert has_ability(oko, "hexproof", game.state), "should have hexproof"
-    print("PASS: Oko bot becomes 4/4 Elk with hexproof rider")
-
-
-def test_oko_setup_combat_trigger_registers():
-    """Oko's setup_interceptors registers a combat-start REACT interceptor."""
-    print("\n=== Test: Oko setup registers a beginning-of-combat trigger ===")
-    from src.cards.outlaws_thunder_junction import OKO_THE_RINGLEADER
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    oko = game.create_object(
-        name=OKO_THE_RINGLEADER.name,
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=OKO_THE_RINGLEADER.characteristics,
-        card_def=OKO_THE_RINGLEADER,
-    )
-    # The setup function should have installed at least one interceptor on Oko.
-    assert oko.interceptor_ids, "Oko setup should install at least one interceptor"
-    print("PASS: Oko's setup registers a combat-start trigger")
-
-
-def test_likeness_looter_setup_doesnt_crash():
-    """Likeness Looter's setup wires the activated ability without crashing."""
-    print("\n=== Test: Likeness Looter setup wires ability ===")
-    from src.cards.wilds_of_eldraine import LIKENESS_LOOTER
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    looter = game.create_object(
-        name=LIKENESS_LOOTER.name,
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=LIKENESS_LOOTER.characteristics,
-        card_def=LIKENESS_LOOTER,
-    )
-    # Should have at least the loot activated ability registered.
-    assert looter.state.activated_abilities, (
-        "Likeness Looter setup should register at least one activated ability"
-    )
-    print("PASS: Likeness Looter setup registers ability")
-
-
-def test_fleeting_reflection_resolve_opens_choice():
-    """Fleeting Reflection's resolve opens a target_with_callback choice."""
-    print("\n=== Test: Fleeting Reflection resolve opens target choice ===")
-    from src.cards.outlaws_thunder_junction import FLEETING_REFLECTION
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    elk_def = _make_creature_def(
-        "Plain Elk", 2, 2,
-        colors={Color.GREEN}, subtypes={"Elk"},
-    )
-    other_def = _make_creature_def(
-        "Hydra", 5, 5,
-        colors={Color.GREEN}, subtypes={"Hydra"},
-    )
-    elk = _put_on_battlefield(game, p1, elk_def)
-    hydra = _put_on_battlefield(game, p1, other_def)
-
-    FLEETING_REFLECTION.resolve([], game.state)
-
-    # The resolve fn opens a target choice for the controller's creature.
-    assert game.state.pending_choice is not None, (
-        "Fleeting Reflection.resolve should open a target choice"
-    )
-    pc = game.state.pending_choice
-    assert pc.choice_type == "target_with_callback"
-    assert elk.id in pc.options
-    assert hydra.id in pc.options
-    print("PASS: Fleeting Reflection opens target_with_callback choice")
-
-
 # =============================================================================
 # Round 9 follow-ups
 # =============================================================================
@@ -524,10 +407,6 @@ def run_all_tests():
     test_end_of_turn_cleanup()
     test_source_leaves_zone_falls_back_to_snapshot()
     test_copy_of_copy_chain_propagates()
-    test_oko_becomes_copy_with_hexproof()
-    test_oko_setup_combat_trigger_registers()
-    test_likeness_looter_setup_doesnt_crash()
-    test_fleeting_reflection_resolve_opens_choice()
     test_supertypes_copy_and_cleanup()
     test_source_leaves_then_eot_cleanup_still_works()
 

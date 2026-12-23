@@ -211,7 +211,7 @@ function Log() {
  */
 /** An open lead in the Casebook: its title, and its card's one speech beside the face that says it (VOICE rule 1). */
 function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
-  const words = useCardWords(props.lead.lead, props.act);
+  const words = useCardWords(props.lead.lead);
   return (
     <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
       <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
@@ -257,7 +257,7 @@ function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);
   // A passage with no words (an arrival in the office, a day off's close: pictures since BUILD-WORDS W4) has nothing to read again.
-  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office].filter((p) => p.lines.length > 0 || (p.answer?.lines.length ?? 0) > 0);
+  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office].filter((p) => p.lines.length > 0);
   const days = snap.journal.flatMap((j, i) => (j.told === undefined ? [] : [{ k: i, act: j.act, day: j.day, passages: passagesOf(j.told) }]));
   // A run resumed from a save before the journal kept its tellings: today's, rebuilt from the state, still reads.
   const last = snap.journal.findLast((j) => j.told !== undefined)?.told;
@@ -286,7 +286,7 @@ function Notebook(props: { readonly act: number }) {
           <div className="display" style={{ fontSize: "var(--fs-md)" }}>
             ACT {d.act} · DAY {d.day}
           </div>
-          {d.passages.flatMap((p) => [{ where: p.where, speaker: p.speaker, lines: p.lines }, ...(p.answer === undefined ? [] : [{ where: p.where, ...p.answer }])]).filter((p) => p.lines.length > 0).map((p, n) => (
+          {d.passages.map((p, n) => (
             <div key={n} className="row" data-notebook-passage={p.where} style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
               <SpeakerFace speaker={p.speaker} act={props.act} className="face notebook-face" />
               <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
