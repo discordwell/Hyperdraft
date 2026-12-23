@@ -4,6 +4,9 @@ import { existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DECKS, start, FOES_OF } from './rules.mjs'
+import { FOES, fid } from './core.mjs'
+FOES_OF['one of each'] = Object.keys(FOES).map((kind, i) => [0, kind, 12 - 5 * (i % 5), i < 5 ? 6 : -7]); const every = start(1, 'one of each', 'hard', { deck: DECKS.first })
 const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
@@ -14,6 +17,9 @@ try {
   await page.goto(`file://${join(here, 'index.html')}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 40000 })
   const did = await page.evaluate(() => { const R = window.table.road?.rules, out = { run: 0, end: '' }; if (!R) return out; let s = R.start(3, 'hard'), n = 5; const die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }
     for (let i = 0; i < 400 && !s.end && s.place !== 'fight'; i++) { const k = R.legal(s); s = R.step(s, k[Math.floor(die() * k.length)].key).state; window.table.road.state = s; out.run++ } out.end = s.place; return out })
+  // No small ship may be drawn as a great one because a captain has its name. (23 December: every Boarder of a short fight was the whole ship of the captain Boarder, and lay across hers.)
+  const great = await page.evaluate(async ([s, foes]) => { const T = window.table; T.begin(s); await new Promise((go) => setTimeout(go, 200)); if (!T.scene.great('me')) return ['nobody, not even she']; return foes.filter(([id]) => T.scene.great(id)).map(([, kind]) => kind) }, [every, every.foes.map((f) => [fid(f), f.kind])])
+  if (great.length) throw new Error(`drawn as great ships: ${great.join(', ')}`)
   await page.waitForTimeout(500)
   if (errors.length) throw new Error(errors.join('\n'))
   console.log(`holds: the page opens, ${did.run} keys of a run lead to a ${did.end || 'fight'}, no error`)

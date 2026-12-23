@@ -45,6 +45,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let losses = [] // what each END of this fight took from her: the last page names the worst
   let away = [] // who gets away when the time is up, and how near it was
   const faced = () => [...(V.hand ?? []), ...(V.fleet ?? [])].map((c) => cards[c.id]?.pic ?? c.id)
+  const deals = () => [...faced(), ...Object.values(V.piles?.of ?? {}).flat().map((id) => cards[id]?.pic ?? id)] // the hand, and then what will be dealt after it
   function begin(state = null, grid = choice.grid, by = null) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
@@ -101,7 +102,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
     for (const k of legal) if (!k.card && !/^(send:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
-    sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
+    sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
     road?.keep(S)
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
@@ -262,7 +263,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const f = peek?.F ?? F
     options.marks?.(api, f) // what will happen is drawn by plan.js, and what else there is by the page
     aims.clear(); const places = drag || lifted ? spots() : [], sea = places.filter((t) => t.place).map((t) => t.cells[0]); if (sea.length) { const black = new Set([...(f?.seen.me.shadow ?? []), ...(f?.turns[0]?.after.me.shadow ?? [])].map(String)); for (const c of sea) low.poly(sc.poly(c, 0.92), YOU, black.has(String(c)) ? 0.05 : 0.13, 0.7); outline(low, sea, YOU, 0.7, { w: 2, y: 0.75 }) }
-    const out = ship(drag?.uid ?? lifted); sc.lift(out?.id ?? null); if (out && peek) { const q = f.seen.ships?.find((b) => b.id === out.id), t = places.find((b) => b.key === peek.key); if (q && t) { const text = t.bay != null ? 'home' : q.does; low.line([sc.flat(out.cell), t.bay != null ? sc.flat(mid2(t.cells)) : sc.flat(q.cell)], 5, WHITE, 0.95, { y: 1 }); if (text) tag(t.who ? mid(t.cells) : sc.flat(q.cell), t.bay != null ? sc.UP : 4, esc(text), 'does') } }
+    const out = ship(drag?.uid ?? lifted); sc.over(places.find((t) => t.own && t.key && t.key === peek?.key)?.cells ?? null); sc.lift(out?.id ?? null); if (out && peek) { const q = f.seen.ships?.find((b) => b.id === out.id), t = places.find((b) => b.key === peek.key); if (q && t) { const text = t.bay != null ? 'home' : q.does; low.line([sc.flat(out.cell), t.bay != null ? sc.flat(mid2(t.cells)) : sc.flat(q.cell)], 5, WHITE, 0.95, { y: 1 }); if (text) tag(t.who ? mid(t.cells) : sc.flat(q.cell), t.bay != null ? sc.UP : 4, esc(text), 'does') } }
     const shot = new Set(f?.turns[0] ? f.turns[0].shots.flatMap((s) => s.hits).filter((h) => h.to === 'me' && h.bay >= 0).flatMap((h) => V.me.bays?.[h.bay]?.cells ?? []).map(String) : [])
     for (const t of places) { const on = !!t.key && peek?.key === t.key; if (!t.place || on) lit(t, on); if (t.own) for (const c of t.cells) if (shot.has(String(c))) high.hatch(sc.poly(c, 0.94), HARM, 1, sc.UP + 0.9); /* it can go there, and it will be shot there */ if (t.who) { const e = tag(mid(t.cells), 4, `<span>${esc(kinds[t.who.kind]?.name ?? '')}</span>`, 'aim', true); if (e.dataset.rim) aims.set(t.key, e); else e.remove() } }
     if (no?.why) { if (!no.here) outline(no.cell ? low : high, [no.cell ?? no.at], HARM, 1, { w: 4, y: no.cell ? 1 : sc.UP + 0.8, wash: 0.25 }); if (!drag) tag(sc.flat(no.at), no.here ? 0 : sc.UP + 20, `<span>${esc(no.why)}</span>`, `whynot${no.here ? ' here' : ''}`) }
@@ -538,7 +539,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { if (focus && !busy && e.target !== canvas) point(null); return }
     point(whoAt(e.clientX, e.clientY))
   })
-  const partAt = (q) => { const [x, z] = sc.flat(V.me.at), f = sc.face(V.me.face), [a, c] = q.on; return [x + (Math.cos(f) * a - Math.sin(f) * c) * sc.S, z + (Math.sin(f) * a + Math.cos(f) * c) * sc.S] }
+  const partAt = (q) => { const [x, z] = sc.flat(V.me.at), f = sc.face(V.me.face), [a, c] = sc.seat(q.bay); return [x + (Math.cos(f) * a - Math.sin(f) * c) * sc.S, z + (Math.sin(f) * a + Math.cos(f) * c) * sc.S] }
   const whoIs = (uid) => (ship(uid) ? uid : null)
   const whoAt = (x, y) => { const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`
     let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } } return best }
@@ -607,6 +608,6 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result(); requestAnimationFrame(tick)
   const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false
-  api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => road?.pics() ?? faced(), may: () => shown && !busy && !plays && sc.still }); if (!road?.on) api.faces.now(faced())
+  api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => road?.pics() ?? deals(), may: () => shown && !busy && !plays && sc.still }); if (!road?.on) api.faces.now(faced())
   return api
 }

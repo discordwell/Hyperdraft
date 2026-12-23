@@ -33,9 +33,9 @@ export const lessons = [
     state: board([['chaser', 12, 3, 2, { held: 2 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
   },
   { // together, in one turn (the lead, 2026-12-23: "The lesson with the guns shows it")
-    over: 'Fire', asks: (s) => (s.hand.length ? 'The Chaser breaks when 3 reach it in one turn, and one Gun brings 2. Lay the second Gun beside the first, then press Fire.' : 'Now press Fire.'),
-    then: ['She fires when the turn ends. Press End turn.'], answer: 'Guns wait for Fire, and each fires out of its own side.', wrong: '2 of 3 reached it. What does not break this turn is whole again.',
-    state: board([['chaser', 8, 9, 3, { held: 3 }]], { bays: { 3: 'gun' }, hand: ['gun'] }), done: (s) => !!s.fire, good: (s) => !s.foes.length, moves: /^(card|fire)/,
+    over: 'Fire', asks: (s) => (s.hand.length ? 'The Gunship breaks when 5 reach it in one turn, and one Gun brings 3. Lay the second Gun beside the first, then press Fire.' : 'Now press Fire.'),
+    then: ['She fires when the turn ends. Press End turn.'], answer: 'Guns wait for Fire, and each fires out of its own side.', wrong: '3 of 5 reached it. What does not break this turn is whole again.',
+    state: board([['gunboat', 8, 9, 3, { held: 3 }]], { bays: { 3: 'gun' }, hand: ['gun'] }), done: (s) => !!s.fire, good: (s) => !s.foes.length, moves: /^(card|fire)/,
   },
   { // where somebody will be
     over: 'Torpedo', asks: 'A Torpedo leaves its bay this turn and runs the next. Lay it where it will meet the Chaser.', then: ['Press End turn: it leaves the bay.', 'It runs three spaces a turn. Press End turn.'], answer: 'It went to where the Chaser would be.', wrong: 'The Chaser was somewhere else by then.',
