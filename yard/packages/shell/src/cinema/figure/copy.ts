@@ -57,6 +57,9 @@ const dyed = (coat: number | undefined, dust: Dust | undefined, behind: Behind) 
   litFromBehind(shader, behind);
 };
 
+/** How much of the light behind him is left on one who lies. */
+export const LYING_LIT = 0.1;
+
 /** `tint`: what its colours are multiplied by, and `coat`: what those of its clothes are in place of that; `dust`: what lies on them; `without`: the meshes left out of it; `behind`: how much of the light behind him he takes, for whoever has a hold on that. */
 export function copyOf(figure: Figure, { tint, coat, dust, without = [] }: { readonly tint?: number | undefined; readonly coat?: number | undefined; readonly dust?: Dust | undefined; readonly without?: readonly string[] | undefined } = {}, behind: Behind = { value: 1 }): THREE.Group {
   const model = clone(figure.scene) as THREE.Group, own = new Map<string, THREE.Material>();

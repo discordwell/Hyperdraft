@@ -13,6 +13,7 @@ import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../pack
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
+import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { BAILIFF_OF } from "../../content/gods.ts";
@@ -21,6 +22,8 @@ import type { Body, BodyId } from "../bodies.ts";
 import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
+import { FOES, reachOf } from "../../art/spans/reach.ts";
+import { REACHES } from "../reaches.ts";
 import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
@@ -186,6 +189,48 @@ describe("the bodies out of files", () => {
     expect(lowest).toBeGreaterThan(-0.05);
     expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
     expect(apart(one!)).toBeLessThan(0.65 * stands);
+  });
+
+  it("has the Crawler call the others as it backs away from its bite, come up out of the ground to its place, and the Gorged one stand as high as it is to with the rings behind its neck apart", async () => {
+    const { falls, goes, comes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
+    const stood = (swells?: number): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES, ...(swells === undefined ? {} : { swells }) }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+    // On the way home from the bite that calls, and for a moment there, its head is up and its mouth open; from any other it goes on all its feet.
+    const [calls, bites] = ["order", "bite"].map((by) => {
+      const cast = stood();
+      for (const left of [1, 0.6, 0.2]) cast.animate(3 + 0.1 * (1 - left), 0, 0, null, { ...told, swing: { at: 1, left, by: "bite", with: by, held: 1, went: 0.14, gone: 0, rises: 1 } });
+      const steps = (gone: number) => (cast.animate(3.2 + gone, 0, 0, null, { ...told, steps: { at: gone, of: 2, way: 1, gone, all: 2 } }), settle(cast.root), at(cast, "crown").y);
+      const goes = [steps(0.4), steps(1.9)] as const;
+      return [...goes, ...[5.3, 6.2].map((time) => (cast.animate(time, 0, 0, null, told), settle(cast.root), at(cast, "crown").y))];
+    });
+    for (const k of [0, 1, 2]) expect(calls![k], String(k)).toBeGreaterThan(bites![k]! + 0.12);
+    expect(calls![3]).toBeLessThan(calls![2]! - 0.12);
+    // It comes from behind its place, small, and stands there as it always does once it is out.
+    const cast = stood();
+    expect(cast.plays!(comes.pose)).toBe("goes");
+    const out = [0, 0.5, 1].map((of) => (cast.animate(6, 0, 0, { name: comes.pose, at: of } as never, told), settle(cast.root), { z: cast.root.position.z, size: cast.root.scale.x, crown: at(cast, "crown").y }));
+    expect(out[0]!.z).toBeLessThan(-0.5);
+    expect(out[0]!.size).toBeLessThan(0.6);
+    expect(out[1]!.crown).toBeGreaterThan(out[2]!.crown);
+    expect([out[2]!.z, out[2]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
+    // Swollen it is no higher, but its head is a smaller part of it, and there is more way between its rings.
+    const [thin, full] = [stood(), stood(WHOSE["swarm_mother"]!.swells)].map((one) => {
+      one!.animate(0, 0, 0, null, told);
+      settle(one!.root);
+      const high = Math.max(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
+      return { high, apart: at(one!, "ring6").distanceTo(at(one!, "ring7")) / at(one!, "crown").distanceTo(at(one!, "ring2")) };
+    });
+    expect(Math.abs(full!.high - thin!.high)).toBeLessThan(0.12);
+    expect(full!.apart).toBeGreaterThan(1.3 * thin!.apart);
+  });
+
+  it("stands each in a room as wide as his file has him (art/spans/bodies.test.ts writes reaches.ts)", async () => {
+    const files = new Map<string, Figure>();
+    for (const foe of FOES) {
+      const { body } = WHOSE[foe]!, figure = files.get(body) ?? (await read(body)), is = reachOf(foe, figure), said = REACHES[foe]!;
+      files.set(body, figure);
+      // Those of a kind differ a little, one after another.
+      for (const side of ["left", "right"] as const) expect(Math.abs(is[side] - said[side]), `${foe}, ${side}: ${is[side]}, not ${said[side]}`).toBeLessThan(0.12);
+    }
   });
 
   it("has the Attendant's scraper over the floor and his coat down to his feet in all he does, with motion and without", async () => {
