@@ -540,7 +540,7 @@ export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(u
  * Cornered as it was. Its marks stay, Creeped Out halved. It has got out for a step that asks that nothing does; it is no
  * burst for a card that counts them. One worn out stays in. Returns whether it got out.
  */
-function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): boolean {
+function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind; readonly n?: number }): boolean {
   const th = viewOf(port, uid);
   if (th === undefined || !inCage(s, uid) || wornOut(s, uid)) return false;
   (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;

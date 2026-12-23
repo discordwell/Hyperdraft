@@ -226,7 +226,7 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
   }
 
   it("is put back by Escape", () => {
-    expect(client.slice.cancel?.({ aim: 7, rest: null, scene: 0, said: null, answer: null })).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null });
+    expect(client.slice.cancel?.({ aim: 7, rest: null, scene: 0, said: null })).toEqual({ aim: null, rest: null, scene: 0, said: null });
   });
 });
 

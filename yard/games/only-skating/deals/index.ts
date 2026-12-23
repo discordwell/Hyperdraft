@@ -2,7 +2,7 @@
 // start to end. One file a board, named by its file (`hold-it.ts` is "hold-it"), in the order she offers them.
 //
 // To add one: write `<id>.ts` with its `name`, its `face` (every page says the board in these words), what it `sets` in the
-// pack and what it `leaves` out of every offer, and list it here; draw it in client/boards.tsx. Where a board is a rule and
+// pack and what it `leaves` out of every offer, and list it here; draw it in client/skin/boards.tsx. Where a board is a rule and
 // not a number, mechanics/line/boards.ts asks `playsDeal(game, "<id>")`. test/boards.test.ts holds them to it.
 
 import type { Content, DealFile } from "../../../packages/core/src/index.ts";

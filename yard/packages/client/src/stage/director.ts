@@ -16,7 +16,8 @@ import { standAt } from "../shared/layout/stand.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
-import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
+import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, actLead, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
+import type { Fells } from "../shared/timeline/blows.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
@@ -198,7 +199,7 @@ const WAVE_HOLD = 3200;
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
 /** A raise painting shows at most this long before its blow (the motion look: Hale held his raised gavel 600 ms). */
-export const RAISE_MS = 220;
+export const RAISE_MS = 300;
 /**
  * A victim holds its hurt painting through to the next blow on it when that lands this soon after its painting would cut
  * back (motion look, defect 9: Augie cut between his hurt and idle paintings between the cellar's rats' bites). 320 until
@@ -250,18 +251,16 @@ const LYING_VALUE = 0.55;
 const DARK_VALUE = 0.16;
 const BEAM_MS = 420;
 
-/** A boss holds its defeat painting this long before it crumples, inks and drains (named, 4.10: its fall 400 to 800 ms). */
+/** A boss holds its defeat painting this long before it crumples, inks and drains. */
 const BOSS_FALL = 400;
 /**
  * A figure falls into a painting of its fall (a `defeat`; Augie's stagger as a loss ends) over this long: the new painting
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
  */
 export const FALL_MS = 120;
-/** A fall made by his joints alone, from his feet to his back on the floor (body.ts `down`). */
-export const JOINTED_FALL_MS = 340;
 /**
  * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
- * inks and drains, its drain running on past the `defeated` beat's 400 ms; the beat is no longer (4.10).
+ * inks and drains, on under whatever comes next (durations.ts `defeated`).
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
@@ -604,6 +603,8 @@ export class Director {
   blowAt: number | null = null;
   /** The enemy the play about to start strikes first (stage/driver.ts reads it off the timeline), or null. */
   blowOn: number | null = null;
+  /** The points of that first blow, or null for none. */
+  blowPoints: number | null = null;
   /**
    * Augie's next blow in the play now replaying after the hit about to land, when it lands in stage time and on whom
    * (stage/driver.ts), or null: a brawl goes on to that man.
@@ -1145,14 +1146,16 @@ export class Director {
     const attack = this.env.attackOf(uid) ?? (hits > 0 ? { how: this.env.howOf?.(uid) ?? null, hits } : null);
     r.throws = attack === null ? null : this.throwOf(r, attack.how);
     r.strikes = attack?.hits ?? 0;
-    const blow = this.blowAt !== null && this.blowAt > t ? this.blowAt : t + ACT_LEAD[r.weight];
+    // As long as the store laid it (durations.ts `blockTiming`): his class, how hard the blow is, a gun's level aim.
+    const lead = Math.max(actLead(r.weight, this.blowPoints ?? 0), r.throws === "shot" ? HARD_LEAD : 0);
+    this.blowPoints = null;
+    const blow = this.blowAt !== null && this.blowAt > t ? this.blowAt : t + lead;
     this.blowAt = null;
     // The wind-up takes its class's lead and ends on the blow; a blow that comes later (a word or a tick before it)
     // leaves the figure in its idle until then, never held drawn back (motion look, defect 5).
     r.coil = null;
     r.approach = 0;
     if (r.throws !== null) {
-      const lead = ACT_LEAD[r.weight];
       let from = Math.max(t, blow - lead);
       // A blow that cannot reach Augie from the row steps out to him first (the owner's staging, BRIEF 5.4): its steps,
       // then its wind-up from there. The store timed the act by `stepOut`, so both fit before the blow; with less time
@@ -1227,6 +1230,11 @@ export class Director {
     // Before the head of one who lies along the floor, and never standing on him.
     const reach = mannerOf(v.id)?.goes === "hauls" ? 0.75 * (this.env.front?.(v.who, v.rest) ?? v.height) : (v.role === "swarm" ? 0.5 : 0.3) * v.height;
     return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - reach);
+  }
+
+  /** How enemy `uid` does the hits of the act he shows, or the one way his kind has; null where nothing says. */
+  how(uid: number): HowDone | null {
+    return this.env.attackOf(uid)?.how ?? this.env.howOf?.(uid) ?? null;
   }
 
   /**
@@ -1356,14 +1364,17 @@ export class Director {
   }
 
   /**
-   * How long enemy `uid` steps out of the row to strike Augie from where it stands now, in ms at Normal (theme/weight.ts
-   * `STEP_OUT`), 0 for a blow that reaches from there, a shot, a throw or a call. The store times its act by it.
+   * How much longer than his class's wind-up enemy `uid` needs before he strikes Augie, in ms at Normal: his steps out of
+   * the row from where he stands now (theme/weight.ts `STEP_OUT`), or his gun's coming level; 0 for a blow that reaches
+   * from there, a throw or a call. The store times his act by it.
    */
   stepOut(uid: number): number {
     const r = this.rigs.get(uid);
     const v = this.rigs.get("augie");
     if (this.reduced || r === undefined || v === undefined || r.kind !== "fighter" || r.leaveAt !== null) return 0;
-    const throws = this.throwOf(r, this.env.attackOf(uid)?.how ?? this.env.howOf?.(uid) ?? null);
+    const throws = this.throwOf(r, this.how(uid));
+    // A gun comes level and is held still before it speaks.
+    if (throws === "shot") return Math.max(0, HARD_LEAD - ACT_LEAD[r.weight]);
     if (!melee(throws)) return 0;
     return stepOutMs(r.weight, this.approachOf(r, v, this.aimPose(r, throws)) / this.scale());
   }
@@ -1605,13 +1616,14 @@ export class Director {
    * and recovers. Block that stops it whole is a brace with a guard mark, and the attacker bounces off. `dur` is the
    * hit's window, after which the attacker returns.
    */
-  hit(target: Who, amount: number, absorbed: number, attacker: Who | null, t: number, dur: number): void {
+  hit(target: Who, amount: number, absorbed: number, attacker: Who | null, t: number, dur: number, fells: Fells | null = null): void {
     const v = this.rigs.get(target);
     const a = attacker === null || attacker === target ? undefined : this.rigs.get(attacker);
     const aw = a?.weight ?? null;
     const through = Math.max(0, amount - absorbed);
     const whole = through === 0;
-    const hs = hitPause(amount, aw) * (whole ? 0.7 : 1);
+    const struck = { whole, shot: a?.throws === "shot", fells };
+    const hs = stopOf(amount, aw, struck);
     // The way the blow travels on screen: from the attacker toward the other side, else away from the victim's foes.
     const toward: 1 | -1 = a !== undefined ? a.side : v !== undefined ? (v.side === 1 ? -1 : 1) : 1;
     // Another blow of this act still to come: the victim holds, and recovers once after the last (4.6).
@@ -1641,9 +1653,8 @@ export class Director {
       this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, next, by });
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (!whole) {
-        const big = aw === "heavy" || aw === "boss";
-        const px = big ? CLASS[aw].punch : amount >= 15 ? 6 : amount >= 10 ? 4 : 0;
-        this.punch(t, toward, px, big ? px * 0.5 : 0);
+        const px = joltOf(amount, aw, struck);
+        this.punch(t, toward, px, aw === "heavy" || aw === "boss" ? px * 0.5 : 0);
       }
     }
     // Augie's next blow of a brawl (an Attack at every enemy he went into the row for): he goes on to that man.
@@ -1898,8 +1909,6 @@ export class Director {
         const toward: 1 | -1 = a !== undefined ? a.side : r.side === 1 ? -1 : 1;
         const by = this.struckAt(a, t);
         this.react(r, { t, amount: took.amount, through: Math.max(0, took.amount - took.absorbed), hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by });
-        // Every kill jolts the stage (unless the blow's own punch already did).
-        if (!this.punches.some((p) => p.t0 === t)) this.punch(t, toward, 5);
       }
       // Hold the hurt pose (Augie's stagger, if the blow put him on a knee) into the fall (killed) or the loss: this drops
       // the hit's return to idle. Augie sags as he goes, on through the loss until the ink closes, never standing frozen
@@ -2119,7 +2128,7 @@ export class Director {
       r.drain.to(t + RUN.from, RUN.ms, 1, ease.in);
       r.leaveAt = t + RUN.from + RUN.ms;
     } else if (how === "killed" && (falls || jointed) && !boss) {
-      const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
+      const ms = jointed ? FALL_LANDS_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
       this.fallInto(r, t, ms);
@@ -2135,10 +2144,10 @@ export class Director {
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
       // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
-      const at = boss ? BOSS_FALL + (jointed ? JOINTED_FALL_MS : 0) : 0;
+      const at = boss ? BOSS_FALL + (jointed ? FALL_LANDS_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
-      if (boss) this.fallInto(r, t, jointed ? JOINTED_FALL_MS : FALL_MS);
+      if (boss) this.fallInto(r, t, jointed ? FALL_LANDS_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
       if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);

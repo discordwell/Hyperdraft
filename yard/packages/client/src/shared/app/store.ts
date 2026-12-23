@@ -27,10 +27,13 @@ import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
+import type { NextRun } from "../../../../shell/src/app/newest.ts";
 import { onLook } from "./looks.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
+import { firstDeal } from "./opening.ts";
+import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
 
@@ -301,6 +304,8 @@ export type StoreDeps = {
   readonly onVariant?: (name: TuningName) => void;
   /** A page whose runs are no player's (a test's): none counts to the wins in a row this browser remembers. */
   readonly uncounted?: boolean;
+  /** Begins a new run on the newest build (newest.ts): by `here`, or on the page that comes. Gives back what takes it back. None, and a run begins at once. */
+  readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
 
 export class Store {
@@ -581,6 +586,7 @@ export class Store {
   // Starting and leaving
 
   private begin(session: Session, beats: boolean, straight = false): void {
+    this.takeBack?.();
     this.session = session;
     this.sessions++;
     this.appScreen = "game";
@@ -670,8 +676,21 @@ export class Store {
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
     if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && !replay) this.nameTheCase();
+    if (next === null && !replay) {
+      this.nameTheCase();
+      this.dealFirst();
+    }
     this.emit();
+  }
+
+  /** The run's first hand is dealt as its opening lifts (opening.ts), where anything moves. */
+  private dealFirst(): void {
+    const expected = this.timeline.view();
+    const deal = this.timeline.busy() || paced(1) === 0 ? null : firstDeal(expected);
+    if (deal === null) return;
+    this.lastKind = "own";
+    this.timeline.reset(deal.from);
+    this.timeline.play({ events: deal.events, expected, kind: "own" });
   }
 
   /**
@@ -897,11 +916,31 @@ export class Store {
     this.emit();
   }
 
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  private takeBack: (() => void) | null = null;
+
+  /** Begins the run he asked for, on the newest build (StoreDeps.newest): every press that begins a run comes here. */
+  private askFor(run: NextRun): void {
+    this.takeBack?.();
+    if (this.deps.newest === undefined) this.beginAsked(run);
+    else this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
+  }
+
+  /** Begins here a run asked for on this page, or on the one before it (newest.ts). `again`: from a run's end, straight in on the black. */
+  beginAsked(run: NextRun): void {
+    this.newRun(run.difficulty, { straight: run.again, tuning: run.variant });
+  }
+
+  /** REGULAR or HARD on the new-run screen, under the variant chosen there. */
+  startRun(difficulty: Difficulty): void {
+    this.askFor({ difficulty, variant: this.variantChoice, again: false });
+  }
+
   /**
    * A new run under `opts.tuning`, else the new-run screen's choice (BUILD.md V1; "Play again" passes the run's own).
    * A run started under another variant than the page's address names moves the address with it, so a reload loads it.
    */
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName; readonly straight?: true } = {}): void {
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName | null; readonly straight?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
     const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
     // A witness's telling lasts one run: the page stays the variant's.
@@ -932,14 +971,13 @@ export class Store {
   again(): void {
     const run = this.session?.obs().run;
     if (run === undefined) return;
-    this.newRun(run.difficulty, { straight: true, ...(run.tuning === null ? {} : { tuning: run.tuning.name }) });
+    this.askFor({ difficulty: run.difficulty, variant: run.tuning?.name ?? null, again: true });
   }
 
   /** The next witness is called: a run on Hard as they tell it, or as Augie does (null). */
   callWitness(tuning: TuningName | null): void {
     const own = this.pageVariant ?? defaultTuning(this.deps.game);
-    const to = tuning ?? own;
-    this.newRun("hard", { straight: true, ...(to === null ? {} : { tuning: to }) });
+    this.askFor({ difficulty: "hard", variant: tuning ?? own, again: true });
   }
 
   /** The witnesses laid out on a page have been called by name. */
@@ -1001,6 +1039,7 @@ export class Store {
   }
 
   toTitle(): void {
+    this.takeBack?.();
     this.morning = null;
     this.timeline.end();
     this.appScreen = "title";
@@ -1016,6 +1055,7 @@ export class Store {
   }
 
   openNewRun(): void {
+    this.takeBack?.();
     this.appScreen = "newRun";
     this.variantChoice = this.firstChoice();
     this.emit();
@@ -1041,6 +1081,7 @@ export class Store {
 
   dismissRoom9(): void {
     if (!this.room9) return;
+    this.takeBack?.();
     this.room9 = false;
     this.presentedScreen = "over";
     this.emit();

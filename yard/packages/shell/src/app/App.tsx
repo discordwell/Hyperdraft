@@ -54,6 +54,7 @@ import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Layer.tsx";
 import { wiki } from "../wiki/store.ts";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
+import { LessonLayer } from "../lesson/lesson.tsx";
 
 // A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
 setDragging(() => drags.get() !== null);
@@ -440,7 +441,7 @@ export function App() {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
-      if (!asking.current && !waiting.current && !wiki.isOpen()) void routeKey(store, e);
+      if (!asking.current && !waiting.current && !wiki.isOpen() && store.turning !== "goes") void routeKey(store, e);
     };
     // A browser may press a button as Space is let go, whatever became of its going down.
     const onKeyUp = (e: KeyboardEvent) => void (spendsOnSpace(e) && e.preventDefault());
@@ -511,6 +512,7 @@ export function App() {
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits} />
+      <LessonLayer page={kind} covered={inert.page || waits} />
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}
@@ -537,6 +539,13 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
+        // The page that goes is a picture already (turn.ts): what it shows is no longer there to press.
+        if (store.turning === "goes") {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
         if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp, from)) {
           e.preventDefault();
           e.stopPropagation();

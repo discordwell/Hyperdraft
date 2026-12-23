@@ -16,7 +16,7 @@ import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { tutorial } from "./guide.ts";
-import { INTRO } from "./intro.ts";
+import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { upgradesOf } from "./table.tsx";
@@ -45,8 +45,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   bleeds: true,
   // Sail, the chart's Back and a card's last choice each stood where End turn comes up under a second tap.
   settleMs: { phone: 600 },
+  // The game turns its own pages (turning.ts, story.tsx). What lies over a page comes and goes as in every game.
+  turn: (from, to) => (/^(drawer|over):/.test(from) || /^(drawer|over):/.test(to) ? undefined : null),
   words: {
-    intro: INTRO,
+    intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },

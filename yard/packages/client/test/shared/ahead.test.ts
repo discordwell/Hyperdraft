@@ -29,19 +29,18 @@ function errands() {
 }
 
 describe("the page's errands", () => {
-  it("fetches a few at a time: the next scene, one take of each sound, what is further off, then the other takes", async () => {
+  it("fetches a few at a time: the next scene, what is after it, then what is further off", async () => {
     const e = errands();
     const a = new Ahead(() => false);
     let came = () => {};
     void a.hold(new Promise<void>((r) => { came = r; }));
-    a.want(e.make("place", "face"), e.make("map"));
-    a.wantSounds(e.make("hit.0", "step.0"), e.make("hit.1"));
+    a.want(e.make("place", "face"), e.make("map"), e.make("body.1", "body.2"));
     came();
     await new Promise((r) => setTimeout(r, 0));
-    expect(e.started).toEqual(["place", "face", "hit.0"]);
+    expect(e.started).toEqual(["place", "face", "body.1"]);
     expect(e.started).toHaveLength(AT_ONCE);
-    await e.end("place", "face", "hit.0");
-    expect(e.started.slice(3)).toEqual(["step.0", "map", "hit.1"]);
+    await e.end("place", "face", "body.1");
+    expect(e.started.slice(3)).toEqual(["body.2", "map"]);
   });
 
   it("starts nothing while the page's own pictures are on their way, and never asks twice", async () => {
@@ -100,7 +99,7 @@ describe("what comes next", () => {
   });
 
   // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
-  it("on the board: whoever stands in a lead's fight before any more sounds, the lead he is reading about first", async () => {
+  it("on the board: whoever stands in a lead's fight before what is further off, the lead he is reading about first", async () => {
     await painted();
     const [a, b] = Object.values(noir.content.leads).filter((l) => l.act === 1 && l.target.kind === "case");
     const place = (l: typeof a) => noir.content.cases[l!.target.kind === "case" ? l!.target.case : l!.target.routes[0].case]!.place.plate;
@@ -109,12 +108,11 @@ describe("what comes next", () => {
     expect(next.soon[0]).toBe(place(b));
     const e = errands();
     const line = new Ahead(() => false);
-    line.wantSounds(e.make("hit.0"), []);
     line.want(e.make("map"), e.make("shop"), e.make("body.1", "body.2"));
     await new Promise((r) => setTimeout(r, 0));
     expect(e.started).toEqual(["map", "body.1", "body.2"]);
     await e.end("map", "body.1", "body.2");
-    expect(e.started.slice(3)).toEqual(["hit.0", "shop"]);
+    expect(e.started.slice(3)).toEqual(["shop"]);
   });
 });
 

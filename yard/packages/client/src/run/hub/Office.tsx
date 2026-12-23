@@ -23,6 +23,7 @@ import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { Calls } from "../../shared/ui/Calls.tsx";
 import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
@@ -262,7 +263,7 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   if (seen.length === 0) return null;
   return (
     <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
-      <Fact sym="eye" tone="paper" size={20} tip={{ page: null, title: "Scenes", line: "Watch the scenes between the acts again." }} />
+      <Fact sym="again" tone="paper" size={20} tip={{ page: null, title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
           <Art assetKey={c.panels[0]!.panel.replace(".", "/")} act={c.act} fit="cover" />
@@ -523,6 +524,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         {today.rings.has("telephone") && (
           <span className="hot ring-ringing" data-ringing="true" aria-hidden="true" style={{ ...pos(thingRect(pic, "telephone")), pointerEvents: "none" }}>
             <RingArcs />
+            <Calls by="bell" again={[6200, 14000, 31000]} />
           </span>
         )}
         {((hots) => {

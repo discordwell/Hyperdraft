@@ -142,6 +142,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--t-base": `${t.base}ms`,
     "--t-slow": `${t.slow}ms`,
     "--t-beat": `${t.beat}ms`,
+    // How long the page's own movements take against Normal: app/pace.ts sets it.
+    "--pace": "1",
     "--ease-out": skin.ease.out,
     "--ease-in": skin.ease.in,
     "--ease-snap": skin.ease.snap,
@@ -187,6 +189,12 @@ button {
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
+/* Every button answers the hand: under the pointer it is a little lighter and comes up to meet it, pressed it goes down on
+   that frame, and let go it comes back. \`translate\` stands beside whatever \`transform\` a button is placed by; at no weight
+   of its own, so a part that says something else of itself is heard. A hand's cards and END TURN move by their own rules. */
+:where(button) { transition: translate calc(90ms * var(--pace)) var(--ease-out), filter calc(90ms * var(--pace)) var(--ease-out); }
+@media (hover: hover) { :where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):hover { translate: 0 -1px; filter: brightness(1.07); } }
+:where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):active { translate: 0 2px; transition-duration: 0s; }
 ${TOUCH_CSS}
 [data-form="phone"] input[type="range"] { min-height: 44px; }
 /* A tap pad (ui/TapPad.tsx) reaches past its part only where nothing acts: inside a button or another part that acts
@@ -204,6 +212,11 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); --cut: var(--plate); }
 /* Skin B's panels and plates have round corners; skin A's radius is 0. */
 .paper, .ink, .plate { border-radius: var(--radius); }
+/* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
+.dark { isolation: isolate; }
+.dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+.lamp-up { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; animation: lamp-up calc(240ms * var(--pace)) linear forwards; }
+@keyframes lamp-up { from { opacity: var(--from, 1); } to { opacity: 0; } }
 .spot { color: var(--spot-on-ink); }
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }

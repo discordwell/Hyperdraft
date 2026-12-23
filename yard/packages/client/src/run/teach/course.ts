@@ -72,7 +72,7 @@ export function next(store: Store): void {
   if (c.onward === "run") return;
   const { save, past } = store.getSnapshot();
   // A run that a new one would throw away: the new-run page says so and asks.
-  if (save.kind === "none" || (save.kind === "ok" && save.envelope.state.screen.screen === "over")) store.newRun(past.last[0]?.difficulty ?? "regular");
+  if (save.kind === "none" || (save.kind === "ok" && save.envelope.state.screen.screen === "over")) store.startRun(past.last[0]?.difficulty ?? "regular");
   else store.openNewRun();
 }
 

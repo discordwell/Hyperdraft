@@ -114,6 +114,7 @@ export const facts: FactsTable<Shape> = {
     if (l.points.plain > 0 && l.times.n !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
+    if (l.thing !== null) t[VALUE.landsThing] = l.thing.each;
     return t;
   },
   // Where each card a claim of the page's can name is (page.ts `Says`, `card:<uid>`): the engine's piles. A trick played
@@ -661,6 +662,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     // The cold open's reward: three cards, with the gods' offer beside them where the pack stands it there.
     push("reward", s);
     s = press(s, must(s, (k) => k.startsWith("takeCard:"), "card"));
+    // Velvet's scene plays over the stash, before anything of hers is taken (content/map.ts).
+    pushScenes(s);
+    s = pastScenes(s);
     const stash = obsOf(s);
     const wrapped = offerOf(stash)
       .map((h) => readHub(h.key as string))

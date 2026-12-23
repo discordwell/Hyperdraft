@@ -42,6 +42,19 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## A run begins on the newest build
+
+A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
+way on, first ask which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
+Where it is a newer one the page loads itself anew and that run begins on it, with the difficulty and the deal he picked: one
+press and one run. Nothing has to be written for it.
+
+- The page asks ahead, on the new-run page and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
+  answer, or a newer page that does not come in 3 s, the run begins where he is.
+- A title he comes back to loads itself anew by itself, once the browser has the newer build. A title with a run to go on with
+  does not, for the newer build may not open that run, and an ending stays until he leaves it.
+- A game begins a run by `send({ kind: "newRun", ... })`, as before. A page under `?hooks=1` stays the build it was opened on.
+
 ## The title over a saved run
 
 `goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
@@ -76,6 +89,26 @@ where the row, the open table and the places stand, and keeps which card is up i
 - `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
 
 In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
+
+### How the cards of a hand move
+
+Nothing is asked for, and a hand of a game's own moves as the shared one does: the page says where each card stands, and the
+shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there already: `[data-zone="hand"]`, a card's
+`data-card-uid` and `data-card-zone="hand"` (or `data-hand-card`), and `data-peek` on a card shown large.
+
+- The cards that stay glide to their new places (180 ms at Normal).
+- A card shown large grows out of its place (100 ms) and goes back into it (80 ms). The ones it covers make way meanwhile, by at
+  most 0.4 of their own width, and the pointer still finds each where it stood. `data-peek-of`, a card's uid, says whose it is;
+  without it the shell takes the card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while
+  the next one grows.
+- A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
+- `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
+  moves with motion off or at Instant.
+
+A card that flies (a `card` beat) is a copy of the card the page draws, as large as it was seen there. What a page draws beside
+the card, over it, flies with it when an element round both is marked `data-flies`; hide your own pieces while the card is away
+with `visibility: hidden` on a child of that element (`useFlying`). Cards that leave the hand one close behind another stand as
+they stood till their own time, and a card drawn turns to its place while the row still makes room.
 
 ## A thing offered
 

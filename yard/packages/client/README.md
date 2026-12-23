@@ -18,9 +18,8 @@ Run each command from `yard/`.
 | `pnpm gfx:input` | `gfx/input/`: drag, aim, keys, touch, tooltips, drawers and motion stepped on a held clock, on loaded states. |
 | `pnpm client:e2e` | `pnpm full`'s browser suite (`e2e/`): builds, serves `dist/` under `/play/yard-noir/`, and runs what needs a game played through the page: `act1.spec.ts` (a won and a lost Act 1 run and every example clicked, in lockstep with a Node copy, and the cue census), `acceptance.spec.ts` (SPEC §15's list into `shots/acceptance.json`), `audio.spec.ts` (sound over a played run, a loss's cut), `run-screens.spec.ts` and `screens.spec.ts` (a lost run's account). |
 | `pnpm client:art` | Writes the asset catalog from content and copies the skin's art style (B) into `public/art/B/`, with the finals' `manifest.json` (see "Art"). |
-| `pnpm client:sfx` | Renders the effect sounds into `public/audio/sfx/` (`tools/audio/render-sfx.ts`). |
 | `pnpm client:music` | Downloads the music and ambience beds, checks each licence page says CC0, normalizes and encodes them into `public/audio/music/`, and writes `public/audio/CREDITS.md` and `src/audio/manifest.gen.ts`. Dev and build run it with `--ensure`, which builds only missing beds, from the download cache when it can. |
-| `pnpm client:audio-report` | Reports every audio file's peak, loudness and length, and fails on one that breaks a rule. |
+| `pnpm client:audio-report` | Reports the peak, loudness and length of every sound the page draws (`src/audio/patches.ts`) and of every bed file, and fails on one that breaks a rule. `node packages/client/tools/audio/listen.ts --out <dir>` writes them as files and draws a sheet of what they look like. |
 | `pnpm typecheck` | Includes `tsc -p packages/client`. |
 
 `?hooks=1` on the page installs `window.__yard` (SPEC §14.2), plus
@@ -51,6 +50,12 @@ into a link back to the site's roguelike shelf (`run/Title.tsx`), worded by
 `VITE_YARD_HOME_LABEL` ("HYPERDRAFT / ROGUELIKE"); every other build leaves the
 kicker as text. On the site the art is the frozen finals folder bind-mounted
 over `art/B/`, and the server writes `status.json` from what is mounted.
+A new run begins on the build that is live, whatever build the tab was opened
+on (`src/shared/app/newest.ts`; `docs/yard/shell/pages.md`, "A run begins on
+the newest build"): the build writes `dist/build.json`, which names the page's
+first script. Every press that begins a run goes through `store.askFor`; a page
+under `?hooks=1` stays the build it was opened on.
+
 `pnpm client:build` also writes `dist/save-format.json` (the save slot and the
 content hash this build loads), which the site's shelf reads so it offers to
 continue only a run the game will load.

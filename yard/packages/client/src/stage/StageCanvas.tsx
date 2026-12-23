@@ -21,21 +21,11 @@ import type { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
-import { stageReach } from "./reach.ts";
+import { faceOf } from "../shared/app/face.ts";
+import { stageReach, stageStands } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
-
-/** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
-function faceOf(store: Store, uid: number): CardFaceView | null {
-  const s = store.getSnapshot();
-  const deck = s.obs?.run.deck.find((c) => c.uid === uid);
-  if (deck !== undefined) return deck;
-  const enc = s.encounter;
-  if (enc === null) return null;
-  for (const c of [...enc.hand, ...enc.discard, ...enc.exhausted, ...enc.habits, ...enc.window]) if (c.uid === uid) return c;
-  return null;
-}
 
 /** What the director reads from the game: the poses of §8.2 and whether an act is an attack. */
 export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
@@ -143,6 +133,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
+      void a.ready().then(() => !cancelled && stageStands(store).set(true));
     });
     return () => {
       cancelled = true;
@@ -152,6 +143,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       app.current = null;
       stageFit(store).set(1);
       stageReach(store).set(null);
+      stageStands(store).set(false);
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through layout below.

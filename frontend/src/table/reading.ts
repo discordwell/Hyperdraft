@@ -30,27 +30,40 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
     let hover: ReturnType<typeof setTimeout> | undefined;
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
+    let next: string | null = null; // the card a hover is about to open
     const soon = (card: ReturnType<typeof readable>) => {
       clearTimeout(hover);
       const s = live.current;
       if (s.looking?.pinned) return;
       if (s.looking && s.looking.id !== card?.id) setLooking(null);
+      next = card && !s.hold ? card.id : null;
       if (!card || s.hold) return;
       hover = setTimeout(() => {
+        next = null;
         const t = live.current;
         if (!t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
       }, HOVER_MS);
     };
+    // A board that changes under a mouse lying still is not a mouse that points at something.
+    const at = { x: NaN, y: NaN };
+    const move = (e: PointerEvent) => Object.assign(at, { x: e.clientX, y: e.clientY });
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       const target = e.target as Element;
+      const still = e.clientX === at.x && e.clientY === at.y;
       setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
-      soon(e.buttons ? null : readable(target));
+      const same = readable(target)?.id;
+      if (still && same !== undefined && (same === next || same === live.current.looking?.id)) return; // the card came up under it
+      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : readable(target));
     };
     const out = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       setRaised(null);
       soon(null);
+    };
+    /** Pressed beside the board and its panels (the log's button): what a hover was about to open must not lie over what that opens. */
+    const leave = (e: PointerEvent) => {
+      if (!parts.some((part) => part.contains(e.target as Node))) soon(null);
     };
     const focus = (e: FocusEvent) => {
       const target = e.target as HTMLElement;
@@ -92,6 +105,9 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
       part.addEventListener('contextmenu', menu);
       part.addEventListener('click', click, true);
     }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerdown', move);
+    window.addEventListener('pointerdown', leave);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
@@ -105,6 +121,9 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
         part.removeEventListener('contextmenu', menu);
         part.removeEventListener('click', click, true);
       }
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', move);
+      window.removeEventListener('pointerdown', leave);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };

@@ -162,14 +162,12 @@ export const facts: FactsTable<Shape> = {
     if (sc.view !== "encounter") return [];
     const kin = new Set((mechOf(o)?.fall.kin ?? []).map((k) => k.uid));
     const told = o.plan?.outcome?.told ?? [];
-    const hunger = mechOf(o)?.fall.hunter?.own?.word === "hungry";
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => {
         // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
         const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
-        // The hungry one's meal hangs on her orders, and is said by the plan (board/water.tsx Meal).
-        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph) && !(c.glyph === "eat" && hunger));
+        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
         const stung = stingTaken(told, x.uid as number);
         return { figure: FIG.foe(x.uid as number), statuses: held({ ...x.statuses, ...(kin.has(x.uid as number) ? { grown: 0 } : {}), ...(stung === null ? {} : { stung }) }), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),
@@ -685,11 +683,11 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `hand:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<act>` puts the picture that act begins on over the page;
+  // `hand:<uid>` picks up that card, its places lit; `pick:<id>` that follower, waiting for its place; `scene:<act>` puts the picture that act begins on over the page;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
     const card = tagValue(tags, "hand");
-    if (card !== undefined) send({ kind: "local", msg: { t: "hand", held: { card: Number(card), way: { way: "whole" }, foe: null, things: [] } } });
+    if (card !== undefined) send({ kind: "local", msg: { t: "hand", card: Number(card) } });
     const pick = tagValue(tags, "pick");
     if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
     const act = tagValue(tags, "scene");

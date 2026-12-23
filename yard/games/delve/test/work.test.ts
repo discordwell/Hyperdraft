@@ -18,7 +18,7 @@ import type { Built, CourseState, CourseTuning, LaidCard, Place } from "../mecha
 import { PLACES } from "../mechanics/types.ts";
 import type { Call } from "./helpers/fake-port.ts";
 import {
-  BLUESILVER, LAKE_IRON, ROOTS, STONE, WOOD, callsOf, courseOf, dataOf, eventsOf, fakeFight, hitsBy, lay, rulesOf,
+  BLUESILVER, LAKE_IRON, ROOTS, STONE, WOOD, callsOf, courseOf, dataOf, eventsOf, fakeFight, hitsBy, mendsOf, lay, rulesOf,
 } from "./helpers/fake-port.ts";
 import { plantedCopy } from "./helpers/planted.ts";
 
@@ -41,9 +41,6 @@ const builtOf = (c: CourseState, uid: number): Built | undefined => c.built.find
 
 /** The tiers card `uid` fired at, in order. */
 const firedTiers = (calls: readonly Call[], uid: number): number[] => callsOf(calls, "fired").filter((x) => x.card === uid).map((x) => x.tier);
-
-/** What card `uid` mended, in order. */
-const mendsOf = (calls: readonly Call[], uid: number): number[] => callsOf(calls, "emit").filter((x) => x.ev === "mended" && x.about?.card === uid).map((x) => x.n);
 
 /** The things the Work moved beside the course: each card and the block it left. */
 const movedBeside = (calls: readonly Call[]) => callsOf(calls, "emit").filter((x) => x.ev === "beside").map((x) => x.about);
@@ -241,19 +238,19 @@ function promise12(m: Course): void {
     expect(builtOf(s, 1)?.n, spike).toBe(2);
     expect(eventsOf(g.calls, "rang"), spike).toEqual([1, 1]);
   }
-  // The Fold with two walls standing: what a card gives the wall next to it at Work 40 is what it gave at Work 2 (2 M, past
-  // the M each wall mends by itself), and it rings at every Work.
+  // The Fold with two walls standing: what the wall to a card's left hits for at Work 40 is what it hit for at Work 2, each
+  // wall mends its own M and no more, and the Fold rings at every Work.
   const fold = plain("salt");
   const rings: number[] = [];
-  const mended: number[][] = [];
+  const gave: { readonly hit: number[]; readonly mended: number[] }[] = [];
   for (let w = 1; w <= 40; w++) {
     const g = fakeFight();
     m.work(fold, w === 1 ? [lay(1, "fold", 0), lay(2, "wall", 1), lay(3, "wall", 2)] : [lay(100 + w, "brace", 3)], g.port, r);
     rings.push(eventsOf(g.calls, "rang").length);
-    mended.push(eventsOf(g.calls, "mended"));
+    gave.push({ hit: hitsBy(g.calls, 3), mended: eventsOf(g.calls, "mended") });
   }
-  expect(mended[1], "what the Fold gives at Work 2").toEqual([M(STONE), M(STONE), M(STONE), 3 * M(STONE)]);
-  expect(mended[39], "what the Fold gives at Work 40").toEqual(mended[1]);
+  expect(gave[1], "what the Fold gives at Work 2").toEqual({ hit: [3 * M(STONE)], mended: [M(STONE), M(STONE), M(STONE)] });
+  expect(gave[39], "what the Fold gives at Work 40").toEqual(gave[1]);
   expect(builtOf(fold, 1)?.n, "the Fold's number").toBe(0);
   expect(rings, "the Fold rings at every Work").toEqual(new Array(40).fill(1));
   // Temper on its block (A3 r1, bold B1) for forty Works of stone edges to its right lifts nothing and does not ring; it
@@ -471,10 +468,11 @@ function promise25(m: Course): void {
 }
 
 /**
- * Promise 28 (2026-12-22; synthesis 2.4, 6.1 had every wall strike for its own mend): while Raise the Fold stands, each
- * card laid next to a wall, the Fold among them, gives it w(w+1)/2 times the Fold's M, w the other walls standing, once
- * M at least, and the wall strikes the front foe for that and for none of what it mends by itself; A3 r1 cap 5: every
- * Fold counts, what each gives adding, and rings. In the caves, every card bluesilver: M 8, so a wall mends 8.
+ * Promise 28 (2026-12-23; synthesis 2.4, 6.1 had every wall strike for its own mend): while Raise the Fold stands, each
+ * card laid to the left of a wall, the Fold among them, mends it w(w+1)/2 times the Fold's M, w the other walls standing,
+ * once M at least, and each card laid to the right of a wall has it strike the front foe for as much; no wall strikes for
+ * what it mends. A3 r1 cap 5: every Fold counts, what each gives adding, and rings. In the caves, every card bluesilver:
+ * M 8, so a wall mends 8.
  */
 function promise28(m: Course): void {
   const r = rulesOf("salt");
@@ -493,36 +491,38 @@ function promise28(m: Course): void {
     workOn(c, kinds.flatMap((k, at) => (k === null ? [] : [lay(at + 1, k, at, B)])));
     return c;
   };
-  /** In a Work each wall that stood before it mends its own 8 once; past that, cards gave wall `u` each of `ns`, and it struck for each. */
-  const gave = (calls: readonly Call[], u: number, ns: readonly number[], label: string): void => {
+  /** In a Work each wall that stood before it mends its own 8 once; past that, cards mended wall `u` by each of `mends`, and had it strike for each of `hits`. */
+  const gave = (calls: readonly Call[], u: number, { mends = [], hits = [] }: { readonly mends?: readonly number[]; readonly hits?: readonly number[] }, label: string): void => {
     const own = mendsOf(calls, u);
     own.splice(own.indexOf(m8), 1);
-    expect(own, `${label}: #${u} is given`).toEqual(ns);
-    expect(hitsBy(calls, u), `${label}: #${u} strikes`).toEqual(ns);
+    expect(own, `${label}: #${u} is mended`).toEqual(mends);
+    expect(hitsBy(calls, u), `${label}: #${u} strikes`).toEqual(hits);
   };
 
   // Nothing laid: every wall mends its own 8 and strikes for none of it.
   const idle = workOn(standing("fold", "wall", "wall", "wall"), []);
-  for (const u of [1, 2, 3, 4]) gave(idle, u, [], "nothing laid");
-  // A card laid between the Fold and a wall gives both the same: 8 with one other wall standing, then 24, 48 and 80; a wall
-  // with no card next to it is given nothing.
+  for (const u of [1, 2, 3, 4]) gave(idle, u, {}, "nothing laid");
+  // A card laid between the Fold and a wall has the Fold, to its left, strike and mends the wall to its right, for the same:
+  // 8 with one other wall standing, then 24, 48 and 80. A wall with no card next to it does neither.
   for (const [others, times] of [[1, 1], [2, 3], [3, 6], [4, 10]] as const) {
     const calls = workOn(standing("fold", null, ...new Array<"wall">(others).fill("wall")), [lay(9, "brace", 1)]);
-    for (const u of [1, 3]) gave(calls, u, [times * m8], `${others} other walls`);
-    for (let u = 4; u < 3 + others; u++) gave(calls, u, [], `${others} other walls, no card next to it`);
+    gave(calls, 1, { hits: [times * m8] }, `${others} other walls`);
+    gave(calls, 3, { mends: [times * m8] }, `${others} other walls`);
+    for (let u = 4; u < 3 + others; u++) gave(calls, u, {}, `${others} other walls, no card next to it`);
   }
-  // A card fired twice gives twice, a wide one gives the wall at each end once, and a thing standing gives nothing.
+  // A card fired twice gives twice, a wide one gives to the wall at each end once, and a thing standing gives nothing.
   const twice = workOn(standing("fold", null, null, "wall"), [lay(8, "swing", 1), lay(9, "brace", 2)]);
-  gave(twice, 1, [m8], "a Swing Through next to the Fold");
-  gave(twice, 4, [m8, m8], "a card fired twice");
+  gave(twice, 1, { hits: [m8] }, "a Swing Through next to the Fold");
+  gave(twice, 4, { mends: [m8, m8] }, "a card fired twice");
   const wide = workOn(standing("fold", null, null, "wall"), [lay(9, "mattock", 1)]);
-  for (const u of [1, 4]) gave(wide, u, [m8], "a wide card");
+  gave(wide, 1, { hits: [m8] }, "a wide card");
+  gave(wide, 4, { mends: [m8] }, "a wide card");
   const cairn = standing("fold", null, "wall");
   workOn(cairn, [lay(8, "cairn", 1)]);
-  for (const u of [1, 3]) gave(workOn(cairn, []), u, [], "a Cairn standing between them");
+  for (const u of [1, 3]) gave(workOn(cairn, []), u, {}, "a Cairn standing between them");
 
-  // A wall laid next to the Fold gives it health as any card does, and is given nothing until a card next to it fires. The
-  // Fold laid gives the wall to its left, and a card fired before the Fold stands gives nothing.
+  // A wall laid to the right of the Fold has it strike as any card does, and does neither itself until a card next to it
+  // fires. The Fold laid has the wall to its left strike, and a card fired before the Fold stands gives nothing.
   const laid = workOn(plain("salt"), [lay(1, "brace", 0), lay(2, "wall", 1, B), lay(3, "fold", 2, B), lay(4, "wall", 3, B), lay(5, "brace", 4)]);
   expect(hitsBy(laid, 2), "a card fired before the Fold stands, then the Fold").toEqual([m8]);
   expect(hitsBy(laid, 3), "a wall laid next to the Fold").toEqual([3 * m8]);
@@ -533,17 +533,21 @@ function promise28(m: Course): void {
   const two = plain("salt");
   workOn(two, [lay(1, "fold", 0, B), lay(2, "fold", 1, STONE), lay(3, "wall", 2, B), lay(4, "wall", 3, B)]);
   const folds = workOn(two, [lay(9, "brace", 4)]);
-  gave(folds, 4, [3 * m8 + 3 * M(STONE)], "two Folds: what each gives adds");
+  gave(folds, 4, { hits: [3 * m8 + 3 * M(STONE)] }, "two Folds: what each gives adds");
+  // On the other side too: a card to the left of a wall mends it by both.
+  const before = plain("salt");
+  workOn(before, [lay(1, "fold", 0, B), lay(2, "fold", 1, STONE), lay(3, "wall", 3, B), lay(4, "wall", 4, B)]);
+  gave(workOn(before, [lay(9, "brace", 2)]), 3, { mends: [3 * m8 + 3 * M(STONE)] }, "two Folds: what each gives adds, mending");
   expect(callsOf(folds, "emit").filter((x) => x.ev === "rang").map((x) => x.about?.card), "two Folds: both ring").toEqual([1, 2]);
 
   // While the Fold lies flat a card gives nothing. It stands again as it fires, ringing, and a card after that gives again.
-  const flat = standing("wall", null, "fold", null, "wall");
+  const flat = standing(null, "wall", "fold", null, "wall");
   Object.assign(builtOf(flat, 3)!, { health: 0, flat: true });
-  const again = workOn(flat, [lay(8, "brace", 1), lay(9, "brace", 3)]);
-  gave(again, 1, [], "a card fired while the Fold lies flat");
+  const again = workOn(flat, [lay(8, "brace", 0), lay(9, "brace", 3)]);
+  gave(again, 2, {}, "a card fired while the Fold lies flat");
   expect(eventsOf(again, "stood"), "the Fold stands again").toEqual([m8]);
   expect(eventsOf(again, "rang"), "the flat Fold rings as it stands again").toEqual([1]);
-  gave(again, 5, [3 * m8], "a card fired once the Fold stands again");
+  gave(again, 5, { mends: [3 * m8] }, "a card fired once the Fold stands again");
 }
 
 /**
@@ -688,7 +692,7 @@ describe("the Work's promises", () => {
   it("promise 19: no card digs while a wall stands on the last block; a prop moves the face past it", () => promise19(real));
   it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle does not quiet it", () => promise22(real));
   it("promise 25: Drive Home makes 1 + c(c+1)/2 separate hits for the c Cairns standing as it fires (A3 r1, bold B2); nothing else adds, and Temper does not raise it", () => promise25(real));
-  it("promise 28: while the Fold stands each card laid next to a wall gives it 1, 1, 3, 6, 10 times the Fold's M for 0 to 4 other walls, and the wall strikes for that and for nothing else; two Folds add (A3 r1 cap 5)", () => promise28(real));
+  it("promise 28: while the Fold stands each card laid to the left of a wall mends it 1, 1, 3, 6, 10 times the Fold's M for 0 to 4 other walls, and each laid to the right of one has it strike for as much; two Folds add (A3 r1 cap 5)", () => promise28(real));
   it("promise 29: Temper stands on its block and lifts the edges to its right by 1, 3, 6, from the Work it is set (temperSet whole, as decided: A3 r1, bold B1); two Tempers' lifts add", () => promise29(real, "whole"));
   it("promise 29: under temperSet fewer (the rule before A3 r1) Temper lifts one step less in the Work it is set", () => promise29(real, "fewer"));
   it("promise 29: under temperSet waits (round 6's arm of fork temper-step) Temper lifts nothing in the Work it is set", () => promise29(real, "waits"));
@@ -893,8 +897,7 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
   });
 
   it("toppleFold 1 (topple-fold): while a Fold stands, Topple hits once more for each wall it throws down", () => {
-    // Each wall stands at its 10 and the 5 it mended, and as they were built the second gave the first 15 and the third
-    // the second 30: three walls are 90 of health.
+    // Each wall stands at its 10 and the 5 it mended: three walls are 45 of health.
     const thrown = (toppleFold: number) => {
       const calls = mason({ toppleFold }, []);
       expect(eventsOf(calls, "mended").slice(1)).toEqual([5, 5, 5]);
@@ -906,7 +909,7 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
       return hitsBy(f.calls, 5);
     };
     // Topple's own hit, 5 at stone, then one for each wall thrown (2026-12-22).
-    expect([thrown(0), thrown(1)]).toEqual([[M(STONE), 90, 90, 90], [M(STONE), 360, 360, 360]]);
+    expect([thrown(0), thrown(1)]).toEqual([[M(STONE), 45, 45, 45], [M(STONE), 180, 180, 180]]);
   });
 
   it("temperPer 3 (three-a-step, round 6's step) and 1 (LN167 R1's arm 2): Temper's steps are 3, 9, 18 and 1, 3, 6", () => {
@@ -1038,7 +1041,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
 
   it("break: a Fold that pays from the first wall (round 5's count; round 6), caught by promise 28 with one other wall", async () => {
     const m = await planted([FOLD_GIVES, "const gives = foldGives({ ...op, from: 1 }, c, r.data, t) * magnitudeAt(t, standingTier(f));"]);
-    expect(() => promise28(m)).toThrow(/1 other walls: #1 is given: expected/);
+    expect(() => promise28(m)).toThrow(/1 other walls: #1 strikes: expected/);
   });
 
   it("break: a Fold that grows by the Works (the rule before round 5), caught by promise 12", async () => {
@@ -1049,21 +1052,32 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise12(m)).toThrow(/what the Fold gives at Work 2: expected/);
   });
 
+  // 2026-12-23: a card gave the walls on both its sides health and both hit for it, so its place asked nothing.
+  it("break: a card that has the wall to its right strike as well, caught by promise 28", async () => {
+    const m = await planted(["if (w.at === end + 1) gainHealth(x, w, fold.gives);\n      else if (fold.who !== null) foldHits(", "if (w.at === end + 1) gainHealth(x, w, fold.gives);\n      if (fold.who !== null) foldHits("]);
+    expect(() => promise28(m)).toThrow(/1 other walls: #3 strikes: expected/);
+  });
+
+  it("break: a card that mends the wall to its left, caught by promise 28", async () => {
+    const m = await planted(["if (w.at === end + 1) gainHealth(x, w, fold.gives);", "gainHealth(x, w, fold.gives);\n      if (w.at === end + 1) continue;"]);
+    expect(() => promise28(m)).toThrow(/1 other walls: #1 is mended: expected/);
+  });
+
   // Regression (a fresh player, 2026-12-22): three walls hit for 30 a turn with nothing laid.
   it("break: walls lifted by what stands and not by the hand alone, caught by promise 28 with nothing laid", async () => {
     const m = await planted(["if (s.laid) liftWalls(b, b + s.width - 1);", "liftWalls(b, b + s.width - 1);"]);
-    expect(() => promise28(m)).toThrow(/nothing laid: #1 is given: expected/);
+    expect(() => promise28(m)).toThrow(/nothing laid: #1 strikes: expected/);
   });
 
   // A3 r1 cap 5: every Fold counts; the largest alone is the rule before the pool.
   it("break: Folds that do not add under foldCopies add (the largest alone), caught by promise 28 with two Folds", async () => {
     const m = await planted(['return best === null || t.foldCopies !== "add" ? best : { ...best, gives: all };', "return best;"]);
-    expect(() => promise28(m)).toThrow(/two Folds: what each gives adds: #4 is given: expected/);
+    expect(() => promise28(m)).toThrow(/two Folds: what each gives adds: #4 strikes: expected/);
   });
 
   it("break: a card that gives before the Fold stands (a laid Fold read from the row's start), caught by promise 28 with a flat Fold", async () => {
     const m = await planted(["      const fold = foldNow();\n", "      const fold = foldNow(c.built.find((f) => foldOf(r.data(f.card)) !== undefined));\n"]);
-    expect(() => promise28(m)).toThrow(/a card fired while the Fold lies flat: #1 is given: expected/);
+    expect(() => promise28(m)).toThrow(/a card fired while the Fold lies flat: #2 is mended: expected/);
   });
 
   // A3 r1 cap 5: every Fold counts, so every Fold rings; a Fold the Work counts that is silent pays no bill for it.
@@ -1079,7 +1093,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
 
   it("break: a Fold lying flat that gives, caught by promise 28", async () => {
     const m = await planted(["if (op === undefined || !(onCourse(f) || f === firing)) continue;", "if (op === undefined || f.at < 0) continue;"]);
-    expect(() => promise28(m)).toThrow(/a card fired while the Fold lies flat: #1 is given: expected/);
+    expect(() => promise28(m)).toThrow(/a card fired while the Fold lies flat: #2 is mended: expected/);
   });
 
   // Promise 29's and promise 12's breaks for Temper (16.3; T3 rounds 5 and 6; LN92 (4)).

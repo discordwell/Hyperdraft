@@ -179,10 +179,12 @@ describe("a card played into the line", () => {
     expect([can("fifty_fifty"), can("smith"), can("kickflip")]).toEqual(["Roped: no grinds this turn.", "Roped: no grinds this turn.", null]);
   });
 
-  it("after a ride (`rode`, never the closing-in count: T5 r7): Night Wheels draws three more and Afterglow gives an energy; a wipe-out takes one, once", () => {
+  it("on a fight's first turn and after a ride (`rode`, never the closing-in count: T5 r7): Night Wheels draws three more and Afterglow gives an energy; a wipe-out takes one, once", () => {
     const st = plantFight(FX.ramp, STARTER, { parts: ["night_wheels"], debt: holding(["afterglow"]) });
     const s = lineState(fixture, st);
     const es = read(fixture, st);
+    expect(lineDraw(es, s, 5), "turn 1").toBe(5 + LINE_TUNING.parts.nightWheels);
+    es.enc.turn = 2;
     expect(lineDraw(es, s, 5)).toBe(5);
     s.closing = 1;
     expect(lineDraw(es, s, 5), "the count alone draws nothing").toBe(5);
