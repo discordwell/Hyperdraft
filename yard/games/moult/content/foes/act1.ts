@@ -118,7 +118,7 @@ export const beasts1: EnemyDef[] = [
     moves: [move("bites", "Bites", "bite", strikes(5, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(21)), move("worries", "Bites", "bite", strikes(5, 4))],
     put: [move("carries", "Carries you off", "reach", strikes(14), past(24))],
     lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
-    rules: [{ is: "limbs", drop: 24 }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
+    rules: [{ is: "limbs" }, { is: "strikesFirst", name: "Not before its turn", deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
   }),
 ];
 
