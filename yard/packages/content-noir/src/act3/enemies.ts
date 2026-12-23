@@ -15,6 +15,7 @@ export const MASKED_GUEST = enemyId("masked_guest");
 export const USHER = enemyId("usher");
 export const CHORISTER = enemyId("chorister");
 export const HOLLOW_MAN = enemyId("hollow_man");
+export const CART_PASSENGER = enemyId("cart_passenger");
 export const GUEST_FROM_BELOW = enemyId("guest_from_below");
 export const PALE_CRAWLER = enemyId("pale_crawler");
 /** Story v2 C10 (the split's ruling 12): the Alderman's Reflection, out of the glass when his meter fills. */
@@ -85,6 +86,8 @@ export const act3Enemies: readonly EnemyDef[] = [
   { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 48, getsUp: GETS_UP, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
   // Grows: nothing. He waits, and the people around him grow. He leaves when named (the Man in the Rain's step).
   { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 96, getsUp: GETS_UP, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(19)], "reach"), stands]), triggers: [] },
+  // He was paid for. He got off again.
+  { id: CART_PASSENGER, name: "Passenger", acts: [3], role: "minion", hp: 30, getsUp: GETS_UP, pattern: cycle([], [action("wants_to_go_home", "Wants to Go Home", [attack(9)], "reach")]), triggers: [] },
   // A Tenant. Grows: +2 Grit a strike. Rule 140: when any step fills, it goes back into the dark.
   {
     id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,

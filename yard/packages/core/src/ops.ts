@@ -527,8 +527,8 @@ export const OPS_ALLOWED_IN = {
   spent: [...PASSIVE, "call"],
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
-  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). */
-  intent: [...INTENT, "call", "heal"],
+  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). `fill` is somebody who tells you what he knows (the new man at Tuesday's fire). */
+  intent: [...INTENT, "call", "heal", "fill"],
   /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
   /** `mech`: a case's own rule, done by one of its steps (the pot taken, the wheel grabbed). */

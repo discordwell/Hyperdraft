@@ -348,7 +348,10 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   putOnOptional(es, spare);
   const lost = without(waste, spare);
   const lostN = lost.symbols.length + lost.wilds;
-  if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+  if (lostN > 0) {
+    es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+    ruleOf(es)?.wasted?.(es, mechState(es, caseModule), lostN);
+  }
   return placed;
 }
 

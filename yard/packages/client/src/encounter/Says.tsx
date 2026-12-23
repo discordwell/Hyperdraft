@@ -117,7 +117,12 @@ function Pay(props: { readonly pay: PayingView; readonly size: number }) {
       {pay.owes !== undefined && <span className="pay-owes">{pay.goldRange === undefined && pay.gold === 0 ? "" : "and "}a favor</span>}
       {pay.relic && <Fact sym="relic" size={size} focusable={false} tip={{ title: "A relic", line: "Yours as the case closes." }} />}
       {pay.card && <Fact sym="gift" size={size} {...(pay.picks === undefined ? {} : { n: pay.picks })} focusable={false} tip={{ title: pay.picks === undefined ? "A card" : `${pay.picks} cards`, line: `Pick ${pay.picks ?? "a card"}${pay.picks === undefined ? " for your deck" : " of the cards offered"} when the case closes.` }} />}
-      {pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined && <span className="pay-owes">nothing</span>}
+      {pay.gives?.map((g, i) => (
+        <span key={g} className="pay-owes">
+          {i === 0 && pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined ? g : `and ${g}`}
+        </span>
+      ))}
+      {pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined && pay.gives === undefined && <span className="pay-owes">nothing</span>}
     </>
   );
 }

@@ -472,6 +472,8 @@ export type TurnState = {
   spendDelta: number;
   /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
   answered?: number;
+  /** A symbol was bought this turn (mechanics case/buy.ts). Absent while none was. */
+  bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
   /** V19: the Both cards that were Paired as they left the hand to be played. */

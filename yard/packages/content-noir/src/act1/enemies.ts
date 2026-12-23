@@ -4,11 +4,11 @@
 // boss.ts. Nobody swings on turn 1 (Tuning.firstInWait), so an Act 1 fight has one turn of blows fewer, and their hits
 // are a quarter larger for it (fights.md section 2, rule 1). Ids are the story names in snake case (core ids allow no hyphen).
 
-import type { EnemyDef, Op } from "@yard/core";
-import { enemyId } from "@yard/core";
+import type { EnemyDef, EnemyId, HowDone, Op } from "@yard/core";
+import { actionId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
 import { SNEAKY_PETE } from "./cards.ts";
-import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, self, stoppedBy, summon } from "../dsl.ts";
+import { action, advance, also, always, apply, attack, cycle, fill, gainBlock, pick, player, self, stoppedBy, summon, until } from "../dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");
 export const PICKPOCKET = enemyId("pickpocket");
@@ -23,6 +23,11 @@ export const BUTLER = enemyId("butler");
 export const RUNNER = enemyId("runner");
 export const BULL_ON_THE_TAKE = enemyId("bull_on_the_take");
 export const WAGON_COP = enemyId("wagon_cop");
+/** The jungle's four (fights.md 6, Coffee in the Jungle): the new man, who has the coffee, and the three who want some. */
+export const NEW_MAN = enemyId("the_new_man");
+export const ROAD_KID = enemyId("the_road_kid");
+export const PARTNER = enemyId("the_new_mans_partner");
+export const BINDLE_STIFF = enemyId("the_bindle_stiff");
 
 /** The Mack the Nightbird whistles up in Night Court (story section 5). */
 export const LEON_HATCH = "Leon Hatch";
@@ -39,6 +44,20 @@ const club = action("club", "Club", [attack(14), apply("shaken", 2, player)], "c
 /** What stops a swing of a bull with his hand out. */
 export const BULLS_PRICE = 8;
 const clubForSale = stoppedBy({ gold: BULLS_PRICE, more: 0 }, club);
+export const SWIG = actionId("swig");
+const swig = action(SWIG, "Swig", [apply("grit", 2, self), { op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]);
+const bottle = action("bottle", "Bottle", [attack(8)], "bottle");
+/** What the new man does once nobody stands by him (mechanics rooms/act1/coffee.ts): what he says fills this much. */
+export const COMES_CLEAN = actionId("comes_clean");
+/** What a man of the jungle does once you have hit him: this much harder, and no cup of yours will stop it. */
+export const HITS_BACK = actionId("hits_back");
+const HARDER = 4;
+/** One who wants his coffee: a lips spent on him, and he sits down with a cup. */
+const wantsHis = (id: EnemyId, name: string, hits: number, as: string, how: HowDone): EnemyDef => {
+  const hitsBack = action(HITS_BACK, as, [attack(hits + HARDER)], how);
+  const wants = stoppedBy({ symbol: "lips", does: { name: "Pour him a cup", says: "He sits down with it, and stays there." } }, until("hit", hitsBack, action("wants_his_coffee", "Wants His Coffee", [attack(hits)], how)));
+  return { id, name, acts: [1], role: "bruiser", hp: 18, pattern: also(cycle([], [wants]), hitsBack), triggers: [] };
+};
 const feedsTheFire = action("feeds_the_fire", "Feed the Fire", [advance(1)]);
 
 export const act1Enemies: readonly EnemyDef[] = [
@@ -107,12 +126,13 @@ export const act1Enemies: readonly EnemyDef[] = [
     // temporary Sneaky Pete (rule 144), so the jungle pours you a drink: the owner's "it actually makes sense sometimes
     // when you need to burst down an enemy or defend yourself" (BRIEF 5.1), a choice and not a tax.
     id: JUNGLE_BUZZARD, name: "Jungle Buzzard", acts: [1], role: "bruiser", hp: 18,
-    pattern: cycle([], [
-      action("swig", "Swig", [apply("grit", 2, self), { op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]),
-      action("bottle", "Bottle", [attack(8)], "bottle"),
-    ]),
+    pattern: cycle([], [swig, bottle]),
     triggers: [],
   },
+  { id: NEW_MAN, name: "The New Man", acts: [1], role: "bruiser", hp: 18, pattern: also(cycle([], [swig, bottle]), action(COMES_CLEAN, "Comes Clean", [fill(5)])), triggers: [] },
+  wantsHis(ROAD_KID, "The Road Kid", 8, "Jostle", "fist"),
+  wantsHis(PARTNER, "The Partner", 9, "Bottle", "bottle"),
+  wantsHis(BINDLE_STIFF, "The Bindle Stiff", 11, "Punch", "fist"),
   {
     // "Lantern Up (8 Block) alternating with Club (2 Shaken on you)": the Lantern shows the Club a turn ahead.
     id: YARD_BULL, name: "Yard Bull", acts: [1], role: "bruiser", hp: 24,
