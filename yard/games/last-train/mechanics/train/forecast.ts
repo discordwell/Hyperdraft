@@ -16,8 +16,8 @@
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
 
-import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, intentNow, legalAction, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
 import { trainRunOf } from "../road/state.ts";
@@ -76,9 +76,10 @@ export type FoeHit = { readonly amount: number; readonly none: number; readonly 
 
 /**
  * One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight, or makes sit out the next
- * pass; the money and the Heat it takes; whether it turns the train round.
+ * pass; the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
+ * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
  */
-export type FoeWork = { readonly foe: number; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -297,8 +298,10 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let beforeDraw: Moment | null = null;
   /** The carriages its Drag held as the next turn's pass began: a fight won in that pass leaves no train to read them from. */
   let heldThen: readonly number[] = [];
-  /** The foes still to act, in board order. */
+  /** The foes still to act, in board order, and the one that acted last: shown another move before the next acts, it acts again (`again`). */
   let row: number[] = [];
+  let acted: number | null = null;
+  let again = false;
 
   const coupledNow = (): number[] => Object.keys(s.cars).map(Number).filter((f) => s.cars[at(f)] !== undefined).sort((a, b) => a - b);
   const heldNow = (): number[] => (s.drag <= 0 ? [] : coupledNow().slice(-s.drag));
@@ -474,6 +477,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "shuffled":
         mixed ||= hidesCinder(es.state, e);
         break;
+      case "intent":
+        if (when === "foes" && act === null && e.actor !== null && (e.actor as number) === acted) {
+          row.unshift(acted);
+          again = true;
+        }
+        break;
       case "arrived":
         hp.set(e.enemy as number, e.hp);
         arrives.push({ foe: e.enemy as number, key: String(e.def), came: e.hp });
@@ -507,7 +516,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       left = null;
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
-      if (uid !== undefined) acts.push((act = { foe: uid, hits: [], drag: 0, boards: null, takes: null, lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
+      acted = uid ?? null;
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
+      again = false;
     }
   };
   closed = (block) => {
