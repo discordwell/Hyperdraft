@@ -277,6 +277,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"] .hf-askers { margin-top: 0; column-gap: 18px; } .hf[data-form="phone"] .hf-asker { font-size: 12px; line-height: 1.2; } .hf[data-form="phone"] .hf-asker > b { font-size: 16px; } .hf[data-form="phone"] .hf-asker > small { font-size: 12px; margin: 0; } .hf[data-form="phone"] :is(.hf-does, .hf-costs) { grid-template-columns: 36px 1fr; } .hf[data-form="phone"] .hf-does { margin-top: 3px; } .hf[data-form="phone"] .hf-costs { margin-top: 1px; } .hf[data-form="phone"] .hf-whole { margin-bottom: 3px; }
 .hf[data-form="phone"][data-page="aboard"] .hf-says { display: none; }
 .hf[data-form="phone"] .hf-story { bottom: 6px; } .hf[data-form="phone"] .hf-story ~ .hf-foot, .hf[data-form="phone"]:has(.hf-story) .hf-foot { right: 51%; }
+.hf[data-form="phone"][data-page="seam"] .hf-story { top: 9%; bottom: auto; width: 36%; } .hf[data-form="phone"][data-page="seam"]:has(.hf-story) .hf-foot { right: 0; }
 .hf[data-form="phone"] .hf-kin { font-size: 11px; }  .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .hf *, .hf, .hf-place, .hf-place * { animation: none !important; transition: none !important; } }
 `;

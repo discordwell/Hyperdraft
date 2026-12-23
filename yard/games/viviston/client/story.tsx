@@ -27,7 +27,7 @@ export function StoryPage(props: Props & { readonly at: string; /** Where its pa
   const phone = isPhone(box);
   const { w, h } = box.size;
   const { obs } = props.model, id = slot?.slice("log/".length) ?? "", behind = BEHIND[id], told = toldAt(id), happens = obs === null ? null : (told?.happens ?? null), when = `${obs?.act} ${obs?.day} ${id}`;
-  const stand: Stand = behind !== undefined ? { x: w * 0.32, y: h * 0.34, w: w * 0.53, band: [barOf(box), h - 4] } : { x: w * 0.275, y: h * (happens !== null ? (phone ? 0.33 : 0.31) : phone ? 0.5 : 0.47), w: w * (happens === null ? 0.49 : 0.44), band: [barOf(box), h - 4] };
+  const stand: Stand = behind !== undefined ? { x: w * (phone ? 0.3 : 0.32), y: h * 0.34, w: w * (phone ? 0.5 : 0.53), band: [barOf(box), h - 4] } : { x: w * 0.275, y: h * (happens !== null ? (phone ? 0.33 : 0.31) : phone ? 0.5 : 0.47), w: w * (happens === null ? 0.49 : 0.44), band: [barOf(box), h - 4] };
   if (url === null) {
     // The last of her containers, where the event is about one.
     const i = Math.max(0, (obs?.containers ?? 0) - 1), held = happens?.is === "container" && (obs?.containers ?? 0) > 0, room = { left: phone ? 14 : 56, right: w * 0.53, top: h * (phone ? 0.5 : 0.46), bottom: h - (phone ? 48 : 88) };
