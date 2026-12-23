@@ -8,6 +8,7 @@ import { fixture } from "../../sim/test/contract/fixture.ts";
 import { buildWiki } from "../src/build.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { packWiki } from "../src/pack.ts";
+import { PLAN_CSS } from "../src/plan/look.ts";
 import { CSS } from "../src/site/assets.ts";
 import type { WikiLook } from "../src/site/look.ts";
 
@@ -31,6 +32,24 @@ const stray = { ...dummy, id: enemyId("stray"), name: "Stray" };
 const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [stray.id]: stray } } };
 const DIFFER: PackWikiData["differ"] = { lede: "Bouts are won by stacking stones.", standard: [], different: [] };
 const site = (data: Partial<PackWikiData>) => buildWiki(packWiki({ title: "The Cairn", game }, { differ: DIFFER, ...data }), { seeds: 1 }).files;
+
+describe("the site's own faces", () => {
+  // Regression (2026-12-23, over a slow line): each came two seconds after the page and set its lines anew, and the whole
+  // page rose by a row.
+  it("each have one of any device's behind them, made as wide, in every place they are asked for", () => {
+    const fetched = [...site({}).get("index.html")!.matchAll(/family=([^:&"]+)/g)].map((m) => m[1]!.replaceAll("+", " "));
+    expect(fetched.sort()).toEqual(["Courier Prime", "League Gothic", "Source Serif 4"]);
+    const made = new Set([...CSS.matchAll(/@font-face \{ font-family: "([^"]+)"; src: local\(/g)].map((m) => m[1]!));
+    const stacks = [...`${CSS}${PLAN_CSS}`.matchAll(/--[\w-]+: ("[^;]+);/g)].map((m) => m[1]!.split(/, (?=")/).map((f) => f.replace(/^"([^"]*)".*$/, "$1")));
+    const asked = stacks.filter(([first]) => fetched.includes(first!));
+    expect(new Set(asked.map(([first]) => first))).toEqual(new Set(fetched));
+    for (const [first, ...rest] of asked) {
+      const behind = rest.filter((f) => f.startsWith(`${first!} `));
+      expect(behind[0], first).toBe(rest[0]);
+      for (const f of behind) expect(made).toContain(f);
+    }
+  });
+});
 
 describe("a game's own look", () => {
   const plain = site({});

@@ -74,7 +74,7 @@ export const PLAN_CSS = `
 :root {
   --pl-paper: #F6F1E3; --pl-panel: #FBF8EE; --pl-ink: #1D1A19; --pl-soft: #5b5a57; --pl-line: #d8ccb0;
   --pl-hard: #B3261E; --pl-bar: #3E5268; --pl-mark: #F2D03C;
-  --pl-head: "League Gothic", "Arial Narrow", system-ui, sans-serif; --pl-text: "Source Serif 4", Georgia, serif; --pl-num: ui-sans-serif, system-ui, sans-serif;
+  --pl-head: "League Gothic", "League Gothic till it comes, narrow", "League Gothic till it comes", "Arial Narrow", system-ui, sans-serif; --pl-text: "Source Serif 4", "Source Serif 4 till it comes", Georgia, serif; --pl-num: ui-sans-serif, system-ui, sans-serif;
   --pl-round: 4px;
 }
 .pl-page { margin: 0; background: var(--pl-paper); color: var(--pl-ink); font: 17px/1.5 var(--pl-text); }
@@ -252,7 +252,7 @@ export const PLAN_CSS = `
 .pl-src caption { text-align: left; color: var(--pl-soft); font-size: 15px; padding-bottom: 2px; }
 .pl-src th, .pl-src td { text-align: left; padding: 3px 18px 3px 0; border: 0; background: none; font-weight: 400; }
 .pl-src thead th { color: var(--pl-soft); font: 13px/1.3 var(--pl-num); }
-.pl .pl-taken { margin: 0 0 14px; color: var(--pl-soft); font-size: 15px; max-width: 110ch; }
+.pl .pl-taken { margin: 0 0 14px; color: var(--pl-soft); font-size: 15px; max-width: 57em; }
 
 /*
  * On a desk nothing one has to read stands under 16 px (asked for on 2026-12-23): the small sizes above are a phone's,
