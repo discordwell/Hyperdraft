@@ -41,7 +41,7 @@ export type KingRule =
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
   /** `but`: moves of its that are no blow. */
-  | { readonly is: "strikesFirst"; readonly but: readonly string[] }
+  | { readonly is: "strikesFirst"; readonly but?: readonly string[] }
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
@@ -113,7 +113,7 @@ function fastens(a: At): void {
 }
 
 /** It has made a move that is a blow, since it came or became what it is. */
-const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
+export const hasStruck = (a: At, r: { readonly but?: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => r.but?.includes(move) !== true);
 
 /** What no hit takes it below, as a mark of its own. */
 const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
@@ -376,12 +376,13 @@ export const KING: Table<KingRule> = {
       a.e.cursor.taken = 0;
     },
   },
-  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. A deck that needs two turns for a shell of his never meets this.
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. And his middle shells broke to one card before
+  // he had had a turn in them: so she knows a turn before what each strikes with, and in the open she hurts it or dresses for that.
   strikesFirst: {
     words: { name: "Strikes before it breaks", says: () => "Until Loy has had a turn in it, no hit takes it below a quarter." },
     floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
     over: hasStruck,
-    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}, until Loy has had a turn in it. The last shell coming down on you is not one.`)]),
+    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}, until Loy has had a turn in it.${r.but === undefined ? "" : " The last shell coming down on you is not one."}`)]),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
