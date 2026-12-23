@@ -5,7 +5,7 @@ import type { Palette, Voice } from './types';
 
 /** An audio context as far as this needs one: every node takes everything, and what is started is written down. */
 const started: { name: string; gain: number; at: number; loop: boolean; stopped?: boolean }[] = [];
-let made = 0, drawn = 0, clock = 0, may = true;
+let made = 0, drawn = 0, clock = 0, wall = 0, may = true;
 class Param {
   value = 1;
   setValueAtTime = (v: number) => void (this.value = v);
@@ -44,7 +44,7 @@ class Context {
 beforeEach(() => {
   localStorage.clear();
   vi.resetModules();
-  started.length = made = drawn = clock = 0;
+  started.length = made = drawn = clock = wall = 0;
   may = true;
   vi.stubGlobal('AudioContext', class extends Context {
     state = 'suspended';
@@ -63,41 +63,52 @@ beforeEach(() => {
     };
   });
   vi.stubGlobal('requestIdleCallback', (go: () => void) => setTimeout(go, 0));
+  vi.spyOn(performance, 'now').mockImplementation(() => wall); // a busy machine is no slower here
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const voice = (level: number): Voice => ({ ms: 100, level, draw() {} });
 const palette = (voices: Palette['voices'], rooms: string[] = []): Palette => ({
   voices, rooms: Object.fromEntries(['hall', 'storm'].map((name) => [name, { seconds: 1, tail: 0.1, level: -16, draw() {} }])), room: () => rooms,
 });
 const rest = (ms = 0) => new Promise((done) => setTimeout(done, ms));
+/** Until so many more takes and rooms are drawn, and laid. */
+const until = async (count: number) => {
+  await vi.waitFor(() => expect(drawn).toBe(count), { timeout: 15_000, interval: 5 });
+  await rest(20);
+};
+/** Every take of the frame's voices, those left out that a game's own stand for. */
+const takesOf = async (left: string[] = []) => {
+  const { common } = await import('./common');
+  return Object.entries(common.voices).reduce((n, [name, v]) => n + (left.includes(name) ? 0 : v.variants ?? 1), 0);
+};
+/** Every page that is opened listens to the one window there is: the one before it goes. */
+let heard: [string, EventListenerOrEventListenerObject][] = [];
 async function page() {
+  for (const [type, by] of heard.splice(0)) window.removeEventListener(type, by, true);
   const audio = await import('./index');
+  const listens = vi.spyOn(window, 'addEventListener');
   audio.listen();
+  heard = listens.mock.calls.map(([type, by]) => [type, by as EventListener]);
+  listens.mockRestore();
   const press = async () => {
     window.dispatchEvent(new Event('pointerdown'));
-    await vi.waitFor(async () => {
-      const before = drawn;
-      await rest(30);
-      expect(drawn === before && (drawn > 20 || !audio.soundOn())).toBe(true); // all is drawn
-    }, 5000);
+    if (audio.soundOn()) await until(await takesOf());
+    else await rest(50);
   };
   return { ...audio, press };
 }
-async function player(own: Palette | null, rooms: string[] = []) {
+async function player(own: Palette | null, rooms: string[] = [], left: string[] = []) {
   const [{ Player }, { common }] = await Promise.all([import('./player'), import('./common')]);
   const context = new AudioContext();
   await context.resume();
-  const made = new Player(context, common, 1);
-  made.enter(own, rooms);
-  const settled = async () => {
-    for (let before = -1; before !== drawn;) {
-      before = drawn;
-      await rest(40);
-    }
-  };
-  await settled();
-  return { player: made, settled };
+  const it = new Player(context, common, 1);
+  it.enter(own, rooms);
+  await until(await takesOf(left) + Object.keys(own?.voices ?? {}).length + rooms.length);
+  return it;
 }
 
 it('nothing is drawn or heard before the first press', async () => {
@@ -124,7 +135,7 @@ it('off means that nothing is drawn, and it is remembered', async () => {
 });
 
 it('the same voice twice at once is one, theirs is softer, and later is heard later', async () => {
-  const { player: it } = await player(null);
+  const it = await player(null);
   it.play({ voice: 'hit' });
   it.play({ voice: 'hit' });
   it.play({ voice: 'hit', after: 0.3 }, true);
@@ -134,7 +145,7 @@ it('the same voice twice at once is one, theirs is softer, and later is heard la
 });
 
 it('a voice of the game takes the place of the frame\'s, and one blow of its own is heard in every weight', async () => {
-  const { player: it } = await player(palette({ hit: voice(-3), weld: voice(-6) }));
+  const it = await player(palette({ hit: voice(-3), weld: voice(-6) }), [], ['hit', 'graze', 'slam', 'hurt']);
   for (const name of ['hit', 'slam', 'graze', 'weld', 'press']) {
     clock += 1;
     it.play({ voice: name });
@@ -153,33 +164,72 @@ it('what is not there in time is not heard late', async () => {
   const it = new Player(context, common, 1);
   it.enter(null, []);
   it.play({ voice: 'press' });
-  await rest(20);
+  wall += 200;
+  await until(await takesOf());
   may = true;
   await context.resume();
   it.settleOwed();
-  await vi.waitFor(() => expect(started.map((s) => s.name)).toEqual(['press'])); // the first press of all, a moment later
+  expect(started.map((s) => s.name)).toEqual(['press']); // the first of all, a moment later
   may = false;
   await context.suspend();
   it.play({ voice: 'hit' });
-  await rest(200);
+  wall += 200;
   may = true;
   await context.resume();
   it.settleOwed();
   expect(started).toHaveLength(1);
 });
 
+it('what is asked for before its turn to be drawn has come is drawn at once, and heard at its moment', async () => {
+  let turn = () => {};
+  vi.stubGlobal('requestIdleCallback', (go: () => void) => void (turn = go)); // a page that is never idle
+  const [{ Player }, { common }] = await Promise.all([import('./player'), import('./common')]);
+  const context = new AudioContext();
+  await context.resume();
+  const it = new Player(context, common, 1);
+  it.enter(palette({ weld: voice(-6) }), []);
+  await rest(20);
+  expect(drawn).toBe(1); // the press, and no more
+  it.play({ voice: 'weld', after: 0.3 });
+  wall += 100;
+  await rest(20);
+  expect(started.map((s) => s.name)).toEqual(['weld']);
+  expect(started[0].at).toBeCloseTo(0.2);
+  vi.stubGlobal('requestIdleCallback', (go: () => void) => setTimeout(go, 0));
+  turn();
+  await until(await takesOf() + 1); // and not once more
+});
+
 it('a room goes on until the next one is there, and one that stays is not begun again', async () => {
   const own = palette({});
-  const { player: it, settled } = await player(own, ['hall']);
+  const it = await player(own, ['hall']);
   const rooms = () => started.filter((s) => s.loop).map((s) => `${s.name}${s.stopped ? ' gone' : ''}`);
   expect(rooms()).toEqual(['hall']);
   it.enter(own, ['hall', 'storm']);
-  await settled();
+  await until(drawn + 1);
   expect(rooms()).toEqual(['hall', 'storm']);
   it.enter(own, ['storm']);
   expect(rooms()).toEqual(['hall gone', 'storm']);
   it.enter(null, []);
   expect(rooms()).toEqual(['hall gone', 'storm gone']);
+});
+
+it('a sharp first moment does not hold the body of a blow down', async () => {
+  vi.stubGlobal('OfflineAudioContext', class extends Context {
+    constructor(_: number, readonly frames: number) { super(); }
+    startRendering = async () => {
+      const buffer = this.createBuffer(1, this.frames, 48_000), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = 0.12 * Math.sin((2 * Math.PI * 300 * i) / 48_000) * Math.exp(-i / 4800) + (i > 20 && i < 60 ? 0.22 : 0);
+      return buffer;
+    };
+  });
+  const { askedOf, drawVoice } = await import('./player');
+  for (const level of [0, -3, -8]) {
+    const data = (await drawVoice('hit', { ms: 300, level, draw() {} }, 0))!.getChannelData(0);
+    const { most, peak } = await loudness([data, data], 48_000); // both loudspeakers
+    expect(Math.abs(most - askedOf(level))).toBeLessThan(1);
+    expect(peak - most).toBeLessThan(13);
+  }
 });
 
 it('loudness is what the standard says: a tone of 997 Hz at full scale is -3 LUFS', async () => {

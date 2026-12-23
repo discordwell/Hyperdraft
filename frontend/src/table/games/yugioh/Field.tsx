@@ -1,10 +1,14 @@
 /** Both sides' monsters and set cards on the floor, each in its hollow; and the monster you hold, which follows your hand. */
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
-import { blowOf } from './Blow';
+import { say } from '../../audio';
+import { still } from '../../kit/motion';
+import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
+import { artWidth } from './paintings';
 import { Sign } from './signs';
-import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
+import { Breaks, Chip, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
+import type { Step } from '../../types';
 import type { Card, DuelBoard, Side } from './types';
 
 /** An attack that is being looked at, asked about or carried out. */
@@ -29,11 +33,17 @@ export function useFight(): Fight | null {
 
 const sideOf = (board: DuelBoard, id: string): Side => (board.you.monsters.includes(id) ? 'you' : 'foe');
 
+/** Yours that comes for what is just being given up: until that is gone it hangs over its hollow. */
+function useAwaited(): Step<DuelBoard> | null {
+  const { table } = usePlay<DuelBoard>(), next = table.coming;
+  return next?.by === 'you' && next.source && ['summon', 'set'].includes(next.kind) && (table.beat as { what?: string } | null)?.what === 'tribute' ? next : null;
+}
+
 /** The rows as they would be with the previewed newcomers in them. */
 export function useRow(side: Side, row: 'monsters' | 'backs'): { id: string; ghost: boolean }[] {
-  const { board, preview, zone } = usePlay<DuelBoard>();
-  const now = board[side][row], then = (preview?.board as DuelBoard | undefined)?.[side]?.[row];
-  const ghosts = new Set(zone(`${side}.${row}`).filter((c) => c.ghost).map((c) => c.id));
+  const { board, preview, zone } = usePlay<DuelBoard>(), awaited = useAwaited();
+  const now = board[side][row], then = (awaited ? awaited.board : (preview?.board as DuelBoard | undefined))?.[side]?.[row];
+  const ghosts = new Set(awaited ? [awaited.source] : zone(`${side}.${row}`).filter((c) => c.ghost).map((c) => c.id));
   return now.map((id, i) => {
     const comes = Array.isArray(then) && typeof then[i] === 'string' ? (then[i] as string) : null;
     return id !== null ? { id, ghost: false } : comes && ghosts.has(comes) ? { id: comes, ghost: true } : { id: '', ghost: false };
@@ -42,8 +52,9 @@ export function useRow(side: Side, row: 'monsters' | 'backs'): { id: string; gho
 
 /** A card of the field; a newcomer that is only looked at, as it would come to stand there. */
 function useCard(id: string, ghost: boolean): Card | undefined {
-  const { card, preview, aimed } = usePlay<DuelBoard>(), now = card(id);
+  const { card, preview, aimed } = usePlay<DuelBoard>(), now = card(id), awaited = useAwaited();
   if (!ghost || !now) return now;
+  if (awaited) return { ...now, ...awaited.board.cards[id] };
   const stands = aimed?.placement as Card['stands'];
   return { ...now, ...(stands ? { stands } : {}), ...(preview?.board as DuelBoard | undefined)?.cards[id] };
 }
@@ -75,12 +86,14 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
   const court = useCourt(), { hold, by, pointer, sent, ways, aim } = usePlay<DuelBoard>(), blockOf = useBlock();
   const held = !ghost && hold?.source === id, goes = fight?.a === id;
   const follows = held && !goes && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table';
+  const wasAt = useRef(false);
   const [dx, dy] = goes ? reach(court, block, fight.t ? blockOf(fight.t) : null, side) : held ? [0, -10 * court.s] : [0, 0];
   useLayoutEffect(() => {
     const el = own.current;
     if (!el) return;
     if (!follows) {
-      el.style.transition = '';
+      el.style.transition = wasAt.current && !goes ? 'transform .34s cubic-bezier(.4, 0, .2, 1) .1s' : ''; // it looks on what it has done, and goes home
+      wasAt.current = goes;
       el.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
       return;
     }
@@ -98,27 +111,135 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [follows, dx, dy, pointer]);
+  }, [follows, goes, dx, dy, pointer]);
   return { own, held, goes };
 }
 
+/** How long a stone falls that you let go over its hollow. */
+const DROPS = 100;
+
+/** The one that last hung over its hollow. The answer to a move may take it away for a moment before it lies there: it is still the same stone. */
+const hung = { id: '', at: 0, fell: true };
+const wasHung = (id: string) => hung.id === id && performance.now() - hung.at < 1500;
+
+/** How heavy it comes down, 0 to 1: a monster by its attack, a card that is only laid there hardly. */
+export const heavy = (card: Card | undefined): number => (card?.kind !== 'monster' ? 0.12 : card.hidden || card.stands === 'set' ? 0.3 : Math.min(1, Math.max(0.25, Number(card.atk) / 3000 || 0)));
+
+/** What a stone and its two shadows do while it is in the air: they stay on the floor, away from the sun. */
+function inAir(body: HTMLElement, s: number, far = 1): [Element, string][] {
+  const of = (sun: string) => body.querySelector(`.yg-shade path[data-sun=${sun}]`), high: [Element | null, string][] = [
+    [body, `translateY(${-20 * far * s}px) scale(${1 + 0.03 * far})`], [of('noon'), `translate(${15 * far * s}px, ${4 * far * s}px)`], [of('dusk'), `translate(${9 * far * s}px, ${36 * far * s}px)`],
+  ];
+  return high.filter((h): h is [Element, string] => h[0] !== null);
+}
+
+const TURNS = 210;
+
+/** It is turned: a face-down stone over its edge, one that stands to the other stance half round; and it comes down as it is. */
+function useTurned(own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean) {
+  const { s } = useCourt(), stands = ghost ? undefined : card?.stands, was = useRef(stands);
+  useLayoutEffect(() => {
+    const from = was.current, body = own.current;
+    was.current = stands;
+    if (!from || !stands || from === stands || !body || still() || typeof body.animate !== 'function') return;
+    const over = from === 'set' || stands === 'set', air = `0 ${(-24 * s).toFixed(1)}px`, weight = heavy(card);
+    body.animate(over ? [
+      { scale: '1 1', translate: '0 0', easing: 'cubic-bezier(.3, .4, .6, 1)' }, { scale: '.05 1.04', translate: air, offset: 0.45, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { scale: '1 1', translate: '0 0' },
+    ] : [{ rotate: '-32deg', translate: '0 0', scale: '.94', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { rotate: '-8deg', translate: air, scale: '1.02', offset: 0.55, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { rotate: '0deg', translate: '0 0', scale: '1' }], { duration: TURNS });
+    if (over && stands !== 'set') { // until it stands on its edge its back is seen
+      const back = document.createElement('i');
+      back.className = 'yg-over';
+      body.querySelector('.yg-top')?.append(back);
+      const goes = back.animate([{ opacity: 1 }, { opacity: 1, offset: 0.44 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: TURNS });
+      goes.onfinish = goes.oncancel = () => back.remove();
+    }
+    setTimeout(() => {
+      dust(footOf(body.parentElement), weight * 0.8);
+      jolt([0, 1], weight * 5);
+    }, TURNS - 8);
+  }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Yours hangs over its hollow while it is held there and falls when you let it go; any other is brought down by the frame, which
+ *  says when it is there. Gives whether it goes its own way: one that you hold does, there and back (`useCarry`). */
+function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean): boolean {
+  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), [mine, setMine] = useState(() => !ghost && wasHung(id));
+  const awaited = useAwaited(), over = ghost && (!sent || !!awaited), falls = ghost && !!sent, beat = table.beat as { what?: string; card?: string } | null, comes = !ghost && (beat?.what === 'land' || beat?.what === 'lay') && beat.card === id;
+  const lands = (after = 0, theirs = false) => {
+    const weight = heavy(card), foot = footOf(own.current?.parentElement);
+    say(weight > 0.75 ? 'settles' : weight > 0.2 ? 'land' : 'lay', { after: after / 1000, gain: weight > 0.75 ? (weight - 1) * 8 : weight > 0.2 ? (weight - 0.6) * 9 : 0, pan: foot ? panOf(court, foot.x) : 0, theirs });
+    if (!still()) setTimeout(() => {
+      dust(footOf(own.current?.parentElement), weight);
+      if (weight > 0.42) jolt([0, 1], (weight - 0.3) * 8);
+    }, after);
+  };
+  const now = useRef(lands);
+  now.current = lands;
+  useLayoutEffect(() => {
+    const body = own.current, block = body?.parentElement;
+    if (!body || !block) return;
+    if (over || held) setMine(true);
+    if (over) Object.assign(hung, { id, fell: false });
+    const drops = !over && (hangs.current.length > 0 || (!ghost && !hung.fell && wasHung(id)));
+    if (awaited) gave.current = true;
+    if (still() || typeof body.animate !== 'function') {
+      if (falls ? !awaited : gave.current) {
+        gave.current = false;
+        now.current();
+      }
+      return;
+    }
+    if (over) {
+      const p = pointer.current, at = block.getBoundingClientRect(), from = p && `translate(${p.x - at.left - at.width / 2}px, ${p.y - at.top - at.height / 2}px)`;
+      hangs.current = inAir(body, s, awaited ? 2 : 1).map(([el, transform], i) => el.animate([...(from && i === 0 && !awaited ? [{ transform: from }] : [{ transform }]), { transform }], { duration: 130, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' }));
+      if (awaited) body.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], 300); // out of the light of what is given up
+    } else if (drops) {
+      hung.fell = true;
+      const high = inAir(body, s, gave.current ? 2 : 1);
+      gave.current = false;
+      hangs.current.forEach((a) => a.cancel());
+      hangs.current = [];
+      high.forEach(([el, transform]) => el.animate([{ transform }, { transform: 'none' }], { duration: DROPS, easing: 'cubic-bezier(.55, 0, 1, .55)' }));
+      now.current(DROPS - 10);
+    }
+  }, [over, falls, held]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (ghost) hung.at = performance.now();
+  });
+  const theirs = table.coming?.by === 'foe';
+  useEffect(() => {
+    if (comes && !mine && still()) now.current(0, theirs);
+  }, [comes]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const block = own.current?.parentElement, down = () => now.current(0, theirs);
+    block?.addEventListener('t-lands', down);
+    return () => block?.removeEventListener('t-lands', down);
+  }, [own, theirs]);
+  useEffect(() => {
+    if (ghost || held || table.coming) return;
+    const end = setTimeout(() => setMine(false), 500); // where it stands now it stands like any other
+    return () => clearTimeout(end);
+  }, [ghost, held, table.coming]);
+  return mine || ghost || held;
+}
+
 function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost);
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
-  const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost);
+  const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost);
+  useTurned(own, card, ghost);
   if (!card) return null;
-  const meets = (table.beat as { what?: string } | null)?.what === 'clash' && !!fight;
-  const down = card.stands === 'set', now = table.beat as { what?: string; card?: string } | null;
+  const down = card.stands === 'set';
   const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
   const waits = card.frozen || (ghost && side === 'you' && card.stands === 'atk' && card.ready === false); // it would come too late to attack
   return (
     <Thing
       id={id} ghost={ghost} className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
-      data-done={done ? '' : undefined} data-new={now?.what === 'land' && now.card === id ? '' : undefined}
+      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined}
     >
-      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-blow={goes && meets ? blowOf(card) : undefined} data-struck={!goes && meets && fight.t === id ? '' : undefined}>
-        <Stone of={s}><Top card={card} width={s.size[0]} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
+      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined}>
+        <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} />
           {waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
@@ -130,20 +251,20 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost);
+  const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   if (!card) return null;
   const guess = side === 'foe' && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
-  const beat = table.beat as { what?: string; card?: string } | null;
   // In an attack the other side may answer, the cards that could are the open question.
   return (
     <Thing
       id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
-      data-guess={guess ? '' : undefined} data-new={beat?.what === 'lay' && beat.card === id ? '' : undefined}
+      data-guess={guess ? '' : undefined} data-own-way={ownWay ? '' : undefined}
     >
-      <div className="yg-body">
-        <Stone of={s}><Top card={card} width={s.size[0]} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>
+      <div ref={own} className="yg-body">
+        <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           {!up && !live && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!up && !card.hidden && card.answers.length > 0 && <Chip className="yg-waits"><Waits answers={card.answers} most={3} /></Chip>}

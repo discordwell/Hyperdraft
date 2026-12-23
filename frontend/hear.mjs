@@ -36,14 +36,16 @@ const { outputFiles: [{ text: script }] } = await build({
   stdin: {
     contents: `
       import { common } from './audio/common';
-      import { drawVoice, drawRoom, gainOf, TOP } from './audio/player';
+      import { drawVoice, drawRoom, askedOf, askedOfRoom } from './audio/player';
       import { loudness } from './audio/loud';
       import { FRAME } from './audio/types';
       ${game === 'common' ? 'const own = common;' : `import own from './games/${game}/sound';`}
-      globalThis.sound = { own, common, drawVoice, drawRoom, gainOf, loudness, TOP, FRAME };`,
+      globalThis.sound = { own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness, FRAME };`,
     resolveDir: table, loader: 'ts',
   },
+  resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
   bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
+  define: { 'import.meta.glob': 'globalThis.Object', 'import.meta.env': '{}' }, // what Vite puts there; a palette may lean on its game's own files
   loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
 });
 
@@ -62,14 +64,18 @@ await page.addScriptTag({ content: script });
 
 /** Draws one, and brings it back as the page would play it. */
 const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
-  const { own, drawVoice, drawRoom, loudness, TOP } = globalThis.sound;
+  const { own, drawVoice, drawRoom, askedOf, askedOfRoom, loudness } = globalThis.sound;
   const it = (kind === 'voice' ? own.voices : own.rooms)[name];
-  const kept = OfflineAudioContext.prototype.startRendering;
-  let set = 0;
+  // The longest it holds the page's own thread at one go: from one rest to the next, and to the start of the drawing.
+  const start = OfflineAudioContext.prototype.startRendering, idle = window.requestIdleCallback;
   const before = performance.now();
+  let set = 0, since = before;
+  const held = () => { set = Math.max(set, performance.now() - since); };
+  window.requestIdleCallback = (go, how) => { held(); return idle(() => { since = performance.now(); go(); }, how); };
   OfflineAudioContext.prototype.startRendering = function () {
-    set = performance.now() - before; // until here on the page's own thread
-    return kept.call(this);
+    held();
+    window.requestIdleCallback = idle;
+    return start.call(this);
   };
   let drawn;
   try {
@@ -77,11 +83,12 @@ const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
   } catch (why) {
     return { broken: String(why) };
   } finally {
-    OfflineAudioContext.prototype.startRendering = kept;
+    window.requestIdleCallback = idle;
+    OfflineAudioContext.prototype.startRendering = start;
   }
   const took = performance.now() - before;
   if (!drawn) return { silent: true };
-  const { buffer, gain } = drawn;
+  const { buffer, gain } = kind === 'voice' ? { buffer: drawn, gain: 2 ** 0.5 } : drawn; // a voice comes from two loudspeakers
   const length = kind === 'voice' ? buffer.length : Math.round(it.seconds * buffer.sampleRate);
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).slice(0, length).map((v) => v * gain));
   const heard = await loudness(channels, buffer.sampleRate);
@@ -100,7 +107,7 @@ const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
     for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
     return btoa(text);
   };
-  return { set, took, rate: buffer.sampleRate, level: it.level, asked: TOP.loud + it.level, heard, left, data: channels.map(base64) };
+  return { set, took, rate: buffer.sampleRate, level: it.level, asked: (kind === 'voice' ? askedOf : askedOfRoom)(it.level), heard, left, data: channels.map(base64) };
 }, [kind, name, take]);
 
 const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
@@ -158,7 +165,7 @@ let spent = 0, longest = 0;
 function common(label, got) {
   spent += got.took;
   longest = Math.max(longest, got.set);
-  if (got.set > 25) say(label, `takes ${Math.round(got.set)} ms to set up on the page's own thread; fewer or shared nodes (a page that moves stutters over 50)`);
+  if (got.set > 40) say(label, `takes ${Math.round(got.set)} ms to set up on the page's own thread, and a page that moves stutters over 50: a shorter hall (it costs most), fewer strokes`);
   const channels = got.data.map((d) => {
     const bytes = Buffer.from(d, 'base64');
     return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
@@ -184,13 +191,14 @@ for (const { name, ms: long, variants } of voices.filter(wanted)) {
     const lost = got.heard.most - got.left.most;
     const popped = clicks(x, got.rate, peak);
     rows.push([label, long, ms(first, got.rate), top, one(got.heard.peak), one(got.heard.most), got.level, one(Math.max(0, lost)), popped.length || '', `${one(got.set)}/${Math.round(got.took)}`]);
-    if (ms(first, got.rate) > 12) say(label, `starts ${ms(first, got.rate)} ms late`);
+    const swells = top - ms(first, got.rate) > 25; // it comes up slowly, and is meant to
+    if (ms(first, got.rate) > (swells ? 60 : 12)) say(label, `starts ${ms(first, got.rate)} ms late`);
     if (lost > 9) say(label, `a laptop does not play this: ${one(lost)} dB of it are under 200 Hz`);
     if (popped.length) say(label, `clicks at ${popped.slice(0, 4).map((s) => `${Math.round(s * 1000)} ms`).join(', ')}`);
     const tail = Math.max(...env.slice(-5, -1));
     if (tail > Math.max(...env) - 27) say(label, `is cut off: ${one(Math.max(...env) - tail)} dB under its loudest when its ${long} ms are over; a longer \`ms\`, or a shorter ring`);
     if (long - ms(last, got.rate) > Math.max(120, long * 0.4)) say(label, `is over after ${ms(last, got.rate)} of its ${long} ms: a shorter \`ms\` is cheaper`);
-    if (got.asked - got.heard.most > 12) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: one sharp point holds it down. A little more body, or a softer front`);
+    if (got.asked - got.heard.most > (got.level > -10 ? 3 : 8)) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: too short, or one sharp point holds it down. More body (60 to 160 Hz for what is heavy, 200 to 400 for what is light), or a tail`);
   }
 }
 for (const { name, seconds } of rooms.filter(wanted)) {
@@ -226,7 +234,7 @@ const head = ['', 'ms', 'late', 'top at', 'peak', 'loud', 'level', 'laptop', 'cl
 const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
 const line = (r) => r.map((cell, i) => (i ? String(cell).padStart(wide[i] ?? 0) : String(cell).padEnd(wide[0]))).join('  ');
 console.log([head, ...rows].map(line).join('\n'));
-console.log(`\nlate, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.\nset/drawn: ms on the page's own thread / altogether; all of it ${Math.round(spent)} ms, the longest at one go ${Math.round(longest)}.`);
+console.log(`\nlate, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.\nset/drawn: ms on the page's own thread at one go / altogether; all of it ${Math.round(spent)} ms, the longest at one go ${Math.round(longest)}.`);
 console.log(wrong.length ? `\nWrong:\n${wrong.map((w) => `  ${w}`).join('\n')}` : '\nNothing wrong that can be measured.');
 if (game !== 'common' && !only.length && missing.length) console.log(`\nNot its own, heard as the frame's: ${missing.join(', ')}.`);
 

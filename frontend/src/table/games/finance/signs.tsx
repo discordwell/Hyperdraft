@@ -7,12 +7,12 @@ export const minus = (n: number | string) => String(n).replace('-', '−');
 /** A picture with its middle at the parent's corner; `scale`: pixels in a unit of the model. */
 export function Drawn({ name, debt = 0, scale, className = '', style }: { name: string; debt?: number; scale: number; className?: string; style?: CSSProperties }) {
   const s = sprite(name, debt);
-  return <img className={`fi-drawn ${className}`} src={s.src} alt="" draggable={false} style={{ left: -s.x * scale, top: -s.y * scale, width: s.w * scale, height: s.h * scale, ...style }} />;
+  return <img className={`fi-drawn ${className}`} decoding="sync" src={s.src} alt="" draggable={false} style={{ left: -s.x * scale, top: -s.y * scale, width: s.w * scale, height: s.h * scale, ...style }} />;
 }
 
 /** The same, fitted into its box. */
-export function Fitted({ name, debt = 0, className = '' }: { name: string; debt?: number; className?: string }) {
-  return <img className={`fi-fitted ${className}`} src={sprite(name, debt).src} alt="" draggable={false} />;
+export function Fitted({ name, debt = 0, className = '', onLoad }: { name: string; debt?: number; className?: string; onLoad?: () => void }) {
+  return <img className={`fi-fitted ${className}`} decoding="sync" src={sprite(name, debt).src} alt="" draggable={false} onLoad={onLoad} />;
 }
 
 const puffs = (fill: string, y = 0) => (

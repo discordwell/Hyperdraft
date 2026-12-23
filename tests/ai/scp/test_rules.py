@@ -245,6 +245,22 @@ def test_cards_that_like_to_burn_pay_when_they_do():
     assert len(s.hand[THIEVES]) == hand  # two gone, two drawn by the bell
 
 
+def test_a_vault_that_opens_again_is_still_the_door_the_thieves_saw_close():
+    s = site("corridor", "graves")
+    vault = hold(s, GUARDS, lambda card: card.key == "vault")
+    s.money = [20, 20]
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 0, vault)
+    assert s.hidden_from(THIEVES, vault)
+    s.do(("run", 1))
+    s.do(("close",))
+    s.do(("back",))
+    pass_turn(s)
+    assert vault not in s.shut and not s.hidden_from(THIEVES, vault)
+    s.wreck(vault)
+    s.deck[GUARDS].append(s.gone[GUARDS].pop())
+    assert s.hidden_from(THIEVES, vault)  # shuffled in again, it is any card
+
+
 def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
     s = site("corridor", "graves")
     anchor, alarm = hold(s, GUARDS, lambda card: card.key == "anchor"), hold(s, GUARDS, is_door("alarm"))

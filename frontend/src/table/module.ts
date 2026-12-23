@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
+import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -78,6 +79,9 @@ export interface GameModule<B extends Board = Board> {
   Board: ComponentType<BoardProps<B>>;
   Face: ComponentType<FaceProps<CardOf<B>>>;
   intro: readonly [Screen, Screen];
+  /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
+   * of the pages of `intro`. */
+  lesson?: Lesson;
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
@@ -115,6 +119,10 @@ export interface GameModule<B extends Board = Board> {
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+  /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
+   * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
+   * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
+  lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
@@ -163,6 +171,8 @@ export interface GameModule<B extends Board = Board> {
    * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
    * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
   dies?: Dies;
+  /** How heavily a card goes down on the table, 0 to 1. Default: by its cost, level or strength (`kit/carry.ts`). */
+  heavy?: (card: CardOf<B> | undefined, id: string, board: B) => number;
   /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
   saysGone?: (step: Step<B>, name: string) => boolean;
 }
@@ -182,7 +192,14 @@ export function hasModule(id: string): boolean {
   return `./games/${id}/index.tsx` in found;
 }
 
+const here = new Map<string, GameModule>();
+/** A game that has been loaded, at once: a page that knows its game stands with its first picture. */
+export const gameHere = (id: string | null): GameModule | undefined => (id === null ? undefined : here.get(id));
+
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await late(load)()).default : null;
+  if (!load) return null;
+  const game = (await late(load)()).default;
+  here.set(id, game);
+  return game;
 }

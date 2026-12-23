@@ -1,12 +1,17 @@
 /** A Trader is a balloon on a rope: its Debt is the air in it. Under it stand its Attack, its Credit and its Health, and each can be touched. */
-import { useMemo, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MutableRefObject } from 'react';
+import { say } from '../../audio';
 import { MoveButton, Stat, Thing, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
+import { spray } from './bits';
+import { cheer, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
+import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
@@ -50,9 +55,54 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   );
 }
 
-export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number }) {
+const LANDS = 300; // ms: one that comes without having been laid down by a hand stands on its weight by then
+/** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
+ *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before. */
+function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
+  const own = useRef<HTMLElement | null>(null);
+  const { table } = usePlay<FinanceBoard>();
+  useLayoutEffect(() => {
+    const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
+    if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
+    const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
+    const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
+    const waits = moves ? [
+      air?.animate([{ scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg' }], { duration: LANDS, fill: 'forwards' }),
+      body?.animate([{ translate: `0 ${20 * u}px` }, { translate: `0 ${26 * u}px` }], { duration: LANDS, fill: 'forwards' }),
+      shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: LANDS, fill: 'forwards' }),
+    ] : [];
+    const lands = () => {
+      it.removeEventListener('t-lands', lands);
+      clearTimeout(timer);
+      say((['airs', 'airm', 'airl'] as const)[heavy], { after: 0.03, pan, theirs });
+      for (const wait of waits) wait?.cancel();
+      if (!moves) return;
+      air?.animate([
+        { scale: '.68 .42', rotate: '5deg', easing: 'cubic-bezier(.3,.2,.4,1)' }, { scale: '1.12 1.02', rotate: '-2deg', offset: 0.62, easing: 'ease-in-out' },
+        { scale: '.965 1.04', rotate: '1deg', offset: 0.82, easing: 'ease-in-out' }, { scale: '1', rotate: '0deg' },
+      ], { duration: ms });
+      body?.animate([{ translate: `0 ${26 * u}px`, easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `0 ${-(8 + 5 * heavy) * u}px`, offset: 0.68, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: ms });
+      shade.animate([{ scale: '.5', opacity: 0.6 }, { scale: '1', opacity: 1 }], { duration: ms });
+      const box = street.querySelector<HTMLElement>('.fi-coins'), foot = { x: it.offsetLeft + it.offsetWidth / 2, y: it.offsetTop + it.offsetHeight - 10 * u };
+      for (const side of [-1, 1]) spray(box, 'dust', { ...foot, dx: side, dy: -0.15, spread: 0.35, n: 2 + heavy * 2, size: (26 + heavy * 12) * u, speed: (190 + heavy * 110) * u, ms: 460 });
+      if (heavy < 2) return;
+      shakes(street, 0, 1, 5 * u, 0);
+      cheer(street, ms * 0.45, 1);
+    };
+    const timer = setTimeout(() => {
+      say('down', { gain: heavy * 3 - 3, pan, theirs });
+      lands();
+    }, moves ? LANDS : 0);
+    it.addEventListener('t-lands', lands);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, ghost]);
+  return own;
+}
+
+export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
+  const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood);
   if (!card) return null;
   const { phone, u } = lay;
   const who = card.side === 'foe' ? 'foe' : 'you';
@@ -61,7 +111,7 @@ export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
   const lined = !!attack && list(attack.line).includes(id);
   const active = board.active === who;
-  const rest = !lined && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
+  const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
   const scale = spot.scale * (1 + 0.035 * Math.min(8, debt));
@@ -79,6 +129,7 @@ export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
+      <i className="fi-shade" ref={own} />
       <i className="fi-rope" />
       <i className="fi-hit" />
       <span className="fi-body" style={{ '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>

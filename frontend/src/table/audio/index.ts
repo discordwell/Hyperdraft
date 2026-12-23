@@ -14,7 +14,7 @@ const own = import.meta.glob<{ default: unknown }>('../games/*/sound.ts');
 const KEPT = 'hyperdraft:table:sound';
 const KEPT_PLACE = 'hyperdraft:table:place';
 export type PlaceLoud = 'off' | 'quiet' | 'made';
-export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.4, made: 1 };
+export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.5, made: 1 };
 
 let context: AudioContext | null = null;
 let player: Player | null = null;
@@ -103,8 +103,12 @@ export function listen(): void {
   });
 }
 
+let said = 0;
+/** How often something was to be heard, so that one can tell whether anything has been since. */
+export const saidSoFar = (): number => said;
 /** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
 export function say(voice: FrameVoice | (string & {}), { theirs = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+  said++;
   if (soundOn() && !document.hidden) player?.play({ voice, ...cue }, theirs);
 }
 
