@@ -465,6 +465,7 @@
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
 .t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
+@media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 16px; } }
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
