@@ -7,7 +7,7 @@ import { road } from '../../run/road.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, TAKEN, TURNED, WRECK, YARD } from '../../run/table.mjs'
 import { INK, tokens } from '../pieces/palette.js'
 import { after, lays } from './after.js'
-import { brief, cardFace, counted } from './card.js'
+import { brief, cardFace, counted, hisOwn } from './card.js'
 import { gains, minus, plus, share } from './gains.js'
 import { foot } from './foot.js'
 import { icon, told as signed } from './icons.js'
@@ -231,7 +231,7 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ the sheet
   /** All she has, or a captain: the parts first. */
-  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id), w: card(id, { parts }) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...part(id, his ? null : s.sits.indexOf(id)) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: icon('build', gone.length, { says: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again.` }), all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
+  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id), w: card(id, { parts }) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...(his ? hisOwn(part(id)) : part(id, s.sits.indexOf(id))) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: icon('build', gone.length, { says: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again.` }), all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
   /** Her deck, or a captain's: every card with its words. */
   const deck = (v) => { const c = view.startsWith('him.') && who(view.slice(4)); return `<div class="over spreads">${c ? page(`${esc(c.name)}${icon('hull', c.hull, { his: true })}${icon('card', c.deck.length, { says: 'So many cards are in his deck.' })}`, 'data-road="view:"', view, listed({ parts: c.parts, deck: c.deck }, true)) : page(`Your deck${icon('card', v.then.deck.length)}`, 'data-road="view:"', 'deck', listed(v.then))}</div>` }
   /** The road lets go of the page, and what it had begun there is over with it: its end moves the eye and goes on with the run, and by then a lesson or a fight has both. */
@@ -340,7 +340,7 @@ export function makeRoad(table, toy, words) {
   const won = () => {
     const { steel, mended, lost, jammed, away, his, prizes = [] } = s.here.won, end = beaten(), names = (ids) => ids.map((id) => card(id).name).join(', ')
     return [esc(end.kind === 'end' ? `${ACTS[end.act].name} lies behind her` : beat()), [icon('steel', plus(steel), { says: prizes.length ? `${TAKEN.steel * prizes.length} of it for ${prizes.map(called).join(', ')}, which she has taken.` : 'Cut out of the wrecks.' }), mended && icon('mend', plus(mended)), away && his?.[0] && icon('hull', `${his[0]}/${his[1]}`, { his: true, says: 'So much hull he has left.' }),
-      lost.length && icon('lost', lost.length, { harm: true, name: 'Lost for good', says: `${names(lost)}. A foundry can build ${lost.length === 1 ? 'it' : 'them'} again.` }), jammed && icon('jammed', plus(jammed), { harm: true, more: 'She is down to half her hull, and that has jammed a hold.' })].filter(Boolean).join('')]
+      lost.length && icon('lost', lost.length, { harm: true, name: 'Lost for good', says: `${names(lost)}. A foundry can build ${lost.length === 1 ? 'it' : 'them'} again.` }), jammed && icon('jammed', plus(jammed), { harm: true, more: 'That fight left her half her hull or less.' /* and not "she is down to half her hull" beside 12 of 12: the end of an act has mended her (act 1 by hand, 2026-12-23) */ })].filter(Boolean).join('')]
   }
   /** The same in one line under the strip. */
   const brought = () => {
