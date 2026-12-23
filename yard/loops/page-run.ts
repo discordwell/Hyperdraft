@@ -210,8 +210,11 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       await pastPanels(page);
       return pressed;
     };
-    /** Makes `key` in the page; null when it was taken, else why not. */
-    const make = async (key: ActionKey): Promise<{ readonly why: "no control" | "refused"; readonly said: string } | null> => {
+    /**
+     * Makes `key` in the page; null when it was taken, else why not. A press that did nothing is made once more, as a
+     * person does: on a crowded machine Last Train lost one in two runs of three, and none in the third (2026-12-23).
+     */
+    const make = async (key: ActionKey, again = false): Promise<{ readonly why: "no control" | "refused"; readonly said: string } | null> => {
       const before = await revisionOf(page);
       try {
         await perform(page, key);
@@ -220,7 +223,11 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       }
       await still(page, WAIT_MS);
       await pastPanels(page);
-      return (await revisionOf(page)) === before ? { why: "refused", said: "its gesture was made and the run did not move" } : null;
+      if ((await revisionOf(page)) !== before) return null;
+      if (again) return { why: "refused", said: "its gesture was made twice and the run did not move" };
+      const second = await make(key, true);
+      if (second === null) logged.push(`${key} was pressed and nothing happened; pressed again, it was taken (after action ${n})`);
+      return second?.why === "no control" ? { why: "refused", said: `its gesture was made and the run did not move, and then: ${second.said}` } : second;
     };
     /**
      * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
