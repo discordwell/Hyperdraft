@@ -26,7 +26,7 @@ import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { CALLED, CALLS, badgeSize, berth, charted, cityAt, drawnIn, groundOf, herLong, isLight, layout, markOf, solidsOf } from "./berths.ts";
+import { CALLED, CALLS, badgeSize, berth, charted, cityAt, covers, drawnIn, groundOf, herLong, isLight, layout, markOf, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
@@ -284,13 +284,16 @@ export function ChartPage(props: Props) {
   const comes = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
   const marks = (s: SeenStop): readonly [w: number, h: number] => markOf(s.kind, s.been ? 0 : drawnOf(s).length, false), off = (s: SeenStop, side: number): number => marks(s)[side === 0 ? 1 : 0] * 0.61 + 6, toOff = (side: number): number => (to === null ? 0 : off(to, side));
   const would = goal === null || comes === undefined || comes.y > goal.y - 5 || to?.kind === "boss" ? 0 : comes.x > goal.x ? -1 : 1;
-  // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships, if it can be.
-  const hides = (side: number): number => goal === null ? 0 : stops.reduce((sum, s) => {
+  // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships or over her, if it can be.
+  const hides = (side: number): number => {
+    if (goal === null) return 0;
     const x = goal.x + side * (toOff(side) + 100), y = goal.y - (side === 0 ? toOff(0) + 15 : 0);
     const over = (p: At, w: number, h: number): boolean => Math.abs(p.x - x) < 100 + w / 2 && Math.abs(p.y - y) < 15 + h / 2;
-    const { wide = 0, at = [] } = (s.been ? undefined : moored.get(s.id)) ?? {}, [w, h] = marks(s);
-    return sum + (s.id !== to?.id && over(spot(s.id), w, h) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
-  }, 0);
+    return stops.reduce((sum, s) => {
+      const { wide = 0, at = [] } = (s.been ? undefined : moored.get(s.id)) ?? {}, [w, h] = marks(s);
+      return sum + (s.id !== to?.id && over(spot(s.id), w, h) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
+    }, covers(here, w, { x, y, w: 100, h: 15 }) ? 2 : 0);
+  };
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // It calls while nothing is pointed at.
   const calls = to === null && sails === null ? (stops.find((s) => s.open && !s.been && s.group === CALLS) ?? null) : null;

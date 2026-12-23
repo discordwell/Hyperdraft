@@ -41,6 +41,15 @@ const wide = (g: CanvasRenderingContext2D, { icon: which, n, dots = 0, of }: Tok
 };
 /** How wide so many of them are, side by side. */
 export const broad = (g: CanvasRenderingContext2D, all: readonly Token[], px: number, apart = APART): number => all.reduce((n, q) => n + wide(g, q, px).all, apart * px * Math.max(0, all.length - 1));
+/** After a number that comes on so many bays: a small mark for each, a stroke for a cut and a block for a blunt one. A turn is a round dot (asked for so, 2026-12-23). */
+export function each(g: CanvasRenderingContext2D, times: number, cuts: boolean, x: number, y: number, px: number, color: string): void {
+  const wide = 0.26 * px, step = 0.4 * px; g.save(); g.shadowBlur = 0; g.lineCap = "butt"; g.setLineDash([]);
+  for (const [more, tone] of [[0.11 * px, DARK], [0, color]] as const) for (let i = 0; i < times; i++) {
+    const at = x + 0.28 * px + step * i; if (!cuts) { g.fillStyle = tone; g.fillRect(at - more, y - 0.5 * wide - more, wide + 2 * more, wide + 2 * more); continue; }
+    g.strokeStyle = tone; g.lineWidth = 0.13 * px + 2 * more; g.beginPath(); g.moveTo(at + wide + 0.6 * more, y - 0.22 * px - more); g.lineTo(at - 0.6 * more, y + 0.22 * px + more); g.stroke();
+  }
+  g.restore();
+}
 /** The dots after a number that ends at `x`: one for each turn. */
 export function turns(g: CanvasRenderingContext2D, dots: number, x: number, y: number, px: number, color: string): void {
   for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(x + (DOT.first + DOT.next * i) * px, y + 0.06 * px, DOT.r * px, 0, 7); g.lineWidth = 0.18 * px; g.strokeStyle = DARK; g.stroke(); g.fillStyle = color; g.fill(); }

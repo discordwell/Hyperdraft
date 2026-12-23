@@ -54,7 +54,8 @@ export const steps = (): readonly Step<State>[] => [
     moves: /^(grab:a0|put):c/, also: /^put:c/, given: (s) => box(s) !== undefined && box(s)?.rib === ship(s, "f1")?.acts[0]?.rib,
     asks: (s) => (box(s) === undefined ? `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.` : "Drag it in front of the bay that is struck."),
     then: ["The container stands in front of the bay. End the turn."],
-    good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${box(s)?.n} left.`,
+    // Her hand puts it back into a cubicle then, and nothing is said of it (asked for so, 2026-12-23).
+    good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${Math.min(...s.things.map((x) => x.n))} left.`, shows: /^stow:c/,
   },
   {
     over: "Catch", state: position({ hands: ["palm", "palm", "palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 1 }] }), moves: /^grab:a\d:f1$/, given: (s) => door.ask(s).caught("f1"),
@@ -79,5 +80,5 @@ export const steps = (): readonly Step<State>[] => [
     good: (s) => hand(s, "a0")?.grip === PALM, answer: `It is back with all ${PALM}. A hand that lets go comes back fresh.`,
   },
 ];
-/** The lines of the first fight (client/fight/teach.ts) that whoever has finished the lesson has learnt. */
-export const TAUGHT: readonly string[] = ["move", "cover", "half", "caught", "fling", "wound"];
+/** The lines of the first fight (client/fight/teach.ts) that whoever has finished the lesson has learnt, and how something is stowed. */
+export const TAUGHT: readonly string[] = ["move", "cover", "half", "caught", "fling", "wound", "wreck shown"];
