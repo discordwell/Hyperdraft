@@ -289,7 +289,7 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // Regression (a station looked at without WebGL, 2026-12-23): the act's painting has its rail lower than her train stands
   // here, and her wheels hung over it.
-  const raised = near.phone ? 0 : Math.round(RAIL * box.size.h) - near.rail;
+  const raised = Math.round(RAIL * box.size.h) - near.rail;
   return { ...scene, ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1 } };
 }
 

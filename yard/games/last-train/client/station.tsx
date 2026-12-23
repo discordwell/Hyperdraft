@@ -21,10 +21,10 @@ import { fitting } from "../content/keys.ts";
 import { LOGO } from "./art.tsx";
 import { HERO, TrainBar } from "./chart.tsx";
 import { Clopper, Drawn } from "./clopper.tsx";
-import { TAGGED_HEARD, paceOf } from "./going.ts";
+import { TAGGED_HEARD } from "./going.ts";
 import type { StationLay } from "./near.ts";
 import { CARD_ASPECT, ON_PLATFORM, stationLay } from "./near.ts";
-import { WARE, comeTo, placed, useArrives } from "./near.tsx";
+import { WARE, placed } from "./near.tsx";
 import type { LtObs, Shape } from "./shape.tsx";
 import { FIG, VALUE, atStation, pageObs } from "./shape.tsx";
 import { mix } from "./sheet/draw.tsx";
@@ -54,9 +54,7 @@ export function Station(props: Props) {
   const lt = pageObs(m);
   const page = useRef<HTMLDivElement>(null);
   const says = useTip({ title: "Station", line: "Heal here, or upgrade a card." }, { page: "t:water" });
-  const card = useRef<HTMLSpanElement>(null);
   const fromShed = m.before?.inner.screen.view === "study";
-  useArrives(page, m, "station", comeTo(m) && !fromShed && !atStation(m.before!));
   useLayoutEffect(() => {
     if (!fromShed) tagged = false;
   }, []);
@@ -68,8 +66,6 @@ export function Station(props: Props) {
     tagged = true;
     sayTouch("back", { kind: "control", id: TAGGED_HEARD });
     page.current?.querySelector("[data-reader]")?.setAttribute("data-reader", "lit");
-    const pace = paceOf(m.shell);
-    if (pace > 0) card.current?.animate(TAPS, { duration: 420 * pace, easing: "ease-out" });
   };
   // Her card is as wide as the reader and half as wide again.
   const r = L.at.reader;
@@ -92,7 +88,7 @@ export function Station(props: Props) {
             <Drawn cut={READER} />
           </span>
           <Choice lt={lt} props={props} lay={L} onTake={tags} />
-          <span ref={card} aria-hidden="true" style={{ ...placed({ x: r.x + (READER_AT.x + READER_AT.w / 2) * k - w * 0.35, y: r.y + (READER_AT.y + 8) * k, w, h: w / CARD_ASPECT }), opacity: 0, pointerEvents: "none" }}>
+          <span data-taps="" aria-hidden="true" style={{ ...placed({ x: r.x + (READER_AT.x + READER_AT.w / 2) * k - w * 0.35, y: r.y + (READER_AT.y + 8) * k, w, h: w / CARD_ASPECT }), pointerEvents: "none" }}>
             <Clopper w={w} />
           </span>
         </div>
@@ -101,14 +97,6 @@ export function Station(props: Props) {
     </>
   );
 }
-
-/** Her card comes up to the reader, lies on it for the beep, and goes. */
-const TAPS: Keyframe[] = [
-  { translate: "46% 190%", rotate: "16deg", opacity: 1 },
-  { translate: "0 0", rotate: "-6deg", opacity: 1, offset: 0.3 },
-  { translate: "0 0", rotate: "-6deg", opacity: 1, offset: 0.62, easing: "ease-in" },
-  { translate: "46% 190%", rotate: "12deg", opacity: 1 },
-];
 
 /** A part of a drawing, in shares of it. */
 const within = (r: Rect, of: { readonly w: number; readonly h: number }) => ({ position: "absolute", left: `${(r.x / of.w) * 100}%`, top: `${(r.y / of.h) * 100}%`, width: `${(r.w / of.w) * 100}%`, height: `${(r.h / of.h) * 100}%` }) as const;

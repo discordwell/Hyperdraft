@@ -438,8 +438,8 @@ export const SHED: Cut = {
 
 export const CLOPPER: Cut = {
   box: "0 0 428 270",
-  of: `<clipPath id="cut-in"><rect x="6" y="6" width="416" height="258" rx="20"/>
-    </clipPath><rect x="4" y="4" width="420" height="262" rx="22" fill="${PAINT.azure}"/>
+  of: `<defs><clipPath id="cut-in"><rect x="6" y="6" width="416" height="258" rx="20"/>
+    </clipPath></defs><rect x="4" y="4" width="420" height="262" rx="22" fill="${PAINT.azure}"/>
     <g clip-path="url(#cut-in)"><path d="M0 0H428V60C330 30 190 34 96 84C60 104 24 110 0 108Z" fill="${INK.brim}" opacity="0.5"/>
     <path d="M330 0H384L250 270H196Z" fill="${INK.white}" opacity="0.12"/>
     <path d="M0 172C70 150 118 190 190 178S330 150 428 172V270H0Z" fill="${mix(INK.slate, PAINT.azure, 0.8)}"/>

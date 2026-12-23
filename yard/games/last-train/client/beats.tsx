@@ -42,7 +42,7 @@ import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, weightOf, sizeOf } from "./blow.ts";
 import { gaitOf } from "./rail/ride.ts";
-import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 /** The cue of a shot by the size of its blow. */
@@ -598,7 +598,7 @@ function leavesBeats(at: At): readonly Beat[] {
   const gift = at.before != null && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.clips + GOES.flies, at)] : [];
   const thrown = at.before?.inner.legal.some((l) => l.action.t === "travel") === false ? [] : [heard("lever.notch")];
   if (at.level === "off") return thrown;
-  return [...gift, { beat: "hold", ms: RUN.all, press: "ends" }, ...thrown, heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
+  return [...gift, { beat: "hold", ms: at.obs !== null && atStation(at.obs) ? RUN.brakes : RUN.all, press: "ends" }, ...thrown, heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
 }
 
 /** Whether the fight this step ends pays on the page that comes: a run's, and not a start's one fight. */

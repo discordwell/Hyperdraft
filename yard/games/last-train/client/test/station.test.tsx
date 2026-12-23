@@ -85,6 +85,16 @@ describe("a station", () => {
       }
   });
 
+  // Regression (a film, 2026-12-23): the copy of the page that goes had lost what its drawings name to use themselves, and
+  // the station stood flat and dark as it went (going.ts `copyOf` keeps the names in a drawing's `defs`).
+  it("keeps every name its drawings use among their defs", () => {
+    const { markup } = at(DESKS[0], "desk");
+    const kept = new Set([...markup.matchAll(/<defs>.*?<\/defs>/gs)].flatMap((d) => [...d[0].matchAll(/ id="([^"]+)"/g)].map((x) => x[1])));
+    const used = [...markup.matchAll(/url\(#([^)]+)\)/g)].map((x) => x[1]);
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((x) => !kept.has(x))).toEqual([]);
+  });
+
   it("beeps as her card is on the reader, whatever was pressed for it", () => {
     let clock = 1000;
     const hers = hand(() => clock, () => false);

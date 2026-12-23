@@ -217,7 +217,9 @@ function copyOf(el: Element): HTMLElement {
   const from = [el, ...el.querySelectorAll("*")];
   [copy, ...copy.querySelectorAll<HTMLElement | SVGElement>("*")].forEach((x, i) => {
     goesOn(from[i]!, x);
-    for (const name of NAMES) x.removeAttribute(name);
+    // What a drawing names to use itself, its light and its shade, stays named. Regression (a film, 2026-12-23): a
+    // station's tower, shed and lamp went flat and dark as the page went, for as long as it was to be seen.
+    for (const name of NAMES) if (name !== "id" || x.closest("defs") === null) x.removeAttribute(name);
   });
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;

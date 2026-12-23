@@ -41,4 +41,8 @@ export const NEAR_CSS = `
 /* What has no use there lies a step quieter than the two that have. */
 [data-aside] { filter: brightness(.88) saturate(.86); }
 [data-reader="lit"] [data-lamp] { fill: var(--game-paint-jade); }
+/* Her card: put up to the reader as it is lit, and there as the platform rolls off (going.ts goes on from where it is). */
+[data-taps] { opacity: 0; }
+[data-reader="lit"] ~ [data-taps] { opacity: 1; animation: lt-taps 90ms ease-out both; }
+@keyframes lt-taps { from { translate: 30% 130%; rotate: 14deg } to { translate: 0 0; rotate: -6deg } }
 `;
