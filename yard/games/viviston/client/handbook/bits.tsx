@@ -9,6 +9,7 @@ import { FIGHT_RULES, crewOf, entryAt, holdsBack, pieces } from "../../wiki/page
 import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
+import { EMPTY } from "../../look/holds.ts";
 import { shownOf } from "../../look/parts.ts";
 import { wanted } from "../../look/wanted.ts";
 import type { Hers } from "../../wiki/hers.ts";
@@ -140,6 +141,8 @@ const SMALL = 0.85;
 /** A part's own picture, small. */
 export function PartArt({ id, way = null, style }: { readonly id: string; readonly way?: Way | null; readonly style?: CSSProperties }) {
   const own = inHand(id);
+  // A hand with nothing in it is seen whole.
+  if (own?.src === EMPTY.src) return <span className="hb-art" style={style}><img src={own.src} alt="" style={{ objectFit: "contain" }} /></span>;
   if (own !== null) { const { w, h, pinch } = own.hand, seen = Math.min(h, SMALL * w); return <span className="hb-art" style={style}><img src={own.src} alt="" style={{ objectPosition: `50% ${h === seen ? 50 : Math.round(100 * Math.min(1, Math.max(0, (pinch.y - seen / 2) / (h - seen))))}%` }} /></span>; }
   const pic = partPicture({ id, way }), people = madeBy(id);
   return <span className="hb-art" data-bare={pic?.shows === false || undefined} data-old={pic !== null || undefined} style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
