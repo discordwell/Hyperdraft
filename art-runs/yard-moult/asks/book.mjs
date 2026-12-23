@@ -61,8 +61,22 @@ const frame = (k) => ({
   figure: `${CUT} ${LIMB}${pen(k)}`,
   thing: `${CUT} It is drawn to be seen as small as a thumbnail: few lines, a strong plain shape.`,
   card: "A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, seen close, large in the frame, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow.",
-  scene: "",
+  scene: SHAPE(k)?.words ?? "",
 })[kindOf(k)];
+/** What the pages' frames are (the pages' builder, 23 December): beside the words of an event stands a narrow upright leaf. */
+const LEAF = "An UPRIGHT picture, 2 to 3, composed for that narrow height from the start: one person or one thing fills it, WHOLE and large, standing on the lower edge, with one or two things beside it at most. Nothing that matters lies in the outer tenth at either side nor in the upper sixth.";
+const SHAPE = (k) => (k.startsWith("event/") || k === "page/shop-1" ? { size: "1024x1536", words: LEAF }
+  : k === "page/rest-1" ? { size: "1536x1024", words: "A picture 3 to 2, composed for that shape from the start, standing on the lower edge; nothing that matters in the outer tenth at either side nor in the upper sixth." }
+  : k === "page/chest-1" ? { size: "1024x1024", words: "A SQUARE picture, composed for that shape from the start: one thing, whole and large, standing on the lower edge; nothing that matters in the outer tenth at either side." }
+  : k === "page/lost" ? { size: "2048x1024", words: "A picture 2 to 1, composed for that shape from the start, whole figures, nothing that matters in the outer tenth at either side." } : null);
+/** Said anew for the new shapes, whole. */
+const ANEW = {
+  "page/shop-1": "Hamo Pask, the dealer in old plate, a broad heavy man of about fifty with a wide patient face, small eyes and grey stubble, in his own thick brown shell like a shore crab's with a canvas coat over it, a pencil behind his ear, stands behind a plank on two trestles and holds up a steelyard with a pair of old breastplates of different colours hanging from its hook; he reads the weight and not the customer. Under the plank stand a row of stoppered jars and one odd armoured boot.",
+  "page/rest-1": "Dame Gunnora Tull has lain down for the night in the open wood, on her side on the bare ground, like a cow in a field, in her shell, her crusher claw under her head for a pillow, her eyes shut, her travelling bag beside her. No tent, no blanket, no fire. A big hedge snail as long as her arm has stopped beside her feet. One tree stands behind her.",
+  "page/lost": "A shell lies on its side, ultramarine with ochre edges, split and broken open at the breast, the huge crusher claw torn off and lying a little way off; there is nobody in it. Two sexton beetles as big as dogs, black with ochre bands, true beetles, have begun to dig the ground away under one end of it, as they do with whatever is dead. Nobody else. No blood.",
+};
+/** Where the old pictures left room for words there is none now. */
+const noRoom = (p) => p.replace(/[^.]*\b(?:third|thirds|half|quarter) of the picture\b[^.]*\./g, " ").replace(/[^.]*words will stand there\./g, " ");
 const ground = (k) => (/^ground\//.test(k) ? ` ${M.ground}` : /^(page|scene|event)\//.test(k) ? ` ${M.field}` : "");
 /** Who is in it, by the old references: she, soft or hard; Loy. */
 const sheIn = (k) => k.startsWith("hero/") || /idle|soft-a/.test(JSON.stringify(OLD.get(k)?.refs ?? [])) || OLD.get(k)?.prompt.includes("Gunnora") === true;
@@ -81,10 +95,10 @@ function over(k, { as = k, more = "" } = {}) {
   const model = again ? [`../in/${as}.png`] : (old.refs ?? []).map((r) => r.replace("../in/", "../book/").replace("hero/soft-a", "hero/soft"));
   const sheets = [...(she ? [...(piece ? [] : ["../book/hero/head.png"]), ...(k === "hero/idle" || soft ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
   const refs = [...new Set([...model, ...sheets, SAMPLE])];
-  const what = again ? (isSoft(k) ? "" : k === "hero/out" ? OUT : matter(old.prompt)) : old.prompt.replace(PALE, "").replace(BEAST, BEAST).replace(said(PLATE), "Every beast in it is the real animal, very large, with no human expression.").replace(CUT, "").replace(END, "");
-  const lead = /^ground\//.test(k) ? "The FIRST reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again ? "Make the FIRST reference picture again from the beginning in another manner: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, " + (/^(foe|hero|cast)\//.test(k) ? "with an empty margin of a sixteenth of the sheet left on all four sides, also where the reference picture touches its edge or is cut by it: there the missing tip is drawn whole." : "filling the sheet the same way.") : "";
+  const what = ANEW[k] ?? (SHAPE(k) === null ? (x) => x : noRoom)(again ? (isSoft(k) ? "" : k === "hero/out" ? OUT : matter(old.prompt)) : old.prompt.replace(PALE, "").replace(BEAST, BEAST).replace(said(PLATE), "Every beast in it is the real animal, very large, with no human expression.").replace(CUT, "").replace(END, ""));
+  const lead = again && SHAPE(k) !== null && !(k in ANEW) ? "The FIRST reference picture shows who and what is meant, in another manner and another format: compose it new for this one." : /^ground\//.test(k) ? "The FIRST reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again && !(k in ANEW) ? "Make the FIRST reference picture again from the beginning in another manner: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, " + (/^(foe|hero|cast)\//.test(k) ? "with an empty margin of a sixteenth of the sheet left on all four sides, also where the reference picture touches its edge or is cut by it: there the missing tip is drawn whole." : "filling the sheet the same way.") : "";
   const seen = sheets.length > 0 ? " The picture with a head three times is the model sheet for that face; any other sheet of the same person shows how this book draws them." : "";
-  return { out: `../book/${k}.png`, size: /^ground\//.test(k) ? "2172x724" : old.size, transparent: true, refs,
+  return { out: `../book/${k}.png`, size: /^ground\//.test(k) ? "2172x724" : (SHAPE(k)?.size ?? old.size), transparent: true, refs,
     prompt: `${frame(k)} ${lead}${seen} What it is: ${what} ${who}${ground(k)} ${more} The LAST reference picture is a page of the same book and shows the manner only: the weight of the contour, the flat colour, the folds; its own faces and its red are not to be copied. ${M.hand}${kind === "card" ? ` ${END}` : ""}`.replace(/\s+/g, " ").trim() };
 }
 
@@ -108,7 +122,7 @@ const LISTS = {
     ...rest("vinegaroon", "seam-louse", "courser", "doorhead", "doorhead-open", "master-gunner", "barber-surgeon", "taster", "headsman", "petitioner", "sir-aubrey", "bet-hannaway", "kings-leg", "kings-tongue", "dowager-1", "dowager-2", "king-at-nineteen", "loy-kings-shell", "loy-hers", "loy-running", "loy-sitting", "loy-walks", "loy-gauntlet")],
   105: cards(true),
   109: cards(false),
-  106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && k !== "person/loy"),
+  106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && !["person/loy", "page/title", "page/map-1"].includes(k)),
   // The story's pictures are thought anew in scenes.mjs (113, 114), as friezes; here only what stands at an event.
   107: [...OLD.keys()].filter((k) => /^event\//.test(k)),
   108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k)),
