@@ -868,7 +868,8 @@ export function Fight(props: Props) {
           {held.hand.length > 0 && <div aria-hidden="true" style={{ position: "absolute", left: lies.row.spots[0]!.x, width: lies.row.spots.at(-1)!.x + lies.row.spots.at(-1)!.w - lies.row.spots[0]!.x, top: l.bandTop - l.hand.y, bottom: 0 }} />}
           {held.hand.map((h, i) => {
             const p = lies.row.spots[i]!, large = i === lies.at;
-            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            // A card stands where its own top says (hand-face.tsx `cardTop`): a button by itself puts a low one in its middle, under the line the others stand on.
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "flex-start" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
@@ -882,7 +883,7 @@ export function Fight(props: Props) {
               <>
                 {slim ? <HandSlim {...card} inSight={p.inSight} counts={mech?.line.worn[String(h.uid)]} /> : <HandFace {...card} upright={large} counts={mech?.line.worn[String(h.uid)]} />}
                 {stamp !== null && (slim ? <HandStamp stamp={stamp} brief left={3} top={cardTop(SLOT_MOST.h, drawn.cost) + 4} /> : <HandStamp stamp={stamp} left={4} top={stampTop(SLOT_MOST.h, drawn.cost)} />)}
-                {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(cardTop(SLOT_MOST.h, drawn.cost), slim ? p.inSight : card.w, 16)} />}
+                {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(cardTop(SLOT_MOST.h, drawn.cost), slim ? 4 : stampTop(SLOT_MOST.h, drawn.cost) - cardTop(SLOT_MOST.h, drawn.cost), slim ? p.inSight : card.w, 16)} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).

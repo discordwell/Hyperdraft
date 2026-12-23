@@ -160,7 +160,7 @@ const NARROW_PLATE = 64;
 /** What a foe's health takes of his part of the stone on a phone, as many figures as it ever has, with his Block before it and the gap after it. */
 const healthW = (f: FightLayout["foes"][number], e: EnemyView | undefined): number => (e === undefined ? 0 : Math.ceil(String(e.maxHp).length * 0.4 * foeFigures(f.plate.h, f.plate.w, true)) + 11 + (e.block > 0 ? 30 : 0));
 /** The least a landing's sign is wide beside a foe's health, with its word on it. */
-const SIGN_LEAST = 64;
+const SIGN_LEAST = 62;
 
 /** UNDO's width on a phone, a tap and a little (the shell's UndoButton), so the sticker's note stands beside it. */
 const UNDO_W = PHONE.tap + 4;
@@ -539,7 +539,7 @@ export function PhoneFight(props: Props) {
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                     <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
-                    {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(0, p.inSight, PHONE.text)} />}
+                    {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(0, 2, p.inSight, PHONE.text)} />}
                   </HandControl>
                 </div>
               </div>
