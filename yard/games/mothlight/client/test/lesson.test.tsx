@@ -19,6 +19,7 @@ import { memoryStore, writePast } from "../../../../packages/shell/src/session/s
 import { writeGuide } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
+import { WICK_TUNING } from "../../mechanics/wick.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { isDue } from "../lesson/page.tsx";
@@ -51,9 +52,21 @@ describe("the first lesson", () => {
   it("is right one way in each water, and every other way comes to an end that is wrong", () => {
     expect(steps.map(ways)).toEqual([
       { "Afterglow, First Light": false, "First Light, Afterglow": true },
-      { "End turn": false, "First Light, End turn": true, "Cocoon, End turn": true, "First Light, Cocoon, End turn": false, "Cocoon, First Light, End turn": false },
+      {
+        "End turn": false, "First Light, End turn": false, "Cocoon, End turn": false,
+        "First Light, Cocoon, End turn": true, "Cocoon, First Light, End turn": true, "Cocoon, Cocoon, End turn": true,
+        "First Light, Cocoon, Cocoon, End turn": false, "Cocoon, First Light, Cocoon, End turn": false, "Cocoon, Cocoon, First Light, End turn": false,
+      },
       { "First Light": false, "Cocoon, First Light": true },
     ]);
+  });
+
+  it("shows the Flame of the second water on the card that hits: 2 more than it did", () => {
+    let state = lesson.run(steps[1]!.state);
+    const hits = (): string | undefined => { const { screen } = engine.observe(state); return screen.view === "encounter" ? screen.hand.map((c) => /Deal (\d+)/.exec(c.text)?.[1]).find((n) => n !== undefined) : undefined; };
+    const before = Number(hits());
+    for (const what of [/^play:/, /^play:/, /^endTurn:/]) { const r = engine.step(state, engine.legal(engine.observe(state)).find((l) => what.test(l.key))!.key); if (!r.ok) throw new Error(r.reason); state = r.state; }
+    expect(Number(hits())).toBe(before + WICK_TUNING.spark);
   });
 
   it("says eight words at most, and after a wrong move something that helps", () => {
@@ -131,6 +144,7 @@ describe("the first lesson on the page", () => {
     // The foe is down, and nothing is offered for it.
     expect(draw()).not.toMatch(/data-action-key/);
     go("Next");
+    await press(/^play:/);
     await press(/^play:/);
     await press(/^endTurn:/);
     expect(store.lesson()).toMatchObject({ at: 1, good: true });

@@ -18,8 +18,8 @@ import type { MothObs, Shape } from "../engine.tsx";
 /** What the lesson reads of a water. */
 export type Water = { readonly turn: number; /** Its foe is down. */ readonly won: boolean; /** The lantern stayed lit past that. */ readonly lit: boolean; readonly flame: number; readonly hand: number; /** The fight itself, where a water begins. */ readonly fight?: GameState };
 
-/** Pip's turn with these of the ten starting cards, laid out in this order, and one of a room's foes. */
-function water(room: string, foe: number, health: number, energy: number, ...hand: readonly string[]): Water {
+/** Pip's turn, with the three energy a turn has, these of the ten starting cards laid out in this order, and one of a room's foes. */
+function water(room: string, foe: number, health: number, ...hand: readonly string[]): Water {
   const id = caseId(`moth_1_${room}`), state = newRun(game, { seed: seed(1), difficulty: "regular" }), ten = Object.values(state.run.deck);
   const cards = hand.map((key) => ten.splice(ten.findIndex((c) => c.card === cardKey(key)), 1)[0]!);
   state.run.deck = Object.fromEntries(cards.map((c) => [c.uid, c]));
@@ -27,7 +27,6 @@ function water(room: string, foe: number, health: number, energy: number, ...han
   startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error("the lesson has no fight");
   const { enc } = state.screen;
-  enc.player.energy = energy;
   enc.enemies = [Object.assign(enc.enemies[foe]!, { hp: health, maxHp: Math.max(health, enc.enemies[foe]!.maxHp) })];
   return { turn: enc.turn, won: false, lit: false, flame: 0, hand: hand.length, fight: state };
 }
@@ -43,8 +42,8 @@ function asks(first: () => string, then: string): Pick<Step<Water>, "asks" | "wr
 const steps = (): readonly Step<Water>[] => [
   {
     over: "",
-    // Three energy, as a turn has: done right it ends with 1 left, and Pip stands there with his lantern lit.
-    state: water("nets", 0, 15, 3, "wake", "beam"),
+    // Done right it ends with 1 energy left, so Pip stands there with his lantern lit.
+    state: water("nets", 0, 15, "wake", "beam"),
     ...asks(() => (byFinger() ? "Tap a card, then the fish. Order matters." : "Drag both cards onto the fish. Order matters."), "Afterglow hits harder after another card."),
     moves: /^play:/,
     given: (now) => now.won || now.hand === 0,
@@ -54,8 +53,8 @@ const steps = (): readonly Step<Water>[] => [
   },
   {
     over: "",
-    state: water("reef", 1, 27, 2, "beam", "fold"),
-    ...asks(() => "End your turn with exactly 1 energy.", "Play one card, then end your turn."),
+    state: water("reef", 1, 27, "beam", "fold", "fold"),
+    ...asks(() => "End your turn with exactly 1 energy.", "Play two cards, then end your turn."),
     moves: /^(play:|end$)/,
     // The end of the turn is all it asks for.
     given: () => false,
@@ -65,7 +64,7 @@ const steps = (): readonly Step<Water>[] => [
   },
   {
     over: "",
-    state: water("buoys", 2, 6, 3, "beam", "fold"),
+    state: water("buoys", 2, 6, "beam", "fold"),
     ...asks(() => "Fell the fish with exactly 1 energy left.", "Play Cocoon first, then fell the fish."),
     moves: /^play:/,
     given: (now) => now.won || now.hand === 0,

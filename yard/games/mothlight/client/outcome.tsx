@@ -2,20 +2,26 @@
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
-import type { GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
+import type { EncounterView, GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 import type { Placed } from "./table.tsx";
+import { HERO } from "./table.tsx";
 import { played } from "./played.ts";
+import type { TurnEnd } from "./turn-end.ts";
+import { turnEndOf } from "./turn-end.ts";
 
+/** What the play gives beside its blows: Block, health back, a status, each by its glyph. */
+type Gets = readonly { readonly glyph: string; readonly n: number }[];
 /** `lost` is null for a foe the play does not strike; `block` what it is left with, where that is not what it has. */
-type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null };
+type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null; readonly gets: Gets };
 
 export type Outcome = {
   /** Health you lose to the play itself: spines, a foe's fifth card. */
   readonly you: number;
+  readonly gets: Gets;
   readonly foes: Readonly<Record<number, Taken>>;
   /** Each foe's move as the play leaves it, by uid. */
   readonly next: Readonly<Record<number, IntentView | null>>;
@@ -44,6 +50,12 @@ export function outcomeOf(obs: object | null, key: string | null): Outcome | nul
   return mine.get(key)!;
 }
 
+/** What these plays all give and cost you alike; null where they differ. */
+export const sameFor = (all: readonly (Outcome | null)[]): Pick<Outcome, "you" | "gets"> | null => {
+  const [one] = all;
+  return one == null || all.some((x) => x === null || x.you !== one.you || JSON.stringify(x.gets) !== JSON.stringify(one.gets)) ? null : one;
+};
+
 /** What the lantern would be left with by the first of these plays that wins the fight. */
 export const wonBy = (outcomes: readonly (Outcome | null)[]): Outcome["won"] => outcomes.find((x) => x !== null && x.won !== null)?.won ?? null;
 
@@ -54,21 +66,55 @@ function tried(state: GameState, key: string): Outcome | null {
   if (r === null || !r.ok) return null;
   const events = flat(r.events);
   const end = events.findIndex(unseen);
-  const foes: Record<number, { lost: number | null; falls: boolean; block: number | null }> = {};
-  const on = (uid: number) => (foes[uid] ??= { lost: null, falls: false, block: null });
+  const foes: Record<number, { lost: number | null; falls: boolean; block: number | null; gets: Map<string, number> }> = {};
+  const on = (uid: number) => (foes[uid] ??= { lost: null, falls: false, block: null, gets: new Map() });
   let you = 0;
+  const mine = new Map<string, number>(), add = (to: Map<string, number>, glyph: string, n: number) => to.set(glyph, (to.get(glyph) ?? 0) + n);
   for (const e of end < 0 ? events : events.slice(0, end)) {
     if (e.e === "hit" && e.target.unit === "enemy") on(e.target.uid).lost ??= 0;
     if (e.e === "hp" && e.delta < 0) {
       if (e.unit.unit === "player") you -= e.delta;
       else on(e.unit.uid).lost = (on(e.unit.uid).lost ?? 0) - e.delta;
     }
+    if (e.e === "hp" && e.delta > 0 && e.unit.unit === "player") add(mine, "health", e.delta);
     if (e.e === "block" && e.unit.unit === "enemy") on(e.unit.uid).block = e.after;
+    if (e.e === "block" && e.unit.unit === "player") add(mine, "guard", e.delta);
+    if (e.e === "status") add(e.unit.unit === "player" ? mine : on(e.unit.uid).gets, e.status, e.delta);
     if (e.e === "defeated") on(e.enemy).falls = true;
   }
   const page = observe(g, r.state).screen;
   const wins = end < 0 && events.some((e) => e.e === "encounterEnded" && e.result === "victory");
-  return { you, foes, next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, won: wins ? leftBy(r.state) : null };
+  const listed = (of: ReadonlyMap<string, number>): Gets => [...of].flatMap(([glyph, n]) => (n > 0 ? [{ glyph, n }] : []));
+  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, won: wins ? leftBy(r.state) : null };
+}
+
+/** The turn's end as a play would leave it: what it would cost, and the fight as it would stand. */
+export type After = { readonly turnEnd: TurnEnd | null; readonly enc: EncounterView; readonly hp: number };
+const ends = new WeakMap<object, Map<string, After | null>>();
+
+/** What ending the turn would come to after every one of these plays, where they all come to the same; null where they do not, and for none. */
+export function afterAll(obs: object | null, keys: readonly string[]): After | null {
+  const all = keys.map((key) => afterPlay(obs, key)), [one] = all;
+  return one == null || all.some((x) => JSON.stringify(x?.turnEnd) !== JSON.stringify(one.turnEnd) || x?.enc.energy !== one.enc.energy || x.enc.statuses.grit !== one.enc.statuses.grit) ? null : one;
+}
+
+function afterPlay(obs: object | null, key: string): After | null {
+  const state = obs === null ? undefined : states.get(obs);
+  if (obs === null || state === undefined) return null;
+  const mine = ends.get(obs) ?? ends.set(obs, new Map()).get(obs)!;
+  if (!mine.has(key)) mine.set(key, ended(state, key));
+  return mine.get(key)!;
+}
+
+function ended(state: GameState, key: string): After | null {
+  const g = played(state), legal = legalAction(g, state, key);
+  const r = legal === null || legal.action.t !== "play" ? null : step(g, state, legal.action);
+  if (r === null || !r.ok || r.state.screen.screen !== "encounter") return null;
+  // A card it draws is not known yet, so whatever that one does in the hand is not said.
+  const drawn = new Set(flat(r.events).flatMap((e) => (e.e === "cardMoved" && e.to === "hand" && e.from === "unseen" ? [e.card] : [])));
+  const { screen } = r.state, { enc } = screen, known = { ...r.state, screen: { ...screen, enc: { ...enc, piles: { ...enc.piles, hand: enc.piles.hand.filter((h) => !drawn.has(h.uid)) } } } };
+  const turnEnd = turnEndOf(known), page = observe(g, known).screen;
+  return turnEnd === null || page.view !== "encounter" ? null : { turnEnd, enc: page, hp: known.run.hp };
 }
 
 function leftBy(state: GameState): Outcome["won"] {
@@ -76,15 +122,16 @@ function leftBy(state: GameState): Outcome["won"] {
   return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
-/** What a play would take, over the plate it takes it from; and beside it the Block it would leave there. */
-export function Loss({ at, lost, falls = false, block = null }: { readonly at: Placed } & Partial<Taken>) {
+/** What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to Pip with a plus). */
+export function Loss({ at, lost, falls = false, block = null, gets = [] }: { readonly at: Placed } & Partial<Taken>) {
   const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
   const left = block !== null && (block > 0 || lost === 0) && !falls ? block : null;
-  if (words === "" && left === null) return null;
+  if (words === "" && left === null && gets.length === 0) return null;
   return (
     <span data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
       {words !== "" && <span>{words}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
+      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n}</span>)}
     </span>
   );
 }
