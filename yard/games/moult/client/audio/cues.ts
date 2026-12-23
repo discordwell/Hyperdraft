@@ -8,7 +8,6 @@ import type { ActionCardDef, CardDef, GameEvent } from "../../../../packages/cor
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { MANNER } from "../book/manner.ts";
 import { MOULT as MOULT_MS } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
@@ -19,8 +18,6 @@ import type { SoundName } from "./table.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
-/** The page is a leaf of the bestiary: a heavy blow knocks gold off it, and the dead are scraped off with a knife. */
-const LEAF = MANNER.book !== null;
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Event<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Within = readonly Block<GameEvent>[];
@@ -263,7 +260,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       if (e.how === "fled") return foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3 }];
       // As it lies there: company.ts SCRAPES_MS, from a moment after it is down. Of several at once, the first two.
       const dead = (within[0] === undefined ? [] : flat(within[0])).filter((x) => x.e === "defeated" && x.how === "killed").indexOf(e);
-      const scraped: Ask[] = LEAF && dead < 2 ? [{ sound: "scraped", after: Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
+      const scraped: Ask[] = dead < 2 ? [{ sound: "scraped", after: Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
       if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe, 1), dip: 12, alone: 4200 }, ...scraped];
       return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size), dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
@@ -284,7 +281,7 @@ function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") {
-    const e = cue.event, gold: readonly Ask[] = LEAF && e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
+    const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
     const asks = [...ofEvent(e, cue.within, at), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
