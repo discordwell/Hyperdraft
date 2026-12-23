@@ -102,6 +102,15 @@ describe("one the game's own drawing brings to its place", () => {
     expect(d.present(5001)).toContain("e2");
   });
 
+  // Regression (filmed in Last Train, 2026-12-23): his crane came to the scene after him and moved his place, and his plates stood there two seconds before he did.
+  it("is there no sooner for another that comes after it and moves its place, and that one is there with it", () => {
+    const { d } = brings(2000);
+    const all = scene([{ id: "e1", x: DOOR }, { id: "e2", x: PLACE - 90 }, { id: "e3", x: PLACE + 60 }]);
+    d.place({ ...all, figures: all.figures.map((f): StageFigure => (f.id === "e1" ? f : { ...f, comes: 2000 })) }, 3400, true);
+    for (let t = 3400; t < 5000; t += 16) expect([d.rigs.get("e2")!.slot.at(t), d.present(t)]).toEqual([PLACE - 90, ["e1", "hero"]]);
+    expect(d.present(5001)).toEqual(["e1", "e2", "e3", "hero"]);
+  });
+
   it("stands there at once when the scene says no more that it comes", () => {
     const { d, at } = brings(2000);
     expect(d.present(3500)).not.toContain("e2");

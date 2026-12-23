@@ -162,7 +162,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, stage, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id));
-    if (own !== null && arrival.comes(f.id)) return arrival.carry(own, travel.clock);
+    if (own !== null && arrival.comes(f.id, travel.clock)) return arrival.carry(own, travel.clock);
     if (own === null) return null;
     const c = bearing.carry(f, own, stage, foes());
     return travel.dying ? { ...c, dx: c.dx - travel.ahead * scaleNow() } : c;

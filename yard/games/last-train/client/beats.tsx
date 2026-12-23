@@ -593,6 +593,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "arrived":
       // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
       // Yard Bull slid in from the right, through the whole train, to his gate in front of it.
+      // An act's boss and what is his are brought by the scenery, all at once (rail/arrival.ts).
+      if (at.view.inner.encounter?.turn === 0 && at.obs?.inner.screen.view === "encounter" && BOSSES.has(at.obs.inner.screen.case.id as string)) return [];
       // The Devil gets up where his horse threw him.
       return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right", ...(String(g.def) === "devil_aboard" ? { by: { pose: "hit", ms: UP_AGAIN_MS } } : {}) }];
     case "defeated": {

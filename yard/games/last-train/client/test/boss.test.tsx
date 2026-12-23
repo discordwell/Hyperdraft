@@ -2,12 +2,14 @@
 // waited for, he goes and is seen to go before the page turns, words go with who said them, and a run lost ends with a
 // train that stands.
 
+import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
@@ -15,10 +17,13 @@ import { card, fight as fightId } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
 import { comingOf } from "../arrival.ts";
 import { client } from "../index.tsx";
+import { Arrival } from "../rail/arrival.ts";
 import { valueAt } from "../rail/falls.ts";
+import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
 import type { Shape } from "../shape.tsx";
+import { ART } from "../shape.tsx";
 
 class RunningClock extends ManualClock {
   override frozen(): boolean {
@@ -108,6 +113,35 @@ describe("words go with who said them", () => {
     const dogs = [{ uid: 1, name: "Heeler" }, { uid: 2, name: "Heeler" }];
     expect(openingStands(fightId("a1_heelers") as string, dogs, new Set([2]))).toBe(true);
     expect(openingStands(fightId("a1_heelers") as string, dogs, new Set([3]))).toBe(false);
+  });
+});
+
+describe("a boss on his way", () => {
+  const VIEW = { left: 0, right: 1700, top: 0, bottom: 500, width: 1700, height: 500 } as unknown as SceneryView;
+  const STANDS = { mirror: false, dx: 0, dy: 0, turn: 0 } as unknown as Carry;
+  const figure = (id: string, x: number): StageFigure => ({ id, art: ART.foe("hangman"), feet: { x, y: 400 }, height: 200, comes: 4000 }) as unknown as StageFigure;
+
+  // Regression (filmed, 2026-12-23): the fight's page drew its scene anew while he stood beside her, and he drove up from behind a second time.
+  it("comes once, however often the scene is drawn while he is said to come", () => {
+    const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+    const he = figure("e1", 900);
+    const off = (clock: number): number => a.carry(STANDS, clock).dx;
+    a.place("train", [he], VIEW, 1000, true);
+    expect(off(1000)).toBeGreaterThan(500);
+    // What is his comes a moment after him: it is the same coming.
+    a.place("train", [figure("e1", 800), figure("e2", 1200)], VIEW, 1400, true);
+    expect([a.comes("e2" as FigureId, 1400), off(4990) < 5, off(5000)]).toEqual([true, true, 0]);
+    a.place("train", [figure("e1", 800), figure("e2", 1200)], VIEW, 5900, true);
+    expect([a.comes("e1" as FigureId, 5900), off(5900)]).toEqual([false, 0]);
+  });
+
+  it("is there within a fifth of a second of a press, without a jump", () => {
+    const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+    a.place("train", [figure("e1", 900)], VIEW, 0, true);
+    const far = a.carry(STANDS, 1500).dx;
+    a.place(null, [{ ...figure("e1", 900), comes: undefined } as unknown as StageFigure], VIEW, 1500, true);
+    expect(a.carry(STANDS, 1500).dx).toBeCloseTo(far);
+    expect(a.carry(STANDS, 1700).dx).toBe(0);
   });
 });
 

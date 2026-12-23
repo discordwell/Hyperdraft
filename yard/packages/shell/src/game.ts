@@ -877,8 +877,8 @@ export type StageFigure = {
   readonly was?: FigureId;
   /**
    * The game's own drawing brings it to its place (`Scenery.carry`), and it is there once this long has gone by since it
-   * came to the scene, in ms: its plate and all that waits for it (`Views.waits`) wait until then. A scene that says it
-   * no more has it there at once. With motion off it stands there from the first. Absent: it walks in.
+   * came to the scene, in ms: its plate and all that waits for it (`Views.waits`) wait until then. One that comes to the
+   * scene while others are on their way is there with them. A scene that says it no more has it there at once. With motion off it stands there from the first. Absent: it walks in.
    */
   readonly comes?: number;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */

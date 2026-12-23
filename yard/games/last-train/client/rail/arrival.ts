@@ -18,6 +18,8 @@ const THERE_MS = 170;
 const SEEN = { train: 0.5, rides: 0.62 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
+/** Until this share of the time he is still far enough off that his place may move. */
+const SETTLES = 0.5;
 /** The turns of a town's wheels that heave it on, on the beat they are heard at (audio/roll.ts `comes`): when each begins and ends, and how much of the way is left after it. */
 const HEAVES = [
   { from: 0.53, to: 0.7, left: 0.52 },
@@ -77,18 +79,24 @@ export class Arrival {
   place(how: Comer | null, foes: readonly StageFigure[], view: SceneryView, clock: number, moving: boolean): void {
     const due = foes.filter((f) => f.comes !== undefined);
     if (how === null || due.length === 0 || !moving) return this.there(clock);
-    if (this.on !== null && due.every((f) => this.on!.who.has(f.id))) return;
     const first = Math.min(...due.map((f) => f.feet.x - 0.5 * f.height * aspectOf(f.art)));
+    const who = new Set(due.map((f) => f.id));
+    const far = view.right + 30 - first;
+    // What is his comes to the scene after him, a step of the replay later, and moves his place: it is one coming. He who
+    // is there has come, however long the scene goes on saying so.
+    if (this.on !== null) {
+      if (clock - this.on.at < SETTLES * this.on.ms) this.on = { ...this.on, who, far };
+      return;
+    }
     this.felt = 0;
-    this.on = { how, who: new Set(due.map((f) => f.id)), at: clock, ms: Math.max(...due.map((f) => f.comes!)), far: view.right + 30 - first, ended: null };
+    this.on = { how, who, at: clock, ms: Math.max(...due.map((f) => f.comes!)), far, ended: null };
   }
 
   /** He is there now, from wherever he is. */
   private there(clock: number): void {
     const { on } = this;
     if (on === null || on.ended !== null) return;
-    if (clock - on.at >= on.ms) this.on = null;
-    else on.ended = { at: clock, left: this.leftAt(clock) };
+    if (clock - on.at < on.ms) on.ended = { at: clock, left: this.leftAt(clock) };
   }
 
   clear(): void {
@@ -110,14 +118,13 @@ export class Arrival {
   }
 
   /** Whether `who` is on his way. */
-  comes(who: FigureId): boolean {
-    return this.on?.who.has(who) === true;
+  comes(who: FigureId, clock: number): boolean {
+    const { on } = this;
+    return on !== null && on.who.has(who) && (on.ended === null ? clock - on.at < on.ms : clock - on.ended.at < THERE_MS);
   }
 
   carry(base: Carry, clock: number): Carry {
-    const far = this.leftAt(clock);
-    if (this.on !== null && ((this.on.ended !== null && clock - this.on.ended.at >= THERE_MS) || (this.on.ended === null && clock - this.on.at >= this.on.ms + 400))) this.on = null;
-    return this.on === null ? base : { ...base, dx: base.dx + far * this.on.far };
+    return this.on === null ? base : { ...base, dx: base.dx + this.leftAt(clock) * this.on.far };
   }
 
   /** The heaves of a town's wheels since the last frame: the ground gives under each. */

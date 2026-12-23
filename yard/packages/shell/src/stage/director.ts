@@ -662,8 +662,8 @@ export class Director {
   private readonly walking = new Map<FigureId, { readonly x: number; readonly y: number; readonly grow: number }>();
   /** Those who ride and are placed at another size, each with how much larger they are drawn than they are to be (`place`). */
   private readonly resized = new Map<Rig, number>();
-  /** Those the game's own drawing brings to their places (`brought`), for as long as the scene says it does. */
-  private readonly coming = new Set<FigureId>();
+  /** Those the game's own drawing brings to their places (`brought`), for as long as the scene says it does, each with when it is there. */
+  private readonly coming = new Map<FigureId, number>();
   /** Light unless the player chose lively; off is `reduced`. */
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
@@ -864,6 +864,9 @@ export class Director {
       return;
     }
     if (f.comes === undefined && this.coming.delete(f.id)) r.slot.place(r.slot.final());
+    // Its place may change while it is brought there: the row makes room for the next that comes.
+    const due = this.coming.get(f.id);
+    if (due !== undefined && t < due && r.slot.final() !== x) this.brought(r, x, t, due - t);
     const was = r.art, fought = r.kind === "fighter";
     this.name(r, f);
     if (r.kind !== "fighter") {
@@ -1198,13 +1201,18 @@ export class Director {
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
-  /** The game's own drawing brings it to its place (`StageFigure.comes`): it stands there once that is over, and moves nothing itself. */
+  /**
+   * The game's own drawing brings it to its place (`StageFigure.comes`): it stands there once that is over, and moves
+   * nothing itself. One that comes to the scene after others on their way comes with them.
+   */
   private brought(r: Rig, x: number, t: number, ms: number): void {
     r.slot.place(x);
     if (this.reduced) return;
-    this.coming.add(r.who);
-    r.slot.to(t, ms, x, ease.linear);
-    r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+    const others = [...this.coming.values()].filter((at) => at > t);
+    const due = others.length > 0 ? Math.max(...others) : t + ms;
+    this.coming.set(r.who, due);
+    r.slot.to(t, due - t, x, ease.linear);
+    r.pool.set(t, 0).to(due - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   /** It comes in by a move of its own (`OwnMove`) from its place, and stands there once that is over, as one that walked in. */
