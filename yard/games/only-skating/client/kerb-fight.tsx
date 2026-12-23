@@ -105,12 +105,14 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
       <KerbStone iron={iron} stone={stone} joint={l.hero.plate.w} />
+      <div data-goes="all-out" style={{ display: "contents" }}>
       {l.line.x > 100 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
       <div style={{ position: "absolute", left: after, width: W - after - s.edge, top: 0, height: iron, display: "flex", alignItems: "center", gap: phone ? 0 : 10 }}>
         {props.signs}
         <span style={{ flex: 1 }} />
         {form !== "row" && <Owed o={o} s={s} wide={wide} />}
         <PartsRow o={o} pops={m.pops ?? []} px={Math.min(s.part, iron - 8)} wide={Math.max(60, wide - owes)} />
+      </div>
       </div>
       <div style={{ position: "absolute", left: 0, top: iron, width: l.hero.plate.w, height: stone }}>
         <ShellRunBar
