@@ -188,7 +188,7 @@ describe("F8: the keepsakes that change a card change its face, and Mossy Cairn'
   });
 
   it("Mason's Plumb: Raise the Fold's face counts from one other wall", () => {
-    expect([face("fold", []).includes("with two others,"), face("fold", ["masonplumb"]).includes("with one other,")]).toEqual([true, true]);
+    expect([face("fold", []).includes(" with two others:"), face("fold", ["masonplumb"]).includes(" with one other:")]).toEqual([true, true]);
   });
 
   it("Dovetail Gauge: a wall's face says it counts as a Cairn", () => {

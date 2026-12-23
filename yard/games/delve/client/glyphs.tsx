@@ -75,6 +75,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The fang: the caves' things, starved in the dark.
   ravenous: { svg: inked(FANG, INK.paper) + flat(10.8, 2.4, 2.4, 6, INK.rose), title: "Ravenous" },
   reach: { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + line("M2.2 20C3 3.4 19 3.4 20.4 15.4", 3.2, INK.hit) + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "Passes walls" },
+  // Out of a hole in the rock, toward her: what comes from behind (2026-12-23, as asked: "its own sign").
+  behind: { svg: inked("M1.2 21.6V7.2L4.8 2.4H12L15.6 7.2V21.6Z", INK.stone) + flat(4.2, 7.2, 8.4, 13.2, INK.key) + line("M7.2 13.8H21", 3.2, INK.hit) + line("M16.8 9L21.6 13.8L16.8 18.6", 3.2, INK.hit), title: "From behind" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
   stretch: { svg: block(1.6, 7.2, 6.4, 6.4, INK.stone) + block(8.8, 7.2, 6.4, 6.4, INK.stone) + block(16, 7.2, 6.4, 6.4, INK.stone) + line("M2.4 18.6H21.6", 2.6, INK.hit), title: "Each block of your longest stretch" },
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },

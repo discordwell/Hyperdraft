@@ -4,9 +4,9 @@
 // Gatepost's `unbatter` and Buttress's `hitBack` are read where a foe's hit meets the walls (course/index.ts), through
 // `unbattered` and `hitBacks` here.
 //
-// Health a card gives a wall, by these ops or by being laid next to it under a Fold (work.ts `liftWalls`), is one gain
-// (`gain`): while a Fold stands the wall strikes the Fold's foe for it, and a Rampart gives Wren that much Guard (S16
-// `guards`). What a wall gains by its own fire strikes nothing.
+// Health a card gives a wall, by these ops or by being laid to its left under a Fold (work.ts `liftWalls`), is one gain
+// (`gain`), and a Rampart gives Wren that much Guard (S16 `guards`). No gain strikes a foe (2026-12-23): under a Fold it is
+// the wall to a card's left that hits (`foldHits`), and it gains nothing by it.
 
 import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, Where, Who, WorkPort } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
@@ -30,24 +30,17 @@ const STRIKES_BESIDE = 0.6;
 /** A wall that stands on the course now: on a block, not flat, with health (what a foe's hit meets, index.ts). */
 const stands = (b: Built, data: (card: string) => CourseCardData): boolean => onCourse(b) && b.health > 0 && data(b.card).wall !== undefined;
 
-/** Whom the Fold standing has every wall strike for the health cards give it; null while no Fold stands. */
-function foldWho(c: CourseState, data: (card: string) => CourseCardData): Who | null {
-  for (const b of c.built) {
-    if (!onCourse(b)) continue;
-    const op = data(b.card).ops.find((o) => o.op === "foldMend");
-    if (op !== undefined && op.op === "foldMend") return op.who;
-  }
-  return null;
-}
-
-/** A card gives a standing wall `amount` health now: said, struck for while a Fold stands (at every foe where the wall is the card after a Cast the Light), and guarded for by a Rampart. */
+/** A card gives a standing wall `amount` health now: said, and guarded for by a Rampart. */
 export function gain(x: WorkCtx, w: Built, amount: number): void {
   if (amount <= 0) return;
   w.health += amount;
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
   if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
-  const who = foldWho(x.c, x.r.data);
-  if (who !== null) wallHits(x, w, x.foes(x.w.spread[w.at] === true ? "every" : who, w), amount);
+}
+
+/** Under a Fold a wall hits `who` for `amount`, for a card laid to its right: every foe where the wall is the card after a Cast the Light. It keeps its health. */
+export function foldHits(x: WorkCtx, w: Built, who: Who, amount: number): void {
+  wallHits(x, w, x.foes(x.w.spread[w.at] === true ? "every" : who, w), amount);
 }
 
 /**
@@ -64,9 +57,6 @@ function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number,
     if (x.port.over()) return;
   }
 }
-
-/** HP a mend of `amount` on each of `walls` yields at the leaf: health against the coming hit, and the Fold's strike. */
-const mendWorth = (r: Reading, total: number): number => Math.min(total, r.b.threat) + (r.fold === null ? 0 : FOE_HP_AT_LEAF * total * Math.min(1, r.b.foes));
 
 /** The walls standing where a thing's word reaches, at the leaf. */
 const wallsAt = (where: Where, thing: Built, r: Reading): Built[] => r.c.built.filter((w) => stands(w, r.data) && onCourse(thing) && reachesBlock(where, thing, w.at));
@@ -108,7 +98,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     words: (op, s) => (op.at === "all" ? `every wall gains ${s.n(op.size)} health` : `${op.at === "next" ? "if the next card is a wall, it gains" : "walls to its right gain"} ${s.n(op.size)} health each Work`),
     worth: (op, _n, thing, r) => {
       const walls = op.at === "all" ? r.c.built.filter((w) => stands(w, r.data)) : wallsAt(op.at, thing, r);
-      return mendWorth(r, walls.length * sizeAt(r.t, op.size, thing.tier));
+      return Math.min(walls.length * sizeAt(r.t, op.size, thing.tier), r.b.threat);
     },
     scales: () => [WALLS_SCALE],
   },

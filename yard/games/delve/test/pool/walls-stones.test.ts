@@ -280,7 +280,7 @@ describe("Through-Stone and Claim Cairn", () => {
   });
 });
 
-/** Walls on blocks 0, 1 and 2, and a Fold after them: under it every wall hits the front foe for what cards give it. */
+/** Walls on blocks 0, 1 and 2. */
 const WALLS: readonly Put[] = [wall(0, 10), wall(1, 20), wall(2, 30)];
 const gains = (b: Board, was: readonly Put[]): number => was.reduce((a, [, at, x]) => a + (b.health(at)! - x!.health!), 0);
 
@@ -302,28 +302,29 @@ describe("Staggered Stones", () => {
   });
 });
 
-describe("with Raise the Fold standing, every wall hits the front foe for all a card gives it, and for none of its own gain", () => {
+// 2026-12-23: under a Fold a wall hits for the card laid to its right, and for no health it gains (it hit for all a card gave it).
+describe("with Raise the Fold standing, a wall hits for none of the health a card gives it", () => {
   const FOLD: Put = ["fold", 3, { health: 40 }];
   const ALL = [...WALLS, FOLD];
-  type Case = { readonly name: string; readonly row: readonly Put[]; readonly standing?: readonly Put[] };
+  type Case = { readonly name: string; readonly row: readonly Put[]; readonly standing?: readonly Put[]; /** What the wall to the card's left hits for. */ readonly hits?: number };
   const CASES: readonly Case[] = [
     { name: "staggered", row: [["staggered", 5]] },
     { name: "raisecourse", row: [["raisecourse", 5]] },
     { name: "gatepost laid before them", row: [["gatepost", 0]], standing: [wall(1, 10), wall(2, 20), FOLD] },
-    { name: "niche between them, a light lit", row: [["niche", 1]], standing: [wall(0, 10), wall(2, 20), FOLD, ["waymark", 6]] },
+    { name: "niche between them, a light lit", row: [["niche", 1]], standing: [wall(0, 10), wall(2, 20), FOLD, ["waymark", 6]], hits: 3 * M(1) },
     { name: "counting stones, the fourth a Raise a Course", row: [["raisecourse", 5]], standing: [...WALLS, FOLD, ["counting", 4, { n: 3 }]] },
   ];
-  it.each(CASES)("$name", ({ row, standing = ALL }) => {
+  it.each(CASES)("$name", ({ row, standing = ALL, hits = 0 }) => {
     const lift = (t: number) => press(row.map(([k, at], i): Put => [k, at, { tier: i === row.length - 1 ? t : 1 }]), { standing });
     for (const t of TIERS) {
       const b = lift(t);
       const walls = standing.filter(([k]) => k === "wall" || k === "fold");
-      expect([t, b.hurt[0]]).toEqual([t, gains(b, walls) - walls.length * M(1)]);
-      expect(b.hurt[0]).toBeGreaterThan(0);
+      expect([t, b.hurt[0]]).toEqual([t, hits]);
+      expect(gains(b, walls)).toBeGreaterThan(walls.length * M(1));
     }
   });
-  it("a Buttress laid apart from them gives them nothing, so they hit for nothing", () => {
-    expect(press([["buttress", 5]], { standing: ALL }).hurt[0]).toBe(0);
+  it("a card laid apart from them has none hit, and one laid to the Fold's right has the Fold hit", () => {
+    expect([press([["buttress", 5]], { standing: ALL }).hurt[0], press([["buttress", 4]], { standing: ALL }).hurt[0]]).toEqual([0, 6 * M(1)]);
   });
   it("Topple throws every wall but the Fold, and Rebuild brings each back once", () => {
     const b = press([["topple", 5]], { standing: [...ALL, ["rebuild", 6]] });

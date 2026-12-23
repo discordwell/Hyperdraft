@@ -58,6 +58,7 @@ import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, mapGlyphs, placeOf
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
+import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, RunCounts, Shape } from "./shape.tsx";
@@ -1384,7 +1385,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const on = props.k === null ? null : [props.k as string];
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (
-    <span className="col" data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
+    <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
       <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
         <ActionButton actionKey={props.k} tip={tip} style={bare}>
           <span style={{ position: "relative", display: "block" }}>
@@ -1589,6 +1590,7 @@ function EventPage(props: Props) {
             <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
               <Named text={ev.said ?? ""} story />
             </p>
+            <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
             <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
               Go on
             </ActionButton>

@@ -195,9 +195,9 @@ export type TodayOp =
    */
   | { readonly op: "edgeTier"; readonly count: typeof EDGES; readonly at?: "next" }
   /**
-   * Raise the Fold (synthesis 2.4, 6.1, promise 28; 2026-12-22): while it stands on the course, not flat, each card laid
-   * next to a wall gives it `foldGives` times the Fold's own M, and the walls hit `who` for the health cards give them;
-   * `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
+   * Raise the Fold (synthesis 2.4, 6.1, promise 28; 2026-12-23): while it stands on the course, not flat, each card laid
+   * to the left of a wall mends it by `foldGives` times the Fold's own M, and one laid to its right has it hit `who` for as
+   * much; `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
    * walls). It grows by nothing (`SpikeData.grows` 0).
    */
   | { readonly op: "foldMend"; /** Null under a deal whose walls strike nobody (course/deals.ts `harmless`). */ readonly who: Who | null; readonly count: FeedKind; readonly from: number }
@@ -485,9 +485,16 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
 /**
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
  * `reach` passes walls. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest
- * unbroken stretch (course/foes/eel.ts).
+ * unbroken stretch (course/foes/eel.ts). `behind` (2026-12-23) is on no move of the content: the course puts it on a
+ * blow while a part of it comes from behind Wren (course/behind.ts).
  */
-export type HitFlag = "batter" | "reach" | "stretch";
+export type HitFlag = "batter" | "reach" | "stretch" | "behind";
+
+/**
+ * The hole behind Wren (course/behind.ts), from a fight's first turn: the turn blows start to come from it, the part of
+ * each, the boards still over it (2, 1, then 0 while they come), and all of that in a line.
+ */
+export type BehindView = { readonly from: number; readonly part: number; readonly boards: number; readonly says: string };
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 
@@ -1052,6 +1059,7 @@ export const COURSE_EVENTS = {
   spent: "ore was spent from the pack (n: the ore)",
   short: "the pack held too little ore for what a card spends, so it did nothing (n: the ore the pack held; about: the card and its block)",
   healed: "Wren mended (n: the health)",
+  behind: "a part of the foe's hit that follows comes from behind Wren, past her walls (n: how much, before her Guard; about: the foe)",
   revealed: "every foe's next move shows this turn (n: the foes)",
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
@@ -1160,6 +1168,12 @@ export type CourseTuning = {
   readonly wallsFirst: boolean;
   /** How many times as hard a `batter` hit strikes walls. */
   readonly batter: number;
+  /**
+   * Blows from behind (2026-12-23; course/behind.ts), by act, on Hard and at no boss: the turn of a fight they start on (0:
+   * never), and the part of each blow that comes from there, from 0 to 1.
+   */
+  readonly behindFrom: readonly number[];
+  readonly behindPart: readonly number[];
   /** Blocks a spike keeps (LN23 (3): 2 is a cost of another kind than noise). */
   readonly spikeWidth: number;
   /** The seam's metal by place, as a tier (2.9). */

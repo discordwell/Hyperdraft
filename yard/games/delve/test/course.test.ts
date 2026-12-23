@@ -948,8 +948,8 @@ describe("promises 1 and 7 through the engine", () => {
 const foeHits = (events: readonly EventBlock[]): number[] => flat(events).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 
 /**
- * 9.0's mason (seed 2's rows; three drystone walls under a bluesilver Fold: a card laid next to a wall gives it 6 times
- * 8, 48), on the fixture's caves fight against the Great Tor, whose 999 health keeps
+ * 9.0's mason (seed 2's rows; three drystone walls under a bluesilver Fold: a card laid next to a wall mends it, or has it
+ * hit, for 6 times 8, 48), on the fixture's caves fight against the Great Tor, whose 999 health keeps
  * the fight going. The deck is what the rows lay: three bluesilver walls, a bluesilver Fold, Mattock and Chisel, and a
  * Swing Through, seven cards on a five-block course, so every one is in hand. Turn 1 lays two walls, the Mattock and
  * the Chisel; turn 2 the Fold, a Swing Through and the third wall under it; turn 3 a Swing Through before that wall.
@@ -996,15 +996,15 @@ function smith(game: Game = fixture) {
 }
 
 describe("promises 28 and 29 through the engine: 9.0's mason and smith, under round 6 and LN92", () => {
-  // The Fold laid on block 3 gives the wall to its left 24 (two other walls); the Swing Through next to the Fold gives it
-  // 24; the third wall has nothing standing next to it. On turn 3 the Swing Through stands between the Fold and the third
-  // wall and gives each 48.
-  it("promise 28: the mason's turns: the Fold laid lifts the wall beside it, the Swing Through the Fold; with three walls the Swing Through between two gives each 48", () => {
+  // The Fold laid on block 3 has the wall to its left hit for 24 (two other walls), and the Swing Through to the Fold's
+  // right has the Fold hit for 24. On turn 3 the Swing Through stands between the Fold and the third wall: the Fold hits for
+  // 48 and the wall is mended 48.
+  it("promise 28: the mason's turns: the Fold laid has the wall to its left hit, the Swing Through the Fold; with three walls the Swing Through between two has one hit for 48 and mends the other 48", () => {
     const { hits, events } = mason();
-    expect(hits).toEqual([[18, 8], [24, 24], [48, 48]]);
+    expect(hits).toEqual([[18, 8], [24, 24], [48]]);
     // Each wall mends its own 8 at each fire, and strikes for none of it: the third fires twice after the Swing Through.
-    expect(events[1]!.filter((e) => /^(built|rang|mended)/.test(e))).toEqual(["mended:8", "mended:8", "built:1", "rang:1", "mended:24", "mended:24", "built:1", "mended:8"]);
-    expect(events[2]!.filter((e) => e.startsWith("mended"))).toEqual(["mended:8", "mended:8", "mended:8", "mended:48", "mended:48", "mended:8", "mended:8"]);
+    expect(events[1]!.filter((e) => /^(built|rang|mended)/.test(e))).toEqual(["mended:8", "mended:8", "built:1", "rang:1", "built:1", "mended:8"]);
+    expect(events[2]!.filter((e) => e.startsWith("mended"))).toEqual(["mended:8", "mended:8", "mended:8", "mended:48", "mended:8", "mended:8"]);
   });
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided since A3 r1 ("whole";
@@ -1301,7 +1301,7 @@ describe("the course's words: a card's text from its course data, and the course
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a tier. Digs to the right make no noise.",
       temper: "Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 when laid or lifting. The forge can't raise it.",
-      fold: "Wall 10, +5 each fire. Lies flat. Each card laid beside a wall gives it 5, 15 with two others, 30 with three, and more after. Walls hit for what cards give. Noise 1.",
+      fold: "Wall 10, +5 each fire. Lies flat. Cards beside walls give 5, 15 with two others: left mends, right hits. Noise 1.",
       // A3 r2 (the true-text C3, C5): the ore hits are one hit a dig, and the loose ore says its noise.
       lode: "Hit every foe for 3, +3 each fire. Shake 1 ore loose. Each dig hits every foe for 3 an ore. The forge can't raise it.",
     };
@@ -1327,7 +1327,7 @@ describe("the course's words: a card's text from its course data, and the course
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
       drive: "Hit the front foe for 8, twice with one Cairn, 4 times with two.",
       wall: "Wall 16, +8 each fire.",
-      fold: "Wall 16, +8 each fire. Lies flat. Each card laid beside a wall gives it 8, 24 with two others, 48 with three, and more after. Walls hit for what cards give. Noise 1.",
+      fold: "Wall 16, +8 each fire. Lies flat. Cards beside walls give 8, 24 with two others: left mends, right hits. Noise 1.",
     };
     for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, words]);
     // 2026-12-22: a Cairn and a Lampstone say what a raise adds; Temper and Struck Lode read no tier.
@@ -1355,7 +1355,6 @@ describe("the course's words: a card's text from its course data, and the course
     expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gain 2 tiers per edge there.");
     expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\. The forge can't raise it\.$/);
     expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gain a tier with one edge as hard as the seam there,");
-    expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("gives it 5, 20 with two others, 45 with three, and more after.");
     expect(words(withTuning({ toppleFold: 1 }), "fold")).toContain("While it stands, Topple hits for the walls' health once more for each wall it throws down.");
     // A4 r2 (2026-12-18, LN442, LN444): a light says it is one.
     expect(words(withTuning({ lampFree: false }), "lamp")).toBe("Stays. Light.");
@@ -1595,9 +1594,9 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
     for (const k of ["drive", "fold", "temper"] as const) expect([k, n(k) <= 40]).toEqual([k, true]);
     for (const k of ["fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|one step less/)]);
     expect(words("fold")).toContain("Lies flat.");
-    // 2026-12-23, as asked for shorter words: Drive Home and Temper say their first two steps, and the forecast on the
-    // course shows the rest.
-    expect(words("fold")).toContain("and more after");
+    // 2026-12-23, as asked for shorter words: the three roads say their first two steps, and the forecast on the course
+    // shows the rest. The Fold says both its sides in those words, and its face the three numbers.
+    expect(words("fold")).toMatch(/ give \d+, \d+ with two others: left mends, right hits\./);
     for (const k of ["drive", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.stringMatching(/ with one [^.]*, \d+ (?:times )?with two\./)]);
   });
 });

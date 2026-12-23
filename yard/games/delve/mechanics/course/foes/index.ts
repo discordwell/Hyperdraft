@@ -9,6 +9,7 @@ import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
 import { drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
+import { withBehind } from "../behind.ts";
 import { caseData, dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
@@ -207,7 +208,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     strike: (amount, flags, unmet) => {
       if (amount <= 0 || (was === null && enemyByUid(es, foe as EnemyUid) === null)) return;
       if (unmet !== undefined) c.unmet = unmet;
-      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, was === null ? withBehind(es, flags ?? []) : flags);
       delete c.unmet;
     },
     strikeWall: (uid) => {
@@ -337,7 +338,9 @@ export const FOE_RULES: FoeRules = {
   },
   attack: (es, s, foe, as) => {
     const a = asked(es, stateOf(s), foe);
-    return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
+    const own = a?.foe.blow?.(a.x, as) ?? null;
+    const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
+    return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },
   acts: (es, s, foe) => {
     const a = asked(es, stateOf(s), foe);

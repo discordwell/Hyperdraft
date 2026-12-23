@@ -7,7 +7,7 @@
 
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
+import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
@@ -188,20 +188,17 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return set === null ? line : `${line}. ${set}`;
     }
     case "foldMend": {
-      // Raise the Fold (2026-12-22): what a card laid next to a wall gives it, by the other walls standing (standing.ts
-      // `foldGives`), times its own M: the first number holds until the wall its count pays from (`from`: the second, or the
-      // first under Mason's Plumb). The Fold is not one of the walls it counts (T5 r10 looker-first-timer F3), and the count
-      // has no top, so the words go on. A second Fold is rule course.fold-strike's.
-      const m = sizeAt(t, { m: 1, plus: 0 }, tier);
-      const gives = (w: number) => {
-        const s = standingWith(op.count, w);
-        return foldGives(op, s.c, s.data, t) * m;
+      // Raise the Fold: times its own M, by the other walls standing (standing.ts `foldGives`). The Fold is not one of the
+      // walls it counts (T5 r10 looker-first-timer F3). A second Fold is rule course.fold-strike's.
+      // 2026-12-23, as asked, at most 22 words with the wall's own: both sides in one sentence, with its first two steps. The
+      // line under the course says it in full for the walls that stand (client/table.tsx `opLine`), as rule
+      // course.fold-strike does.
+      const gives = (others: number) => {
+        const s = standingWith(op.count, others);
+        return foldGives(op, s.c, s.data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
       };
-      const others = op.from === 1 ? "other" : "others";
-      const out = [
-        `each card laid beside a wall gives it ${gives(op.from - 1)}, ${gives(op.from)} with ${numberWord(op.from)} ${others}, ${gives(op.from + 1)} with ${numberWord(op.from + 1)}, and more after`,
-        ...(op.who === null ? [] : [`Walls ${op.who === "front" ? "hit" : `hit ${WHO_WORDS[op.who]}`} for what cards give`]),
-      ];
+      const sides = op.who === null ? "left mends" : `left mends, right hits${op.who === "front" ? "" : ` ${WHO_WORDS[op.who]}`}`;
+      const out = [`cards beside walls give ${gives(0)}, ${gives(op.from)} with ${numberWord(op.from)} ${op.from === 1 ? "other" : "others"}: ${sides}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -707,6 +704,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
+    if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
@@ -930,6 +928,8 @@ export type CourseView = {
   readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
+  /** 2026-12-23: the hole behind Wren, in a fight where blows come from it (behind.ts). */
+  readonly behind?: BehindView;
 };
 
 /**
@@ -1051,6 +1051,7 @@ export function courseLines(view: Json): string[] {
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
+  if (v.behind !== undefined) lines.push(`  ${v.behind.says}`);
   if (v.foes.length > 0) {
     const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
     lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);

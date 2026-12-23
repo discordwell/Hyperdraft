@@ -826,8 +826,8 @@ export const terms: GameTerms = {
       name: "mend",
       kind: "keyword",
       forms: ["[Mm]ends?"],
-      short: "Get that much health back, never more than was lost.",
-      page: ["To heal Wren, lay Crust of Bread or carry Bread Crock.", "Some foes mend themselves by their moves.", "Health mended never goes past its most."],
+      short: "Get that much health back. Wren and the foes never go past their most, and a wall has no most.",
+      page: ["To heal Wren, lay Crust of Bread or carry Bread Crock.", "Some foes mend themselves by their moves.", "Wren and the foes never mend past their most. A wall has no most, so what mends it always adds to it."],
       rules: [],
     }),
     row({

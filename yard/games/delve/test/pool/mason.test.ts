@@ -12,7 +12,7 @@ import { SCALES, courseScales } from "../../mechanics/course/scales.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { FOE_HP } from "../../mechanics/course/value.ts";
 import { courseText } from "../../mechanics/course/words.ts";
-import { callsOf, eventsOf, hitsBy, stackKey } from "../helpers/fake-port.ts";
+import { callsOf, eventsOf, hitsBy, mendsOf, stackKey } from "../helpers/fake-port.ts";
 import { foldCounted, foldGives } from "../../mechanics/course/standing.ts";
 import { M, built, inline, laid, move, rulesWith, size, stands, unwritten, workOnce } from "./kit.ts";
 
@@ -65,14 +65,13 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
   const post = stands("post", { op: "mendWalls", at: "right", size: size(1) });
   const raise = move("raise", { op: "mendWalls", at: "all", size: size(1) });
 
-  it("a mend while a Fold stands strikes the Fold's foe for the health given (the Fold's words: walls hit for what cards give), and a wall's own gain strikes nothing", () => {
-    // A Gatepost on block 1, a Fold on 2, a wall on 3. The post gives each M; laid now, next to the Fold, it gives the Fold
-    // the Fold's M besides, and once it stands it gives only its own.
+  it("a mend while a Fold stands strikes nothing: laid to the Fold's left it mends the Fold by its M besides, and once it stands it gives only its own", () => {
+    // A Gatepost on block 1, a Fold on 2, a wall on 3. 2026-12-23: a wall hit for all the health cards gave it.
     const course = { built: [built(2, fold, 1, { health: 10 }), built(3, wall, 2, { health: 10 })] };
     const { f } = workOnce([laid(1, post, 0)], { cards: [wall, fold], course });
-    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[M(), M()], [M()]]);
+    expect([callsOf(f.calls, "hit"), mendsOf(f.calls, 2), mendsOf(f.calls, 3)]).toEqual([[], [M(), M(), M()], [M(), M()]]);
     const later = workOnce([], { cards: [wall, fold, post], course: { built: [built(1, post, 0), ...course.built] } });
-    expect([hitsBy(later.f.calls, 2), hitsBy(later.f.calls, 3)]).toEqual([[M()], [M()]]);
+    expect([callsOf(later.f.calls, "hit"), mendsOf(later.f.calls, 2), mendsOf(later.f.calls, 3)]).toEqual([[], [M(), M()], [M(), M()]]);
   });
 
   it("a mend with no Fold standing strikes nothing", () => {
@@ -87,14 +86,12 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
   });
 
   // Regression (2026-12-22, a fresh player on Hard): laid beside Raise the Fold it hit for 13 and for 53, and gave no Guard
-  // until its second turn.
-  it("a Rampart just laid gives Guard for what a card next to it gives it, as much as it hits for; with no Fold it gains nothing yet", () => {
-    const first = (standing: ReturnType<typeof built>[]) => workOnce([laid(1, rampart, 3), laid(9, stands("post", { op: "unbatter", at: "right" }), 4)], { cards: [rampart, wall, fold], course: { len: 5, built: standing } }).f;
-    const under = first([built(2, fold, 0, { health: 10 }), built(3, wall, 1, { health: 10 }), built(4, wall, 2, { health: 10 })]);
-    const hit = hitsBy(under.calls, 1)[0]!;
-    expect(hit).toBeGreaterThan(M());
-    expect(callsOf(under.calls, "guard").map((g) => g.amount)).toEqual([hit]);
-    expect(callsOf(first([]).calls, "guard")).toEqual([]);
+  // until its second turn. 2026-12-23: it gains health from a card to its left alone, and Guard with it.
+  it("under a Fold a Rampart gives Guard for what a card to its left mends it by, and hits for one to its right, which gives none", () => {
+    const beside = (at: number) => workOnce([laid(9, stands("post", { op: "unbatter", at: "right" }), at)], { cards: [rampart, wall, fold], course: { len: 5, built: [built(2, fold, 0, { health: 10 }), built(3, wall, 1, { health: 10 }), built(1, rampart, 3, { health: 10 })] } }).f;
+    const read = (at: number) => [hitsBy(beside(at).calls, 1), callsOf(beside(at).calls, "guard").map((g) => g.amount)];
+    // Its own M each Work besides.
+    expect([read(2), read(4)]).toEqual([[[], [3 * M(), M()]], [[3 * M()], [M()]]]);
   });
 
   it("a mend reaches only walls standing: a flat wall and a thing that is not a wall gain nothing", () => {
@@ -139,7 +136,7 @@ describe("P-mason: the mason road's cards", () => {
     expect([WALLS_SCALE, FOE_HP_AT_LEAF]).toEqual([SCALES.wall, FOE_HP]);
   });
 
-  it("a mend is worth its health at the leaf, and more while a Fold stands to strike for it; Buttress is worth its hits only beside a wall to its right", () => {
+  it("a mend is worth its health at the leaf, a Fold standing or not, since no wall hits for it; Buttress is worth its hits only beside a wall to its right", () => {
     const mend = { op: "mendWalls", at: "right", size: size(2) } as const;
     const back = MASON_KINDS.buttress.course.ops[0];
     const r = (foldUp: boolean, walls = 2) => ({
@@ -152,7 +149,7 @@ describe("P-mason: the mason road's cards", () => {
     const thing = built(1, stands("post", mend), 0);
     const bare = WALL_OPS.mendWalls.worth(mend, 0, thing, r(false) as never);
     expect(bare).toBe(2 * 2 * M());
-    expect(WALL_OPS.mendWalls.worth(mend, 0, thing, r(true) as never)).toBeGreaterThan(bare);
+    expect(WALL_OPS.mendWalls.worth(mend, 0, thing, r(true) as never)).toBe(bare);
     expect([WALL_OPS.hitBack.worth(back, 0, thing, r(false) as never), WALL_OPS.hitBack.worth(back, 0, thing, r(false, 0) as never)]).toEqual([FOE_HP * 2 * M(), 0]);
   });
 });

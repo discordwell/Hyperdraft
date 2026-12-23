@@ -8,6 +8,7 @@ import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { observe, payloadsOf } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game as pack } from "../content/index.ts";
+import { course } from "../mechanics/course/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { cardText } from "../mechanics/course/words.ts";
@@ -47,12 +48,12 @@ describe("F2: the stage lines do not say the fight ends while someone who waits 
 // ---- R4, F3, F4, F5: the roads' words ---------------------------------------------------------------------------------
 
 describe("R4: each road's count has no top, and its words say how it climbs", () => {
-  // 2026-12-23, as asked for shorter words: Drive Home says its first two steps, and the forecast on the course shows the
-  // rest; Raise the Fold still goes on past its last number.
-  it("Drive Home's words say its first two steps, and Raise the Fold's and Temper's go on past their last number", () => {
+  // 2026-12-23, as asked for shorter words: Drive Home and the Fold say their first two steps, and the forecast on the
+  // course shows the rest; the Fold's rule goes on past its last number.
+  it("Drive Home's and the Fold's words say their first two steps, and the Fold's rule goes on past its last number", () => {
     for (const tier of [0, 1, 3]) expect([tier, words("drive", tier)]).toEqual([tier, expect.stringMatching(/, twice with one Cairn, 4 times with two\.$/)]);
-    for (const tier of [0, 1, 3]) expect([tier, words("fold", tier)]).toEqual([tier, expect.stringContaining("and more after")]);
-    expect(words("fold")).toContain("gives it 5, 15 with two others, 30 with three, and more after.");
+    expect(words("fold")).toContain("give 5, 15 with two others: left mends, right hits.");
+    expect(course.rules.find((r) => r.id === "course.fold-strike")!.text).toContain("10 times with four, and more after.");
     // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 an edge, so "per edge" has no top to go past.
     for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gain 2 tiers per edge there")]);
   });
@@ -61,8 +62,8 @@ describe("R4: each road's count has no top, and its words say how it climbs", ()
 describe("F3: the Fold's words say it is not one of the walls it counts", () => {
   it("the Fold's count is of the other walls, not counting itself", () => {
     // A1 (ask T7-card-words-long): "not counting this one" said as "other". A3 r1 (the true-text judge's T4): the counted
-    // word is "wall", every card that feeds it; 2026-12-22: "a wall ... two others", in the 40 words a card holds.
-    expect(words("fold")).toContain("gives it 5, 15 with two others");
+    // word is "wall", every card that feeds it; 2026-12-23: "walls ... two others", in the 22 words asked for.
+    expect(words("fold")).toMatch(/beside walls give .* with two others:/);
   });
 });
 
