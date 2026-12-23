@@ -1171,6 +1171,147 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 950,
   },
+  // Two hooves come down, and leave their shoes in the air.
+  hooves: {
+    come(c, u) { for (let i = 0; i < 2; i++) crest(c, mix(c.from[0] - 0.2, c.to.x + 0.5, into(u)) + 0.4 * i, (0.35 + 0.5 * c.power) * out(u * 2), 1.8, 0.75, SWELL, C.foam, -1, -1); },
+    land(c, ms) {
+      const m = mark(c), g = c.spots.ground;
+      for (const [i, way] of [-1, 1].entries()) shoe(c, [m[0] + way * 0.26, m[1] - 0.12 * way + 0.1], (0.5 + 0.34 * c.power) * (1 - 0.12 * i), way * 0.32 + (c.k % 2 ? 0.3 : -0.2), ms - 45 * i);
+      struck(c, ms, 0.9 + 0.7 * c.power, C.foam);
+      scatter(c, "drop", [m[0], g + 0.3], ms, { n: 18, far: 1.2, size: 0.11, tint: C.foam, up: 2.6, fall: 5, life: 620, way: Math.PI / 2, spread: 3 });
+      splash(c, c.to.x + 0.1, ms, 0.7 + 0.9 * c.power, C.sea);
+      c.sky.knock = max(c.sky.knock, 0.08 * c.power * fade(ms / 260));
+    },
+    lasts: 900,
+  },
+  // Foam off its mane, thrown in long locks that curl as they come.
+  mane: {
+    come(c, u) {
+      const a = upon(c, -0.12, 0.26), m = mark(c);
+      for (let i = 0; i < 6; i++) tress(c, a, m, clamp(u * 1.12 - 0.02 * i), i, 1);
+      for (let i = 0; i < 14; i++) { const q = clamp(u * 1.2 - 0.3 * rnd(i, 3)), p = over(a, m, into(q), 0.9 * (rnd(i, 4) - 0.35)); if (q > 0 && q < 1) c.pen.put("drop", p[0], p[1], 0.13, 0.07, heading(a, m) + 0.6 * (rnd(i, 5) - 0.5), C.foam, 0.85, 0.5); }
+    },
+    land(c, ms) {
+      const p = ms / 520, m = mark(c), a = upon(c, -0.12, 0.26);
+      if (p < 0.5) for (let i = 0; i < 6; i++) tress(c, lerp(a, m, 0.55 + 0.9 * p), [m[0] - 0.5 * p, m[1]], 1, i, 1 - 2 * p);
+      for (let i = 0; i < 7; i++) { const w = rnd(i, 6) * TAU, far = 0.75 * out(p); smoke(c, m[0] + cos(w) * far, m[1] + sin(w) * far * 0.8 - 0.3 * p * p, 0.5 + 0.5 * p, 0.7 * fade(p), i, C.foam); }
+      slash(c, m, 1.2 + 0.5 * c.power, 2.7, ms, C.foam);
+      struck(c, ms, 0.7 + 0.4 * c.power, C.foam);
+      drip(c, ms, 9, C.foam);
+    },
+    lasts: 900,
+  },
+  // The sea goes out from under Pip, and comes in again.
+  ebb: {
+    come(c, u) {
+      const g = c.spots.ground, goes = part(u, 0, 0.62), comes = part(u, 0.5, 1);
+      for (let i = 0; i < 7; i++) {
+        const v = clamp(goes * 1.3 - 0.05 * i), x = mix(c.to.x - 0.7 + 0.2 * i, c.from[0] - 0.5, soft(v)), wide = 0.9 * sin(Math.PI * min(1, v * 1.02));
+        if (v > 0 && v < 1) c.pen.band(trail(9, (q) => [x + (q - 0.5) * wide * 1.7, g - 0.16 + 0.055 * i + 0.03 * sin(q * 8 + i)]), (q) => 0.045 * sin(Math.PI * q), i % 2 ? C.foam : eyes(c), () => 0.8 * (1 - 0.6 * comes), "water", 0.5);
+      }
+      if (comes > 0) { const x = mix(c.from[0] - 0.5, c.to.x + 0.35, into(comes) * 0.6 + comes * 0.4), h = (0.7 + 0.8 * c.power) * out(comes * 2.4); crest(c, x + 0.45, h * 0.7, 2, 0.8, SWELL, C.moon, -1, -1); crest(c, x, h, 2.2, 1.1, SWELL, C.foam, 3, -1); ripple(c, x, 240, 0.9); }
+    },
+    land(c, ms) {
+      const p = ms / 460;
+      if (p < 1) crest(c, c.to.x + 0.2 - 0.7 * out(p), (0.7 + 0.8 * c.power) * (1 - soft(p)), 2.2, 1.1 * fade(p * 0.8), SWELL, C.foam, 3, -1);
+      splash(c, c.to.x + 0.1, ms, 0.8 + 0.7 * c.power, C.moon);
+      struck(c, ms, 0.7 + 0.4 * c.power, C.foam);
+    },
+    lasts: 900,
+  },
+  // Beak and wing, about the head.
+  mob: {
+    land(c, ms) {
+      const m = mark(c), way = c.k % 2 ? 1 : -1;
+      slash(c, [m[0], m[1] + 0.15], 1.35 + 0.4 * c.power, c.k % 2 ? 0.7 : 2.4, ms, C.white);
+      slash(c, [m[0] + 0.12, m[1] - 0.05], 1 + 0.3 * c.power, c.k % 2 ? 1 : 2.1, ms - 30, C.warm);
+      struck(c, ms, 0.75 + 0.5 * c.power, C.warm);
+      plumes(c, m, ms, 6, way);
+    },
+    lasts: 1100,
+  },
+  swoop: {
+    come(c, u) {
+      const m = mark(c), a: P = [mix(c.from[0], m[0], 0.35), 2.2];
+      for (let i = 0; i < 4; i++) { const v = into(u); c.pen.band(trail(9, (q) => over([a[0] + 0.24 * i, a[1]], [m[0] + 0.16 * (i - 1.5), m[1]], v * (0.45 + 0.55 * q), -0.35)), (q) => 0.015 + 0.05 * q, i % 2 ? C.warm : C.white, (q) => 0.6 * q * v); }
+    },
+    land(c, ms) {
+      const m = mark(c);
+      slash(c, m, 1.8 + 0.6 * c.power, 2.3, ms, C.white);
+      slash(c, [m[0] + 0.16, m[1] - 0.1], 1.4 + 0.5 * c.power, 2.05, ms - 24, C.warm);
+      struck(c, ms, 1 + 0.7 * c.power, C.warm);
+      splash(c, c.to.x - 0.2, ms, 0.7 + 0.7 * c.power, C.sea);
+      plumes(c, m, ms, 9, -1);
+    },
+    lasts: 1100,
+  },
+  // Out of the top of the sky, wings shut.
+  stoop: {
+    come(c, u) {
+      const m = mark(c), v = into(u);
+      for (let i = 0; i < 7; i++) { const x = m[0] + 1.3 * (1 - v) + 0.17 * (i - 3); c.pen.band(trail(8, (q) => [x + (0.9 - 0.12 * abs(i - 3)) * (1 - q), mix(2.6, m[1], v) + 1.7 * (1 - q)]), (q) => 0.012 + (i === 3 ? 0.1 : 0.04) * q, i % 2 ? eyes(c) : C.white, (q) => 0.75 * q * v); }
+      c.sky.dark = max(c.sky.dark, 0.2 * v);
+    },
+    land(c, ms) {
+      const m = mark(c), p = ms / 520, [x, y] = at(c.to), g = c.spots.ground;
+      slash(c, m, 2.1 + 0.8 * c.power, 2.15, ms, C.white);
+      slash(c, m, 1.8 + 0.7 * c.power, 0.95, ms - 35, eyes(c));
+      for (let i = 0; i < 3; i++) { const q = clamp(p * 1.3 - 0.13 * i), s = 1 + (2.2 + c.power) * out(q); if (q > 0) c.pen.put("ring", x, g + 0.02, s, s * 0.24, 0, i % 2 ? eyes(c) : C.white, 0.85 * fade(q), 1, 0.1); }
+      struck(c, ms, 1.3 + 0.8 * c.power, eyes(c));
+      splash(c, x, ms, 1.3 + 0.9 * c.power, C.moon);
+      plumes(c, [m[0], y + 0.2], ms, 12, -1);
+      c.sky.dark = max(c.sky.dark, 0.2 * (1 - soft(ms / 260)));
+      c.sky.knock = max(c.sky.knock, 0.11 * fade(ms / 320));
+    },
+    lasts: 1200,
+  },
+  // One wing in the water all the way, and the water stands up behind it.
+  glide: {
+    come(c, u) {
+      const g = c.spots.ground, x = mix(c.from[0], c.to.x, into(u)), back = mix(c.from[0], x, 0.15);
+      for (let i = 0; i < 3; i++) c.pen.band(trail(16, (q) => [mix(back, x, q), g + 0.03 + 0.05 * i + (0.34 - 0.08 * i) * sin(Math.PI * q) * out(u)]), (q) => 0.1 * sin(Math.PI * min(1, q + 0.05)), i % 2 ? eyes(c) : C.foam, (q) => (0.25 + 0.6 * q) * min(1, u * 3), "water", 0.4);
+      for (let i = 0; i < 12; i++) { const q = rnd(i, 3), px = mix(back, x, q); c.pen.put("drop", px, g + 0.2 + 0.7 * rnd(i, 4) * sin(Math.PI * q), 0.12, 0.06, 2.6, C.foam, 0.8 * u, 0.5); }
+    },
+    land(c, ms) {
+      const m = mark(c), g = c.spots.ground, p = ms / 560;
+      slash(c, m, 2 + 0.7 * c.power, 2.95, ms, C.white);
+      // A sheet of it from side to side, falling.
+      for (let i = 0; i < 11 && p < 1; i++) { const f = (i - 5) / 5, x = c.to.x + 1.7 * f - 0.3 * out(p), h = (0.6 + 0.9 * c.power) * (1 - 0.5 * f * f) * sin(Math.PI * min(1, 0.12 + p * 1.05 - 0.05 * abs(f))) * (0.75 + 0.4 * rnd(i, 5)); if (h > 0) c.pen.band(trail(7, (q) => [x - 0.3 * q * q, g + h * q]), (q) => 0.17 * (1 - 0.7 * q), i % 2 ? C.moon : C.foam, (q) => (1 - p) * (0.75 - 0.5 * q), "water", 0.3); }
+      struck(c, ms, 1 + 0.5 * c.power, eyes(c));
+      splash(c, c.to.x, ms, 0.6 + 0.5 * c.power, C.moon);
+      plumes(c, m, ms, 5, -1);
+    },
+    lasts: 1100,
+  },
+  // Air, beaten off a wing: bent like the wing that sent it.
+  gust: {
+    come(c, u) { const a = upon(c, -0.2, 0.1), m = mark(c); for (let i = 0; i < 3; i++) gale(c, over(a, m, clamp(soft(u) * 0.4 + into(u) * 0.6 - 0.07 * i), 0.1), (0.7 + 0.5 * u) * (1 - 0.16 * i), min(1, u * 3) * (1 - 0.25 * i), i % 2 ? eyes(c) : C.white); },
+    land(c, ms) {
+      const p = ms / 420, m = mark(c);
+      if (p < 1) for (let i = 0; i < 3; i++) gale(c, [m[0] - 1.5 * out(p) + 0.25 * i, m[1]], 1.25 + 0.5 * p, fade(p) * (1 - 0.25 * i), i % 2 ? eyes(c) : C.white);
+      for (let i = 0; i < 6 && p < 1; i++) { const y = m[1] + 1.5 * (rnd(i, 4 + c.k) - 0.5); c.pen.put("streak", m[0] + 0.5 - 2 * out(p) * (0.6 + 0.6 * rnd(i, 5)), y, 0.9, 0.05, 0, C.white, 0.7 * fade(p)); }
+      struck(c, ms, 0.7 + 0.35 * c.power, eyes(c));
+      plumes(c, m, ms, 3, -1);
+    },
+    lasts: 900,
+  },
+  // A wind from no quarter: it winds itself round Pip, and there is no light in it.
+  illwind: {
+    come(c, u) {
+      const a = upon(c, -0.2, 0.15), m = mark(c), v = soft(u) * 0.5 + into(u) * 0.5, time = c.spots.time;
+      for (let i = 0; i < 6; i++) { const q = clamp(v - 0.06 * i), p = over(a, m, q, 0.5); smoke(c, p[0], p[1], 0.9 + 0.8 * q, 0.75 * min(1, u * 3) * (1 - i / 8), i, C.night); }
+      for (let i = 0; i < 4; i++) c.pen.band(trail(30, (k) => { const q = v * (0.35 + 0.65 * k), p = over(a, m, q, 0.5), w = q * 17 - time * 9 + (i * TAU) / 4, r = 0.18 + 0.42 * k; return [p[0] + 0.45 * r * cos(w), p[1] + r * sin(w)]; }), (k) => 0.012 + 0.032 * k, i % 2 ? eyes(c) : C.white, (k) => 0.7 * k * min(1, u * 3));
+      c.sky.dark = max(c.sky.dark, 0.3 * soft(u));
+    },
+    land(c, ms) {
+      const p = ms / 760, [x, y] = at(c.to);
+      c.sky.dark = max(c.sky.dark, 0.3 * (1 - soft(ms / 420)));
+      if (p < 1) for (let i = 0; i < 5; i++) { const y0 = y - 0.75 + 0.36 * i, r = (0.95 - 0.09 * i) * (1.25 - 0.35 * out(p)); c.pen.band(trail(22, (k) => { const w = k * 4.4 + ms / 70 + i * 1.3; return [x + r * cos(w), y0 + 0.17 * r * sin(w) + 0.3 * p]; }), (k) => 0.04 * sin(Math.PI * k), i % 2 ? eyes(c) : C.white, (k) => 0.85 * fade(p) * k); smoke(c, x + 0.5 * cos(i * 2.4 + ms / 200), y0, 1.1, 0.6 * fade(p), i, C.night); }
+      struck(c, ms, 1 + 0.5 * c.power, eyes(c));
+      plumes(c, [x, y + 0.3], ms, 6, 1);
+    },
+    lasts: 1000,
+  },
   // One note held till the church hums: a stave drawn out from him to Pip, with the note riding at its head.
   hold: {
     come(c, u) {
@@ -1439,6 +1580,36 @@ function arm(c: Cut, i: number, v: number, alpha: number) {
   c.pen.band(line, (q) => thick(q) + 0.03, C.night, () => 0.8 * alpha, "solid", 0);
   c.pen.band(line, (q) => thick(q) * (1 + 0.12 * sin(q * 60)), HIDE, () => alpha, "solid", 0);
   c.pen.band(line, (q) => thick(q) * (0.5 + 0.2 * sin(q * 60)), PALE_HIDE, (q) => alpha * (0.35 + 0.65 * q), "light", 0.1);
+}
+/** A horseshoe, struck in brass on the air. */
+function shoe(c: Cut, [x, y]: P, size: number, turn: number, ms: number) {
+  const p = ms / 460;
+  if (p < 0 || p >= 1) return;
+  const s = size * (1.25 - 0.25 * out(p * 3)), round = trail(18, (q) => { const a = mix(-0.32, Math.PI + 0.32, q), px = s * 0.5 * cos(a), py = s * 0.62 * sin(a) - 0.16 * s; return [x + px * cos(turn) - py * sin(turn), y + px * sin(turn) + py * cos(turn)]; });
+  c.pen.band(round, () => 0.2 * s, C.warm, () => 0.5 * fade(p), "light", 0.4);
+  c.pen.band(round, () => 0.11 * s, C.gold, () => fade(p * 0.9), "light", 1);
+}
+/** A lock of foam, `v` of the way from a to b, curled at its end till it is there. */
+function tress(c: Cut, a: P, b: P, v: number, i: number, alpha: number) {
+  if (v <= 0.02 || alpha <= 0) return;
+  const lift = 0.75 * (rnd(i, 31) - 0.3), tail = max(0, v - 0.6), curl = 0.3 * (1 - 0.7 * v);
+  const line = trail(20, (q): P => { const p = over(a, b, mix(tail, into(v) * 0.4 + v * 0.6, q), lift), t = max(0, q - 0.6) / 0.4, w = t * 4.6; return [p[0] + curl * t * sin(w), p[1] + curl * t * (1 - cos(w)) * (i % 2 ? 1 : -1) + 0.12 * (i / 5 - 0.5)]; });
+  const thick = (q: number) => 0.13 * sin(Math.PI * min(1, 0.1 + q * 0.86)) ** 0.8;
+  c.pen.band(line, (q) => 1.5 * thick(q), C.sea, () => 0.4 * alpha, "solid", 0);
+  c.pen.band(line, thick, C.foam, (q) => alpha * (0.4 + 0.6 * q), "solid", 0.1);
+}
+/** Feathers off a wing, white and dark, that come down slower than anything else does. */
+function plumes(c: Cut, [x, y]: P, ms: number, n: number, way: number) {
+  for (let i = 0; i < n; i++) {
+    const p = ms / (900 + 260 * rnd(i, 41 + c.k));
+    if (p < 0 || p >= 1) continue;
+    const a = way * (0.2 + 1.3 * rnd(i, 42 + c.k)) + Math.PI / 2, far = (0.5 + 0.8 * rnd(i, 43 + c.k)) * out(p * 1.6), sways = sin(p * 9 + i * 2), px = x + cos(a) * far + 0.12 * sways, py = y + sin(a) * far - 0.9 * p * p, turn = 0.9 * sways + i, long = 0.13 + 0.09 * rnd(i, 44);
+    c.pen.band(trail(6, (q) => { const u = (q - 0.5) * 2 * long, bow = 0.05 * (1 - 4 * (q - 0.5) ** 2); return [px + u * cos(turn) - bow * sin(turn), py + u * sin(turn) + bow * cos(turn)]; }), (q) => 0.075 * sin(Math.PI * min(1, q * 0.9 + 0.08)), i % 3 === 2 ? C.night : C.white, () => min(1, 3 * (1 - p)), "solid", 0);
+  }
+}
+/** A breath of wind seen side on: three bowed lines, the middle one ahead. */
+function gale(c: Cut, [x, y]: P, size: number, alpha: number, t: Tint) {
+  for (let i = 0; i < 3; i++) c.pen.band(trail(14, (q) => { const f = q * 2 - 1; return [x - size * (0.36 * (1 - f * f) - 0.14 * i), y + f * size * (0.86 - 0.16 * i)]; }), (q) => (0.075 - 0.018 * i) * size * sin(Math.PI * q), t, (q) => alpha * (0.85 - 0.2 * i) * sin(Math.PI * q) ** 0.5);
 }
 /** A foe that braces: a shell of its own light. */
 function own(c: Cut, ms: number, t: Tint) {
