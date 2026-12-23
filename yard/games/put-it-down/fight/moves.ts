@@ -10,6 +10,8 @@ export const THICK = 46;
 export const LEG = 32;
 export const BODY = 118;
 export const FOOT = 74;
+/** How far from an end the first of them stands on the floor: past the ladder, and what he says too. */
+const ASIDE = 206;
 
 export type Two = readonly [number, number];
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -40,8 +42,8 @@ export function spotOf(l: Lay, f: { readonly who: readonly Body[]; readonly h: T
   const i = row.findIndex((x) => x.uid === w.uid);
   const lift = f.who.some((x) => kindOf(x).way === "lift") && w.side === 1;
   // However many they are, the last of them still stands on the landing.
-  const step = Math.min(116, (l.x[0] - 178 - l.edge[0] - 1.6 * BODY) / Math.max(1, row.length - 1));
-  return { x: w.side === 0 ? l.x[0] - 178 - i * step : l.x[1] + 178 + i * step, y: l.floor - (lift ? f.floor[1] * l.u : 0), turn: 0 };
+  const step = Math.min(116, (l.x[0] - ASIDE - l.edge[0] - 1.6 * BODY) / Math.max(1, row.length - 1));
+  return { x: w.side === 0 ? l.x[0] - ASIDE - i * step : l.x[1] + ASIDE + i * step, y: l.floor - (lift ? f.floor[1] * l.u : 0), turn: 0 };
 }
 
 /** How a box stands: its feet, its lean in degrees, how it is squashed, how high it is over what it stands on, whether it looks the other way (1 to -1), how much of it is still there. */
