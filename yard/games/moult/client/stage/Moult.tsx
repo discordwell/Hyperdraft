@@ -41,6 +41,7 @@ export function climbWords(v: MoultView, { then, hit, ends }: Climb): string {
   const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => {
     const them = turned.filter((e) => e.name === n);
     // One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
+    if (them.some((e) => (e.traits ?? []).some((t) => t.id === "toCast"))) return `${n} comes for your cast.`;
     return `${them.length > 1 ? "Each " : ""}${n} smells it${them.some((e) => v.busy.includes(e.uid)) ? ", stops eating and comes" : ""}.`;
   }).join(" ");
   // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).

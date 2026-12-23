@@ -155,6 +155,8 @@ export type RuleOf<R> = {
   readonly sips?: (a: At, r: R) => number;
   /** The health a moult that gives so much Might costs her now, by it. */
   readonly tears?: (a: At, r: R, gives: number) => number;
+  /** It comes for her if she moults now, by this rule: one with a lunge does without. */
+  readonly smells?: (a: At, r: R) => boolean;
   /** She plays a card, and it has done nothing yet. */
   readonly plays?: (a: At, r: R, card: CardUid) => void;
   /** She has climbed out, and got so much Might. True: it is gone with the old shell. */
@@ -201,6 +203,8 @@ export const comesNext = (what: string, n: number, times: number): FoeTrait => (
 export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, n, times } = a.opens(a.e.enemy as string, move, kept); return [comesNext(name, n, times)]; };
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
+/** That quarter as a mark: what no hit takes it below. */
+export const notBelow = (a: At, says: string): FoeTrait => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says });
 /** She has a limb to spare. */
 export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;

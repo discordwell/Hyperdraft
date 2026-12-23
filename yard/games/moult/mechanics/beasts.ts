@@ -563,8 +563,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
     },
     value: (es, s, worth) => (m.value?.(es, s, worth) ?? 0) + standing(es, s),
     observe: (es, s) => {
-      const view = m.observe!(es, s) as { readonly moult: object };
-      return { ...view, moult: { ...view.moult, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { more: moreOnTheWay(es), glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
+      const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } }, comes = es.enc.enemies.filter((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.some((r) => answers(r).smells?.(a, r) === true); });
+      return { ...view, moult: { ...view.moult, smells: [...view.moult.smells, ...comes.map((e) => e.uid)], ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { more: moreOnTheWay(es), glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

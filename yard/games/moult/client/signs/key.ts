@@ -43,7 +43,7 @@ function atFeet(e: EnemyView, t: NonNullable<EnemyView["traits"]>[number], names
   // One name for every order and for whomever the leg is over: the sign's own, and then what stands there as one of them.
   if (names.size > 1) return row(glyph, glyphs[glyph]?.title ?? "", `${t.name}. ${t.says}`);
   // What it comes with is each beast's own.
-  return row(glyph, t.name, t.id === "smells_moult" ? t.says.replace(/: .*$/, ".") : always ? t.says : numbered(t.says, t.n));
+  return row(glyph, t.name, ["smells_moult", "wantsCast"].includes(t.id) ? t.says.replace(/: .*$/, ".") : always ? t.says : numbered(t.says, t.n));
 }
 
 /** The signs of these fights as they stood: at the feet every rule and state with a sign of its own, over the heads every part of a move. */
