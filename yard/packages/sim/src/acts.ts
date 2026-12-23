@@ -52,6 +52,8 @@ export type TurnRow = {
   could?: string[];
   might?: string[];
   never?: string[];
+  /** What could be played as the turn was ended and lies beside the hand, as a game's flasks do. */
+  aside?: string[];
   /** Buttons of the game's own that could be pressed at some time in the turn and were not. */
   buttons?: string[];
   by?: Record<string, Did>;
@@ -244,6 +246,8 @@ export class ActsRecord {
       const [might, never] = [left.filter((c) => !plays.has(c.uid) && this.playable.has(c.uid)), left.filter((c) => !this.playable.has(c.uid))];
       if (might.length > 0) row.might = says(might);
       if (never.length > 0) row.never = says(never);
+      const aside = [...plays].filter((uid) => !hand.some((c) => c.uid === uid));
+      if (aside.length > 0) row.aside = aside.map(card);
       this.sync(before.screen.enc.enemies);
     }
   }

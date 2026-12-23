@@ -163,9 +163,10 @@ export function things(rows: readonly ActsRow[]): ThingSum[] {
         used.add(key);
       }
       const of = (xs: readonly string[] | undefined): Set<string> => new Set((xs ?? []).map((c) => `card:${plain(c)}`));
-      const [played, could, never] = [of(t.did), of([...(t.could ?? []), ...(t.might ?? [])]), of(t.never)];
+      const [played, could, never] = [of(t.did), of([...(t.could ?? []), ...(t.might ?? []), ...(t.aside ?? [])]), of(t.never)];
       for (const key of new Set([...played, ...could, ...never])) {
-        if (!held.has(key)) continue;
+        // A copy made within the fight is not the thing taken.
+        if (!held.has(key) && !(t.aside ?? []).some((c) => `card:${plain(c)}` === key)) continue;
         const s = at(key);
         s.inHand++;
         if (played.has(key) || could.has(key)) s.could++;
@@ -227,7 +228,7 @@ export function oneWay(rows: readonly ActsRow[]): { readonly between: Always[]; 
     }
     for (const t of r.acts.turns) {
       const did = new Set(t.did.map(plain));
-      for (const k of new Set([...did, ...[...(t.could ?? []), ...(t.might ?? [])].map(plain), ...(t.buttons ?? [])])) note(within, `turn\t${k}`, did.has(k));
+      for (const k of new Set([...did, ...[...(t.could ?? []), ...(t.might ?? []), ...(t.aside ?? [])].map(plain), ...(t.buttons ?? [])])) note(within, `turn\t${k}`, did.has(k));
     }
   }
   return { between: always(between), within: always(within) };
