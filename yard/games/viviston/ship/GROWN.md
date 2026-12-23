@@ -72,7 +72,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a forearm that is open to its muscle all along, with room for more bundles beside those that are there.
 - **Moves:** the hand opens and lets go. A new bundle lies down beside the others, and the arm that closes next time is thicker.
 - **Outline:** a slim hand on a forearm three times as wide, in stripes.
-- **Own, Sympathetic Fibre:** while it holds, a bundle comes in whenever another hand opens.
+- **Own, Loading Fibre:** a bundle comes in each time a hand has lifted something into a cubicle.
 - **Metal, Raking Release:** a slate bar lies along the edge of the palm, and as the hand leaves a ship it takes a strip of plate along.
 
 ### Lash (`whip`)
@@ -119,10 +119,10 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 
 ### Pouch (`pouch`)
 - **Is:** a deep pouch of smooth skin on the racks, with a ring of muscle at its upper edge.
-- **Moves:** the hand opens over it. The container sinks in, the ring closes, and it stands on the rack again with every dent gone.
+- **Moves:** the hand takes a container or a wreck and opens over the pouch in the same turn. It sinks in, the ring closes, and it stands in its cubicle.
 - **Outline:** a smooth pouch in the shape of the box in it, a ring closed above.
-- **Own, Deep Pouch:** it has a second, deeper chamber, and a wreck goes in there.
-- **Metal, Packed Whole:** a slate frame opens the rack to the size to which the container has grown.
+- **Own, Deep Pouch:** the pouch carries the weight, and the hand comes up as fresh as it went.
+- **Metal, Packed Whole:** a slate frame presses every dent out of what goes in.
 
 ### Feeder Artery (`mother`)
 - **Is:** a hand that clasps another arm by the wrist, with a great vessel on the outside of its forearm.

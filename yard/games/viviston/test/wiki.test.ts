@@ -820,6 +820,9 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(next({ hand: ["palm+metal", "palm"] }, "strike:a0:f1", "grab:a1:f1").filter((t) => t === "shot").length).toBe(plain.filter((t) => t === "shot").length + 1);
     expect(next({ hand: ["palm", "palm"] }, "grab:a0:f1", "grab:a1:c0")).toContain("squeeze");
     expect(next({ hand: ["palm"], wounds: { 1: 5 } }, "grab:a0:w1")).toContain("lift");
+    // It answers hands on ships with one hand fewer.
+    const squeezed = end(press(board({ deck: DECK, foes: ["ifEveryoneDidThat"], hand: ["palm"] }), "grab:a0:f1"));
+    expect(end(squeezed).arms.filter((a) => a.on === null).length).toBe(squeezed.arms.filter((a) => a.on === null).length - 1);
   },
   handsToYourself: () => {
     const t = board({ hand: ["palm", "palm"], foes: ["handsToYourself"], on: { a0: "f1", a1: "f1" }, wounds: { 0: 40, 1: 30, 2: 20, 4: 40 } }), s = end(t);

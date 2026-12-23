@@ -38,20 +38,21 @@ function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | 
 }
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
-  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 9, hit: 12, thrown: 10, tires: 1, more: 1 },
-  text: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it does one more.",
+  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 9, hit: 12, thrown: 10, more: 1 },
+  text: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
   plan: (f, turn, roll, n, c) => {
     const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
     const acts: Act[] = [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }];
     if (last.what === "threw") for (let i = 0; i < last.times + more; i++) acts.push({ t: "shot", rib: roll(5), n: n.thrown });
-    if (last.what === "held") acts.push({ t: "squeeze", n: n.tires + more });
+    if (last.what === "held") acts.push({ t: "squeeze" });
     if (last.what === "kept") for (let i = 0; i <= more; i++) acts.push({ t: "lift" });
     return acts;
   },
   does: {
     squeeze: {
-      text: "Every hand that holds loses {n} more grip.",
-      run: (c, _f, _n, act) => { for (const a of [...c.s.arms]) if (a.on !== null) c.tire(a, act.n ?? 0); },
+      // Lost grip was no harm: a tired hand goes and a fresh one comes (asked for so, 2026-12-23).
+      text: "One new hand fewer comes next turn.",
+      run: (c, f) => c.more(-1, f.id),
     },
   },
   on: {
