@@ -47,7 +47,7 @@ function Name() {
 const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? view : { x: view.x - made.sits.x * view.w, y: y - made.sits.y * view.w, w: view.w, band: [view.band![0], 2 * y - view.band![0]] });
 
 /** So far over her middle her raised arms go, and so far under it her belly, in her lengths. */
-const UP = 0.27, DOWN = 0.096;
+const UP = 0.252, DOWN = 0.124;
 /** With her arms up she fills the room between the words over her and the ones under her, and touches neither (asked for so, 2026-12-23: the bends of her arms went through the sentence). */
 const between = (box: DesignBox, top: number, bottom: number): Stand => { const w = Math.min(0.88 * box.size.w, (bottom - top) / (UP + DOWN)); return sitting({ x: box.size.w / 2, y: (top + bottom) / 2, w, band: [top, bottom] }, (top + bottom + (UP - DOWN) * w) / 2); };
 
