@@ -126,6 +126,18 @@ describe("what an end of the turn costs", () => {
     expect(endLine(hold)).toContain(`That is ${hold.costs} health in all.`);
   });
 
+  // Regression (a fresh player on Hard, 2026-12-23): a burst door with a 1 stood beside the health lost, and pointing there told of the health alone.
+  it("says what the door beside it does", () => {
+    const [burst] = pressed(given(moths, { caged: [0], bars: 0 })) as [EndOffer];
+    expect(row(page(given(moths, { caged: [0], bars: 0 }), 1728, 934), "press").glyphs).toContain("burst");
+    // A line for each.
+    expect(costTip(burst).line).toMatch(/^The bars are short, so the cage bursts and one gets out\.\nThen they hit you for \d+/);
+    const [shut] = pressed(given(moths, { caged: [0], bars: 60 })) as [EndOffer];
+    expect(costTip(shut).line).toMatch(/^The door shuts on one: one cell, out of the fight\.\nThen they hit you for \d+/);
+    // With nothing in the cage there is no door to tell of.
+    expect(costTip(pressed(given(moths, {}))[0]!).line).toMatch(/^When the turn ends, they hit you for \d+/);
+  });
+
   it("has a mark of its own where it ends the run", () => {
     for (const [w, h] of [[1728, 934], [750, 340]] as const) {
       const costs = pressed(given(moths, {}))[0]!.costs;

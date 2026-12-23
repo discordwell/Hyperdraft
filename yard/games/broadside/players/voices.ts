@@ -12,7 +12,7 @@ const perFight: Record<number, number> = {};
 for (let seed = Number(values.seed); seed < Number(values.seed) + Number(values.runs); seed++) {
   const { keys } = play(seed, "regular", pilot(undefined, seed));
   let s = run.newRun({ seed, difficulty: "regular" });
-  const out = [`${s.story?.now.lines.map((l) => `${l.who}: ${l.says}`)}`];
+  const out = [`${s.own?.now.lines.map((l) => `${l.who}: ${l.says}`)}`];
   let voices = 0;
   for (const key of keys) {
     const r = run.step(s, key);
@@ -25,7 +25,7 @@ for (let seed = Number(values.seed); seed < Number(values.seed) + Number(values.
     }
     s = r.state;
   }
-  for (const id of s.story?.said ?? []) { const l = LINES[Number(id)]; if (l) count[`${l.who} ${l.when}`] = (count[`${l.who} ${l.when}`] ?? 0) + 1; }
-  if (!values.count) console.log(out.join("\n"), "\n", JSON.stringify(s.story?.deeds), JSON.stringify(s.story?.worst)?.slice(0, 300));
+  for (const id of s.own?.said ?? []) { const l = LINES[Number(id)]; if (l) count[`${l.who} ${l.when}`] = (count[`${l.who} ${l.when}`] ?? 0) + 1; }
+  if (!values.count) console.log(out.join("\n"), "\n", JSON.stringify(s.own?.deeds), JSON.stringify(s.own?.worst)?.slice(0, 300));
 }
 if (values.count) console.log(JSON.stringify({ perFight, count }));

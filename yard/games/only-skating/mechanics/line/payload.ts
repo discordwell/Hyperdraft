@@ -16,7 +16,7 @@ import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
-import { barLanded, blessingSize } from "./bar.ts";
+import { barLanded, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
@@ -307,6 +307,11 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
       s.paid -= thrown;
       partDid(es, "hat_on_the_ground", thrown);
     }
+    if (holds(es, "strongbox")) {
+      gainGold(es, t.parts.strongboxPays);
+      s.paid -= t.parts.strongboxPays;
+      partDid(es, "strongbox", t.parts.strongboxPays);
+    }
   }
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
@@ -342,6 +347,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const { mult, trickPoints } = s;
   freshLine(es, s);
   if (es.enc.outcome === null) wormsStart(es, s);
+  if (es.enc.outcome === null && barSize(lies) > 0 && holds(es, "folded_deck")) {
+    s.bar[mostOn(lies)] += t.parts.foldStays;
+    partDid(es, "folded_deck", t.parts.foldStays);
+  }
   // What stays keeps its points, and its symbols that were still on the bar.
   landed.forEach((c, i) => {
     if (!stays.cards.has(c)) return;
@@ -390,7 +399,7 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 /**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
- * Patchwork Deck's Block, then empties the line. Before either, Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
+ * Patchwork Deck's Block, then empties the line. Before either, Foresight gives its Block for the Grip she has, then Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
  * and `rode` (ride.ts `rideOn`). `skate` wins the fight with the secret ending (promise 32). Whistled and Roped were put
  * on her in their turn for this one, and end with it.
  */
@@ -400,6 +409,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.scratched = false;
   const p = payloadOf(end);
   if (crowdAsks(es, s)) crowdPicks(es, s);
+  if (blessingWorks(es, "foresight")) addBlock(es, { unit: "player" }, s.grip * blessingSize(es, "foresight", "block", 0));
   if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
   if (p !== null && ((p.t === "land" && holdsCard(s) && standing(es, p.foe)) || (p.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null))) {
     if (p.t === "land") landOn(es, s, p.foe as EnemyUid);

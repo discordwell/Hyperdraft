@@ -540,6 +540,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", e.card);
         else if (taking && e.from === "revealed" && e.to === "discard") break;
         else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", e.card);
+        // Used up straight from the draw pile: no line of the card played says which card it was (2026-12-23).
+        else if (e.to === "exhausted" && (e.from === "window" || e.from === "unseen")) group(`${w.exhaust ?? "Exhausted"}:`, e.card);
         break;
       }
       case "shuffled":
@@ -801,7 +803,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "favor": {
         const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
         const name = f?.name ?? e.favor;
-        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `You and ${name} are even.`);
         break;
       }
       case "cardRemoved":

@@ -58,7 +58,7 @@ const TAKE = 36, LESS = 6;
 export const shellGame: CaseDef = {
   id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
   place: shellCorner,
-  opening: { who: { by: "enemy", enemy: E.pickpocket, cast: SHELL_MAN }, says: "Find the pea, mister. Two bits a look." },
+  opening: null,
   people: [],
   // Everybody is on the corner as he walks up: the shell man, his muscle and the beat cop who takes a dollar a day.
   grows: GROWS,
@@ -99,7 +99,7 @@ const ratsUpTheChute = action("rats", "Rats", [summon(E.sewerRat, 1, 4)]);
 export const coalCellar: CaseDef = {
   id: COAL_CELLAR, name: "Rats in the Coal Cellar", act: 1, tier: "normal", street: true,
   place: coalCellarPlace,
-  opening: { who: { by: "person", person: SUPER }, says: "Dollar's yours if you light it. I ain't going down." },
+  opening: null,
   people: [],
   // Three rats, and a squatter who has the warm corner.
   grows: GROWS,
@@ -192,7 +192,7 @@ const BIG_ONE = "the big one";
 export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
   place: anchorFront,
-  opening: { who: { by: "enemy", enemy: MUGGER, cast: BIG_ONE }, says: "Nobody talks about Rosie like that. Nobody!" },
+  opening: null,
   people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 a stevedore wades in with them and another comes with the champion;
   // from day 9 a harbor cop pushes through on turn 2. A sore loser comes with the champion, so the last wave is more than
@@ -230,7 +230,7 @@ const wagonStreet: Place = { plate: "bg/case/the_paddy_wagon_act1", mirror: fals
 export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   place: wagonStreet,
-  opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! Tell him you know me! Tell him I'm all right!" },
+  opening: null,
   // The drifter at Augie's left, his hands up to him and the bull (screen A4, 2026-12-05: his own figure, art top-up 2,
   // faces right; Augie turns to him in the lips pose painted facing left). Screen look 3, defect 7: at 0.06 the Jungle
   // Buzzard's figure stood half behind Augie's coat.
@@ -267,7 +267,7 @@ const pierNine: Place = { plate: "bg/case/the_ragmans_cart_act1", mirror: false,
 export const ragmansCart: CaseDef = {
   id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
   place: pierNine,
-  opening: { who: { by: "enemy", enemy: E.ragpicker }, says: "Finders keepers. Dead man don't need a coat." },
+  opening: null,
   people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 the picker's partner is at the cart and another comes with the bull;
   // from day 9 a second bull comes on turn 2. The bull brings a dock thief, so the last wave is more than the first
@@ -305,7 +305,7 @@ const A_CUP = 3;
 export const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
   place: morningJungle,
-  opening: { who: { by: "person", person: TUESDAY }, says: "That's him, Sloane. He won't listen to me, but he might listen to you." },
+  opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.07 }],
@@ -346,7 +346,7 @@ const A_POINT = 2;
 export const trolleyDips: CaseDef = {
   id: TROLLEY_DIPS, name: "Dips on the Trolley", act: 1, tier: "normal", street: true,
   place: trolleyStop,
-  opening: { who: { by: "person", person: MOTORMAN }, says: "Next stop, the car barn. End of the line." },
+  opening: null,
   people: [],
   // Two dips work the car, one to jostle and one to lift, and the motorman's friend is in it with them.
   grows: GROWS,

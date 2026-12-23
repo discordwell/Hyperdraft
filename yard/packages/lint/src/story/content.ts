@@ -31,7 +31,7 @@ export type ContentExtras = {
    * by whoever brought the lead (a card whose title says it has none).
    */
   readonly telling?: {
-    readonly cases: Readonly<Record<string, { readonly close: Line; readonly answer?: Line }>>;
+    readonly cases: Readonly<Record<string, { readonly close: Line }>>;
     readonly cards: Readonly<Record<string, Line>>;
   };
   /**
@@ -183,7 +183,7 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
       ...(opening === null ? {} : { opening }),
       ...(told === undefined ? {} : { close: told.close }),
       // A beat's line as it opens, and each of its steps' lines as the step fills (rule 175): a person says them too.
-      lines: [...fightOpens, ...k.beats.flatMap((b) => [...(b.line === undefined ? [] : [lineOf(b.line)]), ...b.steps.flatMap((x) => (x.line === undefined ? [] : [lineOf(x.line)]))]), ...(told?.answer === undefined ? [] : [told.answer])],
+      lines: [...fightOpens, ...k.beats.flatMap((b) => [...(b.line === undefined ? [] : [lineOf(b.line)]), ...b.steps.flatMap((x) => (x.line === undefined ? [] : [lineOf(x.line)]))])],
       shows,
       ...(opt === undefined ? {} : { optional: opt }),
       fight: k.enemies.length > 0 || k.waves.length > 0,

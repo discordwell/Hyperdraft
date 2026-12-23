@@ -25,7 +25,7 @@ import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
-import { FIGURE_POSES, figureId, mapPage, posesOf, standIn, standInOrMissing } from "./standins.tsx";
+import { FIGURE_POSES, figureId, posesOf, standIn, standInOrMissing } from "./standins.tsx";
 
 // ---- the finals ---------------------------------------------------------------------------------------------------------
 
@@ -158,9 +158,6 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
-    // The act's map page is drawn at the page's own shape, so its skyline is never cut or flattened (standins.tsx `mapPage`).
-    const map = /^map\/act([0-9]+)$/.exec(key);
-    if (map !== null) return (size) => sized(mapPage(Number(map[1]), Math.max(1, Math.round(size.w)), Math.max(1, Math.round(size.h))), size);
     // The title's picture of her, by its file's name, is her drawing until it is here.
     const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
     // A picture with no drawing of its own (the undercity's people) leaves its place empty until it is here.
