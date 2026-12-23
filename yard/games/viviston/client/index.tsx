@@ -31,6 +31,7 @@ import { wanted } from "../look/wanted.ts";
 import { DockPage } from "../look/dock.tsx";
 import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
+import { LOOK_LIST_CSS } from "../look/list-css.ts";
 import { DriftPage } from "../look/drift.tsx";
 import { GrowPage } from "../look/grow.tsx";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
@@ -71,7 +72,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_SIGNAL_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS }));
   listen();
   softly();
   answers(sound);
