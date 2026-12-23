@@ -220,17 +220,19 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
 
 /**
  * Nan's ten (synthesis 6, "Nan's opening"; LN125, LN364): the trophies the run's first choice draws `NAN_DRAWS` of (core
- * `FirstChoice.drawRelics`; A3 r2, ask A3-nan-draw). Each starts a fight with a different coin or answers a different
- * trick, and each is mostly upside, so it is one of three (LN325).
+ * `FirstChoice.drawRelics`; A3 r2, ask A3-nan-draw). 2026-12-23, the coordinator: here only what does something with the
+ * cards he starts with, for a player whose three held Night-Vision Camera found it "does nothing at all with starting
+ * cards". The Biscuit Tin, the Boombox, Clicker, the Poker Chip, Gift Bag and the Camera left her box for it, and come
+ * later in a run as every other trophy does (test/nan-first.test.ts plays each of the ten with the starting deck).
  */
-export const NAN_TEN: readonly TrophyKey[] = ["biscuit", "boombox", "creepy_doll", "clicker", "toolbox", "poker_chip", "gift_bag", "snack_bag", "clipboard", "night_vision"];
+export const NAN_TEN: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard", "name_tags", "sticky_note", "folding_chairs", "padlock", "spare_key", "chalk"];
 
 /** How many of Nan's ten the opening offers: three, so no given one shows in half the runs (LN340: under 67%). */
 export const NAN_DRAWS = 3;
 
 /**
- * Those of the ten that do something for the starting deck: one is in every opening (core `FirstChoice.sureRelics`), and
- * the other six each point to a kind of deck, a reason to choose it. 2026-12-22, the coordinator: "at least one must do
- * something with the first deck"; one opening in six had held none.
+ * Those of the ten that act in every fight of any deck: one is in every opening (core `FirstChoice.sureRelics`). 2026-12-22,
+ * the coordinator: "at least one must do something with the first deck". The other six act where a fight gives them the
+ * chance: a cage of two, bars to spare, a door held, a card kept.
  */
 export const NAN_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];

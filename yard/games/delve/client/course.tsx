@@ -37,7 +37,7 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
-import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
+import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { HAND_WIDEST, NOBODY, PEEK_LINE, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, withoutWidth, encounterOf } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
@@ -1277,7 +1277,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
           <Glyph name="seam" size={phone ? 26 : 44} />
         </span>
       )}
-      <SignGround on={signs} course={l.course} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
+      <SignGround on={signs} course={l.course} cut={cutStones(course)} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
       {rowAt.map((at) => {
         const mark = marks.get(at);
         const why = idle.find((x) => x.at === at);
@@ -1316,7 +1316,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cards.map(({ laid: x, handled }) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
-      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} slides={isPhone(l) && l.phone.scrolls} />
+      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} picked={held === null ? null : turn?.holders.includes(held) === true ? "holds" : "other"} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is

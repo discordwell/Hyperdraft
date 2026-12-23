@@ -69,7 +69,8 @@ function numbersHold(at: string, s: GameState): void {
   const lands = strikes.flatMap((x) => (typeof x.ref !== "string" && eaten.has(x.ref) ? [] : [x.amount]));
   // What fells her stops at the health she has by then, which a keepsake may have mended as her turn ended.
   if (lands.reduce((a, b) => a + b, 0) >= s.run.hp) return;
-  expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
+  // A bite lands on one of hers as hard as it would on her.
+  expect([at, idle.told.flatMap((t) => (t.ev === "reaches" ? [t.n] : t.ev === "bitten" ? [t.strike!.n] : []))]).toEqual([at, lands.filter((n) => n > 0)]);
 }
 
 /** Who each was before it left and joined again in this round (Beaked Whale, Argonaut), since a body that joins has a number of its own. */

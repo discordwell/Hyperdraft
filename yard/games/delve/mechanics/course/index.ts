@@ -14,6 +14,7 @@ import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, fro
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
 import { fires } from "./forecast.ts";
+import { countWork, dayDug, fightDug, foeFelled } from "./dug.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { KIT } from "../../content/kit.ts";
@@ -190,6 +191,7 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const c = st(s);
   delete c.due;
   if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
+  if (c.below === true) return { pass: hit.amount, block: false };
   const t = courseTuning(es.game);
   const owe = (walls: readonly WallStruck[]): void => {
     if (walls.length > 0) c.due = { walls };
@@ -640,7 +642,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },
   { id: "course.hand-fires", text: "A card that fires from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as fired and not as laid, and goes to the discard pile as the turn ends." },
   { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's tiers, and a wide card over two sanded blocks gains once, the more of the two." },
-  { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
+  { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
@@ -684,7 +686,8 @@ export const course: Mechanic = {
     // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
     // The run state's other fields (the forge's free raises, forge.ts `freeOf`) are carried through as they stand, with one
     // raise more owed where Keld's Commission fired in the fight (`freeRaise`).
-    close: (es, s, r): CourseRun => {
+    close: (es, s, was): CourseRun => {
+      const r = fightDug(es, s === null ? null : st(s), was);
       const ore = oreOf(r);
       const owed = s !== null && st(s).freeRaise === true ? withFree(r, 1) : ((r ?? {}) as object);
       const keep = (o: CourseRun["ore"]): CourseRun => ({ ...owed, ore: o });
@@ -704,6 +707,7 @@ export const course: Mechanic = {
       emitMech(es, COURSE, "paid", more.n, () => `The fight pays ${plainPayWords(more)}.`);
       return keep({ ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n });
     },
+    settle: (sim, r, after) => (after === "day" ? dayDug(sim.state.run, r) : r),
     carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
   // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
@@ -759,6 +763,7 @@ export const course: Mechanic = {
       c.atWork = true;
       work(c, laid, { ...port, built, fired }, r);
       delete c.atWork;
+      countWork(c, port.foesAsk?.tally ?? [], cracked);
       layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
@@ -863,6 +868,7 @@ export const course: Mechanic = {
     },
     gone: (es, s, foe, was) => {
       FOE_RULES.gone!(es, s, foe, was);
+      foeFelled(es, st(s), was);
       passesOn(es, st(s), was);
     },
   },

@@ -203,7 +203,7 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
-  // 5 once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
+  // 5 once, then 6 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
   // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl and then snap (`Piece.hitFirst`): 5 there in
@@ -212,7 +212,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
   // 2026-12-22, later: push 3. With decks as test players bring them, a turn's noise still ran all three in before many bars
   // were up, and held doors were all that Loose Dogs cost: their barking is half of what they push, and that half stays.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Show Its Teeth", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
+  // 2026-12-23: Snap 6 twice (5 before), said a turn ahead over a dog that growls: what the last dog's calmer night gave away.
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Show Its Teeth", "bite", 5)], moves: [move("Snap", "bite", 6, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
   // 5, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22). 7 at first: with one thing
   // alone hitting on the Loading Dock's first turn, a Duck now stops all of it.
   // 2026-12-22, later: push 4 (6 before). Three of them in one cage asked for 18 bars at the act's first door.

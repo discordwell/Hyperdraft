@@ -628,6 +628,8 @@ export type CourseState = {
   onto?: number;
   /** The walls the foe's hit under way does not meet, by their uids: he has dug under one, or it bites past those behind it (course/foes/household.ts, hound.ts, 2026-12-22). Absent: it meets them all. */
   unmet?: readonly number[];
+  /** The foe's hit under way comes at her through the ground: neither a wall nor her Guard meets it (course/foes `strikeUp`, 2026-12-23). */
+  below?: true;
   /**
    * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
    * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's
@@ -638,6 +640,9 @@ export type CourseState = {
   stood?: readonly StoodFoe[];
   /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
   lent?: readonly number[];
+  /** The foes that have left the board felled, by uid, and the most health one Work took from foes this fight (dug.ts, 2026-12-23). Absent: none. */
+  felled?: { [uid: string]: string };
+  best?: number;
 };
 
 /**
@@ -655,12 +660,18 @@ export type FoeSign = {
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
     | "ring"
+    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. */
+    | "treads"
     /** A Hound runs a block nearer. */
     | "nears"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
     /** A Hall Miner steps onto a block of hers as The King comes past a notch, and nothing there does anything until he is felled. */
     | "steps"
+    /** The first hit of The King's move comes up through the block his staff is set on, at her (`n`: what it takes); or something of hers there holds it off her (`n`: what it would have taken). */
+    | "heaves" | "holds"
+    /** He sets his staff on a block, for his next move. */
+    | "sets"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
     | "drops" | "runs" | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
@@ -669,7 +680,7 @@ export type FoeSign = {
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
-  /** The card of hers that brought it about (`steps`). */
+  /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
 };
 
@@ -811,7 +822,34 @@ export type Drew = { readonly is: "true" | "den"; readonly at: number };
  * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
  * she did (absent: never; a run saved before 2026-12-23 may hold the act's count beside it, which nothing reads).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number }; /** Her way so far, for the run's last page (course/dug.ts, 2026-12-23). Absent: a run begun before it was kept. */ readonly dug?: DugRun };
+
+/** A stop of the run as she left it, for the last page (course/dug.ts): what is absent was not known, or was none. */
+export type DugStop = {
+  readonly act: number;
+  /** Its row on its act's map, from 0, and its kind there (content/map.ts). */
+  readonly row: number;
+  readonly kind: string;
+  /** Her health as she came, and as the fight ended or she went on. */
+  readonly came?: number;
+  readonly left?: number;
+  /** The fight there, the turns it took, the foes felled in it, and those who stood as she fell. */
+  readonly case?: string;
+  readonly turns?: number;
+  readonly felled?: readonly string[];
+  readonly stood?: readonly string[];
+  /** The keepsakes she came away with. */
+  readonly got?: readonly string[];
+  /** What a night was spent on where it was not sleep, and which event it was. */
+  readonly did?: "sit" | "burn";
+  readonly event?: string;
+};
+
+/**
+ * `CourseRun.dug`: the stops in order, each a `DugStop` as one JSON text, since a searching player copies the run's state
+ * at every node and a text is not copied; `here`, how she stood as the day began; `best`, the most health one Work took.
+ */
+export type DugRun = { readonly stops: readonly string[]; readonly here?: { readonly hp: number; readonly had: string; readonly did?: "sit" | "burn" }; readonly best?: number };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 

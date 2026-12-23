@@ -59,7 +59,7 @@ import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
 import { READINGS } from "./readings.ts";
-import { STOPS, pct, said } from "./run.ts";
+import { FIGHT_HEALS, STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The course", noise: "Noise" };
@@ -306,7 +306,7 @@ function runParts(): OwnPart[] {
     {
       title: "After a fight",
       lines: [
-        `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
+        `After a fight won you heal up to ${FIGHT_HEALS}, and the forge spends the ore you dug.`,
         DIG_ON,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
         `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
@@ -346,7 +346,7 @@ export const wikiData: PackWikiData = {
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
       "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much, and a hit it gives no number on Hard is the same there. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
-      `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
+      `After a fight you heal up to ${FIGHT_HEALS}, and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who trades cards with you and sells keepsakes for gold. Keepsakes are this game's relics.",
       // looker-first-timer F10: the statuses the first rewards name.
       "Cards put statuses on foes: Cracks, Undermined and Blinded. Each one's page says what it does.",

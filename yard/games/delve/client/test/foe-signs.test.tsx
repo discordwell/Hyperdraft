@@ -25,10 +25,11 @@ import { intentOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
 
-function render(state: DelveState, box: keyof typeof BOXES): string {
+function render(state: DelveState, box: keyof typeof BOXES, /** The card picked up. */ aim: number | null = null): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
   const b = boxFor(BOXES[box], box);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
@@ -213,7 +214,7 @@ describe("the Shield-bearer on the page", () => {
 // 2026-12-23, as asked: "what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her".
 describe("a notch of The King's on the page before Work", () => {
   it("dims the last block with its 0, stands a man on it faint, and says which card breaks the notch", () => {
-    const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 301, maxHp: 400 }) }), brace = s.row.at(-1)!.uid;
+    const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 201, maxHp: 300 }) }), brace = s.row.at(-1)!.uid;
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([brace]);
@@ -222,6 +223,74 @@ describe("a notch of The King's on the page before Work", () => {
     // What the card's hover lists, a phone's hold too.
     const m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
     expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there fires until he is felled.");
+  });
+});
+
+// As asked on 2026-12-23: "Before the press the page says what it will cost NOW: the number on the slab, struck out the moment
+// something of hers lies on it, and counted in what END TURN / Work says she will lose."
+describe("The King's staff on the page before Work", () => {
+  /** The King about to strike 19 and 19, his staff's crack on block 2, and Guard for all that comes over the course; these cards in her hand, the row empty. */
+  const cracked = (hand: Row, more: Parameters<typeof foeFight>[2] = {}, move = "Blow"): DelveState & { readonly uids: readonly number[] } => {
+    const f = foeFight([{ key: "stowe", move }], hand, { hard: true, lit: true, len: 5, ...more, before: (es, c) => {
+      es.enc.player.block = 300;
+      Object.values(c.foes!)[0]!.at = 1;
+      more.before?.(es, c);
+    } });
+    return { inner: f.s, row: [], uids: f.uids.map(Number) };
+  };
+  const lay = (s: DelveState, uid: number, at: number): DelveState => {
+    const r = engine.step(s, KEY.lay(uid, at));
+    if (!r.ok) throw new Error(r.reason);
+    return r.state;
+  };
+  const slab = (s: DelveState, box: "desk" | "phone", aim: number | null = null) => {
+    const page = render(s, box, aim);
+    return [...page.matchAll(/data-slab="(\w+)" data-over="(\d+)"[^>]*><span data-sign="(\w+)" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [m[1], Number(m[2]), Number(m[4]), m[5]!.includes("line-through")]);
+  };
+  const loses = (s: DelveState): number => engine.observe(s).turn!.after.hero.struck;
+
+  it("says on the slab what it takes, counts it in what she loses, and strikes it out as something that stands is laid there", () => {
+    const s = cracked(["wall", "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
+    for (const box of ["desk", "phone"] as const) {
+      expect(slab(s, box), box).toEqual([["open", 1, 19, false]]);
+      expect(slab(lay(s, wall, 1), box), box).toEqual([["holds", 1, 19, true]]);
+      expect(slab(lay(s, cairn, 1), box), box).toEqual([["holds", 1, 19, true]]);
+      // A card that fires and is gone holds nothing, and the mark of what he takes does not hide the number.
+      const over = lay(s, pick, 1);
+      expect(slab(over, box), box).toEqual([["open", 1, 19, false]]);
+      expect(render(over, box), box).toContain('data-sign="takes"');
+    }
+    expect([s, lay(s, wall, 1), lay(s, cairn, 1), lay(s, pick, 1), lay(s, wall, 3)].map(loses)).toEqual([19, 0, 0, 19, 19]);
+  });
+
+  it("shows that it would hold while a card that stands is picked up, and not for one that does not", () => {
+    const s = cracked(["wall", "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
+    expect(engine.observe(s).turn!.holders).toEqual([wall, cairn]);
+    for (const box of ["desk", "phone"] as const) expect([wall, pick, cairn].map((uid) => slab(s, box, uid)[0]!.slice(0, 4)), box).toEqual([["would", 1, 19, true], ["open", 1, 19, false], ["would", 1, 19, true]]);
+    // Nothing is left to hold once something does.
+    expect(engine.observe(lay(s, wall, 1)).turn!.holders).toEqual([]);
+  });
+
+  it("says in words what comes, what holds it, and where his staff goes next", () => {
+    const s = cracked(["wall", null, null, "pick"]), [wall, , , pick] = s.uids as [number, number, number, number];
+    const says = (x: DelveState, at: number, uid: number | null) => {
+      const m = { obs: engine.observe(x), shown: null, view: engine.present(x) };
+      return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
+    };
+    expect(says(s, 1, null)).toEqual(["The King's blow comes up through block 2 at you for 19, past your walls and your Guard. Anything of yours that stands here holds it off you.", "The King's staff cracks block 2. His next blow comes up through it, unless something stands there."]);
+    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds The King's blow of 19 off you.");
+    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, unless something stands there.");
+  });
+
+  it("leaves over his head only what comes over the course: of a move of one hit none", () => {
+    const over = (move: string) => head(cracked([], {}, move));
+    expect(over("Blow")).toContainEqual(["hit", 19]);
+    expect(over("Stand in the Dark").filter(([glyph]) => glyph === "hit" || glyph === "reach")).toEqual([]);
+  });
+
+  it("is there with no number in a turn nothing comes up", () => {
+    const s = cracked([], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) });
+    for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes('data-slab="quiet"')], box).toEqual([[], true]);
   });
 });
 
