@@ -46,6 +46,22 @@ const CASES = {
       return all }, s)
     return all.every((p) => p.length === 2 && p[1] > 0) || `after End turn the picture played ${JSON.stringify(all)}: first the turn, then what he orders`
   },
+  // (The lead, 23 December: "The turn is no longer than it was." Her lifts waited until his orders were played and the picture had moved over: a second and more.)
+  'while he gives his orders a card can be taken and laid, his orders lie open on the board, and hers plays after them': async (page) => {
+    const got = await page.evaluate(async (s) => {
+      const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), runs = [], canvas = document.querySelector('canvas'), until = async (ok) => { for (let k = 0; k < 600 && !ok(); k++) await w(25); return ok() }; t.begin(s); await w(1200); await until(() => !root.classList.contains('enters') && sc.still)
+      sc.run = async (acts, ...a) => { const r = { ids: acts.map((q) => q.piece?.id ?? q.id).filter(Boolean), done: false }; runs.push(r); await run(acts, ...a); r.done = true }
+      try {
+        void t.press('end'); if (!await until(() => runs.length > 1)) return 'he gave no orders'
+        const card = () => [...document.querySelectorAll('.tb-hand .card[data-uid]:not(.goes):not(.off)')].find((e) => e.getBoundingClientRect().top < innerHeight - 20); if (!await until(() => card() || runs[1].done) || runs[1].done) return 'no card is up before his orders are played'
+        const e = card(), r = e.getBoundingClientRect(), at = { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.x + r.width / 2, clientY: r.y + 12 }; e.dispatchEvent(new PointerEvent('pointerdown', at)); root.dispatchEvent(new PointerEvent('pointermove', { ...at, clientY: at.clientY - 90 })); if (t.held !== e.dataset.uid) return 'the card is not taken'
+        const key = t.keys().find((k) => k.startsWith(`card:${e.dataset.uid}:`)); if (!key) return `${e.dataset.uid} goes nowhere`; dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); if (runs[1].done) return 'his orders were over before she could lay it'
+        void t.press(key); if (runs.length > 2) return 'hers cut his short'; if (!await until(() => runs[1].done)) return 'his orders never end'
+        const hid = runs[1].ids.map((id) => ({ id, at: sc.where(id) })).filter((q) => q.at).map((q) => ({ ...q, px: sc.px(q.at) })).filter(({ px: [x, y] }) => { const on = document.elementFromPoint(x, y); return on !== canvas && !on?.closest('.tag') }); if (hid.length) return `what he ordered lies under something: ${JSON.stringify(hid)}`
+        return await until(() => runs.length > 2 && runs[2].done) || 'what she laid was never played'
+      } finally { sc.run = run } }, duel.start(3, 'match.boarder', 'hard'))
+    return got
+  },
   // (The list of 23 December, 2: a Gunship's body did not answer the pointer, the Grapple was refused inside the green, a press meant for a lit space hit the "×2" over it. A net of points over all three.)
   ...Object.fromEntries([false, true].map((phone) => [`${phone ? 'a finger' : 'the mouse'}: any point of a ship is that ship, any point of a lit space takes what is held, and no label stands before either`, async (page) => {
     if (phone) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000) /* the machine may be busy with other things: how long that takes is no question here */; await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }) }
