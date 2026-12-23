@@ -7,7 +7,8 @@ import type { FoeKey } from "../keys.ts";
 
 /**
  * A fight's part in its act. `open`: the act starts on one of these. `plain`: dealt on the chart's Fight stops, none
- * twice. `hard`: on its Hard fight stops. `boss`: the end of the line. `alone`: on no chart, opened by itself
+ * twice. `hard`: on its Hard fight stops. `boss`: the end of the line,
+ * and of several in an act a run is dealt one, never the one of the run before it (core run/deal.ts); the first is the act's own. `alone`: on no chart, opened by itself
  * (content/starts.ts).
  */
 export type FightKind = "open" | "plain" | "hard" | "boss" | "alone";
@@ -20,7 +21,7 @@ export type FightRow = {
   readonly scene: string;
   /** Its foes, in board order. `skip`: how many moves into its order one starts, where its kind's own start (foes/rows.ts `apart`, `waits`) is not the one. */
   readonly room: NonEmpty<FoeKey | { readonly foe: FoeKey; readonly skip: number }>;
-  /** Beaten, it brings the back car home. */
-  readonly bringsBackCar?: true;
+  /** The Devil rides beside the train through it, far off, and touches his hat as it falls (client/rail/watcher.ts). */
+  readonly watched?: true;
 };
 export type FightRows = Readonly<Record<string, FightRow>>;

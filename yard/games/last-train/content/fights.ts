@@ -1,8 +1,8 @@
 // The game's fights, made of their rows (fights/, one file for each act). Each is a case won by clearing the room (no
 // step: `beats: []`), named as the story names its scene (bible/story.ts), with its trouble mark (`mech.train.trouble`;
 // L23), shown on its stop of the chart before the stop is chosen in the story's words (`marks`, story strings chart/mark;
-// LN360); the Hangman Express's close brings the back car home (`bringsBackCar`, LN286, promise 23). Its way out, where
-// Daisy says it, is the case's closing line (`told`).
+// LN360); the close of a boss of Act 1, where whoever waits has the back car, brings it home (`bringsBackCar`, LN286,
+// promise 23). Its way out, where Daisy says it, is the case's closing line (`told`).
 //
 // They are dealt on the chart of the line (content/map.ts) by their row's kind: an act opens on one of its `open` fights,
 // deals its `plain` ones on Fight stops and its `hard` ones on Hard fight stops, and ends on its boss. One that is `alone`
@@ -11,7 +11,7 @@
 // Core's act still names leads (rules 106 to 122): each act names its fights' leads as the lead board did, and a run on
 // the chart reads none of them.
 
-import type { ActDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadId, LeadKind, NonEmpty } from "../../../packages/core/src/index.ts";
+import type { ActDef, BossDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadId, LeadKind, NonEmpty } from "../../../packages/core/src/index.ts";
 import { leadId } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
@@ -45,7 +45,7 @@ export function caseDefOf(key: FightKey): CaseDef {
   const f = FIGHTS[key];
   const s = sceneOf(key);
   const id = fight(key);
-  const data: CaseData = { trouble: f.trouble, ...(f.bringsBackCar === true ? { bringsBackCar: true as const } : {}) };
+  const data: CaseData = { trouble: f.trouble, ...(f.kind === "boss" && f.act === 1 ? { bringsBackCar: true as const } : {}) };
   // Two of a kind start a move apart (foes.ts `startOf`), unless the room says where one starts.
   const slot = (one: FightRow["room"][number], i: number): EnemySlot => {
     const k = typeof one === "string" ? one : one.foe;
@@ -104,14 +104,16 @@ const ACT_NOS: readonly ActNo[] = [1, 2, 3];
 export const fightsOf = (act: ActNo, kind: FightKind): readonly FightKey[] => FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].kind === kind);
 
 /** An act as the lead board had it: its first plain fight is its pool, its second its midpoint. `hard` is null for an act with no hard fight. */
-type Board = { readonly act: ActNo; readonly name: string; readonly open: readonly FightKey[]; readonly pool: FightKey; readonly midpoint: FightKey; readonly hard: FightKey | null; readonly boss: FightKey };
+type Board = { readonly act: ActNo; readonly name: string; readonly open: readonly FightKey[]; readonly pool: FightKey; readonly midpoint: FightKey; readonly hard: FightKey | null; readonly bosses: readonly FightKey[] };
 const BOARDS: readonly Board[] = ACT_NOS.map((act): Board => {
   const [pool, midpoint] = fightsOf(act, "plain");
-  return { act, name: ACT_NAMES[act], open: fightsOf(act, "open"), pool: pool!, midpoint: midpoint!, hard: fightsOf(act, "hard")[0] ?? null, boss: fightsOf(act, "boss")[0]! };
+  return { act, name: ACT_NAMES[act], open: fightsOf(act, "open"), pool: pool!, midpoint: midpoint!, hard: fightsOf(act, "hard")[0] ?? null, bosses: fightsOf(act, "boss") };
 });
 
 /** Every lead of the three acts: each act's pool lead, midpoint, hard fight's lead and street lead. */
 export const LEADS: readonly LeadDef[] = BOARDS.flatMap((b) => [lead(b.pool, "pool"), lead(b.midpoint, "midpoint"), ...(b.hard === null ? [] : [lead(b.hard, "elite")]), ...b.open.map((key) => lead(key, "street"))]);
+
+const bossOf = (key: FightKey): BossDef => ({ variants: [], fallback: fight(key) });
 
 /** The three acts, each with the scenes the story plays at its seams (seams.ts). */
 export const ACTS: NonEmpty<ActDef> = BOARDS.map(
@@ -120,7 +122,8 @@ export const ACTS: NonEmpty<ActDef> = BOARDS.map(
     act: b.act,
     name: b.name,
     coldOpens: b.open.map(fight) as unknown as NonEmpty<CaseId>,
-    boss: { variants: [], fallback: fight(b.boss) },
+    boss: bossOf(b.bosses[0]!),
+    ...(b.bosses.length === 1 ? {} : { others: { bosses: b.bosses.slice(1).map(bossOf) } }),
     midpoint: leadOf(b.midpoint),
     elites: [leadOf(b.hard ?? b.pool)],
     pool: [leadOf(b.pool)],

@@ -15,7 +15,7 @@ import { FITTINGS } from "./fittings.ts";
 import { ACT1_FOES } from "./foes/act1.ts";
 import { ACT2_FOES } from "./foes/act2.ts";
 import { ACT3_FOES } from "./foes/act3.ts";
-import type { FoeRow } from "./foes/rows.ts";
+import type { FoeRow, Stands } from "./foes/rows.ts";
 
 // ---- cards (section 4) ---------------------------------------------------------------------------------------------
 
@@ -65,6 +65,8 @@ export const FOE_ROWS = byAct<FoeRow>([ACT1_FOES, ACT2_FOES, ACT3_FOES]) as Read
 export const FOE_KEYS = Object.keys(FOE_ROWS) as readonly FoeKey[];
 /** The foe whose pictures a foe is drawn with: its own, or its twin's (rows.ts `drawnAs`). */
 export const drawnAs = (foe: string): string => FOE_ROWS[foe as FoeKey]?.drawnAs ?? foe;
+/** How large a boss stands and what it goes on, where its row says (rows.ts `stands`). */
+export const standsOf = (foe: string): Stands | undefined => FOE_ROWS[foe as FoeKey]?.stands;
 export const foe = (key: FoeKey): EnemyId => enemyId(key);
 
 export type FightKey = keyof typeof ACT1_FIGHTS | keyof typeof ACT2_FIGHTS | keyof typeof ACT3_FIGHTS;

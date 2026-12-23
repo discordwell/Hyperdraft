@@ -175,7 +175,7 @@ const act1: Scene[] = [
     lines: [
       say("villain", "Pull in at the next pen, ma'am, and I'll give you the best one I've got."),
       say("player", "No."),
-      say("villain", "Then I'll send my Hangman Express."),
+      say("villain", "Then I'll send my Hangman Express.", { boss: "a1-boss" }),
     ],
     close: shown("he touches his hat and drops back"),
   },
@@ -184,7 +184,8 @@ const act1: Scene[] = [
   {
     key: "a1-late", act: 1, day: 10, slot: "late", title: "The Back Carriage", fight: false,
     names: { people: ["boss-1"] }, states: ["boss-1.harm"],
-    opening: say("stoker", "That's the Hangman Express. It always takes the back carriage first."),
+    showsBoss: true,
+    opening: say("stoker", "That's the Hangman Express. It always takes the back carriage first.", { boss: "a1-boss" }),
     lines: [say("ox", "I'm in the back carriage.")],
     close: say("player", "I'm not stopping. I'm catching up."),
   },
@@ -197,7 +198,7 @@ const act1: Scene[] = [
   // 8.2: the closing.
   {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Till the Cows Come Home", fight: false,
-    names: { people: ["boss-1"] },
+    names: { people: ["boss-1"] }, showsBoss: true,
     lines: [say("villain", "I can ride beside you till the cows come home, ma'am.")],
   },
 
@@ -242,7 +243,8 @@ const act2: Scene[] = [
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Slag Flats", fight: false,
     meets: meet(["boss-2", "ox"], ["yokemate", "ox"]), states: ["boss-2.harm"],
-    lines: [say("ox", "That's the Company Town. They've got my partner Bright walking a wheel in there.")],
+    showsBoss: true,
+    lines: [say("ox", "That's the Company Town. They've got my partner Bright walking a wheel in there.", { boss: "a2-boss" })],
   },
   first("a2-first-model", 2, "Model One", { names: { people: ["boss-2"] } }),
   first("a2-first-gang", 2, "The Rail Gang"),
@@ -257,7 +259,7 @@ const act2: Scene[] = [
       // To one who has taken an offer of his, whose card has his bill of sale on it.
       say("villain", "Set the herd down at the next siding, ma'am, and I'll tear your bill up.", { only: "billed" }),
       say("player", "Not them.", { only: "billed" }),
-      say("villain", "My Company Town will see to you."),
+      say("villain", "My Company Town will see to you.", { boss: "a2-boss" }),
     ],
     drawn: [{ what: "Seen from straight above, he rides level with the carriages the herd stands on, and nothing of his face shows under his hat.", hint: { cover: "a cattleman counts his herd" } }],
     close: shown("he spurs ahead toward the smoke"),
@@ -266,7 +268,8 @@ const act2: Scene[] = [
   {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "Company Property", fight: false,
     meets: meet(["yokemate", "ox"]), names: { people: ["boss-2"] }, states: ["boss-2.harm"],
-    opening: say("ox", "That's Bright, in the wheel by the line."),
+    showsBoss: true,
+    opening: say("ox", "That's Bright, in the wheel by the line.", { boss: "a2-boss" }),
     lines: [say("yokemate", "Buck? You took your time.")],
     close: say("ox", "I had to wait for a train."),
   },
@@ -282,7 +285,8 @@ const act2: Scene[] = [
   {
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "Shift's Over", fight: false,
     names: { people: ["boss-2"] },
-    lines: [say("boss-2", "The Company Town is closed until further notice.")],
+    showsBoss: true,
+    lines: [say("boss-2", "The Company Town is closed until further notice.", { boss: "a2-boss" })],
     drawn: [{ what: "He sits his horse on the ridge and watches the Town go dark without a word, and his shadow reaches all the way down the slag to the line.", hint: { cover: "it was his town" } }],
   },
 
