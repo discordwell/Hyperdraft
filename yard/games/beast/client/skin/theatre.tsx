@@ -11,6 +11,7 @@ import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
+import { Field } from "./field.tsx";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
@@ -94,7 +95,12 @@ export function Theatre(props: StageProps) {
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
-  return <Stage {...props} onApi={told} />;
+  return (
+    <>
+      <Stage {...props} onApi={told} />
+      <Field {...props} />
+    </>
+  );
 }
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);

@@ -700,12 +700,15 @@ export class Director {
     this.rigs.delete(was);
     r.who = who;
     this.rigs.set(who, r);
+    const by = this.arrivals.get(who)?.by;
     this.arrivals.delete(who);
     const at = this.standing.get(was);
     this.standing.delete(was);
     if (at !== undefined) this.standing.set(who, at);
     this.env.renamed?.(was, who);
     if (this.reduced || this.snapped || this.swapAt(t) !== null) return;
+    // It comes in by a move of its own, from where it stood under the other name.
+    if (by !== undefined) return this.comeBy(r, r.slot.final(), t, by);
     r.squash.set(t, 0.04).to(t, 220, 0, ease.out);
     this.dust(r, t, r.weight === "small" ? 0.5 : 0.8);
   }

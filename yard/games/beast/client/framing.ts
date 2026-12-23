@@ -9,7 +9,7 @@
 // the pictures themselves. No import of the stage here: the first page draws from this.
 
 import type { Size } from "../../../packages/shell/src/game.ts";
-import { n } from "./lines.ts";
+import { fine } from "./lines.ts";
 
 /** A box in a picture's own measure: its left, top, right and foot. */
 export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -91,27 +91,32 @@ export function layIn(picture: Size, frame: Size, kept: Kept): View {
  * A page's drawing with what its frame shows past the painting's edge: the ceiling over it, the floor under it and the
  * walls beside it, each carried on from the painting's own last line.
  */
-export function carriedOn(page: string, { w, h }: Size, view: View): string {
+export function carriedOn(page: string, { w, h }: Size, view: View, frame: Size): string {
   const left = Math.max(0, -view.x);
   const over = Math.max(0, -view.y);
   const right = Math.max(0, view.x + view.w - w);
   const under = Math.max(0, view.y + view.h - h);
   if (left + over + right + under < 0.5) return page;
   const EDGE = 2;
-  // Each strip lies this far over the painting: laid edge to edge, a thin line showed between them.
-  const LAP = 1;
+  // Each strip ends on a whole pixel of the frame, one past the pixel the painting's edge falls in. Ended inside a pixel, it
+  // let what is painted under its top coat through there, a thin line down the lost run's ending (2026-12-23).
+  const px = { w: view.w / frame.w, h: view.h / frame.h };
+  const leftTo = view.x + (Math.ceil(left / px.w) + 1) * px.w;
+  const rightFrom = view.x + (Math.floor((w - view.x) / px.w) - 1) * px.w;
+  const overTo = view.y + (Math.ceil(over / px.h) + 1) * px.h;
+  const underFrom = view.y + (Math.floor((h - view.y) / px.h) - 1) * px.h;
   // `at`: where the strip lies; `of`: the edge of `what` it carries on.
   const strip = (side: string, what: string, at: View, of: View): string =>
-    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${n(at.x)}" y="${n(at.y)}" width="${n(at.w)}" height="${n(at.h)}" viewBox="${n(of.x)} ${n(of.y)} ${n(of.w)} ${n(of.h)}" preserveAspectRatio="none"><use href="#${what}"/></svg>`;
+    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${fine(at.x)}" y="${fine(at.y)}" width="${fine(at.w)}" height="${fine(at.h)}" viewBox="${fine(of.x)} ${fine(of.y)} ${fine(of.w)} ${fine(of.h)}" preserveAspectRatio="none"><use href="#${what}"/></svg>`;
   // Its sides first, then its head and its foot as wide as it is with them, so that no corner is left bare.
   const across = { x: -left, w: left + w + right };
   return (
     `<g id="the-page-wide"><g id="the-page">${page}</g>` +
-    strip("left", "the-page", { x: -left, y: 0, w: left && left + LAP, h }, { x: 1, y: 0, w: EDGE, h }) +
-    strip("right", "the-page", { x: w - LAP, y: 0, w: right && right + LAP, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h }) +
+    strip("left", "the-page", { x: -left, y: 0, w: left && left + leftTo, h }, { x: 1, y: 0, w: EDGE, h }) +
+    strip("right", "the-page", { x: rightFrom, y: 0, w: right && w + right - rightFrom, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h }) +
     "</g>" +
-    strip("over", "the-page-wide", { ...across, y: -over, h: over && over + LAP }, { ...across, y: 1, h: EDGE }) +
-    strip("under", "the-page-wide", { ...across, y: h - LAP, h: under && under + LAP }, { ...across, y: h - EDGE - 1, h: EDGE })
+    strip("over", "the-page-wide", { ...across, y: -over, h: over && over + overTo }, { ...across, y: 1, h: EDGE }) +
+    strip("under", "the-page-wide", { ...across, y: underFrom, h: under && h + under - underFrom }, { ...across, y: h - EDGE - 1, h: EDGE })
   );
 }
 
