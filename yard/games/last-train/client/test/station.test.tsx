@@ -18,6 +18,8 @@ import { route } from "../pages.tsx";
 import { hand } from "../touch.ts";
 import { TAGGED_HEARD } from "../going.ts";
 import { TAP } from "../phone/rect.tsx";
+import { bent } from "../by-hand.ts";
+import { READER, SHED, SHELTER, TOWER } from "../station-cuts.ts";
 
 const DESKS = [{ w: 1728, h: 934 }, { w: 1440, h: 800 }, { w: 1024, h: 768 }, { w: 2560, h: 1300 }] as const;
 /** The page she comes to at a station, with this of her run. */
@@ -144,6 +146,28 @@ describe("her card", () => {
       expect(L.purse.x).toBeGreaterThan(L.sell.x + L.sell.w);
       for (const f of L.fittings) expect(L.purse.x + L.purse.w).toBeLessThanOrEqual(f.r.x);
       expect(L.purse.y).toBeGreaterThan(L.deck);
+    }
+  });
+});
+
+describe("its lines, bent as a hand draws them", () => {
+  const ends = (d: string): readonly number[] => d.match(/-?\d*\.?\d+/g)!.map(Number).slice(-2);
+
+  it("meet where they met as they were written", () => {
+    // One field over the whole drawing: a post that ends on a beam ends on it still.
+    expect(ends(bent("M10 0V200", 2.4))).toEqual(ends(bent("M300 200H10", 2.4)));
+    expect(bent("M0 0l9 0l3 4", 2)).toBe(bent("M0 0H9L12 4", 2));
+  });
+
+  it("stay near where they were written, in every drawing", () => {
+    for (const cut of [SHELTER, READER, TOWER, SHED]) {
+      expect(cut.hand).toBeGreaterThan(0);
+      for (const [, d] of cut.of.matchAll(/<path d="([^"]+)"/g)) {
+        const [was, is] = [d!, bent(d!, cut.hand!)].map((x) => x.match(/-?\d*\.?\d+|[A-Za-z]/g)!);
+        expect(is, d).not.toContain("NaN");
+        const first = [1, 2].map((i) => Math.abs(Number(was![i]) - Number(is![i])));
+        expect(Math.max(...first), d).toBeLessThanOrEqual(cut.hand! * 1.7);
+      }
     }
   });
 });
