@@ -208,12 +208,18 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     const [error] = said;
     return { n, hooked, result: null, logged, notes, finding: error !== undefined && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${error.split("\n")[0]}` } : { kind, where, what } };
   };
+  /** How fast the page goes from here, and whether anything moves on it. By the setting: a `motion=off` in its address would hold for the whole run. */
+  const told = (speed: "fast" | "instant", motion: "light" | "off"): Promise<void> =>
+    page.evaluate(async ([speed, tag]) => {
+      const y = (window as unknown as Win).__yard;
+      y.setSpeed(speed);
+      await y.place([tag]);
+    }, [speed, `${MOTION_TAG}:${motion}`] as const);
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
     try {
-      // With motion on, the figures' breath redraws the stage every frame: 90 ms each with no graphics card, and a card
-      // played takes fifty frames.
-      await startRun(page, url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular", resting: true });
+      await startRun(page, url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular" });
+      await told("instant", "off");
     } catch (x) {
       if (!(x instanceof PageDied)) return await found("stuck", `the page did not start a run: ${words(x)}`);
       logged.push(`page error: ${words(x)}`);
@@ -288,20 +294,15 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       return on === undefined ? String(fightOf(at) !== null) : on.screen === "reward" ? `reward ${on.queue[0]?.choice}` : on.screen;
     };
     /**
-     * Whether `key` takes the run off the page it is on. Such a step is played, at Fast with motion on: a page is drawn as
-     * it is left only while the step plays, and with motion off nothing plays. Regression (the Beast, 2026-12-23): its Rest
+     * Whether `key` takes the run off the page it is on. Such a step alone is played, at Fast with motion on: a page is
+     * drawn as it is left only while the step plays. With motion on all along, the figures' breath redraws the stage every
+     * frame: 90 ms each with no graphics card, and a card played takes fifty frames. Regression (the Beast, 2026-12-23): its Rest
      * threw as it was left, for an hour, and whole runs had passed it.
      */
     const leaves = (key: ActionKey): boolean => {
       const r = parted ? null : e.step(s, key);
       return r !== null && r.ok && pageOf(r.state) !== pageOf(s);
     };
-    const told = (speed: "fast" | "instant", motion: "light" | "off"): Promise<void> =>
-      page.evaluate(async ([speed, tag]) => {
-        const y = (window as unknown as Win).__yard;
-        y.setSpeed(speed);
-        await y.place([tag]);
-      }, [speed, `${MOTION_TAG}:${motion}`] as const);
     /** `act`, past the panels the page draws over what it offers: each way on pressed, and the action tried again. */
     const past = async (key: ActionKey): ReturnType<typeof make> => {
       const plays = leaves(key);

@@ -62,8 +62,10 @@ with --take <7 to 12>:
 with any of them:
   --ask "<question>"  what had to be invented, as a question to him under the page (up to three)
 
-A call made again paints only what is missing or was seen wrongly. The orders are written before anything is painted: on a
-machine with no painter they can be painted elsewhere from the list it names, and the same call goes on from there.`;
+  --orders            writes the list of orders and paints nothing: for a machine with no painter, where every try takes minutes
+                      to fail. They are painted elsewhere, and the same call without it goes on from there
+
+A call made again paints only what is missing or was seen wrongly.`;
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -263,7 +265,7 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
   const yes = { type: "boolean" } as const;
   const { values: o } = parseArgs({
     args: [...argv],
-    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, place: one, at: one, help: yes },
+    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, place: one, at: one, orders: yes, help: yes },
   });
   if (o.help === true || argv.length === 0) {
     console.log(USAGE);
@@ -391,6 +393,10 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
       if (his[0] !== oneLine(message)) console.log('If he says it better elsewhere, stop this now and give those words with --his "<his words>": given later, they paint it all again');
     }
     writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
+    if (o.orders === true) {
+      console.log(`Orders for ${numbers((s) => !painted(s.job)).length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+      return 0;
+    }
     const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list], { stdio: "inherit" });
     if (ran.error !== undefined) throw ran.error;
   }
