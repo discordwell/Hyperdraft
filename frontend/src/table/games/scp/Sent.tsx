@@ -21,6 +21,8 @@ export interface Flight {
   /** The card was held up over the others already (`Office`). */
   raised: boolean;
 }
+/** What of theirs is there at once, and does not wait for what is on its way (`late`): what they pay, a card that has left the office. */
+export const lateFor = (flight: Flight | null, what: 'coin' | 'draw'): number | undefined => (flight?.sent.some((one) => one.what === what) ? undefined : 1);
 /** So long a card has to be announced for it to be taken up first. */
 export const RAISES_MS = 120;
 /** What is set moving now is first seen to move in the next picture. */
@@ -29,23 +31,22 @@ const FRAME_MS = 16;
 /** What the guards have just sent, and the house as it is until that is there. */
 export function useSent(board: Scp): { seen: Scp; flight: Flight | null } {
   const { table: { step, beat, coming, standsMs, lookingBack }, lands } = usePlay<Scp>(), [, look] = useReducer((n: number) => n + 1, 0);
-  const was = useRef({ board, step }), flight = useRef<Flight | null>(null), up = useRef(false);
+  const was = useRef({ board, step }), flight = useRef<Flight | null>(null), up = useRef(false), keys = useRef(0);
   if (was.current.board !== board) {
     const { board: before, step: last } = was.current, own = coming ?? step;
     const follows = !lookingBack && !!last && !!own && !!step && (step === last || step.n === last.n + 1);
     const sent = follows && fromOffice(own) && (!beat || !!beat.sent) ? sentOf(before, board) : [];
-    if (sent.length) flight.current = { key: (flight.current?.key ?? 0) + 1, sent, ms: still() ? 0 : lands ?? 0, at: performance.now(), before, raised: up.current };
-    else if (!follows) flight.current = null;
+    flight.current = sent.length ? { key: ++keys.current, sent, ms: still() ? 0 : lands ?? 0, at: performance.now(), before, raised: up.current } : null;
     was.current = { board, step };
   }
   up.current = !!coming && standsMs > RAISES_MS;
   const own = flight.current, left = own?.ms ? own.ms + FRAME_MS - (performance.now() - own.at) : 0, flies = left > 1;
   useEffect(() => {
-    if (!own?.ms) return;
+    if (!own || !own.ms) return;
     const timer = setTimeout(look, own.ms + FRAME_MS - (performance.now() - own.at));
     return () => clearTimeout(timer);
   }, [own]);
-  return { seen: useMemo(() => (flies ? until(own.before, board, own.sent) : board), [board, flies, own]), flight: own };
+  return { seen: useMemo(() => (own && flies ? until(own.before, board, own.sent) : board), [board, flies, own]), flight: own };
 }
 
 const LASTS_MS = 520;

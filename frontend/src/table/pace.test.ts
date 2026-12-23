@@ -186,6 +186,14 @@ describe('the length of the other side\'s turn', () => {
       expect(reads.stands).toBe(readsApart.stands);
       expect(all(told(true, { by: 'you', kind: 'pass', board: board(['h1']) })[3])).toBeGreaterThan(0.3);
     });
+    it('your own blow waits until what an ability of yours took just before it is seen to go, and nothing else of yours waits', () => {
+      const own = (kind: string, life: number, more: Partial<Step> = {}): Partial<Step> => ({ by: 'you', kind, board: { ...board([]), foe: { ...board([]).foe, life } } as unknown as Board, ...more });
+      const before = (last: Partial<Step>, step: Partial<Step>) => inTurn(stepsOf([own('attack', 20), last, step]), { leaves: ({ kind }) => (kind === 'resolve' ? 0.3 : 0) })[2].before;
+      const blow = own('damage', 18, { beats: [{ kind: 'blow', set: {} } as Step['beats'][number]] });
+      expect(before(own('resolve', 19), blow)).toBe(0.3);
+      expect(before(own('block', 20), blow)).toBe(0);
+      expect(before(own('resolve', 19), own('cast', 19))).toBe(0);
+    });
     it('and what a game says needs no card held up is only seen going where it goes', () => {
       const [, told] = inTurn(stepsOf([{ board: board(['v']) }, foe('energy', [], { source: 'v', targets: ['k'] })]), { reads: () => null }, { read: () => false });
       expect(told.own).toBeNull();
