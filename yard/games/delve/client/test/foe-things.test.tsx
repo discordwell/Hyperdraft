@@ -351,6 +351,9 @@ describe("what a foe holds or does on the stage", () => {
     expect(goesBy(doneTo([{ foe: 7, kind: "sticks", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
     expect(does({ ask: "stone", n: 1 }, { done: [sign("sticks")] })).toBe("stuck-2");
     expect(does({ ask: "stone", n: 2 }, { done: [sign("sticks"), sign("splits")] })).toBe("split");
+    // As asked on 2026-12-23: before the press "the card is seen sticking in him".
+    expect([does({ ask: "stone" }, {}), does({ ask: "stone" }, { will: [sign("sticks")] }), does({ ask: "stone", n: 2 }, { will: [sign("sticks"), sign("splits")] })]).toEqual([null, "stuck-0-comes", "stuck-2-comes"]);
+    expect(does({ ask: "stone", n: 1 }, { will: [sign("sticks")], done: [sign("sticks")] })).toBe("stuck-2");
   });
 
   it("turns the shield as its bearer does, and has it for no other foe", () => {

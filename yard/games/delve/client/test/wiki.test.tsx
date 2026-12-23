@@ -188,8 +188,7 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of, where a
-  // phone's breaks at a soft hyphen (2026-12-23: "wall" stood on no page but in Drystone Wall's name); an
+  // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of; an
   // event's choice named in its button; and a line of the story ("Things that eat light come for your lamp."), which marks
   // none (the kit, 2026-12-22). And the first thing a card does on a phone's tab, which is pressed for the card itself.
   const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text.replaceAll("\u00ad", "")}"`) || / data-tab-first=/.test(t.in) || / data-tip="Dig out/.test(t.in);

@@ -1363,7 +1363,8 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   // 2026-12-22, the foes' round: what a foe asks is on it from the first turn. A Mender's goes once he has nobody left to get up.
   if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, now: true, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
   if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, now: true, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
-  if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, now: true, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
+  // The cards in it are seen in it, and the one the row will leave there (foe-looks.ts), so its plate counts none.
+  if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
   if (f.ask === "shell" && (f.n ?? 0) > 0) out.push({ glyph: "ring", n: f.n!, now: true, tip: { title: `${f.n} ${f.n === 1 ? "ring" : "rings"} on its shell`, line: "Each is in the number of its blow. Every card the shut shell stops breaks one." } });
   if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
   if (f.ask === "household" && f.mines === "next") out.push({ glyph: "foe-pick", n: null, tip: { title: "Next turn he digs under a wall", line: "His pick will lie under your thickest wall, and that wall won't meet it. Guard laid before it will, and so will another wall." } });
@@ -2079,7 +2080,7 @@ const honedWords = (n: number): string => `Honed: it gains ${levels(n)} each tim
  * The forecast's mark for one thing that fires: the block it fires in (a laid card's first block, a built thing's
  * block; -1 beside the course), the tier its last fire is at, and how many times it fires.
  */
-export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number };
+export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number; /** A laid card's, whose tier is not said: its number is on it (lifts.tsx). */ readonly laid?: true };
 
 /**
  * Each thing's fires in the Work as laid, by its uid, so two things that fire in one place are two marks: three things
@@ -2124,7 +2125,7 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
 }
 
 /** What a fire mark says of the tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
-const GROWS: Readonly<Record<Grows, string>> = {
+export const GROWS: Readonly<Record<Grows, string>> = {
   all: "The higher the level, the bigger its numbers.",
   some: "Some of its numbers grow with the level, and the rest stay as they are.",
   none: "The level changes none of its numbers.",

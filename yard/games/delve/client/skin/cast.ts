@@ -631,15 +631,16 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(I.slate, i%2 ? 3 : 2,leg+.6+i*7.2,-4, w-5,6.2,3, "bed", i%2 ? 1 : 0);
     b(I.moss, i%2 ? 12 : 4,leg+5+i*7.2,-4.5, 4,2,1, "leaf");
   }
-  // The cards stuck in it, each cut in at a slant, and a crack from each.
-  const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);
-  for (let i = 0; i < stuck; i++) {
-    const y = leg+h-5-6*i, x = i%2 ? w-5 : -5;
+  // The cards stuck in it, each cut in at a slant, and a crack from each. The one the row will leave in it is not in yet: its edge alone is, and it has made no crack.
+  const [, into = "0", next] = /^stuck-(\d)(-comes)?$/.exec(s.doing) ?? [], stuck = Number(into);
+  for (let i = 0; i < stuck+(next === undefined ? 0 : 1); i++) {
+    const comes = i === stuck, y = leg+h-5-6*i+(comes ? 3 : 0), x = (i%2 ? w-5 : -5)+(comes ? (i%2 ? 4 : -4) : 0);
     about(m, x+4,y+2, i%2 ? 24 : -24, () => {
       b(I.paper, x,y-1,-5, 9,11,2, "weave");
       b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
       b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
     });
+    if (comes) continue;
     b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
     b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
   }
