@@ -1,16 +1,15 @@
-# What she grows herself, in the open spine
+# What she grows herself
 
-Asked for so, 2026-12-23. For whoever paints them and whoever makes them move. The rules are in `content/parts/grown-common.ts`, `grown.ts` and, for
-four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
+Asked for so, 2026-12-23. For whoever paints them and whoever makes them move. How her body looks is not settled, and this page does not say it. The rules are
+in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 **What holds for all of them**
 
-- Every part stays in sight in its bay, and nothing covers it. Each one is clean by itself; all of them together, at the end of a run, are a horror.
-- A **wound** is a cut vessel, and a hand pinches it shut. A **rib** is one of the five places along her frame where a blow lands.
+- A **wound** is a cut vessel, and a hand pinches it shut. A **rib** is one of the five places along her where a blow lands.
 - Somebody designed each of these and then it was grown. It has a purpose that one can see, and it is clean, well fed and at ease.
 - **A hand is a hand:** calm, right, beautiful, a grown person's, with four fingers and a thumb and short plain nails. What makes one hand differ from the next is how it is built and what it does.
-- **Everything else is an organ:** a clear sac, a valve, a gland, a vessel, a second muscle, a joint, in the bay at the foot of an arm. The arm that goes with it ends in a plain hand, which does what the rule says. The organ is what the picture is about.
-- Bone is pale and has round nodes with a flat disc. Muscle lies in clean parallel bundles. Sacs are clear, and one sees how full they are. Skin ends in a sure line where the arm opens to its muscles.
+- **Everything else is an organ:** a valve, a gland, a vessel, a second muscle, a joint, at the foot of an arm. It lies under smooth skin that opens over it, and never in a glass. The arm that goes with it ends in a plain hand, which does what the rule says. The organ is what the picture is about.
+- Bone is pale. Muscle lies in clean parallel bundles. Skin ends in a sure line where the arm opens to its muscles.
 - `own` is more of her. `metal` is a piece of slate alloy built in, with a cartilage collar round it.
 - **Moves** is one movement with a beginning and an end. The end is what the rule of the card did.
 - **Outline** is what is left of it at 60 pixels.
@@ -40,9 +39,9 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Quick Release:** a slate catch at the elbow bears the weight of a whole ship, and a caught one is thrown as fast.
 
 ### Great Arm (`greatArm`)
-- **Is:** one arm as thick as two, its root across two nodes, so that no other arm can stand at either.
-- **Moves:** it comes over the frame like a crane, closes round the whole hull, and all its bundles shorten together.
-- **Outline:** a very thick arm on a root that spans two nodes.
+- **Is:** one arm as thick as two, its root across two shoulders, so that no other arm can stand at either.
+- **Moves:** it comes over like a crane, closes round the whole hull, and all its bundles shorten together.
+- **Outline:** a very thick arm on a root that spans two shoulders.
 - **Own, Locked Elbow:** after a turn a disc of bone slides over the elbow and locks it, one half of the root lets go, and another arm rises there.
 - **Metal, Wring:** a slate ring at the wrist turns the hand as it closes, and turns it once more as the turn ends.
 
@@ -84,7 +83,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Cuts Thrust:** the end of the band is edged with slate, goes across the engines, and every flame gets shorter.
 
 ### Relay Muscle (`goodRiddance`)
-- **Is:** a second muscle along the frame, joined to all shoulders, thick in the middle and thin at both ends.
+- **Is:** a second long muscle, joined to all shoulders, thick in the middle and thin at both ends.
 - **Moves:** another hand lets go, its arm goes slim, and the strength runs as a swelling down the long muscle into this arm. When the turn is over, it is slim again.
 - **Outline:** a long spindle lying down, a short arm on one end of it.
 - **Own, Kept Strength:** a valve of cartilage shuts in the elbow as the hand closes, and the swelling stays in the forearm.
@@ -105,23 +104,23 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Smothered Blows:** a slate band goes on from the wrist round the ship's weapon, whose stroke gets shorter too.
 
 ### Nerve Block (`holdStill`)
-- **Is:** a hand with a row of ampoules at the wrist, and a duct from there to each fingertip.
-- **Moves:** five fingertips are set on a caught ship, and one ampoule runs empty. The hand opens and goes away, and the ship hangs there dark this turn and the next.
-- **Outline:** a hand standing on its five fingertips, a row of upright ampoules behind.
-- **Own, Deep Block:** it empties one ampoule for each turn it holds, and the ship stays dark for as many.
+- **Is:** a hand with a row of small full glands under the skin of the wrist, and a duct from there to each fingertip.
+- **Moves:** five fingertips are set on a caught ship, and one gland runs empty. The hand opens and goes away, and the ship hangs there dark this turn and the next.
+- **Outline:** a hand standing on its five fingertips, a row of round swellings along the wrist.
+- **Own, Deep Block:** it empties one gland for each turn it holds, and the ship stays dark for as many.
 - **Metal, Light Block:** a slate contact in the palm stops a ship that was not caught, for this one turn.
 
 ### Slender Hand (`pinkie`)
 - **Is:** a hand on an arm so thin that it fits beside another one at the same shoulder.
 - **Moves:** it closes on something, its root slides aside out of the socket, and a full arm unfolds in the place that is free.
 - **Outline:** one long, very thin arm close beside a thick one.
-- **Own, Runners:** its root puts a shoot along the strut each turn, with one more folded slender hand at the end.
-- **Metal, Always Outside:** it stands on a slate bracket outside the frame, needs no socket at all, and never folds away.
+- **Own, Runners:** its root puts out a shoot each turn, with one more folded slender hand at the end.
+- **Metal, Always Outside:** it stands on a slate bracket of its own, needs no socket at all, and never folds away.
 
 ### Pouch (`pouch`)
-- **Is:** a clear sac on the racks with a ring of muscle at its upper edge.
+- **Is:** a deep pouch of smooth skin on the racks, with a ring of muscle at its upper edge.
 - **Moves:** the hand opens over it. The container sinks in, the ring closes, and it stands on the rack again with every dent gone.
-- **Outline:** a clear sac with one box in it, a ring closed above.
+- **Outline:** a smooth pouch in the shape of the box in it, a ring closed above.
 - **Own, Deep Pouch:** it has a second, deeper chamber, and a wreck goes in there.
 - **Metal, Packed Whole:** a slate frame opens the rack to the size to which the container has grown.
 
@@ -133,7 +132,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Lasting Strength:** a slate valve stays on the other wrist and shuts as the hand leaves, and that arm stays full, once a fight.
 
 ### Handover Reflex (`handMeDown`)
-- **Is:** a hand with a nerve node at the wrist, and a line from it to the arms that lie folded.
+- **Is:** a hand with a knot of nerve at the wrist, and a line from it to the arms that lie folded.
 - **Moves:** it closes on what another hand holds, that hand opens, and in the same moment a folded arm behind them rises.
 - **Outline:** two hands on either side of one box, a third arm coming up behind.
 - **Own, Added Weight:** the last strength of the giving hand goes into the thing: cargo gets heavier, a wound closes, a ship is crushed.
@@ -149,16 +148,16 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 ## Made in a fight, and gone after it
 
 ### Finger (`finger`)
-- **Is:** one long, well-made finger on a small node of its own, with one nerve. It needs no socket and can stand on any strut.
-- **Moves:** it bends, lies down on a thing and holds it. When it straightens again it comes off its node and is gone.
+- **Is:** one long, well-made finger on a small round root of its own, with one nerve. It needs no socket and can stand anywhere.
+- **Moves:** it bends, lies down on a thing and holds it. When it straightens again it comes off its root and is gone.
 - **Outline:** one bent finger on a small round disc.
 - **Own, Bundle:** several on the same thing grow together side by side, and pull as one.
 - **Metal, Second Grip:** each comes with a slate pad at its tip that is on the thing already.
 
 ### New Hand (`newborn`)
 - **Is:** an arm a few minutes old, smooth, paler than the others, its skin still a little clear. What made it sets how large it is.
-- **Moves:** it unfolds out of a clear sac, opens once, and takes hold. When the fight is over it folds up and is taken back into the bone.
-- **Outline:** a smooth arm rising out of an open sac.
+- **Moves:** the skin opens, it unfolds, opens its hand once, and takes hold. When the fight is over it folds up, and the skin closes over it.
+- **Outline:** a smooth arm rising out of a parted skin.
 - **Own, Old Reflexes:** the weapon of the ship it was made from lies along its forearm, and strikes the weakest ship each turn.
 - **Metal, Early Graft:** plates of that ship still lie along the back of the arm.
 
@@ -179,11 +178,11 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Grafted Wound:** the sheet has a slate rim that grips the hull, and the ship runs out through it when no hand is there.
 
 ### Feeding Palm (`secondBreakfast`)
-- **Is:** a hand with fine ducts from the fingertips to a clear sac at the elbow, and a vessel from there to her heart.
-- **Moves:** the hand squeezes. Something dark goes up the ducts, is red in the sac, and her own blood stands higher.
-- **Outline:** an arm with one large round sac at the elbow.
-- **Own, Shared Meal:** ducts go to the other hands on that ship, and as it breaks each of them fills the sac too.
-- **Metal, Overflow:** a slate nozzle on the sac opens when she is full, and what is too much strikes the weakest ship.
+- **Is:** a hand with fine ducts from the fingertips to a gland at the elbow, and a vessel from there to her heart.
+- **Moves:** the hand squeezes. Something dark goes up the ducts, swells the gland, and her own blood stands higher.
+- **Outline:** an arm with one large round swelling at the elbow.
+- **Own, Shared Meal:** ducts go to the other hands on that ship, and as it breaks each of them fills the gland too.
+- **Metal, Overflow:** a slate nozzle on the gland opens when she is full, and what is too much strikes the weakest ship.
 
 ### Shed Limb (`giveAHand`)
 - **Is:** a shoulder joint that lets go cleanly: a round disc of bone on either side, with nothing torn.
@@ -200,7 +199,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Open Swing:** a slate catch lets the whole coil go in one flat blow, and the arm folds and begins again.
 
 ### Constrictor (`boa`)
-- **Is:** a wide loop of ring muscle, as broad at one end as at the other, both ends rooted in nodes, across two bays. It takes hold by itself.
+- **Is:** a wide loop of ring muscle, as broad at one end as at the other, both ends rooted in her. It takes hold by itself.
 - **Moves:** the loop is laid round a ship. With the next turn it goes round twice, then four times, each time narrower, and the hull has a waist.
 - **Outline:** broad rings round the middle of a hull.
 - **Own, Carried Coil:** the ship breaks, the rings stay as they are, and close at once on the next.
@@ -215,7 +214,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 
 ### Budding Palm (`milkTeeth`)
 - **Is:** a hand with three closed buds in a row along the wrist.
-- **Moves:** the hand slips off and folds. The three buds open on the strut where it stood, and each is a finger.
+- **Moves:** the hand slips off and folds. The three buds open where it stood, and each is a finger.
 - **Outline:** a hand, three round buds along its wrist.
 - **Own, Bundle:** the three stand on one root and close together.
 - **Metal, Second Grip:** the fingers have slate pads, and stay on the thing from which the hand has slipped.
@@ -239,7 +238,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 ### Scar Bud (`midwife`)
 - **Is:** a gland on the back of the hand that sends growing tissue into a scar.
 - **Moves:** the wound closes under the hand. The scar rises, parts, and an arm unfolds from it, as large as the wound was at its worst.
-- **Outline:** a small arm rising out of a closed line on a strut.
+- **Outline:** a small arm rising out of a closed line in smooth skin.
 - **Own, Scar Memory:** the new arm goes straight out and takes hold of the ship that made the wound.
 - **Metal, Any Scar:** a slate line runs along the ribs, and a wound that closes under any other hand brings an arm as well.
 
@@ -258,11 +257,11 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Cold Spot:** slate grains at the fingertips draw the heat out of a ship, and its flame gets shorter each turn.
 
 ### Spasm (`tantrum`)
-- **Is:** a large nerve node on the keel, with one straight cord to each shoulder.
-- **Moves:** another hand opens. Before the thing has drifted off, the node jerks, that arm snaps straight, and the thing is thrown.
-- **Outline:** a large round node, straight cords going out of it on all sides.
+- **Is:** a large knot of nerve under the skin, with one straight cord to each shoulder.
+- **Moves:** another hand opens. Before the thing has drifted off, the knot jerks, that arm snaps straight, and the thing is thrown.
+- **Outline:** a large round knot, straight cords going out of it on all sides.
 - **Own, Slip Spasm:** if the hand had slipped, the arm snaps twice as far.
-- **Metal, Full Spasm:** slate contacts along the frame touch everything adrift as the hand closes, and all of that flies too.
+- **Metal, Full Spasm:** slate contacts beside it touch everything adrift as the hand closes, and all of that flies too.
 
 ### Startle Reflex (`ticklishBit`)
 - **Is:** a flat band of nerve under all the shoulders, with one hand joined to it.
@@ -279,7 +278,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Unhurt:** slate contacts in the palm feel whether a hull is whole, and if all are, one turn is enough.
 
 ### Graft Bed (`welcomeAboard`)
-- **Is:** an open bed of raw tissue in a bay, with a rim of cartilage.
+- **Is:** an open bed of raw tissue with a rim of cartilage.
 - **Moves:** a ship breaks in it. The skin comes over the wreck from all sides, and out of it rises an arm, as strong as the ship's engines were.
 - **Outline:** a shallow bed, half a ship at one end and an arm at the other.
 - **Own, Old Reflexes:** the ship's weapon stays on that arm, and strikes each turn.
@@ -308,11 +307,11 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Spoiled Gift:** a slate charge is clamped to the underside, and goes off when the ship next stirs.
 
 ### Late Bud (`wisdomTooth`, uncommon)
-- **Is:** a closed clear sac with a hand folded in it, nearly done. The arm that carries it is weak.
-- **Moves:** it holds until a great ship is beaten. The sac parts from top to bottom, the weak arm falls away, and a finished one unfolds.
-- **Outline:** a tall oval sac, a folded hand inside.
-- **Own, Early Bud:** the sac is thinner and the hand in it larger, and a long fight is enough.
-- **Metal, Nested Bud:** a slate stem with a small sac for each rare hand she has feeds this one.
+- **Is:** a closed tall fold of smooth skin with a hand folded in it, nearly done, whose shape shows through. The arm that carries it is weak.
+- **Moves:** it holds until a great ship is beaten. The skin parts from top to bottom, the weak arm falls away, and a finished one unfolds.
+- **Outline:** a tall oval fold, the shape of a hand in it.
+- **Own, Early Bud:** the skin is thinner and the hand in it larger, and a long fight is enough.
+- **Metal, Nested Bud:** a slate stem with a small bud for each rare hand she has feeds this one.
 
 ### Locking Tendon (`neverLetGo`, rare)
 - **Is:** an arm whose tendon has a row of bone catches, which run through a ring at the wrist in one direction only.
@@ -322,7 +321,7 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Long Stowage:** a slate bracket carries a wreck between two fights, and lets it be paid out every second time.
 
 ### Cradle (`lap`, rare)
-- **Is:** a hollow of warm tissue in a bay, with its own vessel and nerve, large enough for one person.
+- **Is:** a hollow of warm tissue with its own vessel and nerve, large enough for one person.
 - **Moves:** somebody of the crew sits down in it, and the sides close round them to the shoulders. What they do for us then happens, and happens again.
 - **Outline:** a round hollow with one small person in it.
 - **Own, Room for Two:** the hollow has a second seat beside the first.
@@ -346,10 +345,10 @@ The first four are in every run from its first turn. The next five are common an
 | 1 | Palm | open, just above a container, about to close | five of the ten hands she sets out with; all other hands follow it |
 | 2 | Suture | halfway along a cut vessel, the closed line behind it | the smallest hand on the largest vessel; shows what a wound is |
 | 3 | Sling | the tendon just gone straight, a container leaving | the throw, which every fight has |
-| 4 | Great Arm | closed round a whole corvette, root across two nodes | the scale of everything |
+| 4 | Great Arm | closed round a whole corvette, root across two shoulders | the scale of everything |
 | 5 | Bone Plate | the plate half risen under the hand, a hammer on its way | bone, as she makes it |
 | 6 | Clot | the pad swollen on the end of a cut vessel | a wound that is calm to look at |
-| 7 | Nerve Block | five fingertips on a dark ship, one ampoule empty | ampoules, and an enemy that is out |
-| 8 | Pouch | a container sinking into the clear sac | clear membrane with a strong colour in it |
+| 7 | Nerve Block | five fingertips on a dark ship, one gland empty | an enemy that is out |
+| 8 | Pouch | a container half in the pouch | smooth skin with a strong colour in it |
 | 9 | Feeder Artery | one hand round another wrist, one arm twice the other | two of her hands together, which half the rare parts need |
 | 10 | Phantom Limb | the living hand folding away, the clear one still closed on a wreck | if a hand of clear lines can be read at 60 pixels, the manner carries everything |
