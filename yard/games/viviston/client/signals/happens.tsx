@@ -1,5 +1,6 @@
-// The small event at a signal, put before her and under the page's words. It takes no clicks and holds nobody up: whoever
-// answers ends it. It happens once: whoever comes back to the page from the wiki finds it as it was left.
+// The small event at a signal, put before her and under the page's words, so that nothing of it lies over a button (asked
+// for by the lead, 2026-12-23). It takes no clicks and holds nobody up: whoever answers ends it. It happens once: whoever
+// comes back to the page from the wiki finds it as it was left.
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
