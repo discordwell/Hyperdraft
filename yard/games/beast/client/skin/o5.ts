@@ -81,6 +81,7 @@ function director(kit: Kit) {
   uniform.ball(skin, 0, 29, 2, 6.5, 6, 6.8);
 
   const head = joint(uniform, 0, 39, 2);
+  kit.face(head);
   head.ball(iron, 0, 4, -4, 16, 16, 15);
   head.ball(iron, 4, 17, -8, 11, 10, 11);
   head.ball(0x596279, 6, 16, -8, 10.2, 9.7, 10.5, .15);

@@ -37,6 +37,11 @@ export interface Cast {
   becomes?(key:string): boolean;
   /** What it sees from now on (sight.ts), told before it is drawn. Without it, it looks as it was built to. */
   sees?(at:Sight): void;
+  /**
+   * How far it looks straight into the lens, 0 (as it was built to look) to 1, told before it is drawn: one that is pointed
+   * at does (2026-12-23, as asked: it "looks straight into the lens, once", and never after the pointer).
+   */
+  lens?(held:number): void;
 }
 
 export interface Cinema {
@@ -171,6 +176,9 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
   };
 }
 
+/** How long a figure takes to turn to the lens, and back, in ms (2026-12-23, as asked: "within 150 ms"). */
+const TO_THE_LENS = 130;
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
@@ -249,7 +257,14 @@ function actor(key: string, style: Cinema) {
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
   const sees = (at:Sight): void => model.sees?.(at);
-  return { group, root: model.root, animate, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  let held = 0;
+  /** Turns it to the lens, or back from it, by the `ms` since it was asked last. */
+  const lens = (on: boolean, ms:number): void => {
+    if (held === Number(on)) return;
+    held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
+    model.lens?.(held);
+  };
+  return { group, root: model.root, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -352,6 +367,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
+  /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
+  function lens(id:string, on:boolean, ms:number) {
+    cast.get(id)?.lens(on,ms);
+  }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0, says?:StageScene["scenery"]) {
     const zoom = 1 + .045 * jolt;
@@ -385,7 +404,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,look,sees,place,rename,plays,built,stands,body,draw,camera,
+  return {size,look,lens,sees,place,rename,plays,built,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
@@ -397,7 +416,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
 export { unavailable };
 
 export function makeTitle(style:Cinema) {
-  return function CinemaTitle({ still }: {still:boolean}) {
+  /** `onHeard`: the blow of its own move as it is pressed (`titleSees`), and each knock on the lens, as they land. */
+  return function CinemaTitle({ still, onHeard }: {still:boolean; onHeard?:(what:"blow" | "knock") => void}) {
   const surface = useRef<HTMLCanvasElement>(null);
   // The box the title is drawn in, for its resolution, as the fight's stage reads it. Regression (the YARD kit,
   // 2026-12-19): the title drew at scale 1 in any box, so a phone's capped ratio and a scaled box's were never its.
@@ -405,6 +425,8 @@ export function makeTitle(style:Cinema) {
   const fit = useRef({ scale: 1, form: "desk" as Form });
   fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
   const redraw = useRef<() => void>(() => {});
+  const heard = useRef(onHeard);
+  heard.current = onHeard;
   useLayoutEffect(() => {
     const canvas = surface.current;
     if (!canvas || unavailable()) return;
@@ -432,7 +454,7 @@ export function makeTitle(style:Cinema) {
       },
     });
     const opened = performance.now();
-    let drawn = 0, points = 0, free = 1, wheel = {x:0,y:0};
+    let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms/1000;
@@ -450,6 +472,12 @@ export function makeTitle(style:Cinema) {
         const lens = Math.max(points,close.near,intoLens(since));
         scene.sees("hero",{lens,away:(1-lens)*ownBusiness(ms-opened),taps:close.near+close.knock,points,...wheel});
         if (pressed !== null && ms-pressed >= sees.ms) pressed = null;
+        if (pressed === null) blown = false;
+        else if (!blown && ms-pressed >= sees.ms/2) { blown = true; heard.current?.("blow"); }
+        // On the glass where it is at its nearest.
+        if (close.knock > knock) knocks = true;
+        else if (knocks) { knocks = false; heard.current?.("knock"); }
+        knock = close.knock;
         if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
       }
       drawn = ms;

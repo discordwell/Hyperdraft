@@ -582,6 +582,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     swish(s, 0.06, 0.42, 420, 1500, 0.4);
     s.grains({ at: 0.1, span: 0.36, count: 9, dur: [0.006, 0.014], freq: [380, 900], q: 5, db: [-24, -14] });
   }, 1),
+  // On the title he knocks on his lens to see whether it records: a fingertip on glass, close to the microphone, and the
+  // stand under it gives a little.
+  "lens.knock": fx(170, -9, (s) => {
+    s.tone({ type: "sine", freq: s.vary(148, 0.04), to: 92, at: 0, dur: 0.09, attack: 0.001, peak: 1 });
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 1700, q: 2.2, attack: 0.0004, peak: 0.55 });
+    s.tone({ type: "triangle", freq: s.vary(1240, 0.03), at: 0.002, dur: 0.03, attack: 0.0006, peak: 0.16 });
+  }, 1),
   // One more of the prices a cell pays, on its tag: a key of the till, and its small bell.
   "price.counts": fx(260, -5, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 1.6, attack: 0.0004, peak: 0.7 });
@@ -1050,6 +1057,11 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "ui.press": fx(60, -13, (s) => {
     s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(1700, 0.05), q: 1.6, attack: 0.0006 });
     s.tone({ type: "sine", freq: s.vary(410, 0.03), to: 320, at: 0, dur: 0.04, attack: 0.001, peak: 0.5 });
+  }),
+  // The pointer comes to a thing: the end of a fingernail, once.
+  "ui.over": fx(34, -23, (s) => {
+    s.burst({ at: 0, dur: 0.007, type: "bandpass", freq: s.vary(3100, 0.05), q: 2.2, attack: 0.0004 });
+    s.tone({ type: "sine", freq: s.vary(980, 0.03), to: 820, at: 0, dur: 0.02, attack: 0.0006, peak: 0.35 });
   }),
   "ui.shut": fx(190, -12, (s) => {
     for (const at of [0, 0.085]) {

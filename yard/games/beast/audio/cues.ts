@@ -41,7 +41,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "lens.lands",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -61,7 +61,7 @@ export const SOUNDS = [
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
-  "ui.full", "ui.dud", "ui.press", "ui.shut",
+  "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -405,11 +405,12 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
 
 /**
  * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card under the pointer
- * ("a soft tick", as asked: client/audio.ts `POINTED`), one up off the table and back in its place, a control pressed, and
- * one that takes no press now. What a press then does has its own cues.
+ * ("a soft tick", as asked: client/audio.ts `POINTED`), and anything else that takes a press or a thing in the room, softer
+ * still (as asked: "a soft tick; the foe looks at the pointer"); a card up off the table and back in its place, a control
+ * pressed, and one that takes no press now. What a press then does has its own cues.
  */
 export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
-  if (what === "over") return kind === "card" ? "card.over" : null;
+  if (what === "over") return kind === "card" ? "card.over" : "ui.over";
   if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
