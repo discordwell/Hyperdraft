@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The Moon Queen falls and burns into her hearth', at: '2026-12-23T14:39:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Spells fly at their victims, and fire is woven', at: '2026-12-23T13:25:00Z' } },
+    news: { said: 'Their card no longer hides the fight', at: '2026-12-23T14:50:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The table teaches you, cards grow where they lie', at: '2026-12-23T14:22:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
