@@ -290,6 +290,17 @@ const CASES = {
     await page.click('[data-do=undo]'); await page.waitForTimeout(200); if ((await look()).guns) return 'taken back, and the gun stays out'
     await begins(10); const none = await look(); await page.mouse.click(...await at()); await page.keyboard.press('f'); await page.waitForTimeout(200); const still = await look(); return none.text.includes('nobody in reach') && !still.told && !still.guns || `with nobody in reach: ${JSON.stringify([none, still])}`
   },
+  // Both great ships go together, and her guns drew in and slammed out when he had come to his place: 1.2 s before the shot, in the middle of her swing (a film with its sound, 2026-12-23)
+  'she swings while he goes, and her guns draw in when that is over and not when he is there': async (page) => {
+    const orders = (s) => { if (duel.see(s).waits) s = duel.step(s, 'his').state; s = structuredClone(s); s.bays = s.bays.map(() => ({ card: 'gun', what: 'gun', hull: 1 })); for (const k of ['wheel:1', 'fire']) if (duel.legal(s).some((q) => q.key === k)) s = duel.step(s, k).state; return s }
+    let s = duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] }); s.lights = s.lightsMax = 40; for (let turn = 1; turn < 6; turn++) s = duel.step(orders(s), 'end').state; s = orders(s)
+    const events = duel.step(s, 'end').events, [turns, goes, fires] = [['turn', 'me'], ['go', 'him'], ['gun', 'me']].map(([t, id]) => events.findIndex((e) => e.t === t && e.id === id)); if (!(turns >= 0 && turns < goes && goes < fires)) return 'this turn is another one now: she has to swing, he to go meanwhile, and a gun of hers to fire after it'
+    const late = await page.evaluate(async (s) => {
+      const t = window.table, sc = t.scene, own = sc.tick, said = []; let clock = 0; sc.tick = () => false; for (const name of ['aims', 'gun']) { const f = sc.voice[name]; sc.voice[name] = (...how) => { said.push([clock, name, ...how]); f(...how) } }
+      const steps = async (sec, on = () => true) => { for (let i = 0; i < sec * 20 && on(); i++) { clock += 0.05; own(0.05, false); for (let j = 0; j < 12; j++) await null; if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)) } }
+      t.begin(s); await steps(6); t.press('end'); await steps(40, () => t.busy); return Math.max(...said.map(([at, name, , sec], i) => (name === 'aims' ? (said.slice(i).find((q) => q[1] === 'gun')?.[0] ?? 99) - at - sec : 0)))
+    }, s); return late < 0.3 || `they stand ready for ${late.toFixed(2)} s before they fire`
+  },
   // The numbers begin anew with every fight, and whoever had the number of one before stood there again as it was (23 December: the lead saw a white torpedo on its way to her)
   // (The captains' hand and the lead, 23 December, letters 43b and 43c: "Railgun in 2" was a small red triangle at the rim and nothing else, and the Chaser's lay on the Chaser.)
   'who comes from outside the picture has its name and its turn at the rim, and no arrow lies on a ship one sees': async () => {
