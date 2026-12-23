@@ -10,6 +10,7 @@ import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { racksOf } from '../client/her.ts';
 import { her } from '../client/her-layer.tsx';
+import { highOf } from '../client/hold-hand.ts';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, bodyOf, isPhone } from '../client/parts.tsx';
 import { boxPaint, paintNumber } from '../client/racks.ts';
@@ -180,6 +181,6 @@ const LARGER = 1.12;
 function Ghost({ at, card, way, grows, top, shown }: { readonly at: InRow; readonly card: CardInDeck; readonly way: 'own' | 'metal'; readonly grows: number; readonly top: number; readonly shown: number }) {
   const whole = handOf(card), { thing, all } = at, el = useRef<HTMLImageElement>(null); useEffect(() => { void el.current?.decode?.().catch(() => undefined); }, []);
   if (whole === null) { const by = pictureOf({ id: card.id, way }), h = thing.h * grows; return by === null ? null : <img ref={el} className="lk-becomes" data-way={way} src={by.src} alt="" draggable={false} style={{ left: all.w / 2 - thing.w * grows / 2, top: thing.y - top - h / 2, width: thing.w * grows, height: h, objectFit: 'contain', opacity: 0.42 * shown }} />; }
-  const { hand, src } = whole, s = ((thing.h * 1.5) / hand.h) * grows, tip = tipOf(at, whole, grows);
+  const { hand, src } = whole, s = ((thing.h * 1.5) / highOf(hand)) * grows, tip = tipOf(at, whole, grows);
   return <img ref={el} className="lk-becomes" data-way={way} src={src} alt="" draggable={false} style={{ left: all.w / 2 - hand.pinch.x * s, top: tip - top, width: hand.w * s, height: hand.h * s, opacity: 0.42 * shown }} />;
 }

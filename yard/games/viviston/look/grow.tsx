@@ -8,6 +8,7 @@ import type { PartFace } from '../client/face.ts';
 import { faceOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
+import { highOf } from '../client/hold-hand.ts';
 import { her, under } from '../client/her-layer.tsx';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, isPhone } from '../client/parts.tsx';
@@ -83,7 +84,7 @@ export const handOf = (c: CardOffer): InHand['whole'] => partIn(c.id) ?? (faceOf
 /** Its grip, beside the hand. */
 export const GripAt = ({ face, at: { all, thing }, grows, phone, right = false }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean; /** On the other side of it, where the hand beside it does not come. */ readonly right?: boolean }) => <span className="lk-grip" style={{ [right ? 'left' : 'right']: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: thing.y - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
 /** How high the fingers of a hand reach that is so large (`hands.tsx`), or the thing that lies in one. */
-export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y - thing.h * Math.max(0.5, grows - 0.5); const { hand } = whole, s = (thing.h * 1.5) / hand.h; return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
+export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y - thing.h * Math.max(0.5, grows - 0.5); const { hand } = whole, s = (thing.h * 1.5) / highOf(hand); return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
 /** The least and the largest letters of such words. */
 export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number, most: number]>> = { desk: [15.4, 18], phone: [9.5, 12] };
 /** What these pages ask stands at the upper left, always, where a signal has its title, in these very words (asked for so, 2026-12-23). `line`: all in one line over the words, where a phone has no room beside them. */
