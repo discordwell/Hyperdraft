@@ -448,8 +448,8 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     const at = ownGoesAt(es, s);
     const hunter = theHunter(es);
     if (at.him && hunter !== null) {
-      foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: hunter }, foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
-      if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+      foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: e.uid }, foe: { e: hunter }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
+      if (es.enc.outcome !== null) return { pass: 0, block: true, amount: 0 };
     } else if (!at.her) tell(es, s, FALL_EV.circles, 0, { foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) });
     if (!at.her) return { pass: 0, block: true, amount: 0 };
   }

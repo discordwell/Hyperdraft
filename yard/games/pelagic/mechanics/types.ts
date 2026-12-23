@@ -554,7 +554,7 @@ export const FALL_EV = {
   jets: "jets", // it has lost all it loses in a turn, and jets off: nothing finds it until her next turn; n: that much
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
-  blood: "blood", // one of his pack bites the hunter himself, who has bled this turn: about.foe is who bites; n: the health it takes; `strike` in own
+  blood: "blood", // one of his pack bites the hunter himself, who has bled this turn: about.foe is the hunter, `who` in own the one that bites; n: the health it takes; `strike` in own
   circles: "circles", // one of his pack bites nobody, for neither he nor Maren has bled this turn: about.foe; n: 0; `strike` in own
   mad: "mad", // he cannot stop bleeding, and his pack is mad with it: from now on he has bled in every turn; n: how many more come on the next
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives

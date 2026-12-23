@@ -455,7 +455,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.blood:
-      return `${foeOfTold(es, t, "")} bites ${hunterName(es)} for ${n}`;
+      return `${who} bites ${hunterName(es)} for ${n}`;
     case FALL_EV.mad:
       return "he cannot stop bleeding: more of his pack smell it";
     case FALL_EV.circles:

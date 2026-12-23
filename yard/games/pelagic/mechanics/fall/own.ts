@@ -121,7 +121,8 @@ const strikeIn = ({ es, s, e }: At<OwnRule>, turn: number, word: (flag: string) 
 /** What the strikes of its next turn come for, with what they will have grown by then: "for 10, 5 and 3". */
 function nextStrikes({ es, s, e }: At<OwnRule>, which: (flags: readonly string[]) => boolean = () => true): string {
   const turn = es.enc.turn + 1;
-  const more = foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, turn);
+  // The arms that took hold in this turn count from the next.
+  const more = foeRead(s, e.uid).growth + (s.flags[NEW_ARMS] ?? 0) + growsNow(s, foeOf(es.game, e.enemy)!, turn);
   return `for ${andList((writtenFor(es, s, e, turn)?.effect ?? []).flatMap((op) => (op.op === "attack" && which(op.flags ?? []) ? [String(Number(op.amount) + more)] : [])))}`;
 }
 const squeezes = (flags: readonly string[]): boolean => flags.includes("squeeze");

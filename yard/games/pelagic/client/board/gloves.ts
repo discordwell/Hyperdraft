@@ -1,8 +1,8 @@
 // What moves of Gloves' own rule, his pack bites whoever bled, even him (the owner, 2026-12-21: "I want to make the mechanic
 // something that a human will infer, without text, simply from how the visual elements work"). The water tells it: a cloud
 // of blood hangs round whoever has bled, and round whoever will by the orders; each Silky's nose goes to it as an order
-// makes it, its strike runs there, to him as well as to her, and with both waters clean it only swims in a ring. When his
-// own blood is too much for them the water goes red, and stays so. State and motion only, as boss.ts is; who bleeds and who
+// makes it, its strike runs there, to him as well as to her, and with both waters clean it only swims in a ring. When he
+// cannot stop bleeding the water goes red, and stays so. State and motion only, as boss.ts is; who bleeds and who
 // is bitten comes from fate.ts, and what it looks like is skin-gloves.ts's.
 
 import type { Board } from "./board.ts";
@@ -76,7 +76,8 @@ export function stepPack(s: Scene, dt: number): void {
   const over = H === undefined || H.gone || s.past.dead.has(H.id);
   if (H !== undefined && !H.gone) now.at = { x: H.x, y: H.y };
   const red = clamp(H?.count?.n ?? 0);
-  const cloud = (who: "her" | "him"): number => (blood.bled[who] > 0 || now.told[who] ? 1 : blood.will[who] > 0 && !over ? SOON : 0) * (1 - red);
+  // In red water his own is all of it, and hers is still to be seen: whether she bleeds is asked to the end.
+  const cloud = (who: "her" | "him"): number => (blood.bled[who] > 0 || now.told[who] ? 1 : blood.will[who] > 0 && !over ? SOON : 0) * (who === "him" ? 1 - red : 1);
   follow(now, "her", cloud("her"), now.told.her ? 9 : 5, dt);
   follow(now, "him", over ? 0 : cloud("him"), now.told.him ? 9 : 5, dt);
   // Once it is red it stays red, whoever goes down in it.
