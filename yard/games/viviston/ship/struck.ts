@@ -19,7 +19,7 @@ export const weighs = (harm: number): Weight => (harm >= 15 ? HEAVY : harm >= 10
 type Blow = { readonly at: number; readonly harm: number; readonly x: number; readonly where: number; readonly room: number };
 /** Where her back gives: at this x, so many dots, over so much of her length; and how far to both sides of it the push has run on along her, half of it each way. */
 export type Dent = { readonly x: number; readonly deep: number; readonly wide: number; readonly runs: number };
-export type Sway = { /** Dots. */ readonly down: number; /** Radians: her bow goes down by it. */ readonly tilt: number; /** Radians. */ readonly roll: number; readonly dents: readonly Dent[]; /** How far a container is still behind her, for one at the blow and for each FAR further off. */ readonly hops: readonly [number, number, number, number]; readonly hopsAt: number };
+export type Sway = { /** Dots. */ readonly down: number; /** Radians: her bow goes down by it. */ readonly tilt: number; /** Radians. */ readonly roll: number; /** Only as she drifts off (dead.ts): radians about her middle, dots to the right, and so much farther from the eye. */ readonly yaw?: number; readonly aside?: number; readonly far?: number; readonly dents: readonly Dent[]; /** How far a container is still behind her, for one at the blow and for each FAR further off. */ readonly hops: readonly [number, number, number, number]; readonly hopsAt: number };
 
 /** So many blows can be on her at once. */
 export const DENTS = 3;
