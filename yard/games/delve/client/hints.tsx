@@ -118,17 +118,28 @@ export function saysDark(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">)
   return turn.course.place === "fell" && turn.course.foes.some((f) => !f.lit) && !o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
 }
 
-/** `DARK_SAID` where the lesson's sentence stands: under the bar, `top` down, clear of who stands there. */
+/**
+ * `DARK_SAID` where the lesson's sentence stands: under the bar, `top` down, clear of who stands there. The signs over the
+ * heads come in after it, so it looks again while the page is up, and moves only off what stands under it. On a phone it is
+ * as narrow as the lesson's (its first still there, 2026-12-23: it lay over the "?" it speaks of).
+ */
 export function DarkSaid({ top }: { readonly top: number }) {
   const phone = useForm() === "phone", ref = useRef<HTMLDivElement>(null), [x, setX] = useState<number | null>(null);
   const y = top + (phone ? 4 : 12);
   useLayoutEffect(() => {
-    const el = ref.current, box = el?.offsetParent as HTMLElement | null | undefined;
-    if (el === null || box === null || box === undefined || box.offsetWidth === 0) return;
-    setX(Math.round(boardsAt({ w: el.offsetWidth, h: el.offsetHeight }, y, box.offsetWidth, drawn(box, box.getBoundingClientRect().width / box.offsetWidth, STANDS))));
+    const place = (): void => {
+      const el = ref.current, box = el?.offsetParent as HTMLElement | null | undefined;
+      if (el === null || box === null || box === undefined || box.offsetWidth === 0) return;
+      const w = el.offsetWidth, h = el.offsetHeight, stands = drawn(box, box.getBoundingClientRect().width / box.offsetWidth, STANDS);
+      const covers = (at: number): boolean => stands.some((s) => s.x < at + w && at < s.x + s.w && s.y < y + h && y < s.y + s.h);
+      setX((at) => (at !== null && !covers(at) ? at : Math.round(boardsAt({ w, h }, y, box.offsetWidth, stands))));
+    };
+    place();
+    const timer = setInterval(place, 250);
+    return () => clearInterval(timer);
   }, [y]);
   return (
-    <div ref={ref} role="status" data-dark-said="" data-words="line" className="tip" style={{ position: "absolute", left: x ?? 0, top: y, visibility: x === null ? "hidden" : "visible", width: "max-content", padding: phone ? "4px 8px" : "8px 16px", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { fontSize: 15, lineHeight: 1.15, maxWidth: 260, textWrap: "balance" } : { fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }) }}>
+    <div ref={ref} role="status" data-dark-said="" data-words="line" className="tip" style={{ position: "absolute", left: x ?? 0, top: y, visibility: x === null ? "hidden" : "visible", width: "max-content", padding: phone ? "4px 8px" : "8px 16px", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { fontSize: 15, lineHeight: 1.15, maxWidth: 176, textWrap: "balance" } : { fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }) }}>
       {DARK_SAID}
     </div>
   );
