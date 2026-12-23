@@ -391,6 +391,17 @@ const CASES = {
     await page.evaluate((s) => { window.table.goes(); window.table.begin(s) }, struck); await stands(page); const made = await page.evaluate(() => { window.turns = true; return window.made.size })
     await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForFunction(() => window.table.busy); await page.waitForFunction(() => !window.table.busy); const n = await page.evaluate(() => window.asked); return made < 20 ? `only ${made} were made` : !n || `${n} of ${made} were asked in it`
   },
+  // (The harness plays runs in a browser, 23 December, and asks the page where a hand goes: `table.hand`, reach.js.)
+  'an order of each kind is given by a hand that goes where the page says': async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
+    for (const s of full.slice(0, 2)) for (const key of new Map(duel.legal(s).map((k) => [k.key.replace(/\d+/g, '#'), k.key])).values()) {
+      await page.evaluate((s) => window.table.begin(s), s); let now = null
+      for (let i = 0; i < 6 && !now; i++) { const does = await page.evaluate((k) => window.table.hand(k), key); if (!does) break; const [from, to] = does.drag ?? [does.press]; await page.mouse.move(...from); await page.mouse.down(); if (to) await page.mouse.move(...to, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(60); now = await page.evaluate((was) => { const is = JSON.stringify(window.table.state); return is === was ? null : is }, JSON.stringify(s)) }
+      if (!now && await page.evaluate((c) => { const sc = window.table.scene, [x, y] = c ? sc.px(sc.flat(c)) : [0, 0]; return x < 0 || y < 0 || x > innerWidth || y > innerHeight }, key.match(/:c(-?\d+),(-?\d+)$/)?.slice(1).map(Number))) continue // a space outside the picture is in nobody's reach
+      if (!now || (key !== 'end' && now !== JSON.stringify(duel.step(s, key).state))) wrong.push(`${key}: ${now ? 'another was given' : 'none was'}`)
+    }
+    return !wrong.length || wrong.join('; ')
+  },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
   },
