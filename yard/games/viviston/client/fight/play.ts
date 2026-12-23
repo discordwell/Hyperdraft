@@ -6,6 +6,7 @@ import type { Leaves } from "./ends.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
+import { pxOf } from "./hits.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
 import { foeOf, handOf, holds, thingOf } from "./seam.ts";
 import type { Stage } from "./stage.ts";
@@ -173,7 +174,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
   const ribAt = typeof e.rib === "number" ? e.rib : null, rib = ribAt === null ? null : s.rib(ribAt), wound = ribAt === null ? undefined : v.wounds[ribAt];
   const open = (left: number): void => { if (wound === undefined || ribAt === null) return; wound.n = left; s.her.tell({ wounds: { [ribAt]: gape(left) } }); };
   switch (e.t) {
-    case "throw": s.flings(id, e.to ?? "", takes / 1000); break;
+    case "throw": s.flings(id, e.to ?? "", takes / 1000, later.find((q) => q.e.t === "hurt" && q.e.id === e.to)?.e.n ?? 0); break;
     case "strike": lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     case "hurt": if (foe !== undefined) {
@@ -230,7 +231,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", to = through ? rib : s.front(ribAt); if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
-      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `+${n}`, color: "#ff7a68", from: now, life: 1 }); if (room !== null) s.struck(ribAt, n, room); }
+      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `+${n}`, px: pxOf(n), color: "#ff7a68", from: now, life: 1, stays: true }); if (room !== null) s.struck(ribAt, n, room); }
       else {
         if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); }
         if (broken === true) s.shatters(id, ribAt); else if (e.t === "block") s.checks(id, e.by ?? "", ribAt, n, thing?.n ?? foe?.hull ?? n);

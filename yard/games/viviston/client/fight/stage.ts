@@ -18,6 +18,7 @@ import { BLOWS, mark, missile } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo } from "./strikes.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends } from "./bends.ts";
+import { FAR_PER_SPEED, forceOf, pxOf, Tips } from "./hits.ts";
 import { BOX, box, boxSeen, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
@@ -107,7 +108,7 @@ export type Shown = {
   readonly legal: ReadonlySet<string>;
 };
 export type Fx =
-  | { readonly k: "say"; x: number; y: number; /** It stands so far from the middle of this ship, or of this rib of hers, and goes with it. */ readonly of?: { readonly id: string; readonly x: number; readonly y: number; /** And goes off that way. */ readonly way: Spot }; readonly text: string; readonly color: string; readonly from: number; readonly life: number; /** It is still read when the turn it came in is over. */ readonly stays?: true }
+  | { readonly k: "say"; x: number; y: number; /** It stands so far from the middle of this ship, or of this rib of hers, and goes with it. */ readonly of?: { readonly id: string; readonly x: number; readonly y: number; /** And goes off that way. */ readonly way: Spot }; readonly text: string; /** How large it is written; 38 if nobody says. */ readonly px?: number; readonly color: string; readonly from: number; readonly life: number; /** It is still read when the turn it came in is over. */ readonly stays?: true }
   | { readonly k: "mark"; readonly x: number; readonly y: number; readonly weapon: Weapon; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "chips"; readonly x: number; readonly y: number; /** Which way most of them go. */ readonly way: Spot; readonly n: number; readonly size: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
   | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; readonly from: number; readonly life: number }
@@ -557,10 +558,10 @@ export class Stage {
   /** Of the playing turn: a hand that holds on has less grip from now on. It gives a little, and takes hold again. */
   tires(hand: string): void { const q = this.pos.get(hand); if (q !== undefined && !this.o.calm) { q.vy += 330 * this.z; q.shake = Math.max(q.shake, 0.5); } }
   /** Of the playing turn: what is thrown sets out, with the hands on it, and hits in `takes` seconds. */
-  flings(id: string, to: string, takes: number): void {
+  flings(id: string, to: string, takes: number, harm: number): void {
     const v = this.view as Fight, { x, y } = this.p(id), from = { x, y }; this.poised = null; if (x < -900 || this.p(to).x < -900) return;
     const grips = new Map(handsOn(v, id).map((a) => { const q = this.p(a.id); return [a.id, { x: q.x - from.x, y: q.y - from.y }] as const; })), side = this.p(to).x < from.x ? -1 : 1;
-    this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2)); this.enters(to, from, null, Math.max(0, takes - 0.08));
+    this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm); this.enters(to, from, null, Math.max(0, takes - 0.08));
   }
   /** What a hand was about to do has to wait until the next turn: whoever says so strikes that hand aside, and it goes home with what it has. */
   private putsOff({ arm, by, key }: Ev): void {
@@ -568,7 +569,7 @@ export class Stage {
     const { x, y } = this.p(what); this.poised = { id: what, at: { x, y }, since: this.now, until: KNOCKS }; this.quills.add(f.id, hand, this.wrist(hand), this.now);
   }
   private readonly quills = new Quills();
-  private readonly bends = new Bends();
+  private readonly bends = new Bends(); private readonly tips = new Tips();
   private knocks({ hand, by, at }: { readonly hand: string; readonly by: string; readonly at: Spot }): void {
     const v = this.view as Fight, on = handOf(v, hand)?.on ?? null, f = this.p(by), x = at.x - f.x, y = at.y - f.y, long = Math.hypot(x, y) || 1, z = this.z;
     for (const id of on === null || foeOf(v, on)?.id === by ? [hand] : [hand, on]) { const q = this.pos.get(id); if (q !== undefined) { q.vx += (x / long) * 1500 * z; q.vy += Math.abs(y / long) * 700 * z + 300 * z; q.shake = 1; } }
@@ -579,12 +580,21 @@ export class Stage {
   /** A hand has let go so as to throw: it is open at once. */
   opens(hand: string): void { this.shut.set(hand, Math.min(0.2, this.shut.get(hand) ?? 0)); }
   /** What is thrown has hit: whoever is hit gives way and tips over, and what breaks off flies on past it. */
-  private lands({ id, to, way }: Hit): void {
+  private lands({ id, to, way, harm }: Hit): void {
     const v = this.view as Fight, z = this.z, q = this.pos.get(to), f = foeOf(v, to), p = this.p(id), ship = foeOf(v, id) !== undefined, r = 0.6 * this.radius(id), x = p.x + way.x * r, y = p.y + way.y * r, seed = this.now * 7 + x, thing = thingOf(v, id);
-    this.add({ k: "bits", x, y, n: ship ? 26 : 16, color: "#f8f4ec", from: this.now, life: 0.7, seed });
-    this.add({ k: "chips", x, y, way: { x: -way.x, y: -way.y }, n: ship ? 16 : 12, size: ship ? 11 : 9, color: thing?.kind === "crate" ? (this.paint(id) ?? "#a05a3c") : "#66727f", from: this.now, life: 1.3, seed });
-    if (q !== undefined && f !== undefined && !this.o.calm) { const how = (HEAVY.has(f.kind) ? 220 : ship ? 1300 : 760) * z; q.vx += way.x * how; q.vy += way.y * how; }
-    this.shake(to, 1); this.jolt(ship ? 0.6 : 0.3);
+    const { stop, shove, back, tips, plates, sparks } = forceOf(harm), metal = f === undefined ? null : metalOf(f.kind); this.add({ k: "bits", x, y, n: sparks, color: "#f8f4ec", from: this.now, life: 0.7, seed });
+    if (thing?.kind === "crate") this.add({ k: "chips", x, y, way: { x: -way.x, y: -way.y }, n: 12, size: 9, color: this.paint(id) ?? "#a05a3c", from: this.now, life: 1.3, seed });
+    this.shake(to, 0.4 + 0.6 * Math.min(1, harm / 8)); if (this.o.calm) return;
+    if (plates > 0 && metal !== null) this.bends.sheds(metal, { x, y }, way, plates, this.radius(to), this.now);
+    if (q !== undefined && f !== undefined) {
+      // It is thrown back with the hands on it, but not out of the picture.
+      const great = HEAVY.has(f.kind) ? 0.2 : 1, at = this.p(to), air = Math.max(24 * z, at.y - this.bar - 0.75 * this.radius(to)), how = Math.min(back * z * great, way.y < 0 ? air / (FAR_PER_SPEED * -way.y) : Infinity);
+      q.vx += way.x * how; q.vy += way.y * how; this.tips.add(to, tips * great * (way.x < 0 ? -1 : 1), this.now);
+      for (const a of handsOn(v, to)) { const h = this.pos.get(a.id); if (h !== undefined) { h.vx += 1.3 * way.x * how; h.vy += 1.3 * way.y * how; } }
+    }
+    if (stop === 0) return;
+    this.stop = { left: stop, owes: 0 }; const pushed = (k: number, offset: number): Keyframe => ({ translate: `${(way.x * shove * this.k * k).toFixed(2)}px ${(way.y * shove * this.k * k).toFixed(2)}px`, offset, easing: "ease-out" });
+    this.shaken = this.host.parentElement?.animate([pushed(0, 0), pushed(1, 0.22), pushed(-0.16, 0.66), pushed(0, 1)], { delay: (stop * 1000) / this.rate, duration: 300 / this.rate });
   }
   at = () => (id: string): Spot => (this.pos.has(id) || this.home.has(id) ? this.p(id) : { x: this.w / 2, y: this.h / 2 });
   /** Where a thing is now. A ship that strikes is out of its place, and the hands on it go with it. */
@@ -1214,13 +1224,13 @@ export class Stage {
     return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had);
   }
   /** Of the playing turn (play.ts). */
-  add(fx: Fx): void { if (this.fx.length < 90) this.fx.push(fx.k === "say" && (fx.of === undefined || isWound(fx.of.id)) ? this.besides(fx) : fx); }
+  add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k === "say" && (fx.of === undefined || isWound(fx.of.id)) ? this.besides(fx) : fx); }
   /** What a ship loses or gains sets out on the outer side of its number and goes up and away from it, while the new number stays where it always is: both stood on one place, and then so close that they read as one (asked for so by the lead, 2026-12-23). A ship that is thrown has it at the end that points away from the hit, for the other's is there too. */
   counts(id: string, n: number): void {
     const f = foeOf(this.view as Fight, id); if (f === undefined || n === 0) return;
-    const z = this.z, p = this.p(id), text = `${n < 0 ? "−" : "+"}${Math.abs(n)}`, wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.filter((e) => e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life).length, out = wide(f.hull) + 30 * z + wide(Math.abs(n)), side = m.x - out - wide(Math.abs(n)) - 40 * z > 0 ? -1 : 1;
+    const z = this.z, p = this.p(id), text = `${n < 0 ? "−" : "+"}${Math.abs(n)}`, px = pxOf(n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.filter((e) => e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life).length, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
     const of = this.flights.has(id) ? { id, x: 0, y: this.radius(id), way: { x: 0, y: 26 * z } } : { id, x: m.x - p.x + side * out, y: m.y - p.y - (6 - 34 * others) * z, way: { x: side * 30 * z, y: -36 * z } };
-    this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, text, color: n < 0 ? C.chalk : WARN, from: this.now, life: 1 });
+    this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, text, px, color: n < 0 ? C.chalk : WARN, from: this.now, life: 1, stays: true });
   }
   /** Several blows at one ship at nearly the same time: their numbers stand side by side. */
   private besides<T extends Fx & { readonly k: "say" }>(fx: T): T {
@@ -1608,7 +1618,7 @@ export class Stage {
   private ships(v: Fight, foes: readonly Foe[], lands: ReadonlyMap<string, Spot>, about: ReadonlySet<string> | null): void {
     if (this.hulls === null) return;
     const { rules, calm } = this.o, z = this.z, list: Hull[] = [], felt = this.felt(v);
-    const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)) + (this.astray.get(id)?.lean ?? 0), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => this.p(a.id)) }; };
+    const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)) + (this.astray.get(id)?.lean ?? 0) + this.tips.lean(id, this.now), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => this.p(a.id)) }; };
     for (const f of foes) {
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(felt, f), pressed = this.clasps.pull(f.id, this.now);
       list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: hooked({ z, rib: (n) => this.rib(n) }), left: f.hull, of: f.max } } : {}), ...shows(f, v), id: f.id, kind: f.kind, wreck: false, r, squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed), number: this.mark(f), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
@@ -2198,8 +2208,8 @@ export class Stage {
       if (e.k === "say") {
         if (e.of !== undefined && this.view !== null && (isWound(e.of.id) || foeOf(this.view, e.of.id) !== undefined)) { const p = this.p(e.of.id); e.x = p.x + e.of.x; e.y = p.y + e.of.y; }
         // It comes a little too large, for a tenth of a second.
-        const px = (38 + (this.o.calm ? 0 : 15 * Math.max(0, 1 - (this.now - e.from) / 0.1))) * z;
-        t.globalAlpha = faint * (q < 0.7 ? 1 : (1 - q) / 0.3); write(t, e.text, e.x + (e.of?.way.x ?? 0) * ease(q), e.y + (e.of?.way.y ?? -42 * z) * ease(q), px, e.color);
+        const px = ((e.px ?? 38) + (this.o.calm ? 0 : 15 * Math.max(0, 1 - (this.now - e.from) / 0.1))) * z;
+        t.globalAlpha = faint * (q < 0.7 ? 1 : (1 - q) / 0.3); write(t, e.text, e.x + (e.of?.way.x ?? 0) * ease(q), Math.max(this.bar + 0.6 * px, e.y + (e.of?.way.y ?? -42 * z) * ease(q)), px, e.color);
       }
       else if (e.k === "mark") { t.globalAlpha = faint * (q < 0.6 ? 1 : (1 - q) / 0.4); mark(t, e.weapon, e.x, e.y, 58 * z, e.color); }
       else if (e.k === "chips") {

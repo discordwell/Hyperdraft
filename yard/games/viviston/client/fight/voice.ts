@@ -101,10 +101,12 @@ export function voice(): Voice {
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
+        // A tick for 1; the more it takes off, the deeper, the longer and the louder (asked for so, 2026-12-23).
+        const k = Math.min(1, n / 22), heft = { rate: 1.22 - 0.42 * k, gain: -9 + 10 * k, dip: n >= 6 ? 3 + 4 * k : 0 };
         // A ship thrown at a ship: the blow itself, the one that is hit, and a little after it the one that was thrown.
-        if (id === thrown) return sound.dent(n, { ...whose(id), after: 70, gain: -7 });
-        if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
-        return sound.dent(n, whose(id));
+        if (id === thrown) return sound.dent(n, { ...whose(id), ...heft, after: 70, gain: -7 });
+        if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -6 + 5 * k });
+        return sound.dent(n, { ...whose(id), ...heft });
       }
       // The last of them is about to break: nothing sounds.
       case "still": sound.still(60); sound.creeps(null); return sound.hush();

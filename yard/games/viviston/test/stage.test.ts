@@ -699,6 +699,28 @@ test("a container that does not hold is gone in the picture in which it is struc
   }
 });
 
+test("what a throw takes off a ship is read for 0.7 seconds also when the turn is over sooner, and one of 22 throws it back further than one of 1, but not out of the picture", async () => {
+  // The number of a small throw was gone in 0.4 seconds, with its turn (asked for so, 2026-12-23).
+  const hit = async (n: number, calm: boolean): Promise<{ readonly read: number; readonly tall: number; readonly far: number; readonly top: number }> => {
+    const s = board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 90, acts: [] }], crates: 3, on: { a0: "c2" }, turn: 2 }); Object.assign(s.things.find((q) => q.id === "c2")!, { n });
+    const key = keys(K, s).find((k) => k.startsWith("throw:c2:")) as string, r = step(K, s, key), stage = up(1728, 934, false, calm), see = (q: State): Fight => q as unknown as Fight, played = { n: 1, key, events: r.events as readonly Ev[] }, ends = lasts(played.events), place = stage as unknown as { p(id: string): Spot };
+    let t = 0, over = false; const seen: number[] = [], tall: number[] = [], way: Spot[] = [];
+    stage.show({ see: see(s), next: see(s), played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); frame?.(16); const from = { ...place.p("f1") };
+    stage.show({ see: see(s), next: see(r.state), played, clock: () => t, legal: new Set() });
+    for (; t <= ends + 1500; t += 16) {
+      if (t > ends && !over) { over = true; stage.show({ see: see(r.state), next: see(r.state), played: null, clock: () => null, legal: new Set(keys(K, r.state)) }); }
+      frame?.(16 + t); const it = written.find((q) => q.s === `−${n}`); if (it !== undefined) { seen.push(t); tall.push(it.h); } way.push({ ...place.p("f1") });
+    }
+    stage.dispose(); return { read: seen.at(-1)! - seen[0]!, tall: Math.min(...tall), far: Math.max(...way.map((q) => Math.hypot(q.x - from.x, q.y - from.y))), top: Math.min(...way.map((q) => q.y)) };
+  };
+  for (const calm of [false, true]) {
+    const small = await hit(1, calm), great = await hit(22, calm);
+    for (const it of [small, great]) expect(it.read, `${calm}`).toBeGreaterThanOrEqual(700);
+    expect(great.tall / small.tall).toBeGreaterThan(1.5);
+    if (calm) expect([small.far, great.far].map(Math.round)).toEqual([0, 0]); else { expect(great.far).toBeGreaterThan(2.5 * small.far); expect(great.top).toBeGreaterThan(54); }
+  }
+});
+
 test("a ship that was caught before the drag shows no shot in it, and one that the drag catches shows it pale", async () => {
   for (const on of [{ a0: "f1" }, {}]) {
     const s = board({ hand: ["palm:9", "palm:2"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 13, rib: 2 }] }], on, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
