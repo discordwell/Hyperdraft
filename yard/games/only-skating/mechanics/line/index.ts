@@ -22,7 +22,7 @@ import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { initLine, keepLine } from "./state.ts";
+import { doubledLine, initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
@@ -42,7 +42,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
-  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept) },
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
   hooks: {
     turnStart: lineTurnStart,
     afterDraw: lineAfterDraw,

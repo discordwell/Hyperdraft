@@ -286,7 +286,7 @@ export const GOLD: Cards = {
 
   "blanket-octopus": follower({
     name: "Blanket Octopus", animal: "blanket octopus", rarity: "uncommon", step: 4, builds: ["sting", "ink"],
-    cost: cost(1, "glow", "heat"), body: [2, 4],
+    cost: cost(1, "glow", "heat"), body: [3, 5],
     plain: {
       text: "Any Sting put on a follower is put on the hunter too.",
       rule: ["stung yours: sting(hunter,n)"],

@@ -335,7 +335,7 @@ export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget
  */
 export type Deed =
   | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
-  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number; /** And nobody else standing by. */ readonly alone?: true }
   | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
   | { readonly did: "busy"; readonly cards: number }
   | { readonly did: "rule" };
@@ -980,7 +980,7 @@ export type FenceDef = {
    */
   readonly counter?: number;
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
-  readonly removal?: "none";
+  readonly removal?: "none" | "one";
   /**
    * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
    * slots (ask only-skating T3-coin-shop, LN538); absent, none.
@@ -1011,6 +1011,9 @@ export type FenceDef = {
    */
   readonly trade?: { readonly starter: number };
 };
+
+/** A deck cut down as the run goes (`Content.carves`): how many cards it starts with, and how many of them a card reward shows. */
+export type Carves = { readonly starts: number; readonly shows: number };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
 export type PassPay = { readonly health: number; readonly gold: number };
@@ -1049,6 +1052,8 @@ export type Economy = {
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
+  /** "stays": no card of the deck is ever taken out or doubled, by a shop, a boss, a stash or anybody. Absent: "changes". */
+  readonly deck?: "changes" | "stays";
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
@@ -1421,10 +1426,11 @@ export type MapRules = {
   /**
    * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
    * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
-   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
-   * cases are told apart by their id alone.
+   * the same fight here. "foe": and no foe of one comes again in the next on a road, whoever else stands there (Moult,
+   * 2026-12-23: one beast came twice running in two line-ups). A stop dealt as it is entered keeps to it too; `mapFaults`
+   * names a map that does not. Absent: cases are told apart by their id alone.
    */
-  readonly apart?: true;
+  readonly apart?: true | "foe";
   /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
@@ -1632,6 +1638,54 @@ export type DoorDef = {
 /** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
 export type Door = { readonly asks: Bps; readonly kinds: readonly (readonly CardId[])[]; readonly list: readonly DoorDef[] };
 
+/** One page of a draft: so many laid out at once, so many of them taken. */
+export type DraftPage = { readonly shows: number; readonly picks: number };
+
+/**
+ * What a deal changes that no number of the pack holds (deals.ts `DealFile.rules`): each field is one rule, read where the
+ * thing it changes happens. A game as it is has none of them.
+ */
+export type DealRules = {
+  /** The run starts in this act with this much gold and no starter deck, and drafts one before its first morning: the card pages, then the relics, then the boss relics. */
+  readonly opens?: { readonly act: ActNo; readonly gold: number; readonly cards: { readonly pages: number } & DraftPage; readonly relics: DraftPage; readonly bossRelics: DraftPage };
+  /** So many ordinary relics, drawn, as the run starts. */
+  readonly startRelics?: number;
+  /** A case pays this in place of its cards: an ordinary one a relic of two, a card its lead promised `gold` in its place. */
+  readonly casePays?: { readonly what: "relic"; readonly gold: number };
+  /** Whoever is beaten in a case that has steps gets up after so many of your turns with this part of his health, and beating everybody closes nothing. */
+  readonly everybodyGetsUp?: { readonly after: number; readonly healthBps: Bps };
+  /** A step that asks for two symbols or more asks this part of its number, rounded up. */
+  readonly stepsAsk?: Bps;
+  /** A card reward is taken whole or passed, as a relic can make it (`Economy` "wholeOffer"). */
+  readonly cardsWhole?: true;
+  /** A card thrown away as your turn ends is out of the deck for good. What stays in the hand, or goes back on the draw pile, is not thrown away. */
+  readonly thrownIsGone?: true;
+  /** So many cards as a case starts and so many at each later turn, before what anything you hold adds. */
+  readonly draws?: { readonly first: number; readonly later: number };
+  /** Every card costs nothing to play. */
+  readonly playsFree?: true;
+  /** Your Drunk is never less than this in a case, however it is brought down. */
+  readonly drunkAtLeast?: number;
+  /** An Attack card that does not miss does all it says twice. */
+  readonly landsTwice?: true;
+  /**
+   * There is no energy: a card costs so much gold for each point, and what gives energy gives as much for each. In a
+   * fight the energy a player has is the gold he has (engine/energy.ts `inPurse`).
+   */
+  readonly goldForEnergy?: number;
+  /**
+   * There are no relics. In place of one somebody owes you a favor, drawn so that nobody comes twice until everybody has:
+   * so many as the run starts, after a case by its tier, and one for any other relic somebody would give. `rack`: how
+   * many you carry.
+   */
+  readonly favorsForRelics?: { readonly start: number; readonly normal: number; readonly elite: number; readonly boss: number; readonly rack: number };
+};
+
+/** One rule of the deal the game is played under (content.ts `DealRules`), or undefined: no deal, or one that leaves this as it is. */
+export function dealRule<K extends keyof DealRules>(game: { readonly content: Pick<Content, "dealRules"> }, rule: K): DealRules[K] | undefined {
+  return game.content.dealRules?.[rule];
+}
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
@@ -1704,8 +1758,16 @@ export type Content = {
    * none hashes as it did before there were deals. A deal's rule reads it by `playsDeal`.
    */
   readonly deal?: string;
+  /** What the run's deal changes that no number of the pack holds (deals.ts `DealFile.rules`); set as `deal` is, and never by a pack. */
+  readonly dealRules?: DealRules;
   /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
   readonly notOffered?: readonly string[];
+  /**
+   * A run under this deal is carved, not built (deals.ts `DealFile.carves`): it starts with `starts` different cards of the
+   * pool, dealt by the seed, in place of the first deck, and a card reward shows `shows` of its own cards, of which one
+   * stays and the rest go. Such a reward cannot be passed. What a shop, a stop or a caller gives is given as ever.
+   */
+  readonly carves?: Carves;
   /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step

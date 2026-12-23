@@ -10,6 +10,7 @@ import { part } from "../../content/keys.ts";
 import { debtRunOf } from "../state.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
+import { countedLine, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
@@ -208,12 +209,14 @@ export function heavyPoints(t: LineTuning, key: string, tier: number): number {
   return cost >= t.parts.heavyCost ? t.parts.heavyPoints : 0;
 }
 
-/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and a dear trick has more points under Heavy Wheels, and any for each notch of its own (`more`). Its words and its icons both read it. */
-export function lineHeld(game: Game, d: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
+/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and a dear trick has more points under Heavy Wheels, and any for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`). Its words and its icons both read it. */
+export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
+  const d = countedLine(game, printed);
   const { spot, relics } = her;
   const local = spot !== null && isPlain(d, tier) && relics.includes("locals_only") ? { ...d, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : d;
   if (isPlain(local, tier)) return { d: local, more: 0 };
-  return { d: local, more: (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), local.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0)) };
+  const more = (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), local.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0));
+  return { d: local, more: more * countsTimes(game) };
 }
 
 /** A card's points at a tier, as its data says them. */

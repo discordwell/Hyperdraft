@@ -307,7 +307,8 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     const f = s === null ? null : byId(s, id);
     return f === null || fight === undefined ? `follower ${id}` : `${followerName(fight.game, f)} ${id}`;
   };
-  // Those that do the same are said together: "Salp 6, Salp 7 and Moray 9 guard the hunter's strike".
+  // Those that do the same are said together: "Salp 6 and Salp 7 strike". Guards meet a strike one after another, in the order
+  // they joined, so it is said in that order whatever order she typed: "Salp 6, then Moray 9 guard the hunter's strike".
   const same = new Map<string, { readonly o: Order; readonly who: string[] }>();
   for (const o of [...p.orders].sort((a, b) => a.follower - b.follower)) {
     const key = `${o.kind}>${o.guards ?? ""}`;
@@ -317,7 +318,8 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
   const orders = [...same.values()].map(({ o, who: all }) => {
     const n = all.length > 1 ? 1 : 0;
     const guards = o.guards === undefined ? "" : `${o.kind === "g" ? "" : ` and ${VERB.g[n]}`} ${strikeName(o.guards, fight)}`;
-    return `${n === 0 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`} ${VERB[o.kind][n]}${guards}`;
+    const each = o.guards !== undefined ? all.join(", then ") : n === 0 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+    return `${each} ${VERB[o.kind][n]}${guards}`;
   });
   const parts = [orders.length === 0 ? "all wait" : orders.join(", ")];
   if (p.spend.length > 0) parts.push(`give up ${p.spend.map((uid) => card(uid as CardUid)).join(", ")}`);
@@ -360,7 +362,7 @@ function readNamed(text: string, card: (named: string) => CardUid | null, at: Sh
     named = at.followers.slice(0, -1).map((f) => f.id);
   }
   const said = all === null ? head : `${at.followers.at(-1)!.id} ${all[1]!}${all[2] ?? ""}`;
-  for (const part of /^all wait$/i.test(head) ? [] : said.split(/,| and (?!guards? )/i).map((x) => x.trim())) {
+  for (const part of /^all wait$/i.test(head) ? [] : said.split(/,(?: then\b)?| and (?!guards? )/i).map((x) => x.trim())) {
     const o = /^(.+?)(?: (strike|guard|eat|wait)s?(?: (?:and guards? )?(.+))?)?$/i.exec(part);
     if (o === null) return null;
     const who = readWho(o[1]!, at.followers, "on your floor");

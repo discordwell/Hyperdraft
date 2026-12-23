@@ -449,6 +449,14 @@ const mechanic: Mechanic<Fight & Json> = {
       const e = enemyByUid(es, uid), back = e === null ? undefined : traitOf(es, e, "returns");
       return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!).trim() }]), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
     },
+    /** Three test players read "Asleep" on a foe that had woken, since a kind's own traits stood there to its end (2026-12-23). */
+    traitsOver(es, s, uid) {
+      const e = enemyByUid(es, uid);
+      if (e === null) return [];
+      const { n } = read(es, s, e);
+      const over = (t: Trait): boolean => (t.is === "asleep" || t.is === "hide" ? n > 0 : t.is === "crust" ? n === 0 : t.is === "rights" && s.righted.includes(e.enemy));
+      return traitsOf(es, e.enemy).filter(over).map((t) => t.is);
+    },
     /**
      * What a hit comes to on this foe, asked as it lands and as a card says its number. Regression (three first players,
      * 2026-12-22): the Great Bell was rising, nothing hurt it, and the cards in the hand went on promising 43 and 67.
@@ -578,6 +586,8 @@ const mechanic: Mechanic<Fight & Json> = {
 
   enemyOp: {
     apply(es, s, ev, _n, by) {
+      // Told, so that the move it shows is one it makes: with nothing told it read "does nothing now: it would change nothing".
+      if (ev === "sleep" && by !== null) emitMech(es, "foes", "sleeps", 1, () => `${nameOf(es, enemyByUid(es, by)!.enemy)} sleeps on.`, { foe: by });
       const card = s.over;
       if (ev !== "steal" || by === null || card === null) return;
       const { piles } = es.enc;

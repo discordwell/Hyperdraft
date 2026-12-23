@@ -7,7 +7,7 @@ import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.
 // and palette (kit.ts), by kind: the key behind `enemy/` and `beast_` (the kennel dog, fence walker and Thing from the
 // Bottom under the style's ids, client/art.tsx `STYLE_ART`).
 
-const { sin, cos, PI } = Math;
+const { sin, cos, max, PI } = Math;
 const silver = coat(0xdcebf2, .46, .22);
 
 function turned(profile: [number, number][], segments = 32) {
@@ -480,11 +480,12 @@ const gateGuard: Build = kit => {
 };
 
 const crawlerPlum = coat(0x66546f, .2, .08), crawlerMottle = coat(0x8f829d, .12, .08);
-const crawlerLilac = coat(0xcdb9d6, .08, .18), crawlerCrease = coat(0x493d55, .26, .08);
+const crawlerLilac = coat(0xcdb9d6, .08, .18), crawlerCrease = coat(0x493d55, .26, .08), underEdge = coat(0x070a12, 0, 0);
 const putty = crawlerPlum, mottle = crawlerMottle, smallHand = crawlerLilac;
 
-// Shutter Crawler — a short plum-grey rug with a high curled back, lilac mottling and six pale hands.
-// Ripples and pats the floor, rears up to grab an ankle with two hands, squashes flat and tucks the fringe in. Before a grab its
+// Shutter Crawler — a short plum-grey rug with a high curled back, lilac mottling and six pale hands, two of them out of
+// the dark under its front edge. It had two ball eyes there (2026-12-22): nothing else of it is to be seen now.
+// Lies still while one hand and then the next feels along the floor, rears up to grab an ankle with two hands, squashes flat and tucks the fringe in. Before a grab its
 // front is up off the floor like a lifted shutter (`lifts`), its hands hanging from it.
 const shutterCrawler: Build = kit => {
   const { body, joint, move } = kit;
@@ -514,11 +515,16 @@ const shutterCrawler: Build = kit => {
     edge.ball(putty, i * 12.25, .16, 16 - .58 * i ** 2, 10.2, 4.28, 7.3);
     if (i) edge.ball(mottle, i * 12.3, 3.78, 12 + 3 * sin(i * 2), 5 + 2 * cos(i * 3), 1, 4);
   }
-  for (const side of sides) {
-    edge.ball(putty, side * 6.3, 5.6, 9, 8.62, 8.18, 8.65);
-    edge.ball(mottle, side * 6.3, 8.6, 13, 6.52, 5.9, 5.38);
-  }
-  kit.eyes(edge, 10.1, 16.9, 6.35, 5.12, false, crawlerLilac);
+  // The edge is humped up in the middle, and it is dark under it.
+  const arch: Point[] = [];
+  for (let i = 0; i <= 12; i++) { const a = PI * i / 12; arch.push([-25 * cos(a), -2 + 9.6 * sin(a) ** .8, 21 - 2 * sin(a)]); }
+  edge.cord(putty, 2.7, ...arch);
+  for (const side of sides) edge.ball(putty, side * 14, 3, 11, 14, 5, 11, -side * .2);
+  edge.ball(putty, 0, 4.4, 9, 22, 5.6, 13);
+  const dark = new THREE.CircleGeometry(1, 28, 0, PI).scale(23, 8, 1), faces = dark.getAttribute('normal');
+  // Turned down, so its rim light does not show as the edge comes up.
+  for (let i = 0; i < faces.count; i++) faces.setXYZ(i, 0, -.5, .866);
+  edge.shape(underEdge, dark, 0, -2.4, 21.6);
   move((time, charge, hit) => {
     const attack = charge * (1 - hit);
     body.rotation.x = body.rotation.z = 0;
@@ -527,8 +533,8 @@ const shutterCrawler: Build = kit => {
     sheet.scale.y = 1 - .47 * hit;
     sheet.position.y = 8.7 * sheet.scale.y + .52 * hit;
     const up = kit.stands('lifts', time);
-    sheet.rotation.x = .055 + .015 * sin(time * 3.5) - .49 * attack - .62 * up;
-    edge.rotation.set(.037 + .035 * sin(time * 3.5 - 1.5) * (1 - up) - .65 * attack + .1 * up, -.13 * attack, .017 * cos(time * 3.5));
+    sheet.rotation.x = .055 + .01 * sin(time * 1.1) - .49 * attack - .62 * up;
+    edge.rotation.set(.037 + .012 * sin(time * 1.1 - 1.5) * (1 - up) - .65 * attack + .1 * up, -.13 * attack, 0);
   });
   for (let i = 0; i < 6; i++) {
     const x = (i - 2.5) * 11.42, z = 18 - .002 * x ** 2;
@@ -540,7 +546,7 @@ const shutterCrawler: Build = kit => {
     move((time, charge, hit) => {
       const attack = charge * (1 - hit);
       const up = kit.stands('lifts', time);
-      const pat = (.5 + .5 * sin(time * 5 - i * .89)) ** 3 * (1 - attack) * (1 - hit) * (1 - up);
+      const pat = max(0, sin(time * .9 - i * 2.4)) ** 8 * (1 - attack) * (1 - hit) * (1 - up);
       const yaw = x * .006 - Math.sign(x) * hit * 1.45;
       if (wrist) {
         wrist.rotation.set(1.04 * attack, -(i === 0 ? .61 : .85) * attack, 0);
@@ -558,9 +564,9 @@ const shutterCrawler: Build = kit => {
 };
 
 const mothLilac = coat(0xcbb8df, .08, .16), mothDeepLilac = coat(0xa58abd, .12, .12);
-const mothViolet = coat(0x4b2f73, .24, .1);
-const mothUltramarine = coat(0x2f4f9d, .2, .12), mothBody = coat(0x728096, .28, .08);
-const ash = mothLilac, down = mothBody, bandTeal = mothViolet, mothEye = mothUltramarine;
+const mothViolet = coat(0x4b2f73, .24, .1), mothDull = coat(0x14202c, 0, 0);
+const mothBody = coat(0x728096, .28, .08);
+const ash = mothLilac, down = mothBody, bandTeal = mothViolet;
 
 // A broad, rounded powder wing. The forewing is the tall upper lobe and the
 // hindwing is the smaller lower lobe tucked behind it.
@@ -571,9 +577,10 @@ function powderWing(wing: Piece, side: number, fore: boolean) {
   // A second soft cap keeps the top rounded when the wing beats.
   wing.ball(ash, side * (centerX + 1.4), centerY + height * .33, .2, width * .72, height * .34, 3.7, tilt);
   const spotX = side * (centerX + 1.5), spotY = centerY + height * .12;
-  wing.ball(cream, spotX, spotY, 4.5, width * .28, width * .28, 1.1);
-  wing.ball(mothViolet, spotX, spotY, 5.5, width * .22, width * .22, .95);
-  wing.ball(mothUltramarine, spotX - side * .35, spotY, 6.2, width * .105, width * .105, .65);
+  const seen = fore ? .5 : .34;
+  wing.ball(cream, spotX, spotY, 4.5, width * seen, width * seen, 1.1);
+  wing.ball(mothViolet, spotX - 1, spotY, 5.5, width * seen * .74, width * seen * .74, .95);
+  wing.ball(mothDull, spotX - 2, spotY, 6.2, width * seen * .42, width * seen * .46, .75);
   const front = (x: number, y: number, z = 4.4): Point => [side * x, y, z];
   wing.cord(cream, .72, front(centerX - 1, centerY - height * .4), front(centerX + 2, centerY - height * .08),
     front(centerX + 2, centerY + height * .26), front(centerX + 1, centerY + height * .42));
@@ -614,18 +621,17 @@ const floodlightMoth: Build = kit => {
   for (let i = -3; i <= 3; i++) {
     thorax.tuft(i % 2 ? ash : down, 5.42 * i, -22 + .91 * i ** 2, 13 - .44 * i ** 2, 5.3, 16, PI + i * .21);
   }
-  thorax.ball(cream, 0, 10, 9, 26.2, 13.6, 19);
+  thorax.ball(ash, 0, 10, 9, 26.2, 13.6, 19);
   for (let i = -6; i <= 6; i++) {
     const a = i * .229;
-    thorax.tuft(i % 3 ? cream : white, 23 * sin(a), 12 - 11 * cos(a), 11 + 15 * cos(a), 5.89, 18, PI + a);
+    thorax.tuft(i % 2 ? ash : mothDeepLilac, 23 * sin(a), 12 - 11 * cos(a), 11 + 15 * cos(a), 5.89, 18, PI + a);
   }
   thorax.ball(ash, 0, 24, 11, 18.6, 16.7, 16.8);
   for (const side of sides) {
     const x = side * 10.12;
-    thorax.ball(bandTeal, x, 24, 23, 9.85, 10.4, 7.93);
-    thorax.ball(mothEye, x, 24, 25.1, 9.32, 9.7, 8.23);
-    thorax.ball(white, x - 3, 27.6, 32.05, 2.64, 2.92, 1.12);
-    thorax.ball(pool, x + 1.85, 24.8, 33.05, 1.33);
+    // Its own eyes are small and dull (2026-12-22): the ones on its wings are what looks at him.
+    thorax.ball(bandTeal, x + side * .8, 22, 21, 6.4, 7.2, 5.4);
+    thorax.ball(mothDull, x + side * .8, 22, 22.4, 5.6, 6.4, 5.2);
     const antenna = joint(thorax, side * 7.72, 36, 12);
     fern(antenna, side);
     move((time, attack, hit) => {
@@ -649,11 +655,11 @@ const floodlightMoth: Build = kit => {
       powderWing(wing, side, fore);
       move((time, attack, hit) => {
         const open = kit.stands('spreads', time);
-        // Behind a door they hang down to the floor on both sides of it.
+        // Behind a door they stay as they are, a little in, so the eyes on them are on him.
         const { down } = kit.mood;
         const beat = sin(2.3 * time - (fore ? 0 : .61)) * (1 - attack) * (1 - hit) * (1 - .6 * open) * (1 - down);
-        wing.rotation.set(0, -side * (.08 + .12 * attack + .5 * down),
-          -.1 * attack + side * (.04 * beat + .42 * hit - (fore ? .5 : 1.15) * open - (fore ? 1.75 : 1.5) * down), 'ZYX');
+        wing.rotation.set(0, -side * (.08 + .12 * attack + .3 * down),
+          -.1 * attack + side * (.04 * beat + .42 * hit - (fore ? .5 : 1.15) * open + .1 * down), 'ZYX');
       });
     }
   }
@@ -763,7 +769,7 @@ function tangledFlag(flag: Piece) {
 }
 
 const cling = 0xb7c0c6, underside = coat(0x8294a4, .12, .06);
-const polePale = coat(0xaab7d5, .12, .16);
+const polePale = coat(0xaab7d5, .12, .16), deadEye = coat(0x0d1622, 0, 0);
 
 // Three arms on each side of the face keep their grip. Wind each in from a
 // different point on the body, then behind, under and back across the shaft.
@@ -782,8 +788,9 @@ function wraps(knot: Piece, side: number) {
   }
 }
 
-// The Thing up the Flagpole — a frightened grey ball in twelve coils, a slate and hazard-yellow flag and a tall steel pole.
-// Shivers as the flag flaps, unwinds a large pale arm knot in a lashing fan, squeezes higher with its eyes screwed shut. Before a
+// The Thing up the Flagpole — a grey body wound round the top of a tall steel pole in twelve coils, under a slate and
+// hazard-yellow flag, its long blank head hung upside down below them, turned to him. It was a ball with two rolling eyes
+// (2026-12-22). Hangs quite still as the flag flaps, unwinds a large pale arm knot in a lashing fan, draws its head up. Before a
 // blow it has let go with half its arms, and hangs back on the pole until that bends (`bends`).
 const flagpole: Build = kit => {
   const { body, joint, move } = kit;
@@ -803,11 +810,17 @@ const flagpole: Build = kit => {
   tangledFlag(flag);
   for (const side of sides) pole.ring(silver, 0, 186 + side * 16, 0, 3.88, .9, PI / 2);
   const knot = joint(pole, 0, 177.5);
-  const head = joint(knot, 10, 0, -1.75);
-  head.ball(cling, 0, 0, 0, 17.2, 16.9, 16.8);
-  kit.eyes(head, 1, 16, 7.1, 6.05);
+  for (let i = 0; i < 4; i++) knot.ring(i % 2 ? underside : cling, 0, 8 - i * 4.7, 0, 6.6 + .5 * sin(i * 2), 3.9, PI / 2 + .12 * cos(i * 3));
+  // In the pole's own measure, whatever the knot is stretched to.
+  const hung = joint(knot, -2, -5, 5);
+  hung.scale.set(1 / 2.3, 1 / 1.6, 1 / 1.65);
+  const head = joint(hung);
+  head.cord(cling, 5.2, [6, 5, -4], [-10, 9, 8], [-22, 1, 13], [-24, -16, 14]);
+  head.ball(cling, -24, -40, 14, 14.5, 25, 14);
+  head.ball(polePale, -25, -37, 17, 12, 21, 12.4);
+  for (const side of sides) head.ball(deadEye, -26 + side * 5.4, -47, 26.6, 3.7, 4.8, 2.2, side * .14);
+  head.cord(deadEye, .85, [-31, -28.6, 26.4], [-26, -27.6, 28.2], [-20.5, -28.6, 27]);
   for (const side of sides) {
-    head.ball(0x415869, side * 6.2, 8.4, 11.24, 4.65, 1.09, 1.56, -.47 * side);
     wraps(knot, side);
     for (let i = 0; i < 3; i++) {
       // Each free end turns about its last curve around the pole. In the
@@ -844,15 +857,15 @@ const flagpole: Build = kit => {
     }
   }
   move((time, attack, hit) => {
-    const shiver = sin(21 * time) * (.6 + .4 * sin(time * 3)) * (1 - attack);
+    const shiver = sin(23 * time) * max(0, sin(time * .8)) ** 8 * (1 - attack);
     body.rotation.set(0, -.18, 0);
     pole.rotation.z = .012 * shiver + .02 * attack - .06 * hit;
     flag.rotation.set(0, .29 * sin(time * 4.2) + .22 * attack, .06 + .075 * cos(time * 4.2) - .012 * hit);
     knot.position.x = 5 * attack;
     knot.position.y = 177.5 + .52 * shiver + 4 * hit;
     knot.scale.set(2.3, 1.6 - .16 * hit, 1.65);
-    head.position.set(10 + .7 * shiver - 1 * attack - 2 * hit, 0, -1.75 + 5 * attack);
-    head.rotation.z = .067 * shiver + .24 * attack - .13 * hit;
+    head.position.set(-5 * attack, 15 * hit, 7 * attack);
+    head.rotation.set(-.12 * attack, .1 * sin(time * .45), .035 * sin(time * .6) + .03 * shiver - .5 * attack + .2 * hit);
   });
 };
 

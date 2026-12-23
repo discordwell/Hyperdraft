@@ -85,7 +85,8 @@ describe("wave sentences (rules 176-182)", () => {
 describe("a fight's foes in a line", () => {
   const { cases, enemies } = noir.content;
   const line = (c: CaseDef): string => foesSaid(c.name, foesOf(noir, c), { health: "HP", named: (f) => f.name });
-  const base = cases["wine_cellar" as CaseId]!;
+  // One day's health, whatever the content's own cellar has by the day (`grows`): the test below reads a case that grows.
+  const { grows: _, ...base } = cases["wine_cellar" as CaseId]!;
   const slot = (enemy: string, more: Partial<CaseDef["enemies"][number]> = {}): CaseDef["enemies"][number] => ({ enemy: enemyId(enemy), cast: null, ownStep: null, ...more });
   const plain: CaseDef = { ...base, name: "A Room", enemies: [], waves: [], scene: { ...base.scene, pattern: null } };
   const hp = (id: string, difficulty: "regular" | "hard", c: CaseDef = plain): number => enemyMaxHp(noir, { difficulty, day: 1 }, enemies[enemyId(id)]!, c);
@@ -134,7 +135,7 @@ describe("on-fill sentences", () => {
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
     expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 10 damage to you” instead of “Smoke: 6 damage to you”.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });
@@ -189,6 +190,16 @@ describe("flag facts", () => {
   // joe_named waited for Act 3's reader until it landed (2026-12-06); the Man in the Rain reads it now.
   it("say what a later act's case does with an Act 1 flag", () => {
     expect(facts.get("joe_named")!.changes).toContainEqual({ says: "in The Man in the Rain, the step “Say his name” starts with 3 progress", act: 3 });
+  });
+
+  // Regression (2026-12-22): Delve!'s flags page said "Stand in the Dark" and "Stand in the Dark", a move kept under its old id too.
+  it("name a foe's move that reads the flag once, whatever ids it stands under", () => {
+    const goon = noir.content.enemies[enemyId("goon")]!;
+    const reads = (id: string, name: string) => ({ id: actionId(id), name, effect: [{ op: "if" as const, cond: { cond: "flag" as const, flag: "joe_named" as never, set: true }, then: [], else: goon.pattern.actions[0]!.effect }] });
+    const enemies = { ...noir.content.enemies, [goon.id]: { ...goon, pattern: { ...goon.pattern, actions: [...goon.pattern.actions, reads("one", "Look Away"), reads("old", "Look Away"), reads("two", "Stand Aside")] } } };
+    const told = flagFacts({ ...noir, content: { ...noir.content, enemies } } as Game).find((f) => f.id === "joe_named")!.changes.map((l) => l.says).filter((s) => s.includes("Look Away"));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("in “Look Away” and “Stand Aside”, as its page says");
   });
 });
 

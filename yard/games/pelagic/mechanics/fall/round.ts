@@ -17,7 +17,7 @@ import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from 
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
-import { ownHides } from "./own.ts";
+import { ownHears, ownHides } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -118,7 +118,9 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
       blocks(es, s, kin, f);
     }
   }
-  return lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  const lost = lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  ownHears(es, s, "struck", f, lost);
+  return lost;
 }
 
 // ---- the round ---------------------------------------------------------------------------------------------------------------
@@ -154,12 +156,19 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: Rea
     const one = bearerId(s, f);
     done.add(one);
     const times = strikesOf(es, s, f);
+    let lost = 0;
     for (let i = 0; i < times && fit(es, s, f); i++) {
       if ((i > 0 || !out.has(one)) && !setsOut(es, s, f, STRIKE)) break;
-      lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
+      lost += lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
     }
     f.tapped = true;
+    ownHears(es, s, "struck", f, lost);
   }
+}
+
+/** Those told to guard stand to it, once the strikers have struck: "when it guards", whether or not a strike meets it. */
+function guardsStand(es: EncSim, s: FallState): void {
+  for (const f of ordered(s, "g")) if (fit(es, s, f)) atOnce(es, s, { what: "guards", who: { f: f.id }, n: 1, cause: ruleCause("guard") });
 }
 
 /** With the Gizzard Stone those that guard or eat gulp too, once the strikers have; a Tongue Louse has its host gulp as it guards. */
@@ -183,6 +192,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
   strikes(es, s, out, new Map(pairs.map((b) => [bearerId(s, byId(s, b.striker)!), b.kin as EnemyUid])));
+  guardsStand(es, s);
   restGulps(es, s);
   if (es.enc.outcome !== null) return;
 

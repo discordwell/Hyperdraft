@@ -1,10 +1,9 @@
-# Mothlight: the build of 22 December 2026, 23:44 (9c5e370c2), read by 00:18
+# Mothlight: the build of 23 December 2026, 00:29 (98faf11e3), read by 00:45
 
-- **Hard is about as winnable as before:** the test player that looks one turn ahead won 7 of 30 runs, so 12 to 41 in 100. It won 9 from the same thirty starts on the build before, which luck explains.
-- **The Coral Crown (1 more energy, now 2 Flame for every foe on turn 1) no longer hurts, and it does not pay yet.** Eighteen starts were played both ways: 4 won with it and 5 without.
-- **It still costs in Act 2:** 9 health an ordinary fight with it and 8 without, and 13 against 11 in a hard one. In Act 3 an ordinary fight takes 8 with it and 10 without.
-- **It was taken less:** in 12 of the 19 runs that were offered it (16 of 19 before).
-- **Cold Mooring is mended:** 16 health in 2 turns (44 before). Three met it and one ended there.
-- **Noon Hole is still the worst ordinary room:** it takes 20 health and ended 3 of the 9 that met it. Its 10 health less is not felt.
-- **The Dark Lantern has won 0 of 8, on this build and the last.** Whoever holds it at the end has lost.
-- How: 30 runs on Hard by one test player that sees only what a player sees, and 18 more for the Crown. Regular and the player with a person's habits were not played on this build.
+- **Hard is a little harder than it should be:** the test player that looks one turn ahead won 5 of 30 runs, so 7 to 34 in 100. It won 7 from the same thirty starts on the build before, which luck explains.
+- **Act 2 no longer ends half the runs.** It ended 7 of the 25 that were lost. Act 3 ends most of them now, 17 of 25.
+- **Four rooms of Act 3 do it:** Last Pier ended 3 of the 6 that met it, The Wake 3 of 7, The Trench 2 of 4, and Noon Hole takes 22 health, more than any other.
+- **The last forms of Acts 2 and 3 have a fifth more health.** In Act 2 it is not felt. In Act 3 Call Them Home ended 3 of the 6 runs that met it.
+- **The Dark Lantern is sound, and this page was wrong about it.** It had won 0 of 8 on the two builds before. The same eight starts were played with it and without it now: 1 won with it, none without. The starts are hard; the lantern saves health in every act.
+- **What to look at first:** those four rooms of Act 3, before anything else is made harder.
+- How: 46 runs on Hard by one test player that sees only what a player sees, sixteen of them for the lantern. Regular and the player with a person's habits were not played on this build.

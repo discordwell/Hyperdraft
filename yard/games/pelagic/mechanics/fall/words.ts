@@ -219,7 +219,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order they joined, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then a fry sinks to make room, or your smallest if there is no fry, even if it has just joined."),
+    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then your smallest sinks to make room, even if it has just joined. Of two as small, a fry goes first."),
     // Mana.
     rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
@@ -267,7 +267,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("gape", "What a Gape strike sinks leaves no food."),
     rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
     rule("rake", "When a foe Rakes N, it hits every follower for N. It is no strike, so no guard stops it."),
-    rule("tail", "When a hunter's tail hits for N, each follower of yours that struck this turn takes N. It is no strike, so no guard stops it."),
+    rule("tail", "When a hunter's tail is up, it stuns each follower of yours that struck this turn: that one stays tapped through your next turn. It is no strike, so no guard stops it and a flash does not dim it."),
     rule("swallow", "When a hunter swallows, your biggest follower is gone before the first strike comes, with whoever is aboard it. It has not sunk, it leaves no food, and its card is yours again when the fight is over."),
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
