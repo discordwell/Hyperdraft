@@ -162,16 +162,3 @@ export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number
   for (const o of [plane.geometry, print, front]) o.dispose();
   drop(scene);
 }
-
-/**
- * Draws a thing cut out, to stand on the stage: over the whole of a clear canvas `wide` across and as high as it is, the
- * thing's own edges on the canvas's. What stands in more ways than one is framed by the first (`by`) each time, so that
- * its pictures lie over each other.
- */
-export function drawCutout(renderer: T.WebGLRenderer, shot: Omit<PartShot, 'ground'>, wide: number, by: Omit<PartShot, 'ground'> = shot): void {
-  const frame = stand(by), box = new T.Box2().setFromPoints([...frame.pts]), size = box.getSize(new T.Vector2()), mid = box.getCenter(new T.Vector2());
-  const { scene } = shot === by ? frame : stand(shot), { lens } = frame, e = lens.projectionMatrix;
-  e.premultiply(new T.Matrix4().makeScale(1.96/size.x, 1.96/size.y, 1)); e.elements[8] = e.elements[8]!+1.96/size.x*mid.x; e.elements[9] = e.elements[9]!+1.96/size.y*mid.y; lens.projectionMatrixInverse.copy(e).invert();
-  renderer.setSize(wide, Math.round(wide*size.y/size.x), false); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lens);
-  drop(scene);
-}

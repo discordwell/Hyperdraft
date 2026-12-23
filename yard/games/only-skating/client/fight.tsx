@@ -52,7 +52,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import { HandFace } from "./hand-face.tsx";
 import type { LineChip } from "./line.tsx";
-import { Chipper, feedOf } from "./chipper.tsx";
+import { Chipper, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, NotYet } from "./board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
@@ -663,11 +663,11 @@ export function Fight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
       {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} paid={m.paid ?? null} wide={box.size.w} top={BAR_H} />}
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} paid={m.paid ?? null} l={l} />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wouldDo(o.turn)} paid={m.paid ?? null} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
       {mech !== null && dealt && <NextIn line={mech.line} style={{ right: 16, top: BAR_H + 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
-      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} />}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       {/* Side by side in the line's own row: under it lies the last card of a full hand. */}
       {mech !== null && dealt && (
         <div style={{ position: "absolute", left: l.line.x + l.line.w + 14, right: 12, top: l.line.y, height: 0, display: "flex", alignItems: "flex-start", gap: 10, pointerEvents: "none" }}>

@@ -36,7 +36,7 @@ import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
-import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
@@ -526,13 +526,20 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   return come.length === 0 ? page : { ...page, enemies: [...page.enemies, ...come] };
 }
 
+/** The foes of a page as a layout stands them, each with how many chips its plate starts from: its statuses, and what a boss's own rule puts there. */
+export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
+  const rules = (enc as { readonly mech?: { readonly line?: LineView } }).mech?.line?.management;
+  const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number) }));
+}
+
 /**
  * The fight's layout with a place for every foe of the page's observation, standing yet or not: a foe keeps its place
  * while the next walks in. Laid out over the presented foes alone, the first foe of a fight stood where one foe stands
  * and jumped aside when the second came in, a pop at motion off (the integrator, 2026-12-14; gfx/input/start.spec.ts).
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
-export const layoutFor = (box: DesignBox, enc: EncounterView): FightLayout => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc));
+export const layoutFor = (box: DesignBox, enc: EncounterView): FightLayout => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, foesLaid(enc), placeIn(enc));
 
 /** A standing foe's place in a layout. */
 export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number] => {

@@ -1,6 +1,6 @@
 // Draws the board parts' pictures, each a sticker of the thing (../partkit.ts) by its row in ../partshots.ts, and the dark
 // gods' gifts, each held out in their hands, by its row in ../giftshots.ts (`gift_<blessing>`), and what a part stands on
-// the stage, cut out (../chippershots.ts `thing.<name>`).
+// the stage, cut out (../machine.ts `thing.chipper`, for a page with no 3D).
 //
 //   node games/only-skating/client/skin/render/parts.ts <key,key,... | new | all> [--draft]      from yard/
 //

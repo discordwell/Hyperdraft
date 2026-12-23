@@ -36,7 +36,7 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { Chipper, feedOf } from "../chipper.tsx";
+import { Chipper, feedOf, mealOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { AIMED_LOOK, FEED_LINE, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
@@ -52,7 +52,7 @@ import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, overFallen, placeIn, presentedHand, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, foesLaid, laidFoes, nameInSight, nameNeeds, overFallen, placeIn, presentedHand, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { PhoneLine } from "./line.tsx";
@@ -74,7 +74,7 @@ const NEXT_IN_X = 200;
 export function phoneLayoutFor(m: Props["model"], box: Props["box"]): FightLayout | null {
   const enc = laidFoes(m);
   if (pageObs(m) === null || enc === null) return null;
-  return phoneLayoutOf(box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc));
+  return phoneLayoutOf(box, foesLaid(enc), placeIn(enc));
 }
 
 /**
@@ -417,12 +417,12 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} paid={m.paid ?? null} l={l} />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wouldDo(o.turn)} paid={m.paid ?? null} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
       {mech !== null && dealt && <NextIn line={mech.line} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}
-      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} touch />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} room={box.size.w - l.hero.feet.x - l.hero.height * 0.46 - 12} unit={0.62} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />

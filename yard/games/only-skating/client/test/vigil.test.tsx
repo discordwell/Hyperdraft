@@ -23,13 +23,14 @@ import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
+import { lies } from "../skin/chalk.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
 import { HOURS } from "../skin/hours.ts";
 import { fetchSet, setHere } from "../skin/sets.ts";
 import { kit } from "../skin/spot.ts";
 import type { SpotId } from "../spots.ts";
-import { SPOTS, SPOT_IDS, spotOf, spotOfFight } from "../spots.ts";
+import { SPOTS, SPOT_IDS, signOf, spotOf, spotOfFight } from "../spots.ts";
 import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
@@ -1231,6 +1232,21 @@ describe("the look in the played game (T7 r5)", () => {
       expect(own.draws, `${id}: draws`).toBeLessThanOrEqual(act.draws);
     }
   });
+
+  // The mark is chalked on the thing its trick is done to (skin/chalk.ts), so there must be a thing there, at the desk's
+  // stage and at the phone's, which has the set elsewhere.
+  it("chalks each spot's mark on something that stands there", () => {
+    const air: string[] = [];
+    for (const id of SPOT_IDS) {
+      if (setHere(id) === null) continue;
+      const worldAt = worldFor(PLATE[id]);
+      for (const wide of [2.5, 3.9]) {
+        const on = lies(worldAt(wide).getObjectByName("spot")!, signOf(id, wide), wide, 16);
+        if (on < 0.4) air.push(`${id} at ${wide}: ${on}`);
+      }
+    }
+    expect(air, "marks that hang in the air").toEqual([]);
+  }, 60_000);
 
   // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
   // god never reached his blade.
