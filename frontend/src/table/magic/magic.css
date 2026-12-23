@@ -21,7 +21,7 @@
 .mx-face > .t-painting { position: relative; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
 /* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
 .mx-face-pt { display: none; }
-.t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; overflow: clip; border-radius: 4.6cqw 4.6cqw 0 0; }
+.t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
