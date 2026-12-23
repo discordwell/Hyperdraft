@@ -137,6 +137,8 @@ export function moveOf(key: string): Move | null {
     case "pass": return { key, verb, who: b, to: a };
     case "put": return { key, verb, who: a, to: `r${b}` };
     case "sit": return { key, verb, who: a, to: `place${b}` };
+    // What a hand holds is brought to a cubicle.
+    case "stow": return { key, verb, who: a, to: `n${b}` };
     default: return { key, verb, who: a, to: b };
   }
 }
