@@ -104,7 +104,7 @@ describe("the Doorman lets himself out", () => {
       // Open, with him in it whole, and nobody else.
       const open = at.after(arrives("beast_a3_gate_two"));
       const [stands] = open.figures.filter((f) => f.id === was);
-      expect(stands, name).toMatchObject({ kind: "fighter", art: "enemy/beast_a3_gate_one", feet: caged!.feet, height: caged!.height });
+      expect(stands, name).toMatchObject({ kind: "fighter", art: caged!.art.split("+")[0], feet: caged!.feet, height: caged!.height });
       expect(open.figures.some((f) => f.id === is), `${name}: his second form is not there yet`).toBe(false);
       expect(open.page, name).toContain('data-his-cell="open"');
       expect(open.page, name).toContain(UNLOCKED);
