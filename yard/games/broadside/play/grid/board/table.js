@@ -345,7 +345,20 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let his = null // what is left of him, while a turn plays; null: what the state says
   /** When he breaks off, and what then counts: only in a match, and not in a lesson. */
   const lasts = () => (guide || rules.over(S) ? null : words.lasts?.(V) ?? null)
-  function gauge() { const o = root.querySelector('.tb-him'); if (o && V.him) { const n = Math.max(0, busy ? his ?? V.him.hull : V.him.hull) /* counted down only while a turn is shown; at rest it is what he has, whichever way the turn was left (a stranger, 2026-12-23: "0" here and 1 in his box) */; o.querySelectorAll('i').forEach((q, i) => q.classList.toggle('on', i >= V.him.hullMax - n)); o.querySelector('b').textContent = n } const h = Math.max(0, busy ? hull : V.me.hull), b = top.querySelector('.tb-hull'); if (!b) return; b.querySelectorAll('i').forEach((q, i) => q.classList.toggle('on', i < h)); b.querySelector('b').textContent = h }
+  /** Both bars. While a turn is shown they are counted down from blow to blow; at rest each is what the state says, whichever way the turn was left (a stranger, 2026-12-23: "0" here and 1 in his box). */
+  function gauge() {
+    if (V.him) bar(root.querySelector('.tb-him'), busy ? his ?? V.him.hull : V.him.hull, (i) => V.him.hullMax - 1 - i); bar(top.querySelector('.tb-hull'), busy ? hull : V.me.hull, (i) => i)
+  }
+  /** A bar goes to n. In a turn its marks go out one after the other, the outermost first, each white for a moment, and the number counts along; what is mended comes back the same way. at(i): which mark in the row stands for the hull i + 1. (Polish 2, 2026-12-23: "loses its marks one by one at the moment of the blow, not all at once".) */
+  function bar(e, n, at) {
+    if (!e) return; n = Math.max(0, n); const all = e.querySelectorAll('i'), b = e.querySelector('b'), was = e.shown ?? n, less = n < was; e.shown = n
+    if (!busy || was === n && !e.runs) { if (e.runs) for (const q of [b, ...all]) for (const a of q.getAnimations()) a.cancel(); e.runs = 0; all.forEach((_, k) => all[at(k)].classList.toggle('on', k < n)); b.textContent = n; return }
+    for (let k = 0; k < Math.abs(n - was); k++) {
+      const i = less ? was - 1 - k : was + k, q = all[at(i)]; if (!q) continue; const from = getComputedStyle(q).backgroundColor, wait = (e.runs = (e.runs ?? 0) + 1) * 75 - 75, says = less ? i : i + 1; q.classList.toggle('on', !less)
+      q.animate([{ backgroundColor: from }, { backgroundColor: '#fff', scale: '1.5 1.7', offset: 0.12 }, { backgroundColor: '#fff', scale: '1.25 1.35', offset: 0.45 }, {}], { duration: 260, delay: wait, fill: 'backwards', easing: 'ease-out' }); b.animate(null, wait + 30).onfinish = () => { b.textContent = says; e.runs-- }
+    }
+    if (less) e.animate([{}, { translate: '-5px 0' }, { translate: '4px 1px' }, { translate: '-2px 0' }, {}], { duration: 240 })
+  }
   const ORDER = ['A', 'D', 'W', 'S', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }
   const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
