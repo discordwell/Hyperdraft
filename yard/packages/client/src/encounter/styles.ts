@@ -63,11 +63,13 @@ export const ENCOUNTER_CSS = `
   font-style: italic; line-height: 1.25; border-radius: 0.55em; box-shadow: var(--shadow-hard); text-wrap: balance;
 }
 /* The odd rule (Says.tsx): yellow paper, never taken for somebody's speech, that lies under the case's file and slides out below it. Only what is out from under it shows. */
-.enc-slip { position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
-.enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: translateY(calc(-100% - 8px)); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
-.enc-slip[data-beside] { clip-path: inset(-12px -12px -12px 0); }
-.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); transform: translateX(calc(-100% - 8px)); }
+.enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
+.enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
+.enc-slip[data-beside] { --in: translateX(calc(-100% - 8px)); clip-path: inset(-12px -12px -12px 0); }
+.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* It is back under the file before the file comes out into the middle, as the case ends. */
+[data-ends] .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 .enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
 .enc-on-him { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 3px var(--ink), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent); pointer-events: none; }
 .enc-says-left { display: inline-flex; gap: 0.3em; margin-left: 0.5em; vertical-align: baseline; }
