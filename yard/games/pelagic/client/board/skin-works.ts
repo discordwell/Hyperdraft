@@ -3,19 +3,20 @@
 // the card, that hangs on by its teeth. The hand everything here is drawn in: flat colour with the animals' ink round it.
 // What is where is works.ts's; how it lands, skin-blows.ts's.
 
+import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { force } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Figure } from "./cast.ts";
 import { limb } from "./ink/skin-arms.ts";
-import type { Pt } from "./measure.ts";
-import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
+import type { Pt, Way } from "./measure.ts";
+import { TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { sizeOf } from "./size.ts";
 import type { G, Look } from "./skin-paint.ts";
 import { current, inkCloud, late } from "./skin-paint.ts";
 import type { Work } from "./works.ts";
-import { armRoot, low, passed, run, siphon } from "./works.ts";
+import { ARMS, armRoot, low, passed, run, siphon } from "./works.ts";
 
 /** Water hot enough to hurt, the bed's own silt as it is torn up, and her ink. */
 const HOT: Look = { tail: "rgba(255,232,190,.5)", mid: "rgba(255,176,98,.92)", head: "rgba(244,104,52,.96)", edge: "#fff6dc", dart: "#fffbe0", still: "rgba(255,246,220,.6)" };
@@ -26,27 +27,28 @@ const frac = (x: number): number => x - Math.floor(x);
 
 // ---- her own arm ---------------------------------------------------------------------------------------------------------
 
-/** Points along an arm. */
-const N = 54;
+/** Points along an arm: as many as it is long. */
+const STEP = 17;
+/** How long a piece of its end stays rolled up in a fist. */
+const FIST = 210;
 /**
- * Her arm from its root toward `to`, `v` of the way there: what of it has unrolled lies along the way, and the rest is
+ * Her arm from its root along `way`, `v` of the way there: what of it has unrolled lies along the way, and the rest is
  * still rolled up at the end of that, so that the roll runs out along it and its end is thrown at what it reaches for.
+ * `fist`: so much of it never unrolls.
  */
-export function unrolled(root: Pt, to: Pt, v: number, clock: number, slack = 0): Pt[] {
-  const dx = to.x - root.x;
-  const dy = to.y - root.y;
-  const far = Math.hypot(dx, dy) || 1;
-  const way = swimway(root, { x: root.x + dx * 0.3 + 10, y: root.y + dy * 0.12 - far * 0.13 }, { x: to.x - dx * 0.26, y: to.y - dy * 0.1 - far * 0.09 }, to);
+function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: number; readonly fist?: number } = {}): Pt[] {
+  const { slack = 0, fist = 0 } = o;
   // It is as long as it must be: short and thick rolled up, and drawn out as it goes.
-  const long = way.len * lerp(0.5, 1, v);
   const out = way.len * lerp(0.13, 1, v);
-  const rest = Math.max(0, long - out);
-  const turn = 6.6 * clamp(rest / (0.36 * way.len)) ** 0.7;
+  const long = Math.max(way.len * lerp(0.5, 1, v), out + fist);
+  const rest = long - out;
+  const turn = Math.max(6.6 * clamp(rest / (0.36 * way.len)) ** 0.7, fist > 0 ? 8.2 : 0);
+  const n = Math.max(54, Math.round(long / STEP));
   const pts: Pt[] = [];
   let at = along(way, out);
   let [x, y, heading] = [at.x, at.y, Math.atan2(at.dy, at.dx)];
-  const step = long / N;
-  for (let i = 0; i <= N; i++) {
+  const step = long / n;
+  for (let i = 0; i <= n; i++) {
     const s = i * step;
     if (s <= out) {
       const q = along(way, s);
@@ -63,24 +65,76 @@ export function unrolled(root: Pt, to: Pt, v: number, clock: number, slack = 0):
   return pts;
 }
 
-/** Her arm as it is now: rolled up as she gathers, thrown, on whoever it struck, and drawn in again. */
-function armNow(s: Scene, M: Actor, w: Work): { readonly pts: Pt[]; readonly alpha: number } {
-  const { g, u, t } = passed(s, w);
-  const root = armRoot(M);
-  const v = t > 0.08 ? 1 - smooth(0.08, 0.44, t) : u ** 1.7;
-  return { pts: unrolled(root, { x: w.into.x + w.into.dx * 16, y: w.into.y + w.into.dy * 16 }, v, s.clock, t > 0.08 ? smooth(0.08, 0.3, t) : 0), alpha: smooth(0, 0.35, g) * (1 - smooth(0.36, 0.46, t)) };
+/** How it goes to a place, in an arc as high as there is water over that. */
+function wayTo(root: Pt, to: Pt): Way {
+  const [dx, dy] = [to.x - root.x, to.y - root.y];
+  const far = (Math.hypot(dx, dy) || 1) * clamp((to.y - 170) / 160, -0.4, 1);
+  return swimway(root, { x: root.x + dx * 0.3 + 10, y: root.y + dy * 0.12 - far * 0.13 }, { x: to.x - dx * 0.26, y: to.y - dy * 0.1 - far * 0.09 }, to);
 }
 
-function arm(g: G, s: Scene, w: Work, over: boolean): void {
+/** How it goes round behind one of hers, to end in its back. */
+function wayBehind(root: Pt, to: Pt): Way {
+  const under = to.y > root.y - 40 ? -1 : 1;
+  return swimway(root, { x: lerp(root.x, to.x, 0.5), y: to.y + under * 190 }, { x: to.x - 150, y: to.y + under * 70 }, to);
+}
+
+/** Points to each turn round a body. */
+const ROUNDS = 26;
+/** To a body and round it: over its front, under it and up behind, and over its front again. `behind`: where on the way the body is before it. */
+function wayRound(root: Pt, w: Work): { readonly way: Way; readonly behind: (s: number) => boolean } {
+  const { r, dx, dy } = w.round!;
+  // As often as there is room for beside one another, and it ends before it.
+  const turns = r > 90 ? 1.2 : 2.2;
+  const by = (f: number): number => Math.PI * (0.5 + 2 * f);
+  const on = (f: number): Pt => ({ x: w.into.x + (dx * f) / turns + r * 0.16 * Math.sin(by(f)), y: w.into.y + (dy * f) / turns - (r + 9) * Math.cos(by(f)) });
+  const goes = wayTo(root, on(0)).pts;
+  const way = wayThrough([...goes, ...Array.from({ length: Math.round(ROUNDS * turns) }, (_, i) => on((i + 1) / ROUNDS))]);
+  const starts = way.pts[goes.length - 1]!.s;
+  const each = (way.len - starts) / turns;
+  return { way, behind: (s) => s > starts && Math.sin(by((s - starts) / each)) < 0 };
+}
+
+type Arm = { readonly pts: Pt[]; readonly alpha: number; /** How thick it is. */ readonly thick: number; /** Whether it is behind whom it holds, by its points. */ readonly behind: (i: number) => boolean };
+/** Her arm as it is now: rolled up as she gathers, thrown, on whoever it is for, and drawn in again. */
+function armNow(s: Scene, M: Actor, w: Work): Arm {
+  const { g, u, t } = passed(s, w);
+  const root = armRoot(M);
+  // What it hurls it has struck as it lets go of that.
+  const thrown = w.ball === null ? null : s.clock - w.at - w.gathers;
+  const back = thrown ?? t;
+  const v = back > 0.08 ? 1 - smooth(0.08, 0.44, back) : thrown !== null ? g ** 1.7 : u ** 1.7;
+  const slack = back > 0.08 ? smooth(0.08, 0.3, back) : 0;
+  const alpha = smooth(0, 0.35, g) * (1 - smooth(0.36, 0.46, back));
+  const never = (): boolean => false;
+  if (w.round !== null) {
+    const { way, behind } = wayRound(root, w);
+    const pts = unrolled(way, v, s.clock, { slack });
+    const long = Math.max(way.len * lerp(0.5, 1, v), way.len * lerp(0.13, 1, v));
+    return { pts, alpha, thick: 1.5, behind: (i) => v > 0.6 && slack === 0 && behind((i / (pts.length - 1)) * long) };
+  }
+  if (w.how === "arm") return { pts: unrolled(wayTo(root, { x: w.into.x + w.into.dx * 16, y: w.into.y + w.into.dy * 16 }), v, s.clock, { slack }), alpha, thick: 1.5, behind: never };
+  const at = w.ball ?? w.into;
+  return { pts: unrolled(wayBehind(root, { x: at.x - 30, y: at.y + 26 }), v, s.clock, { slack, fist: FIST }), alpha, thick: 1.9, behind: never };
+}
+
+function arm(g: G, s: Scene, act: Act, w: Work, over: boolean): void {
   const M = s.actor(FIG.hero);
   if (M === undefined) return;
-  const { pts, alpha } = armNow(s, M, w);
+  const { pts, alpha, thick, behind } = armNow(s, M, w);
   if (alpha < 0.02) return;
-  // Out from under her: what of it is still behind her body is drawn behind it.
+  // Out from under her: what of it is still behind her body is drawn behind it, and what is behind whom it holds behind that one.
   const clear = pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
-  const from = over ? Math.max(0, clear - 1) : 0;
-  if (over && clear < 0) return;
-  limb(g, pts, { up: 1, clock: s.clock, side: -1, alpha, from, thick: 1.5 });
+  const look = { up: 1, clock: s.clock, side: -1, alpha, thick } as const;
+  if (!over) return limb(g, act, pts, look);
+  if (clear < 0) return;
+  for (let from = Math.max(0, clear - 1); from < pts.length - 1;) {
+    let to = from + 1;
+    while (to < pts.length - 1 && !behind(to)) to++;
+    limb(g, act, pts, { ...look, from, to });
+    from = to + 1;
+    while (from < pts.length - 1 && behind(from)) from++;
+    from = Math.max(to + 1, from - 1);
+  }
 }
 
 // ---- water ---------------------------------------------------------------------------------------------------------------
@@ -153,20 +207,71 @@ function column(g: G, s: Scene, w: Work, L: Look): void {
   froth(g, (at) => along(way, at), tail * 0.8, way.len * Math.max(u ** 1.2, 0.2), wide * 2, Math.round(18 + 22 * k), s.clock, 1 - smooth(0.3, 0.5, t), w.seed);
 }
 
+/** As many as are drawn each by itself: of more, these stand for all. */
+const JETS = 6;
+/** How long the last of them sets out after the first, of its way. */
+const BEHIND = 0.34;
+/**
+ * What is Vented: each food glows where it lies, bursts, and goes up burning in a jet of its own, close behind the one
+ * before it, and all of them into one place.
+ */
+function vented(g: G, s: Scene, w: Work): void {
+  const { g: heats, u, t } = passed(s, w);
+  const food = w.food.slice(0, JETS);
+  const n = food.length;
+  const fades = 1 - smooth(0.14, 0.34, t);
+  const wide = (20 + 50 * force(w.n ?? 3 * w.food.length)) / Math.sqrt(n);
+  const to = { x: w.into.x + w.into.dx * 14, y: w.into.y + w.into.dy * 14 };
+  for (const [i, p] of food.entries()) {
+    const lag = n > 1 ? (BEHIND * i) / (n - 1) : 0;
+    const v = clamp((u - lag) / (1 - BEHIND));
+    const high = Math.max(60, p.y - to.y);
+    const fan = i - (n - 1) / 2;
+    const way = swimway(p, { x: p.x + (to.x - p.x) * 0.1 + fan * 26, y: p.y - high * 0.5 - 40 }, { x: lerp(p.x, to.x, 0.6) + fan * 12, y: to.y + high * 0.1 + fan * 15 }, to);
+    const head = way.len * (w.landed !== null ? 1 : v ** 1.5);
+    const tail = way.len * Math.max(smooth(0.42, 1.25, v), smooth(0, 0.24, t));
+    current(g, way, tail, head, wide * 0.5, wide, HOT, s.clock + i, { alpha: fades, pace: 460, blunt: t > -1 });
+    froth(g, (at) => along(way, at), tail, head, wide * 1.6, Math.round(4 + 12 / n), s.clock, fades, w.seed + i * 0.3);
+    if (w.landed !== null) continue;
+    // The food itself, white hot, and swelling till it bursts.
+    const at = v > 0 ? along(way, head) : p;
+    const r = v > 0 ? 9 : 11 * (1 + 0.55 * smooth(0, 1, heats + lag) + 0.08 * Math.sin(s.clock * 60 + i));
+    g.save();
+    g.globalAlpha = 0.75;
+    const heat = g.createRadialGradient(at.x, at.y, r * 0.5, at.x, at.y, r * 3);
+    heat.addColorStop(0, HOT.head);
+    heat.addColorStop(1, "rgba(255,150,70,0)");
+    g.fillStyle = heat;
+    g.fillRect(at.x - r * 3, at.y - r * 3, r * 6, r * 6);
+    g.globalAlpha = 1;
+    g.fillStyle = lerpHot(v > 0 ? 1 : smooth(0, 0.8, heats));
+    g.strokeStyle = C.ink;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(at.x, at.y, r, 0, TAU);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+}
+/** From food to food that burns. */
+const lerpHot = (k: number): string => `rgb(255 ${Math.round(lerp(244, 214, k))} ${Math.round(lerp(214, 132, k))})`;
+
 // ---- over and under the animals ------------------------------------------------------------------------------------------
 
-export function paintWorksUnder(g: G, s: Scene): void {
+export function paintWorksUnder(g: G, s: Scene, act: Act): void {
   for (const w of s.works.all) {
-    if (w.how === "arm") arm(g, s, w, false);
+    if (ARMS.includes(w.how)) arm(g, s, act, w, false);
     else if (w.how === "boils") column(g, s, w, HOT);
     else if (w.how === "quake") column(g, s, w, TORN);
   }
 }
 
-export function paintWorksOver(g: G, s: Scene): void {
+export function paintWorksOver(g: G, s: Scene, act: Act): void {
   for (const w of s.works.all) {
-    if (w.how === "arm") arm(g, s, w, true);
+    if (ARMS.includes(w.how)) arm(g, s, act, w, true);
     else if (w.how === "jet") stream(g, s, w, HOT);
+    else if (w.how === "vents") vented(g, s, w);
     else if (w.how === "ink") {
       stream(g, s, w, INKY);
       const { t } = passed(s, w);
