@@ -42,6 +42,7 @@ import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { lesson } from "./lesson.ts";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 
@@ -190,6 +191,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
+  lesson,
   engine,
   skin: skins,
   art,
