@@ -54,7 +54,7 @@ export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean)
     effects: { x, pitch, foot: phone ? 81 : 84, out: phone ? 96 : 100 },
     sound: { x: left, y: phone ? 26 : 27, w: lever, h: 42 },
     speed: { x: over, y: phone ? 22 : 24, w: right, h: phone ? 31 : 30 },
-    motion: { x: over, y: phone ? 53 : 58, w: right, h: phone ? 44 : 33 },
+    motion: { x: over, y: phone ? 55 : 58, w: right, h: phone ? 43 : 33 },
     labels: { x: from, y: low, w: half, h: phone ? 34 : 29 },
     record: { x: from+half+4, y: low, w: half, h: phone ? 34 : 29 },
     note: { x: w-left-scrap, y: low, w: scrap, h: phone ? 37 : 28 },
@@ -105,7 +105,7 @@ export const benchTop = cached(3, key => {
     put(front.x-2,front.y+front.h,front.w+4,2,tone(I.peat,-9));
     for (const x of [front.x+2,front.x+front.w-10]) { put(x,front.y+front.h,8,b.h,tone(I.oak,-5)); put(x,front.y+front.h,1,b.h,tone(I.oak,-2)); }
   }
-  vice(put, box, b.vice.x, b.vice.foot);
+  vice(put, (...[a,c,z,w,h,d,ink,grain,light = 0]) => box(a,c,z,w,h,d,ink,grain,light-2), b.vice.x, b.vice.foot);
   shavings(put, b);
   const room = b.labels.x-lamp.x-32;
   if (room > 30) pick(put, lamp.x+22, lamp.foot-12, Math.min(58,room));
@@ -179,17 +179,16 @@ function shavings(put: Put, { vice, lamp, top }: Bench) {
   }
 }
 
-/** Her pick, laid down: its handle along the planks, its head across. */
+/** Her pick, laid down: its handle along the planks, its head across. Duller than what can be pressed, as the vice is. */
 function pick(put: Put, x: number, y: number, long: number) {
   put(x+2,y+3,long-6,1,tone(I.oak,-4));
-  for (let a=0;a<long-4;a++) { put(x+a,y,1,1,tone(I.oak,3)); put(x+a,y+1,1,2,tone(I.oak,(a>>2)%5 === 0 ? -1 : 0)); }
-  put(x+4,y,9,3,tone(I.scarf,-1)); put(x+4,y,9,1,tone(I.scarf,2));
+  for (let a=0;a<long-4;a++) { put(x+a,y,1,1,tone(I.oak,1)); put(x+a,y+1,1,2,tone(I.oak,(a>>2)%5 === 0 ? -1 : 0)); }
   for (let b=-10;b<=9;b++) {
     const at = x+long-3-Math.round(b*b/22), w = Math.abs(b) > 8 ? 2 : Math.abs(b) > 4 ? 4 : 5;
     put(at+1,y+b+3,w,1,tone(I.oak,-4));
-    put(at,y+b+1,w,1,tone(I.iron,-2)); put(at,y+b+1,1,1,tone(I.iron,3));
+    put(at,y+b+1,w,1,tone(I.iron,-4)); put(at,y+b+1,1,1,tone(I.iron,-1));
   }
-  put(x+long-6,y-1,7,5,I.brass); put(x+long-6,y-1,7,1,tone(I.brass,3));
+  put(x+long-6,y-1,7,5,tone(I.brass,-3)); put(x+long-6,y-1,7,1,I.brass);
 }
 
 function lampOn(r: Raster, box: Box, x: number, foot: number) {
