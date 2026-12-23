@@ -591,10 +591,11 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
 
 /** The cards a way gives one of, whole, in its words: what she pays for is read before she pays. */
 function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
+  const phone = useForm() === "phone";
   return (
     <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
       {props.cards.map((c, i) => (
-        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} />
+        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} {...readable(phone, SMALL_TIP.w)} />
       ))}
     </div>
   );

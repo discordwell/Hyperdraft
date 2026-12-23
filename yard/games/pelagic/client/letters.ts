@@ -5,19 +5,26 @@
 import { EVERYDAY } from "../content/everyday.ts";
 
 const LEAST = 16;
-/** A card narrower than this can't hold most rules in letters of that size: they are drawn as large as they fit. (The shell has no step of a name that large for one under 136.) */
+/** A card narrower than this can't hold most rules in letters of that size: they are drawn as large as they fit, its name at least at 14. */
 const NARROW = 140;
-/** What a card between fights is drawn with where its words are to be read: they first, its picture as large as they leave it. */
-export const readable = (phone: boolean, w: number): { readonly nameLeast?: number; readonly textLeast?: number; readonly wordsFirst?: true } => (phone || w < NARROW ? {} : { nameLeast: LEAST, textLeast: LEAST, wordsFirst: true });
+/**
+ * What a card that is no card of the hand is drawn with where it is to be read: its words first, its picture as large as they
+ * leave it, and its name at a least size, which gives it a row of its own under the cost where it is too long beside it.
+ * Regression (a stranger's fight, 2026-12-23): of four cards to choose one from, each 107 wide, the names read "WR" and "PYR
+ * SOI" between the cost and the numbers.
+ */
+export const readable = (phone: boolean, w: number): { readonly nameLeast?: number; readonly textLeast?: number; readonly wordsFirst?: true } => (phone ? {} : w < NARROW ? { nameLeast: 14 } : { nameLeast: LEAST, textLeast: LEAST, wordsFirst: true });
 
 /**
  * The shell makes every word with a tooltip bold: four in one sentence of King Crab's, and none stood out. Only one that has
  * to be learned is (2026-12-23, the lead); an everyday one looks like its sentence, and says it can be asked when pointed at.
  */
 const COMMON = `.kw:not(.kw-in, .kw-link):is(${[...EVERYDAY].map((id) => `[data-term="${id}"]`).join(", ")})`;
+/** The last line: a name's last step on a narrow card (`readable`), where a word too long for it still ("Siphonophore+") is drawn narrower and not cut. */
 const SHEET = `
 ${COMMON} { font-weight: inherit; border-bottom-color: transparent; }
 ${COMMON}:hover { border-bottom-color: color-mix(in srgb, currentColor 50%, transparent); }
+[data-form="desk"] :is([data-looked], [data-region="spent-open"]) .display:is([data-fit-name="9"], [data-fit-name="10"], :has(> :is([data-fit-name="9"], [data-fit-name="10"]))) { flex: none !important; width: 130%; transform: scaleX(0.77); transform-origin: left; }
 `;
 
 const ID = "pelagic-letters";
