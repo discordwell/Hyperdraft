@@ -52,7 +52,7 @@ export async function fetchBody(id: BodyId): Promise<Made> {
   const { follow, readFigure, stand } = await import('../../../../packages/shell/src/cinema/figure/index.ts');
   const figure = await readFigure(url), body = BODIES[id] as Body;
   const made: Made = (as, key, drawn) => {
-    if (body.posed) return follow(drawn(), figure, { tall: as.tall, turn: TURN, tint: body.tint, keeps: body.keeps });
+    if (body.posed) return follow(drawn(), figure, { tall: as.tall, turn: TURN, tint: body.tint });
     // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
     const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
     const way = wayOf(key);

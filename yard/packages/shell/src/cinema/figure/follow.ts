@@ -30,14 +30,11 @@ export type Follows = {
   readonly turn?: number | undefined;
   /** What the file's colours are multiplied by. */
   readonly tint?: number | undefined;
-  /** What of the game's own figure is still seen, by what its name begins with. */
-  readonly keeps?: readonly string[] | undefined;
 };
 /** Fingers: the joint they are on, and how far they close (radians) about which line of the file as the hand holds the board. */
 type Curls = Readonly<Record<string, { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number }>>;
 
-/** Whether a node is one of these or inside one. */
-const inside = (node: THREE.Object3D | null, is: (name: string) => boolean): boolean => node !== null && (is(node.name) || inside(node.parent, is));
+const onBoard = (node: THREE.Object3D | null): boolean => node !== null && (node.name === "board" || onBoard(node.parent));
 const UP = new THREE.Vector3(0, 1, 0);
 
 const SIDES = ["-1", "1"] as const;
@@ -61,7 +58,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
   // Everything is reckoned where `stance` hangs, so what the game does to that carries the new body with it.
   const place = stance.parent!;
   settle(drawn);
-  const unseen = meshesOf(stance).filter((mesh) => !inside(mesh, (name) => as.keeps?.some((k) => name.startsWith(k)) ?? false));
+  const unseen = meshesOf(stance);
   const { low: ground, high } = heightOf(unseen, place), model = copyOf(figure, as), size = ((high - ground) * (as.tall ?? 1)) / figure.tall, tall = (high - ground) * (as.tall ?? 1);
   model.scale.setScalar(size);
   model.position.y = ground - figure.low * size;
@@ -335,7 +332,7 @@ function heightOf(meshes: readonly THREE.Mesh[], place: THREE.Object3D): { reado
   const into = place.matrixWorld.clone().invert(), at = new THREE.Vector3();
   let low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY;
   for (const mesh of meshes) {
-    const shape = (mesh.geometry as THREE.BufferGeometry).getAttribute("position"), board = inside(mesh, (name) => name === "board");
+    const shape = (mesh.geometry as THREE.BufferGeometry).getAttribute("position"), board = onBoard(mesh);
     for (let i = 0; i < shape.count; i++) {
       const { y } = at.fromBufferAttribute(shape, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(into);
       low = Math.min(low, y);
