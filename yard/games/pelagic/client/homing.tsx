@@ -286,6 +286,10 @@ const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-
 /** The bar's number for a value, and the mark beside it. */
 const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`[data-region="run-bar"] [data-value-of="${value}"]`);
 
+/** What the bar's numbers are now, by the value's name. Never read off the page: the shell counts its text to them (ui/numbers.ts), and may be on its way. */
+let stands: { readonly [value: string]: number } = {};
+const stand = (m: Pick<Model, "obs">): void => void (m.obs !== null && (stands = { [VALUE.gold]: m.obs.run.gold, [VALUE.hp]: m.obs.run.hp }));
+
 /** Shows the bar's numbers as they are while something is on its way to them or from them; what the page says stays what is so. */
 function count(): void {
   for (const value of [VALUE.gold, VALUE.hp]) {
@@ -295,7 +299,7 @@ function count(): void {
     const el = app === null ? null : valueOf(app, value);
     if (el === null) continue;
     if (Math.round(left) === 0) el.removeAttribute("data-counts");
-    else el.setAttribute("data-counts", String(Number(el.textContent) + Math.round(left)));
+    else el.setAttribute("data-counts", String((stands[value] ?? Number(el.textContent)) + Math.round(left)));
   }
 }
 const uncounted = (app: HTMLElement): void => app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts"));
@@ -802,6 +806,7 @@ function run(clock: Clock): void {
  * where it has been told, or where nothing moves; `depth` is how much UNDO can take back, and less of it than before ends all.
  */
 export function tell(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, level: MotionLevel = levelOf(m.shell.settings.motion)): void {
+  stand(m);
   const b = m.local.brought ?? null;
   // What a hunt paid waits for the page of the one that was beaten.
   if (b === null || b.hunt === true || told.has(b)) return;
@@ -831,6 +836,7 @@ function appOf(): HTMLElement | null {
  * stirred as each thing leaves it, `leaves` in ms, and the catch the hunt paid swims to the bar.
  */
 export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, from: Point, leaves: readonly number[]): void {
+  stand(m);
   const b = m.local.brought ?? null;
   const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
   if (paid !== null) told.add(paid);
