@@ -149,7 +149,7 @@ function stand(s, foes, { rubble = [], drift = null, mass = null }) {
   return [m, a]
 }
 
-export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4 })
+export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4, ...(p.card && { card: p.card }) })
 
 // ---------------------------------------------------------------- hits
 /** What reaches a foe in one turn is added up. Its size breaks it; less has done nothing when the turn is over. */
