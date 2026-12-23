@@ -91,7 +91,7 @@ describe("the story's names", () => {
 
 // LN282 (the T2 referee's finding 3): the run's opening choice is one rule, the pack's, said the same way in the screen
 // list and in the story's telling. LN545 (the owner, 2026-12-19) and LN551 (T4 round 4, mechanic synthesis 2.7): three
-// things left by earlier skaters, drawn at random, one taken, and the gods' first offer of two wrapped beside them.
+// things left by earlier skaters, drawn at random, one taken, and the gods' first offer of two, wrapped, once her second fight is won.
 describe("the run's opening choice", () => {
   const count = ["no", "one", "two", "three", "four", "five"];
   const choice = game.content.firstChoice!;
@@ -99,7 +99,7 @@ describe("the run's opening choice", () => {
   const start = synthesis.indexOf("**The run's opening choice.**");
   const told = start < 0 ? "" : synthesis.slice(start, synthesis.indexOf("\n\n", start)).replace(/\s+/g, " ");
 
-  it("is the pack's: after the first fight, three board parts drawn at random of which one is taken, and the gods' offer of two beside them", () => {
+  it("is the pack's: after the first fight, three board parts drawn at random of which one is taken", () => {
     expect(choice.at).toBe("firstFight");
     expect(choice.drawRelics).toBe(3);
     expect(choice.relics!.length).toBeGreaterThan(choice.drawRelics!);

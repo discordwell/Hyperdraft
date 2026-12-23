@@ -191,7 +191,7 @@ One builder, one after the other. Each step can be landed alone and looks finish
 points of this game, which took 15 to 30 minutes each on full machines, looking at them included.
 
 1. **The kerb on every page but the fight, with the tail.** 0.9 h, its model among them. The most seen change, and all later steps stand on it. The shop's things
-   fit above it (799 px of 828), the Stash's too; the map's page is about 50 px too tall and gives up a row of its key.
+   fit above it (799 px of 828), the Stash's too; the map has no key.
 2. **The kerb in the fight.** 0.7 h. Plates, line and strip become one; ten cards in hand and five foes looked at, and the phone.
 3. **The stickers.** 0.6 h. Hand, line, shop, deck.
 4. **The reward.** 0.4 h.
