@@ -660,7 +660,7 @@ export const DEBT_EV = {
   seen: "seen",
   /** A landing held a god's feat with his Bailiff away, so it paid nothing; n: the god's place in `KINDS`. */
   away: "away",
-  /** Walk on at an offer: the gods' answer by act (`gods/refused/act-N`); n: 1. */
+  /** Walk on at an offer; n: 1. */
   refused: "refused",
 } as const;
 export type DebtEv = (typeof DEBT_EV)[keyof typeof DEBT_EV];
