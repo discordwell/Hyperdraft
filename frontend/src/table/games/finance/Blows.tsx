@@ -197,10 +197,16 @@ export function Blows() {
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();
-    const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect();
+    const way = by.getBoundingClientRect(); // on its way home yet from the last one
+    by.getAnimations?.().forEach((one) => one.id === 'blow' && one.cancel());
+    const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
     const x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45;
-    void by.animate(path(drew, x, y, blow).map((f) => ({ ...f, zIndex: 40 })), { duration: ms }).ready.then(sounds, () => {});
+    const goes = by.animate(path(drew, x, y, blow).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
+    goes.id = 'blow';
+    by.dataset.ownWay = ''; // the frame would slide it home over its own blow
+    goes.onfinish = () => delete by.dataset.ownWay;
+    void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
       const { frames, ms: gone } = gives(x, y, dealt, blow);

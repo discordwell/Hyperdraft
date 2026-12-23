@@ -204,7 +204,7 @@ const voices = {
     for (const [i, name] of (['A4', 'C#5', 'E5'] as const).entries()) glass(s, i * 0.08, note(name), 0.55, 0.5);
     for (let i = 0; i < 5; i++) bubble(s, 0.05 + i * 0.07, s.between(420, 900), 0.2);
   }, 1),
-  block: voice(280, -9, (s) => {
+  block: voice(420, -9, (s) => {
     drag(s, 0, 0.13, 520, 900, 0.7);
     clack(s, 0.14, 290, 0.9, 138);
   }),
@@ -254,11 +254,11 @@ const voices = {
     rush(s, 0.38, 0.7, 1500, 380, 0.9, 0.25);
     s.grains({ at: 0.2, span: 0.7, count: 24, dur: [0.003, 0.01], freq: [500, 2600], q: 1.6, db: [-20, -10] });
   }, 1),
-  hole: voice(1300, -3, (s) => {
-    s.tone({ type: 'sawtooth', freq: 196, to: 49, at: 0, dur: 1, attack: 0.12, peak: 0.24 });
-    s.tone({ type: 'triangle', freq: 392, to: 82, at: 0, dur: 0.9, attack: 0.1, peak: 0.4 });
-    rush(s, 0, 0.8, 1500, 180, 0.8, 0.5);
-    thud(s, 0.74, 82, 0.4, 0.9);
+  hole: voice(1500, -3, (s) => {
+    s.tone({ type: 'sawtooth', freq: 196, to: 49, at: 0, dur: 1.15, attack: 0.12, peak: 0.24 });
+    s.tone({ type: 'triangle', freq: 392, to: 82, at: 0, dur: 1.05, attack: 0.1, peak: 0.4 });
+    rush(s, 0, 1, 1500, 180, 0.8, 0.5);
+    thud(s, 1.04, 82, 0.4, 1);
   }, 1),
   bolts: voice(620, -2, (s) => {
     for (const at of [0, 0.09, 0.2]) {
@@ -302,6 +302,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
   switch (b.what) {
     case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': return usual.filter((cue) => cue.voice === 'draw');
     case 'destroy': {
+      if (step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole')) return null; // drawn in, not broken: the hole closes on it
       const big = (['you', 'foe'] as const).some((s) => before[s].monsters.some((id) => id !== null && !after[s].monsters.includes(id)));
       return [{ voice: 'fall', gain: big ? 0 : -MONSTER }];
     }

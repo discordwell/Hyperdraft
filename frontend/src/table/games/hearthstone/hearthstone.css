@@ -48,12 +48,21 @@
 .hs-gem[data-more=more] { --fill: radial-gradient(circle at 45% 30%, #fff6c8, #ffc02e 60%, #e08a00); }
 .hs-gem[data-gem=health][data-more=more] .hs-numeral path { stroke: #7a3a00; }
 .hs-gem[data-gem=mana][data-more=less] { --fill: linear-gradient(155deg, #f2fff2 18%, #b6efb9 50%, #58c07b 90%); }
-.hs-gem[data-change] { z-index: 6; animation: hs-swell .16s both; }
-.hs-gem[data-gem] .hs-delta { left: -20%; top: -46%; width: 140%; height: 56%; }
-.hs-gem[data-gem=mana] .hs-delta { top: -34%; }
-.hs-gem .hs-delta path, .hs-gem:is([data-gem]) .hs-delta path { fill: #fff8e6; stroke: #b01028; stroke-width: 18; paint-order: stroke; }
-.hs-gem[data-change=good] .hs-delta path { stroke: #167345; }
-@keyframes hs-swell { from { transform: scale(1); } to { transform: scale(1.24); } }
+/* What a move will make of the number stands over it, smaller, in a ring of light: the number itself is what is true, until the blow. */
+.hs-gem[data-change], .hs-gem[data-came] { z-index: 6; }
+.hs-gem[data-came] > .hs-numeral { animation: hs-counts .24s ease-out; transform-origin: 50% 50%; }
+.hs-will { position: absolute; left: 13%; bottom: 92%; width: 74%; height: 74%; animation: hs-foreseen .16s cubic-bezier(.3, 1.5, .5, 1); --ring: #ff9d8a; }
+.hs-gem[data-change=good] > .hs-will { --ring: #8ff0b4; } .hs-gem[data-change=unsure] > .hs-will { --ring: #f2e3bd; }
+.hs-will > .hs-gem-body { inset: -7%; background: var(--ring); } .hs-will > .hs-gem-body::before { inset: 8%; filter: brightness(.78) saturate(.85); } .hs-will > .hs-gem-body::after { display: none; }
+.hs-gem[data-gem=mana] > .hs-will { left: auto; right: 96%; bottom: 13%; } .hs-cost > .hs-will.hs-will, .hs-price > .hs-will.hs-will { left: 13%; right: auto; bottom: 88%; }
+.hs-mana[data-who=foe] .hs-gem > .hs-will { right: auto; left: 96%; }
+.hs-will[data-last] { left: -4%; bottom: 96%; width: 108%; height: 108%; } /* the end of somebody is seen at once */
+.hs-will[data-last]::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 80 60 / .85), transparent); animation: hs-last .7s ease-in-out infinite alternate; }
+.hs-will[data-went] { animation: hs-goes-in .2s ease-in both; }
+@keyframes hs-foreseen { from { opacity: 0; transform: translateY(40%) scale(.5); } }
+@keyframes hs-goes-in { to { opacity: 0; transform: translateY(100%) scale(.7); } }
+@keyframes hs-counts { 30% { transform: scale(1.32); } }
+@keyframes hs-last { from { opacity: .45; } }
 
 /* ---- signs */
 .hs-mark { width: 1em; height: 1em; display: block; }
