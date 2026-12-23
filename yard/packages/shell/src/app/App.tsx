@@ -228,6 +228,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        stands={() => store.takenUp()}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -593,7 +594,7 @@ export function App() {
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} drawnAt={(who) => store.stageApi?.drawnAt?.(who) ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
       {Over !== undefined && (

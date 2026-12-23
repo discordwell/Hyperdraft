@@ -41,6 +41,8 @@ export type StageDeps = {
   readonly under?: () => boolean;
   /** The first lesson's things leave it (StageProps.clears). */
   readonly clears?: () => boolean;
+  /** Who is in its first scene stands there already (StageProps.stands). */
+  readonly stands?: boolean;
   /** How much the stage moves, read every frame. */
   readonly level: () => MotionLevel;
   /** Told who stands in their place whenever that changes (StageProps.onPresent). */
@@ -156,6 +158,7 @@ export class StageApp {
     });
     // A fight's start on the page: its fighters walk in (director.ts `enters`).
     this.driver.director.enters = true;
+    this.driver.stands = deps.stands === true;
     // Figures further back are drawn first.
     this.figures.sortableChildren = true;
     this.dip.rect(0, 0, 1, 1).fill({ color: pixiColor(deps.tokens.shade) });
@@ -239,13 +242,12 @@ export class StageApp {
   }
 
   private update(scene: StageScene, resized: boolean, wasHidden: boolean): void {
-    const first = this.scene === null;
     this.scene = scene;
     const level = this.deps.level();
-    this.driver.place(scene, level === "off", this.deps.replay.progress() !== null, this.deps.under?.() ?? false, this.deps.clears?.() ?? false);
+    const still = this.driver.place(scene, level === "off", this.deps.replay.progress() !== null, this.deps.under?.() ?? false, this.deps.clears?.() ?? false);
     // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
-    // shown again, whose figures nobody saw move, and one that begins quiet behind a page.
-    if (wasHidden || (first && scene.quiet !== undefined) || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
+    // shown again, whose figures nobody saw move, and one nobody comes into (stage/driver.ts `place`).
+    if (wasHidden || still || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
       this.driver.director.snap();
       this.scenery?.snap();
     }

@@ -127,6 +127,8 @@ export async function mounted(node: ReactNode) {
       const props = (at as unknown as Record<string, { readonly onClick: (e: unknown) => void }>)[Object.keys(at).find((k) => k.startsWith("__reactProps"))!]!;
       return act(async () => props.onClick(e));
     },
+    /** The style of the first element with this attribute, as it stands now. */
+    styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */
