@@ -361,8 +361,11 @@ export class Store<G extends GameShape> {
 
   getSnapshot = (): Snapshot<G> => this.snap;
 
-  /** What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the glass (app/turn.ts). */
-  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G> } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot };
+  /**
+   * What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the
+   * glass (app/turn.ts). `follow` is for one who draws nothing, as the page's sound: he is told once a change is drawn.
+   */
+  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
 
@@ -396,10 +399,10 @@ export class Store<G extends GameShape> {
     return d === undefined || this.device.raw === null ? local : d.read(this.device.raw, local);
   }
 
-  /** Writes what this device keeps once it changes in a run (never from a frame or a test's fixture). */
-  private writeDevice(): void {
+  /** Writes what this device keeps once it changes in a run, or `asked` for on the title (never from a frame or a test's fixture). */
+  private writeDevice(asked = false): void {
     const d = this.game.slice.device;
-    if (d === undefined || this.deps.storage === null || this.session?.mode !== "run") return;
+    if (d === undefined || this.deps.storage === null || (!asked && this.session?.mode !== "run")) return;
     const raw = d.write(this.local);
     const text = JSON.stringify(raw);
     if (text === this.device.text) return;
@@ -535,6 +538,8 @@ export class Store<G extends GameShape> {
       case "local":
         this.local = this.game.slice.update(this.local, input.msg, this.obs());
         this.saveKept();
+        // On the title no run keeps it: what the player asks for there is the device's, for the next run to read.
+        if (this.session === null) this.writeDevice(true);
         this.emit();
         return null;
       case "drawer":
