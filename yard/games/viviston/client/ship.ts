@@ -3,6 +3,7 @@
 
 import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
+import { painted, wanted } from "../painted/index.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
@@ -63,4 +64,4 @@ export type HerBody = {
 };
 
 /** THE ONE LINE TO CHANGE for another body. */
-export const body: HerBody = grown;
+export const body: HerBody = wanted ? painted : grown;
