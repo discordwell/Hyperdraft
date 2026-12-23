@@ -46,6 +46,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   blots: ({ who }) => `Your card doesn't fit, so ${who} starts his slip again.`,
   fills: ({ who }) => `The slip is full: ${who} writes it down, and makes no move.`,
   caught: ({ on, n }) => `Your card catches ${on} behind it: he takes ${n} more Fright.`,
+  sinks: ({ who, on }) => `${who} sinks into the wall and takes ${on} with him.`,
   refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
   doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
   wrecks: ({ who, on }) => `${who} grinds ${on} up. It's gone for this fight.`,

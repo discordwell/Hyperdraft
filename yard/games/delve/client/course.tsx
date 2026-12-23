@@ -31,15 +31,16 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { growsTo, tierName, tiers } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
-import { grownWords, oneOf } from "../mechanics/noise/index.ts";
+import { oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
+import { Den } from "./den.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
-import { HAND_WIDEST, NOBODY, PEEK_LINE, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, withoutWidth, encounterOf } from "./table.tsx";
+import { HAND_WIDEST, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutWidth, encounterOf } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -382,6 +383,9 @@ const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? 
 /** Drawn as Rebuild's own face draws it: from the discard pile to the hand. */
 const BackChip = (props: { readonly said: Counted }) => <Chip glyph="discard" lead={<><span aria-hidden="true">→</span><Glyph name="card" size={14} /></>} dashed u={0.7} tip={props.said} />;
 
+/** The tiers Keld's Mark has given the edges, on its stone and beside the course. */
+const edgesUpLine = (n: number): string => (n === 0 ? "It has given your edges no tier yet." : `It has given your edges ${n === 1 ? "a tier" : `${n} tiers`}, kept for the rest of this fight.`);
+
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
 export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, wall: WallAfter | null, won: boolean, past: string | null = null): BuiltSaid {
   const after = wall?.health ?? null;
@@ -398,7 +402,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
     // A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work).
     flatAfter: s.wall && s.flat && after !== null ? { title: AFTER_WALL, line: `${s.name} stands again with ${after} health.${then}`, n: after } : null,
     // 2026-12-22: the tiers Keld's Mark has given the edges, on its stone.
-    edges: s.edgesUp === undefined ? null : { title: `${s.name}: ${s.edgesUp === 1 ? "1 tier" : `${s.edgesUp} tiers`}`, line: s.edgesUp === 0 ? "It has given your edges no tier yet." : `It has given your edges ${s.edgesUp === 1 ? "a tier" : `${s.edgesUp} tiers`}, kept for the rest of this fight.`, n: s.edgesUp },
+    edges: s.edgesUp === undefined ? null : { title: `${s.name}: ${s.edgesUp === 1 ? "1 tier" : `${s.edgesUp} tiers`}`, line: edgesUpLine(s.edgesUp), n: s.edgesUp },
     // A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count instead,
     // drawn over the block, and a number that never moves said it grows (ask T5-fold-chip).
     spike: s.spike && s.grows > 0 ? { title: `${s.name}: ${s.n}`, line: spikeLine(s.grows), n: s.n } : null,
@@ -469,17 +473,18 @@ export function laidBox(cell: Pick<Rect, "w" | "h">): { readonly w: number; read
 
 /**
  * A laid card's tooltip: its words, and a press takes it back. Laid on the face at a tier too soft for its seam, it says
- * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore). How to see it
- * raised (`PEEK_LINE`, a card with a next tier) comes last, after what a press does (G2).
+ * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
  */
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipWords {
   if (said === null) return { title: "A laid card", line: "Press it to take it back." };
   const soft = faceSoft(o);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
-  const bare = withoutPeek(said.line);
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
   const unpaid = short?.why === "short" ? ` Your pack holds ${short.held}, so it does nothing this Work.` : "";
-  return { title: said.title, line: `${bare}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.${bare === said.line ? "" : ` ${PEEK_LINE}`}` };
+  // Its sign counts the blows of every fire (2026-12-23: a Hammer that Forge Bellows fire twice shows 5 ×4 beside "for 5, twice").
+  const fires = fireMarks(o.turn?.fires ?? []).get(uid)?.times ?? 0;
+  const again = fires > 1 ? ` This Work fires it ${fires} times.` : "";
+  return { title: said.title, line: `${said.line}${again}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
 }
 
 /**
@@ -836,90 +841,12 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
   );
 }
 
-/** What the Work as laid does to who sleeps by the seam, in a word on his hollow. */
-const DOES = { sleeps: "Sleeps", stirs: "Stirs", wakes: "Wakes" } as const;
-
-/**
- * The one asleep in the rock beside the seam (2026-12-22; skin/den.ts), as the Work as laid leaves him: the noise it makes
- * fills the waves toward him, each full one stirs him, and at the last his eyes are open. Once he is up the hollow is empty.
- * While a card is laid, or held over a block, a word says which of the three this Work does (`does`). Before it the noise was
- * rings on the seam's own block, which the card that digs lies over: they were hidden in the one turn they counted in.
- */
-function Den(props: { readonly l: FightLayout; readonly place: Place; readonly now: NoiseView; readonly after: NoiseView; readonly wakes: Wakes | null; readonly does: keyof typeof DOES | null }) {
-  const { l, now, after, wakes, does } = props;
-  const passed = after.level - now.level;
-  const words = wakes !== null ? wakeWords(wakes, { waves: passed, more: wakes.hp - (now.next?.hp ?? wakes.hp) }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
-  const tip = useTip(words, { focusable: false });
-  const phone = isPhone(l);
-  const who = wakes ?? now.next;
-  const r = l.den;
-  const waves = who === null ? { waves: 1, full: 0 } : { waves: Math.max(now.wakesAt, now.marks + passed), full: now.marks + passed };
-  return (
-    <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
-      <Drawing drawn={look.den({ place: props.place, who: who?.kind ?? null, ...waves, heard: after.heard, of: after.of, wakes: wakes !== null, grown: now.carried })} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
-      {who !== null && (
-        <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
-          <ChipFace glyph="arrive" u={0.8} dashed={wakes !== null} label={`${who.hp} health`}><span>{who.hp}</span></ChipFace>
-        </span>
-      )}
-      {does !== null && (
-        <span aria-hidden="true" data-den-does={does} className="display" style={{ position: "absolute", right: 2, bottom: phone ? -5 : 2, padding: "1px 4px", borderRadius: 4, fontSize: phone ? 13 : 16, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", background: does === "wakes" ? "var(--hot)" : "var(--game-ink-coal)", color: "var(--paper)" }}>
-          {DOES[does]}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** What the Work as laid does to who sleeps by the seam; null with nothing laid, nobody asleep, or the fight won by it and him not woken. */
-export function denDoes(o: DelveObs, wakes: Wakes | null): keyof typeof DOES | null {
-  const now = noiseOf(o), after = o.turn?.after;
-  if (wakes !== null) return "wakes";
-  if (now === null || now.next === null || o.row.length === 0 || after === undefined || after.won || after.noise === null) return null;
-  return after.noise.level > now.level ? "stirs" : "sleeps";
-}
-
-/** Whether one of `kind` has come in since the page's turn began, as far as the replay has come. */
-function cameUp(m: Model, kind: string): boolean {
-  const were = new Set((encounterOf(pageObs(m)?.inner ?? null)?.enemies ?? []).map((e) => e.uid));
-  const now = new Map((encounterOf(m.obs?.inner ?? null)?.enemies ?? []).map((e) => [e.uid, e.enemy as unknown as string]));
-  return (m.view?.inner.encounter?.enemies ?? []).some((e) => !were.has(e.uid) && (now.get(e.uid) ?? kind) === kind);
-}
-
-const TIMES = ["", "Once", "Twice", "Three times"];
-/** So many times more the dark must hear her. */
-const more = (n: number): string => `${TIMES[n] ?? `${n} times`} more, and it wakes`;
-const weight = (a: NonNullable<NoiseView["next"]>): string => `with ${a.hp} health${a.rise > 0 ? ` and each hit ${a.rise} harder` : ""}`;
-
-/** What one noise fills of a wave of `of`, in words. */
-const PART: Readonly<Record<number, string>> = { 1: "a wave", 2: "half a wave", 3: "a third of a wave", 4: "a quarter of a wave" };
-/** Which full wave from now, for those past the next. */
-const NTH_FROM_NOW = ["", "next", "second", "third", "fourth", "fifth", "sixth"];
-
-/**
- * The words over who sleeps by the seam: what he is, and what the waves between them are. 2026-12-23 (a fresh player): the
- * line never said how much noise fills a wave, and with four or more to go it named only "the last from now".
- */
-export function sleeperWords(n: NoiseView): { readonly title: string; readonly line: string } {
-  if (n.next === null) return { title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." };
-  const left = n.wakesAt - n.marks;
-  return {
-    title: `${n.next.name}, ${n.marks === 0 ? "asleep" : "stirring"}`,
-    line: `Each ore you dig fills ${PART[n.of] ?? `one part in ${n.of} of a wave`} toward it, and so does the noise of some cards. ${left === 1 ? "The next full wave wakes it" : `Each full wave stirs it, and the ${NTH_FROM_NOW[left] ?? `${left}th`} from now wakes it`}, ${weight(n.next)}.${n.grown === null ? "" : ` ${grownWords(n.grown)}`}`,
-  };
-}
-
-/** The words over one the Work as laid stirs. */
-export function stirWords(now: NoiseView, after: NoiseView): { readonly title: string; readonly line: string } {
-  return { title: "This Work stirs it", line: `It turns over and sleeps on. ${more(now.wakesAt - after.marks)}${now.next === null ? "" : ` ${weight(now.next)}`}.` };
-}
-
 /**
  * What a thing beside the course says of itself, by what it is: a Lampstone still lights; Light the Room stays lit and
  * lifts the cards laid by the lights lit (A4 r2, LN442); Temper raises the edges laid, by its count this Work (asks
  * T4-beside, T5-beside-marks: every thing there said it "still lights every foe", Temper too).
  */
-export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does">>, count: Said | null): TipWords {
+export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does" | "edgesUp">>, count: Said | null): TipWords {
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
@@ -932,7 +859,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
       return { title: count?.title ?? b.name, line: `It stands beside the course, and as each Work starts it raises the edges you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
       // 2026-12-22 (Fault Line, Ore Cart): it said each "fires as each Work starts", and neither does.
-      return { title: b.name, line: `It stands beside the course for the rest of the fight. ${b.does ?? ""}`.trim() };
+      return { title: b.name, line: `It stands beside the course for the rest of the fight. ${b.does ?? ""}${b.edgesUp === undefined ? "" : ` ${edgesUpLine(b.edgesUp)}`}`.trim() };
   }
 }
 
@@ -1124,8 +1051,6 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // Each thing's fires are its own mark, keyed by its uid; over a block, the mark of what fires there (ask T5-beside-marks).
   const marks: ReadonlyMap<number, FireMark> = shownTurn === null ? new Map() : marksByBlock(marksShown(fireMarks(shownTurn.fires), own));
   const noise = noiseOf(o);
-  // As he comes up in the replay the hollow is left empty, before the page has its next turn.
-  const wakes = wakesOf(shownTurn?.after), up = wakes !== null && cameUp(m, wakes.kind);
   const dig = fired === 0 ? digFires(o) : null;
   const idle = fired === 0 ? (shownTurn?.idle ?? []) : [];
   // The face, when a laid card covers it: its marks stand over it in the forecast's row.
@@ -1316,7 +1241,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cards.map(({ laid: x, handled }) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
-      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} picked={held === null ? null : turn?.holders.includes(held) === true ? "holds" : "other"} slides={isPhone(l) && l.phone.scrolls} />
+      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is
@@ -1335,7 +1260,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
               </div>
             );
           })}
-      {noise !== null && l.den.w > 0 && <Den l={l} place={course.place} now={up ? { ...noise, next: null } : noise} after={up ? noise : (shownTurn?.after.noise ?? noise)} wakes={up ? null : wakes} does={up ? null : denDoes(o, wakes)} />}
+      {noise !== null && l.den.w > 0 && <Den m={m} o={o} l={l} place={course.place} />}
       </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />
       <Work l={l} turn={turn} />

@@ -175,21 +175,22 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
     case "stopAtNerve":
       return "none of its Fright goes past a thing's nerve";
     case "passOver":
-      return "what is past its nerve lands on the loose thing furthest from its own";
+      return "extra lands on the thing furthest from its nerve";
     case "softNoise":
       return "its noise makes no panic";
     case "barsByRun":
       return `put up ${q(barsNoun)} for each that runs in`;
     case "barsByClean":
-      return `put up ${q(barsNoun)} for each thing in the cage with no panic`;
+      return `put up ${q(barsNoun)} for each caged thing with no panic`;
     case "blockByCalm":
       return `gain ${q(() => "")} ${said.block} for each panic calmed`;
     case "soothe":
-      return "calm the cage's hardest pusher. If it had no panic, it pushes half as hard this turn";
+      return "calm the hardest pusher. If it had no panic, it pushes half as hard this turn";
     case "sootheRoom":
-      return "calm the cage's hardest pusher. Each thing in the cage with no panic pushes half as hard this turn";
+      return "calm the hardest pusher. Each caged thing with no panic pushes half as hard this turn";
     case "edge":
-      return `this turn, a loose thing stops 1 short of its nerve${k > 0 ? ": it" : " and"} loses its next move${k > 0 ? ` and puts up ${q(barsNoun)}` : ""}`;
+      // The bars go up as each thing stops, not as the card is played.
+      return `this turn, a thing stops 1 short of its nerve${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
     default:
       return ev;
   }

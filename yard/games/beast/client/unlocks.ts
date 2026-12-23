@@ -1,0 +1,19 @@
+// The Doorman's change, in the cell he was shut in and nowhere else (mechanics/cage/gate.ts), in ms at Normal. The order
+// is as asked (2026-12-23): the shut cell opens from inside, he stands in it as he was, he says his line, and only then he
+// changes, on that spot; nobody walks out of the picture or into it. Read by what is heard and how long each part holds
+// (beats.tsx), by the page (door.tsx) and by his body (skin/foe-acts.ts).
+
+/** How long the cell stands shut on him where the door caught him, before its door is thrown open. */
+export const STANDS_SHUT = 950;
+/** When his key is heard in there, from the slam: into the lock, and turned; the bars tremble with each. */
+export const KEYS_AT = [430, 680] as const;
+/** Its whole front is thrown open. */
+export const SWINGS = 240;
+/** He stands in it as he was, and says his line; at the end of it he begins to swell. */
+export const SPEAKS = 1500;
+export const SWELLS = 320;
+/** What was under his livery stands up there, as long as this; the cell gives way round it, this long into it. */
+export const CHANGES = 1200;
+export const GIVES_WAY = 260;
+/** He steps out of what is left of it to his place, and it lies at the side, open and empty. */
+export const GOES = 420;

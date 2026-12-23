@@ -37,7 +37,7 @@ import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
-import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
+import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, wallBeside, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { burnOre, dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
@@ -399,7 +399,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    */
   const temperLift = (self: Built, end: number): number => {
     const set = builtNow.includes(self);
-    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set);
+    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0);
   };
 
   /**
@@ -478,7 +478,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
         });
       return;
     }
-    const mend = sizeAt(t, wall.mend, tier);
+    const mend = wall.byWall === true && !wallBeside(c, r.data, w) ? 0 : sizeAt(t, wall.mend, tier);
     w.health += mend;
     if (w.flat) {
       w.flat = false;
@@ -815,6 +815,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     c.len += gained;
     port.emit("widened", gained);
   }
+  // A Work it lay under a shield is none it stood (2026-12-23).
+  for (const b of c.built) if (isTemper(r.data(b.card)) && works(b)) b.stood = (b.stood ?? 0) + 1;
   // Each thing built this Work that goes beside the course moves there (standing.ts `goesBeside`): a Lampstone under
   // `lampFree`, in every place (promise 5; LN53), and Temper (promise 29). It holds no block from the next Work, still
   // lights if it is a light, and the course says it went (LN87). Light the Room goes too since T5 r8 (promise 33).

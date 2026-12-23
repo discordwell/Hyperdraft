@@ -1,6 +1,6 @@
 // The rooms between fights on G2's whole screen list (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md):
 // a boss's trophies under its room's name, with a leave of their own; the Rest room while Ruth is held, his own
-// reading; Nan's line at Act 2's first hatch, once; the ending, the last act's own pictures or Act 1's close, then the
+// reading; the ending, the last act's own pictures or Act 1's close, then the
 // video's end card, which is his block, and his block pinned on a lost run's last page; the deck drawer sorted, with the raised faces on
 // a toggle and no mark for where a copy lies; and every card these pages draw open to its raised face.
 //
@@ -35,7 +35,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -46,12 +46,19 @@ vi.mock("../raised.tsx", () => ({
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const obsOf = (s: GameState): BeastObs => client.engine.observe(s as BeastState);
 const legalOf = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action }));
-const modelOf = (o: BeastObs, more: Partial<Model> = {}): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: {} as ShellState, ...more });
+/** The shell as the store hands it to a page, its settings with it: the ending's pictures come in by its motion. */
+const SHELL: ShellState = storeWith().getSnapshot().shell;
+const modelOf = (o: BeastObs, more: Partial<Model> = {}): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: SHELL, ...more });
 const count = (markup: string, attr: string): number => markup.split(attr).length - 1;
 
-function storeOf(state: GameState): Store<Shape> {
+function storeWith(): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
+  return store;
+}
+
+function storeOf(state: GameState): Store<Shape> {
+  const store = storeWith();
   store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
   return store;
 }
@@ -65,7 +72,7 @@ function boxAt(w: number, h: number): DesignBox {
 /** A run's state drawn as the shell draws it. */
 function renderPage(state: GameState, w = 1440, h = 900, opened = false): string {
   const store = storeOf(state);
-  // His deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539).
+  // His deck opened over the Shop, as a press on its take-out offer opens it (LN539).
   if (opened) store.send({ kind: "local", msg: OPEN_TAKE_OUT });
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
 }
@@ -143,7 +150,8 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
     for (const t of parts.trophies) expect(t.k, t.name).not.toBeNull();
     expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
     const markup = renderPage(s);
-    expect(html2text(markup)).toContain(`>${boss}'s room: pick a trophy<`);
+    // On the page the lockers' sign says whose room; the words name the choice to what reads it.
+    expect(html2text(markup)).toContain(`aria-label="${boss}'s room: pick a trophy"`);
     for (const t of parts.trophies) expect(markup).toContain(`data-action-key="${t.k}"`);
     // The leave of three says "them", as the engine's name does, and says what it does behind its hover.
     const leave = new RegExp(`<button[^>]*data-action-key="${parts.plain[0]!.key}"[^>]*>`).exec(markup)?.[0] ?? "";
@@ -172,9 +180,9 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(free).not.toContain("data-reading");
     expect(count(reading, "data-reading")).toBe(1);
     // The run may hold Reading Glasses, which make it four.
-    const HELD_TIP = heldTip(studyAll(o));
-    expect(html2text(reading)).toContain(`aria-label="${HELD_TIP.title}"`);
-    expect(reading).toContain(`data-tip-line="${HELD_TIP.line.replaceAll("'", "&#x27;")}"`);
+    const said = studyTip(studyAll(o));
+    expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
+    expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
     expect(count(reading, "data-was=")).toBe(count(free, "data-was="));
     expect(count(reading, "data-was=")).toBeGreaterThan(0);
@@ -200,40 +208,14 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     }
   });
 
-  it("says on the Rest room's choice that he reads it himself, and never that Ruth reads it", () => {
-    const HELD_TIP = heldTip(game.content.economy.studyUpgrades);
-    expect(offerWords("study", 10, true).tip).toEqual(HELD_TIP);
-    expect(offerWords("study", 10).tip.title).toBe("Ruth reads you a page");
+  it("says on the Rest room's choice what it does, and never that Ruth does it", () => {
     const state = PAGES.get("choice")!;
-    const markup = renderView(state, viewsOf(null).run, modelOf(held(obsOf(state))));
+    // The run may hold Reading Glasses, which make it four.
+    const said = offerWords("study", 10, studyAll(obsOf(state))).tip;
+    expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
+    const markup = renderView(state, viewsOf(null).rest!, modelOf(held(obsOf(state))));
     const b = /<button[^>]*data-control="choose-study"[^>]*>/.exec(markup)?.[0] ?? "";
-    expect(html2text(b)).toContain(`data-tip="${HELD_TIP.title}"`);
-  });
-});
-
-describe("Nan's hatch in Act 2 (story 6.4: her prices go up, 'There's a breach on.')", () => {
-  const nan = story.scenes.find((s) => s.key === "a2-home")!.lines!.find((l) => l.by === "trader")!.text;
-  const act2 = (o: BeastObs): BeastObs => ({ ...o, run: { ...o.run, act: 2 } });
-
-  it("says her line as the bible writes it at the act's first hatch, in her name, and nothing in Act 1", () => {
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    expect(nanSays(o)).toBeNull();
-    expect(nanSays(act2(o))).toEqual({ by: "Nan", text: nan });
-    const shop = viewsOf(null).services["fence"]!;
-    const markup = html2text(renderView(state, shop, modelOf(act2(o))));
-    expect(count(markup, "data-story-line")).toBe(1);
-    expect(markup).toContain(`>Nan<`);
-    expect(markup).toContain(`>${nan}<`);
-    expect(renderView(state, shop, modelOf(o))).not.toContain("data-story-line");
-  });
-
-  it("says it once an act: not at a hatch after a Shop room already behind him", () => {
-    const o = act2(obsOf(PAGES.get("fence")!));
-    const map = o.run.map!;
-    const before = map.stops.find((s) => s.id !== map.at && s.been === "taken")!;
-    const second = { ...o, run: { ...o.run, map: { ...map, stops: map.stops.map((s) => (s.id === before.id ? { ...s, kind: "shop" } : s)) } } } as BeastObs;
-    expect(nanSays(second)).toBeNull();
+    expect(html2text(b)).toContain(`data-tip="${said.title}"`);
   });
 });
 
@@ -473,7 +455,7 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
 });
 
 describe("a face drawn without its rules", () => {
-  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, Nan's deck row and a crowded Ruth's page drew
+  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, the Shop's deck row and a crowded Ruth's page drew
   // each card as its name, its glyph and an empty words box, which read as a card whose words failed to draw; the deck
   // drawer's "Made better" toggle changed only a "+" on the names.
   it("shows what it does as glyphs and numbers where its words would be, made better on the toggle", () => {
@@ -498,11 +480,11 @@ describe("a face drawn without its rules", () => {
   });
 
   // Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed height over a Loud chip of their
-  // own, so on a face whose name took three lines they covered it (Jump Scare and Hello, Everybody! on Nan's deck row at
+  // own, so on a face whose name took three lines they covered it (Jump Scare and Hello, Everybody! on the Shop's deck row at
   // 1280 by 720; most names with a deck of 30 at 1024 by 768).
   it("stands its numbers and its Loud chip under its name, small where the name leaves less room, and none where it leaves none", () => {
     const jump: CardNumber[] = [{ glyph: "scare", n: 12 }];
-    // A face 56 by 87 (Nan's row of 25 at 1280 by 720): a name of one line, of two, then of three, ending 46 px down.
+    // A face 56 by 87 (the Shop's row of 25 at 1280 by 720): a name of one line, of two, then of three, ending 46 px down.
     for (const [nameFoot, small, loud] of [
       [24, false, true],
       [34, true, true],

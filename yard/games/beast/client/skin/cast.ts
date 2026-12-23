@@ -13,11 +13,12 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
+import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 
@@ -42,6 +43,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...OLD_THINGS,
+  ...SIDE_DOOR_FIGURE,
 };
 
 /**
@@ -70,6 +72,17 @@ export type Figure = {
 /** Since when one built behind a shut door has been behind it, in the stage's seconds: a page opened on it does not see it shut. */
 const STOOD = -10;
 
+/**
+ * How the stage plays a thing's own act. One made where it stands leaves the step out and the lunge to the stage. Regression
+ * (2026-12-23): every act went by itself, so a blow that began under one never crossed to him. SCP-106 sinks with his card
+ * as the turn ends, and hit him from his place across the room; so did a thing another's rule had just made start back.
+ */
+function foePlays(name: string): boolean | "goes" {
+  if (name === FLEES || name === BURSTS) return true;
+  const act = foeActOf(name);
+  return act === null ? false : act.aim === "none" ? true : "goes";
+}
+
 /** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
 export function makeCast(key: string, close = false): Figure {
   const kind = castKind(key) ?? 'stand_in';
@@ -80,7 +93,7 @@ export function makeCast(key: string, close = false): Figure {
   // The ways it stands, and those it is leaving: since when, in the stage's seconds, and how far into each it was then. Its
   // rule and its next move may each hold it, so one goes on as the other changes.
   type Way = { on: boolean; since: number | null; from: number };
-  const ways = new Map<Stance, Way>(unstanced(key)[1].map(so => [so, { on: true, since: isShut(so) ? STOOD : null, from: 0 }]));
+  const ways = new Map<Stance, Way>(unstanced(key)[1].map(so => [so, { on: true, since: stoodSo(so) ? STOOD : null, from: 0 }]));
   /** How far into one of them it is, 0 to 1. Held still, all of it or none. */
   const into = ({ on, since, from }: Way, time: number): number => {
     const k = time === 0 || since === null ? 1 : min(1, (time - since) / .35);
@@ -88,7 +101,7 @@ export function makeCast(key: string, close = false): Figure {
   };
   // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
   let blow = 0;
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0 };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0, comes: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
@@ -562,12 +575,14 @@ export function makeCast(key: string, close = false): Figure {
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
     mood.flees = pose?.flees ?? 0;
+    mood.comes = pose?.comes ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(idle, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
+    for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.
       const [across, up] = middleOf(pose);
@@ -608,7 +623,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? (name) => (name === FLEES || name === BURSTS ? true : foeActOf(name) === null ? false : "goes") : actGoes };
+  return { root, animate, becomes, plays: hero === null ? foePlays : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

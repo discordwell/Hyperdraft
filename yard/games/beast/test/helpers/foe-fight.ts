@@ -84,6 +84,7 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
     (es, c) => {
       delete c.foes;
       es.enc.enemies.splice(0);
+      es.enc.waves.splice(0);
       c.written = row.length;
       const p = es.enc.piles;
       p.discard = [];

@@ -880,95 +880,101 @@ const flagpole: Build = kit => {
   });
 };
 
-const hide = coat(0xb6cfc2, .04, .08), belly = coat(0xd4e4d8, .02, .1);
-const crease = coat(0x587d72, .12, .07), bottomIris = coat(0x4fa9a4, .03, .04), bottomWhite = coat(0xccd3c4, .02, .05), pupil = coat(0x103f37, .12, .04);
+const hide = coat(0x93ada2, .03, .03), rim = coat(0xb4c8bb, .02, .04), crease = coat(0x6a877d, .06, .02);
+const under = coat(0x0b2226, .06, .02), bottomIris = coat(0x4fa9a4, .03, .3), bottomWhite = coat(0xd9dfcc, .02, .34), pupil = coat(0x0a2a28, .12, .04);
 
-// Each fold carries a row of eyes, all of them wide open and on him. The whites can squeeze shut behind the crease in the
-// hide, and a lid of its own comes down over each under a blow.
-function bottomEye(fold: Piece, eyes: Piece, lids: Piece, x: number, y: number, z: number, r: number) {
-  const slope = x < 0 ? -.34 : .34;
-  fold.shape(crease, new THREE.SphereGeometry(1, 16, 9).scale(1.31 * r, 1.27 * r, .84 * r), x, y, z);
-  fold.cord(0x47685f, .79, [x - r, y, z + .55 * r], [x, y - 1, z + .85 * r], [x + r, y, z + .55 * r]);
-  eyes.shape(bottomWhite, new THREE.SphereGeometry(1, 18, 10).scale(r, r, .73 * r), x, y, z + .46 * r);
-  const look = x - r * .19;
-  eyes.shape(0x127a75, new THREE.SphereGeometry(1, 14, 7).scale(.76 * r, .77 * r, .29 * r), look, y, z + r);
-  eyes.shape(bottomIris, new THREE.SphereGeometry(1, 14, 7).scale(.7 * r, .71 * r, .25 * r), look, y, z + 1.1 * r);
-  eyes.ball(pupil, look - .095 * r, y, z + 1.33 * r, .205 * r, .23 * r, .11 * r);
-  const lid = new THREE.SphereGeometry(1, 16, 8);
-  const p = lid.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const high = p.getY(i);
-    p.setXYZ(i, p.getX(i) * 1.16 * r, high * (high < 0 ? .18 : .71) * r, p.getZ(i) * .61 * r);
-  }
-  lid.computeVertexNormals();
-  lids.shape(hide, lid, x, y + .85 * r, z + .48 * r, slope);
+/** Its back's height, how high the gap under it goes, and how far its hide stands out across and toward us. */
+const BACK = 132, GAP = 100, ACROSS = 76, DEEP = 46;
+
+/**
+ * Where its hide hangs, `down` from the top of its back (0) to the floor (1) and `side` round one half of it from the
+ * gap's front edge (0) to its back edge (1): `half` -1 for the near half and 1 for the far one. Its folds hang straight
+ * down and open toward the floor; `out` stands it off, `folded` is how deep the folds go.
+ */
+function hung(half: number, down: number, side: number, out: number, folded: number): Point {
+  const slope = down * PI / 2;
+  const up = BACK * cos(slope) ** .82, wide = sin(slope) ** .74 * (1 + .1 * down ** 8);
+  const gap = up >= GAP ? 0 : .76 * (1 - (up / GAP) ** 2) ** .56;
+  const angle = half * (gap + (PI - 2 * gap) * side);
+  const ripple = 1 + folded * (.02 + .13 * down ** 1.3) * (.64 * sin(10 * angle + 1.2 * sin(2.6 * down)) + .36 * sin(15 * angle + 1.7 - 2 * down))
+    // And creased across, as old skin is where it bends.
+    + folded * .016 * max(0, down - .3) * sin(46 * down + 2.4 * sin(3 * angle) + 5 * side);
+  // Its backbone stands out under the hide, a joint at a time, over the top from the one side to the other.
+  const joints = folded * .062 * Math.exp(-(((side - .5) / .16) ** 2)) * (.5 - .5 * cos(down * 2 * PI * 5)) ** .9 * max(0, 1 - (down / .8) ** 3);
+  // Bent: the top of its back stands away from him, and the hide trails long on his side.
+  const bent = 30 * (up / BACK) ** 1.5 - 13 * (half < 0 ? (1 - up / BACK) ** 3 * Math.abs(sin(angle)) : 0) - 9;
+  return [ACROSS * wide * (ripple + joints) * out * sin(angle) + bent, up * (.5 + .5 * out) * (1 + joints), DEEP * wide * ripple * out * cos(angle)];
 }
 
-function bottomArms(kit: Kit, fold: Piece) {
-  for (const side of sides) {
-    const arm = kit.joint(fold, side * 48, -10, 11);
-    arm.ball(crease, 0, 0, 0, 17, 14, 18);
-    arm.cord(hide, 13, [0, 0, 0], [side * 12, -2, 12], [side * 17, 4, 23]);
-    const tip = kit.joint(arm, side * 17, 4, 23);
-    tip.ball(hide, 0, 0, 0, 13.2);
-    tip.cord(hide, 11.6, [0, 0, 0], [side * 2, 14, 6], [-side * 4, 27, 12]);
-    tip.ball(hide, -side * 4, 27, 12, 11.8);
-    tip.ball(belly, -side * 3, 23, 19, 8, 11.1, 5.3, side * .31);
-    kit.move((time, attack, hit) => {
-      arm.rotation.set(-.68 * attack - .55 * hit, (side < 0 ? .07 : -.32) * attack,
-        side * (.77 * attack + .39 * hit));
-      tip.rotation.set(.08 + .72 * attack, -.42 * attack,
-        side * (.12 - .46 * hit) + .32 * attack);
-      tip.scale.y = 1 + .24 * attack + .5 * hit;
-    });
+/** One half of its hide as a skin, seen from outside, or from under it where `inside`. */
+function pelt(half: number, out: number, folded: number, inside = false) {
+  const down = 72, round = 96, spots: number[] = [], faces: number[] = [];
+  for (let i = 0; i <= down; i++) for (let j = 0; j <= round; j++) spots.push(...hung(half, i / down, j / round, out, folded));
+  for (let i = 0; i < down; i++) for (let j = 0; j < round; j++) {
+    const a = i * (round + 1) + j, b = a + round + 1;
+    if ((half > 0) !== inside) faces.push(a, b, a + 1, a + 1, b, b + 1);
+    else faces.push(a, a + 1, b, a + 1, b + 1, b);
   }
+  const skin = new THREE.BufferGeometry();
+  skin.setIndex(faces);
+  skin.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  skin.computeVertexNormals();
+  return skin;
 }
 
-// The Thing from the Bottom — a dropped sack of pale sage hide, fifteen pool-cyan eyes and two blunt folded arms.
-// It lies quite still and looks, every eye on him (2026-12-22); rears into a wave that curls left, collapses in ripples with arms flung high.
+/** One eye in the dark under its back: a dull one that looks at him, with a heavy lid; on a joint of its own at its middle. */
+function bottomEye(kit: Kit, dark: Piece, [x, y, z]: Point, r: number, lean: number) {
+  const eye = kit.joint(dark, x, y, z), open = kit.joint(eye), shut = kit.joint(eye);
+  open.ball(bottomWhite, 0, 0, 0, r, r, .7 * r);
+  open.ball(bottomIris, -.2 * r, -.06 * r, .46 * r, .6 * r, .62 * r, .34 * r);
+  open.ball(pupil, -.27 * r, -.07 * r, .72 * r, .27 * r, .31 * r, .14 * r);
+  const lid = new THREE.SphereGeometry(1.12 * r, 24, 12, 0, 2 * PI, 0, .42 * PI).scale(1, 1, .8);
+  open.shape(crease, lid, 0, 0, 0, lean);
+  kit.line(shut, crease, [0, 0, .5 * r], 1.7 * r, .12 * r);
+  kit.lids(open, shut);
+  kit.move((time, attack, hit) => { eye.scale.set(1, max(.08, (1 + .18 * attack) * (1 - .92 * hit)), 1); });
+}
+
+/**
+ * The Thing from the Bottom — a high bent back with old hide hung over it in long folds to the floor, and under it a gap
+ * as dark as where it came from, with four eyes in it (the coordinator, 2026-12-23: "hide hung in long folds from a high
+ * bent back, an arch with a dark gap under it, its eyes only in that dark"; "let the dark gap under the arch be big and
+ * the eyes few (three or four, uneven), since the Thousand Eyes already owns 'many'"). It was a low loaf of eyes, the
+ * Thousand Eyes' lying down. It stands quite still and looks; its near side lifts off the floor whole and comes down on
+ * him; a blow sags it in the middle.
+ */
 const bottom: Build = kit => {
   const { body, joint, move } = kit;
-  kit.turn(.22);
-  // A high, heaped stack keeps the Bottom Thing imposing while pulling the
-  // shoulders in from the broad floor-hugging silhouette.
-  body.ball(belly, 0, 13, 0, 90, 13, 40);
-  body.ball(crease, 0, 20, -4, 87, 14, 39);
-  // Stagger the eyes along the natural rolls of the hide. Each triple is x, rise and radius.
-  const rows: Point[][] = [
-    [[-58, 1, 6.8], [-40, -1, 8.6], [-18, 2, 9.4], [8, 0, 10.1], [31, -1, 7.3], [49, 2, 7.9]],
-    [[-48, -2, 8.1], [-28, 1, 7.6], [-6, 0, 10.7], [20, 2, 8.2], [40, -2, 9.1]],
-    [[-37, -2, 8.5], [-15, 1, 10.4], [9, -2, 7.4], [30, -1, 9.6]],
-  ];
-  move((_time, attack, hit) => {
-    body.rotation.x = body.rotation.z = 0;
-    body.position.x = 2 * hit - 3 * attack;
-  });
-  rows.forEach((row, i) => {
-    const fold = joint(body), eyes = joint(fold), lids = joint(fold);
-    const width = 84 - i * 10, depth = 40 - i * 3;
-    const front = (x: number) => depth * Math.sqrt(1 - (x / width) ** 2);
-    fold.ball(hide, 0, 0, 0, width, 23, depth);
-    fold.ball(hide, 4 - i * 4, 3, -9, width * .88, 25, depth * .93, .06 * (i - 1));
-    const lip: Point[] = [];
-    for (let j = -4; j <= 4; j++) {
-      const x = j * width * .23;
-      lip.push([x, -11 + 2.4 * sin(j * 1.65 + i), front(x) * .79]);
+  kit.turn(.3);
+  // It lifts by its near side, so it is hung from where its far side stands.
+  const over = joint(body, 74, 0), all = joint(over, -74, 0);
+  for (const half of sides) {
+    all.shape(crease, pelt(half, .985, 0), 0, 0, 0);
+    all.shape(hide, pelt(half, 1, 1), 0, 0, 0);
+    all.shape(under, pelt(half, .93, 1, true), 0, 0, 0);
+    // The hide's own thickness along the gap, before and behind.
+    for (const side of [0, 1]) {
+      const edge: Point[] = [];
+      for (let i = 0; i <= 16; i++) edge.push(hung(half, .45 + .55 * i / 16, side, .975, 1));
+      all.cord(rim, 2.7, ...edge);
     }
-    fold.cord(i ? hide : belly, 7.8, ...lip);
-    for (const end of [lip[0]!, lip[lip.length - 1]!]) fold.ball(i ? hide : belly, ...end, 7.82);
-    for (const [x, y, r] of row) bottomEye(fold, eyes, lids, x, y, front(x) - .2 * r, r);
-    if (i === 1) bottomArms(kit, fold);
-    move((time, attack, hit) => {
-      const ripple = sin(time * 1.2 - i * 1.24);
-      const height = 25 + i * (25 + 10 * attack);
-      fold.position.set(i * 3 - 4 * i * attack + (3 * i + ripple * 2.4) * hit,
-        height * (1 - .42 * hit) + hit + i * ripple * .42, -2 * i + i ** 2 * 3 * attack);
-      fold.scale.set(1 + .08 * hit + .02 * attack * i, 1 - .4 * hit, 1);
-      fold.rotation.set(.08 * i * attack, 0, -.02 * i + .05 * i * attack + .012 * ripple);
-      eyes.scale.y = 1 - .94 * hit;
-      eyes.position.set(-1.15, 0, -5 * hit ** 3);
-      lids.position.set(0, 2.6 - 7.6 * hit, 3.8 * (1 - hit));
-    });
+  }
+  // The dark it carries under its back, lower at one side.
+  const dark = joint(all, 6, 82, 0);
+  dark.ball(under, 0, 4, 0, 55, 38, 34);
+  dark.ball(under, 22, -17, 0, 24, 20, 24);
+  bottomEye(kit, dark, [-22, -18, 28], 8.6, .2);
+  bottomEye(kit, dark, [-14, 3, 31], 3.5, -.2);
+  bottomEye(kit, dark, [9, -9, 32], 5.6, -.3);
+  bottomEye(kit, dark, [25, -33, 21], 4.2, .1);
+  move((time, attack, hit) => {
+    const breath = sin(time * .8);
+    body.rotation.x = body.rotation.z = 0;
+    body.position.x = 3 * hit - 8 * attack;
+    over.rotation.z = -.34 * attack;
+    over.scale.set(1 + .06 * hit, 1 + .006 * breath + .1 * attack - .26 * hit, 1);
+    dark.position.y = 82 + .8 * breath - 10 * hit;
+    dark.rotation.z = .2 * attack;
   });
 };
 

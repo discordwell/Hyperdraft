@@ -218,25 +218,20 @@ function clerk(kit: Kit) {
   sleeve(kit, back, [12, 28, 1], stack, [5, -1, 1], knit, trim, 4.85);
 }
 
-const foil = coat(0xccdce2, .28, .1), sage = 0x6e9e8a, rubber = 0x294959;
+const rubber = 0x294959;
 const smokedTeal = 0x265960, glass = coat(0x8bdfde, .3, .29);
 const flameBlue = coat(0x2276f5, .04, .82), ice = coat(0xafffff, .02, .84);
 
-// The burn team's faces are entirely behind glass and a projecting circular filter.
-function respirator(kit: Kit, chest: Piece, captain: boolean) {
-  const head = kit.joint(chest, 0, captain ? 23 : 29, 4);
-  if (captain) {
-    head.box(rubber, 0, 1, 0, 39, 33, 33);
-    const cap = peakedCap(kit, head, 12.8, true);
-    cap.scale.set(1.21, 1.06, 1.21);
-  } else {
-    head.ball(foil, 0, 0, -1, 21.5, 21.4, 19.3);
-    head.ball(sage, 0, -.6, 6, 20, 19.6, 14.5);
-  }
+// The Captain's face is entirely behind glass and a projecting circular filter.
+function respirator(kit: Kit, chest: Piece) {
+  const head = kit.joint(chest, 0, 23, 4);
+  head.box(rubber, 0, 1, 0, 39, 33, 33);
+  const cap = peakedCap(kit, head, 12.8, true);
+  cap.scale.set(1.21, 1.06, 1.21);
   head.ball(0x384f69, 0, -.5, 8, 19, 17.8, 14);
   for (const side of sides) {
     const x = side * 8.9;
-    head.cord(captain ? ink : sage, 2.3, [side * 14, 4, 14], [side * 20, 3, 6], [side * 19, 4, -7]);
+    head.cord(ink, 2.3, [side * 14, 4, 14], [side * 20, 3, 6], [side * 19, 4, -7]);
     head.box(steel, side * 18.4, 3.5, 9.5, 4.4, 6.4, 4.7);
     head.ball(ink, x, 3.1, 18, 9, 9, 5.4);
     head.ring(steel, x, 3.1, 21.9, 7.25, 1.15);
@@ -269,61 +264,135 @@ function burner(kit: Kit, tool: Piece, tip: number, pilot: boolean) {
   });
 }
 
-// Masked Man — round silver hood and baggy suit, sage braces and cuffs, a short torch with a blue pilot flame.
-// Scans behind the glass as the flame flickers, lunges with a flaring jab, rocks back with the hose swinging.
+/** A long coat's cloth from `top` to `hem`, as wide as `wide` has it, its folds opening toward the floor. */
+function hanging(top: number, hem: number, wide: (down: number) => number) {
+  const rows = 40, round = 80, spots: number[] = [], faces: number[] = [];
+  for (let i = 0; i <= rows; i++) {
+    const down = i / rows, open = .085 * down ** 1.6;
+    for (let j = 0; j <= round; j++) {
+      const angle = j / round * 2 * PI;
+      const reach = wide(down) * (1 + open * (.7 * sin(9 * angle + 1.4 * down) + .3 * sin(14 * angle + 1.1)));
+      spots.push(reach * sin(angle), top + (hem - top) * down, .82 * reach * cos(angle));
+    }
+  }
+  for (let i = 0; i < rows; i++) for (let j = 0; j < round; j++) {
+    const a = i * (round + 1) + j, b = a + round + 1;
+    faces.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const cloth = new THREE.BufferGeometry();
+  cloth.setIndex(faces);
+  cloth.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  cloth.computeVertexNormals();
+  return cloth;
+}
+
+const sooty = coat(0x71858c, .2, .03), soot = coat(0x3c4c55, .1, .01), oldRubber = coat(0xb9c3b2, .04, .05), lens = coat(0x0d1c23, .5, .02);
+
+/**
+ * Masked Man — one of the Site's burn team, tall and narrow in a coat to the floor: a smooth pale mask with two round
+ * dark glasses, a ribbed hose from it to the can at his belt, a gas bottle that stands over his head, and a cutting
+ * lance as long as he is tall, held straight down at his side (the coordinator, 2026-12-23: "tall and narrow in a coat to
+ * the floor, a ribbed hose from his mask to his belt, a gas bottle standing over his head, a long cutting lance"; "the
+ * lance has to stay inside the width he has now"). He was a squat trooper on the guards' body. He stands and looks; the
+ * lance comes up level for a blow; struck, he rocks back and the hose swings.
+ */
 function masked(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.33);
   for (const side of sides) {
-    const x = side * 13;
-    body.ball(foil, x, -25, 0, 12.7, 17, 13.4, side * .14);
-    boot(body, x, -43, 21.5, rubber);
-    body.ball(sage, x, -32, 0, 12.4, 4.7, 12.4);
+    body.ball(ink, side * 9, -47, 11, 7.4, 4.6, 11);
+    body.ball(rubber, side * 9, -44.6, 9, 6.6, 5, 9);
   }
-  const chest = joint(body);
-  chest.ball(foil, 0, -1, 0, 26, 25, 21);
-  chest.ball(foil, 0, 10, 0, 28, 12, 17);
-  chest.shape(sage, new THREE.CylinderGeometry(25, 23, 5.8, 24).scale(1, 1, .85), 0, -12, 0);
-  chest.box(rubber, 0, -12, 20, 10, 6.2, 2.5);
-  chest.cord(iron, 1, [0, 14, 15], [0, 7, 20], [0, 0, 21], [0, -10, 19.8]);
-  for (const y of [10, 4, -3]) chest.ball(rubber, 0, y, 21 - .02 * y ** 2, 1.72);
+  const chest = joint(body, 0, -48);
+  chest.shape(sooty, hanging(84, 1, down => 15.2 + 8.6 * down ** 1.7 - 2.6 * Math.exp(-(((down - .36) / .14) ** 2)) - 7 * (1 - down) ** 14), 0, 0, 0);
+  chest.ball(sooty, 0, 80, 0, 21, 9, 12.4);
+  chest.ball(soot, 0, 88, 1, 10.4, 5.6, 9.6);
+  // Its front, buttoned to the chin, and the belt with the can his air comes from.
+  chest.cord(soot, 1.1, [1, 85, 11.4], [1, 72, 12.8], [1, 56, 11.8], [1, 34, 15], [1, 4, 19.4]);
+  for (const up of [78, 68, 58]) {
+    chest.box(steel, 0, up, 13, 8, 2.1, 1.7);
+    chest.ball(ink, 3.4, up, 13.6, 1.3);
+  }
+  chest.shape(rubber, new THREE.CylinderGeometry(14.6, 15, 5, 28).scale(1, 1, .86), 0, 51, 0);
+  chest.box(steel, 1, 51, 13, 7, 5.6, 1.8);
+  const can: Point = [-11.5, 45, 11];
+  chest.shape(teal, lathe([0, -9], [5.4, -9], [6.4, -7.6], [6.4, 6.6], [5.2, 8.4], [0, 8.4]), ...can);
+  for (const up of [-6, 5]) chest.ring(steel, can[0], can[1] + up, can[2], 6.3, .8, PI / 2);
+  // The bottle on his back.
+  const bottle = joint(chest, 8, 50, -17);
+  bottle.shape(steel, lathe([0, -10], [7.4, -10], [8.8, -7], [8.8, 52], [7.6, 58.6], [4, 62.4], [0, 63]), 0, 0, 0);
+  bottle.shape(teal, new THREE.CylinderGeometry(9.1, 9.1, 7, 28), 0, 45, 0);
+  bottle.cord(ink, 1.9, [0, 62, 0], [0, 69, 0]);
+  bottle.ball(teal, 0, 69.4, 0, 5, 1.8, 5);
+  for (const up of [8, 34]) {
+    bottle.shape(rubber, new THREE.CylinderGeometry(9.2, 9.2, 3.4, 28), 0, up, 0);
+  }
+  for (const side of sides) chest.cord(rubber, 1.6, [side * 11, 84, -9], [side * 12.4, 89, -1], [side * 11.6, 82, 10.4], [side * 9.4, 68, 12.4], [side * 8.6, 53, 12.8]);
+
+  const head = joint(chest, 0, 94, 2);
+  head.ball(oldRubber, 0, 7.4, 0, 11.6, 13.6, 12);
+  head.ball(oldRubber, 0, 1.4, 4.4, 8.6, 8.4, 9);
+  // The mask's seam over his crown, and its two glasses, round and dark, with nothing to see in them.
+  head.cord(0x92a091, .8, [0, 17, 8.4], [0, 21.2, 0], [0, 17, -8.6]);
   for (const side of sides) {
-    chest.ball(foil, side * 22, 7, 0, 12.1, 12.7, 13);
-    chest.cord(sage, 2.8, [side * 15, 14, -7], [side * 15, 18.6, 4], [side * 12, 11, 15.8],
-      [side * 10, -1, 19.2], [side * 10, -13, 17]);
-    chest.box(steel, side * 11, 5, 19.4, 6.7, 4.4, 2.6, -side * .16);
+    const at = joint(head, side * 5.1, 8.6, 10);
+    at.rotation.y = side * .32;
+    at.ball(ink, 0, 0, -.4, 5.4, 5.4, 2.4);
+    at.ring(iron, 0, 0, 1.3, 4.4, .8);
+    at.ball(lens, 0, 0, 1.2, 4, 4, 1.3);
   }
-  const head = respirator(kit, chest, false);
-  const arm = joint(chest, 24, 9, 1);
-  arm.cord(foil, 9.1, [0, 0, 0], [8, -11, 3], [6, -25, 9]);
-  arm.ball(foil, 7, -11, 4, 10.7, 11, 11);
-  arm.ball(sage, 6, -23, 9, 10, 5.6, 10);
-  const glove = kit.hand(arm, [6, -29, 10], .89, rubber, 1);
-  glove.rotation.set(-.23, -.44, PI + .15);
-  const torch = joint(chest);
-  torch.box(rubber, 0, -2, 0, 7.8, 18, 8, .17);
-  torch.box(teal, -2, 6, 0, 13, 8, 10);
-  torch.cord(steel, 3.2, [-4, 6, 0], [-10, 6, 0], [-16, 0, 0], [-19, 0, 0]);
-  torch.ball(steel, 1.6, -11, 0, 3.8);
-  burner(kit, torch, -25, true);
-  const hand = kit.hand(torch, [0, -3, 3.3], .79, rubber, 1);
-  hand.rotation.set(.34, -.24, .33);
-  hand.scale.y *= .74;
-  move((time, attack, hit) => {
-    const breath = sin(time * 2.3);
-    chest.position.set(-4 * attack + 3 * hit, .84 * breath - 1.7 * attack, 0);
-    chest.rotation.z = .15 * attack - .19 * hit;
-    head.rotation.set(.04 * breath - .13 * hit, .22 * sin(time * 1.61) - .19 * attack, -.13 * attack - .13 * hit);
-    arm.rotation.z = .075 * breath + .51 * attack + .27 * hit;
-    // Before a blow the torch is up by his mask, turned full on (`burner`).
-    const up = kit.stands('cocks', time);
-    torch.position.set(-31 - 16 * attack - 3 * up, .9 * breath + 13 * attack - 5 * hit + 19 * up, 20 + 4 * attack);
-    torch.rotation.z = -.84 + .05 * breath + .65 * attack - .24 * hit - .08 * up;
+  head.shape(ink, new THREE.CylinderGeometry(4.3, 3.9, 5.4, 22).rotateX(1.2), 0, -1, 13);
+  head.ring(steel, 0, -1.8, 15.2, 3.9, .8, 1.2 - PI / 2);
+
+  // The hose, a ring at a time, from his mouth to the can.
+  const rings = Array.from({ length: 19 }, () => {
+    const ring = joint(chest);
+    ring.ball(soot, 0, 0, 0, 3.5, 2.1, 3.5);
+    return ring;
   });
-  sleeve(kit, chest, [-23, 8, 2], torch, [1, -4, 0], foil, sage, 8.8);
-  const hose = span(kit, chest, [-16, -11, 10], torch, [1.6, -11, 0], 24);
-  hose.cord(rubber, 2.1, [0, 0, 0], [-3, -16, 3], [-4, -19, 15], [-2, -14, 23], [0, 0, 24]);
-  move((time, attack, hit) => hose.rotateZ(.09 * sin(time * 2.3) + .26 * attack - .85 * hit));
+  const mouth = new THREE.Vector3(), way = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+
+  const crowbar = joint(chest, 24.4, 44, 3);
+  crowbar.cord(ink, 1.7, [0, 7, 0], [0, -30, 0], [-.6, -35, 0], [-4, -38, 0], [-8, -36, 0]);
+  crowbar.cord(ink, 1.7, [0, 6, 0], [.4, 10, 0], [2.6, 13, 0]);
+  const fist = kit.hand(crowbar, [0, 3, 1], .56, rubber, -1);
+  fist.rotation.set(.1, -.3, PI);
+  // Local -x is the nozzle's way.
+  const lance = joint(chest);
+  lance.cord(steel, 1.9, [33, 0, 0], [-40, 0, 0]);
+  lance.cord(ink, 2.7, [21, 0, 0], [4, 0, 0]);
+  lance.box(rubber, 27, -3, 0, 5, 9, 5);
+  lance.cord(teal, 1.3, [31, 2.6, 0], [10, 3.4, 0], [-14, 2.8, 0], [-34, 2.2, 0]);
+  const grip = kit.hand(lance, [9, 0, 2], .58, rubber, 1);
+  grip.rotation.set(.3, -.2, 1.5);
+  const nozzle = joint(lance, -34);
+  nozzle.scale.setScalar(.68);
+  burner(kit, nozzle, -14, true);
+
+  move((time, attack, hit) => {
+    const breath = sin(time * 1.5), ready = kit.stands('cocks', time) * (1 - attack), raised = Math.max(attack, .62 * ready);
+    chest.rotation.z = .09 * attack - .16 * hit;
+    chest.position.x = 3 * hit;
+    head.rotation.set(.05 - .16 * hit, .1 * sin(time * .7), .1 * (1 - raised) - .08 * attack - .18 * hit);
+    head.position.y = 94 + .3 * breath;
+    crowbar.rotation.z = .05 + .3 * hit - .1 * attack;
+    crowbar.rotation.x = .3 * attack;
+    // Straight down at his side, then up and level at the Beast.
+    lance.rotation.z = 1.5 - 1.42 * raised + .4 * hit;
+    lance.position.set(-22 - 6 * raised, 48 + 14 * raised + .3 * breath + 3 * hit, 12 + 5 * raised);
+    mouth.set(0, -2.6, 17).applyEuler(head.rotation).add(head.position);
+    const swing = 7 * sin(time * 1.5 + .6) * .2 + 13 * hit - 6 * attack;
+    const from = mouth, a = new THREE.Vector3(-4 + swing * .4, mouth.y - 14, 29), b = new THREE.Vector3(can[0] - 4 + swing, can[1] + 1, 27), c = new THREE.Vector3(can[0], can[1] + 9, can[2]);
+    const curve = new THREE.CubicBezierCurve3(from, a, b.setY(can[1] + 30), c);
+    rings.forEach((ring, i) => {
+      const share = i / (rings.length - 1);
+      curve.getPoint(share, ring.position);
+      curve.getTangent(share, way);
+      ring.quaternion.setFromUnitVectors(up, way.normalize());
+    });
+  });
+  sleeve(kit, chest, [-17, 78, 1], lance, [9, 0, 0], sooty, soot, 6.6);
+  sleeve(kit, chest, [17, 78, 0], crowbar, [0, 6, 0], sooty, soot, 6.6);
 }
 
 // The Captain — broad teal-grey fire suit, harness straps, steel-banded peak, twin cylinders and a long low wand.
@@ -351,7 +420,7 @@ function captain(kit: Kit) {
     chest.cord(rubber, 2.45, [side * 23, -4, -20], [side * 22, 18, -6], [side * 21, 17, 9], [side * 19, 7, 19]);
     chest.box(steel, side * 19, 9.4, 19.7, 6.4, 3.5, 2.4);
   }
-  const head = respirator(kit, chest, true);
+  const head = respirator(kit, chest);
 
   // Both tanks pivot on the outlet, keeping the hose connected when the pack tips back.
   const tank = joint(chest, 31, -14, -33);

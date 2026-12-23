@@ -11,7 +11,7 @@ import type { FigureId, Intent, IntentChip } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { arrivedStyle, useArrived } from "../presence.ts";
+import { arrivedStyle, useAlong } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
 import { ChipFace, chipRoom, usePlateText } from "./PlateParts.tsx";
 
@@ -124,7 +124,7 @@ export function IntentRow(props: { readonly figure: FigureId; readonly intent: I
   const names = useSnap().shell.settings.labels && props.named === true;
   const u = props.u;
   // Its figure first: an intent never stands over an empty spot (ui/presence.ts).
-  const arrived = useArrived(props.figure);
+  const arrived = useAlong(props.figure);
   if (i === null || (!i.unread && i.chips.length === 0)) return null;
   if (props.joined !== undefined && !i.unread)
     return (

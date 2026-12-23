@@ -24,7 +24,7 @@ const ROSE = "M0 0C-7 -3 -8 -11 0 -13C8 -11 7 -3 0 0C3 -7 11 -8 13 0C11 8 3 7 0 
 const SHELL = "M-3.6 12H3.6L5 7.6C10.4 5.6 13 .6 12 -4.4C9.8 -9.8 5 -12.4 0 -12.4S-9.8 -9.8 -12 -4.4C-13 .6 -10.4 5.6 -5 7.6Z", RIBS = "M-1.4 7.4L-3.8 -10.6M1.4 7.4L3.8 -10.6M-3.4 6.6L-9.4 -5.8M3.4 6.6L9.4 -5.8";
 const { initial, fillet } = MANNER.book, BONE = "#d8ccae", GOLD = [fillet.lit, fillet.low] as const;
 type Trim = { readonly bar: string; readonly gold: string; /** Its fillets where the light falls on them, and away from it. */ readonly shine: readonly [lit: string, dim: string]; readonly stop: string; readonly mark: (x: number, y: number) => string; readonly corner: { readonly d: string; readonly fill: string; readonly fine: string; readonly line: string } };
-const TRIMS: Readonly<Record<FieldOf, Trim>> = {
+export const TRIMS: Readonly<Record<FieldOf, Trim>> = {
   gold: { bar: initial.skill, gold: fillet.gold, shine: GOLD, stop: fillet.gold, mark: cross, corner: { d: LEAF, fill: INK.verdigris, fine: VEINS, line: fillet.lit } },
   blue: { bar: INK.verdigris, gold: fillet.gold, shine: GOLD, stop: fillet.gold, mark: lozenge, corner: { d: ROSE, fill: initial.skill, fine: ROSE_IN, line: fillet.lit } },
   dark: { bar: "#33262b", gold: "#b08d4a", shine: ["#d9bd7c", "#86682f"], stop: BONE, mark: three, corner: { d: SHELL, fill: BONE, fine: RIBS, line: INK.iron } },

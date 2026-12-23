@@ -31,6 +31,7 @@ import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
+import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
 import { wayRects } from "./ways.tsx";
 
@@ -166,6 +167,11 @@ function Shade(props: { readonly ink?: boolean }) {
   return <span data-shade={props.ink === true ? "ink" : ""} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: props.ink === true ? 0.2 : 0.42 }} />;
 }
 
+/** The glow inside the open water's edge, each 10 px further in, in hundredths. Four strips and no blurred shadow: painted by the graphics card, a blur as large as the water held the next frame for 0.1 to 0.4 s in some rounds, the strips in none (2026-12-23). */
+const GLOW = [50, 39, 28, 20, 13, 8, 4, 2, 1, 0] as const;
+const glowFrom = (to: string, where: string): string => `linear-gradient(to ${to}, ${GLOW.map((a, i) => `color-mix(in srgb, var(--game-lit) ${a}%, transparent) ${i * 10}px`).join(", ")}) ${where} no-repeat`;
+const EDGE: CSSProperties = { boxShadow: "inset 0 0 0 4px var(--game-glow)", background: [glowFrom("bottom", "top / 100% 90px"), glowFrom("top", "bottom / 100% 90px"), glowFrom("right", "left / 90px 100%"), glowFrom("left", "right / 90px 100%")].join(", ") };
+
 /** The rings come in under this name; without its keyframes (naming.tsx, none with motion off) they stand there at once. */
 export const RING_COMES = "pg-ring";
 
@@ -175,7 +181,7 @@ export const RING_COMES = "pg-ring";
  * are lit by what is drawn there.
  */
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
-  if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, boxShadow: colourAt(card?.now.over ?? null) === undefined ? "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" : "none" };
+  if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined ? EDGE : { background: "none", boxShadow: "none" }) };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
   return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
@@ -205,14 +211,19 @@ export const isSmall = (card: CardHeld | null): boolean => card !== null && card
  */
 export const layerOf = (card: CardHeld | null): { readonly layer?: number } => (card !== null && card.view.aims.cards.length > 0 ? {} : { layer: 2 });
 
-/** While a card is held, what lies over its places in the water lets a press through to them. */
-export function PressThrough(props: { readonly card: CardHeld }) {
+/**
+ * What holds while a card is held: what lies over its places in the water lets a press through to them, and the card at
+ * the pointer has a layer of its own, so that it is moved and not painted anew with the water's words at every step (the
+ * painting of one card carried across the water: 138 ms before, 20 after).
+ */
+export function WhileHeld(props: { readonly card: CardHeld }) {
   const { view, plays } = props.card;
   // Played on the water, or, where no play takes it, told why there: the press is the hand's, not what swims there's.
   const table = plays.at.has(DROP.stage) || plays.any !== undefined || plays.at.size === 0;
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
   const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
-  return under.length === 0 ? null : <style>{`${under.join(", ")} { pointer-events: none !important; }`}</style>;
+  const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
+  return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
 }
 
 /**
@@ -223,8 +234,11 @@ export function Backs(props: { readonly n: number; readonly going?: number; read
   const { card, hand, going = 0 } = props;
   const shown = Math.min(props.n, 5);
   const step = Math.min(card.w * 0.34, props.room === undefined || shown < 2 ? Number.POSITIVE_INFINITY : (props.room - card.w) / (shown - 1));
+  const most = hand.w - card.w - (shown - 1) * step;
+  // A full row leaves no room beside it: they look over its edge, and its last card stays in sight.
+  const over = props.room === undefined && props.x > most + 12;
   return (
-    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at${going === 0 ? "" : `, ${going} to spend`}`} data-draws={props.n} data-going={going} style={{ position: "absolute", left: hand.x + Math.max(0, Math.min(props.x, hand.w - card.w - (shown - 1) * step)), top: hand.y + hand.h - card.h, zIndex: 40, pointerEvents: "none" }}>
+    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at${going === 0 ? "" : `, ${going} to spend`}`} data-draws={props.n} data-going={going} style={{ position: "absolute", left: hand.x + Math.max(0, Math.min(props.x, most)), top: over ? hand.y - card.h * 0.8 : hand.y + hand.h - card.h, zIndex: 40, pointerEvents: "none" }}>
       {Array.from({ length: shown }, (_, i) => (
         <div key={i} style={{ position: "absolute", left: i * step, top: 0, transform: `rotate(${(i - (shown - 1) / 2) * 4}deg)`, transformOrigin: "50% 120%", borderRadius: 7, ...(i >= shown - going ? { outline: "4px solid var(--game-glow)", outlineOffset: 1 } : { outline: "2px solid var(--line)", outlineOffset: -1 }) }}>
           <Card face={props.face} w={card.w} h={card.h} faceDown tips={false} />
@@ -256,7 +270,7 @@ export function PhoneLook(props: { readonly card: OneCard; readonly view: HandVi
   const { w, h } = phonePeek(l);
   return (
     <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
-      <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} />
+      <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} textLeast={HAND_WORDS} wordsFirst />
       {card.why !== undefined && (
         <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
           {card.why}

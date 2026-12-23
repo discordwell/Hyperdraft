@@ -12,7 +12,7 @@ import { game } from "../../content/index.ts";
 import { preview } from "../../mechanics/course/forecast.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { cardData } from "../../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
@@ -26,7 +26,7 @@ const t = courseTuning(game);
 const widthOf = (card: string): number => {
   const def = game.content.cards[card as never]!;
   if (def.type === "junk") return 1;
-  return cardData(game, def.id)?.kind === "spike" ? t.spikeWidth : Math.max(1, def.base.cost);
+  return cardWidth(def, cardData(game, def.id), t);
 };
 
 // The owner's fresh player, 2026-12-22: Raise the Fold's words said "Noise 1" and its face showed no noise.
@@ -59,7 +59,7 @@ function rowsWith(hand: readonly { readonly uid: number; readonly card: string }
  * Brace, with ore in the pack (Pay Dirt spends it), for eight turns, any row of up to three hand cards with it laid
  * deals a hit from it in the preview (the fight's own turn end, LN446). Each turn the longest such row the pack takes
  * is worked, so what it counts can stand. A card that strikes the foes that arrived (Ambush) goes with loud cards, so
- * the noise brings some in: Keld's Marks, which ring at every Work and hurt nobody (Feather and Plug fells the room now).
+ * the noise brings some in: Keld's Marks, which ring as each is laid and hurt nobody (Feather and Plug fells the room now).
  */
 function hitsWhenLaid(k: KindKey, i: number): boolean {
   const arch = (KINDS[k].course as CourseCardData).arch;

@@ -76,6 +76,14 @@ and `to` stays at the place it stood in.
   on into the light, where it would have drawn a second one beside it.
 - Name who comes from the moment they come, not from the end of the turn: the page the player sees is the one before the step
   until the replay is over. `cameIn` in `games/beast/client/table.tsx` reads them from the newest observation.
+- **The plate and the intent of a foe that closes up go along with it.** Each sets out from where it stood and comes to its
+  new place with its figure, on the shell's two stages and on any that hands `director.away(t)` to the page's `onAway` at
+  every picture. A part of your own that belongs to a figure (a mark over its head, what a card would do to it) takes
+  `useAlong(figure)` in place of `useArrived(figure)`, and `data-goes-with` with the figure's id. With `useArrived` it waits
+  unseen at the new place until the figure stands there.
+- **One that stays as the row closes up comes to its new size and its new ground on the way there**, with its first step and
+  not before it, or over a third of a second where it keeps its place. Who rides on another is drawn larger or smaller as that
+  one is. `director.whereIs(who, t)` gives all of it at any moment. The scene only names where each stands and how tall.
 - The page is at rest only when the plates and intents of the last to come are up. `__yard.settled()` waits for it.
 
 ## A stage of your own

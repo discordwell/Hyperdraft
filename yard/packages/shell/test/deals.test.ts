@@ -8,7 +8,7 @@ import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { AgainButton, ChooseButton } from "../src/ui/Again.tsx";
-import { DealOffer, DealWall, PLAIN_DEALS, RunDeal } from "../src/ui/Deals.tsx";
+import { DealOffer, DealWall, OneDeal, PLAIN_DEALS, RunDeal, useFreshDeal } from "../src/ui/Deals.tsx";
 import { placeTip } from "../src/ui/Tip.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
@@ -185,6 +185,36 @@ describe("a run with a deal", () => {
     expect(tagsWith(offer, { "data-control": "start" })).toEqual([]);
     expect(render(store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose a deal");
     expect(render(testStore({ game: dealt }).store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose how hard");
+  });
+});
+
+describe("a deal that a lost run laid out", () => {
+  const [first, second] = LIST as [Deal, Deal];
+  /** A game whose losses lay deals out: as many as `lies`, the last of them by the run just lost. */
+  const losing = (lies: readonly Deal[]): GameClient<TinyShape> => ({ ...dealt, engine: { ...dealt.engine, deals: { ...table, offered: () => lies, fresh: () => lies.at(-1) ?? null } } });
+  const Lost = () => {
+    const fresh = useFreshDeal();
+    return createElement("div", null, createElement(AgainButton<TinyShape>, { label: "Shoot it again", difficulty: "hard", send: nothing }), createElement(ChooseButton<TinyShape>, { send: nothing }), fresh === null ? null : createElement(OneDeal<TinyShape>, { deal: fresh, send: nothing, style: {} }));
+  };
+  const page = (game: GameClient<TinyShape>): string => {
+    const { store } = testStore({ game });
+    store.newRun("hard");
+    return render(store, createElement(Lost));
+  };
+
+  it("lies alone by its ending's ways on, which say what they said", () => {
+    const markup = page(losing([first]));
+    expect(laid(markup)).toEqual([first.id]);
+    expect(markup).toContain(">Shoot it again, on Hard<");
+    expect(markup).toContain("Choose how hard");
+    // With another out beside it, the page that has them both is named for them.
+    const two = page(losing([first, second]));
+    expect(laid(two)).toEqual([second.id]);
+    expect(two).toContain("Choose a deal");
+  });
+
+  it("is none in a game that says nothing of it", () => {
+    expect(laid(page(dealt))).toEqual([]);
   });
 });
 

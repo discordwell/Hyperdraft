@@ -95,7 +95,7 @@ describe("a heal off a fight", () => {
     return state as GameState as BeastState;
   }
 
-  it("names the bonus that healed him on its reward page, and never says he slept", () => {
+  it("names the bonus that healed him on its reward page, and never a Rest", () => {
     const state = wonIn("showers");
     const o = engine.observe(state);
     const offer = o.screen.view === "reward" ? (o.screen.hub ?? [])[0] : undefined;
@@ -109,10 +109,10 @@ describe("a heal off a fight", () => {
     expect(overOf({ ...(s.model as Model), shown: engine.observe(state) })).toBeNull();
     const words = healedWords(s.local.rest!.by);
     expect(words.said).toContain("Wash the night off");
-    expect(words.label(7)).not.toMatch(/slept|sleep/i);
+    expect(words.label(7)).not.toMatch(/\bRest\b/);
   });
 
-  it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never says he slept", () => {
+  it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never names a Rest", () => {
     const boss = client.frames.scripted(null).find((f) => f.id === FRAME.bossTrophies)!;
     let state = boss.save as BeastState;
     let last: ReturnType<typeof stepOn> | null = null;
@@ -130,15 +130,15 @@ describe("a heal off a fight", () => {
     expect(model.seam).toBeTruthy();
     expect(overOf(model)).toBe("scene");
     expect(overOf({ ...model, scene: 99 })).toBe(route(model).view === "run" ? null : "rested");
-    expect(healedWords("acts").said).not.toMatch(/slept/i);
+    expect(healedWords("acts").said).not.toMatch(/\bRest\b/);
   });
 
-  it("says he slept only for the Rest room's sleep", () => {
+  it("names a Rest only for the Rest room's sleep", () => {
     const by: readonly Healer[] = ["rest", "acts", "other", { bonus: "Wash the night off" }];
     for (const b of by) {
       const w = healedWords(b);
       const all = [w.said, w.label(5), w.line(5), w.chip(5), w.note, w.noteLine(5)].join(" ");
-      expect(/\bslept\b|\bsleep\b/i.test(all), JSON.stringify(b)).toBe(b === "rest");
+      expect(/\bRest\b/.test(all), JSON.stringify(b)).toBe(b === "rest");
     }
   });
 

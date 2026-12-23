@@ -7,15 +7,19 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { describeWaves } from "../../../packages/wiki/src/cases.ts";
+import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
+import { HARD_PUSH } from "../content/hard.ts";
 import { game } from "../content/index.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
+import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import type { RungPay } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
-import { caseParts, oneHandPays, runParts } from "../wiki/parts.ts";
+import { hardMore } from "../wiki/pack.ts";
+import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
 
@@ -87,6 +91,28 @@ describe("the run's page on Hard", () => {
     for (const e of harder) expect(said).toContain(`${e.name}: ${saysOf(e.id, true)}`);
     // The manual tells nothing past Act 1, and the run's page folds the last act: both go by the part's act.
     for (const p of parts) expect(p.title).toBe(`On Hard in Act ${p.act}`);
+  });
+});
+
+// 2026-12-23: content/hard.ts.
+describe("what Hard adds in Acts 2 and 3", () => {
+  const push = (id: string): string => enemyParts(game, id).flatMap((p) => p.lines).find((l) => l.startsWith("In the cage it pushes"))!;
+
+  it("is a harder push on the page of each thing that has one, by the act where it is met in others too", () => {
+    const own = (id: string): number => thingDataOf(game, id)!.push;
+    expect(push("beast_a2_security")).toContain(`On Hard it pushes with ${own("beast_a2_security") + HARD_PUSH[1]}.`);
+    expect(push("beast_rats")).toContain(`On Hard it pushes with ${own("beast_rats") + HARD_PUSH[1]} in Act 2.`);
+    const first = ACT_ONE_PIECES.find((p) => p.key === "wheels")!;
+    expect(push(game.content.cases[pieceCaseId(first)]!.enemies[0]!.enemy)).not.toContain("On Hard");
+  });
+
+  it("is one more in a room, on the room's page, and said on the run's", () => {
+    const [meeting, nets] = ["beast_a2_meeting", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
+    expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
+    expect(nets!.filter((l) => l.startsWith("On Hard"))).toEqual([]);
+    const said = runParts(game).find((p) => p.title === "Hard")!.lines;
+    expect(hardMore).toHaveLength(2);
+    for (const l of hardMore) expect(said).toContain(l);
   });
 });
 

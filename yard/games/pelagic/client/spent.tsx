@@ -91,7 +91,7 @@ function One(props: { readonly card: Stands; readonly nth: number; readonly pace
   useLayoutEffect(() => () => moves.current?.cancel(), []);
   return (
     <div ref={el} data-region="spent-open" style={{ ...at(rect), zIndex: "var(--z-live)", ...(here ? {} : { pointerEvents: "none" }) }}>
-      <Card face={faceOf(card.face, card.uid)} w={rect.w} h={rect.h} zone={ZONE.discard} playable kindWord={false} brief={rect.w < 92 ? "cut" : false} textLeast={HAND_WORDS} />
+      <Card face={faceOf(card.face, card.uid)} w={rect.w} h={rect.h} zone={ZONE.discard} playable kindWord={false} brief={rect.w < 92 ? "cut" : false} textLeast={HAND_WORDS} wordsFirst />
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
+import { enterKey } from './enter_key.ts';
+import { lidNow, type Lid } from './lid.ts';
+import { ruthAt } from './room-acts.ts';
+import { mouthOf } from './saying.ts';
+import { ROOM_OPENS, UNFOLDS } from '../room-door.ts';
+import type { Stance } from './foe-acts.ts';
 
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
@@ -22,12 +28,15 @@ function span(part: Piece, a: THREE.Vector3, b: THREE.Vector3) {
 }
 
 // Unlit porcelain. Roll the colour from milk white through violet and back to a sliver of acid light at grazing angles.
-function porcelain() {
+function porcelain(gone = { value: 0 }, beat = { value: 0 }) {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true });
   material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { gone, beat });
     shader.vertexShader = 'varying vec3 facing;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfacing = normalMatrix * normal;');
-    shader.fragmentShader = 'varying vec3 facing;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+    // How much of it is `gone`, 0 to 1: the room shows through it in flecks, which change with `beat`.
+    shader.fragmentShader = 'varying vec3 facing;\nuniform float gone, beat;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      if (gone > 0. && fract(sin(dot(floor(gl_FragCoord.xy / 3.) + beat, vec2(12.9898,78.233))) * 43758.5453) < gone) discard;
       vec3 n = normalize(facing);
       float d = 1.0 - abs(n.z);
       float rim = smoothstep(.035, .67, d);
@@ -60,8 +69,22 @@ function digit(p: Piece, r: number, tip: boolean) {
 // “3125 is a vast spider-like extradimensional being, one you put part of it in a cage that's not the whole thing”
 // and “scp 3125 has a '5' theme going so we should try to continue that!” (2026-12-21). Five knuckled fingers
 // walk round a five-sided wound, then clutch at the Beast together.
-const part: Build = ({ body, joint, move, turn }) => {
+/** How far open a figure is at `t`, 0 to 1: shut while it stands `shut`, then open over `ms`; open from the start where it never did. */
+const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number) => {
+  let since: number | null = null, wasShut = false;
+  return (t: number): number => {
+    if (stands(shut, t) === 1) { wasShut = true; since = null; return 0; }
+    if (!wasShut || t === 0) return 1;
+    since ??= t;
+    const k = Math.min(1, (t - since) * 1000 / ms);
+    return k * k * (3 - 2 * k);
+  };
+};
+
+const part: Build = ({ body, joint, move, turn, stands }) => {
   turn(.11);
+  // It unfolds out of the corner behind its place as the light of its room falls (../room-light.tsx), and only there.
+  const unfolds = opens(stands, 'folded', UNFOLDS);
   const skin = porcelain();
   const echo = joint(body, 0, 0, -11);
   for (let i = 0; i < 5; i++) {
@@ -110,7 +133,7 @@ const part: Build = ({ body, joint, move, turn }) => {
       finger.visible = hit < .32;
       const beat = time * 2.4 - fifth * i, lift = Math.max(0, cos(beat)) ** 8;
       // The reach move sweeps from the spot. Close by contact even on the tallest rig's short lunge.
-      const grasp = Math.min(1, attack / .57);
+      const grasp = Math.max(Math.min(1, attack / .57), 1 - unfolds(time));
       const curl = grasp ** 2.25, step = lift * (1 - grasp), reach = sin(grasp * PI);
       const open = 1 - curl;
       finger.rotation.z = -fifth * i + .15 * sin(i * 4) + .06 * sin(beat) + .24 * curl;
@@ -129,7 +152,10 @@ const part: Build = ({ body, joint, move, turn }) => {
     gaze.scale.x = 1 + .17 * sin(4*t) + .6 * a;
     echo.rotation.z = .15 * sin(t) - .1;
     ghost.opacity = .16 + .035 * sin(2*t) + .09*a;
-    body.scale.x = 1.08;
+    const out = unfolds(t), size = .16 + .84 * out;
+    body.scale.set(1.08 * size, size, size);
+    body.position.set(88 * (1 - out), 26 * (1 - out), 0);
+    body.rotation.z += 1.9 * (1 - out);
     body.rotation.y -= a * .16;
     body.rotation.z += .05 * sin(t * 1.4) + .25 * a;
     mouth.rotation.z = .12 * sin(t);
@@ -227,9 +253,10 @@ const portal: Build = ({ body, joint, move, turn }) => {
 
 // “a spider entity appearing at the beginning of each turn” (2026-12-21). Five legs on a small humped body.
 // It drums one foot, then jumps with the front pair raised.
-const spider: Build = ({ body, joint, move, turn }) => {
+const spider: Build = ({ body, joint, move, turn, wears, mood }) => {
   turn(.13);
-  const skin = porcelain();
+  const gone = { value: 0 }, beat = { value: 0 };
+  const skin = porcelain(gone, beat);
   const thorax = joint(body);
   const abdomen = joint(thorax, 3, 3, -11);
   abdomen.ball(bone, 0, 0, -3, 14, 15, 19, -.28);
@@ -274,6 +301,7 @@ const spider: Build = ({ body, joint, move, turn }) => {
     shin.finish(skin);
     shin.ball(violet, 0, .42, 2.5, 2, .94, 1);
     const upper = span(thigh, hip, knee), lower = span(shin, knee, toe);
+    const off = new THREE.Vector3(side ? side*(front ? 20 : 34) : -6, front ? -13 : side ? 9 : 26, front ? 24 : -14);
     move((time, attack) => {
       const a = Math.min(1, attack / .68);
       const leap = front ? a : 0, tap = i === -1 ? Math.max(0, sin(6 * time)) ** 4 : 0;
@@ -285,9 +313,23 @@ const spider: Build = ({ body, joint, move, turn }) => {
         toe.y += a * (i === 0 ? 4 : 11);
       }
       upper(); lower();
+      // Letting go: the shin comes off the knee and the thigh off the hip, each its own way.
+      if (mood.flees) {
+        thigh.position.addScaledVector(off, .5*mood.flees);
+        shin.position.addScaledVector(off, 1.15*mood.flees);
+        shin.rotation.z += (side || .6)*1.1*mood.flees;
+      }
     });
   }
   move((t,a,h) => {
+    // On the script's last turn it is only half there, by fits (foe-acts.ts `thins`); as it goes, less and less of it (room-acts.ts `goesOut`).
+    const thin = wears('thins', t), fits = Math.max(0, sin(t*7.3)*sin(t*2.9)) ** 2;
+    gone.value = Math.min(1, Math.max(thin*(.4+.32*fits), mood.flees*1.04));
+    beat.value = Math.floor(t*14)%97;
+    mask.visible = mood.flees < .5 && !(thin > .5 && fits > .45);
+    mask.scale.setScalar(1-.9*mood.flees);
+    abdomen.position.set(3+9*mood.flees, 3+13*mood.flees, -11);
+    head.position.y = -1+7*mood.flees;
     abdomen.scale.y = .95 + .045 * sin(4*t);
     abdomen.rotation.z = .13 * cos(t * 5);
     head.rotation.z = .16 * sin(t * 4) - a * .31;
@@ -322,6 +364,85 @@ function lettering(p: Piece, w: number, h: number, z: number, paint: (c: CanvasR
   p.add(panel);
 }
 
+// The laptop's screen: the logo, and under it what the last line left there (lid.ts). It is painted again as that changes.
+const FILLS = .9;
+function screenOf(p: Piece) {
+  const screen = new THREE.MeshBasicMaterial({ color: white });
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  if (canvas) {
+    canvas.width = 512;
+    canvas.height = 320;
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    screen.map = map;
+  }
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(63, 40), screen);
+  panel.position.z = 1.6;
+  p.add(panel);
+  let shown: Lid | null = null, was = 0, share = 0, since = 0;
+  return (t: number) => {
+    const c = canvas?.getContext('2d');
+    if (!c) return;
+    const lid = lidNow();
+    if (lid !== shown) {
+      was = shown?.share ?? 0;
+      since = t;
+      shown = lid;
+      share = -1;
+    }
+    // The bar fills from where the last line left it; on a held clock it stands filled.
+    const k = t === 0 ? 1 : Math.min(1, Math.max(0, (t - since) / FILLS));
+    const filled = lid.share === null ? 0 : was + (lid.share - was) * (1 - (1 - k) ** 3);
+    if (filled === share) return;
+    share = filled;
+    paintLid(c, lid, filled);
+    screen.map!.needsUpdate = true;
+  };
+}
+
+function paintLid(c: CanvasRenderingContext2D, lid: Lid, filled: number) {
+  c.fillStyle = '#171426';
+  c.fillRect(0, 0, 512, 320);
+  c.fillStyle = '#ff9068';
+  c.save();
+  c.translate(48, 56);
+  for (let i = 0; i < 10; i++) {
+    c.rotate(PI/5);
+    c.beginPath();
+    c.moveTo(-7, 0);
+    c.lineTo(0, i%2 ? 30 : 41);
+    c.lineTo(7, 0);
+    c.fill();
+  }
+  c.restore();
+  c.fillStyle = '#fff3d2';
+  c.font = 'bold 64px sans-serif';
+  c.fillText('Claude Code', 96, 78, 403);
+  const round = (x: number, y: number, w: number, h: number, r: number, ink: string) => {
+    c.fillStyle = ink;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  };
+  if (lid.asks) {
+    // The dialog, too small here to read: its paper, its lines and its one lit key.
+    round(66, 112, 380, 186, 18, '#fff3d2');
+    for (const [y, w] of [[142, 316], [172, 316], [202, 210]] as const) round(98, y, w, 14, 7, '#8d84a8');
+    round(330, 236, 90, 42, 10, '#ff7f52');
+    return;
+  }
+  c.font = 'bold 41px monospace';
+  if (lid.share !== null) {
+    round(22, 132, 468, 62, 14, '#3a3357');
+    if (filled > .03) round(30, 140, 452 * filled, 46, 9, '#ff9068');
+    c.fillStyle = '#fff3d2';
+    c.fillText(lid.said, 24, 262, 464);
+    return;
+  }
+  c.fillStyle = lid.hers ? '#fa9568' : '#fff3d2';
+  c.fillText(lid.hers ? `> ${lid.said}` : lid.said, 24, 196, 464);
+}
+
 // A curved taper for the trouser legs and the locks gathered into her hair tie.
 function taper(p: Piece, color: number, radii: number[], ...points: Point[]) {
   const curve = new THREE.CatmullRomCurve3(points.map(q => new THREE.Vector3(...q)));
@@ -347,7 +468,7 @@ function turned(p: Piece, color: number, profile: [number, number][], x = 0, y =
 }
 
 // Ruth at the terminal. She types, pauses to tuck her hair away, then bends closer and types faster.
-const terminal: Build = ({ body, joint, move, turn }) => {
+const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
   turn(0);
   const warm = coat(0xff996d, .16, .61), enamel = coat(0xff7755, .15, .34);
   body.box(navy, 0, -2, 0, 86, 7, 45);
@@ -377,33 +498,7 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   const lid = joint(laptop, 0, 26, -22.5);
   lid.box(steel, 0, 0, -1, 68, 46, 3.4);
   lid.box(ink, 0, 0, 0, 67, 45, 3);
-  lettering(lid, 63, 40, 1.6, c => {
-    c.fillStyle = '#171426';
-    c.fillRect(0, 0, 512, 320);
-    c.fillStyle = '#ff9068';
-    c.save();
-    c.translate(48, 56);
-    for (let i = 0; i < 10; i++) {
-      c.rotate(PI/5);
-      c.beginPath();
-      c.moveTo(-7, 0);
-      c.lineTo(0, i%2 ? 30 : 41);
-      c.lineTo(7, 0);
-      c.fill();
-    }
-    c.restore();
-    c.fillStyle = '#fff3d2';
-    c.font = 'bold 64px sans-serif';
-    c.fillText('Claude Code', 96, 78, 403);
-    c.font = 'bold 26px monospace';
-    c.fillStyle = '#fa9568';
-    c.fillText('> containment', 22, 143);
-    c.fillStyle = '#c1ece4';
-    c.fillText('  inspecting SCP-3125', 22, 184);
-    c.fillText('  tracing pattern', 22, 223);
-    c.fillStyle = '#fff6de';
-    c.fillText('>', 22, 284);
-  });
+  const repaint = screenOf(lid);
   const keys = joint(laptop, 0, 5.2, -5);
   const lit = new THREE.PlaneGeometry(62, 25, 12, 5).rotateX(-PI/2);
   const glow = [], pos = lit.getAttribute('position');
@@ -442,18 +537,38 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   turned(seat,0xbc6949,[[0,-3],[12,-3],[14,-2],[14.5,.5],[13.5,2],[0,2]]);
   seat.ring(0xf4ab73,0,.6,0,14.1,.58,PI/2);
   const trousers = 0x293951;
+  const sitting = joint(body);
   for (const s of sides) {
     const z = 37+s*5.6, knee = 13+s*1.5;
-    taper(body,trousers,[5.7,5.6,5.3,4.8,4.4,4.3],[36,-5,z],[23,-5,z-1],[knee,-7,z-2],
+    taper(sitting,trousers,[5.7,5.6,5.3,4.8,4.4,4.3],[36,-5,z],[23,-5,z-1],[knee,-7,z-2],
       [knee-2,-12,z-2],[knee-3+s*2,-17,z-3],[knee-3+s*3,-21,z-3]);
-    body.ball(trousers,36,-5,z,6.9,5.5,5.7);
-    const foot = joint(body,knee-3+s*3,-24.7,z-3);
+    sitting.ball(trousers,36,-5,z,6.9,5.5,5.7);
+    const foot = joint(sitting,knee-3+s*3,-24.7,z-3);
     foot.rotation.y = s*.17;
     foot.ball(cream,0,3.2,0,3.45,3.5,3.55);
     foot.ball(ink,-3.7,-1.6,0,9.8,1.48,4.95);
     foot.ball(0x273653,-3.7,-.1,0,9.6,2.86,5.1);
     foot.ball(0x293452,0,1.1,0,4.7,1.55,4.74);
   }
+  // Her legs as she runs in, hung from the hip. Small inside her while she sits, so she is measured as she sits.
+  const running = joint(body);
+  const legs = sides.map(s => {
+    const hip = joint(running,0,0,s*5.6);
+    hip.ball(trousers,0,0,0,6.9,6.2,5.7);
+    taper(hip,trousers,[5.7,5.5,4.9],[0,0,0],[0,-10,0],[0,-19,0]);
+    const knee = joint(hip,0,-19);
+    knee.ball(trousers,0,0,0,4.9);
+    taper(knee,trousers,[4.8,4.5,4.3],[0,0,0],[0,-8,0],[0,-15,0]);
+    knee.ball(cream,0,-15.5,0,3.45,3.5,3.55);
+    knee.ball(ink,-3.7,-19.6,0,9.8,1.48,4.95);
+    knee.ball(0x273653,-3.7,-18.1,0,9.6,2.86,5.1);
+    knee.ball(0x293452,0,-16.9,0,4.7,1.55,4.74);
+    return (stride: number, sits: number) => {
+      const p = stride + (s === 1 ? 0 : PI);
+      hip.rotation.z = THREE.MathUtils.lerp(-.25-.85*sin(p),-1.5,sits);
+      knee.rotation.z = THREE.MathUtils.lerp(.3+1.05*Math.max(0,cos(p)),1.5,sits);
+    };
+  });
   const knit = 0x566ab6, hair = 0x171f51, sheen = 0x273575;
   const skin = coat(0xffad7e, .06, .35), blush = coat(0xff8874, .08, .3);
   const back = joint(seat, 0, 7, 0);
@@ -509,6 +624,10 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   head.ball(skin,-1,-4.5,15,3.6,4.7,2.55,-.35);
   head.ball(blush,-1,-4.2,16.94,1.98,2.86,.86,-.35);
   head.ball(cream,-1,-7.7,16.7,1.1);
+  const mouth = joint(head,-13.6,-8.4,3.7);
+  mouth.rotation.y = -.95;
+  mouth.ball(0x7b2736,0,0,0,3.3,3.6,1.3);
+  mouth.ball(0xff8f86,0,-1.9,.55,1.9,1.2,.9);
   const strand = joint(head,-11,11,10);
   taper(strand,hair,[2,2.2,1.5,.9,0],[0,0,0],[-1,-5,2],[1,-11,3],[3,-16,3],[1.5,-21,1]);
   const tail = joint(head, 15, -6, -1);
@@ -516,9 +635,10 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   taper(tail,hair,[4.5,7.6,7.1,4,0],[3,0,0],[7,-5,0],[8,-14,0],[6,-24,1],[10,-30,2]);
   taper(tail,sheen,[.1,1.7,1.5,.2],[5,-1,5],[9,-8,7],[8,-16,6],[6,-23,4]);
   taper(tail,hair,[3.8,4,2,0],[9,-7,0],[13,-14,-1],[12,-20,-1],[15,-24,0]);
+  const limbs = joint(body);
   const arms = sides.map(s => {
     const near = s === 1;
-    const upper = joint(body), sleeve = joint(body), palm = joint(body);
+    const upper = joint(limbs), sleeve = joint(limbs), palm = joint(limbs);
     turned(upper,knit,[[0,-6.4],[3.2,-5.6],[5.2,-3.7],[5.94,-1.3],[5.9,2.8],[4.89,9],[4.63,19],[3.7,22],[0,23]]);
     upper.ball(knit,0,19.6,0,4.86,5.3,4.86);
     turned(sleeve,knit,[[0,-2.6],[3,-2.1],[4.6,-1.1],[5,1],[4.5,9],[4.4,14],[5,15],[4.6,16.7],[3.4,17],[0,17]]);
@@ -539,7 +659,8 @@ const terminal: Build = ({ body, joint, move, turn }) => {
     function seated(v: THREE.Vector3) {
       return v.applyQuaternion(back.quaternion).add(back.position).add(seat.position);
     }
-    return (t: number, typing: number, rhythm: number, lift: number, tuck: number) => {
+    const grip = new THREE.Vector3();
+    return (t: number, typing: number, rhythm: number, lift: number, tuck: number, holds: number) => {
       const raised = near ? lift : 0, beat = rhythm + s*1.6;
       const strike = typing*(.5+.5*sin(beat));
       seated(shoulder.set(near ? -2 : 2,20,s*9.3));
@@ -560,44 +681,88 @@ const terminal: Build = ({ body, joint, move, turn }) => {
       fingers.forEach((finger,k) => {
         finger.rotation.z = -.07+typing*.22*sin(beat+k*1.85)-raised*.09;
       });
+      if (holds) {
+        // Round the laptop: one hand under its near corner, one over its far one.
+        grip.set(near ? 22 : -26,near ? 8 : 3,near ? 21 : -17).applyQuaternion(laptop.quaternion).add(laptop.position);
+        palm.position.lerp(grip,holds);
+        elbow.lerp(grip.set(near ? 6 : -2,-13,near ? 13 : -9).add(shoulder),holds);
+        palm.rotation.z -= .9*holds;
+      }
       wrist.set(3,0,0).applyQuaternion(palm.quaternion).add(palm.position);
       aim();
       reach();
     };
   });
+  const carried = new THREE.Vector3();
   move(t => {
+    repaint(t);
+    // 2026-12-23: her desk stands in the room before she does, and she runs in to it (room-acts.ts `runsIn`).
+    const runs = mood.comes !== null, here = runs || wears('empty', t) < .5;
+    const { far, up, stride, hop, holds, open } = ruthAt(mood.comes);
+    for (const part of [back,limbs,laptop]) part.visible = here;
+    sitting.visible = here && up === 0;
+    running.visible = here && up > 0;
+    const says = mouthOf('her', t);
+    mouth.visible = says > .08;
+    mouth.scale.y = says;
     const sec = t%7;
     const ease = (a: number, b: number) => THREE.MathUtils.smoothstep(sec,a,b);
-    const lift = ease(2.35,2.93)-ease(3.54,4.15);
+    const lift = runs ? 0 : ease(2.35,2.93)-ease(3.54,4.15);
     const tuck = ease(2.96,3.5);
     const lean = ease(3.73,4.75)-ease(6.25,6.98);
-    const typing = 1-ease(1.65,1.91)+ease(4.13,4.43)-ease(5.98,6.45)+ease(6.78,7)
+    const typing = runs ? 0 : 1-ease(1.65,1.91)+ease(4.13,4.43)-ease(5.98,6.45)+ease(6.78,7)
       - (ease(.61,.74)-ease(1,1.13));
     // Two typing speeds, with a whole number of keystrokes over the loop.
     const rhythm = 2*PI*(2.5*sec + 1.5*Math.max(0,sec-4));
     back.rotation.z = .12 + .015*sin(t*3) - .09*lift + .08*lean;
     back.rotation.x = -.08-.085*lean;
     head.rotation.y = -.20+.06*lift;
-    head.rotation.z = -.1 + .022*sin(t*3) + .018*lean + .038*lift;
+    head.rotation.z = -.1 + .022*sin(t*3) + .018*lean + .038*lift + .07*open;
     head.rotation.x = .13 + .06*lift;
     tail.rotation.z = .055*sin(t*2)+lean*.13-.15*lift;
     strand.rotation.z = .05*sin(t*1.8)+.54*(tuck-ease(5.5,6.95));
     pass.rotation.z = .06*sin(t*3)-.15*lean;
     lids.scale.y = .93-.78*(Math.max(0,cos((sec-2.2)*PI*2/3.5))**135);
-    for (const arm of arms) arm(t,typing,rhythm,lift,tuck);
+    const across = 112*far, bob = up*(17+2.4*Math.abs(sin(stride)))+9*hop;
+    back.position.set(across,7+bob,0);
+    back.rotation.z += .2*up;
+    tail.rotation.z += up*(.75+.2*sin(stride*2));
+    running.position.set(37+across,-5+bob,36);
+    running.scale.setScalar(up > 0 ? 1 : .05);
+    for (const leg of legs) leg(stride,1-up);
+    // In her arms it is shut, its lid to the camera; then it is laid flat on the desk, and the lid goes up.
+    laptop.position.set(0,3,0).lerp(carried.set(24+across,6+bob,57),holds);
+    laptop.position.y += 12*sin(PI*holds);
+    laptop.rotation.set(1.3*holds,0,.16*holds);
+    for (const arm of arms) arm(t,typing,rhythm,lift,tuck,holds);
     // The desk stays still while the people in the fight sway.
     body.rotation.set(.28,.345,0);
-    lid.rotation.x = -.20;
-    cursor.visible = t % .8 < .47;
+    const leans = THREE.MathUtils.lerp(PI/2,-.20,open);
+    lid.rotation.x = leans;
+    lid.position.set(0,3.46+22.54*cos(leans)/cos(.2)+4*(1-open),-17.93+(23-3.6*(1-open))*sin(leans));
+    lid.scale.y = 1-.16*(1-open);
+    cursor.visible = open === 1 && t % .8 < .47 && lidNow().share === null && !lidNow().asks;
     light.opacity = .22 + .075*lean + .096*typing*(.5+.5*sin(rhythm*2)) + (cursor.visible ? .05 : 0);
+    light.opacity *= open;
   });
 };
 
+const lit = new THREE.Color(0xe9ffff);
 // “The final boss is SCP 3125; he's optional (you can choose whether or not to enter the containment area).”
-// (2026-12-21). The door to the room swings loose, with a warning stuck to the steel.
-const door: Build = ({ body, joint, move, turn }) => {
+// (2026-12-21). The door to the room swings loose, with a warning stuck to the steel. It stands shut in the yard till then
+// (../room-door.ts), so it is a place there: a steel head and posts round it, and a lamp that comes on as it opens.
+const door: Build = ({ body, joint, move, turn, stands }) => {
   turn(.18);
   const frost = coat(0xb7f0ff, .12, .52);
+  for (const s of sides) body.box(slate, s*35, 1, -3, 12, 102, 15);
+  body.box(navy, 0, 56, -2, 88, 11, 22);
+  body.box(steel, 0, 50.4, 9.6, 84, 1.4, 1.4);
+  const lamp = joint(body, 0, 56.5, 10);
+  lamp.box(ink, 0, 0, 0, 20, 5.5, 3);
+  const bulb = new THREE.MeshBasicMaterial({ color: 0x32506b });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(17, 3, 2), bulb);
+  glass.position.z = 1.4;
+  lamp.add(glass);
   body.box(navy, 0, 0, 0, 59, 100, 9);
   body.box(steel, 0, 0, 3.7, 55, 97, 3);
   body.box(0x8bd2f6, 0, -1, 5, 51, 95, 2);
@@ -625,6 +790,7 @@ const door: Build = ({ body, joint, move, turn }) => {
     beam.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     body.add(new THREE.Mesh(beam, radiance));
   }
+  const openAt = opens(stands, 'closed', ROOM_OPENS);
   const leaf = joint(body, 25, -1.7, 8);
   for (let i = 0; i < 5; i++) {
     const mote = joint(body, 0, 0, 10);
@@ -632,7 +798,7 @@ const door: Build = ({ body, joint, move, turn }) => {
     move(t => {
       const progress = (i/5 + .19*t) % 1;
       mote.position.set(-23 - 7 * sin(PI * progress) - 4 * sin(i), -39 + 78 * progress, 10);
-      mote.scale.setScalar(1.8 * sin(PI * progress));
+      mote.scale.setScalar(1.8 * sin(PI * progress) * openAt(t));
     });
   }
   leaf.box(navy, -24, 0, 0, 48, 92, 6);
@@ -647,8 +813,10 @@ const door: Build = ({ body, joint, move, turn }) => {
   handle.ball(steel, 0, 0, -2, 3.2);
   handle.cord(steel, 1.5, [0,0,-2], [0,0,-6], [3,0,-7], [12,0,-7]);
   handle.ball(steel, 12, 0, -7, 1.5);
-  const sign = joint(leaf, -24, 16, -4.6);
-  sign.rotation.set(0, PI, -.12);
+  // The same warning on both its faces: on the one he sees while it is shut, and on the one it shows as it stands open.
+  for (const shows of [true, false]) {
+  const sign = joint(leaf, -24, 16, shows ? 4.2 : -4.6);
+  sign.rotation.set(0, shows ? 0 : PI, -.12);
   sign.box(cream, 0, 0, 0, 34, 22, .6);
   lettering(sign, 33, 21, .45, c => {
     c.fillStyle = '#fff1bd';
@@ -683,13 +851,20 @@ const door: Build = ({ body, joint, move, turn }) => {
     c.moveTo(112, 153); c.lineTo(469, 146); c.stroke();
   });
   sign.box(0xd89952, 0, 11, 1, 15, 4, .65, .14);
+  }
+  const front = joint(leaf, -41, -7, 3.6);
+  front.box(navy, 0, -3, 0, 7, 16, 2);
+  front.cord(steel, 1.5, [0,0,1], [0,0,5], [3,0,6], [12,0,6]);
   move(t => {
+    const open = openAt(t);
     body.rotation.x = .21;
-    radiance.opacity = .85 + .13 * cos(t*3);
-    leaf.rotation.y = 2.49 + .15*cos(t*1.34);
+    radiance.opacity = (.85 + .13 * cos(t*3)) * open;
+    leaf.rotation.y = (2.49 + .15*cos(t*1.34)) * open;
+    bulb.color.set(0x32506b).lerp(lit, open);
   });
 };
 
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
   scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal, a3_door: door,
+  a3_enter: enterKey,
 };

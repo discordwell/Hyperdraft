@@ -4,13 +4,14 @@
 // taken out of it (homing.tsx). A place she is at is heard, too (murmur.ts).
 
 import type { CSSProperties } from "react";
-import { memo, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { MotionLevel } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { HEARD_AT, type PlaceKind } from "../audio/murmurs.ts";
 import { DEEP } from "./later.tsx";
 import { useMurmurs } from "./murmur.ts";
+import { read } from "./ready.ts";
 
 /** The kind of place a picture is of, where it is one that is heard: `stop/shop-1` a shop, `met/a1-net` an Unknown. */
 function kindOf(art: string): PlaceKind | null {
@@ -18,11 +19,37 @@ function kindOf(art: string): PlaceKind | null {
   return Object.hasOwn(HEARD_AT, kind) ? (kind as PlaceKind) : null;
 }
 
+const nameOf = (art: string): string => art.slice(art.indexOf("/") + 1);
+/** The places held ready, by all their pictures hang on. */
+const ready = new Map<string, readonly HTMLImageElement[]>();
+/** When the first is made: the page she is on has come by then. And how long after one the next is, so that no frame has two to make. */
+const READY_AFTER = 900, BETWEEN = 250;
+/** Holds the places (`arts`) she can go to from this page ready, alive at `level` and `w` by `h`, so that one stands whole as she comes. */
+export function usePlacesReady(arts: readonly string[], w: number, h: number, level: MotionLevel): void {
+  const { it } = useLater(DEEP);
+  const all = [...new Set(arts)].join(" ");
+  useEffect(() => {
+    if (it === null || level === "off" || all === "") return;
+    const keyOf = (art: string): string => `${art} ${w} ${h} ${level}`, left = all.split(" ");
+    for (const old of ready.keys()) if (!left.some((art) => keyOf(art) === old)) ready.delete(old);
+    let due: ReturnType<typeof setTimeout>;
+    const next = (): void => {
+      const art = left.shift();
+      if (art === undefined) return;
+      const alive = ready.has(keyOf(art)) ? null : it.stopAlive(nameOf(art), { w, h }, level);
+      if (alive !== null) ready.set(keyOf(art), read(it.picturesIn(alive.html)));
+      due = setTimeout(next, BETWEEN);
+    };
+    due = setTimeout(next, READY_AFTER);
+    return () => clearTimeout(due);
+  }, [all, w, h, level, it]);
+}
+
 /** `level`: how much it moves; `lit`: she is at it, and it does not only lie behind another page. */
 export const Place = memo(function Place(props: { readonly art: string; readonly w: number; readonly h: number; readonly level: MotionLevel; readonly lit: boolean }) {
   const { art, w, h, level, lit } = props;
   const { it } = useLater(DEEP);
-  const name = art.slice(art.indexOf("/") + 1), met = art.startsWith("met/");
+  const name = nameOf(art), met = art.startsWith("met/");
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined, here = lit && !frozen;
   useMurmurs(here ? kindOf(art) : null);
   const lived = useRef("");

@@ -36,7 +36,8 @@ import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, dar
 import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, sleeperWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { openingOf } from "../slice.tsx";
@@ -638,9 +639,10 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. The next full wave wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a wave toward it, and so does the noise of some cards. The third from now wakes it, with 16 health." });
+    expect(sleeperWords({ ...n, heard: 2 }).line).toContain("The next wakes it, with 16 health.");
     // Where it takes more than one, and once one of them is full.
-    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
+    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toBe("Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. Each full wave stirs it, and the third from now wakes it, with 16 health.");
     expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
     expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
     // Once it is up, no next one is promised.
@@ -1164,6 +1166,18 @@ describe("a tooltip on every control and figure", () => {
     const page = render(s);
     told.forEach((t, k) => expect(tagsWith(page, { "data-figure-tip": toldFigure(k), "data-tip": html(t.name) }), t.name).toHaveLength(1));
   });
+  // As asked, 2026-12-23: "where somebody waits, the boss's bar carries one notch at half with the waiting one's head by it
+  // … Nobody waiting, no notch", "from the fight's first frame".
+  it("cuts the boss's bar at the health that calls in who waits, his figure over it, and nobody waiting leaves it whole", () => {
+    const s = frame(FRAME.fightWaits), [who] = engine.observe(s).turn!.noise!.told;
+    const page = render(s);
+    expect([...page.matchAll(/data-hp-cut="([\d.]+)"/g)].map((m) => Math.floor(Number(m[1])))).toEqual([who!.low!.hp]);
+    const at = tagsWith(page, { "data-at-notch": who!.kind });
+    expect(at).toHaveLength(1);
+    expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
+    const alone = render(frame("tor"));
+    expect([alone.includes("data-hp-cut="), alone.includes("data-at-notch=")]).toEqual([false, false]);
+  });
 });
 
 describe("Names", () => {
@@ -1355,7 +1369,7 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
     s = r.state;
     const n = engine.observe(s).turn!.noise!;
     expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
-    expect(render(s)).toContain("The next full wave wakes it");
+    expect(render(s)).toContain("The second from now wakes it");
     // The last noise short of a wave says that it sleeps on.
     expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
   });
@@ -1386,7 +1400,7 @@ describe("a row that wins the fight while its noise wakes something", () => {
     // Two waves are full at once, so he is stronger than the page said he was, and it says why (a first player, 2026-12-22:
     // six ore dug in one Work, and the number over him went from 16 to 21 with nothing that said why).
     expect(t.after.noise!.marks - t.noise!.marks).toBe(2);
-    expect(den[0]).toContain(`This Work wakes it. Two waves at once: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
+    expect(den[0]).toContain(`This Work wakes it. Heard twice over: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
     const r = engine.step(swung(1000), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     expect(r.state.inner.screen.enc.enemies[0]).toMatchObject({ enemy: "delve_wolf", hp: t.after.noise!.woke!.hp });
@@ -1465,6 +1479,33 @@ describe("a wave that waits for the cleared room", () => {
       if (!r.ok) throw new Error(r.reason);
       expect([n, words(r.state)]).toEqual([n, [false, true]]);
     }
+  });
+});
+
+describe("the one more foe of a fight on Hard", () => {
+  // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
+  // his first move. No sentence more."
+  it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
+    const s = frame("fight-second"), o = engine.observe(s), page = render(s);
+    const [him, ...more] = waitingOf({ obs: o, shown: null, view: null } as never);
+    expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
+    const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
+    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
+    const first = movesOfKind(o.inner, him!.enemy)!;
+    const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
+    const tips = tagsWith(page, { "data-figure-tip": "wave0" });
+    expect(tips).toHaveLength(1);
+    for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
+    expect(page).not.toContain(html(`${him!.name} is coming`));
+  });
+
+  it("stands beside an ordinary room's own second wave, and each says when it comes", () => {
+    const s = frame("fight-one-more"), page = render(s);
+    const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never);
+    expect(waiting.map((w) => [w.from, w.second?.turn])).toEqual([["wave", 2], ["cleared", undefined]]);
+    const line = (id: string) => tagsWith(page, { "data-figure-tip": id })[0]!;
+    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with`);
+    expect(line("wave1")).toContain(`It comes in once every foe in the room has fallen, with ${waiting[1]!.hp} health.`);
   });
 });
 
@@ -1930,13 +1971,14 @@ describe("a wall standing in the first fight", () => {
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
     expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
     for (const id of walled) expect(render(frame(id)), id).toContain(html(wallLine(null)));
-    // The opening's hand holds a Brace, whose words say what Guard does, before any wall stands.
+    // The opening's hand holds a Brace, whose words name Guard, a word that says what it does when pointed at.
     if (!wallLine(null).includes("Guard")) return;
     const o = engine.observe(frame("fight"));
     const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
     const guard = hand.find((h) => cardData(game, h.card)?.ops.some((op) => op.op === "guard") === true);
     expect(guard, "a card that gives Guard in the opening hand").toBeDefined();
-    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toContain(GUARD_LINE);
+    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toMatch(/\bGuard\b/);
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2326,11 +2368,8 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
-    const brace = Object.entries(game.content.cards).find(([id]) => cardData(game, id as never)?.ops.some((op) => op.op === "guard") === true);
-    expect(brace, "a card that gives Guard").toBeDefined();
-    const o = engine.observe(firstFight()).inner;
-    const f = faceOf({ uid: 0 as never, card: brace![0] as never, name: brace![1].name, text: "Guard 6.", type: brace![1].type, rarity: brace![1].rarity, tier: 1 } as never, 0, o);
-    expect(f.said.line).toContain(GUARD_LINE);
+    // On a card it is the word Guard that says it, pointed at (the page's keywords).
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2467,7 +2506,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
     const unread = enemies.find((e) => e.moves !== undefined && e.moves.next === undefined && e.intentHidden === true)!;
     expect(read, "a foe whose next move is read").toBeDefined();
     expect(unread, "a foe whose next move is in the dark").toBeDefined();
-    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line;
+    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line;
     const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [];
     expect(line(read)).toContain(order.join(", then "));
     expect(line(read)).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);

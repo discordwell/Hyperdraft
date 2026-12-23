@@ -203,7 +203,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
  */
 function withItsBlow<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, beats: readonly Beat[], d: LayoutDeps<G>): MutLaid<G> | null {
   const [fall, ...more] = beats.filter((b) => b.beat !== "sound");
-  if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || more.length > 0 || d.timing.level === "off") return null;
+  if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || fall.by !== undefined || more.length > 0 || d.timing.level === "off") return null;
   const from = s.struck.get(fall.who);
   if (from === undefined) return null;
   // Only on a stage that runs a fall by its blow, which is then as much longer.

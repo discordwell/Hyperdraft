@@ -142,6 +142,8 @@ export type Mood = {
   readonly flees: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
   readonly pale: number;
+  /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */
+  readonly comes: number | null;
 };
 
 /**

@@ -13,6 +13,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
+import { read } from "./ready.ts";
 
 /** How long one picture takes to sink into the next, by motion level; a cut at off. */
 const SINK_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 520, lively: 640 };
@@ -38,17 +39,12 @@ const ready = new Map<string, readonly HTMLImageElement[]>();
 function readyFor(picture: string): void {
   const id = idOf(picture);
   const it = DEEP.now().it;
-  if (it === null || ready.has(id) || typeof Image === "undefined") return;
+  if (it === null || ready.has(id)) return;
   const html = it.storyAlive(id);
   if (html === null) return;
   // Two are enough: the one on the glass and the one after it.
   for (const old of [...ready.keys()].slice(0, -1)) ready.delete(old);
-  ready.set(id, it.picturesIn(html).map((src) => {
-    const i = new Image();
-    i.src = src;
-    void i.decode?.().catch(() => {});
-    return i;
-  }));
+  ready.set(id, read(it.picturesIn(html)));
 }
 /** Holds `picture` ready from now on, once what draws it is here. Null: nothing. */
 export function useReady(picture: string | null): void {

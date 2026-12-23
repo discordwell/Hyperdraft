@@ -5,7 +5,7 @@
 // overtakes their replay.
 
 import { describe, expect, it } from "vitest";
-import type { AudioSound, Beat, BedHand, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
+import type { AudioMix, AudioSound, Beat, BedHand, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { foldTail } from "../src/audio/player.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
@@ -285,6 +285,33 @@ describe("the beds a page plays", () => {
     expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
   });
 
+  it("are held past their page, as many as the game says, and drawn again after that", async () => {
+    const again = async (more: Partial<GameAudio<TinyShape>>) => {
+      const drawn: DrawnBed[] = [];
+      class Counting extends RecordingWorld {
+        override loop(bed: DrawnBed, rate: number) {
+          drawn.push(bed);
+          return super.loop(bed, rate);
+        }
+      }
+      let bed = "sea";
+      const p = page(table({ bed: () => bed, ...more }), tiny.cues, new Counting());
+      p.press();
+      p.store.newRun("regular");
+      await flush();
+      for (const next of ["calm", "music", "theme", "sea"]) {
+        bed = next;
+        p.store.send({ kind: "drawer", drawer: null } as never);
+        await flush();
+      }
+      return drawn;
+    };
+    expect(await again({})).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme]);
+    expect(await again({ loopsKept: 3 })).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme, BEDS.sea]);
+    // What is next is held, however many that are.
+    expect(await again({ loopsKept: 1, at: () => ({ act: 1, boss: false }), soon: () => ["sea"] })).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme]);
+  });
+
   it("go on under a loop still being drawn", async () => {
     let done: (() => void) | null = null;
     class Slow extends RecordingWorld {
@@ -385,6 +412,24 @@ describe("the beds a page plays", () => {
     done!();
     await flush();
     expect(p.world.bedsHeard()).toEqual([BEDS.theme, BEDS.calm]);
+  });
+
+  it("come up sooner than the last page's go, for a game that asks so", async () => {
+    const turns = async (mix: AudioMix) => {
+      const p = page(table({ mix, bed: (at) => (at === "fight" ? "calm" : "sea") }));
+      p.press();
+      await flush();
+      p.world.now = 10;
+      p.store.newRun("regular");
+      await flush();
+      const whole = p.world.bedLevel(BEDS.calm, 20);
+      return { up: [0.3, 0.6, 1].map((s) => p.world.bedLevel(BEDS.calm, 10 + s) / whole), gone: beds(p.world, BEDS.sea)[0]!.cut!.at };
+    };
+    const [slow, quick] = [await turns({ crossfadeMs: 2000 }), await turns({ crossfadeMs: 2000, riseMs: 600 })];
+    [0.15, 0.3, 0.5].forEach((v, i) => expect(slow.up[i]).toBeCloseTo(v, 5));
+    [0.5, 1, 1].forEach((v, i) => expect(quick.up[i]).toBeCloseTo(v, 5));
+    expect(slow.gone).toBeCloseTo(12.05, 5);
+    expect(quick.gone).toBe(slow.gone);
   });
 
   // Regression (the same check): his music stopped on the press that would beat him or lose to him, a second and more

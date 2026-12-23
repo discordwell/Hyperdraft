@@ -147,12 +147,16 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
   return `<div data-form="${form}"${t.fills ? ' data-fills="true"' : ""} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
 }
 
+/** The save as the store opens it (app/store.ts). */
+const slotOf = (t: EarlyTitles, storage: KeyValueStore) =>
+  openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null, ...(t.carries ? { migrateSave: (state) => state } : {}) });
+
 /** What this browser keeps of the game, as the store reads it (app/store.ts); null where only the script can tell. */
 export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | null {
   if (storage === null) return { save: false, runs: 0, streak: false, device: null };
   const { skin } = readSettings(storage, t.ns);
   if (skin !== null && skin !== t.skin) return null;
-  const slot = openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null, ...(t.carries ? { migrateSave: (state) => state } : {}) });
+  const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
   // A lost run's save is its ending's, and the title does not offer it.
   const save = slot.kind === "ok" && (slot.envelope.won === true ? "won" : slot.envelope.run?.end === undefined);
@@ -162,14 +166,20 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   return { save, runs: past.last.length, streak: DIFFICULTIES.some((d) => streakLine(past.streaks[d], d) !== null), device: holds < 0 ? null : holds };
 }
 
+function laidByLosses(t: EarlyTitles, storage: KeyValueStore | null): boolean {
+  const slot = storage === null ? null : slotOf(t, storage);
+  const profile = slot?.kind === "ok" ? (slot.envelope.profile as { readonly deals?: { readonly early?: number } } | null) : null;
+  return (profile?.deals?.early ?? 0) > 0;
+}
+
 /**
  * The new-run page as this browser opens it, off the same stored things as the store and the run log read
  * (`Store.lastDifficulty`, `Store.recordNotice`); null where only the script can draw it: deals laid out for one who has
- * won on Hard.
+ * won on Hard, or whose lost runs laid some out (2026-12-23; core deals.ts `DealBook.early`).
  */
 export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((hard?: boolean) => Asked) | null {
   const { streaks } = firstPast(storage, t.ns);
-  if (t.deals && streaks.hard.wins > 0) return null;
+  if (t.deals && (streaks.hard.wins > 0 || laidByLosses(t, storage))) return null;
   const last = readLast(storage, t.ns) === "hard";
   const notice = t.records && readSettings(storage, t.ns).record && (storage?.getItem(storageKey(t.ns, KEY.player)) ?? null) === null;
   return (hard = last) => {

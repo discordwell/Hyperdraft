@@ -20,6 +20,7 @@ import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Burnt } from "../burnt.tsx";
 import { paceOf } from "../pace.ts";
 import { Played, standsOf } from "../flight.tsx";
+import { Rises } from "../rises.tsx";
 import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, Mouths, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
@@ -255,6 +256,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
           {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
         <Played played={m.played} small stands={standsOf(hand.hand, slots, l.hand)} lamp={{ x: l.figures[0]!.feet.x + l.figures[0]!.height * 0.42, y: l.figures[0]!.feet.y - l.figures[0]!.height * 0.36 }} pace={paceOf(m)} />
+        <Rises played={m.played} replays={m.shown !== m.obs} stands={standsOf(hand.hand, slots, l.hand)} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.piles.x} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />

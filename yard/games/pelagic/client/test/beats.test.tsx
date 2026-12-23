@@ -11,7 +11,7 @@ import type { ActionKey, Beat, Block, FrameRecord } from "../../../../packages/s
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import { FULL_LINKS, cues } from "../beats.tsx";
+import { FULL_LINKS, LANDS_MS, cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { frames, proposedKey } from "../facts.tsx";
 import { isHunter } from "../foes.ts";
@@ -242,6 +242,8 @@ describe("a card played", () => {
       const to = moves.at(-1)!.to;
       const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
       expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || (kind === "follower" && to === "exhausted") ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
+      // It is there soon (ADDENDUM 149, point 4): a card flies as long as Maren's pose beside it, and that was 0.5 s.
+      for (const c of st.laid) if (c.beats.some((b) => b.beat === "pose")) expect(c.dur, st.key).toBe(LANDS_MS);
       kinds.add(String(kind));
     }
     expect([...kinds]).toEqual(expect.arrayContaining(["follower", "source", "trick"]));

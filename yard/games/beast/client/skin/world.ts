@@ -1,23 +1,7 @@
 import * as THREE from "three";
+import { PLACES, brush, placeInks, randomSource } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
-
-const palettes = [
-  { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },
-  { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
-  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
-  // Nan's block, by the lamp in her cell.
-  { deep: "#21142b", steel: "#6a5262", light: "#ffc46b", signal: "#ff973e", label: "CELL ONE" },
-] as const;
-
-type Palette = (typeof palettes)[number];
-
-function randomSource(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
 
 /**
  * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
@@ -39,55 +23,19 @@ function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
   return paint;
 }
 
-/** The palette of the place a backdrop is of. */
-const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : /block/i.test(backdrop) ? palettes[3] : palettes[0]);
-
 /** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
 type Sign = "place" | "on air" | "none";
 
 /** The wall of a place, painted: 3840 by 1080, or `k` of it. */
 export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
-  const palette = paletteOf(backdrop);
+  const palette = placeInks(backdrop);
   const paint = wallCanvas(k);
   const { deep, steel, light, signal, label } = palette;
-  const outside = palette === palettes[2];
-  const offices = palette === palettes[1];
+  const outside = palette === PLACES[2];
+  const offices = palette === PLACES[1];
   const random = randomSource([...backdrop].reduce((sum, char) => sum * 31 + char.charCodeAt(0) | 0, 17));
   const tau = Math.PI * 2;
-  function rect(left: number, top: number, width: number, height: number, color: string | CanvasGradient) {
-    paint.fillStyle = color;
-    paint.fillRect(left, top, width, height);
-  }
-  function shade(top: number, bottom: number, ...colors: string[]) {
-    const gradient = paint.createLinearGradient(0, top, 0, bottom);
-    colors.forEach((color, index) => gradient.addColorStop(index / (colors.length - 1), color));
-    return gradient;
-  }
-  function glow(left: number, top: number, width: number, height: number, color: string) {
-    paint.save();
-    paint.translate(left, top);
-    paint.scale(width, height);
-    const gradient = paint.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, color.slice(0, 7) + "00");
-    paint.globalCompositeOperation = "lighter";
-    rect(-1, -1, 2, 2, gradient);
-    paint.restore();
-  }
-  function text(value: string, left: number, top: number, size: number, color: string) {
-    paint.fillStyle = color;
-    paint.font = `900 ${size}px Arial, sans-serif`;
-    paint.textAlign = "center";
-    paint.fillText(value, left, top);
-  }
-  function caution(left: number, top: number, width: number, height: number) {
-    paint.save();
-    paint.translate(left, top);
-    rect(0, 0, width, height, deep);
-    paint.transform(1, 0, -0.65, 1, 0, 0);
-    for (let offset = height; offset < width; offset += height * 1.55) rect(offset, 0, height * 0.8, height, signal);
-    paint.restore();
-  }
+  const { rect, shade, glow, text, caution } = brush(paint, palette);
   rect(-1920, 0, 3840, 1080, shade(0, 735, deep, steel, outside ? "#ee856b" : deep));
   if (outside) {
     for (let star = 0; star < 520; star++) rect(random() * 3840 - 1920, random() * 400, 2, 2, "#fff9");
@@ -195,7 +143,7 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
     rect(-240, row, 480, 4, "#020b1866");
     rect(-240, row + 4, 480, 2, "#d4faff13");
   }
-  text(`0${palettes.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
+  text(`0${PLACES.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
   rect(-8, -240, 16, 480, deep);
   rect(-2, -240, 4, 480, light);
   glow(0, 0, 80, 340, light + "64");
@@ -291,7 +239,7 @@ const shafts = `
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
   if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
-  const palette = paletteOf(backdrop);
+  const palette = placeInks(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
@@ -333,7 +281,7 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
       girder(side * offset, 3.84, -3.74, .59, .088, .12, tube).rotation.z = -.35 * side;
       girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
     }
-    if (palette !== palettes[2]) {
+    if (palette !== PLACES[2]) {
       for (const offset of [4.3, 9.1]) {
         girder(offset * side, 3.72, -2.9, .36, .2, 5.4, black);
         girder(offset * side, 3.61, -2.9, .13, .04, 5.16, tube);

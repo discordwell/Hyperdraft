@@ -243,7 +243,7 @@ function castNames(cast: CastRef | null | undefined): string[] {
 /** Every name a case shows over an enemy (rule 146): its slots' and waves' casts, and those its enemies' and Scene's arrivals give. */
 function castsOfCase(game: Game, c: CaseDef): { name: string; enemy: EnemyId }[] {
   const out: { name: string; enemy: EnemyId }[] = [];
-  for (const slot of [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]) for (const name of castNames(slot.cast)) out.push({ name, enemy: slot.enemy });
+  for (const slot of caseSlots(c)) for (const name of castNames(slot.cast)) out.push({ name, enemy: slot.enemy });
   const actors = [...new Set(caseSlots(c).map((s) => s.enemy))].map((id) => game.content.enemies[id]?.pattern.actions ?? []);
   for (const actions of [...actors, c.scene.pattern?.actions ?? []]) {
     for (const a of actions) for (const op of opsIn(a.effect)) if (op.op === "summon") for (const name of castNames(op.cast)) out.push({ name, enemy: op.enemy });

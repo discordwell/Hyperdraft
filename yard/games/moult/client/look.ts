@@ -48,7 +48,7 @@ const PAGE = `
 :root:root { --radius: 2px; --radius-card: 0px; --track-display: 0em; --stroke-hair: 1.5px; }
 h1, h2, h3, .display { text-transform: none; font-weight: 600; letter-spacing: 0; }
 button { text-transform: none; font-weight: 600; letter-spacing: 0; }
-button:active:not(:disabled) { translate: 2px 2px; }
+button:active:not(:disabled) { translate: 0 3px; }
 button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
 [data-region="drawer-settings"] button, [data-region="drawer-settings"] legend, [data-region="page-rules"] button, [data-region="take-out"] button { text-transform: lowercase; display: inline-block; }
 [data-region="drawer-settings"] button::first-letter, [data-region="drawer-settings"] legend::first-letter, [data-region="page-rules"] button::first-letter, [data-region="take-out"] button::first-letter { text-transform: uppercase; }

@@ -15,12 +15,13 @@ import type { Change, EventChoice, EventDef, Outcome } from "../../content/event
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
 import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
-import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth } from "./changes.ts";
+import { actMetal, change, getWord, keepsakesLeft, pickedOut, priceWord, worth } from "./changes.ts";
 import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
 import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
 import { nightDug } from "./dug.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
+import { standsAt } from "./hard-rooms.ts";
 import { kindId } from "./kinds.ts";
 
 /** The events the run has come to (`CourseRun.met`). */
@@ -64,13 +65,13 @@ function canPay(game: Game, run: RunState, r: Json | null, c: Change): boolean {
       return c.n >= 0 || run.gold >= -c.n;
     case "ore":
       return c.n >= 0 || (oreOf(r)[actMetal(game, run)] ?? 0) >= -c.n;
-    case "lose":
-      return cardsOfKind(run, kindId(c.kind)).length > 0;
+    case "picked":
+      return pickedOut(game, run) !== undefined;
     case "raise":
     case "card":
       return true;
     case "keepsake":
-      return keepsakesLeft(game, run).length > 0;
+      return keepsakesLeft(game, run, c).length > 0;
   }
 }
 
@@ -253,14 +254,12 @@ export function gotAt(here: EventHere): readonly Change[] {
   return c === undefined ? [] : (betOf(c)?.[m!.fell ?? 0]?.gets ?? givesOf(c));
 }
 
-/** What was said as the choice taken at an event fell: its own words, or the gamble's way's; null before one is taken. */
+/** What was said as a gamble taken at an event fell; null before one is taken, and for one whose page shows what it gave. */
 export function saidAt(here: EventHere): string | null {
   const m = here.met;
   if (m === null || m.choice === undefined) return null;
   const c = here.def.choices[m.choice];
-  if (c === undefined) return null;
-  const bet = betOf(c);
-  return bet === null ? (c.says ?? null) : (bet[m.fell ?? 0]?.says ?? null);
+  return c === undefined ? null : (betOf(c)?.[m.fell ?? 0]?.says ?? null);
 }
 
 /**
@@ -280,4 +279,5 @@ export const courseHub: HubActs = {
     return night === null ? forgeApply(sim, r, payload) : nightDug(bunkApply(sim, r, payload), night[1] as "sit" | "burn");
   },
   trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
+  stands: (game, run, _r, stop) => standsAt(game, run, stop),
 };

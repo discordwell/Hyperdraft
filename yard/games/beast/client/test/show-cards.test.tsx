@@ -1,6 +1,6 @@
 // The cards round's part 2d on the page (2026-12-22): a dare on bars to spare is seen as bars and "or fewer"; the bars a
 // won dare leaves are up on the next fight's first turn (the bar between fights: run-pages.test.tsx); a card whose Loud its
-// own count makes wears that Loud; the prompt of Jumble Sale says how loud it is with the cards given so far; and The
+// own count makes wears that Loud; the prompt of Down the Chute says how loud it is with the cards given so far; and The
 // Front Row's Block lands with the Hype that brings it.
 
 import { createElement } from "react";
@@ -131,7 +131,7 @@ describe("how loud a card is now", () => {
     expect({ horn: loudNow(o, { card: kindId(k), tier, uid: uidOf(s, k) } as never) ?? 0, words, landed }).toEqual({ horn: loud, words: loud, landed: loud });
   });
 
-  it("Jumble Sale's prompt says its Loud and its draw after each card given", () => {
+  it("Down the Chute's prompt says its Loud and its draw after each card given", () => {
     let s = room([["jumble_sale", 1], ...REST]);
     s = press(s, `play:${uidOf(s, "jumble_sale")}`);
     const said = (x: BeastState): string | undefined => /data-giving="([^"]*)"/.exec(pageOf(x))?.[1];

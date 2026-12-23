@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Director } from "../../src/stage/director.ts";
+import { StageDriver } from "../../src/stage/driver.ts";
 import { HERO, scene, tableEnv } from "./fixture.ts";
 
 const fight = () => scene([{ id: "e1" }, { id: "e2" }]);
@@ -39,6 +40,25 @@ describe("a fight's start on the stage", () => {
     expect(xAt(d, "hero", t)).toBe(HERO.x);
   });
 
+  // Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures.
+  it("comes in once the introduction over it is gone, whoever stood there under it", () => {
+    let now = 0;
+    const clock = { now: () => now } as unknown as ConstructorParameters<typeof StageDriver>[0];
+    const s = new StageDriver(clock, { progress: () => null }, tableEnv()), d = s.director;
+    d.enters = true;
+    s.place(fight(), false, false, true);
+    now = 5000;
+    s.place(fight(), false, false, true);
+    expect(d.present(s.time.now())).toEqual(["e1", "e2", "hero"]);
+    s.place(fight(), false, false);
+    expect(d.present(s.time.now())).toEqual([]);
+    expect(xAt(d, "hero", 5000)).toBeLessThan(0);
+    expect(xAt(d, "e1", 5000)).toBeGreaterThan(1440);
+    now = 10000;
+    s.place(fight(), false, false);
+    expect(d.present(s.time.now())).toEqual(["e1", "e2", "hero"]);
+  });
+
   // Regression (ask T7-presence-walk, the second game's slice, 2026-12-09): a figure stayed present through a walk to a
   // new place, so its plate, intent and statuses jumped there at once while it walked for 0.35 to 0.9 s.
   it("keeps a figure present through what it does in its place, leaves it out on its way to a new one, and drops it once it is gone", () => {
@@ -64,6 +84,44 @@ describe("a fight's start on the stage", () => {
     d.beat({ beat: "attack", who: "hero", at: ["e1"], hits: 1, swing: "blow", weight: "medium" }, 9000, 300);
     d.beat({ beat: "hit", who: "e1", amount: 5, blocked: false, by: "medium" }, 9300, 300);
     for (let t = 9000; t < 11000; t += 16) expect(d.present(t), `at ${t} ms`).toContain("hero");
+  });
+
+  // Regression (filmed in the fourth game, 2026-12-23): at every kill the plates and the intents of the foes who closed up
+  // went out for 0.7 to 1.1 s, for they waited at the new place while the figure walked there.
+  it("says how far a fighter on its way from one place to another still is from it, until it counts as standing there", () => {
+    const d = staged();
+    for (let t = 0; t < 5000; t += 16) {
+      d.present(t);
+      expect(d.away(t).size, "who walks in for the first time brings nothing along").toBe(0);
+    }
+    const old = xAt(d, "e1", 5000);
+    d.place(scene([{ id: "e1", x: 1100 }]), 5000);
+    let left = 1, came = -1;
+    for (let t = 5000; t < 9000; t += 16) {
+      d.prune(t);
+      const away = d.away(t).get("e1"), stands = d.present(t).includes("e1");
+      // Its parts are on their way with it, or stand with it: never neither.
+      expect(away !== undefined, `at ${t} ms`).toBe(!stands);
+      if (away === undefined) {
+        if (came < 0) came = t;
+        continue;
+      }
+      expect(came, "once there it stays").toBe(-1);
+      expect(away.x).toBeCloseTo(xAt(d, "e1", t) - 1100, 6);
+      expect(away.left).toBeCloseTo((xAt(d, "e1", t) - 1100) / (old - 1100), 6);
+      expect(away.left).toBeLessThanOrEqual(left + 1e-9);
+      left = away.left;
+    }
+    expect(came).toBeGreaterThan(5100);
+    expect(left).toBeLessThan(0.1);
+  });
+
+  it("brings nothing along where a figure changes place unseen or at once", () => {
+    const off = staged({ reduced: true });
+    off.present(0);
+    off.place(scene([{ id: "e1", x: 1100 }]), 100);
+    expect(off.away(100).size).toBe(0);
+    expect(off.present(100)).toContain("e1");
   });
 
   it("at motion off stands every figure there at once", () => {

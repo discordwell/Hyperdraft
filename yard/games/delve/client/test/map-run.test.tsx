@@ -14,19 +14,21 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { restedWords } from "../bar.tsx";
 import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
 import { PRESS_TAG, RUN_SEED } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { FRAME, KEY } from "../shape.tsx";
-import { OPEN_REMOVAL, traderLine } from "../stall.tsx";
-import { TAKE_LINE, rewardKind, route, stockLine } from "../views.tsx";
+import { CRUSHER_ART, FRAME, KEY } from "../shape.tsx";
+import { OPEN_REMOVAL } from "../stall.tsx";
+import { TAKE_LINE, goneWords, rewardKind, route, stockLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
+import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -147,9 +149,9 @@ describe("the run's first choice (LN122, LN123)", () => {
 
 describe("the stops of the map that are no fight", () => {
   // A4 r3 (2026-12-19; LN469, LN480): the stop that was Keld's bench, a card for the taking, opens an event drawn from
-  // the act's pool, on its own page: its picture from the voxel models (LN491), its keeper's bust where it has one, and
+  // the act's pool, on its own page: its picture from the voxel models (LN491) and
   // a control for each choice the engine takes, never a fight won.
-  it("draws an event as its own page, its picture and its keeper by it, a control for every choice", () => {
+  it("draws an event as its own page, its picture, a control for every choice", () => {
     const s = frame(FRAME.bench);
     const o = engine.observe(s);
     const ev = o.event;
@@ -159,16 +161,15 @@ describe("the stops of the map that are no fight", () => {
     expect(page).not.toContain("data-won");
     expect(page).toContain(`data-event-art="${ev.id}"`);
     expect(page).toContain(`data-art="event/${ev.id}"`);
-    if (ev.host !== null) expect(page).toContain(`data-host="${ev.host}"`);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
     // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
     expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);
     for (const c of ev.choices) expect(page, c.label).toContain(`data-choice="${html(c.payload)}"`);
   });
 
-  // LN28 (the maintainer): gold had no use; Tansy at the door takes it. 2026-12-22 (BRIEF 5.103): she trades (stall.tsx;
+  // LN28 (the maintainer): gold had no use; the trader's stop takes it. 2026-12-22 (BRIEF 5.103): cards are traded (stall.tsx;
   // trader.test.tsx holds the trade itself).
-  it("draws the trader: what she trades and what she sells, a control for every legal action, and the way out", () => {
+  it("draws the stall: what is traded and what is sold, a control for every legal action, and the way out", () => {
     const s = frame(FRAME.trader);
     const store = storeOf(s);
     expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
@@ -177,9 +178,9 @@ describe("the stops of the map that are no fight", () => {
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     const kinds = new Set(o.legal.map((l) => (l.action.t === "inner" ? l.action.action.t : l.action.t)));
     for (const k of ["tradeCard", "removeCard", "leaveFence"]) expect(kinds).toContain(k);
-    expect(page).toContain(`>${html(traderLine(true, false, false)!)}<`);
-    expect(page).toContain(`data-host="trader"`);
-    expect(page).toContain(`data-art="bust/trader"`);
+    // 2026-12-23, as asked: nobody stands at it and nothing speaks (trader.test.tsx). Its crusher is drawn.
+    expect(page).not.toContain("data-host=");
+    expect(page).toContain(`data-art="${CRUSHER_ART}"`);
     // Every legal action has its control on the page by its gesture, as the frames runner holds it (gfx/run.ts).
     const drawnHere = (at: string): boolean => {
       // A card of the pack is found by its zone and its uid, two marks.
@@ -195,7 +196,7 @@ describe("the stops of the map that are no fight", () => {
     for (const c of [...fence!.cards, ...fence!.secondShelf!]) expect(page, c.card.name).toContain(html(c.card.name));
     for (const c of fence!.secondShelf!) expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    // Each card she would take out is one to pick once her deck is opened, and no card she would not is.
+    // Each card that may go is one to pick once the deck is opened, and no other is.
     expect(page).not.toContain('data-control="pick-out:');
     store.send({ kind: "local", msg: OPEN_REMOVAL });
     expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(removals.length);
@@ -206,7 +207,7 @@ describe("the stops of the map that are no fight", () => {
   // nothing to pay for (core run/fence.ts `leaveIfOneWay`), and the frame "trader-removed", pressed as it is placed, held
   // too little gold for any card after it, so its page was the next fight's: no page showed the card taken out. The
   // frame is placed here as the graphics loop places it, its press included.
-  it("draws the card just taken out, named, in the take-out tile's place", () => {
+  it("draws the card just taken out, named, going down in the crusher", () => {
     const f = frames.find((x) => x.id === FRAME.traderRemoved);
     const pressed = f?.tags.find((t) => t.startsWith(`${PRESS_TAG}:`))?.slice(PRESS_TAG.length + 1);
     if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-removed frame with its press");
@@ -222,7 +223,7 @@ describe("the stops of the map that are no fight", () => {
     const after = pageOf(store);
     expect(after).not.toContain('data-region="take-out"');
     expect(after).toContain(`data-removed="${uid}"`);
-    expect(after).toContain(html(`Tansy took ${name} out of your deck.`));
+    expect(after).toContain(html(goneWords(name).line));
   });
 
   it("places the frame after a trade on her page, one of hers traded for and marked in the pack", () => {
@@ -238,11 +239,7 @@ describe("the stops of the map that are no fight", () => {
   // Regression (G2 r1 p1, looker-rules 7): after the removal, with too little gold for any card, the line still said
   // "Buy a card with gold." over three prices out of reach.
   it("never tells the player to do what the visit no longer allows", () => {
-    expect(traderLine(true, true, true)).toBe("Drag your card onto hers, or press both.");
-    expect(traderLine(false, true, true)).toBe("Buy a card with gold.");
-    expect(traderLine(false, false, true)).toBe("Buy a keepsake with gold.");
-    expect(traderLine(false, false, false)).toBeNull();
-    // The first pack alone, and no gold to go with it: nothing of hers can be had.
+    // The first pack alone, and no gold to go with it: nothing there can be had.
     const s = frame(FRAME.trader);
     const deck = Object.fromEntries(Object.entries(s.inner.run.deck).filter(([, c]) => game.content.cards[c.card]!.rarity === "starter"));
     const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10, deck } } } as DelveState;
@@ -268,7 +265,8 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(storeOf(r.state));
     const own = page.slice(page.indexOf('data-zone="own"'), page.indexOf('data-zone="keepsakes"'));
     expect(own.split('data-stock="sold"').length - 1).toBe(1);
-    expect(own.split("data-sold-mark").length - 1).toBe(1);
+    expect(own.split("data-empty").length - 1).toBe(1);
+    expect(own.split("data-card-uid=").length - 1).toBe(1);
     expect(own).toContain(html(stockLine("sold", stock[0]!.price, 0)));
     expect(own.split('data-stock="short"').length - 1).toBe(1);
     expect(own).toContain(html(stockLine("short", stock[1]!.price, 0)));
@@ -314,7 +312,8 @@ type RestAt = { readonly board: DelveState; readonly key: ActionKey; readonly to
 /**
  * The first bunk a quick player's run could come to, Wren short of health: as met, a night asleep goes straight
  * on into the act's middle fight (a row of one); with ore for the forge's raise, it comes back to the run page, which
- * the raise keeps open (core run/days.ts `startDay`).
+ * the raise keeps open (core run/days.ts `startDay`). The ore is of every act's metal: a quick player's first such bunk
+ * may be in Act 2, where a deck at its second tier is raised with that act's metal and Act 1's buys nothing.
  */
 const RESTS: readonly RestAt[] = (() => {
   let at: DelveState | null = null;
@@ -335,13 +334,15 @@ const RESTS: readonly RestAt[] = (() => {
   const run = found.inner.run;
   const key = nightsAt(engine.observe(found))!.sleep;
   const course = (run.mech?.["course"] ?? {}) as { readonly ore?: Readonly<Record<string, number>> };
-  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
+  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: Object.fromEntries(courseTuning(game).seamMetal.map((m) => [m, 60])) } } } } } as DelveState;
   const to = (board: DelveState): string => {
     const r = engine.step(board, key);
     if (!r.ok) throw new Error(r.reason);
     return r.state.inner.screen.screen;
   };
-  return [found, rich].map((board) => ({ board, key, to: to(board) }));
+  // The run comes to it with whatever its events gave: with no ore and no raise owed, the forge offers nothing.
+  const poor: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: {}, free: 0 } } } } } as DelveState;
+  return [poor, rich].map((board) => ({ board, key, to: to(board) }));
 })();
 
 describe("a rest (A1 r2 verifier finding 5)", () => {
@@ -551,24 +552,19 @@ describe("uninterrupted play", () => {
 
 describe("a boss's opening line (LN46, LN162)", () => {
   it("is said as its fight opens, and goes with the player's first Work", () => {
-    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
-    const s = frame(FRAME.bossWay);
-    const [boss] = travels(s);
-    expect(travels(s)).toHaveLength(1);
-    const r = engine.step(s, boss!.key);
-    if (!r.ok) throw new Error(r.reason);
-    const fight = engine.observe(r.state).inner.screen;
+    const s = masonSpeaks(frame(FRAME.bossWay));
+    const fight = engine.observe(s).inner.screen;
     if (fight.view !== "encounter") throw new Error("no boss fight");
     const line = fight.stage.line!;
     expect(line).not.toBeNull();
-    const page = pageOf(storeOf(r.state));
+    const page = pageOf(storeOf(s));
     const at = page.indexOf("data-stage-line");
     expect(at).toBeGreaterThan(0);
     const caption = page.slice(at, page.indexOf("</div>", at));
     expect(caption).toContain(html(line.says));
     expect(caption).toContain(html(line.name));
     // The first Work is the player's next action: the stage holds no line after it.
-    const w = engine.step(r.state, KEY.work);
+    const w = engine.step(s, KEY.work);
     if (!w.ok) throw new Error(w.reason);
     if (w.state.inner.screen.screen === "encounter") expect(pageOf(storeOf(w.state))).not.toContain("data-stage-line");
   });
@@ -577,10 +573,8 @@ describe("a boss's opening line (LN46, LN162)", () => {
   // their previews under it, since only the Work cleared it in core. It goes at the player's first action, a lay among
   // them, and stays gone; and it goes by itself after a few seconds (fight.tsx `STAGE_LINE_MS`).
   it("goes at the player's first lay too, and does not come back when the lay is taken back", () => {
-    const s = frame(FRAME.bossWay);
-    const store = storeOf(s);
+    const store = storeOf(masonSpeaks(frame(FRAME.bossWay)));
     const legal = () => store.obs()!.legal;
-    press(store, travels(s)[0]!.key);
     expect(pageOf(store)).toContain("data-stage-line");
     const lay = legal().find((l) => l.action.t === "lay")!;
     press(store, lay.key);

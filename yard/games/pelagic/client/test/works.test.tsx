@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { HAND_MOVES } from "../../../../packages/shell/src/ui/hand/way.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
@@ -20,6 +21,7 @@ import { poured, sourcesAt } from "../pool.tsx";
 import { layoutFor } from "../table.tsx";
 import { purseOf } from "../told.ts";
 import { NO_DRAFT } from "../turn.tsx";
+import { COMES } from "../works.ts";
 import type { Told } from "./told.ts";
 import { DESK, modelOf, tell } from "./told.ts";
 
@@ -40,12 +42,17 @@ function playedOn(before: PgState, card: number | ActionKey, at: "hunter" | "kin
 }
 
 type Stood = { readonly event: GameEvent | null; readonly at: number; readonly board: Board; readonly purse: FallView };
-/** The page's numbers as each cue of the step starts, the first before any. */
-function stood(t: Told): readonly Stood[] {
+const laidOf = (t: Told) => {
   const r = engine.step(t.before, t.key);
   if (!r.ok) throw new Error(t.key);
-  const [m, before, obs] = [modelOf(t.before), engine.observe(t.before), engine.observe(r.state)];
-  const { cues: laid } = layoutReplay<Shape>(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0 } }, "normal");
+  const [before, obs] = [engine.observe(t.before), engine.observe(r.state)];
+  // The shell's own time for a card played out of the hand (ui/hand/way.ts `HAND_MOVES`).
+  return { before, obs, laid: layoutReplay<Shape>(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0, plays: () => HAND_MOVES.plays } }, "normal").cues };
+};
+/** The page's numbers as each cue of the step starts, the first before any. */
+function stood(t: Told): readonly Stood[] {
+  const m = modelOf(t.before);
+  const { before, obs, laid } = laidOf(t);
   const now = (view: Model["view"], event: GameEvent | null, at: number): Stood => {
     const at_ = { ...m, obs, shown: before, view, shell: { ...m.shell, replayKind: "own" as const } };
     return { event, at, board: boardOf(at_)!, purse: purseOf(at_, mechOf(before)!.fall) };
@@ -111,6 +118,45 @@ describe("a number", () => {
   });
 });
 
+describe("her ink", () => {
+  const ink = (colour: "glow" | "drift" | "heat", hand = ["nip"]): Told => played({ hand, health: 60 } as Setting, inkKey(hand.map((_, i) => ({ card: i + 1, colour }))));
+  type Own = { readonly beat: "own"; readonly move: string; readonly who: string; readonly to?: string; readonly n?: number };
+
+  // Regression (the film of 2026-12-23): what an ink was made of flew to the spent pile out of the hand, where it was no more.
+  it("is told the cards that go into it, and none of them leaves the hand by itself", () => {
+    const beats = laidOf(ink("heat")).laid.flatMap((c) => c.beats);
+    expect(beats.flatMap((b) => (b.beat === "own" && b.move === "ink" ? [b.to] : []))).toEqual(["1:heat"]);
+    expect(beats.filter((b) => b.beat === "card" || b.beat === "pose")).toEqual([]);
+  });
+
+  // Regression (the film of 2026-12-23): the kin that died of it fell first, one after another, and the hunter's number stood 500 ms before its health fell.
+  it("burns all at once, and what dies of it dies together", () => {
+    const t = ink("heat");
+    const all = stood(t);
+    const { laid } = laidOf(t);
+    const at = (is: (b: Own) => boolean): readonly number[] => laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && is(b as Own) ? [c.at] : [])));
+    const [burnt, died] = [at((b) => b.move === "scald"), at((b) => b.move === "die")];
+    // The hunter, and each of its kin, which all die of it.
+    expect(burnt.length).toBeGreaterThan(2);
+    expect([new Set(burnt).size, died.length, new Set(died).size]).toEqual([1, burnt.length - 1, 1]);
+    const was = all[0]!.board.hunter!.hp;
+    expect(all.find((x) => x.board.hunter!.hp < was)!.at).toBe(burnt[0]);
+  });
+
+  // Regression (the film of 2026-12-23): the ghost stood in its place from the moment the card was given to Maren.
+  it("draws together into its ghost, which is not there before", () => {
+    const t = ink("drift");
+    const ghost = FIG.follower(mechOf(engine.observe(t.after))!.fall.followers.at(-1)!.id);
+    const seen: boolean[] = [];
+    const { s } = tell(t, 1, (x) => {
+      const a = x.actor(ghost);
+      seen.push(a !== undefined && !a.out);
+    }, undefined, { x: 380, y: 190 })!;
+    expect([seen[0], seen.at(-1)]).toEqual([false, true]);
+    expect(s.actor(ghost)!.gone).toBe(false);
+  });
+});
+
 describe("what a card of hers throws", () => {
   const SHARK: Setting = { hand: ["nip", "jet", "scald-them", "nip"], health: 60 } as Setting;
 
@@ -140,6 +186,38 @@ describe("what a card of hers throws", () => {
       expect(Math.hypot(hit.x - 1440, hit.y - y), how).toBeLessThan(20);
       expect(Math.hypot(number.x - 1440, number.y - y), how).toBeLessThan(60);
       for (let i = 0; i < 140; i++) s.step(0.016);
+    }
+  });
+
+  const FISH: Setting = { hand: ["punch", "grab", "cannonball", "nip"], floor: ["grouper", "krill"], health: 60 } as Setting;
+  const id = (t: Told): number => mechOf(engine.observe(t.before))!.fall.followers[0]!.id;
+  const fish = (card: number): Told => {
+    const before = played(FISH, 4, "hunter").before;
+    return playedOn(before, `play:${card}>f${mechOf(engine.observe(before))!.fall.followers[0]!.id}` as ActionKey, null);
+  };
+
+  it("sends one of hers on its way by the fist in its back, holds whom one strikes, and hurls one", () => {
+    const [punch, grab, ball] = [fish(1), played(FISH, 2, "kin"), fish(3)];
+    const beats = (t: Told): readonly (readonly [string, number])[] => laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" ? [[`${b.move}${b.move === "works" ? ` ${b.to!.split(">")[0]}` : ""}`, c.at] as const] : [])));
+    const when = (t: Told, move: string): number => beats(t).find(([m]) => m === move)![1];
+    expect(when(punch, "works knocks")).toBe(0);
+    expect(when(punch, "meets")).toBeLessThan(when(punch, "lunge"));
+    // It sets out while her arm is on its way, and is there when that has hold.
+    expect(when(grab, "works holds")).toBe(0);
+    expect([when(grab, "lunge") < COMES.holds, when(grab, "land") > COMES.holds]).toEqual([true, true]);
+    expect([when(ball, "works hurls"), when(ball, "meets")]).toEqual([0, COMES.hurls]);
+    expect(beats(ball).filter(([m]) => m === "join").length).toBe(2);
+  });
+
+  it("leaves neither her arm nor the one it hurled in the water, at its own pace and hurried", () => {
+    for (const t of [fish(1), played(FISH, 2, "hunter"), played(FISH, 2, "kin"), fish(3)]) for (const speed of [1, 4]) {
+      let most = 0;
+      const { s } = tell(t, speed, (x) => (most = Math.max(most, x.works.all.length)))!;
+      expect(most, `${t.key} at ${speed}`).toBeGreaterThan(0);
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      expect(s.works.all, `${t.key} at ${speed}`).toEqual([]);
+      const gone = s.actor(FIG.follower(id(t)));
+      expect(gone === undefined || gone.gone, `${t.key} at ${speed}`).toBe(t.key.startsWith("play:3"));
     }
   });
 

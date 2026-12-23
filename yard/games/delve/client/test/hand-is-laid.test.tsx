@@ -14,16 +14,16 @@ import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { BLINDED } from "../../content/statuses.ts";
 import { cardData } from "../../mechanics/course/data.ts";
-import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
+import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { rowFace } from "../course.tsx";
+import { laidWords, rowFace } from "../course.tsx";
 import { nextFace } from "../peek.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import type { DelveObs } from "../shape.tsx";
-import { faceOf, liftWords, withoutWidth } from "../table.tsx";
+import { faceOf, fireMarks, liftWords, withoutWidth } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { upgradesOf } from "../wiki.tsx";
 
@@ -53,14 +53,14 @@ const view = (o: Observation, k: KindKey): CardFaceView & { readonly uid: number
 };
 
 /** The face of `k` in the hand and laid alone on the second block (what one block alone adds, Plumb Line's and Double Hook's on the first, is the preview's). */
-function both(s: GameState, k: KindKey): { readonly hand: string; readonly laid: string; readonly handWords: string; readonly laidWords: string } {
+function both(s: GameState, k: KindKey): { readonly hand: string; readonly laid: string; readonly handWords: string; readonly laidWords: string; /** How often the Work fires it, and all its tooltip says once laid. */ readonly fires: number; readonly tip: string } {
   const inner = observe(game, s);
   const c = view(inner, k);
   const row = [{ uid: c.uid, at: 1 }];
   const hand = faceOf(c, c.uid, inner);
-  const laid = rowFace({ inner, row, turn: turnOf(game, s, row) } as unknown as DelveObs, c.uid)!;
-  // Rise is in the hits a laid card deals, and in a sentence of its own in the hand.
-  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, handWords: hand.said.line.replace(/ Your Rise adds \d+ to each hit\./, ""), laidWords: laid.said.line };
+  const o = { inner, row, turn: turnOf(game, s, row) } as unknown as DelveObs;
+  const laid = rowFace(o, c.uid)!;
+  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
 }
 
 const tierOf = (line: string): number => Number(/\{glyph:tier\}(\d+)/.exec(line)?.[1]);
@@ -74,11 +74,26 @@ describe("a card in the hand says what it says laid on an empty course", () => {
     // The cards whose two faces say one thing with no keepsake held: the others count something the Work alone knows.
     const same = tiers.filter(([k, tier]) => ((f) => f.hand === f.laid && f.handWords === f.laidWords)(both(fight([[k, tier]], []), k)));
     expect(new Set(same.map(([k]) => k)).size, "most cards say one thing").toBeGreaterThanOrEqual(5);
+    const again = new Set<string>();
     for (const relic of RELICS)
       for (const [k, tier] of same) {
-        const f = both(fight([[k, tier]], [relic]), k);
-        expect([f.hand, f.handWords], `${k} at tier ${tier} under ${relic}`).toEqual([f.laid, f.laidWords]);
+        const f = both(fight([[k, tier]], [relic]), k), at = `${k} at tier ${tier} under ${relic}`;
+        // The hand cannot know which edge of a Work comes first, which Forge Bellows fire once more: laid, the sign counts
+        // both fires, and the words say there are two.
+        if (f.fires <= 1) expect([f.hand, f.handWords], at).toEqual([f.laid, f.laidWords]);
+        else expect([again.add(relic).size, f.tip.includes(` This Work fires it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);
       }
+    expect([...again]).toEqual([kept("bellows")]);
+  });
+
+  // Regression (2026-12-23): the gloves' 1 was on the sign of a laid card and in no word of it, and nowhere in the hand.
+  it("what is added to each hit is in its number and in a sentence of its own, laid or not", () => {
+    for (const [key, words, n] of [["masongloves", `Your keepsakes add ${KEEP.masongloves.hits} to each hit.`, KEEP.masongloves.hits], ["gloves", `Your Rise adds ${KEEP.gloves.rise} to each hit.`, KEEP.gloves.rise]] as const) {
+      const bare = both(fight([["pick", 1]], []), "pick"), f = both(fight([["pick", 1]], [kept(key)]), "pick");
+      const hit = (line: string): number => Number(/\{glyph:hit\}(\d+)/.exec(line)![1]);
+      expect([hit(f.hand), hit(f.laid)], key).toEqual([hit(bare.hand) + n, hit(bare.laid) + n]);
+      expect([f.handWords.includes(words), f.laidWords.includes(words), bare.handWords.includes("to each hit")], key).toEqual([true, true, false]);
+    }
   });
 
   it("its tier, for the whole pool, under each keepsake that lifts one, and says why", () => {

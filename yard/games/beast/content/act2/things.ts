@@ -186,13 +186,14 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // 40 turns it came no play kept its loss to 5. So it is said a whole turn ahead, as the first blows of Act 1 are.
   // At those runs' own doors, four shuffles each, he costs who comes in with 45 health or more 15 where he cost 21, and
   // ends none of 60 fights where he ended 8. Under 45 he ends 15 of 72 where he ended 27.
-  // 2026-12-23, his place behind a card of the hand (mechanics/cage/foes/scp_106.ts): each of his hits 2 more (7, 4 twice,
-  // 14 and 9 before), for the card he is behind frightens him twice and he goes in sooner, after 4.8 turns where it took
-  // 6.5. On 24 doors of real Hard runs at 45 health or more a careful player loses 13 to him, 12 before, and no run.
+  // 2026-12-23, his place behind a card of the hand (mechanics/cage/foes/scp_106.ts): his hits 12, 8 twice, 21 and 14 (7, 4 twice,
+  // 14 and 9 before), for the card he is behind frightens him three times over and he goes in sooner, after 4 turns where
+  // it took 6.5. On 24 doors of real Hard runs at 45 health or more a careful player loses 14 to him, 12 before, and no
+  // run, and one who never looks where he stands loses 22 and two runs of the 24.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
-    opener: [rots("Out of the Wall", "reach", 9, 1, 2)],
-    moves: [rots("Corrode", "reach", 6, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 16, 1, 2)), rots("Rot the Bars", "reach", 11, 1, 4)],
+    opener: [rots("Out of the Wall", "reach", 12, 1, 2)],
+    moves: [rots("Corrode", "reach", 8, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 21, 1, 2)), rots("Rot the Bars", "reach", 14, 1, 4)],
   },
   // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
   // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).

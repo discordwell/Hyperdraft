@@ -189,7 +189,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
   if ("limb" in x) return waits("limb", x.limb, `Walk into ${starts(x.lasts)} ${x.limb === 1 ? "a limb" : `${x.limb} limbs`} short`);
   if ("holds" in x) return waits("holds", x.holds, `Your shell holds ${x.holds} ${cost ? "less" : "more"} ${inFights(x.lasts)}`);
   if ("might" in x) return waits("might", x.might, `Walk into ${starts(x.lasts)} with ${x.might} Might`);
-  if ("stands" in x) return waits("cast", x.stands, `A cast with ${x.stands} Shell in it stands in front of you as ${starts(x.lasts)} ${begins}`);
+  if ("stands" in x) return waits("cast", x.stands, `A cast in front of you takes the first ${x.stands} damage ${typeof x.lasts === "number" && x.lasts > 1 ? `in each of your next ${x.lasts} fights` : inFights(x.lasts)}`);
   if ("foesWear" in x) return waits("shell", x.foesWear, `Every foe wears ${x.foesWear} Shell as ${starts(x.lasts)} ${begins}`);
   if ("foesMight" in x) return waits("might", x.foesMight, `Every foe has ${x.foesMight} Might ${inFights(x.lasts)}`);
   if ("foesCracked" in x) return waits("cracked", x.foesCracked, `Every foe starts ${starts(x.lasts)} Cracked ${x.foesCracked}`);

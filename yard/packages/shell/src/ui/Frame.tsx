@@ -56,7 +56,7 @@ export const inWindow = (target: EventTarget | null): boolean => target instance
 export type ScenePicture = { readonly picture: string | null; readonly lines: readonly Said[]; readonly front?: ReactNode };
 
 /** How long a picture of a scene takes to come in, by motion level; none at off (the intro's). */
-const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
+export const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
 
 /**
  * A scene the run plays as it comes to a row of its map (core content `MapRules.scenes`), drawn over the page in the

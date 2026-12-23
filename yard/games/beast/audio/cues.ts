@@ -14,25 +14,29 @@
 // `BeastSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, BedAt, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
-import type { CageEvent } from "../mechanics/types.ts";
+import { signIn } from "../mechanics/cage/foes/forecast.ts";
+import type { CageEvent, SignKind } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import type { ScriptHeard } from "../client/shape.tsx";
+import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // The hand
-  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent",
+  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
-  "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
+  "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
-  "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -43,8 +47,16 @@ export const SOUNDS = [
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
+  // What is done at a stop, asked for by its own beats (client/stops.ts)
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
+  // SCP-3125's room: the star, what comes out of it, and what lets go at the end
+  "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
+  // How one page becomes the next
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
+  // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
+  "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
-  "ui.full", "ui.dud",
+  "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -61,9 +73,10 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardMoved: "picked",
   shuffled: ["card.shuffle"],
   cardGained: ["card.gain"],
-  cardRemoved: ["card.remove"],
-  // A card's better face: Ruth reads him its page in a Rest room (story 12).
-  cardUpgraded: ["card.better"],
+  // Asked for by its beat (client/beats.tsx), for a stop has its own: the machine's chute shuts on it (client/stops.ts).
+  cardRemoved: "silent",
+  // By its beat too: in a Rest room Ruth reads him its page, and stamps it (story 12).
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
   hp: "picked",
@@ -82,7 +95,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   encounterEnded: "picked",
   runEnded: "picked",
   gold: "picked",
-  relic: ["trophy.take"],
+  // By its beat: heard as it is in the bar.
+  relic: "silent",
   triggered: ["trophy.wake"],
   // A new day on the floor's plan: he chalks it.
   day: ["day.chalk"],
@@ -143,8 +157,8 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
-  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
-  sign: "thing.runs",
+  // A thing's own rule at work, each kind by what it does (`SIGN_SOUND`); this one for a sign that says no kind.
+  sign: "status.other",
   // Heard as the door hits, 0.3 s on, on the cue its cell falls shut by (`slam`). It was heard as he set off for the door
   // (2026-12-22).
   shut: null,
@@ -164,7 +178,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   power: "show.power",
   megaphone: "show.megaphone",
   louder: "show.louder",
-  taken: "bars.taken",
+  // Heard as the cell is carried off with them (client/door.tsx `CellGoes`): it was heard on the click (2026-12-23).
+  taken: null,
   // A4 r3 (the integrator; LN704): a thing getting out breaks bars with its hit, where a burst took every bar at once.
   breaks: "bars.broken",
   // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
@@ -174,9 +189,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   // The ones asleep in the cage, up at once.
   woken: "thing.found",
-  paid: "cash.register",
-  paidMixed: "cash.double",
-  paidRungs: "cash.register",
+  // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
+  paid: null,
+  paidMixed: null,
+  paidRungs: null,
   // A card word that did nothing: a dud.
   idle: "ui.dud",
   // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.
@@ -194,14 +210,16 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
-  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
-  // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
-  unlocked: "keys.jingle",
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys are heard in his cell as it stands, and its
+  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and the spiders
+  // fading are heard as their own beats (the arrival, the captions).
+  unlocked: "gate.changes",
   // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
   // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
   watched: "thing.prized", fell: "thing.prized",
   faced: "thing.lunge",
   entered: null,
+  // Each line of the script is heard as it is drawn (client/script-stage.tsx), and those the replay waits for on their beats (`lineSound`).
   script: null,
   derealized: null,
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
@@ -211,6 +229,36 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // 2026-12-22: a key hung on his ring is one small clink, and one turned is the whole ring.
   keyHung: "keys.clink",
   keyTurned: "keys.jingle",
+};
+
+/** What is heard of the last room's lines (client/script-stage.tsx). */
+export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter", sends: "term.sends" };
+
+/**
+ * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
+ * a thing that only wound up for its next turn too (2026-12-23).
+ */
+export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
+  // On its feet: out of the cage, into it, or in front of another.
+  slips: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
+  // It gathers itself: for a blow to come, or for good.
+  winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
+  // It goes for him.
+  rams: "thing.lunge", cuts: "thing.lunge", barks: "thing.lunge",
+  // More Fright than it can hold, or gone from it.
+  overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
+  // The cards it takes, hands back and changes.
+  takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
+  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", halves: "bars.cut",
+  // The bars and the cells.
+  noBars: "bars.down", burns: "bars.broken",
+  // The noise, eaten.
+  eatsInside: "show.hush", eatsOutside: "show.hush",
+  comesUp: "thing.found", tomorrow: "status.counted",
+  // A small mark, made.
+  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other", sinks: "status.other",
+  ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
 /**
@@ -238,6 +286,13 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
 
 /** The pack's bosses, by enemy id. The client adds what it draws beyond the pack (its fixture's later bosses). */
 export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.enemies).filter((e) => e.role === "boss").map((e) => e.id as string));
+
+/**
+ * What comes in the last fight by a move of its own, by its id: into SCP-3125's room (client/skin/room-acts.ts; their going
+ * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
+ * through it, which he goes before what is in there is seen.
+ */
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {
@@ -280,11 +335,14 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "status":
       return e.delta > 0 ? statusSound(e.status) : null;
     case "mech":
-      if (e.by === CAGE) return own(CAGE_SOUND, e.ev);
+      if (e.by === CAGE) {
+        const sign = signIn(e);
+        return sign === null ? own(CAGE_SOUND, e.ev) : SIGN_SOUND[sign.kind];
+      }
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      return bosses.has(e.def) ? "thing.arrive.boss" : "thing.arrive";
+      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
@@ -294,7 +352,8 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
-      return e.delta > 0 ? "coins.in" : e.delta < 0 ? "coins.out" : null;
+      // By its beat (client/beats.tsx `PAYS`): behind the till, where a fight paid it, and as the machine takes his coin.
+      return null;
     default:
       return null;
   }
@@ -302,12 +361,33 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
 
 /**
  * The sound of a beat, for the cues no event voices (the shell plays a beat's sound only where the cue's event names
- * none): his wind-up as a play's scare starts, a clown's horn, and a thing's lunge as its move starts. `hero` is the
+ * none): his leap as a play's scare starts (his horn is on its contact, client/beats.tsx), and a thing's lunge as its move starts. `hero` is the
  * client's figure for him (client/shape.tsx `HERO`).
  */
 export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
-  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
+  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.leaps" : "thing.lunge") : null);
 }
+
+/**
+ * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card up off the table and
+ * back in its place, a control pressed, and one that takes no press now. What a press then does has its own cues.
+ */
+export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
+  if (what === "over") return null;
+  if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
+  return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
+}
+
+/** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
+export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { readonly sound: BeastSound }>> = {
+  swing: { sound: "turn.swing" },
+  back: { sound: "turn.swing", rate: 0.92 },
+  shutter: { sound: "turn.shutter" },
+  lights: { sound: "turn.lights" },
+  opens: { sound: "turn.opens" },
+  falls: { sound: "turn.falls" },
+  shuts: { sound: "turn.shuts" },
+};
 
 // ---- the beds ------------------------------------------------------------------------------------------------------
 

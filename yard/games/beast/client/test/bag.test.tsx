@@ -71,7 +71,7 @@ beforeAll(() => {
   }
 }, 300_000);
 
-const SAID = '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."';
+const SAID = "The Doorman, your last fight, lets 25 cards in free. Each one over makes every hit of his 1 harder.";
 
 describe("the bag's figures", () => {
   it("counts the free cards while they last, then what the rest put on his hits", () => {
@@ -88,12 +88,12 @@ describe("the bag's figures", () => {
 });
 
 describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
-  it("is said by him on the run's first card, before any is taken, and on its first map, and not after", () => {
-    expect(pageOf(at.first!, size).text).toContain(`The Doorman, your last fight: ${SAID} 10 → 11 of 25 free`);
+  it("is said in a sentence on the run's first card, before any is taken, and on its first map, and not after", () => {
+    expect(pageOf(at.first!, size).text).toContain(`${SAID} 10 → 11 of 25 free`);
     // The desk's plan drops its key and its note while a scene plays over it, so the scene is gone through first.
     const past = (store: Store<Shape>): void => void Array.from({ length: 12 }, () => store.send({ kind: "local", msg: { t: "scene" } } as never));
-    expect(pageOf(at.map!, size, past).text).toContain(`The Doorman, your last fight: ${SAID}`);
-    expect(pageOf(at.later!, size).text).not.toContain("with my compliments");
+    expect(pageOf(at.map!, size, past).text).toContain(SAID);
+    expect(pageOf(at.later!, size).text).not.toContain("lets 25 cards in free");
   });
 
   it("stands beside the cards won and the cards for sale, and in the deck's count", () => {

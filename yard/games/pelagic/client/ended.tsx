@@ -16,6 +16,7 @@ import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { Catch, DepthItem, Health, Keepsakes, depthName, healthOf } from "./bar.tsx";
+import { DARK_WATER } from "./ends.ts";
 import { layerOf } from "./grid.tsx";
 import { ScenePage, Strip } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
@@ -27,7 +28,7 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => ({ wher
 const beaterOf = (o: PgObs): Beater | null => (o.beatBy === null ? null : { foe: o.beatBy, name: game.content.enemies[o.beatBy as EnemyId]?.name ?? "" });
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
-export const WON_PICTURE = ART.ending("won");
+export const WON_PICTURE = ART.won;
 
 /** What the ending says in words: how the run ended (2026-12-20: the lost page said nothing of the loss). */
 export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran out. The run is over." } as const;
@@ -126,7 +127,7 @@ function Lost(props: Page) {
     </div>
   );
   return (
-    <div data-region="ending" data-result="lost" style={{ position: "absolute", inset: 0, background: "var(--ink)" }}>
+    <div data-region="ending" data-result="lost" style={{ position: "absolute", inset: 0, background: DARK_WATER }}>
       <style>{DRESS}</style>
       {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w, h: phone ? h - foot : h }} inside={{ x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad }} level={level} ended={{ by: beaterOf(o) }} />}
       {phone && gang}

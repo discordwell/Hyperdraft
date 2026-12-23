@@ -33,7 +33,7 @@ const SIZES = {
   phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, widest: 104, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
-/** The least size a card's words are drawn at on a desk while its picture has height to give them, in design px. */
+/** The least size a card's words are drawn at on a desk, whatever it costs its picture, in design px. */
 export const HAND_WORDS = 14;
 
 /** The form a box is laid out for. */

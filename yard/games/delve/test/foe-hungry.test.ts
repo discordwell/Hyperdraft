@@ -12,6 +12,7 @@ import { dataFn } from "../mechanics/course/data.ts";
 import { fedCount, lightsLit } from "../mechanics/course/ops/counts.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { takeLight } from "../mechanics/course/ops/lights.ts";
+import { alone } from "./helpers/alone.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import { bareTurn } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
@@ -108,7 +109,7 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
   });
 
   it("a Dry Fountain, the design's first turn, with two lights lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, eats the Lampstone and grabs for 14", () => {
-    const f = foeFight([{ key: "household", full: 100 }, { ...EATER, full: 155 }], [{ kind: "lightroom", tier: 2 }, "lamp", { kind: "ineyes", tier: 3 }, null, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
+    const f = foeFight([{ key: "household", full: 100 }, { ...EATER, full: 155 }], [{ kind: "lightroom", tier: 2 }, "lamp", null, { kind: "ineyes", tier: 3 }, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
       hard: true,
       before: (_es, c) => void c.built.push(...[9001, 9002].map((uid) => ({ uid, card: kindId("lamp"), tier: 1 as const, at: -1, width: 0 as const, health: 0, flat: false, n: 0 }))),
     });
@@ -127,7 +128,7 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
   // 2026-12-22 (the first turn): both at once were 28 on turn one with nothing laid.
   it("in Lamp-eaters, where two stand together, the second sits turn one out; from then each strikes half as hard, on its head as it lands, and the one left standing goes on so", () => {
     const heads = (difficulty: "regular" | "hard", deck: "lamp" | "brace") => {
-      const opens = encounterState(game, { caseId: act3FightId(17), difficulty, soured: false, deck: [{ card: kindId(deck), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+      const opens = alone(encounterState(game, { caseId: act3FightId(17), difficulty, soured: false, deck: [{ card: kindId(deck), upgraded: false }], relics: [], flags: [], hp: 70 }, 7));
       const s = bareTurn(opens);
       const f = { ...fight([]), s, payload: deck === "lamp" ? `${read(s, game).enc.piles.hand[0]!.uid}@0` : "", foes: read(s, game).enc.enemies.map((e) => e.uid as number) };
       const t = asShown(f);
@@ -137,12 +138,12 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     const hard = heads("hard", "brace");
     expect(hard).toMatchObject({ first: 14, said: ["Grasp 7x2 (reaches past your walls)", "Reach 14 (reaches past your walls)"], lost: 28 });
     expect(heads("hard", "lamp")).toMatchObject({ said: ["Feed: 7 damage (reaches past your walls) and eats your newest light", "Reach 14 (reaches past your walls)"], lost: 21 });
-    const alone = { ...hard.f, s: edit(hard.f.s, (es) => void defeatEnemies(es, [hard.f.foes[0]! as EnemyUid], "killed"), game) };
-    expect(asShown(alone).lost).toBe(14);
+    const one = { ...hard.f, s: edit(hard.f.s, (es) => void defeatEnemies(es, [hard.f.foes[0]! as EnemyUid], "killed"), game) };
+    expect(asShown(one).lost).toBe(14);
   });
 
   it("Lamp-eaters, saved when the second came after the first, goes on: with the first felled the room is cleared", () => {
-    const s = encounterState(game, { caseId: act3FightId(17), difficulty: "hard", soured: false, deck: [{ card: kindId("pick"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+    const s = alone(encounterState(game, { caseId: act3FightId(17), difficulty: "hard", soured: false, deck: [{ card: kindId("pick"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7));
     expect(read(s, game).enc.enemies.map((e) => e.enemy)).toEqual(["delve_hungry", "delve_hungry"]);
     const old = edit(s, (es) => void (es.enc.enemies.splice(1), (es.enc.enemies[0]!.hp = 1), es.enc.waves.push({ came: 0, due: null })), game);
     expect(observe(game, old).screen.view).toBe("encounter");

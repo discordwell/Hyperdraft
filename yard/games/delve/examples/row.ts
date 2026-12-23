@@ -324,23 +324,18 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.behind -----------------------------------------------------------------------------------------------
   {
     id: "behind",
-    title: "On Hard, from the third turn on, half of a blow comes from behind Wren: her Guard meets it, her wall takes the other half, and until then the wall took it all",
+    title: "On Hard, from the second turn on, half of each blow comes from behind Wren: her Guard meets it, her wall takes the other half, and on turn one the wall took it all",
     teaches: [],
-    // The Stair Watch alone in the caves: a Strike of 20, another, Hold the Stair, and a Strike of 24.
+    // A Stair Watch in the caves: a Strike of 22, and then another.
     setup: fight(11, [card("Wall", "wall", 4), card("Brace", "brace")], { difficulty: "hard", act: 2 }),
     script: [
-      { expect: [seen("behind.boards", 2)] },
-      // Turn 1: 20 on the wall.
+      { expect: [seen("behind.boards", 1)] },
+      // Turn 1: 22 on the wall.
       work("{Wall}@0"),
-      { expect: [{ check: "hp", is: 70 }, seen("behind.boards", 1)] },
-      // Turn 2: 20 on the wall again.
-      work(""),
       { expect: [{ check: "hp", is: 70 }, seen("behind.boards", 0)] },
-      // Turn 3: he holds the stair.
-      work(""),
-      // Turn 4: 12 of the 24 come from behind, 6 of them on her Guard; the other 12 are the wall's.
+      // Turn 2: 11 of the 22 come from behind, 6 of them on her Guard; the other half is the wall's.
       work("{Brace}@2"),
-      { expect: [{ check: "hp", is: 64 }, events("fired:4@0/Wall", "mended:24@0/Wall", "fired:1@2/Brace", "behind:12", "walled:12@0/Wall", "sign:1@0")] },
+      { expect: [{ check: "hp", is: 65 }, events("fired:4@0/Wall", "mended:24@0/Wall", "fired:1@2/Brace", "behind:11", "walled:11@0/Wall", "sign:1@2")] },
     ],
   },
 

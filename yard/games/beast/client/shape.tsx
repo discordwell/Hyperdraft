@@ -109,6 +109,8 @@ export type EndOffer = {
   readonly doors: DoorsDo | null;
   /** This end takes the last of his health, so the run ends, never told from a hidden move. */
   readonly endsRun: boolean;
+  /** The card SCP-106 takes with him as this end is pressed (mechanics/cage/foes/scp_106.ts), by its name; absent where he takes none. */
+  readonly sinks?: { readonly card: number; readonly name: string };
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
@@ -280,7 +282,7 @@ export type BeastObs = Observation & {
   readonly paid?: Paid;
   /**
    * The fight's bonus once it is taken in place of its prize money, by its name, and what he gave back for it: on every
-   * reward page that offered it, Nan's opening too, which has no `paid`. Absent before, and elsewhere.
+   * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
@@ -312,6 +314,17 @@ export type Healed = { readonly heal: number; readonly by: Healer };
 export type WasCut = { readonly card: number; readonly n: number };
 
 /**
+ * What the page itself makes heard, that no cue tells (audio.ts `modelSound`), the `n`th since it began: a thing that ran in
+ * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
+ * to its place or is set down in it (door.tsx; 2026-12-23).
+ */
+export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | ScriptHeard; readonly step?: number };
+/** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
+export type ClosePart = "still" | "asks" | "finger" | "down";
+/** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
+export type ScriptHeard = "opens" | "shuts" | "his" | "hers" | "types" | "keys" | "enter" | "sends";
+
+/**
  * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
  * (the Rest room's sleep or another, `Healed`), shown on its own page until the next step; how many pictures of the
  * scenes the run plays now the player has gone on from (an act's seam's first, then the row's).
@@ -321,6 +334,10 @@ export type WasCut = { readonly card: number; readonly n: number };
  */
 export type Local = {
   readonly aim: number | null;
+  /** The newest of what the page itself makes heard. */
+  readonly heard?: Heard | null;
+  /** What the card he holds would be played on where the pointer is; absent: nothing. */
+  readonly over?: Over | null;
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
@@ -336,7 +353,7 @@ export type Local = {
   readonly history?: History;
   /** The past video open in its drawer, by its place in `history.videos`; null or absent: the list. */
   readonly video?: number | null;
-  /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
+  /** His deck opened over the Shop for its take-out (LN539, 2026-12-19); absent: shut. */
   readonly removing?: boolean;
   /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
   readonly won?: WonRoom;
@@ -385,13 +402,27 @@ export type CageTold = {
   readonly shut?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
+  /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
+  readonly sunk?: readonly number[];
+  readonly gaveBack?: readonly number[];
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
+  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, and what is in there is `there`. */
+  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there";
+  readonly gateAt?: number;
+  /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
+  readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
+  /** The close of the last room's script goes on (script-lines.ts `CLOSE`). */
+  | { readonly t: "closes"; readonly part: ClosePart }
+  /** Something on the page is to be heard. */
+  | ({ readonly t: "heard" } & Omit<Heard, "n">)
+  /** The card he holds came over something it can be played on, or left it. */
+  | { readonly t: "over"; readonly on: Over | null }
   | { readonly t: "rested"; readonly heal: number }
   | { readonly t: "restSeen" }
   /** On to a scene's next picture, or to picture `to` (past its last: the scene is left, as SKIP does). */
@@ -413,9 +444,12 @@ export type Msg =
   | { readonly t: "history"; readonly history: History }
   /**
    * A5 (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and should allow you to
-   * back out)"): his deck opened over Nan's hatch for her take-out, or shut with nothing taken out (Back, or Escape).
+   * back out)"): his deck opened over the Shop for its take-out, or shut with nothing taken out (Back, or Escape).
    */
   | { readonly t: "removing"; readonly open: boolean };
+
+/** What a card held would be played on: a thing, by its uid, or the room for a card that aims at none. Its coming there is heard (audio.ts; 2026-12-23). */
+export type Over = number | "room";
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -426,6 +460,8 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
+  readonly over?: Over | null;
+  readonly heard?: Heard | null;
   readonly rest: Healed | null;
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
@@ -438,7 +474,7 @@ export type Model = {
   readonly raised?: boolean;
   readonly history?: History;
   readonly video?: number | null;
-  /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
+  /** A5: his deck open over the Shop for its take-out (`Local.removing`). */
   readonly removing?: boolean;
   /** The room just won (`Local.won`). */
   readonly won?: WonRoom | null;
@@ -486,6 +522,10 @@ export const ZONE = {
   exhausted: "exhausted",
   /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
   box: "box",
+  /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
+  wall: "wall",
+  /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
+  field: "field",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -511,6 +551,8 @@ export const CONTROL = {
   holdDoor: "hold-door",
   /** A4 r3: at the open door of SCP-3125's room, the end that goes in (LN697). */
   goIn: "go-in",
+  /** That door itself, which goes in too when it is pressed (2026-12-23). */
+  openDoor: "open-door",
   deck: "deck",
   map: "map",
   toTitle: "to-title",
@@ -690,6 +732,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   overflows: "scare",
   comesUp: "hiding",
   caught: "scare",
+  sinks: "hiding",
   ticks: "exact",
   blots: "cut",
   fills: "exact",
@@ -746,12 +789,8 @@ export const ART = {
    */
   endCard: "panel/end_card",
   reading: "panel/reading",
-  /**
-   * Nan at the bars of Cell One, holding out what she has kept (screens.json "Neow (run start)", "Merchant"): over her
-   * three things and her hatch. Stood in on the nearest pictures the game has, her painted figure on his block's plate,
-   * until the 3D redo paints it (LN193, LN200).
-   */
-  nan: "panel/nan",
+  /** What the lesson ends on (lesson-end.tsx): two in one shut cell, and him beside it with his thumb up. */
+  together: "panel/together",
 } as const;
 
 /**
@@ -795,7 +834,8 @@ export type Layout = {
   /** The open cage, and its plate ("bars 6 / push 7") on it: a count is drawn on the thing it acts on (the packet). */
   readonly cage: Rect;
   readonly plate: Rect;
-  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand })[];
+  /** `nth`: its place in the spiders' line of SCP-3125's room (shares.ts `lineUp`), 0 in front. */
+  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly nth?: number })[];
   readonly fallen: readonly Placed[];
   /** The hand's band, the ends of the turn, the piles. */
   readonly hand: Rect;
@@ -861,6 +901,8 @@ export type CagePlateProps = { readonly cage: CageView; readonly box: Rect; read
  */
 export type ThingLineProps = {
   readonly thing: CageThing;
+  /** It is standing up on the page: its nerve is counted up as it does (door.tsx `useRises`). */
+  readonly rises?: boolean;
   readonly enemy: EncounterView["enemies"][number] | null;
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
@@ -912,6 +954,10 @@ export type Look = {
   corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: (size: Size, bent?: CageBent) => string;
+  /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
+  hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
+  /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */
+  ownCell: (size: Size, o: { readonly open: number; readonly apart?: number }) => string;
   /** The open cage's gate by itself, as it flies off. */
   gate: Drawn;
   /** The star behind what a full cage pays, as it is counted out. */
@@ -1003,7 +1049,7 @@ export const FRAME = {
   runAct2: "run-act2",
   /** A Rest room in Act 2 with Ruth held: his own reading, the book upside down. */
   studyHeld: "study-held",
-  /** Nan's hatch in Act 2, her prices up. */
+  /** The Shop in Act 2. */
   shopAct2: "shop-act2",
   /** Act 3's plan: its last stop the front gate, with a mark for each hard room walked past waiting there. */
   runAct3: "run-act3",

@@ -265,7 +265,7 @@ describe("the drawers", () => {
   // left out the bars it cuts, which the fight's intent says.
   it("say every move's work in the book as the fight's intent says it, the bars a move cuts with its hit", () => {
     const old = game.content.enemies["beast_a2_scp_106" as keyof typeof game.content.enemies]!;
-    expect(moveLine(movesOf(old).find((m) => m.name === "Out of the Wall")!)).toBe("It hits for 9, and cuts 2 bars off the cage.");
+    expect(moveLine(movesOf(old).find((m) => m.name === "Out of the Wall")!)).toBe("It hits for 12, and cuts 2 bars off the cage.");
     const guard = game.content.enemies["beast_guard" as keyof typeof game.content.enemies]!;
     expect(moveLine(movesOf(guard).find((m) => m.name === "Baton")!)).toBe("It hits for 6.");
     expect(moveLine({ name: "Call", hit: 0, times: 0, does: ["calls one more in"] })).toBe("It calls one more in.");

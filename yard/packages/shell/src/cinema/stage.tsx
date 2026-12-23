@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { stageGaveUp } from "./available.ts";
 import { type Cinema, unavailable, world } from "./scene.tsx";
-import type { StageProps, StageProbe } from "../game.ts";
+import type { Rect, Shot, StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
@@ -13,6 +13,12 @@ import { FLASH_LIGHT } from "./skin.ts";
 const UNIT = .92, MIDDLE = .53;
 /** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
 const QUIET = {pace:.5, every:80};
+/** A cut (`StageScene.shot`) goes on coming nearer by this share of it, over so long, ms. */
+const NEARS = {by:.06, over:3600};
+
+const same = (a:Shot, b:Shot): boolean => a.part.x === b.part.x && a.part.y === b.part.y && a.part.h === b.part.h && a.who.join() === b.who.join();
+/** A cut's part, `k` of its way nearer: about its own middle. */
+const nearer = ({x,y,w,h}:Rect, k:number): Rect => { const off = NEARS.by*k; return {x:x+w*off/2,y:y+h*off/2,w:w*(1-off),h:h*(1-off)}; };
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -41,6 +47,9 @@ export function makeStage(style:Cinema) {
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
     let facts:StageProbe;
+    // The cut the picture stands in, and when it was made.
+    let cut:{ readonly shot:Shot; readonly t0:number } | null = null;
+    const nearing = () => cut !== null && driver.time.now()-cut.t0 < NEARS.over;
     function draw() {
       end.drew();
       const current = latest.current;
@@ -54,9 +63,13 @@ export function makeStage(style:Cinema) {
       const time = idle ? held/1000 : 0;
       const { w:width,h:height } = current.scene.rect;
       const unit = 5 / height;
+      const shot = current.scene.shot ?? null;
+      if (shot === null) cut = null;
+      else if (cut === null || !same(cut.shot,shot)) cut = {shot,t0:stamp};
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       scene.size(current.scale,current.form ?? "desk");
+      scene.look(cut === null ? null : nearer(cut.shot.part,reduced ? 0 : Math.min(1,(stamp-cut.t0)/NEARS.over)),width,height);
       // A blow built up to lights the whole stage and pushes it in for a moment.
       let jolt = 0;
       const figures = [...director.rigs.values()].map(rig => {
@@ -64,9 +77,10 @@ export function makeStage(style:Cinema) {
         const now = quiet?.alive.includes(rig.who) ? slow : held;
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it. One that
+        // comes in by such a move (game.ts `OwnMove`) is built as it is first placed, already in it.
         const move = director.actAt(rig,stamp);
-        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const act = move && (scene.plays(rig.who,move.name) || !scene.built(rig.who)) ? move : null;
         const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
         let hit = pose.flash ? 1 : 0, guard = 0, force = 0;
@@ -84,7 +98,7 @@ export function makeStage(style:Cinema) {
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;
@@ -102,11 +116,12 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
+      told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
       const current = latest.current;
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null);
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under);
       // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
       if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
       draw();
@@ -134,7 +149,7 @@ export function makeStage(style:Cinema) {
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
-      const moving = facts.moving || director.moving(driver.time.now());
+      const moving = facts.moving || director.moving(driver.time.now()) || nearing();
       const {quiet} = latest.current.scene;
       const lives = quiet === undefined || quiet.alive.length > 0;
       if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
@@ -151,11 +166,12 @@ export function makeStage(style:Cinema) {
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
+      told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under]);
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />

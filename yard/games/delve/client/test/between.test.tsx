@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardUid, RelicId } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -31,21 +31,24 @@ import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG } from "../facts.tsx";
-import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
-import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
+import { placeOfAct } from "../grid.tsx";
+import { choicesAt, nightsAt, openNight, phoneBack, pickNight, roomsOn, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
 import { metalName } from "../bar.tsx";
 import { nextFace } from "../peek.tsx";
 import { INK, RUN, ramp } from "../skin.tsx";
-import { homeyard } from "../skin/world.ts";
+import { bunkhouse } from "../skin/bunkhouse.ts";
+import type { Glow, Rooms } from "../skin/bunkhouse.ts";
 import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
+import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
+import { BAR_H, PHONE_SIZES } from "../phone/rect.tsx";
 import { liftWords } from "../table.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -76,6 +79,8 @@ const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 const tagsWithAttr = (markup: string, attr: string): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(` ${attr}="`));
 /** An inline style's number, in px. */
 const px = (tag: string, prop: string): number => Number(new RegExp(`(?:^|;)${prop}:(-?[\\d.]+)(?:px)?(?:;|$)`).exec(/ style="([^"]*)"/.exec(tag)?.[1] ?? "")?.[1] ?? NaN);
+/** Where the forge stands on a page after a fight, whose place is its own. */
+const forgeTopOf = (page: string): number => px(tagsWithAttr(page, "data-region").find((t) => t.includes('"forge"'))!, "top");
 /** The words a page draws at rest: its text between tags, the tooltips and attributes left out. */
 const drawn = (markup: string): string => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
@@ -149,21 +154,6 @@ describe("the run page's words at rest (L60: no label names what the screen show
     expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
     for (const name of names) expect(forge, name).toContain(`data-tip="${html(`Forge ${name} to`)}`);
   });
-
-  // screen.text-contrast (the gate's verdict at the base): the key's "Trader" stood at 2.07:1 and "Hard fight" at 2.26:1
-  // on the section's sky, and Wren's name at 1:1 in the focus ink.
-  it("stands the map's key on a ledge of the act's own rock, at every size of the grid", () => {
-    for (const [w, h] of SIZE_GRID) {
-      const box = boxOf(w, h);
-      const page = pageOf(storeOf(frame("run")), box);
-      const ledge = tagsWithAttr(page, "data-map-ledge");
-      expect(ledge, `${w}x${h}`).toHaveLength(1);
-      expect(ledge[0]).toContain(`background:${RUN.shut[1]}`);
-      expect(px(ledge[0]!, "height"), `${w}x${h}`).toBe(mapKeyHeight(mapBox({ w: box.size.w, h: box.size.h - 36 }).w));
-      // The map's words take the paper ink the ledge is drawn for.
-      expect(tagsWithAttr(page, "data-region").find((t) => t.includes('data-region="act-map"'))).toContain("color:var(--paper)");
-    }
-  });
 });
 
 describe("the forge lists every raise (screens.json: Crafting table, The anvil, Smithing)", () => {
@@ -195,7 +185,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
 
   // Regression (a fresh player, 2026-12-22): the tile and the title said Keld's Heirloom goes to bluesilver, and it became
   // lake-iron, which "Sit up with Keld" beside them had said: each had counted one tier up by itself.
-  it("says the tier the raise reaches, for every card of the pool at every tier: on its tile, in its title, on its raised face and in Keld's night, at a desk and on a phone", () => {
+  it("says the tier the raise reaches, for every card of the pool at every tier: on its tile, in its title, on its raised face and in the bunk's night, at a desk and on a phone", () => {
     const whole = (s: DelveState): DelveState => {
       const one = Object.values(s.inner.run.deck)[0]!;
       const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").flatMap((c) => [1, 2, 3].map((tier) => ({ card: c.id, tier })));
@@ -228,7 +218,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const from = page.indexOf(`data-action-key="${html(f.key)}"`);
         expect(from, `${box.form}: ${f.hub.name} has a tile`).toBeGreaterThan(-1);
         const tile = page.slice(page.lastIndexOf("<", from), page.indexOf("</button>", from));
-        expect([/<span>(\d)<\/span>/.exec(tile)?.[1], tile.includes(`data-tip="${html(`Forge ${f.card!.name} to ${metal(f)}`)}"`)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
+        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`data-tip="${html(`Forge ${f.card!.name} to ${metal(f)}`)}"`)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
       }
       // The card raised keeps its place in the forge, at the tier it stands at now.
       store.send({ kind: "act", key: past[0]!.key });
@@ -254,7 +244,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const from = page.indexOf(`data-action-key="${html(f.key)}"`);
       const tile = page.slice(from, page.indexOf("</button>", from));
       const words = offerWords(f);
-      expect([/<span>(\d)<\/span>/.exec(tile)?.[1], /\{glyph:tier\}(\d+)/.exec(up.face.text)?.[1], words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
+      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], /\{glyph:tier\}(\d+)/.exec(up.face.text)?.[1], words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
       expect(up.said.line, "the peek says the forge's own words").toContain(f.hub.gives!);
       for (const line of [words.line, up.said.line]) expect(line).toContain(liftWords(1));
     }
@@ -303,6 +293,30 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(p3).not.toContain("A raise here takes");
   });
 
+  // Regression (a fresh player, 2026-12-23): "Chisel's price read 3 (green) before I dug and 5 (red) after: the same raise
+  // costs another number once I hold the red ore, nothing says so." Every ore that may pay stands on the tile from the first.
+  it("shows a raise's price in each ore that may pay for it, the same before and after more is dug, and says which it takes", () => {
+    const base = frame("run");
+    const uid = Number(Object.entries(base.inner.run.deck).find(([, c]) => c.card === kindId("chisel"))![0]);
+    const at = (ore: Readonly<Record<string, number>>) => {
+      const deck = { ...base.inner.run.deck, [uid]: { ...base.inner.run.deck[uid as CardUid]!, tier: 2 } };
+      const s = withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 3, deck } } } as unknown as DelveState, ore);
+      const tile = forgeTiles(engine.observe(s), engine.observe(s).legal).map((t) => ("open" in t ? t.open : t.short)).find((t) => (t.card?.uid as unknown as number) === uid)!;
+      const page = pageOf(storeOf(s));
+      const from = page.search(new RegExp(`data-(?:raise-short="${uid}"|action-key="[^"]*raise:${uid}")`));
+      return { ore: tile.ore, line: offerWords(tile).line, prices: [...page.slice(from, page.indexOf("data-tile-name", page.indexOf("data-tile-name", from) + 1)).matchAll(/data-tile-ore="([^"]*)" style="([^"]*)"/g)].map((m) => [m[1], m[2]!.includes("opacity")]) };
+    };
+    const before = at({ "3": 2, "4": 4 }), after = at({ "3": 2, "4": 7 }), both = at({ "3": 4, "4": 7 });
+    expect(before.prices).toEqual([["3:4", false], ["4:6", false]]);
+    // The one it takes stands out, and its words say why it is that one.
+    expect(after.prices).toEqual([["3:4", true], ["4:6", false]]);
+    expect(both.prices).toEqual([["3:4", false], ["4:6", true]]);
+    expect(after.line).toContain("It costs 6 roots-metal ore. 4 lake-iron ore would pay for it too, and you have 2.");
+    expect(both.line).toContain("It costs 4 lake-iron ore. With less than that it takes 6 roots-metal ore.");
+    // Of an ore she has none of here, but the place's own, no price is said.
+    expect(at({ "4": 7 }).prices).toEqual([["4:6", false]]);
+  });
+
   // Regression (a fresh player, 2026-12-22): with Keld's File the Pick's tile said 3 ore while the pack held them and 4
   // while it was short.
   it.each([[["file"]], [["heavyhammer"]], [["file", "heavyhammer"]], [["oldapron"]]] as const)("says of a raise short of ore the price the forge then takes, holding %s", (held) => {
@@ -344,9 +358,10 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
           const c = deck().find((x) => String(x.uid) === m[1])!;
           return m[0].startsWith("data-raised") ? `raised ${m[1]}` : `${c.card}@${c.tier}`;
         });
-        // Its column is centred on its page: what a raise adds to the row is given back over it, so its first tile stands still.
-        const top = box.form === "phone" ? 0 : name === "run" ? Number(/top:(\d+)(?:px)?;bottom:0;display:flex/.exec(page)![1]) : px(tagsWithAttr(page, "data-region").find((t) => t.includes('"reward"'))!, "padding-top");
-        return { places, still: top - px(tagsWithAttr(forge, "data-forge-tiles")[0]!, "min-height") };
+        // On the run page its column is centred: what a raise adds to the row is given back over it, so its first tile stands
+        // still. After a fight the forge has its own top.
+        const still = box.form === "phone" ? 0 : name === "run" ? Number(/top:(\d+)(?:px)?;bottom:0;display:flex/.exec(page)![1]) - px(tagsWithAttr(forge, "data-forge-tiles")[0]!, "min-height") : forgeTopOf(page);
+        return { places, still };
       };
       const first = row();
       expect(new Set(first.places).size, `${name}: a place for each card and tier`).toBe(first.places.length);
@@ -363,6 +378,44 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       }
       // The third Pick still has its tile, after the places the row opened with.
       expect(row().places.slice(first.places.length)).toContain(`${kindId("pick")}@1`);
+    }
+  });
+
+  // Regression (a fresh player, 2026-12-23): "Its place on the page moves (605 / 627 / 663 from the top) with what stands
+  // above it: my press on the old place did nothing twice."
+  it("stands in one place on every page after a fight, whatever is over it and however many rows it has", () => {
+    const many = (s: DelveState): DelveState => {
+      const one = Object.values(s.inner.run.deck)[0]!;
+      const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id).slice(0, 13);
+      return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck: Object.fromEntries(kinds.map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }])) } } } as unknown as DelveState, { "2": 99 });
+    };
+    // Cards with dig on; the same with three rows of tiles; a keepsake; cards under the next fight's line, no raise in reach.
+    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardOneWay)];
+    expect(new Set(pages.map((s) => (engine.observe(s).next ?? null) === null)).size, "one names the next fight and one does not").toBe(2);
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
+      const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));
+      expect(tops[0], `${w} by ${h}`).toBeGreaterThan(0);
+      expect(new Set(tops).size, `${w} by ${h}: ${tops.join()}`).toBe(1);
+      // The row over it as well: "You won the fight." went down as the cards came after a keepsake (seen in a film, 2026-12-23).
+      const rows = pages.map((s) => tagsWithAttr(pageOf(storeOf(s), boxOf(w, h)), "data-region").find((t) => t.includes('"reward"'))!);
+      expect(rows.every((t) => t.includes("justify-content:flex-start")), `${w} by ${h}`).toBe(true);
+      expect(new Set(rows.map((t) => px(t, "padding-top"))).size, `${w} by ${h}`).toBe(1);
+    }
+  });
+
+  // Regression (a fresh player, 2026-12-23): "Raise panel in Act 2: 11 tiles, two both named Guide Stone (one 2, one 3) and
+  // only hover shows which is which."
+  it("tells two of one card apart on their tiles, by the tier each fires at and the metal round it", () => {
+    const s = frame("run");
+    const stone = Object.values(s.inner.run.deck)[0]!;
+    const deck = Object.fromEntries([2, 3].map((tier) => [tier, { ...stone, card: kindId("cairn"), tier, uid: tier }]));
+    const act3 = withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act: 3, deck } } } as unknown as DelveState, { "3": 99, "4": 99 });
+    for (const ore of [act3, withOre(act3, {})]) {
+      const page = pageOf(storeOf(ore));
+      const forge = page.slice(page.indexOf('data-region="forge"'));
+      expect([...forge.matchAll(/data-tile-tier="([^"]*)"/g)].map((m) => m[1]!).sort()).toEqual(["2-3", "3-4"]);
+      const frames = tagsWithAttr(forge, "data-tip").filter((t) => /raise:|data-raise-short/.test(t)).map((t) => /border(?:-color)?:([^;"]*)/.exec(t)![1]);
+      expect(new Set(frames).size, frames.join(" | ")).toBe(2);
     }
   });
 
@@ -430,7 +483,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
 
   // Regression (the gate at the base): the rest drew the run page, 13 stops of a map on a page that declares none
   // (screen.map-undeclared on the rest at every size).
-  it("draws the house at night and no map: no stop and no path of one", () => {
+  it("draws the bunk at night and no map: no stop and no path of one", () => {
     for (const store of [bunk(), sleptStore()]) {
       expect(route(store.getSnapshot().model)).toEqual({ view: "rest" });
       for (const [w, h] of SIZE_GRID) {
@@ -456,8 +509,34 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     expect(store.getSnapshot().model.rested).toBe(nights.heals);
   });
 
-  // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on Keld's night, or two quick
-  // taps, raised whichever card of her list came to stand where the choice had been, and the night was spent.
+  // 2026-12-23, asked for (of both games): "a first gift, a shop, a rest is a place and not a person". The names of
+  // keepsakes and cards (Keld's Mark) stay.
+  it("is a place: no person in its picture, and none in a word of its pages, on the desk and on a phone", () => {
+    const phone = boxFor({ w: 844, h: 390 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box]) {
+      const store = bunk();
+      const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))));
+      const { sit, burn } = nightsAt(store.obs())!.cards;
+      const pages = [page()];
+      for (const [work, uid] of [["sit", sit[0]!.card.uid], ["burn", burn[0]!.card.uid]] as const) {
+        store.send({ kind: "local", msg: openNight(work) });
+        pages.push(page());
+        if (work === "sit") store.send({ kind: "local", msg: pickNight(uid as unknown as number) });
+        pages.push(page());
+      }
+      press(store, sit[0]!.key);
+      pages.push(page());
+      for (const [i, p] of pages.entries()) {
+        expect(p, `${box.form}, page ${i}`).not.toContain('data-art="bust/');
+        const read = [textOf(p), ...[...p.matchAll(/(?:data-tip-line|data-tip|aria-label)="([^"]*)"/g)].map((x) => x[1]!)].join("\n").replace(/Keld(?:'|&#x27;)s [A-Z]/g, "");
+        expect(read.match(/.*\b(?:Keld|Tansy|Marl|[Ss]he|[Hh]er|[Hh]e|[Hh]is)\b.*/g), `${box.form}, page ${i}`).toBeNull();
+      }
+    }
+  });
+
+  // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on the night's raise, or two quick
+  // taps, raised whichever card of its list came to stand where the choice had been, and the night was spent.
   it("opens each list as what a press opened, so the press's second takes no card of it, on the desk and on a phone", () => {
     const phone = boxFor({ w: 750, h: 340 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -495,9 +574,40 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
-  // Regression (the kit's lead, 2026-12-22): one press on a card of Keld's list spent the night, where the fire beside it
+  // Regression (a first-time player, 2026-12-23): a card already raised was not in the night's list, and nothing said why, or
+  // whether it could go higher.
+  it("shows every card of the deck in the list to raise: those the forge can, then one of each it can't, dim and with why", () => {
+    const phone = boxFor({ w: 844, h: 390 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    const base = frame(FRAME.rest);
+    const junk = Object.values(game.content.cards).find((c) => c.type === "junk")!.id;
+    for (const [act, top] of [[1, 2], [2, 3], [3, 4]] as const) {
+      const held = Object.entries(base.inner.run.deck);
+      const deck = Object.fromEntries(held.map(([uid, c], i) => [uid, i === 0 ? { ...c, tier: top } : i === 1 ? { ...c, tier: 4 } : i === 2 ? { ...c, card: junk } : c]));
+      const store = storeOf({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act, deck } } } as DelveState);
+      const nights = nightsAt(store.obs())!;
+      const shown = [...nights.cards.sit, ...nights.kept];
+      expect(shown.reduce((n, c) => n + c.alike, 0), `Act ${act}: each card once`).toBe(held.length);
+      const whys = (uid: string) => nights.kept.find((k) => String(k.card.uid) === uid || (k.card.card === deck[uid]!.card && k.card.tier === deck[uid]!.tier))?.why;
+      expect([whys(held[0]![0]), whys(held[1]![0]), whys(held[2]![0])], `Act ${act}`).toEqual([act === 3 ? "As high as it goes" : "No higher in this act", "As high as it goes", "The forge can't raise it"]);
+      store.send({ kind: "local", msg: openNight("sit") });
+      for (const box of [BOX, phone.box]) {
+        const page = renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))));
+        for (const k of nights.kept) {
+          const uid = k.card.uid as unknown as number;
+          const at = page.indexOf(`data-night-kept="${uid}"`);
+          expect(at, `${box.form}: ${k.card.name}`).toBeGreaterThan(page.lastIndexOf("data-night-card="));
+          const next = page.indexOf("data-night-kept=", at + 1);
+          expect(textOf(page.slice(at, next < 0 ? undefined : next)), `${box.form}: ${k.card.name}`).toContain(html(k.why));
+          expect(page, `${box.form}: ${k.card.name} is no control`).not.toContain(`data-control="${TAKE_OUT.pick(uid)}"`);
+        }
+      }
+    }
+  });
+
+  // Regression (the kit's lead, 2026-12-22): one press on a card of the list to raise spent the night, where the fire beside it
   // picks a card first and asks for a second act.
-  it("picks a card of Keld's at the first press, and spends the night at a press on its raise alone, at a desk and on a phone", () => {
+  it("picks a card to raise at the first press, and spends the night at a press on its raise alone, at a desk and on a phone", () => {
     const phone = boxFor({ w: 844, h: 390 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
     for (const box of [BOX, phone.box]) {
@@ -517,7 +627,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
-  it("goes Back on a phone from the picked card to Keld's list, then shuts it, with no card raised", () => {
+  it("goes Back on a phone from the picked card to the list, then shuts it, with no card raised", () => {
     const phone = boxFor({ w: 750, h: 340 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
     const store = bunk();
@@ -538,16 +648,20 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   it("says what the night went on: the card at its new tier, or out of the deck, over the ways on", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
-      const pick = nightsAt(store.obs())!.cards[work][0]!;
+      const picks = nightsAt(store.obs())!.cards;
+      const pick = work === "sit" ? picks.sit[0]! : picks.burn.find((c) => c.alike > 1)!;
       press(store, pick.key);
       const m = store.getSnapshot().model;
-      const is = m.obs!.inner.run.deck.find((c) => c.uid === pick.card.uid);
+      const deck = m.obs!.inner.run.deck;
+      const is = deck.find((c) => c.uid === pick.card.uid);
       expect(is?.tier).toBe(work === "sit" ? pick.card.tier + 1 : undefined);
       expect(m.rested).toBe(0);
       expect(route(m)).toEqual({ view: "rest" });
       const page = pageOf(store);
       expect(page).toContain(`data-night-done="${work}"`);
-      expect(page).toContain(html(spentWords(work, is ?? pick.card)));
+      expect(page).toContain(html(spentWords(work, is ?? pick.card, pick.alike)));
+      // The fire takes every copy of the card (2026-12-23).
+      if (work === "burn") expect([deck.filter((c) => c.card === pick.card.card && c.tier === pick.card.tier), tagsWithAttr(page, "data-alike").length]).toEqual([[], 1]);
       expect(page).toContain("data-way=");
     }
   });
@@ -572,47 +686,95 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     const counts = tagsWithAttr(pageOf(store), "data-alike");
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    store.send({ kind: "local", msg: openNight("burn") });
+    const burns = tagsWithAttr(pageOf(store), "data-alike");
+    expect(burns.length).toBeGreaterThan(0);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
   });
 
-  // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of
-  // Keld's forge in the yard.
-  it("draws the house's window whole, and Keld's fire between the night's choices and the forge's list", () => {
-    const columns = (r: ReturnType<typeof homeyard>, inks: readonly string[]) => r.pixels.flatMap((ink, i) => (inks.includes(ink) ? [i % r.w] : []));
-    // As wide as the window, as the game asks its page to be (index.tsx `fillsWindow`).
-    for (const [w, h] of [[1728, 934], [1920, 1080]] as const) {
+  // 2026-12-23, the coordinator: the page is the place itself, "clear with the words covered", and "the roofs whole on the phone".
+  /** The bunk as a page paints it: `rooms` in shares of a page `size` large, and the columns and rows (from the top) of the inks given. */
+  const painted = (place: "fell" | "salt" | "hall", size: { w: number; h: number }, rooms: Rooms, glow: readonly [Glow, Glow, Glow] = ["lit", "lit", "lit"]) => {
+    const w = Math.round((168 * size.w) / size.h);
+    const r = bunkhouse(place, w, 168, { left: rooms.left * w, pitch: rooms.pitch * w, foot: rooms.foot * 168 }, glow);
+    const of = (...inks: readonly string[]) => {
+      const all = new Set(inks.flatMap((ink) => ramp(ink)));
+      return r.pixels.flatMap((ink, i) => (all.has(ink) ? [{ x: (i % r.w) / r.w, y: Math.floor(i / r.w) / r.h }] : []));
+    };
+    return { r, of };
+  };
+
+  it("stands each room of the bunk whole over the words of its own choice, left of the forge's list, at the desk and on a phone", () => {
+    const pages: { readonly name: string; readonly size: { w: number; h: number }; readonly at: ReturnType<typeof choicesAt>; readonly free: number }[] = [];
+    for (const [w, h] of [[1024, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) {
       const b = boxFor({ w, h }, "desk", client.fillsWindow);
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const { size } = b.box;
-      const room = { w: size.w, h: size.h - 36 };
-      const { clear } = runForge(room);
-      const at = choicesAt(room, clear);
-      const world = Math.round((168 * room.w) / room.h);
-      const texel = (x: number) => (x / room.w) * world;
-      const r = homeyard("fell", world, 168, Math.floor(texel(at.x)), Math.floor(texel(clear)));
-      expect(Math.min(...columns(r, ramp(INK.lamp))), `${w}x${h}: the window`).toBeGreaterThan(0);
-      const fire = columns(r, ramp(INK.flame));
-      expect(Math.min(...fire), `${w}x${h}: the fire`).toBeGreaterThan(texel(room.w - clear - at.x));
-      expect(Math.max(...fire), `${w}x${h}: the fire`).toBeLessThan(texel(room.w - clear));
+      const size = { w: b.box.size.w, h: b.box.size.h - 36 };
+      const { clear } = runForge(size);
+      pages.push({ name: `${w}x${h}`, size, at: choicesAt(size, clear), free: size.w - clear });
+    }
+    for (const size of PHONE_SIZES) {
+      const rooms = phoneNightRooms(size);
+      const forge = phoneRestLayout(size, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
+      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: forge.x - rooms.gap });
+    }
+    for (const { name, size, at, free } of pages) {
+      const { of } = painted("fell", size, roomsOn(size, at));
+      const room = (i: number, ...inks: readonly string[]) => {
+        const xs = of(...inks).map((p) => p.x * size.w).filter((x) => x >= at.x + i * (at.w + at.gap) && x < at.x + i * (at.w + at.gap) + at.w);
+        return xs.length;
+      };
+      // The bed's quilt; the raised card on the anvil; the fire.
+      expect([room(0, INK.scarf) > 20, room(1, INK.bluesilver) > 10, room(1, INK.flame) > 5, room(2, INK.flame) > 5], `${name}: what stands in each room`).toEqual([true, true, true, true]);
+      expect(of(INK.scarf).every((p) => p.x * size.w < at.x + at.w + at.gap), `${name}: one bed`).toBe(true);
+      // Boards run down the page: a texel or two of their ink alone is the shade of something on the ground.
+      const roof = of(INK.bark).filter((p, _, all) => all.filter((q) => q.x === p.x).length > 2);
+      expect(Math.min(...roof.map((p) => p.y)), `${name}: the roofs, under the page's top`).toBeGreaterThan(0.02);
+      expect(Math.max(...roof.map((p) => p.x)) * size.w, `${name}: the roofs, left of the forge's list`).toBeLessThanOrEqual(free + at.gap);
+      const words = at.y + at.h - at.words;
+      expect(Math.max(...of(INK.scarf, INK.bluesilver, INK.flame).map((p) => p.y)) * size.h, `${name}: nothing of it under the words`).toBeLessThan(words);
     }
   });
 
   // Regression (the coordinator, 2026-12-23): in Acts 2 and 3 a rest stood in Act 1's green meadow, as if the run were back
   // at its start; Tansy's place had the same fault (trader.test.tsx).
-  it("stands the house and Keld's fire on the act's own ground, three acts, three grounds", () => {
+  it("stands the bunk on the act's own ground, three acts, three grounds", () => {
     const base = frame("rest");
     const grounds = ([1, 2, 3] as const).map((act) => {
       const place = placeOfAct(act);
       const page = pageOf(storeOf({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act } } } as DelveState));
       expect(page.slice(0, page.indexOf('data-cinema="rest"')), `Act ${act}`).toContain(`data-place="${place}"`);
-      const r = homeyard(place, 300, 168, 30, 60);
+      const { r, of } = painted(place, { w: 1440, h: 864 }, { left: 0.06, pitch: 0.22, foot: 0.2 });
       expect(r.pixels.every(Boolean), `Act ${act}: no texel left bare`).toBe(true);
-      const has = (ink: string) => r.pixels.filter((x) => ramp(ink).includes(x)).length;
-      for (const [thing, ink] of [["the fire", INK.flame], ["the window", INK.lamp], ["the door", INK.wine]] as const) expect(has(ink), `Act ${act}: ${thing}`).toBeGreaterThan(5);
-      return { place, turf: has(INK.hill), pixels: r.pixels.join() };
+      for (const [thing, ink] of [["the lamp", INK.lamp], ["the quilt", INK.scarf], ["the raised card", INK.bluesilver], ["the fires", INK.flame]] as const) expect(of(ink).length, `Act ${act}: ${thing}`).toBeGreaterThan(5);
+      return { place, turf: of(INK.hill).length, pixels: r.pixels.join() };
     });
     expect(new Set(grounds.map((g) => g.place)).size).toBe(3);
     expect(new Set(grounds.map((g) => g.pixels)).size).toBe(3);
     expect(grounds.map((g) => g.turf > 0)).toEqual([true, false, false]);
+  });
+
+  // 2026-12-23, the coordinator: "each room answers the pointer as the button it is (its lamp, its coals, its flames grow
+  // brighter), and the one that cannot be used now is dark, with its reason in the tip".
+  it("burns a room up under the pointer, and leaves the one no card can use dark, its button shut and saying why", () => {
+    const size = { w: 1440, h: 864 };
+    const at = choicesAt(size, runForge(size).clear);
+    const hot = (i: number, glow: Glow): number => {
+      const all: [Glow, Glow, Glow] = ["lit", "lit", "lit"];
+      all[i] = glow;
+      const from = at.x + i * (at.w + at.gap);
+      return painted("fell", size, roomsOn(size, at), all).of(INK.flame, INK.lamp).filter((p) => p.x * size.w >= from && p.x * size.w < from + at.w && p.y > 0.4).length;
+    };
+    for (const i of [1, 2]) expect([hot(i, "out"), hot(i, "up") > hot(i, "lit")], `room ${i}`).toEqual([0, true]);
+    const base = frame(FRAME.rest);
+    const deck = Object.fromEntries(Object.entries(base.inner.run.deck).map(([uid, c]) => [uid, { ...c, tier: 4 as const }]));
+    const store = storeOf({ ...base, inner: { ...base.inner, run: { ...base.inner.run, deck } } } as DelveState);
+    expect(nightsAt(store.obs())!.cards.sit).toEqual([]);
+    const page = pageOf(store);
+    const room = page.slice(page.indexOf('data-night="sit"'), page.indexOf('data-night="burn"'));
+    expect(room).toMatch(/<button[^>]* disabled=""/);
+    expect(textOf(room)).toContain("No card in your deck can go higher here.");
   });
 
   it("says what the sleep mended, and gives every legal action a control: each way on, and the forge", () => {
@@ -722,7 +884,9 @@ describe("a keepsake offered", () => {
     // The store holds the frame's own legal actions, so the page's buttons stand disabled here: each is read by its words.
     const page = viewOf(storeOf(s), client.views.reward!, model);
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
-    expect(page).toContain(`data-tip-line="${html("Take none of them.")}"`);
+    // The face is still open here, and this choice is the last: Skip says that it leaves it (digon.tsx `leavesFace`).
+    expect(page).toContain(`data-tip-line="${html(skipWords(obs, options.length).relics.line)}"`);
+    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the face/);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
@@ -741,24 +905,11 @@ describe("a keepsake offered", () => {
     }
     const after = frame(FRAME.cache);
     const done = engine.observe(after).event;
-    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     const said = pageOf(storeOf(after));
-    expect(textOf(said)).toContain(html(done.said));
+    if (done.said === null) expect(said).toContain("data-gave=");
+    else expect(textOf(said)).toContain(html(done.said));
     expect(drawn(said)).toContain("Go on");
-  });
-
-  // Regression (seen on the pages, 2026-12-22): Keld's bust hung beside her picture, taller than it and outside its row,
-  // so it covered the first words of the story under them. A bust stands in the picture's row and is no taller.
-  it("stands an event's keeper in the row of its picture, no taller, clear of the words under it", () => {
-    for (const id of [FRAME.bench, FRAME.cache]) {
-      const page = pageOf(storeOf(frame(id)));
-      const styleOf = (attr: string) => page.match(new RegExp(`<span[^>]*${attr}="[^"]*"[^>]*style="([^"]*)"`))?.[1] ?? "";
-      const tall = (style: string) => Number(style.match(/(?:^|;)height:(\d+)px/)?.[1]);
-      const bust = styleOf("data-host"), picture = styleOf("data-event-art");
-      expect(bust, id).not.toContain("position");
-      expect(tall(picture), id).toBeGreaterThan(0);
-      expect(tall(bust), id).toBeLessThanOrEqual(tall(picture));
-    }
   });
 
   // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the
@@ -841,7 +992,7 @@ describe("a keepsake offered", () => {
           const so =
             v.short === `You have ${gold} gold.` ? c.pays.some((x) => x.k === "gold" && gold < -x.n)
             : /health/.test(v.short) ? costs(parts) && /risk/.test(v.short) === !costs(c.pays)
-            : v.short === "Your deck holds none." ? c.pays.some((x) => x.k === "lose" && !Object.values(inner.run.deck).some((d) => d.card === kindId(x.kind)))
+            : v.short === "Every card you have is one you started with." ? c.pays.some((x) => x.k === "picked") && Object.values(inner.run.deck).every((d) => game.content.cards[d.card]!.rarity === "starter")
             : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
             : false;
           if (!so) wrong.push(at);
@@ -854,7 +1005,7 @@ describe("a keepsake offered", () => {
 
 describe("the trader's page", () => {
   // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
-  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Only at Tansy's", three keepsakes and
+  // `budgets.service`) whatever it says. The second shelf (ADDENDUM-12) set its caption, three keepsakes and
   // her removal beside the line, and the graphics loop's frame `trader` held 32 words of 30.
   it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
     const s = frame(FRAME.trader);
@@ -866,7 +1017,7 @@ describe("the trader's page", () => {
     const over: string[] = [];
     for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
       const page = pageOf(storeOf(at));
-      expect(drawn(page), name).toContain("Drag your card onto hers, or press both.");
+      expect(drawn(page), name).toContain("Only at a stall");
       const words = wordsAtRest(page);
       if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
     }
@@ -1018,7 +1169,7 @@ describe("the act's map, dug down from the house", () => {
 });
 
 describe("where Wren stands on the map", () => {
-  it("is her picture beside her stop, at every size of the grid", () => {
+  it("is the last room she dug: whoever points at her there hears her name, and she covers no other sign, at every size of the grid", () => {
     const s = frames.map((f) => f.save as DelveState | null).find((x): x is DelveState => x !== null && x.inner.screen.screen === "board" && engine.observe(x).inner.run.map?.at != null)!;
     expect(s, "a run page with Wren on a stop").toBeDefined();
     const map = engine.observe(s).inner.run.map!;
@@ -1026,10 +1177,11 @@ describe("where Wren stands on the map", () => {
       const page = pageOf(storeOf(s), boxOf(w, h));
       const mark = tagsWithAttr(page, "data-here-mark");
       expect(mark, `${w}x${h}`).toHaveLength(1);
-      expect(page).toContain(`data-art="${HERE_ART}"`);
-      const stop = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${map.at}"`))!;
-      const cy = px(stop, "top") + px(stop, "width") / 2;
-      expect(Math.abs(px(mark[0]!, "top") + px(mark[0]!, "height") / 2 - cy), `${w}x${h}`).toBeLessThanOrEqual(0.5);
+      const at = (tag: string) => ({ x: px(tag, "left"), y: px(tag, "top"), w: px(tag, "width"), h: px(tag, "height") });
+      const her = at(mark[0]!), signs = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]*)"/.exec(t)![1]!, ...at(t) }));
+      const room = signs.find((x) => x.id === map.at)!;
+      expect(her.x >= room.x && her.y >= room.y && her.x + her.w <= room.x + room.w && her.y + her.h <= room.y + room.h, `${w}x${h}`).toBe(true);
+      for (const x of signs) if (x.id !== map.at) expect(her.x + her.w <= x.x || x.x + x.w <= her.x || her.y + her.h <= x.y || x.y + x.h <= her.y, `${w}x${h} ${x.id}`).toBe(true);
     }
   });
 });

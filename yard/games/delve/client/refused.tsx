@@ -1,5 +1,5 @@
 // A card that goes back from a drop nothing there takes shakes its head once it lies where it was: a hand card on the
-// course (fight.tsx), a card of the pack at Tansy's (stall.tsx). Why it was not taken is each page's own to say, in words.
+// course (fight.tsx), a card of the pack at a stall (stall.tsx). Why it was not taken is each page's own to say, in words.
 
 import type { CSSProperties } from "react";
 import { useState } from "react";

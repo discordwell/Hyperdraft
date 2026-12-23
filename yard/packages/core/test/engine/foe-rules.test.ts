@@ -68,8 +68,9 @@ describe("a module's rules for its foes", () => {
   it("leaves the 0 out where a module's words give a hit its size and there is no fight to count it in", () => {
     module.hitWords = (_game, flag) => (flag === "thrown" ? "as much as you wear" : null);
     const { game } = fight({});
-    const says = (flags: readonly string[]) => actionText({ game, combat: null }, { ...actionDef(enemyDef(game.content, E.dummy).pattern, A.jab), name: "Throws you", effect: [{ op: "attack", amount: 0, times: 1, flags }] }, "enemy");
-    expect([says(["thrown"]), says([])]).toEqual(["Throws you: damage (as much as you wear)", "Throws you 0"]);
+    const says = (more: { readonly flags?: readonly string[]; readonly sized?: true }) => actionText({ game, combat: null }, { ...actionDef(enemyDef(game.content, E.dummy).pattern, A.jab), name: "Throws you", effect: [{ op: "attack", amount: 0, times: 1, ...more }] }, "enemy");
+    // The last as Pelagic says a strike it has sized itself: its 0 is meant (red on the trunk for them, 2026-12-23).
+    expect([says({ flags: ["thrown"] }), says({}), says({ flags: ["thrown"], sized: true })]).toEqual(["Throws you: damage (as much as you wear)", "Throws you 0", "Throws you 0 (as much as you wear)"]);
   });
 
   it("acts before its move, in its place, and after it; a foe that hesitates does none of it", () => {

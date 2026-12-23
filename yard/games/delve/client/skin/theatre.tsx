@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
@@ -7,14 +7,19 @@ import { stageResolution } from "../../../../packages/shell/src/stage/resolution
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
-import { INK as I } from "../skin.tsx";
-import type { Place } from "../shape.tsx";
+import { INK as I, type Lighting } from "../skin.tsx";
+import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { drawFigure, flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
+import { room as placeRoom, unitOf } from "./rooms.ts";
 import { FightStage } from "./stage.ts";
-import { chamber, entrance, herPlace, homeyard, titleHero } from "./world.ts";
+import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
+import { DARK } from "./nights.ts";
+import type { CartAt } from "./stall.ts";
+import { cached, type Raster } from "./voxels.ts";
+import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 
 /**
@@ -28,7 +33,8 @@ export function bufferSize(w: number, h: number, scale: number, form: Form, dpr:
   return { width: Math.max(1, Math.round(w*ratio)), height: Math.max(1, Math.round(h*ratio)) };
 }
 
-function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
+/** Gives a canvas the buffer its box of `w` by `h` takes. */
+export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
   const { width, height } = bufferSize(w, h, scale, form, devicePixelRatio);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
@@ -36,21 +42,16 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, fo
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the reward room, Tansy's door, and the house at night. */
-type Scene = "title" | "reward" | "trader" | "rest";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, and The King's hall. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "king";
 
-/**
- * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's, and the
- * `place` of the act she is met in. The rest's: the share free at its left, at its right the forge's (`right`), and its act's `place`.
- */
-function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number, place: Place) {
-  if (scene === "title") return entrance(w, h);
-  if (scene === "reward") return chamber(w, h);
-  if (scene === "rest") return homeyard(place, w, h, Math.floor(w*clear), Math.floor(w*right));
-  return herPlace(place, w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
-}
+/** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
+type Painting = (w: number, h: number) => Raster;
 
-function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene: Scene; clear?: number; right?: number; place?: Place; wears?: CSSProperties }) {
+/** How wide a scene on a page `w` by `h` is painted, in texels. */
+export const texelsAcross = (w: number, h: number): number => Math.round(ROWS*w/h);
+
+function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Painting; light?: Lighting; wears?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm();
   useLayoutEffect(() => {
@@ -58,7 +59,7 @@ function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      size(el, w, h, 1, form);
+      fitCanvas(el, w, h, 1, form);
       const ctx = el.getContext("2d")!;
       ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -66,30 +67,35 @@ function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right, place);
-      stamp(surface(world), 0, 0, w, h);
+      const world = paints(texelsAcross(w, h), ROWS);
+      stamp(surface(world, light), 0, 0, w, h);
       if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [scene, clear, right, place, form]);
+  }, [scene, paints, light, form]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
 /** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
 export function Descent() {
   const early = useEarlyPainting("title", shape => {
-    const mine = sceneRaster("title", Math.round(168*shape), 168, 0, 0, "fell");
+    const mine = entrance(Math.round(168*shape), 168);
     return flat(mine, "hero", "idle", mine.w*titleHero.x, mine.h*titleHero.y, mine.h*titleHero.height);
   }, titleHero);
-  return <Scenery scene="title" wears={early} />;
+  return <Scenery scene="title" paints={entrance} wears={early} />;
 }
 
 /** A scene under a page's own things, in none of their room. */
-function Behind({ scene, ...rest }: { readonly scene: Scene; readonly clear?: number; readonly right?: number; readonly place?: Place }) {
-  return <div data-behind="" data-place={rest.place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} {...rest} /></div>;
+function Behind({ scene, paints, place }: { readonly scene: Scene; readonly paints: Painting; readonly place?: Place }) {
+  return <div data-behind="" data-place={place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} paints={paints} /></div>;
+}
+
+/** Where a run begins and she finds her first pair of cards: the garden of the cottage, its wall trodden flat under one huge footprint. Nobody says whose (2026-12-23). */
+export function Garden() {
+  return <Behind scene="garden" paints={garden} />;
 }
 
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
@@ -98,7 +104,7 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 /** `open`: the face she may dig on in, where the page leaves her room for it. */
 export function RewardRoom(props: { readonly open?: OpenRoom | null }) {
   return <>
-    <Behind scene="reward" />
+    <Behind scene="reward" paints={chamber} />
     {props.open != null && <Digging {...props.open} />}
   </>;
 }
@@ -115,7 +121,7 @@ function Digging(props: OpenRoom) {
     function draw() {
       const { clientWidth: w, clientHeight: h } = el, p = latest.current;
       if (!w || !h) return;
-      size(el, w, h, 1, form);
+      fitCanvas(el, w, h, 1, form);
       const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/ROWS] as const;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, el.width, el.height);
@@ -160,17 +166,66 @@ function Digging(props: OpenRoom) {
   </div>;
 }
 
-/**
- * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves (world.ts `herPlace`): the house's door at night in
- * Act 1, and the act's own hall further down. `clear`: the share of the page's width between the door's side and the same at the right.
- */
-export function TraderRoom(props: { readonly place: Place; readonly clear: number }) {
-  return <Behind scene="trader" {...props} />;
+const hall: Painting = (w, h) => placeRoom("hall", w, h);
+/** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
+export function KingsHall() {
+  return <Behind scene="king" place="hall" paints={hall} />;
 }
 
-/** The house, Keld's forge in its yard, on the act's own ground (world.ts `homeyard`; 2026-12-22): `left` and `right`, the shares of the page's width free at its left and taken by the forge at its right. */
-export function RestYard(props: { readonly place: Place; readonly left: number; readonly right: number }) {
-  return <Behind scene="rest" place={props.place} clear={props.left} right={props.right} />;
+/** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
+export function RoadsideStall({ place, cart }: { readonly place: Place; readonly cart: CartAt }) {
+  const stands = JSON.stringify(cart);
+  const paints = useMemo((): Painting => (w, h) => roadside(place, w, h, JSON.parse(stands) as CartAt), [place, stands]);
+  return <Behind scene="trader" place={place} paints={paints} />;
+}
+
+/** The bunk's last few paintings, so a night that passes over it waits for none (`useNightAhead`). */
+const bunks = cached(6, key => bunkhouse(...JSON.parse(key) as Parameters<typeof bunkhouse>));
+/** `rooms` in shares of the page, as texels of a page `w` by `h`. */
+export const inTexels = ({ left, pitch, foot }: Rooms, w: number, h: number): Rooms => ({ left: left*w, pitch: pitch*w, foot: foot*h });
+const bunkPaints = (place: Place, rooms: Rooms, glow: readonly [Glow, Glow, Glow], day = false): Painting => (w, h) => bunks(JSON.stringify([place, w, h, inTexels(rooms, w, h), glow, day]));
+
+/** The fire that burns the night through, where she sits up at it; the others are out, and where she sleeps all are. */
+const NIGHT_GLOW: Readonly<Record<Night, readonly [Glow, Glow, Glow]>> = { sleep: ["out", "out", "out"], sit: ["out", "up", "out"], burn: ["out", "out", "up"] };
+
+/** The bunk once the light has gone, on a night spent so. */
+export function BunkAtNight({ on, place, rooms: { left, pitch, foot } }: { readonly on: Night; readonly place: Place; readonly rooms: Rooms }) {
+  const paints = useMemo(() => bunkPaints(place, { left, pitch, foot }, NIGHT_GLOW[on]), [place, left, pitch, foot, on]);
+  return <Scenery scene="rest" paints={paints} light={DARK} />;
+}
+
+/** Paints the night that `on` would be, and the morning after it, on a page `w` by `h` px once that stands still: neither is waited for at the press. */
+export function useNightAhead(on: Night, place: Place, { left, pitch, foot }: Rooms, w: number, h: number) {
+  useEffect(() => {
+    const rooms = { left, pitch, foot }, wide = texelsAcross(w, h);
+    const waits = [() => surface(bunkPaints(place, rooms, NIGHT_GLOW[on])(wide, ROWS), DARK), () => surface(bunkPaints(place, rooms, LIT, true)(wide, ROWS))].map((paint, i) => setTimeout(paint, 500+350*i));
+    return () => waits.forEach(clearTimeout);
+  }, [on, place, left, pitch, foot, w, h]);
+}
+
+const LIT = ["lit", "lit", "lit"] as const;
+
+/**
+ * The bunk (bunkhouse.ts), its `rooms` in shares of the page's width and height. `out`: the rooms, by their number from the
+ * left, that can't be used tonight, dark. `up`: the one under the pointer, whose lamp, coals or fire burns up: the
+ * coordinator, 2026-12-23: "each room answers the pointer as the button it is (its lamp, its coals, its flames grow
+ * brighter), and the one that cannot be used now is dark".
+ */
+export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms; readonly out?: readonly number[]; readonly up?: number | null; /** The morning after. */ readonly day?: boolean }) {
+  const { place, rooms: { left, pitch, foot }, up = null, day = false } = props, out = (props.out ?? []).join();
+  const [lit, bright] = useMemo(() => {
+    const of = (i: number, glow: Glow): Glow => out.includes(String(i)) ? "out" : glow;
+    return (["lit", "up"] as const).map((glow) => bunkPaints(place, { left, pitch, foot }, [of(0, glow), of(1, glow), of(2, glow)], day)) as [Painting, Painting];
+  }, [place, left, pitch, foot, out, day]);
+  // Painted when a room first answers, and kept: the next answers show its own part of the same painting.
+  const answered = useRef(false);
+  if (up !== null) answered.current = true;
+  const at = (n: number): string => `${(100*(left+n*pitch)).toFixed(2)}%`;
+  const shows = up === null ? "none" : `linear-gradient(to right, transparent ${at(up-.05)}, #000 ${at(up+.05)}, #000 ${at(up+.95)}, transparent ${at(up+1.05)})`;
+  return <>
+    <Behind scene="rest" place={place} paints={lit} />
+    {answered.current && <div data-up={up ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1, visibility: up === null ? "hidden" : "visible", maskImage: shows }}><Scenery scene="rest" paints={bright} /></div>}
+  </>;
 }
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
@@ -200,9 +255,16 @@ export function Theatre(props: StageProps) {
     function draw() {
       end.drew();
       const p = latest.current, { w, h } = p.scene.rect;
-      size(el, w, h, p.scale, p.form);
+      fitCanvas(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
-      const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen });
+      // Who the noise woke comes in over the course, where this picture does not reach: the page has one there for as long (den.tsx).
+      const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
+      over?.clearRect(0, 0, hollow!.width, hollow!.height);
+      const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, over === null ? null : (image, x, y, w, h, alpha = 1) => {
+        over.globalAlpha = alpha;
+        over.imageSmoothingEnabled = false;
+        over.drawImage(image, x/unit, y/unit, w/unit, h/unit);
+      });
       gpu.flush();
       carry();
       facts = drawn.facts;

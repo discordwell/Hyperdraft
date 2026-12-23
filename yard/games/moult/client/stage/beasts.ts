@@ -22,6 +22,10 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   watchman: {
     ...PLAIN, breath: [3600, 0.014], heavy: 0.8, hurt: { x: -0.07, rot: -0.17, shake: 0.02 }, falls: { ...over, pose: "back" },
     holds: { charge: "charge", back: "back" },
+    // On its back its legs go, and find nothing; dead they fold in.
+    posed: { back: { quick: 3.4, limbs: [
+      { sways: 0.2, struck: 0.5, hangs: -0.4 }, { sways: 0.3, struck: 0.6, hangs: -0.3 }, { sways: 0.26, struck: 0.6, hangs: 0.3 }, { sways: 0.17, struck: 0.4, hangs: 0.34 },
+    ] } },
     moves: {
       shove: rush({ draw: { x: -0.1, sy: 0.93, lean: -0.05 }, hit: { lean: 0.12, sy: 0.97, rear: -0.05 }, poses: ["rest", "rest"], force: 0.5 }),
       wings: quiet({ wind: 420, poses: ["rest", "charge"], draw: { sy: 0.9, rear: 0.05 }, hit: { sy: 1.03, rear: 0.03 } }),
@@ -30,12 +34,14 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       lunge: rush({ wind: 90, wait: 0, go: 150, step: 1.1, hit: { rot: 0.08, lean: 0.1 }, poses: ["rest", "rest"], force: 0.55 }),
     },
   },
-  // Open, and shut in the next picture, and the recoil throws it back a yard.
+  // Its jaws go wide as it draws back and are shut where they meet, and stay so till they are set again; the recoil throws it back a yard.
   trapjaw: {
     ...PLAIN, breath: [2600, 0.008], heavy: 1.2, hurt: { x: -0.1, shake: 0.03, rear: 0.03 }, falls: { ...crumple, to: { rot: 0.32, sy: 0.8, y: -0.02 }, lands: 0.4 },
     holds: { stings: "shut", spent: "shut" },
+    limbs: [{ sways: 0.012, struck: 0.1, hangs: 0.16 }, { sways: -0.012, struck: -0.1, hangs: -0.3 }],
+    posed: { shut: { quick: 1, limbs: [{ sways: 0.004, struck: 0.02, hangs: 0.16, stands: -0.07 }, { sways: -0.004, struck: -0.02, hangs: -0.3, stands: 0.09 }] } },
     moves: {
-      jaws: bite({ wind: 130, wait: 0, go: 40, stop: 90, stay: 0, back: 420, step: 1, draw: { x: -0.1, rear: 0.07, sy: 0.94 }, hit: { reach: 0.06, rear: -0.03 }, poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
+      jaws: bite({ wind: 130, wait: 0, go: 40, stop: 90, stay: 0, back: 420, step: 1, draw: { x: -0.1, rear: 0.07, sy: 0.94 }, hit: { reach: 0.06, rear: -0.03 }, limbs: [[0.27, -0.07, 0], [-0.24, 0.09, 0]], leaves: "shut", poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
       stings: point({ wind: 220, wait: 60, go: 90, draw: { bend: 0.12, sy: 0.92 }, hit: { bend: 0.2, reach: 0.04, sy: 0.96 }, poses: ["shut", "sting"], at: 0.3, force: 0.3 }),
       spent: quiet({ poses: ["shut", "shut"] }),
     },
@@ -94,7 +100,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // A careful poke at a joint, then two steps back.
   squire: {
-    ...PLAIN, breath: [3000, 0.012], heavy: 1.15, hurt: { x: -0.1, bend: 0.3, sy: 0.92 }, falls: { ms: 820, to: { sy: 0.7, bend: 0.1 }, pose: "down", lands: 0.6, force: 0.15, how: "sits" }, holds: { swings: "dressed" },
+    ...PLAIN, breath: [3000, 0.012], heavy: 1.15, hurt: { x: -0.1, bend: 0.3, sy: 0.92 }, falls: { ms: 820, to: { sy: 0.7, bend: 0.1 }, pose: "down", lands: 0.6, force: 0.15, how: "flat" }, holds: { swings: "dressed" },
     moves: {
       boathook: point({ wind: 260, wait: 140, go: 110, stay: 40, back: 360, step: 0.7, draw: { x: 0.05, lean: -0.06 }, hit: { reach: 0.14, lean: 0.06 }, poses: ["rest", "poke"], at: 0.55, force: 0.3 }),
       watches: quiet({ wind: 420, stay: 200, draw: { lean: 0.08, bend: 0.08 }, hit: { lean: 0.1, bend: 0.1 }, poses: ["rest", "rest"] }),

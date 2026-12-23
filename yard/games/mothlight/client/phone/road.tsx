@@ -16,6 +16,7 @@ import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Pas
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
+import { paceOf } from "../pace.ts";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { Deck, pilesOf } from "../pages/deck.tsx";
@@ -25,9 +26,10 @@ import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords } from "../road/ending.tsx";
-import { moves, obsOf } from "../road/index.tsx";
+import { Deeds } from "../road/deeds.tsx";
+import { deedNow, moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
-import { Mark, Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
+import { Mark, Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
@@ -51,11 +53,12 @@ export function PhoneRoad(props: Props) {
   const { lit, legal } = model;
   const { act, map } = o.run;
   if (lit?.run.map !== undefined && model.shell.settings.speed !== "instant") return <><PhoneChart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />{bar}</>;
-  if (o.road.choice !== null) return <PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} />;
+  const deed = deedNow(model);
+  if (o.road.choice !== null) return <><PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} given={deed?.answer ?? null} />{deed !== null && <Deeds deed={deed} act={act} pace={paceOf(model)} send={send} />}</>;
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
   if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
-  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? model.got : `+${model.rest.heal} health`} />{bar}</>;
+  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
 /** The chart held open over a fight or another page, the strip over it as it was. */
@@ -192,19 +195,20 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
 }
 
 /** What stands in the dark: its answers down the right, and at the left what the one picked would give, over the button that takes it. */
-function PhoneDark(props: PageProps & { readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[] }) {
-  const { box, choice } = props;
+function PhoneDark(props: PageProps & { readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[]; readonly given: string | null }) {
+  const { box, choice, given } = props;
   const [picked, setPicked] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  useLightOut(choice.id, props.act);
   const answer = choice.answers.find((a) => a.id === picked) ?? null;
   const of = pictureOf(choice.id, props.act);
-  if (answer !== null && asking)
+  if (answer !== null && asking && given === null)
     return <BurnPage {...props} region="dark" ground={<Ground box={box} of={of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
   const card = answer?.lines.find((l) => l.card !== undefined)?.card;
   const high = Math.min(250, box.size.h - 150);
   return (
     <Shore box={box} model={props.model} bar={props.bar} region="dark" wide ground={<Ground box={box} of={of} shade={`linear-gradient(90deg, transparent 34%, ${night(0.55)} 54%, ${night(0.78)})`} />}>
-      <div className="ph-dark">
+      <div className="ph-dark" data-given={given ?? undefined}>
         <div className="ph-dark-gives">
           {card !== undefined && <ReadCard face={faceOf(card, 0)} w={Math.round(high * 0.7)} h={high} zone="shown" />}
           {answer === null && <ActionButton actionKey={answerKey("on")} className="quiet" control="answer-on" moveOn="on">Sail on</ActionButton>}
@@ -218,17 +222,17 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
         <Scrolls className="ph-dark-asks" region="answers">
           <h2>{choice.name}</h2>
           <p>{choice.line}</p>
-          {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
+          {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
       </div>
     </Shore>
   );
 }
 
-function AnswerRow({ answer, picked, pick }: { readonly answer: AnswerView; readonly picked: boolean; readonly pick: () => void }) {
+function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerView; readonly given: boolean; readonly picked: boolean; readonly pick: () => void }) {
   const relic = answer.lines.find((l) => l.relic !== undefined)?.relic;
   return (
-    <button type="button" className="ph-answer" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} disabled={answer.not !== null} onClick={pick}>
+    <button type="button" className="ph-answer" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} onClick={pick}>
       <b className="display">{nameOfAnswer(answer)}</b>
       {answer.lines.map((l) => {
         const more = l.icon === "soot" ? "A card you can neither play nor remove." : l.relic?.text;

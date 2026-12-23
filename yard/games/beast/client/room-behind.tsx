@@ -1,8 +1,8 @@
 // What stands behind a page between fights (the coordinator, 2026-12-23: "Give them a place behind them"). After a
 // fight, the room just won: the fight's own stage stays standing (art.tsx `stage.pages`), and the cage and the cells the
 // fight's page drew over it are drawn here again, where they stood, under a shade that comes up with the page. At every
-// other stop, and on a page opened from a save, a picture of the place: Nan's block for her shop, else the floor's
-// corridor, as the 3D paints its rooms where the fights are drawn in it and as the style's plate where they are not.
+// other stop, at the storeroom after the first fight, and on a page opened from a save, a picture of the place: the
+// floor's corridor, as the 3D paints its rooms where the fights are drawn in it and as the style's plate where they are not.
 //
 // Nothing here is read, pressed or pointed at.
 
@@ -18,7 +18,8 @@ import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
-import { ART, thingFigure } from "./shape.tsx";
+import { thingFigure } from "./shape.tsx";
+import { floorOf } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
@@ -35,13 +36,18 @@ export const LEFT = 0.223;
 export const BESIDE = 0.45, FADES = 150;
 /** How far out of focus it is, and how long the shade takes to come up over a room just won. */
 const BLUR = 3, COMES = 600;
-/** A room's floor goes over into the page's own ground in the last so many px of its picture, and its shade goes on past the picture's foot by this share of the window. */
-const MELTS = 48, APRON = 0.3;
+/**
+ * A room's floor goes into the dark in the last so many px of its picture, and the dark goes on to the window's foot.
+ * Regression (2026-12-23): it went over into the skin's blue and then the bar's green, so the room ended at a line across
+ * the page and half the page was bare.
+ */
+const MELTS = 96;
 
-/** The model as the page drew the last of the fight just won, or null with none behind the page. */
+/** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room. */
 export function wonModel(m: Model): Model | null {
   const { won } = m;
-  return won == null || won.view === null ? null : { ...m, ...won, aim: null, cuts: [] };
+  const at = pageObs(m)?.screen;
+  return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
 /** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in, where those caught breathe. */
@@ -82,14 +88,11 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
   );
 }
 
-/** The place a stop with no fight behind it stands in: Nan's block for her shop, else its floor's corridor. */
-export function placeOfStop(m: Model): string {
-  const o = pageObs(m);
-  return o?.screen.view === "fence" ? ART.home : look.corridor(o?.run.act ?? 1);
-}
+/** The place a stop with no fight behind it stands in: its floor's corridor. */
+export const placeOfStop = (m: Model): string => look.corridor(pageObs(m)?.run.act ?? 1);
 
 /** A picture of a place, as wide and as high as the window. */
-function PlaceBehind(props: { readonly place: string; readonly w: number; readonly h: number }) {
+export function PlaceBehind(props: { readonly place: string; readonly w: number; readonly h: number }) {
   return useOwnStage() ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
 }
 
@@ -104,6 +107,9 @@ export function shadeOver(written: Written | null): string {
   const [from, to] = written;
   return `linear-gradient(90deg, ${black(BESIDE)} ${from - FADES}px, ${black(LEFT)} ${from}px, ${black(LEFT)} ${to}px, ${black(BESIDE)} ${to + FADES}px)`;
 }
+
+/** A place's picture out of focus behind a page, and as dark as it is beside one's words. */
+export const DIMMED: CSSProperties = { background: black(BESIDE), backdropFilter: `blur(${BLUR}px)`, WebkitBackdropFilter: `blur(${BLUR}px)` };
 
 /** Where what `page` holds stands across `pane`, which is `w` px wide on the page; null with nothing on it. */
 function writtenOn(page: Element, pane: Element, w: number): Written | null {
@@ -127,7 +133,7 @@ function writtenOn(page: Element, pane: Element, w: number): Written | null {
  * The window a page stands in, `place`'s picture in it or none over the stage, and the shade over that. `page`: the page
  * itself, beside this one's layer, by its selector. `foot`: how far down the picture goes. `comes`: the shade comes up.
  */
-function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; readonly comes: boolean }) {
+function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; /** The backdrop of the room whose floor goes on under it. */ readonly ground?: string | undefined; readonly comes: boolean }) {
   const { at, foot } = props;
   const pane = useRef<HTMLDivElement>(null);
   const [written, setWritten] = useState<Written | null>(null);
@@ -137,14 +143,12 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
     if (now?.[0] !== written?.[0] || now?.[1] !== written?.[1]) setWritten(now);
   });
   const blur = `blur(${BLUR}px)`;
-  const fades = "linear-gradient(black, transparent)";
-  const over: CSSProperties = { position: "absolute", left: 0, width: at.w, background: shadeOver(written) };
+  const over: CSSProperties = { position: "absolute", left: 0, width: at.w, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) };
   return (
     <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
-      {foot < at.h && <div style={{ position: "absolute", left: 0, width: at.w, top: foot - MELTS, height: MELTS, background: "linear-gradient(transparent, var(--back))" }} />}
-      <div data-shade="" style={{ ...over, top: 0, height: foot, backdropFilter: blur, WebkitBackdropFilter: blur, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) }} />
-      {foot < at.h && <div style={{ ...over, top: foot, height: Math.min(at.h - foot, at.h * APRON), maskImage: fades, WebkitMaskImage: fades }} />}
+      {foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
+      <div data-shade="" style={{ ...over, top: 0, height: at.h, background: shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
     </div>
   );
 }
@@ -157,14 +161,17 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   const moves = useMoves();
   const at = dress?.frame.window(box) ?? { x: 0, y: 0, ...box.size };
   const won = wonModel(props.model);
+  // Of the board's pages the Rest room alone has a place behind it (views.tsx `RestPage`).
+  const view = pageObs(props.model)?.screen.view;
   // The room's picture ends where the stage does; a place's fills the window.
-  const stage = won === null ? null : (sceneOf(won, box)?.rect ?? null);
+  const scene = won === null ? null : sceneOf(won, box);
+  const stage = scene?.rect ?? null;
   const foot = stage === null ? at.h : Math.min(at.h, stage.y + stage.h - at.y);
   return (
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
     <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={BEHIND}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
-      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${pageObs(props.model)?.screen.view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} comes={won !== null && moves} />
+      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} />
     </div>
   );
 }
