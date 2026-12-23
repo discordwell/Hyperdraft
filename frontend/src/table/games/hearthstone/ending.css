@@ -1,5 +1,4 @@
-/* The last page (Ending.tsx). Sizes in units, as on the board. The letters of its small words: Almendra Bold by Ana Sanfelippo (SIL Open Font License), as those cut in glass (`glass/letters.json`). */
-@font-face { font-family: 'Nine Fires'; src: url(./almendra.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+/* The last page (Ending.tsx). Sizes in units, as on the board. */
 .hs-ending { position: absolute; inset: 0; }
 .hs-end > *, .hs-end-pane > .hs-glass, .hs-end-bar > .hs-glass { position: absolute; }
 .hs-end { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); color: #2b1a1c; font: 700 calc(23 * var(--u)) / 1.15 'Nine Fires', var(--t-display); }

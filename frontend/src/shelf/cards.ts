@@ -22,7 +22,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'New: a first lesson. Polish: endings cut in glass', at: '2026-12-23T10:40:00Z' } },
+    news: { said: 'Polish: their card is held to the light, then acts', at: '2026-12-23T10:50:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: creatures stand large and clear on the cloth', at: '2026-12-23T10:15:00Z' } },
@@ -45,7 +45,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Polish: a hull changes when the torpedo hits', at: '2026-12-23T10:38:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'New: a first lesson. Burned cards burn, doors stay open', at: '2026-12-23T09:58:00Z' } },
+    news: { said: 'Polish: the crew climbs to the cell you mean', at: '2026-12-23T10:52:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: the crane brings what they play, and strikes', at: '2026-12-23T10:32:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
