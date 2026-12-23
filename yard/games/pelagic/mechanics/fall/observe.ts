@@ -676,7 +676,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     kin: kinViews(es, s, met),
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),
     arrivals: arrivalsOf(es, s),
-    strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: followers.filter((f) => f.guards === x.ref).map((f) => f.id) })),
+    strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: orders.flatMap((o) => (o.guards === x.ref && followers.some((f) => f.id === o.follower) ? [o.follower] : [])) })),
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
     blocks: met,
     eats: end?.eats ?? [],
@@ -846,7 +846,6 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   const named = (ids: readonly number[]): string => andList(ids.map((id) => `${mine.get(id) ?? v.names[id] ?? "one of yours"} ${id}`));
   const lines: string[] = [...hunterLines(v)];
   for (const x of v.strikes) {
-    // The order they meet it in is the order they joined in, whatever order she named them in.
     const bitten = v.bitten.find((b) => b.foe === x.ref);
     const guards = x.guards.length === 0 ? (bitten === undefined ? "nothing guards it" : `nothing guards ${mine.get(bitten.follower) ?? "follower"} ${bitten.follower} from it`) : `guarded by ${x.guards.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
     const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");

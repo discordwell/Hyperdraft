@@ -9,7 +9,7 @@ import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, EventLog, Game, Json }
 import { SCREEN_SEED, cardId, cloneState, createLog, encSim, enemyByUid, enemyDef, redrawPiles } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
-import { parsePayload, payloadText } from "../types.ts";
+import { inPlace, parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
 import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss } from "./block.ts";
 import { cardByUid, idOf } from "./data.ts";
@@ -258,7 +258,9 @@ function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
   return [plan, wall, over, all];
 }
 
-const asText = (plan: Plan): string => payloadText({ orders: [...plan.values()], spend: [] });
+/** Her orders with the guards of one strike in the order they joined, as every plan of the game's puts them. */
+const asJoined = (s: FallState, orders: readonly Order[]): readonly Order[] => floorOf(s).flatMap((f) => orders.find((o) => o.follower === f.id) ?? []);
+const asText = (s: FallState) => (plan: Plan): string => payloadText({ orders: asJoined(s, [...plan.values()]), spend: [] });
 
 /** The distinct payloads of these that are legal, in order. */
 const legal = (es: EncSim, texts: readonly string[]): readonly string[] => [...new Set(texts)].filter((t) => problemOf(es, t) === null);
@@ -269,7 +271,7 @@ function seedsOf(es: EncSim): readonly string[] {
   const fl = readFloor(es, s);
   // In the dark the menu guards the one strike she is told of; the search weighs guards for all there may be.
   const floors = fl.strikes.some((x) => x.hidden === true) ? [fl, { ...fl, strikes: fl.strikes.flatMap((x) => darkStrikes(es, x)) }] : [fl];
-  return legal(es, [NONE, ...floors.flatMap((at) => orderPlans(at).flatMap((o) => guardPlans(at, o))).map(asText)]);
+  return legal(es, [NONE, ...floors.flatMap((at) => orderPlans(at).flatMap((o) => guardPlans(at, o))).map(asText(s))]);
 }
 
 /** The payload with cards to give up named, the newest first, while the hand will be over its limit. */
@@ -288,7 +290,7 @@ function menuOf(es: EncSim): readonly string[] {
   const fl = readFloor(es, s);
   const plans = orderPlans(fl);
   const guarded = plans.map((o) => guardPlans(fl, o)[2]!);
-  return legal(es, [...guarded, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText).concat(NONE).map((t) => withSpend(es, s, t)));
+  return legal(es, [...guarded, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText(s)).concat(NONE).map((t) => withSpend(es, s, t)));
 }
 
 /** One more order, to any follower the payload leaves waiting; or a strike to guard beside the order of one that can. */
@@ -303,7 +305,7 @@ function growOf(es: EncSim, payload: string): readonly string[] {
     if (now === undefined) more.push(order(f, "s"), order(f, "e"), ...refs.map((ref) => order(f, "g", ref)));
     else if (now.guards === undefined && (now.kind === "s" || now.kind === "e")) more.push(...refs.map((ref) => order(f, now.kind, ref)));
   }
-  return legal(es, more.map((o) => payloadText({ ...p, orders: [...p.orders.filter((x) => x.follower !== o.follower), o] }))).filter((t) => t !== payload);
+  return legal(es, more.map((o) => payloadText({ ...p, orders: asJoined(s, [...p.orders.filter((x) => x.follower !== o.follower), o]) }))).filter((t) => t !== payload);
 }
 
 // ---- its words, and reading them ------------------------------------------------------------------------------------------------------
@@ -335,10 +337,10 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     const f = s === null ? null : byId(s, id);
     return f === null || fight === undefined ? `follower ${id}` : `${followerName(fight.game, f)} ${id}`;
   };
-  // Those that do the same are said together: "Salp 6 and Salp 7 strike". Guards meet a strike one after another, in the order
-  // they joined, so it is said in that order whatever order she typed: "Salp 6, then Moray 9 guard the hunter's strike".
+  // Those that do the same are said together: "Salp 6 and Salp 7 strike". Guards meet a strike one after another, in the
+  // order she put them there: "Salp 6, then Moray 9 guard the hunter's strike".
   const same = new Map<string, { readonly o: Order; readonly who: string[] }>();
-  for (const o of [...p.orders].sort((a, b) => a.follower - b.follower)) {
+  for (const o of inPlace(p.orders)) {
     const key = `${o.kind}>${o.guards ?? ""}`;
     if (!same.has(key)) same.set(key, { o, who: [] });
     same.get(key)!.who.push(who(o.follower));

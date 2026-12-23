@@ -26,7 +26,7 @@ import { goingFirst } from "../mechanics/fall/hand.ts";
 import { handThen } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Follower, KinBlock, Order, Playing, StrikeRef, Told, Who } from "../mechanics/types.ts";
-import { FALL_EV, payloadText } from "../mechanics/types.ts";
+import { FALL_EV, inPlace, payloadText } from "../mechanics/types.ts";
 import type { After, Ahead, Body, FallPayload, FoeAfter, FoeNow, FollowerAfter, GangView, Held, HerNow, HuntStrike, Now, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, StrikerAhead, TurnView, Way } from "./shape.tsx";
 import { KEY } from "./shape.tsx";
 
@@ -54,8 +54,6 @@ export function sameFight(a: GameState, b: GameState): boolean {
 
 export const NO_DRAFT: FallPayload = { orders: [], spend: [] };
 
-const byFollower = (orders: readonly Order[]): Order[] => [...orders].sort((a, b) => a.follower - b.follower);
-
 /** The order a draft gives a follower: one not named waits. */
 export function orderOf(d: FallPayload, follower: number): OrderChoice {
   const o = d.orders.find((x) => x.follower === follower);
@@ -65,9 +63,9 @@ export function orderOf(d: FallPayload, follower: number): OrderChoice {
 
 export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind === b.kind && (a.guards ?? null) === (b.guards ?? null);
 
-/** The draft with one follower's order set (orders by follower, as the payload writes them). */
+/** The draft with one follower's order set: put before a strike, it stands behind the guards already there. */
 export function withOrder(d: FallPayload, follower: number, o: OrderChoice): FallPayload {
-  return { ...d, orders: byFollower([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
+  return { ...d, orders: inPlace([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
 }
 
 /**
@@ -380,7 +378,7 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
   const es = quiet(inner);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
   const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
-  return settled(es, { ...NO_DRAFT, orders: byFollower(prev.orders.flatMap(left)) });
+  return settled(es, { ...NO_DRAFT, orders: inPlace(prev.orders.flatMap(left)) });
 }
 
 // ---- what END TURN does ----------------------------------------------------------------------------------------------

@@ -44,7 +44,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 
 **The hunt's turn.**
 1. The kin untap. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.
-2. The hunter acts, then each kin from left to right: strikes, eats, Grows, Calls. A strike meets its guards in the order they stand, and what is left reaches Maren.
+2. The hunter acts, then each kin from left to right: strikes, eats, Grows, Calls. A strike meets its guards in the order you put them there, and what is left reaches Maren.
 3. What was Dazzled this round no longer is.
 
 **This turn** means since your turn started. **This fight** counts never go back.

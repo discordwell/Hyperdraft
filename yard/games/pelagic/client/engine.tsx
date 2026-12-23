@@ -297,6 +297,12 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
+  // Guards that stand on a strike in another order than it wants are taken out and put back, the first of them first.
+  const on = (p: FallPayload, ref: StrikeRef): readonly number[] => p.orders.flatMap((o) => (o.guards === ref ? [o.follower] : []));
+  for (const ref of new Set(target.orders.flatMap((o) => o.guards ?? []))) {
+    if (on(d(), ref).join() === on(target, ref).join()) continue;
+    for (const id of on(target, ref)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
+  }
   if (turnKeysOf(q.inner, q)?.end.key === KEY.spendOpen && take(KEY.spendOpen)) {
     const want = spendOf(quiet(q.inner), { ...d(), spend: target.spend }, true)?.marked ?? [];
     // Each press lets the first marked stay, so one it wanted may have to be pressed again.

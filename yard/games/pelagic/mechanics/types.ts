@@ -273,10 +273,20 @@ export type KinBlock = { readonly kin: number; readonly striker: number; readonl
 /** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
 
-/** The payload as a string, in the one order `parsePayload` reads: orders by follower id, then the cards given up. */
+/**
+ * Orders in the one order they are written in: by follower, but the guards of one strike, in the places they have so,
+ * stand in the order given. In that order the strike meets them.
+ * Regression (three runs by hand, 2026-12-23): they met it as they had joined, whichever she put first.
+ */
+export function inPlace(orders: readonly Order[]): readonly Order[] {
+  const guards = new Map<StrikeRef, Order[]>();
+  for (const o of orders) if (o.guards !== undefined) guards.set(o.guards, [...(guards.get(o.guards) ?? []), o]);
+  return [...orders].sort((a, b) => a.follower - b.follower).map((o) => (o.guards === undefined ? o : guards.get(o.guards)!.shift()!));
+}
+
+/** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), then the cards given up. */
 export function payloadText(p: FallPayload): string {
-  const orders = [...p.orders]
-    .sort((a, b) => a.follower - b.follower)
+  const orders = inPlace(p.orders)
     .map((o) => `${o.follower}:${o.kind}${o.guards === undefined ? "" : `>${o.guards}`}`)
     .join(",");
   return `${orders}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
