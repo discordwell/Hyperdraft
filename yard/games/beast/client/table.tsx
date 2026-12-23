@@ -1717,9 +1717,12 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const next = t.next.intentHidden === true ? null : t.next.intent;
   const moves = movesLine(t.enemy, g, next?.action ?? null);
   const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
+  const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
+  const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
   const rule = first === undefined ? null : `${first.name}: ${first.says}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
-  const ways = [[rule, moves], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
   let words = ways.find(hoverHolds) ?? ways.at(-1)!;
   for (const x of t.asks ? said : said.slice(1)) {
     const more = `${words} ${x.name}: ${x.says}`;

@@ -543,8 +543,11 @@ describe("a thing that runs into the cage", () => {
 });
 
 describe("a door shut on the things in the cage", () => {
-  const held = press(bothIn(), "endTurn:hold");
   const moths = [thing(example(), "moth", 0), thing(example(), "moth", 1)];
+  // Both have got out twice, so neither slips out of a door he holds (mechanics/cage/foes/moth.ts).
+  const both = structuredClone(bothIn());
+  Object.assign(encOf(both).mech!["cage"]!, { gotOut: Object.fromEntries(moths.map((m) => [String(m), 2])) });
+  const held = press(both, "endTurn:hold");
 
   it("shuts both moths in a cell, and a reload draws each down at its home, no drop target and no line", () => {
     const ho = engine.observe(held);
@@ -588,8 +591,8 @@ describe("a door shut on the things in the cage", () => {
   // Regression (G2 r2 p0, the first-timer 1, 2026-12-17): a fight's first door, shut on two, drew a cell round each moth
   // through its beat (the page's observation held no cell yet), and the plate kept its bars, push and short chip.
   it("through the beat of a fight's first door on two, stands them in one cell and draws the cage's plate emptied", () => {
-    const before = render(bothIn());
-    expect(engine.observe(bothIn()).cellHeads).toEqual([]);
+    const before = render(both);
+    expect(engine.observe(both).cellHeads).toEqual([]);
     const v = before.model.view!;
     const page = cageNow(before.model)!;
     expect(page.push).toBeGreaterThan(0);

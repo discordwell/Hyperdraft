@@ -68,16 +68,16 @@ function row(markup: string, payload: string): { readonly glyphs: readonly strin
   return { glyphs: [...mine.matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!), text: mine.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, "") };
 }
 
-/** The three moths on their second turn, two of them hitting. */
+/** The three moths on their second turn, two of them hitting. With two in the cage a door he holds shuts on one, and the last in slips out of it. */
 const moths = end(given(room("moths"), { block: 300 }));
 const gate = room("a3_gate");
 const SCENES: readonly (readonly [string, GameState])[] = [
   ["nothing stops the hits", given(moths, {})],
   ["his Block takes some", given(moths, { block: 3 })],
   ["his Block stops them all", given(moths, { block: 300 })],
-  ["the cage bursts", given(moths, { caged: [1], bars: 2 })],
-  ["the cage bursts, and Block takes some", given(moths, { caged: [1], bars: 2, block: 3 })],
-  ["the cage bursts, and all is stopped", given(moths, { caged: [1], bars: 2, block: 300 })],
+  ["the cage bursts", given(moths, { caged: [0, 1], bars: 2 })],
+  ["the cage bursts, and Block takes some", given(moths, { caged: [0, 1], bars: 2, block: 3 })],
+  ["the cage bursts, and all is stopped", given(moths, { caged: [0, 1], bars: 2, block: 300 })],
   ["the door shuts", given(moths, { caged: [1], bars: 100 })],
   ["the door shuts on them all", given(moths, { caged: read(moths, pack).enc.enemies.map((_, i) => i), bars: 200 })],
   ["the Doorman", given(gate, {})],
@@ -112,7 +112,7 @@ describe("what an end of the turn costs", () => {
   });
 
   it("is split in its words: the hits, what the bars and his Block take of them, and the door", () => {
-    const s = given(moths, { caged: [1], bars: 2, block: 3 });
+    const s = given(moths, { caged: [0, 1], bars: 2, block: 3 });
     const [press, hold] = (["press", "hold"] as const).map((p) => pressed(s).find((o) => o.payload === p)!) as [EndOffer, EndOffer];
     const h = press.hits;
     expect(costTip(press)).toMatchObject({ title: `Ending the turn takes ${press.costs} health` });
