@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -388,7 +389,7 @@ async function clientWith(credits: NonNullable<GameClient<Shape>["words"]["credi
 }
 
 /** A store on the title page; with `saved`, one whose slot holds a run this build loads. */
-function titleStore(client: GameClient<Shape>, saved = false): Store<Shape> {
+function titleStore(client: GameClient<Shape>, saved: boolean | "won" = false): Store<Shape> {
   const storage = saved ? memory() : null;
   const deps = { randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer } as const;
   if (saved) {
@@ -396,6 +397,8 @@ function titleStore(client: GameClient<Shape>, saved = false): Store<Shape> {
     first.setSettings({ speed: "instant" });
     first.newRun("regular", { seed: 7 });
     first.settleNow();
+    const slot = storageKey(client.ns, KEY.save);
+    if (saved === "won") storage!.setItem(slot, JSON.stringify({ ...JSON.parse(storage!.getItem(slot)!), won: true }));
   }
   const store = new Store<Shape>({ ...deps, storage });
   store.toTitle();
@@ -491,12 +494,21 @@ describe("the cover", () => {
     expect(store.getSnapshot().shell.save.kind).toBe("ok");
     const html = cover(store);
     expect(controls(html)).toEqual([
-      { name: "continue", tip: COVER_TIPS.continue.title },
+      { name: "continue", tip: "Continue" },
       { name: "new-run", tip: COVER_TIPS.newRun.title },
       { name: "settings", tip: COVER_TIPS.settings.title },
       { name: "credits", tip: COVER_TIPS.credits.title },
     ]);
     expectPlay(html, "continue");
+  });
+  // Regression (2026-12-22): over a run that was won the big disc said CONTINUE, and all it did was play the ending again.
+  it("starts the next run from the play disc over one that is won, and opens its ending from a plain button", async () => {
+    const html = cover(titleStore(await clientWith(CREDITS), "won"));
+    expect(controls(html).map((c) => c.name)).toEqual(["new-run", "continue", "settings", "credits"]);
+    expectPlay(html, "new-run");
+    const ending = html.match(/<button\b[^>]*data-control="continue"[^>]*>[\s\S]*?<\/button>/)![0];
+    expect(textOf(ending)).toBe("SEE THE ENDING");
+    expect(ending).not.toContain("data-disc-face");
   });
   // Regression (T7 r10, dress): the shell's title reaches the credits (B5.26-licence), and round 1's cover, drawn in its
   // place, did not, so a player on the cover reached them only through the settings.

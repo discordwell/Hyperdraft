@@ -111,6 +111,21 @@ describe("the generator, on any game", () => {
     expect(firstPage("examples/grit-and-shaken.html")).not.toContain('data-tip="c:duck">Duck</a> Away');
   });
 
+  // Regression (2026-12-22, a reader of Delve!): "Foes whose own rule names Cracks: Risen Stone, The Thaw, Standing Stone"
+  // led to the card of that name, and so did the foe's own row of the manual.
+  it("a name a card and a foe share is the foe's in a list of foes and in a foe's own row, and the card's elsewhere", () => {
+    const named = (key: string, name: string) => ({ key, name, path: `${key}.html`, matchers: entityMatchers(name, key.startsWith("e:")) });
+    const entities = [named("c:stone", "Standing Stone"), named("c:wall", "Stone Wall"), named("e:thaw", "The Thaw"), named("e:stone", "Standing Stone"), named("e:hound", "Hound"), named("e:twin", "Twin"), named("c:twin", "Twin")];
+    const led = (text: string, foe = false): string[] => [...rich(text, { from: "x.html", terms: [], book: loadRules(), entities, ...(foe ? { foe } : {}) }).matchAll(/data-tip="([^"]+)"/g)].map((m) => m[1]!);
+    expect(led("First met here: The Thaw, Standing Stone and Hound.")).toEqual(["e:thaw", "e:stone", "e:hound"]);
+    expect(led("Standing Stone, or Hound.")).toEqual(["e:stone", "e:hound"]);
+    // Two such names in a row are told by the foe that ends the list.
+    expect(led("Standing Stone, Twin, Hound.")).toEqual(["e:stone", "e:twin", "e:hound"]);
+    expect(led("Stone Wall and Standing Stone.")).toEqual(["c:wall", "c:stone"]);
+    expect(led("Lay a Standing Stone. The Thaw comes.")).toEqual(["c:stone", "e:thaw"]);
+    expect(led("Standing Stone", true)).toEqual(["e:stone"]);
+  });
+
   // looker-screen 6, looker-rules F14: the King's "unless you have the King's horn" was plain text, and the horn's entry
   // said nothing of what it changes.
   it("links a held thing a sentence names to its flag, with a tooltip saying what it changes", () => {
