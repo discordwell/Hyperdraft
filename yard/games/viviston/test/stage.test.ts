@@ -92,7 +92,7 @@ let astray = 0;
 let backed = false;
 /** Whether she lies where the new look paints her: her ribs, and the line of her back. */
 let painted = false;
-const lying = (w: number, h: number): { readonly rib: (i: number) => Spot; readonly under: (x: number) => Spot } => { const at = fights({ form: "desk", size: { w, h } } as Parameters<typeof fights>[0]), long = at.w, k = long / FLANK.w, ox = at.x - long / 2 + SITS.x * long, oy = at.y - (FLANK.h * k) / 2 + SITS.y * long, { back } = FLANK; return { rib: (i) => ({ x: ox + FLANK.lanes[i]![0] * k, y: oy + FLANK.lanes[i]![1] * k }), under: (x) => ({ x, y: oy + (back.reduce((a, b) => (Math.abs(b[0] - (x - ox) / k) < Math.abs(a[0] - (x - ox) / k) ? b : a))[1] + 6) * k }) }; };
+const lying = (w: number, h: number): { readonly rib: (i: number) => Spot; readonly under: (x: number) => Spot } => { const at = fights({ form: "desk", size: { w, h } } as Parameters<typeof fights>[0]), long = at.w, k = long / FLANK.w, ox = at.x - long / 2 + SITS.x * long, oy = at.y - (FLANK.h * k) / 2 + SITS.y * long, { back } = FLANK; return { rib: (i) => ({ x: ox + FLANK.wounds[i]!.x * k, y: oy + FLANK.wounds[i]!.y * k }), under: (x) => ({ x, y: oy + (back.reduce((a, b) => (Math.abs(b[0] - (x - ox) / k) < Math.abs(a[0] - (x - ox) / k) ? b : a))[1] + 6) * k }) }; };
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
 let rests = false, glows: Readonly<Record<string, number>> = {};
