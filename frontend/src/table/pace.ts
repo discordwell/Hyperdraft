@@ -50,7 +50,7 @@ const ACTS = 0.1;
 /** What only goes on with the step before it (they are asked something by their own card, and answer): one movement with it, and faster. */
 const ANSWERS = /^(pick|choose|part|stop)$/;
 const GOES_ON = 0.7;
-/** The card that asks for it: what comes next says half of what it does. */
+/** The card that asks for it: what they answer says half of what it does. */
 const ASKS = 0.75;
 /** The same thing used for the second time in one turn, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
@@ -213,14 +213,16 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     if (id === null) return null;
     const card = step.board.cards[id] ?? board.cards[id], there = id in step.board.cards ? step.board : board;
     const about = card?.name ? aboutOf(game as Reader<Board>, card, id, step.board) : null, as = readAs(game as Reader<Board>, id, there)[0];
-    const says = about?.announced ?? about?.text; // Magic's `text` leaves out, at a desk, what its printed card says
+    const says = about?.announced ?? about?.text;
     const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as) && !to.read(card.name, printed(game as Reader<Board>, id, there));
     if (as) seen.add(as);
     if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
     return { id, fresh, glance: about?.glance };
   };
+  // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
+  const does = n > 1 && theirs && game.goesOn?.(step, last) === true;
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
-  const first = used || readable === null ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
+  const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
   // What the step before only pointed at (they chose it): it points there still, and that has been seen.
   const newly = (n: number): string[] => {
@@ -229,14 +231,12 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return targets.filter((id) => !aimed.includes(id));
   };
   const points = newly(n);
-  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n]) && others(steps[n - 1])
-    && (game.goesOn?.(steps[n], steps[n - 1]) ?? ANSWERS.test(steps[n].kind));
-  /** The answer to what was begun, by whomever (a game says so): it was waited for, and it comes at once, whatever falls in it. */
-  const answers = n > 1 && !ANSWERS.test(step.kind) && game.goesOn?.(step, last) === true;
-  const goesOn = answers || onWith(n) || (theirs && step.targets.length > 0 && !points.length);
+  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n])
+    && (game.goesOn?.(steps[n], steps[n - 1]) ?? (others(steps[n - 1]) && ANSWERS.test(steps[n].kind)));
+  const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
-  const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) ? ASKS : 1) : 0;
-  const swift = USED[Math.min(used, USED.length - 1)] * (goesOn && !answers ? GOES_ON : 1); // what falls on you keeps its time
+  const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
+  const swift = USED[Math.min(used, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board));
   const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 
@@ -268,8 +268,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const told = (before: number, stands: number): Telling<B> => ({ inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all) });
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;
-  if (!theirs) {
-    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : 0, inside.length && others(last) && !answers ? LEFT[OnThem] : 0);
+  if (!theirs) { // at once; only a blow of your own waits until what came or fell before it is through
+    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, inside.length && others(last) && game.goesOn?.(step, last) !== true ? LEFT[OnThem] : 0);
   }
 
   // The step itself.
@@ -279,10 +279,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const faster = again(alike) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, answers || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
+  const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? (own.glance ? GLANCE : KNOWN) * faster
-      : bare || quiet ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[answers ? Math.min(f, OnThem) : f]) * faster;
+      : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   return told(before, stands);
 }

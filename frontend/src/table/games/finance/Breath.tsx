@@ -81,8 +81,7 @@ export function Breath({ pressed, u }: { pressed: boolean; u: number }) {
 
   const hush = on !== null && !wait!.mine;
   useEffect(() => {
-    if (!hush) return;
-    if (still()) return;
+    if (!hush || still()) return;
     const people = [...own.current?.closest('.fi')?.querySelectorAll<HTMLElement>('.fi-crowd') ?? []].filter((it) => typeof it.animate === 'function');
     const down = people.map((it) => it.animate([{ translate: '0 0' }, { translate: `0 ${7 * u}px` }], { duration: 900, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' }));
     return () => {

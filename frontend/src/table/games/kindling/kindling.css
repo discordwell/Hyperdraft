@@ -11,7 +11,7 @@
 .kin-glow img { transition: opacity 1.1s; }
 @keyframes kin-flicker { 0%, 100% { opacity: 1; } 12% { opacity: .965; } 19% { opacity: .99; } 43% { opacity: .975; } 61% { opacity: 1; } 70% { opacity: .98; } 78% { opacity: .96; } 88% { opacity: .985; } }
 
-.t-table[data-game=kindling] :is(.t-inspect-words p, .t-announce-words) { white-space: pre-line; }
+.t-table[data-game=kindling] .t-announce-words { white-space: pre-line; }
 /* The card that was held up is the one that goes down on the cloth: it does not hang there too, before whoever stands up out of it.
    A charm that brings somebody down has done its work: your candles are behind it, and they are what goes out next.
    One of your own burns where you let go of it, and is not shown to you again. */

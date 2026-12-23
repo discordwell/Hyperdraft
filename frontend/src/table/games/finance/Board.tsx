@@ -194,8 +194,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const rows = WHO.map((who) => ({ who, zone: play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)) })); // nobody comes after the last blow
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id }) => ({ id, card: drawn(play.card(id)) })), you: you.zone.map(({ id }) => ({ id, card: drawn(play.card(id)) })) });
-  /** While the blows fall everybody keeps the place he had as the first one struck: nobody closes up behind one who has burst in the middle of it. */
-  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = fights && beat && stand.current?.lay === lay ? stand.current.places : null;
+  /** While the blows fall, and while two become one, everybody keeps the place he had as it began: nobody closes up behind one who has burst in the middle of it, or been taken in. */
+  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = beat && (fights || beat.kind === 'join' || beat.joined) && stand.current?.lay === lay ? stand.current.places : null;
   const places = new Map([...street(lay, floors(rows), blocks, board.active), ...kept ?? []]);
   useLayoutEffect(() => { if (!kept) stand.current = { lay, places }; });
   useEffect(() => {
@@ -297,7 +297,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
         {!lifted && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
-      <Breath pressed={charged === table.step?.n && (table.busy || coming?.by === 'you')} u={lay.u} />
+      <Breath pressed={charged === table.step?.n && (table.busy || table.steps.length > charged + 1)} u={lay.u} />
       <Blows />
       <Losses />
       <Coins />

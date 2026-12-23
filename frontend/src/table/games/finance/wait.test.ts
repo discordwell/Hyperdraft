@@ -3,7 +3,7 @@ import { layoutOf, street } from './layout';
 import type { Card, FinanceBoard } from './types';
 import { waitOf } from './wait';
 
-const board = (phase: string, active: 'you' | 'foe', attack: object | null) => ({ phase, active, turn: 4, cards: {}, attack }) as unknown as FinanceBoard;
+const board = (phase: string, active: 'you' | 'foe', attack: object | null, floor = ['goat']) => ({ phase, active, turn: 4, cards: {}, attack, foe: { floor } }) as unknown as FinanceBoard;
 const table = (more: object = {}) => ({ coming: null, beats: [], lookingBack: false, over: null, ...more }) as unknown as Parameters<typeof waitOf>[1];
 const attack = { line: ['bull', 'fox'], blocks: {}, may_block: { bull: ['goat', 'owl'], fox: ['owl'] } };
 
@@ -14,6 +14,7 @@ describe('the breath before the blow', () => {
     expect(waitOf(board('block', 'you', attack), table({ coming: { kind: 'done' } }), false)?.decided).toBe(true);
     expect(waitOf(board('block', 'you', attack), table({ coming: { kind: 'done' }, beats: [{}] }), false)).toBeNull();
     expect(waitOf(board('main', 'you', attack), table(), false)).toBeNull();
+    expect(waitOf(board('main', 'you', attack, []), table(), true)).toBeNull();
   });
   it('your own choice is not hurried, and nothing is held while you look back', () => {
     expect(waitOf(board('block', 'foe', attack), table(), false)?.mine).toBe(true);
