@@ -250,10 +250,10 @@ export default {
       s.air({ type: 'highpass', freq: 3600, peak: 0.02, sways: { times: 5, by: 0.6 } });
       s.strew(9, (at) => s.from(s.between(-0.9, 0.9), () => {
         const f = s.between(2300, 3900), n = 2 + Math.floor(s.rng() * 3);
-        for (let i = 0; i < n; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.15), to: f * s.between(0.85, 1.2), at: at + i * s.between(0.09, 0.17), dur: 0.09, attack: 0.02, peak: s.between(0.03, 0.08) });
+        for (let i = 0; i < n; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.15), to: f * s.between(0.85, 1.2), at: at + i * s.between(0.09, 0.17), dur: 0.09, attack: 0.02, peak: s.between(0.08, 0.19) });
       }));
-      s.from(-0.7, () => s.chain(s.osc('sawtooth', 172, 9, 3.4, 148), s.filter('lowpass', 900), s.swell(9, 1.5, 0.3, 1.6, 0.09))); // a bee goes by
-      s.from(0.8, () => { for (const at of [22, 22.42, 23.3]) s.tone({ type: 'sine', freq: 205, to: 120, at, dur: 0.12, peak: 0.16 }); }); // a ball on another court
+      s.from(-0.7, () => s.chain(s.osc('sawtooth', 172, 9, 3.4, 148), s.filter('lowpass', 900), s.swell(9, 1.5, 0.3, 1.6, 0.16))); // a bee goes by
+      s.from(0.8, () => { for (const at of [2.6, 3.1, 3.45, 22, 22.42, 23.3]) s.tone({ type: 'sine', freq: s.vary(205, 0.05), to: 120, at, dur: 0.12, peak: 0.3 }); }); // a ball on another court
       s.strew(3, (at) => s.from(s.between(-0.8, 0.8), () => s.grains({ at, span: 1.6, count: 40, dur: [0.01, 0.04], freq: [2200, 5200], q: 0.8, db: [-38, -27] }))); // leaves
     } },
     shore: { seconds: 41, tail: 5, level: -17, draw(s) {
@@ -267,10 +267,10 @@ export default {
     evening: { seconds: 38, level: -18, draw(s) {
       s.air({ type: 'bandpass', freq: 360, q: 0.5, peak: 0.2, sways: { times: 3, by: 0.4 } });
       s.air({ type: 'bandpass', freq: 600, q: 1.3, peak: 0.14, sways: { times: 6, by: 0.35 } }); // many people, far off
-      s.strew(14, (at) => s.from(s.between(-0.9, 0.9), () => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: s.vary(4100, 0.02), at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.022 }); }));
+      s.strew(14, (at) => s.from(s.between(-0.9, 0.9), () => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: s.vary(4100, 0.02), at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.05 }); }));
       s.strew(3, (at, i) => crowd(s, at, 0.5, 0.2, 1.1, [620, 700, 540][i], 0.3)); // they laugh about something
-      s.from(-0.6, () => { for (const at of [11, 11.5, 11.75, 12.25]) s.tone({ type: 'sine', freq: 118, to: 82, at, dur: 0.24, peak: 0.24 }); }); // a drum at the end of the street
-      s.from(0.7, () => { for (const [at, f] of [[26, 1568], [26.3, 2093], [26.9, 1760]] as const) glass(s, at, f, 0.9, 0.05); }); // chimes at a stall
+      s.from(-0.6, () => { for (const at of [3, 3.5, 3.75, 4.25, 21, 21.5]) s.tone({ type: 'sine', freq: 118, to: 82, at, dur: 0.24, peak: 0.34 }); }); // a drum at the end of the street
+      s.from(0.7, () => { for (const [at, f] of [[30, 1568], [30.3, 2093], [30.9, 1760]] as const) glass(s, at, f, 0.9, 0.11); }); // chimes at a stall
     } },
     /** A cage of steel under a roof, people behind it. */
     hall: { seconds: 39, level: -18, draw(s) {
@@ -278,8 +278,8 @@ export default {
       s.air({ type: 'bandpass', freq: 640, q: 1.4, peak: 0.158, sways: { times: 5, by: 0.4 } });
       s.strew(4, (at) => s.from(s.between(-0.7, 0.7), () => crowd(s, at, 0.8, 0.3, 1.6, s.between(480, 640), 0.35)));
       s.hall(1.6, 1200, -6, () => {
-        s.from(0.8, () => s.modal(7, [{ f: 176, decay: 1.4, amp: 0.2 }, { f: 412, decay: 0.8, amp: 0.1 }, { f: 933, decay: 0.4, amp: 0.05 }])); // somebody leans on the bars
-        s.from(-0.8, () => { for (const at of [24, 24.2, 24.45]) s.modal(at, [{ f: 233, decay: 0.6, amp: 0.13 }, { f: 611, decay: 0.3, amp: 0.07 }]); });
+        s.from(0.8, () => s.modal(3.2, [{ f: 176, decay: 1.4, amp: 0.24 }, { f: 412, decay: 0.8, amp: 0.14 }, { f: 933, decay: 0.4, amp: 0.08 }])); // somebody leans on the bars
+        s.from(-0.8, () => { for (const at of [24, 24.2, 24.45]) s.modal(at, [{ f: 233, decay: 0.6, amp: 0.17 }, { f: 611, decay: 0.3, amp: 0.1 }]); });
       });
     } },
     /** One of the two has a Prize card or two left: the people hold their breath, and a low note comes and goes. */

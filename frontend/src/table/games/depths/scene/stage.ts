@@ -235,6 +235,11 @@ export class Stage {
     this.raised = card;
   }
 
+  /** These come to be seen before long: painted one by one ahead of time, and not in the picture each is first drawn in. */
+  foresee(hulls: Hull[]): void {
+    for (const [i, hull] of [...new Set(hulls)].entries()) setTimeout(() => this.view && this.dresses.get(hull, this.view.m.boat * hull.long * this.scale), i * 120);
+  }
+
   start(): void {
     const loop = (ms: number) => {
       this.step(ms);

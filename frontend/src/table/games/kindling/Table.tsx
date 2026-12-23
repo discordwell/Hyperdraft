@@ -38,11 +38,11 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
     const later = setTimeout(() => warm(Object.values(seen.cards).flatMap(picturesOf)), dawns && steps.length < 2 ? 900 : 0);
     return () => clearTimeout(later);
   }, [seen, dawns, steps.length]);
-  // What they are about to hold up, and what may be read in the hand, large.
+  // What they are about to hold up, and what may be read in the hand and on the table, large.
   useEffect(() => {
     const ahead = steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(play|lay)$/.test(s.kind)).map((s) => largeOf(s.board.cards[s.source!]));
     warm(ahead);
-    const later = setTimeout(() => warm((seen.you.hand ?? []).map((id) => largeOf(seen.cards[id]))), 1500);
+    const later = setTimeout(() => warm([...(seen.you.hand ?? []), ...SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench])].map((id) => (id ? largeOf(seen.cards[id]) : undefined))), 1500);
     return () => clearTimeout(later);
   }, [steps, seen]);
   return (
