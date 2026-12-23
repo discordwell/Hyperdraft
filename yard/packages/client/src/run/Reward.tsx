@@ -11,7 +11,7 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Action, CardFaceView, CardSymbol, Content, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
@@ -41,6 +41,8 @@ import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
+import { Clip } from "../shared/ui/His.tsx";
+import FILE from "../shared/ui/his/file.webp";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
@@ -112,12 +114,17 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
 /** The turn of the receipt's own stamp, in degrees (style.ts `.stamp-big`). */
 const STAMP_TURN = -4;
 
-export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
   return (
     <div data-region="receipt" className="receipt">
+      {props.place !== undefined && (
+        <span className="receipt-place" aria-hidden="true">
+          <Art assetKey={props.place} act={props.act} fit="cover" />
+        </span>
+      )}
       {head !== null && (
         <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
           <Portrait art={head} act={props.act} />
@@ -126,7 +133,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       <span className="stamp-big" data-way={r.way}>
         {endedAs(r)}
       </span>
-      <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+      <div className="display receipt-case" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
       </div>
       {r.findings !== undefined && <FoundList findings={r.findings} />}
@@ -249,7 +256,9 @@ export const OFFER_WARE = 16;
 export function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
-  const room = boxWidth - hisPlaces({ w: boxWidth, h: 900 }).column - (boxWidth >= 1280 ? 2 * 16 + 2 * 24 + 190 : 2 * 12);
+  const his = hisPlaces({ w: boxWidth, h: 900 });
+  // The open file: its right edge, from 1280 the sheet on its left side, and air at both ends of the row.
+  const room = boxWidth - his.column - 26 * his.k - (boxWidth >= 1280 ? 404 * his.k : 0) - 2 * 12;
   return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
 }
 
@@ -261,6 +270,7 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
   const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}` });
   return (
     <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
+      <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
           <Find rarity={props.face.rarity}>
@@ -361,11 +371,37 @@ function ThingOffer(props: { readonly taken: boolean; readonly thing: ThingView;
   }
 }
 
+/** The way out of an open file: the tag on its string, the words on it (style.ts `.open-file`); on any other page the words alone. */
+function Tag(props: { readonly small?: boolean; readonly children: ReactNode }) {
+  return (
+    <>
+      <span className="tag-picture" aria-hidden="true">
+        <Art assetKey="office/prop/tag" act={1} fit="contain" />
+      </span>
+      <span className="tag-word" data-small={props.small}>{props.children}</span>
+    </>
+  );
+}
+
+/** The file's string, from its eyelet on the fold to the tag (drawn on the 1728 by 934 page of docs/yard/four-dollars/frame.md). */
+function FileString() {
+  const d = "M668 700C820 742 1010 640 1200 690S1420 740 1446 724";
+  return (
+    <svg className="file-string" viewBox="640 640 820 110" aria-hidden="true">
+      <circle cx="668" cy="700" r="19" fill="#A9432B" />
+      <circle cx="668" cy="700" r="8" fill="#5e2015" />
+      <path d={d} stroke="#5b4a35" strokeOpacity={0.5} strokeWidth={7} fill="none" transform="translate(4 7)" />
+      <path d={d} stroke="#EDE3CC" strokeWidth={7} fill="none" strokeLinecap="round" />
+      <path d={d} stroke="#a8977a" strokeWidth={7} strokeDasharray="2 9" fill="none" />
+    </svg>
+  );
+}
+
 function Skip(props: { readonly actionKey: string | null }) {
   const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      SKIP
+    <ActionButton actionKey={props.actionKey} className="btn-big tag-out" tip={tip} moveOn="skip">
+      <Tag>SKIP</Tag>
     </ActionButton>
   );
 }
@@ -373,8 +409,8 @@ function Skip(props: { readonly actionKey: string | null }) {
 function Leave(props: { readonly actionKey: string | null; readonly one: boolean }) {
   const tip = useTip({ page: "t:relic", title: props.one ? "Leave it" : "Leave them", line: props.one ? "Go on without it." : "Go on with none of them." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      {props.one ? "LEAVE IT" : "LEAVE THEM"}
+    <ActionButton actionKey={props.actionKey} className="btn-big tag-out" tip={tip} moveOn="skip">
+      <Tag small>{props.one ? "LEAVE IT" : "LEAVE THEM"}</Tag>
     </ActionButton>
   );
 }
@@ -407,7 +443,9 @@ export function Reward(props: { readonly frame: Frame }) {
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   const leads = choice.choice === "thing" && choice.options[0]?.gives === "lead";
   // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
-  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />;
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} />;
+  // The case's own file lies open; what somebody gives him, and three leads on a phone, lie in none.
+  const filed = receipt !== null && receipt !== false && obs.screen.from === undefined;
   // How many of them you take: over them, and on a phone, whose cards leave no room there, in the foot. The button on a
   // card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
   const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;
@@ -418,7 +456,8 @@ export function Reward(props: { readonly frame: Frame }) {
   );
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
-      <div className="reward-grid">
+      <div className={filed ? "reward-grid open-file" : "reward-grid"} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+        {filed && !phone && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           {!phone && many}

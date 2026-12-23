@@ -324,6 +324,35 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
 @media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+/* The reward: the case's file lies open (docs/yard/four-dollars/frame.md 4). On its left side the sheet with the place's
+   picture, the stamp across it, its name and what it paid; on its right side what he may take, under clips; the way out is
+   the tag on its string. The foot under it is the deck's symbols, beside the block. Lengths are the drawing's at 1728. */
+.tag-picture { display: none; }
+.offer { position: relative; }
+.offer-clip { display: none; }
+.open-file { --f: calc(var(--his-k) * 1px); --fold: linear-gradient(95deg, rgb(110 60 15 / 0.45), rgb(255 240 200 / 0.1) 4%, rgb(255 240 200 / 0.16) 40%, rgb(150 96 30 / 0.16)); }
+[data-form="desk"] .open-file { grid-template-columns: calc(404 * var(--f)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) calc(148 * var(--f)); gap: 0; padding: calc(40 * var(--f)) calc(26 * var(--f)) 0 0; }
+[data-form="desk"] .open-file::before { content: ""; grid-area: 1 / 1 / 2 / -1; background: var(--fold), var(--file) 0 0 / 100% 100%; box-shadow: calc(10 * var(--f)) calc(14 * var(--f)) 0 rgb(14 8 8 / 0.55); }
+[data-form="desk"] .open-file::after { content: ""; grid-area: 1 / 1 / 2 / 2; background: linear-gradient(100deg, rgb(150 96 30 / 0.28), rgb(255 240 200 / 0.12) 60%, rgb(120 70 20 / 0.38)); }
+[data-form="desk"] .open-file > .reward-receipt { grid-area: 1 / 1 / 2 / 2; z-index: 1; max-width: none; overflow: visible; padding: calc(44 * var(--f)) calc(22 * var(--f)) 0 calc(24 * var(--f)); }
+[data-form="desk"] .open-file > .col { grid-area: 1 / 2 / 2 / 3; z-index: 1; }
+[data-form="desk"] .open-file > .reward-foot { grid-area: 2 / 1 / 3 / -1; z-index: 1; padding-left: calc(10 * var(--f)); }
+.file-string { position: absolute; z-index: 1; left: calc(378 * var(--f)); bottom: calc(184 * var(--f)); width: calc(820 * var(--f)); overflow: visible; pointer-events: none; }
+.open-file .receipt { position: relative; clip-path: none; rotate: -1.4deg; box-shadow: calc(4 * var(--f)) calc(6 * var(--f)) 0 rgb(30 18 10 / 0.4); }
+[data-form="desk"] .open-file .receipt { gap: calc(12 * var(--f)); padding: calc(18 * var(--f)); }
+.receipt-place { display: block; overflow: hidden; }
+[data-form="desk"] .open-file .receipt-place { height: calc(200 * var(--f)); }
+[data-form="desk"] .open-file .receipt-head { position: absolute; right: calc(10 * var(--f)); top: calc(-26 * var(--f)); width: calc(112 * var(--f)); height: calc(112 * var(--f)); }
+.open-file .stamp-big { white-space: nowrap; }
+[data-form="desk"] .open-file .stamp-big { position: absolute; z-index: 1; left: calc(-20 * var(--f)); top: calc(96 * var(--f)); font-size: calc(88 * var(--f)); transform: rotate(-6deg); }
+[data-form="desk"] .open-file .receipt-case { font-size: calc(42 * var(--f)) !important; }
+[data-form="desk"] .open-file .receipt-facts { font-size: calc(62 * var(--f)); gap: calc(10 * var(--f)) calc(30 * var(--f)); flex-wrap: wrap; border-bottom: 0; }
+[data-form="desk"] .open-file .offer-clip { display: block; position: absolute; z-index: 2; left: 50%; top: calc(-54 * var(--f)); width: calc(43 * var(--f)); translate: -50% 0; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
+.open-file .offer, .open-file .relic-offer { filter: drop-shadow(5px 7px 0 rgb(40 22 10 / 0.45)); }
+[data-form="desk"] .open-file .reward-foot .tag-out { position: absolute; right: 0; bottom: calc(100 * var(--f)); width: calc(298 * var(--f)); height: calc(206 * var(--f)); padding: 0; background: none; border: 0; box-shadow: none; color: #1d1a19; }
+[data-form="desk"] .open-file .tag-picture { display: block; position: absolute; inset: 0; }
+[data-form="desk"] .open-file .tag-word { position: absolute; left: calc(88 * var(--f)); top: calc(72 * var(--f)); width: calc(170 * var(--f)); text-align: center; font-size: calc(74 * var(--f)); line-height: 1.03; rotate: 25deg; white-space: nowrap; }
+[data-form="desk"] .open-file .tag-word[data-small] { font-size: calc(44 * var(--f)); top: calc(86 * var(--f)); }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
 .fence-shelves { gap: 18px; justify-content: center; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
