@@ -333,7 +333,7 @@ function look(s, b, n, full) {
   }
 }
 const atRim = (q, n) => q.x <= 0 || q.y <= 0 || q.x >= W - n || q.y >= H - n
-/** Whoever the rim has put on top of somebody lies beside them, as near as there is room. (22 December: far astern two Freighters lay in the same place.) */
+/** Whoever the rim has put on top of somebody lies beside them, as near as there is room, and so does whoever lies where a captain is pulled to. (22 December: far astern two Freighters lay in the same place. 23 December: The Salvo lay on his own Corvette.) */
 function apart(s) {
   const g = lying(s).lies.slice(), all = [...s.foes, ...[...s.ships, ...(s.him?.ships ?? [])].filter((p) => p.bay === null)]; if (s.him) lying(s.him).lies.forEach((n, c) => { if (n) g[c] = 1 })
   for (const q of all) {
