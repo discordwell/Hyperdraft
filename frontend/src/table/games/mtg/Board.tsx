@@ -11,6 +11,7 @@ import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePla
 import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { InAir, clockOf, useAir } from '../../magic/clock';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
 import { Cord } from './Cord';
@@ -72,15 +73,11 @@ function useSoon(): MagicBoard | null {
 
 const open = (fight: Combat | null | undefined): Combat | null => (fight && fight.stage !== 'done' && fight.lanes.length ? fight : null);
 
-/** What the fight, the move in the hand or the spell on its way does to each creature. `struck`: the blows of the fight that
- * have fallen already, which stand on the board as damage. */
-function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: Hit[], dies: Dies): Map<string, Fall> {
+/** What the fight, the move in the hand or the spell on its way does to each creature. */
+function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, dies: Dies): Map<string, Fall> {
   const falls = new Map<string, Fall>();
   const at = (id: string) => falls.get(id) ?? falls.set(id, { dies: false, hurt: 0 }).get(id)!;
-  if (fight?.result) {
-    for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
-    for (const [, to, n] of struck) at(to).hurt -= n;
-  }
+  if (fight?.result) for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
   for (const id of fight?.result?.dies ?? []) at(id).dies = true;
   if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
   return falls;
@@ -216,11 +213,11 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   return (
     <>
       {!l.phone && trees.map((d, i) => <Tree key={i} {...l.trees[who][i]} dyes={d} seed={i * 7 + (who === 'you' ? 31 : 11)} />)}
-      {lands.map((land) => {
+      {lands.map((land, nth) => {
         const c = card(land.id), pays = !land.ghost && !!then?.cards[land.id]?.tapped && !c?.tapped, [x, y] = spots.get(land.id)!, half = l.phone ? 17 : 23;
         return (
           <Thing key={land.id} id={land.id} ghost={land.ghost} className="ty-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
-            style={{ transform: `translate(${u(x - half)}, ${u(y - half)})` }}>
+            style={{ transform: `translate(${u(x - half)}, ${u(y - half)})`, '--nth': Math.min(9, nth) } as CSSProperties}>
             <Blossom dyes={manaOf(c)} />
             <Chosen id={land.id} />
           </Thing>
@@ -234,13 +231,13 @@ const lifeAt = (board: MagicBoard | null, who: Who): number | null => (board && 
 
 /** A player's life on a banner, and what will be left of it. */
 function Life({ who, l, name, after, unsure, children }: { who: Who; l: Layout; name: string; after: number | null; unsure?: boolean; children?: ReactNode }) {
-  const { board, bind } = usePlay<MagicBoard>();
-  const { life, id } = board[who], { x, y, s } = l.life[who], changes = after !== null && after !== life;
+  const { board, bind, table: { beat, beatMs } } = usePlay<MagicBoard>();
+  const { id } = board[who], air = useAir(id), life = board[who].life + (air ?? 0), { x, y, s } = l.life[who], changes = after !== null && after !== life;
   return (
     <Thing id={id} label={`${name}: ${life} life`} className="ty-life" data-who={who} data-low={(changes ? after : life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} />
-      <span className="ty-num" ref={bind(`stat:${who}.life`)}>
+      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-late={beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined}>
         {changes && <s>{life}</s>}
         <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes || life > 0 ? (changes ? after : life) : <Skull />}</b>
       </span>
@@ -438,9 +435,12 @@ function Fan({ l, n, children }: { l: Layout; n: number; children: (c: { id: str
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, card, game, asked } = usePlay<MagicBoard>();
   const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
-  const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), shown = open(then?.combat) ?? (then ? null : fight);
+  const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
+  // Once the blows fall nothing is foretold: who is struck down comes apart then, and a life goes down blow by blow.
+  const shown = striking ? null : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
-  const { stands, mode, fight: flown } = useScene(board, { stands: useStands(l, fight, now), fight, mode: now }), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), falls = fallsOf(board, then, shown, struck, game.dies!);
+  const { stands, mode, fight: flown } = useScene(board, { stands: useStands(l, fight, now), fight, mode: now });
+  const falls = striking ? new Map((fight?.result?.dies ?? []).filter((id) => struck.some(([, to]) => to === id)).map((id) => [id, { dies: true, hurt: 0 }])) : fallsOf(board, then, shown, game.dies!);
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
   const after = (who: Who) => (shown?.result ? shown.result[who] : lifeAt(then, who));
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
@@ -456,15 +456,15 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
-    <Grain.Provider value={l.phone ? 1.4 : 2}>
-      <div ref={own} className="ty" data-phone={l.phone ? '' : undefined} data-mode={mode} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
+    <Grain.Provider value={l.phone ? 1.4 : 2}><InAir>
+      <div ref={own} className="ty" data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
           <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
           {undone.map((who) => <Bare key={who} l={l} who={who} />)}
-          {flown && <Banners l={l} fight={flown} shown={(fight && shown) ?? flown} short={mode === 'short'} />}
+          {flown && <Banners l={l} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={now === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
@@ -475,7 +475,9 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {SIDES.map((who) => <Piles key={who} who={who} l={l} />)}
         </div>
         <Ribs />
-        <div className="ty-shade" />
+        <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
+        <i className="ty-sweep" />
+        <i className="ty-ache" />
         <div className="ty-plates">
           {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
             <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} then={then} count={s.count} mine={s.who === 'you'}>
@@ -503,6 +505,6 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Ask l={l} aside={asks !== 'middle'} free={free} />
         <Uses />
       </div>
-    </Grain.Provider>
+    </InAir></Grain.Provider>
   );
 }

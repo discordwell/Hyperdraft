@@ -41,18 +41,14 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes 
     // Once for each beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
-  // A part comes onto it, or it comes down on its own feet: it gives in the knees.
-  const hung = !!robot && hangsNow(robot), bears = robot?.parts?.length ?? 0, stood = useRef<{ hung: boolean; bears: number } | null>(null), came = table.step?.source === id, steps = table.step?.kind === 'down';
+  // Hung up in the crane's chains, it is taken by them. (What it feels when something lands is in Smash.tsx.)
+  const hung = !!robot && hangsNow(robot), stood = useRef(false), came = table.step?.source === id;
   useLayoutEffect(() => {
-    const was = stood.current, el = fig.current;
-    stood.current = { hung, bears };
-    if (ghost || !robot || !el?.animate || still() || table.beat) return;
-    const last = board.cards[robot.parts?.[bears - 1] ?? ''];
-    if (was ? was.hung && !hung : came && steps) el.animate(settles(bulkOf(robot), u), { duration: 420, delay: 150 });
-    else if (was && bears > was.bears) el.animate(settles(last ? bulkOf(last) : 0.4, u), { duration: 380, delay: 60 });
-    else if (!was && came && hung) el.animate([{ translate: '0 0' }, { translate: `0 ${9 * u}px` }, { translate: `0 ${-5 * u}px` }, { translate: `0 ${2 * u}px` }, { translate: '0 0' }], { duration: 620, delay: 200, easing: 'ease-in-out' }); // the chains take it
+    const was = stood.current;
+    stood.current = true;
+    if (!was && came && hung && !ghost && !still()) fig.current?.animate?.([{ translate: '0 0' }, { translate: `0 ${9 * u}px` }, { translate: `0 ${-5 * u}px` }, { translate: `0 ${2 * u}px` }, { translate: '0 0' }], { duration: 620, delay: 200, easing: 'ease-in-out' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hung, bears]);
+  }, []);
   // Sent, called back or put in the way, it walks there.
   const at = useRef(spot);
   useLayoutEffect(() => {

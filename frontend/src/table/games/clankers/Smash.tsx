@@ -11,7 +11,7 @@ import { sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
-import { fires, isShot, nowOf } from './strike';
+import { fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, hangs, isPart, shopOf, type Clankers, type Robot } from './types';
 
 export interface CoreSpot { you: At; foe: At }
@@ -176,6 +176,20 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Something comes onto it, or it comes down on its own feet: it gives in the knees, and those beside it feel the floor. */
+  const feels = (id: string, heavy: number, wait: number, floor: boolean) => {
+    const at = places.get(id), u = (hall.phone ? 0.5 : 1) * hall.s;
+    if (still() || !at) return;
+    for (const one of canvas.current?.parentElement?.querySelectorAll<HTMLElement>('.clk-robot:not([data-ghost])') ?? []) {
+      const it = one.dataset.thing!, spot = places.get(it), fig = one.querySelector('.clk-fig');
+      if (it === id) fig?.animate?.(settles(heavy, u), { duration: 420, delay: wait * 1000 });
+      else if (floor && spot) {
+        const far = Math.hypot(spot.x - at.x, spot.y - at.y) / (hall.phone ? 90 : 240), hop = (11 * heavy * u) / Math.max(1, far);
+        if (hop > 0.8) fig?.animate?.([{ translate: '0 0' }, { translate: `0 ${-hop}px`, offset: 0.35 }, { translate: '0 0' }], { duration: 200, delay: wait * 1000 + far * 26, easing: 'ease-out', composite: 'add' });
+      }
+    }
+  };
+
   const shown = useRef(n);
   useEffect(() => {
     if (shown.current === n) return;
@@ -184,16 +198,17 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     down(); // one that has not touched down yet does so before the next comes
     if (!next || !step || step.undoes !== null) return;
     const id = step.targets[0], spot = id ? places.get(id) : undefined, robot = id ? (board.cards[id] as Robot | undefined) : undefined, theirs = step.by === 'foe';
-    const waits = (one: string, then: () => void) => {
+    const waits = (one: string, latest: number, then: () => void) => {
       comes.current = { id: one, down: then };
-      setTimeout(() => comes.current?.down === then && down(), still() ? 0 : LATEST);
+      setTimeout(() => comes.current?.down === then && down(), still() ? 0 : latest);
     };
     if (/^(weld|yard|climb)$/.test(step.kind) && spot && robot?.parts?.length) {
       const { w, h } = sizeOf(robot, spot), at = bolted(robot, partsOf(board, robot), w, h, sideOf(board, id) === 'you' ? -1 : 1).pop()!;
       const middle = { x: spot.x, y: spot.y - h * 0.5 }, seam = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y }, k = isPart(at.card) && at.card.kind === 'armour' ? 0.12 : 0.3;
-      waits(at.id, () => {
+      waits(at.id, JOINS, () => {
         begin(weld({ x: seam.x + (middle.x - seam.x) * k, y: seam.y + (middle.y - seam.y) * k }, (hall.phone ? 46 : 100) * (0.85 + 0.25 * bulkOf(at.card)), spot.y));
         say('weld', { gain: bulkOf(at.card) * 4 - 2, pan: pan(seam.x), theirs });
+        feels(id!, bulkOf(at.card), 0.03, false);
       });
     } else if (step.kind === 'run' && spot && !step.beats.length) begin(glow({ x: spot.x, y: spot.y - spot.h / 2 }, spot.h * 0.7));
     // Whatever stands on its own feet now and did not before has come down on them.
@@ -204,10 +219,11 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
         const lands = (after_: number) => {
           if (hangs(now)) return void say('chain', { after: after_, gain: -2, pan: pan(there.x), theirs });
           begin(after(after_, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
+          feels(one, bulkOf(now), after_, true);
           say('thud', { after: after_, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
         };
         if (old) lands(LET_DOWN);
-        else waits(one, () => lands(0));
+        else waits(one, LATEST, () => lands(0));
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,6 +235,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   return <canvas ref={canvas} className="clk-smash" aria-hidden />;
 }
 
-/** Seconds until one that is let off its chains stands on its feet; and what nobody saw touch down has done so after so many ms. */
-export const LET_DOWN = 0.17;
-const LATEST = 480;
+/** Seconds until one that is let off its chains stands on its feet. */
+const LET_DOWN = 0.17;
+/** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */
+const LATEST = 480, JOINS = 80;
