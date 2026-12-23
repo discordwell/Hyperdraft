@@ -933,3 +933,26 @@
 /* a crowded crew: every second tag hangs higher, so that all can be read */
 .scp-person[data-up] .scp-tag { bottom: calc(26 * var(--u)); }
 .scp[data-phone] .scp-person[data-up] .scp-tag { bottom: calc(15 * var(--u)); }
+
+/* on a phone what is carried is as wide as a third of the cell: over one it is its picture alone, beside the finger, and what the cell says stands free */
+.scp[data-phone] .scp-stake { justify-content: flex-start; padding-left: calc(9 * var(--u)); }
+.scp[data-phone] .scp-stake > .scp-life { order: 1; } /* the number first: a match is held over the middle */
+.scp[data-phone] .scp-cell[data-guards] .scp-meant { left: 21%; } /* on the curtain, clear of the numbers it changes */
+.t-play[data-holding] .scp[data-phone] .scp-stake { justify-content: flex-end; padding-right: calc(9 * var(--u)); }
+.t-table:has(.scp[data-phone] [data-place][data-aimed]) .t-held {
+  & .t-held-card { --aside: -1; translate: calc(var(--aside) * var(--t-card-w) * .62) calc(var(--t-card-w) * .58); scale: .82; transition: scale .13s, translate .13s; }
+  & :is(.scp-card-foot, .scp-card-cost, .t-held-shadow) { opacity: 0; }
+  & .scp-card-in { overflow: visible; background: none; box-shadow: none; }
+  & .scp-card-art { box-shadow: 0 0 0 2px #f3efe2, 0 4px 10px 2px rgb(0 0 0 / .5); }
+}
+.t-table:has(.scp[data-phone] .scp-shaft[data-aimed]) .t-held .t-held-card { --aside: 1.1; } /* the way to a cell is at the left edge */
+
+/* at a desk the match is held over the middle of the cell: the sign stands left of it, its number right of it */
+.t-play:not([data-holding]) .scp:not([data-phone]) .scp-stake:not([data-sure]) {
+  display: grid; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; gap: calc(12 * var(--u)) calc(52 * var(--u));
+  & .scp-life { grid-area: 1 / 1 / 2 / 3; }
+  & > .scp-sign { grid-area: 2 / 1; justify-self: end; }
+  & b { grid-area: 2 / 2; justify-self: start; flex-wrap: wrap; }
+  & b:only-child { grid-area: 1 / 1 / 2 / 3; justify-self: center; }
+  & b:only-child .scp-sign { margin-right: calc(44 * var(--u)); }
+}
