@@ -255,22 +255,39 @@ const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "sh
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 
+type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
+const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+/** What she has to meet first: what they do as they step in, where they do something. */
+const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
+const thenWords = (l: NextLine): string => `Then ${l.nextThen.length === 1 ? lotNames(l.nextThen[0]!) : `${l.nextThen.length} more lots`}`;
+
+/**
+ * Whether who steps in stands on a desk by name, or as on a phone by how many. `room`: what the page's top leaves right of
+ * the place's sign; `low`: a foe so tall stands under it that its second row lay over what he is about to do. Regression
+ * (2026-12-23, a stranger at 1024 by 768): in 24 of 31 fights it lay over the end of the sign, and hid what the trick pays.
+ */
+export function nextShort(l: NextLine, room: number, low: boolean): boolean {
+  const NEXT = { sides: 16, letter: 6.1, then: 7.1, mark: 30, digit: 8.5 } as const;
+  const hits = meetsFirst(l);
+  const row = NEXT.sides + `Next in: ${lotNames(l.next)}`.length * NEXT.letter + (hits > 0 ? NEXT.mark + `${l.nextNoHit ? "−" : ""}${hits}`.length * NEXT.digit : 0) + (l.nextDoes === null ? 0 : NEXT.mark + `${l.nextDoes.n}`.length * NEXT.digit);
+  const under = l.nextThen.length === 0 ? 0 : NEXT.sides + thenWords(l).length * NEXT.then;
+  return Math.max(row, under) > room || (low && under > 0);
+}
+
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
  * them, so she knows it before she spends a huge one on what stands now. Under it, who comes after those: how long the
- * road is. `short`, on a phone: how many, "3+3", and who they are a tap away; three names lay across what each foe is about to do.
+ * road is. `short`, on a phone and where the names have no room (`nextShort`): how many, "3+3", and who they are a tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">; readonly style: CSSProperties; readonly short?: true }) {
+export function NextIn(props: { readonly line: NextLine; readonly style: CSSProperties; readonly short?: boolean }) {
   const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
-  const names = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
-  const who = names(next);
+  const who = lotNames(next);
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null ? "." : ", and they do nothing the turn they come.";
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(names).join("; then ")}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
   if (next.length === 0) return null;
-  // What she has to meet first: what they do as they step in, where they do something.
-  const first = nextSwing > 0 ? nextSwing : nextDoes !== null ? 0 : (nextHits ?? 0);
+  const first = meetsFirst(props.line);
   const size = props.short === true ? 16 : 22;
   const much = nextDoes === null || !COUNTED_DEEDS.has(nextDoes.does) ? 0 : nextDoes.n * (EACH_DEEDS.has(nextDoes.does) ? next.reduce((n, x) => n + x.n, 0) : 1);
   return (
@@ -290,7 +307,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen
       )}
       {props.short !== true && nextThen.length > 0 && (
         <span data-next-then={nextThen.length} style={{ display: "block", marginTop: 3, fontSize: 16, textAlign: "right", opacity: 0.8 }}>
-          Then {nextThen.length === 1 ? names(nextThen[0]!) : `${nextThen.length} more lots`}
+          {thenWords(props.line)}
         </span>
       )}
     </span>
@@ -1093,7 +1110,7 @@ export function LandComes(props: { readonly then: EndNumbers | null; readonly re
   const sign = (x: N): ReactNode => (x === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : x);
   const end = { goesOn: then.goesOn === true, wins: then.wins === true, after: sureAfter(then.after), ...(then.own === UNSURE || then.own === 0 ? {} : { own: then.own }) };
   return (
-    <span aria-hidden="true" data-would-land="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
+    <span aria-hidden="true" data-would-land="" data-tip-clear="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
       <span style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)" }}>
         {size.word && <span>{LAND}</span>}
         <span style={{ fontSize: size.deals, color: WOULD_INK }}>{then.deals === UNSURE ? sign(UNSURE) : dealt(deals, phone)}</span>

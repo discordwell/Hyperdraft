@@ -166,6 +166,15 @@ export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [
   return { x, w: wide, drop: x === at.x ? 0 : DESK.drop };
 }
 
+/** What the top row leaves right of the board for who is next in, up to the page's edge (fight.tsx), and whether a foe there is so tall that a second row would lie over his intent. */
+export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says"> | null, top: number): { readonly room: number; readonly low: boolean } {
+  const at = trick === null || trick.state === "done" ? null : boardAt(w, false, foes, trick.says);
+  return { room: at === null ? w * (1 - DESK.from) : w - DESK.edge - NEXT_GAP - at.x - at.w, low: foes.some((f) => f.intent.x > w - DESK.beside / 2 && f.intent.y < top + NEXT_FOOT) };
+}
+const NEXT_GAP = 8;
+/** The foot of who is next in under the top row, with its second row and an intent's own height under that. */
+const NEXT_FOOT = 84;
+
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
 export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
 /** Whether the thing's chalk is awake: the line would do the trick, or it would with the card looked at (`then`). */
