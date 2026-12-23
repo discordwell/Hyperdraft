@@ -1,10 +1,12 @@
 /** One card, seen once: what is read in the middle of the court is the very card that came from its place, and it goes on from there. */
 import { Component } from 'react';
 import { copyOf, still } from '../../kit/motion';
+import type { Beat, Step } from '../../types';
 import { send, type Cast } from './cast';
 import type { Court } from './layout';
 import { thrown } from './thrown';
-import { SIDES, type DuelBoard, type Side } from './types';
+import { comesOut, great } from './towers';
+import { SIDES, other, type DuelBoard, type Side } from './types';
 
 const GOES = 400;
 
@@ -22,6 +24,21 @@ function laid(was: DuelBoard, now: DuelBoard): string | undefined {
   return lie(now).find((id) => now.cards[id]?.hidden && !before.includes(id) && !was.cards[id]?.up);
 }
 
+/** What one has swallowed lies under it now, as a card. */
+function swallowed(was: DuelBoard, now: DuelBoard): { id: string; by: string } | undefined {
+  const had = SIDES.flatMap((s) => was[s].backs);
+  return SIDES.flatMap((s) => now[s].backs).flatMap((id) => (id && !had.includes(id) && now.cards[id]?.kind === 'monster' && now.cards[id].holds ? [{ id, by: now.cards[id].holds! }] : []))[0];
+}
+
+/** Whoever stands on a side now and did not before: with the pile it comes out of, null where a card has made it; or from the other side. */
+export function arrived(was: DuelBoard, now: DuelBoard, told: readonly Record<string, unknown>[]): { id: string; side: Side; from: string | null }[] {
+  return SIDES.flatMap((side) => now[side].monsters.flatMap((id) => {
+    if (id === null || was[side].monsters.includes(id)) return [];
+    const from = was[other(side)].monsters.includes(id) ? 'over' : told.find((b) => b.what === 'comes' && b.card === id)?.from as string | null | undefined;
+    return from === undefined ? [] : [{ id, side, from }];
+  }));
+}
+
 interface Leaves { side: Side; rect: DOMRect; copy: HTMLElement }
 interface Seen { leaves: Leaves[]; /** The card the frame held up, and where. */ up: { id: string; rect: DOMRect } | null; /** Where the card was that strikes now. */ from: DOMRect | null }
 
@@ -31,10 +48,30 @@ const faceOf = (id: string, where = '.t-announce-card, .yg-link') => [...documen
 
 /** A card they lay face-down goes out of their hand to its place: the frame moves it, from `landed`. A spell or trap that has done its
  *  work goes from where it was held up to the graveyard. */
-interface Own { board: DuelBoard; landed: { current: { id: string; rect: DOMRect } | null }; court: Court; el: (key: string) => HTMLElement | null; cast: Cast | null }
+interface Own { board: DuelBoard; /** What is told now, and the step it is told in. */ beat: Beat | null; step: Step<DuelBoard> | null; landed: { current: { id: string; rect: DOMRect } | null }; court: Court; el: (key: string) => HTMLElement | null; cast: Cast | null }
 export class Passing extends Component<Own> {
-  getSnapshotBeforeUpdate({ board: was, cast: before }: Own): Seen {
-    const { board, landed, cast } = this.props;
+  /** Where one stands that comes out of this pile, or out of the card that makes it. */
+  outOf(id: string, side: Side, from: string | null): DOMRect | undefined {
+    const { board, el, court } = this.props, held = faceOf(id, '.t-announce-card')?.getBoundingClientRect(), base = document.querySelector('.yg-court')?.getBoundingClientRect();
+    if (held?.width) return held;
+    if (from === null) { // small, out of its middle
+      const r = [...board.chain].reverse().map((l) => faceOf(l.card)?.getBoundingClientRect()).find((at) => at?.width);
+      return r && new DOMRect(r.left + r.width * 0.3, r.top + r.height * 0.3, r.width * 0.4, r.height * 0.4);
+    }
+    // The card itself, where it is seen (in your hand, on the other side, among those you chose from), else what it lay in.
+    const pile = from !== 'hand' ? el(`zone:${side}.${from}`) ?? el(`zone:${side}.deck`) : side === 'foe' ? [...document.querySelectorAll('.yg-theirs-card')].pop() : null;
+    const lies = [el(`thing:${id}`), pile].map((e) => e?.getBoundingClientRect()).find((r) => r?.width);
+    if (lies) return lies;
+    const [w, h] = court.card, { left, top, width } = court.hand; // your hand has sunk while you were asked
+    return from === 'hand' && base ? new DOMRect(base.left + left + (width - w) / 2, base.top + top + h / 2, w, h) : undefined;
+  }
+
+  getSnapshotBeforeUpdate({ board: was, cast: before, beat: told }: Own): Seen {
+    const { board, landed, cast, beat, step } = this.props, now = beat as { what?: string; card?: string; who?: Side; from?: string } | null;
+    if (now?.what === 'comes' && beat !== told && now.from !== 'hand' && !still()) { // it is held up out of its pile
+      const rect = this.outOf(now.card!, now.who!, now.from!);
+      if (rect) landed.current = { id: now.card!, rect };
+    }
     if (cast && cast.key !== before?.key) return { ...NONE, from: faceOf(cast.id)?.getBoundingClientRect() ?? null };
     if (was === board || still()) return NONE;
     const id = laid(was, board), hand = document.querySelectorAll('.yg-theirs-card');
@@ -42,6 +79,14 @@ export class Passing extends Component<Own> {
     // One that stays comes back down out of where it was held up.
     const stays = was.chain.find((l) => !board.chain.some((o) => o.card === l.card) && SIDES.some((s) => was[s].backs.includes(l.card) && board[s].backs.includes(l.card)))?.card, from = stays && faceOf(stays)?.getBoundingClientRect();
     if (stays && from && from.width) landed.current = { id: stays, rect: from };
+    const held = swallowed(was, board), out = held && document.querySelector(`[data-thing="${CSS.escape(held.by)}"] .yg-top`)?.getBoundingClientRect();
+    if (out?.width) landed.current = { id: held!.id, rect: new DOMRect(out.left + out.width * 0.4, out.top + out.height * 0.4, out.width * 0.2, out.height * 0.2) }; // it drops out of the eye
+    comesOut.id = '';
+    for (const { id: who, side, from } of arrived(was, board, step?.beats ?? [])) {
+      const rect = this.outOf(who, side, from);
+      if (great(board.cards[who])) Object.assign(comesOut, { id: who, rect });
+      else if (rect && landed.current?.id !== who) landed.current = { id: who, rect };
+    }
     const [next] = board.chain.slice(-1), up = next && faceOf(next.card, '.t-announce-card')?.getBoundingClientRect();
     const leaves = spent(was, board).flatMap(({ id: used, side }) => {
       const lies = (where: string) => document.querySelector(`${where}[data-thing="${CSS.escape(used)}"]`);

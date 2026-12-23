@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 import { flat } from './layout';
 import { lifeAt, reach, useBack, useBlock, useFight } from './Field';
 import { Sign } from './signs';
@@ -65,6 +65,9 @@ function strokes(kind: BlowKind, d: number): ReactNode {
 
 interface Struck { key: string; kind: BlowKind; light: string; x: number; y: number; u: number; up: number; d: number; meets: number; hard: number; /** How far before the middle of what is struck the two touch. */ meet: number }
 
+/** What is drawn of it goes by the same clock as the two bodies and the sound. */
+const onTime = (drawn: SVGSVGElement | null) => drawn?.getAnimations?.({ subtree: true }).forEach(fromNow);
+
 /** The blow itself: what is drawn of it, and at the same time what it does to the two that meet and to the court (strike.ts). */
 export function Blow() {
   const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), back = useBack(), [now, setNow] = useState<Struck | null>(null);
@@ -103,7 +106,7 @@ export function Blow() {
   useEffect(() => () => ends.current?.(), []);
   if (!now) return null;
   return (
-    <svg key={now.key} className="yg-blow" data-kind={now.kind} aria-hidden style={{ '--light': now.light, '--meets': `${now.meets}ms` } as CSSProperties}>
+    <svg key={now.key} ref={onTime} className="yg-blow" data-kind={now.kind} aria-hidden style={{ '--light': now.light, '--meets': `${now.meets}ms` } as CSSProperties}>
       <defs><radialGradient id="yg-light"><stop offset="0" stopColor="#fffdf2" /><stop offset=".3" stopColor="#fffbe8" stopOpacity=".95" /><stop offset=".55" stopColor={now.light} stopOpacity=".6" /><stop offset="1" stopColor={now.light} stopOpacity="0" /></radialGradient></defs>
       <g transform={`translate(${now.x.toFixed(1)} ${now.y.toFixed(1)}) scale(${now.u.toFixed(3)} ${(-now.u * now.up).toFixed(3)})`}>
         {strokes(now.kind, now.d)}

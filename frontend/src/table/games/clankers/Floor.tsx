@@ -9,11 +9,11 @@ import { clockOf, styleOf, type SetsOut } from './beat';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
-import { Chains, Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
+import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
 import { inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
-import { bulkOf, hangs as hangsNow, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
+import { bulkOf, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
 
 const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined => (seen.has(id) ? seen.get(id) : undefined);
 
@@ -40,9 +40,9 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   useLayoutEffect(() => {
     const el = fig.current, on = under.current, looks = who === 'you' ? -1 : 1;
     /** Out of its place, before everybody else, and home. What it is worth stays unsaid until it is back there. */
-    const out = (frames: Keyframe[], ends: number, wait = 0) => {
+    const out = (frames: Keyframe[], ends: number, wait = 0, lead = 0) => {
       const numbers = [{ opacity: 1 }, { opacity: 0, offset: Math.min(0.2, 70 / ends) }, { opacity: 0, offset: 0.88 }, { opacity: 1 }];
-      return [moves(el, frames, { duration: ends, delay: wait }), moves(el, inFront(Math.round(spot.y), over), { duration: ends, delay: wait }), ...[...el!.parentElement!.querySelectorAll('.clk-marks')].map((m) => moves(m, numbers, { duration: ends, delay: wait }))];
+      return [moves(el, frames, { duration: ends, delay: wait }), moves(el, inFront(Math.round(spot.y), over, lead / ends), { duration: ends, delay: wait }), ...[...el!.parentElement!.querySelectorAll('.clk-marks')].map((m) => moves(m, numbers, { duration: ends, delay: wait }))];
     };
     const goes = meets && { go: (meets.x - spot.x) * hall.s, goY: (meets.y - spot.y) * hall.s, grown: meets.grown };
     if (on && beat && acts) { // it is there: its own beat has begun
@@ -60,7 +60,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     else if (sets && goes) {
       if (on) return;
       const its = clockOf(sets.takes), ends = Math.max(sets.takes, 430);
-      under.current = { all: out(strike(styleOf(board, id), { ...its, ends }, { way: looks, ...goes, u, lead: sets.lead }), ends + sets.lead, sets.wait), lead: sets.wait + sets.lead };
+      under.current = { all: out(strike(styleOf(board, id), { ...its, ends }, { way: looks, ...goes, u, lead: sets.lead }), ends + sets.lead, sets.wait, sets.lead), lead: sets.wait + sets.lead };
     } else if (beat.thrown === id) moves(el, strike('gun', clock, { way: looks, go: 0, goY: 0, u: u * 0.6, grown: grownFor(hall, robot!, spot) }), { duration: clock.ends });
     else if (isHit) {
       moves(el, recoil(clock, { way: looks === -1 ? 1 : -1, u, force: beat.hit ?? 0, go: goes?.go, grown: goes?.grown }), { duration: clock.ends });
@@ -69,14 +69,6 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     // Once for each beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
-  // Hung up in the crane's chains, it is taken by them. (What it feels when something lands is in Smash.tsx.)
-  const hung = !!robot && hangsNow(robot), stood = useRef(false), came = table.step?.source === id;
-  useLayoutEffect(() => {
-    const was = stood.current;
-    stood.current = true;
-    if (!was && came && hung && !ghost && !still()) fig.current?.animate?.([{ translate: '0 0' }, { translate: `0 ${9 * u}px` }, { translate: `0 ${-5 * u}px` }, { translate: `0 ${2 * u}px` }, { translate: '0 0' }], { duration: 620, delay: 200, easing: 'ease-in-out' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   // Sent, called back or put in the way, it walks there.
   const at = useRef(spot), gone_ = useRef(!!robot?.sent);
   useLayoutEffect(() => {
@@ -84,12 +76,12 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     at.current = spot;
     gone_.current = !!robot?.sent;
     if (goes_ && !ghost && !still()) fig.current?.animate?.(revs(who === 'you' ? -1 : 1, u, 1 + (grownFor(hall, robot!, spot) - 1) * 0.45), { duration: 400 });
-    else if (robot && !ghost && !hung && far > (hall.phone ? 26 : 70) && !still()) fig.current?.animate?.(walks(far, bulkOf(robot), u), { duration: home?.ms ?? 330, delay: home?.wait ?? 0 });
+    else if (robot && !ghost && far > (hall.phone ? 26 : 70) && !still()) fig.current?.animate?.(walks(far, bulkOf(robot), u), { duration: home?.ms ?? 330, delay: home?.wait ?? 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.x, spot.y, robot?.sent]);
   // Your turn begins, and those that slept straighten up, one after another.
   const won = !!table.over && table.over.won === (who === 'you'); // whoever has won is not tired
-  const tired = !!robot && !won && (!robot.ready || !!robot.held_by) && !hung && !robot.sent, slept = useRef(tired);
+  const tired = !!robot && !won && (!robot.ready || !!robot.held_by) && !robot.sent, slept = useRef(tired);
   useLayoutEffect(() => {
     if (robot && slept.current && !tired && !still()) fig.current?.animate?.(settles(0.7, u), { duration: 360, delay: 90 + Math.abs(spot.x - hall.mid) * (hall.phone ? 0.6 : 0.24) });
     slept.current = tired;
@@ -97,8 +89,6 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   }, [tired]);
   if (!robot) return null;
   const { s, phone } = hall, { w, h } = sizeOf(robot, spot), way = who === 'you' ? -1 : 1;
-  const hangs = hung;
-  const lift = hangs ? h * 0.1 : 0;
   const parts = partsOf(board.cards[id] ? board : (play.preview!.board as Clankers), robot);
   const body = aboutTo(seen.body, id), power = aboutTo(seen.power, id), gone = body === 0;
   const coming = hold?.source && aim === `thing:${id}` ? board.cards[hold.source] : undefined;
@@ -113,16 +103,15 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
 
   return (
     <Thing
-      id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-hangs={hangs ? '' : undefined} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
+      id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
       data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined}
-      style={{ left: px(spot.x) - box.w / 2, top: px(spot.y - lift) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
+      style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
-      {hangs && !ghost && <span className="clk-chains"><Chains spots={[-0.2, 0.2].map((d) => ({ x: box.w * (0.5 + d), top: px(hall.girder) - (px(spot.y - lift) - box.h), bottom: box.h * 0.22 }))} /></span>}
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : part} /></span>
       {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} /></span>}
       <span className="clk-marks">
-        <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h + px(lift) - px(phone ? 3 : 6) } as CSSProperties}>
-          <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={hangs || tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} />
+        <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h - px(phone ? 3 : 6) } as CSSProperties}>
+          <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
           <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} />
           {(robot.stays_exhausted_next_turn || robot.held_by) && <Lock why={robot.held_by ? `held by ${robot.held_by}` : 'stays exhausted next turn'} />}
@@ -221,7 +210,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
 /** What a blow took of a workshop: it comes off beside the number. `up`: the next one is there, and pushes it away. */
 const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright wall, with a thin edge: outlined in the dark, a small -3 is read as =8. */ small?: boolean }) => (
   <svg className="clk-lost" data-up={up ? '' : undefined} viewBox="-1.6 -.9 3.2 1.8" aria-hidden>
-    {(small ? [['#fff3d8', 3.2], ['#20292c', 1.6]] as const : [['#1c1a22', 3.9], ['#fff3d8', 1.75]] as const).map(([ink, thick]) => <Digits key={ink} n={`-${n}`} high={1.36} ink={ink} thick={thick} />)}
+    {small ? <Digits n={`-${n}`} high={1.36} ink="#20292c" thick={1.6} edge={{ ink: '#fff3d8', wide: 0.8 }} /> : <Digits n={`-${n}`} high={1.36} ink="#fff3d8" thick={1.75} edge={{ ink: '#1c1a22', wide: 1.08 }} />}
   </svg>
 );
 const STANDS = 1000;

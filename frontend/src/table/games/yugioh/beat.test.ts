@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Beat, Step } from '../../types';
+import { played } from '../../beats';
 import { patched } from '../../kit/compare';
 import { beat } from './beat';
 import { castOf } from './cast';
@@ -87,4 +88,26 @@ it('sends a card that takes something to it before that breaks, and one that tak
   };
   expect(works('s', ['a'])).toEqual({ on: ['a'], fell: true, lies: ['s'], done: [] });
   expect(works('w', [])).toEqual({ on: null, fell: false, lies: ['w'], done: [] });
+});
+
+const EMPTY = { monsters: [null, null, null, null, null], backs: [null, null, null, null, null], hand: [], grave: [], banished: [], extra: [], life: 8000 };
+/** What is told of a step in which `beats` happen and `m` comes to stand on `side`: what each beat holds up, and who stands there after it. */
+function told(by: 'you' | 'foe', source: string | null, side: 'you' | 'foe', beats: Record<string, unknown>[], m: Record<string, unknown>, chain: unknown[] = []) {
+  const before = { active: by, you: EMPTY, foe: EMPTY, cards: {}, chain, clashes: {}, moment: null } as unknown as DuelBoard;
+  const after = { ...before, chain: [], [side]: { ...EMPTY, monsters: ['m', null, null, null, null] }, cards: { m } } as unknown as DuelBoard;
+  const step = { n: 1, by, kind: 'pick', source, targets: [], beats, undoes: null, board: after } as unknown as Step<DuelBoard>;
+  return played(step, before, beat).map(({ beat: b, board }) => ({ what: b.kind, shows: b.shows ?? null, down: !!b.down, stands: board[side].monsters[0], lasts: b.lasts ?? 1 }));
+}
+const comes = (who: string, from: string | null) => [{ what: 'comes', who, card: 'm', from }, { what: 'land', who, card: 'm', stands: 'atk', how: 'special' }];
+
+/** 2026-12-23: Black Luster Soldier, paid for by two choices, stood on the court from one picture to the next: not held up, not laid down. */
+it('holds up whoever of theirs comes by a choice, and lays that very card down; the greatest has longer for both', () => {
+  const [up, down] = told('foe', null, 'foe', comes('foe', 'hand'), { kind: 'monster', name: 'Blade Knight', atk: 1600, stands: 'atk' });
+  expect([up, down]).toEqual([{ what: 'comes', shows: 'm', down: false, stands: null, lasts: 1 }, { what: 'land', shows: null, down: true, stands: 'm', lasts: 1 }]);
+  const great = told('foe', null, 'foe', comes('foe', 'hand'), { kind: 'monster', name: 'Black Luster Soldier', atk: 3000, stands: 'atk' });
+  expect(great.map((b) => b.lasts > 1)).toEqual([true, true]);
+  // The one that was played itself is up already, one that a card makes has no card to hold up, and yours you have just chosen.
+  expect(told('foe', 'm', 'foe', comes('foe', 'hand'), {}).map((b) => b.what)).toEqual(['land']);
+  expect(told('foe', 's', 'foe', comes('foe', null), {}).map((b) => b.what)).toEqual(['land']);
+  expect(told('foe', null, 'you', comes('you', 'grave'), {}).map((b) => b.what)).toEqual(['land']);
 });

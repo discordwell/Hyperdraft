@@ -173,6 +173,8 @@ class Pokemon(TableGame):
                     continue  # one's own hand shows it
                 beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
                          "names": [after.cards[c].name for c in shown or ()]}
+                if before.asked is not None and before.asked.source and what != "draw":
+                    beat["asked_by"] = before.asked.source  # the card or Ability it is thrown away for, or taken with
                 if out and out[-1]["kind"] == what and out[-1]["seat"] == beat["seat"] and what != "mulligan":
                     last = out[-1]
                     out[-1] = {**last, **{k: last[k] + beat[k] for k in ("n", "arts", "names")}}
