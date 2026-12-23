@@ -52,5 +52,7 @@ const COMING: Readonly<Partial<Record<Works, One>>> = { bites: "works.dart", arm
 const LANDING: Readonly<Partial<Record<Works, One>>> = { bites: "works.snap", arm: "works.slap", jet: "works.hiss", boils: "works.hiss", hurls: "works.slap", knocks: "works.slap", holds: "works.slap", vents: "works.hiss" };
 export function heardOf(how: Works, n: number, lands: boolean): SoundAsk | null {
   const sound = (lands ? LANDING : COMING)[how];
-  return sound === undefined ? null : { sound, rate: 1, gain: Math.round((force(n) * 7 - 3) * 10) / 10 };
+  // What is Vented lands with no hit beside it.
+  const alone = how === "vents" ? 4.5 : 0;
+  return sound === undefined ? null : { sound, rate: 1, gain: Math.round((force(n) * 7 - 3 + alone) * 10) / 10 };
 }
