@@ -122,3 +122,11 @@ export function pitch(w: number, z: number, hands: number, phone: boolean): { re
   const step = Math.min(196 * z, (w * (phone ? 0.62 : 0.66)) / Math.max(1, hands));
   return { step, name: step - (phone ? 6 : 14 * z), words: Math.min(178 * z, step - 10 * z) };
 }
+/** The small hand that counts hands everywhere on the pages (client/marks.tsx), its middle here and so high. */
+export function palm(g: CanvasRenderingContext2D, x: number, y: number, high: number, color: string): void {
+  const k = high / 46;
+  g.save(); g.translate(x - 21 * k, y - 25 * k); g.scale(k, k); g.setLineDash([]); g.strokeStyle = g.fillStyle = color; g.lineCap = "round"; g.lineWidth = 5.4;
+  g.beginPath(); for (const [at, low, top] of [[13.4, 25, 12.2], [20.4, 24, 7.4], [27.4, 24, 8.4], [34, 26, 13.6]] as const) { g.moveTo(at, low); g.lineTo(at, top); } g.moveTo(11.4, 31.5); g.quadraticCurveTo(7.4, 27, 3.6, 24.6); g.stroke();
+  g.beginPath(); g.roundRect(10.7, 23.5, 26, 21.9, [0, 0, 13, 13]); g.fill();
+  g.restore();
+}

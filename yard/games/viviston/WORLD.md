@@ -57,6 +57,11 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 - **Terratos**, a few. The owner, 2026-12-23: "Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they
   weren't having a good time." A living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, a human face deep in the
   coils. At home in weightlessness and nowhere else; dockers, riggers, movers. Visibly having the time of their life, and the best company aboard.
+  The owner, 2026-12-23: "Terratos are meant for zero gravity so the whole thing with tentacles is that they're better for moving around in space!" So one always sees one of them *moving*: shoving off,
+  swinging from hull to hull, holding on to three things and catching a fourth. And no two alike: Norm has four enormous arms, Ulla seven long thin ones, the warden hundreds of fine ones.
+- **A person is no bust.** The owner, 2026-12-23, of the pictures: "Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that."
+  So every picture that is ordered says from where one looks, in which moment and in which light, and the list is laid out as a table first; where a column says the same more than four times, it is changed.
+  A picture may be tall, wide or square, somebody may hang into it from above, be seen from behind or be small in a large place, and the page gives way to the picture.
 - **Fashion:** a lot of it. Plumage, fur, skin that moves its own patterns, feet as clever as hands. Groomed, and in good taste or gloriously not.
 - Living and grown, never bolted on: no metal, no cables, nothing that glows for show. Not a costume, not an animal, not a monster, no joke.
 
