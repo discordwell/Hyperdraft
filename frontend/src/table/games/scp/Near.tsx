@@ -4,7 +4,7 @@ import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../..
 import { Carried, Left, Match, type LetGo } from './Carried';
 import { Face } from './Face';
 import { Sign } from './marks';
-import { box, spot, unit, type Rect, type Site } from './plan';
+import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS } from './words';
 import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
@@ -17,17 +17,17 @@ const Box = () => (
 );
 
 /** An action, to be carried to where it is spent. */
-function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void }) {
+function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: number; y: number } | null) => void }) {
   const play = usePlay<Scp>(), { board, table } = play, { actions, actions_each: each, side } = board.you, thieves = side === 'thieves';
   const free = table.yours && !board.run && !board.question && table.moves.some((m) => m.kind === 'gain' || m.kind === 'draw');
-  const what = thieves ? 'A match is an action. Carry it to a cell to break in, to your money, or to your deck.' : 'A lamp is an action. Carry it to a curtain to heat what is behind it, to your money, or to your deck.';
+  const what = `Actions left: ${actions}. ${thieves ? 'Carry a match to a cell to break in, to your money, or to your deck.' : 'Carry a lamp to a curtain to heat what is behind it, to your money, or to your deck.'}`;
   const [hint, setHint] = useState(false), [gone, setGone] = useState<LetGo | null>(null);
   const { at, take } = useCarry((under) => moveAt(table.moves, under), () => {
     setHint(true);
     play.note(what, 'zone:tokens');
   }, (last, move) => {
     const board = play.el('zone:board')?.getBoundingClientRect(), box = play.el('zone:tokens')?.getBoundingClientRect();
-    if (board && box) setGone((g) => ({ key: (g?.key ?? 0) + 1, x: last.x - board.left, y: last.y - board.top, home: move ? null : { x: box.left + box.width / 2 - last.x, y: box.top + box.height / 3 - last.y } }));
+    if (board && box) setGone((g) => ({ key: (g?.key ?? 0) + 1, x: last.x - board.left - s.x - row.x, y: last.y - board.top - s.y - row.y, home: move ? null : { x: box.left + box.width / 2 - last.x, y: box.top + box.height / 3 - last.y } }));
   });
   useEffect(() => {
     if (!hint) return;
@@ -39,47 +39,49 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
   const fx = flame?.x, fy = flame?.y;
   useEffect(() => onFlame(fx === undefined || !thieves ? null : { x: fx, y: fy! }), [fx, fy, onFlame, thieves]);
   const then = play.preview?.change('you.actions')?.to, left = actions - (at ? 1 : 0), most = Math.max(actions, each);
-  const at0: Rect = s.phone ? [6, 616, 66, 664] : [1424, 660, 1540, 772], cols = most > 4 ? 3 : 2, rows = Math.ceil(most / cols); // the lamps fit their box, however many
-  const lamp = Math.min(s.phone ? 18 : 38, (at0[2] - at0[0]) / cols - (s.phone ? 3 : 8), (at0[3] - at0[1]) / rows - (s.phone ? 3 : 8));
+  const [x0, y0, x1, y1] = row.tokens, small = x1 - x0 < 100, cols = most > 4 ? 3 : 2, rows = Math.ceil(most / cols); // the lamps fit their box, however many
+  const lamp = Math.min(small ? 18 : 38, (x1 - x0) / cols - (small ? 3 : 8), (y1 - y0) / rows - (small ? 3 : 8)), own = { '--u': `${s.u}px` } as CSSProperties;
   const spent = (i: number) => (!at && typeof then === 'number' && i >= then && i < left ? '' : undefined); // what the move you hold would cost
   return (
     <>
       <div
         ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
-        style={{ ...box(at0), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={`Actions left: ${actions}`}
+        style={{ ...box(row.tokens), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={`Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
           ? <span key={i} className="scp-token" data-spent={spent(i)} style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= left} /></span>
           : <span key={i} className="scp-token scp-lamp" data-spent={spent(i)} data-on={i < left ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties} />))}
         {thieves && <Box />}
       </div>
-      {at && root && <Carried thieves={thieves} at={{ x: at.x - root.left, y: at.y - root.top }} over={!!play.aimed} />}
-      {gone && !at && <Left key={gone.key} thieves={thieves} gone={gone} />}
+      {at && root && <div style={own}><Carried thieves={thieves} at={{ x: at.x - root.left - s.x - row.x, y: at.y - root.top - s.y - row.y }} over={!!play.aimed} /></div>}
+      {gone && !at && <div style={own}><Left key={gone.key} thieves={thieves} gone={gone} /></div>}
     </>
   );
 }
 
-function Purse({ s }: { s: Site }) {
-  const { table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money" data-say={SAYS.money('Your')}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+function Purse({ at }: { at: Rect }) {
+  const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
+  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money)}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
-    <div className="scp-purse" style={s.phone ? box([74, 616, 146, 664]) : box([1556, 668, 1722, 768])} data-move={move?.id}>
+    <div className="scp-purse" style={box(at)} data-move={move?.id}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
     </div>
   );
 }
 
-function Deck({ s }: { s: Site }) {
-  const { board, table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw'), top = board.you.graveyard[board.you.graveyard.length - 1];
+function Deck({ at }: { at: Rect }) {
+  const { board, table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw');
   return (
-    <div className="scp-piles" style={s.phone ? box([150, 616, 208, 664]) : box([1424, 796, 1500, 870])}>
-      <span ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-deck" data-say={SAYS.deck('Your')}>
-        {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
-          : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
-      </span>
-      {board.you.side === 'thieves' && <Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare" data-say={SAYS.gone}><Sign is="gone" />{board.you.graveyard.length}{top && <Painting className="scp-none" art={null} width={10} />}</span></Pile>}
+    <div ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-own-pile" data-say={SAYS.deck('Your', board.you.library)} style={box(at)}>
+      {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
+        : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
     </div>
   );
+}
+
+function Gone({ at }: { at: Rect }) {
+  const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
+  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */
@@ -89,31 +91,31 @@ function PlayIt({ id }: { id: string }) {
   return move ? <span className="scp-playit"><MoveButton move={move} className="scp-tape">Play it</MoveButton></span> : null;
 }
 
-/** A few words by the button: what ending the turn leaves unused, and how long the match can still last. */
-function Reminder() {
-  const { board, table } = usePlay<Scp>(), { actions, side } = board.you;
-  if (!table.yours || board.run || board.question) return null;
-  const rounds = board.last_turn - board.turn;
-  const late = rounds < 5 ? (rounds === 0 ? 'Last round' : `${rounds} rounds left`) + (side === 'guards' ? ': then the thieves win' : ': then you win') : null;
-  return <small className="scp-reminder">{late ?? (actions > 0 ? `${actions} ${side === 'thieves' ? (actions === 1 ? 'match' : 'matches') : actions === 1 ? 'action' : 'actions'} left` : '')}</small>;
+/** The nights there still are, once they are few: then the match is over. */
+function Late() {
+  const { board, table } = usePlay<Scp>(), rounds = board.last_turn - board.turn;
+  return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
 }
 
 export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean }) {
   const { board } = usePlay<Scp>(), guards = board.you.side === 'guards';
-  const flame = useCallback(onFlame, [onFlame]);
+  const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), [x, y, width] = row.hand, own = { '--u': `${row.u}px` };
   return (
-    <div className="scp-near" data-side={board.you.side}>
+    <div className="scp-near" data-side={board.you.side} data-thumb={row.u === s.u && !s.phone ? undefined : ''}>
       {guards && <div className="scp-desk" style={s.phone ? { position: 'absolute', left: unit(-400), width: unit(1200), top: unit(611), height: unit(900) } : { position: 'absolute', left: unit(694), width: unit(4000), top: unit(642), height: unit(900) }} />}
-      <Tokens s={s} onFlame={flame} />
-      <Purse s={s} />
-      {(!guards || s.phone) && <Deck s={s} />}
-      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={(board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
-      {!away && (
-        <div className="scp-controls" data-waits={board.run ? '' : undefined} style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
-          <Controls />
-          <Reminder />
-        </div>
-      )}
+      <div style={{ position: 'absolute', left: row.x, top: row.y, ...own } as CSSProperties}>
+        <Tokens s={s} row={row} onFlame={flame} />
+        <Purse at={row.purse} />
+        {(!guards || s.phone) && <Deck at={row.deck} />}
+        {row.gone && <Gone at={row.gone} />}
+        {!away && (
+          <div className="scp-controls" data-waits={board.run ? '' : undefined} style={box(row.controls)}>
+            <Controls />
+            <Late />
+          </div>
+        )}
+      </div>
+      <div className="scp-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
     </div>
   );
 }

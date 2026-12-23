@@ -440,7 +440,8 @@ export default {
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
     if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs ? step.kind === 'end' : step.kind === 'play' && step.beats.some((b) => b.kind === 'play')) ? [] : usual; // your bell follows on theirs, and your order is heard where it arrives (the stage)
-    const heard = boatsMove(before, after, theirs || step.kind === 'play');
+    const nth = beat?.kind === 'moves' ? step.beats.filter((b) => b.kind === 'moves').findIndex((b) => b.target === beat.to) : 0; // a fleet that dives is one sound, and three boats are a fleet
+    const heard = nth > 2 ? [] : boatsMove(before, after, theirs || step.kind === 'play').map((cue) => (nth > 0 ? { ...cue, gain: (cue.gain ?? 0) - 3 * nth } : cue));
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
     return [...heard, ...usual.filter((cue) => !WATERS.has(cue.voice))];

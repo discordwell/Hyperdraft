@@ -5,8 +5,9 @@ import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
 import { fallsFor } from './doing';
 import { cutAhead, Ending } from './Ending';
-import { Face, wordsOf } from './Face';
+import { Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
+import { withSigns } from './manual';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
 import TERMS from './terms.json';
 import type { Hearthstone } from './types';
@@ -53,15 +54,16 @@ export default defineGame<Hearthstone>({
   Picture: DoorWindow,
   DeckFace: DeckWindow,
   terms: TERMS,
+  signs: withSigns,
   wiki: true,
   about: (card, id, board) => ({
     text: wordsOf(card),
+    now: signsOf(card, id, board),
     announced: board?.foe?.hearth.includes(id) ? card.ember ?? '' : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
   }),
-  reminder: (board) => (board.you.burns_left <= 0 ? null : board.you.stones && !board.you.tended ? 'You can still burn or take back' : 'You can still burn a card'),
   intro: [
     { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
     { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: fire stands round every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
@@ -76,6 +78,8 @@ export default defineGame<Hearthstone>({
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
+  again: (id, board) => id === board.you.power,
+  refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire
   stopWord: (move) => { const none = move.label.split(': ').pop()!; return none[0].toUpperCase() + none.slice(1); },
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
   emptyDeck: 'With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3.',

@@ -7,7 +7,7 @@
       "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" } },
     { "say": "It is awake now, so let it strike down the cave.", "do": { "kind": "strike" },
       "else": [{ "say": "End your turn, because it wakes on your next.", "do": { "kind": "end_turn" } }] },
-    { "say": "Night is near, so light your own base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" }, "or": [{ "kind": "craft", "card": "Torch" }], "if": { "clock.now": "day" },
+    { "say": "Monsters come where it is dark and empty, so light your base.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" }, "or": [{ "kind": "craft", "card": "Torch" }], "if": { "clock.now": "day" },
       "else": [{ "say": "It is dark now, so light your own base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" } },
         { "say": "A Torch is made of wood, so dig in the forest.", "do": { "kind": "mine", "at": "ground0" } }] },
     { "say": "It is night, so put a monster right into their base.", "do": { "kind": "play", "at": "foe*" }, "if": { "clock.now": "night" },

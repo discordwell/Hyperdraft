@@ -248,3 +248,83 @@ def test_a_strike_that_shows_a_card_of_theirs_cannot_be_taken_back(known):
     assert match.act(strike.id) is None
     assert match.board()["foe"]["graveyard"][-1] == lost
     assert (match.undo_refusal is None) == known
+
+
+# ── what the page paints is what the rules then do ──────────────────────────
+
+def seen_by_me(w: C.World) -> dict:
+    return GAME.board(port.MinecraftGame(w), SEATS[ME])
+
+
+@pytest.mark.parametrize("name, place, night, struck", [
+    (None, "", False, True), ("Panda Forager", "lane2", False, False), ("Panda Forager", "lane0", False, True),
+    ("Iron Golem", "lane0", False, False),  # guards from another lane
+    ("The Man from the Fog", "lane2", True, True),  # stands there, and in the dark guards nobody
+])
+def test_who_is_painted_as_open_in_a_lane_is_who_can_be_struck_there(name, place, night, struck):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("builder", "raider"), 4 if night else 0, {**bare, "out": 2}, bare, [(ME, name, place, 3, False)] if name else [], (False,) * 3)
+    zombie = C.raise_token(w, FOE, "Zombie", "lane2")
+    zombie.fresh = False
+    said = seen_by_me(w)["you"]["open"]
+    w.me = FOE
+    assert (("strike", zombie.id, "you") in C.legal(w)) == struck == said
+
+
+@pytest.mark.parametrize("inside", [None, "Zombie", "Sleep-Stealer"])
+def test_the_heart_says_whether_they_wake_at_0(inside):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("horrors", "builder"), 4, bare, {**bare, "hp": 1}, [(FOE, "Bed", "sq7", 6, False)] + ([(ME, inside, "foe5", 2, False)] if inside else []), (False,) * 3)
+    awake = seen_by_me(w)["foe"]["kept_awake_by"]
+    assert (awake and w.pieces[awake].card.name) == (inside if inside == "Sleep-Stealer" else None)
+    w.seats[FOE].hp = 0
+    C._settle(w)
+    assert (w.over == ME) == bool(awake) and (w.seats[FOE].hp == C.HEALTH) == (not awake)
+
+
+@pytest.mark.parametrize("turn, fog", [(0, False), (3, False), (5, True), (7, True)])
+def test_the_hour_and_the_fog_come_and_go_when_their_numbers_say(turn, fog):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("horrors", "builder"), turn, bare, bare, [(ME, "Torch", "sq4", 1, False)], (True,) * 3)
+    w.me = turn % 2
+    if fog:
+        C.fog(w)
+    clock = seen_by_me(w)["clock"]
+    changes, lifts = clock["turns_until_next"], clock["fog_lifts_in"]
+    assert changes > 0 and (lifts > 0) == fog
+    for gone in range(1, max(changes, lifts) + 1):
+        C.apply(w, ("end",))
+        assert (C.night(w) != (clock["now"] == "night")) == (gone >= changes)
+        assert C.lane_lit(w, 0) == (gone >= lifts)
+
+
+@pytest.mark.parametrize("beside", [[], ["Furnace"], ["Vorinclex, Voice of Hunger"], ["Furnace", "Vorinclex, Voice of Hunger"]])
+@pytest.mark.parametrize("lane", range(3))
+def test_what_lies_over_the_ground_is_what_mining_it_brings(lane, beside):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("compleated", "builder"), 0, bare, bare, [(ME, name, "lane1" if "," in name else "sq0", 4, False) for name in beside], (True,) * 3)
+    for depth in range(1, C.DEEPEST + 1):
+        ground, had = seen_by_me(w)["lanes"][lane]["you"], w.seats[ME].mats[:]
+        before = w.copy()
+        C.apply(w, ("mine", lane))
+        got = tuple(now - was for now, was in zip(w.seats[ME].mats, had))
+        assert ground["gives"] == {name: n for name, n in zip(C.MATERIALS, got) if n}
+        assert port.label(before, ("mine", lane), w).endswith(": " + port.materials(got))
+        deeper = seen_by_me(w)["lanes"][lane]["you"]["gives"]
+        assert ground["gives_deeper"] == (deeper if depth < C.DEEPEST else None)
+        C.apply(w, ("end",)), C.apply(w, ("end",))
+
+
+@pytest.mark.parametrize("beside", [[], ["Crafting Table"], ["Enchanting Table"], ["Crafting Table", "Enchanting Table"]])
+def test_what_can_be_crafted_shows_what_is_then_crafted(beside):
+    bare = dict(hp=20, mats=[9] * 5, depth=[1] * 3, hand=[])
+    w = position(("builder", "miner"), 0, bare, bare, [(ME, name, f"sq{q}", 3, False) for q, name in enumerate(beside)], (False,) * 3)
+    before = seen_by_me(w)
+    for recipe, place in (("wall", "sq4"), ("sword", None)):
+        C.apply(w, ("craft", recipe, place))
+    after, shown = seen_by_me(w), before["cards"]
+    assert after["cards"][w.grid[ME][4]]["health"] == shown["wall"]["health"]
+    sword = after["cards"][after["you"]["gear"]["weapon"]]
+    assert shown["sword"]["says"] == sword["says"] == f"Your strike deals {after['you']['strike']}."
+    paid = {m: n - after["you"]["materials"][m] for m, n in before["you"]["materials"].items()}
+    assert paid == {m: sum(before["you"]["crafts"][r].get(m, 0) for r in ("wall", "sword")) for m in paid}

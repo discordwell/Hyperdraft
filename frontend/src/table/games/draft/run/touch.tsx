@@ -1,30 +1,52 @@
 /**
- * Cards in the hand on the pages of a draft: a tap does the usual thing with a card, a drag carries it to a place, resting
- * on it or pressing it long holds it up to be read. A card is marked with `data-card` (its name), a place with `data-drop`.
+ * Cards in the hand on the pages of a draft: a press does the usual thing with a card, a drag carries it to a place, resting
+ * on it or pressing it long holds it up to be read. A finger's tap on one that cannot be read where it lies holds it up first, and
+ * a tap on that does the usual thing. A card is marked with `data-card` (`asCard`), a place with `data-drop`. A sign of the page is
+ * told as at every table (`table/reading.ts`).
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Strip } from '../../../kit/Inspect';
-import { amongOf, besideOf } from '../../../kit/read';
-import { splitAtTerms } from '../../../kit/Words';
-import { MagicFace, magic } from '../../../magic';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { copyOf } from '../../../kit/motion';
 import { say } from '../../../audio';
+import type { Look } from '../../../here';
+import { useReading } from '../../../reading';
 import type { PackCard } from './api';
-import { Air, comesDown, edgeOf, pan, still, useCovered } from './feel';
+import { Air, DEAF_MS, comesDown, edgeOf, pan, still, useCovered } from './feel';
+import { READABLE, Reading, type Does } from './reading';
+import { Meaning } from './signs';
 
 const SLACK = 7;
 const REST_MS = 60; // so long the mouse has lain on a card
 const PRESS_MS = 430;
+const SPOT = 60; // px: so near is the same spot
+const PULL = 12; // px: a card that is held up under the finger comes along from here on
+const CARRIED = 150; // px: so wide hangs a card in the hand that lay there as a line, or was held up
+const LINE = '.dr-line';
 
+/** What an element needs that is a card. (`data-look`: it is no sign of the page, whatever it is called.) */
+export const asCard = (name: string, called = name) => ({ 'data-card': name, 'data-look': '', role: 'button', tabIndex: 0, 'aria-label': called });
+const isCard = () => true;
+const nothing = () => undefined;
+
+interface Read {
+  name: string;
+  at: HTMLElement;
+  /** The mouse rests on it, holds it open, or a finger does. */
+  way: 'rests' | 'pinned' | 'finger';
+  /** With what its words mean: held up by a finger to be read, and not on the way to somewhere. */
+  told?: boolean;
+}
 interface Carried {
   name: string;
   /** The place under it. */
   over: string | null;
 }
-/** What the person has just moved: where it was let go, null where it was only pressed. It flies from there, and comes down with its weight. */
-const moved = new Map<string, DOMRect | null>();
+/** What the person has just moved. It flies from where it was let go (null: it was only pressed), and comes down with its weight. `card`: a
+ * picture of the whole of it, which flies where only a line of it lies. */
+interface Went { from: DOMRect | null; card?: HTMLElement }
+const moved = new Map<string, Went>();
 /** It goes to the next page of the run as what was taken here: it flies to its place there, and comes down with its weight. */
 export function takeAlong(name: string): void {
-  moved.set(name, null);
+  moved.set(name, { from: null });
   requestAnimationFrame(() => moved.delete(name));
 }
 /** Where everything lay on the page of the run that is just gone: on the next one it goes from there. */
@@ -34,27 +56,53 @@ const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, onTap, onDrop, children, className }: {
+export function Cards({ cards, came = '', does = () => null, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
   cards: Record<string, PackCard>;
-  /** 'read': the tap means only that it is wanted closer. */
-  onTap: (name: string) => 'read' | void;
-  onDrop: (name: string, place: string) => void;
+  /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
+  came?: string;
+  /** What pressing a card does: it comes to what is yours, or goes from it. Null: it is only wanted closer. */
+  does?: (name: string) => Does;
+  onTap?: (name: string) => void;
+  onDrop?: (name: string, place: string) => void;
+  /** The card a finger holds up, before it does anything with it. */
+  onShow?: (name: string | null) => void;
   children: ReactNode;
   className?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const [carried, setCarried] = useState<Carried | null>(null);
-  const [read, setRead] = useState<{ name: string; at: HTMLElement; pinned: boolean } | null>(null);
-  const live = useRef({ onTap, onDrop, carried, read });
-  live.current = { onTap, onDrop, carried, read };
+  const [read, setRead] = useState<Read | null>(null);
+  const live = useRef({ does, onTap, onDrop, carried, read });
+  live.current = { does, onTap, onDrop, carried, read };
+  const press = useRef<(e: PointerEvent, at: HTMLElement | null, shown?: HTMLElement) => void>(() => undefined);
+  const [page, setPage] = useState<HTMLElement | null>(null);
+  const [sign, setSign] = useState<Look | null>(null);
+  const pointer = useRef({ x: 0, y: 0, touch: false });
+  const looks = useRef<{ hold: unknown; looking: Look | null }>({ hold: null, looking: null });
+  looks.current = { hold: read ?? carried, looking: sign };
+  useLayoutEffect(() => setPage(root.current), []);
+  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing });
+  const shown = read?.way === 'finger' ? read.name : null;
+  useEffect(() => onShow?.(shown), [shown, onShow]);
+  /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */
+  const went = useRef<{ at: number; x: number; y: number; row: Element | null } | null>(null);
+  const lay = useRef(came);
+  useLayoutEffect(() => {
+    if (lay.current !== came) went.current = { at: performance.now(), x: NaN, y: NaN, row: root.current };
+    lay.current = came;
+  }, [came]);
 
   useEffect(() => {
     const el = root.current!;
-    let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
+    /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. `held`: a button
+     *  of its own, which only shows its card to a finger that stays. */
+
+    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; leafs: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leans: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
+    let pressedLong = false; // the click that ends it is none
     const hand = { x: 0, y: 0, atX: 0, atY: 0, lean: 0, frame: 0 };
     /** The card hangs a hair behind the pointer and leans into the way it goes. */
     const hang = () => {
@@ -67,26 +115,33 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
     };
     const cardAt = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('[data-card]') ?? null;
     const placeAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null;
+    const deaf = (at: HTMLElement, x: number, y: number) => {
+      const last = went.current;
+      return !!last && performance.now() - last.at < DEAF_MS && (!!last.row?.contains(at) || Math.hypot(x - last.x, y - last.y) < SPOT);
+    };
     const empty = () => {
       cancelAnimationFrame(hand.frame);
       copy.current?.replaceChildren();
     };
     /** It was not taken anywhere: back to where it was lifted, from where it was let go. */
-    const home = (el: HTMLElement, from: DOMRect | undefined) => {
+    const home = (el: HTMLElement, from: DOMRect | undefined, card: HTMLElement | null | undefined) => {
       delete el.dataset.lifted;
       const to = el.getBoundingClientRect();
       if (!from || !to.width) return;
       say('back', { pan: pan(to.left + to.width / 2) });
       if (still()) return;
+      if (card && el.matches(LINE)) return void intoLine(el, card, from, to, 280);
       el.animate([
         { transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`, zIndex: 40 },
         { transform: 'scale(1.03)', zIndex: 40, offset: 0.78 }, { transform: 'none', zIndex: 40 },
       ], { duration: 280, easing: 'cubic-bezier(.3,.8,.3,1)' });
     };
+    const held = () => copy.current?.firstElementChild as HTMLElement | null | undefined;
     const stop = () => {
       clearTimeout(timer);
-      if (press && live.current.carried) home(press.el, copy.current?.firstElementChild?.getBoundingClientRect());
-      press = null;
+      const card = held();
+      if (pressed && live.current.carried) home(pressed.el, card?.getBoundingClientRect(), card);
+      pressed = null;
       empty();
       setCarried(null);
     };
@@ -95,138 +150,168 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       leans?.style.removeProperty('--ty');
       leans = null;
     };
-    const down = (e: PointerEvent) => {
+    const begin = (e: PointerEvent, at: HTMLElement | null, shown?: HTMLElement) => {
       if (live.current.carried) {
-        if (press?.pointer !== e.pointerId && !e.isPrimary) return; // another finger
+        if (pressed?.pointer !== e.pointerId && !e.isPrimary) return; // another finger
         stop();
       }
       clearTimeout(timer);
-      if (e.button !== 0 || (e.target as Element).closest('button, a')) return;
-      const at = cardAt(e.target);
-      if (live.current.read) setRead(null);
+      if (e.button !== 0) return;
+      if (live.current.read && !shown) setRead(null);
+      pressedLong = false;
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      press = { pointer: e.pointerId, name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null };
+      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, leafs: touch && !shown && at.closest('[data-leaf]') !== null, deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
       if (touch) {
         timer = setTimeout(() => {
-          if (!press) return;
-          setRead({ name: press.name, at: press.el, pinned: true });
-          press = null;
+          if (!pressed) return;
+          pressed.kept = true;
+          setRead({ name: pressed.name, at: pressed.el, way: 'finger', told: true });
         }, PRESS_MS);
       }
     };
-    const wants = (at: HTMLElement) => { timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at, pinned: false }), REST_MS); };
+    const click = (e: MouseEvent) => {
+      if (pressedLong && (e.target as Element).closest('button[data-card]')) e.stopPropagation();
+      pressedLong = false;
+    };
+    press.current = begin;
+    const down = (e: PointerEvent) => {
+      if (!(e.target as Element).closest('button:not([data-card]), a')) begin(e, cardAt(e.target));
+    };
+    const wants = (at: HTMLElement) => { timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at, way: 'rests' }), REST_MS); };
+    /** It comes along with the hand: the card itself where a line of it lay, or where it was held up. */
+    const lift = (by: NonNullable<typeof pressed>, e: PointerEvent) => {
+      setRead(null);
+      const line = by.el.matches(LINE), whole = by.shown ?? (line ? by.el.querySelector<HTMLElement>('.dr-whole') : null);
+      const r = by.el.getBoundingClientRect(), width = whole ? Math.min(CARRIED, innerHeight * 0.3) : r.width;
+      const own = whole ? copyOf(whole) : by.el.cloneNode(true) as HTMLElement;
+      for (const mark of ['data-card', 'data-glide', 'style', 'role', 'tabindex']) if (whole || mark.startsWith('data')) own.removeAttribute(mark);
+      if (whole) own.className = 'dr-copy';
+      own.style.removeProperty('--tx');
+      own.style.removeProperty('--ty');
+      flat();
+      by.el.dataset.lifted = '';
+      Object.assign(hand, { x: e.clientX, y: e.clientY, atX: by.x, atY: by.y, lean: 0 });
+      cancelAnimationFrame(hand.frame);
+      hang();
+      say('lift', { pan: pan(e.clientX) });
+      Object.assign(own.style, { position: 'absolute', left: `${-width / 2}px`, top: `${-Math.min((whole ? width * 1.393 : r.height) / 2, 130)}px`, width: `${width}px`, height: `${width * 1.393}px`, margin: '0', transform: 'none', transformOrigin: '50% 130px', transition: 'transform .16s' });
+      copy.current?.replaceChildren(own);
+    };
     const move = (e: PointerEvent) => {
       if (rests && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > 3) {
         rests = null;
-        if (leans && !press && e.pointerType === 'mouse' && !live.current.read) wants(leans);
+        if (leans && !pressed && e.pointerType === 'mouse' && !live.current.read) wants(leans);
       }
-      if (leans && !press && e.pointerType === 'mouse') { // it leans to the pointer that lies on it
+      if (leans && !pressed && e.pointerType === 'mouse') { // it leans to the pointer that lies on it
         const r = leans.getBoundingClientRect();
         leans.style.setProperty('--tx', `${((e.clientX - r.left) / r.width - 0.5) * 2}`);
         leans.style.setProperty('--ty', `${((e.clientY - r.top) / r.height - 0.5) * 2}`);
       }
-      if (press?.pointer !== e.pointerId) return;
-      const far = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      if (pressed?.pointer !== e.pointerId) return;
+      const far = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y);
       if (!live.current.carried) {
-        if (far <= SLACK) return;
+        if (far <= (pressed.kept ? PULL : SLACK)) return;
         clearTimeout(timer);
-        if (press.leafs && Math.abs(e.clientX - press.x) > (e.clientY - press.y) * 0.9) { // the finger leafs through the pack
-          press = null;
+        if (pressed.held) return;
+        if (pressed.leafs && !pressed.kept && Math.abs(e.clientX - pressed.x) > (e.clientY - pressed.y) * 0.9) { // the finger leafs through the pack
+          pressed = null;
           return;
         }
-        setRead(null);
-        const r = press.el.getBoundingClientRect();
-        const own = press.el.cloneNode(true) as HTMLElement;
-        own.removeAttribute('data-card');
-        own.removeAttribute('data-glide');
-        own.style.removeProperty('--tx');
-        own.style.removeProperty('--ty');
-        flat();
-        press.el.dataset.lifted = '';
-        Object.assign(hand, { x: e.clientX, y: e.clientY, atX: press.x, atY: press.y, lean: 0 });
-        cancelAnimationFrame(hand.frame);
-        hang();
-        say('lift', { pan: pan(e.clientX) });
-        Object.assign(own.style, { position: 'absolute', left: `${-r.width / 2}px`, top: `${-Math.min(r.height / 2, 130)}px`, width: `${r.width}px`, height: `${r.width * 1.393}px`, margin: '0', transform: 'none', transformOrigin: '50% 130px', transition: 'transform .16s' });
-        copy.current?.replaceChildren(own);
+        lift(pressed, e);
       }
-      const over = placeAt(e.clientX, e.clientY);
-      const own = copy.current?.firstElementChild as HTMLElement | null | undefined;
+      const over = placeAt(e.clientX, e.clientY), own = held();
       [hand.x, hand.y] = [e.clientX, e.clientY];
       if (own) own.style.transform = over === 'mine' ? `scale(${Math.min(1, 84 / own.offsetWidth)})` : 'scale(1.05)'; // small over the pile: what it does there is to be seen
       if (live.current.carried?.over !== over || !live.current.carried) {
-        if (over !== null && over !== press.el.closest<HTMLElement>('[data-drop]')?.dataset.drop) say('aim', { pan: pan(e.clientX) });
-        setCarried({ name: press.name, over });
+        if (over !== null && over !== pressed.el.closest<HTMLElement>('[data-drop]')?.dataset.drop) say('aim', { pan: pan(e.clientX) });
+        setCarried({ name: pressed.name, over });
       }
     };
+    /** The usual thing is done with it. */
+    const act = (name: string, from: Went) => {
+      moved.set(name, from);
+      live.current.onTap(name);
+      requestAnimationFrame(() => moved.delete(name));
+    };
     const up = (e: PointerEvent) => {
-      if (press && press.pointer !== e.pointerId) return;
+      if (pressed && pressed.pointer !== e.pointerId) return;
       clearTimeout(timer);
-      const was = press;
+      const was = pressed;
       const carrying = live.current.carried;
-      press = null;
+      pressed = null;
       rests = { x: e.clientX, y: e.clientY };
       setCarried(null);
       if (!was) return;
       if (carrying) {
-        const from = copy.current?.firstElementChild?.getBoundingClientRect(), place = placeAt(e.clientX, e.clientY);
-        moved.set(was.name, from ?? null);
+        const card = held(), from = card?.getBoundingClientRect(), place = placeAt(e.clientX, e.clientY);
+        moved.set(was.name, { from: from ?? null, card: card ?? undefined });
         if (place !== null) live.current.onDrop(was.name, place);
         requestAnimationFrame(() => { // the page has drawn what came of it
           empty();
-          if (moved.delete(was.name) && was.el.isConnected) home(was.el, from);
+          if (moved.delete(was.name) && was.el.isConnected) home(was.el, from, card);
           else delete was.el.dataset.lifted;
         });
-      } else {
-        moved.set(was.name, null);
-        if (live.current.onTap(was.name) === 'read') setRead({ name: was.name, at: was.el, pinned: true });
-        else say('take', { pan: pan(e.clientX) });
-        requestAnimationFrame(() => moved.delete(was.name));
+        return;
       }
+      if (was.kept) pressedLong = true;
+      if (was.deaf || was.kept || was.held) return;
+      const does = live.current.does(was.name);
+      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE)) return setRead(was.shown ? null : { name: was.name, at: was.el, way: was.touch ? 'finger' : 'pinned', told: !does });
+      went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row: was.leafs ? was.el.closest('[data-leaf]') : null };
+      setRead(null);
+      say('take', { pan: pan(e.clientX) });
+      act(was.name, { from: was.shown?.getBoundingClientRect() ?? null, card: was.shown });
     };
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       clearTimeout(timer);
-      const at = cardAt(e.target);
+      const at = cardAt(e.target), { read } = live.current;
       if (at !== leans) {
         flat();
         if (at) say('over', { pan: pan(e.clientX) });
         leans = at;
       }
-      if (live.current.read && !live.current.read.pinned && live.current.read.name !== at?.dataset.card) setRead(null);
-      if (at && !rests && !live.current.read?.pinned) wants(at);
+      if (read?.way === 'rests' && read.name !== at?.dataset.card) setRead(null);
+      if (at && !rests && (!read || read.way === 'rests')) wants(at);
     };
     const menu = (e: MouseEvent) => {
       const at = cardAt(e.target);
       if (!at) return;
       e.preventDefault();
+      if (pressed?.touch) return; // a finger that rests on it: `begin` has seen to it
       clearTimeout(timer);
-      if (!live.current.carried && !live.current.read?.pinned) setRead({ name: at.dataset.card!, at, pinned: true });
+      if (!live.current.carried && (live.current.read?.way ?? 'rests') === 'rests') setRead({ name: at.dataset.card!, at, way: 'pinned' });
     };
     const leave = () => {
+      if (pressed) return;
       clearTimeout(timer);
       flat();
-      if (!live.current.read?.pinned) setRead(null);
+      if (live.current.read?.way === 'rests') setRead(null);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         stop();
         setRead(null);
       } else if (e.key === 'Enter' || e.key === ' ') {
-        const at = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-card]');
+        const at = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-card]:not(button)');
         if (at && el.contains(at)) {
           e.preventDefault();
-          moved.set(at.dataset.card!, null);
-          if (live.current.onTap(at.dataset.card!) !== 'read') say('take');
-          requestAnimationFrame(() => moved.clear());
+          const name = at.dataset.card!;
+          if (!live.current.does(name)) return setRead({ name, at, way: 'pinned' });
+          say('take');
+          act(name, { from: null });
         }
       }
     };
+    /** A finger that holds a card up or carries it does not push the page along. */
+    const holds = (e: TouchEvent) => { if ((pressed?.kept || live.current.carried) && e.cancelable) e.preventDefault(); };
+    el.addEventListener('click', click, true);
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerover', over);
     el.addEventListener('pointerleave', leave);
     el.addEventListener('contextmenu', menu);
+    window.addEventListener('touchmove', holds, { passive: false });
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', stop);
@@ -234,10 +319,12 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(hand.frame);
+      el.removeEventListener('click', click, true);
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointerover', over);
       el.removeEventListener('pointerleave', leave);
       el.removeEventListener('contextmenu', menu);
+      window.removeEventListener('touchmove', holds);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', stop);
@@ -245,50 +332,15 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
     };
   }, []);
 
+  /** Beside the card that is held up: it goes, and what lies there is pressed. */
+  const beside = (e: PointerEvent) => press.current(e, document.elementsFromPoint(e.clientX, e.clientY).map((at) => at.closest<HTMLElement>('[data-card]')).find((at) => at && root.current?.contains(at)) ?? null);
   return (
     <Carry.Provider value={carried}>
       <div ref={root} className={`dr ${className ?? ''}`} data-carrying={carried ? '' : undefined}>{children}<Air /></div>
       <div ref={copy} className="dr-carried" aria-hidden />
-      {read && cards[read.name] && <Reading card={cards[read.name]} at={read.at} pinned={read.pinned} onClose={() => setRead(null)} />}
+      {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
+      {sign?.at && !read && !carried && <Meaning at={sign.at} finger={sign.pinned ? pointer.current : null} onClose={() => setSign(null)} />}
     </Carry.Provider>
-  );
-}
-
-/** Wide enough that the words printed on it can be read. */
-const READABLE = 200;
-
-/**
- * A card held up. One that can be read where it lies stays there and grows a little: only what its words mean is told, over it or
- * under it, and nothing where they need no telling. A small one is shown once, large, with that at its foot.
- */
-function Reading({ card, at, pinned, onClose }: { card: PackCard; at: HTMLElement; pinned: boolean; onClose: () => void }) {
-  const own = useRef<HTMLDivElement>(null);
-  const told = useMemo(() => {
-    const about = magic.about!(card, card.name, null as never), terms = magic.terms!;
-    const words = [...new Set([...(about.terms ?? []), ...splitAtTerms(about.text ?? '', Object.keys(terms)).flatMap((p) => (p.term ? [p.term] : []))])];
-    return { means: words.map((term) => ({ term, words: terms[term] })) };
-  }, [card]);
-  const up = pinned || at.clientWidth <= READABLE;
-  useLayoutEffect(() => {
-    const box = own.current, r = at.getBoundingClientRect(), top = up ? (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6 : 6;
-    if (!box) return;
-    const room = { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 }, size = { width: box.offsetWidth, height: box.offsetHeight };
-    const inside = (left: number, y: number): { left: number; top: number; side?: string } => ({ left: Math.max(room.left, Math.min(room.left + room.width - size.width, left)), top: Math.max(room.top, Math.min(room.top + room.height - size.height, y)) });
-    const others = up ? [] : [...at.parentElement!.querySelectorAll('[data-card]')].filter((e) => e !== at).map((e) => e.getBoundingClientRect());
-    const to = !up ? amongOf(r, size, others, room) : innerWidth < 700 || at.clientWidth > READABLE ? inside(innerWidth < 700 ? (innerWidth - size.width) / 2 : r.left + r.width / 2 - size.width / 2, r.top + r.height / 2 - size.height / 2)
-      : besideOf(r, size, [], room);
-    Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
-    if (to.side) box.dataset.side = to.side;
-  }, [at, up, told]);
-  if (!up && !told.means.length) return null;
-  return (
-    <>
-      {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
-      <div ref={own} key={card.name} className="t-read" data-way="row" data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role="tooltip" aria-label={card.name}>
-        {up && <div className="t-read-face"><MagicFace id={card.name} card={card} size="large" /></div>}
-        {told.means.length > 0 && <Strip told={told} draw={(text) => text} />}
-      </div>
-    </>
   );
 }
 
@@ -336,7 +388,7 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
       running.forEach((a) => a.cancel());
       const to = el.getBoundingClientRect(), letGo = moved.get(key);
       now.set(key, to);
-      const was = letGo ?? midway ?? (stood.current ?? before.current)?.get(key);
+      const was = letGo?.from ?? midway ?? (stood.current ?? before.current)?.get(key);
       if (!to.width) return;
       if (!was) {
         if ((stood.current || before.current || begins(start)) && !(start?.opens && el.matches('.dr-slice'))) fresh.push([el, to]); // a page that is opened in the middle of it stands as it is
@@ -347,8 +399,10 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
         flew = true;
         moved.delete(key);
         const flies = quiet ? 0 : 210 + Math.min(130, Math.hypot(dx, dy) * 0.16), all = flies + 170;
-        comesDown(to, edgeOf(cards[key]), flies);
+        const line = el.matches(LINE);
+        comesDown(line ? new DOMRect(to.left + to.width / 2 - 30, to.top, 60, to.height) : to, edgeOf(cards[key]), flies);
         if (quiet) return;
+        if (line && letGo?.card) return intoLine(el, letGo.card, was, to, flies);
         const flight = el.animate([
           { transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.4,1)' },
           { transform: 'translateY(-14px) scale(1.16)', zIndex: 40, offset: (flies - 70) / all, easing: 'cubic-bezier(.6,0,1,.7)' },
@@ -382,7 +436,7 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
 
 /** It flies until `way` has ended. One that goes into a slice of the pile flies as the whole card it was, and closes round its painting just before it comes down, in `ms`. */
 function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void {
-  const whole = el.querySelector<HTMLElement>('.dr-whole');
+  const whole = el.matches('.dr-slice') ? el.querySelector<HTMLElement>('.dr-whole') : null;
   el.dataset.flies = '';
   let last = way;
   if (whole) {
@@ -391,6 +445,28 @@ function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void 
     last = whole.animate([open, { ...open, offset: 0.2, easing: 'cubic-bezier(.5,0,.4,1)' }, { ...shut, offset: 0.8 }, shut], { duration: ms });
   }
   last.onfinish = last.oncancel = () => { delete el.dataset.flies; };
+}
+
+/** The painting on a card as it is printed, in parts of its size: how far from its top its middle lies, and how wide it is. */
+const PAINTED = { middle: 0.3325, wide: 0.912 };
+/** A card goes into its line: it flies there as the whole card it was, closes round its painting as it comes, and lies in it after `ms`. */
+function intoLine(el: HTMLElement, card: HTMLElement, from: DOMRect, to: DOMRect, ms: number): void {
+  const own = copyOf(card), high = from.width * 1.393, scale = to.width / PAINTED.wide / from.width, half = to.height / high / scale / 2;
+  const list = el.closest('.dr-two')?.getBoundingClientRect(), y = to.top + to.height / 2, to_y = list ? Math.max(list.top, Math.min(list.bottom, y)) : y; // under the edge of its list: it goes in there
+  own.className = 'dr-copy dr-flight';
+  own.removeAttribute('style');
+  Object.assign(own.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${high}px`, transformOrigin: `50% ${PAINTED.middle * 100}%` });
+  el.closest('.dr')!.parentElement!.append(own);
+  const [dx, dy] = [to.left + to.width / 2 - from.left - from.width / 2, to_y - from.top - high * PAINTED.middle], side = (1 - PAINTED.wide) * 50;
+  const whole = 'inset(0% 0% 0% 0% round 4.6%)', strip = `inset(${(PAINTED.middle - half) * 100}% ${side}% ${(1 - PAINTED.middle - half) * 100}% ${side}% round 0%)`;
+  const flight = own.animate([
+    { transform: 'none', clipPath: whole, easing: 'cubic-bezier(.4,0,.5,1)' },
+    { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(${1 + (scale - 1) * 0.5})`, clipPath: whole, offset: 0.45, easing: 'cubic-bezier(.4,0,.6,1)' },
+    { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: strip },
+  ], { duration: ms, fill: 'forwards' });
+  flight.onfinish = flight.oncancel = () => own.remove();
+  el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms });
+  el.animate([{ transform: 'scale(1.03, .9)' }, { transform: 'scale(1.01, 1.06)', offset: 0.5 }, { transform: 'none' }], { duration: 170, delay: ms }).id = 'glide';
 }
 
 function comes(cards: [HTMLElement, DOMRect][], { how, at }: Coming, quiet: boolean): void {
@@ -442,10 +518,14 @@ export function fit(n: number, w: number, h: number, gap: number, most: number):
   return best;
 }
 
-export const usePhone = (): boolean => {
-  const [is, setIs] = useState(() => innerWidth <= 700);
+const LOW = 500; // px: a window as low as that, and wider than high, is a phone on its side
+/** A window for a finger: a phone upright, or on its `side` (the same questions as in run.css). */
+type Phone = false | 'up' | 'side';
+export const usePhone = (): Phone => {
+  const now = (): Phone => (innerHeight <= LOW && innerWidth > innerHeight ? 'side' : innerWidth <= 700 ? 'up' : false);
+  const [is, setIs] = useState(now);
   useEffect(() => {
-    const look = () => setIs(innerWidth <= 700);
+    const look = () => setIs(now());
     addEventListener('resize', look);
     return () => removeEventListener('resize', look);
   }, []);

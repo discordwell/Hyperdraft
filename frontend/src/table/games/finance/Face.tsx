@@ -1,5 +1,6 @@
 /** A card held up: its balloon against the sky, its name, and what it does. */
 import type { FaceProps } from '../../module';
+import { toReader } from '../../kit/sides';
 import { Coin, Fitted, Patch, Pin, Slip } from './signs';
 import type { Card } from './types';
 
@@ -13,7 +14,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <div>
         <span className="fi-card-sky"><Fitted name={card.draw} debt={card.debt ?? 0} /></span>
         <span className="fi-card-name">{card.name}</span>
-        {size !== 'tiny' && <span className="fi-card-text">{card.text || (card.kind === 'trader' ? '' : wordsOf(card))}</span>}
+        {size !== 'tiny' && <span className="fi-card-text">{toReader(card) || (card.kind === 'trader' ? '' : wordsOf(card))}</span>}
         {body && (
           <span className="fi-card-row">
             <Pin>{plus}{card.printed_attack ?? card.attack}</Pin>

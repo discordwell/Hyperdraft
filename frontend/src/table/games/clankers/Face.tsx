@@ -2,6 +2,7 @@
 import { usePlay } from '../../kit';
 import type { FaceProps } from '../../module';
 import { cutOf } from './art';
+import { Does } from './does';
 import { Cutout, Duo, Machine, Tags } from './Machine';
 import { Sign } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
@@ -50,13 +51,13 @@ function partsOf(robot: Robot, board: Clankers, find: (id: string) => unknown) {
 /** What a hit takes off a robot, first things first. */
 export function Rows({ robot }: { robot: Robot }) {
   const { board, card: find } = usePlay<Clankers>();
-  const rows = [...partsOf(robot, board, find).reverse().map(({ id, card }) => ({ id, name: card.name, power: card.power, body: card.body, full: card.full_body })),
-    { id: 'chassis', name: robot.name, power: robot.chassis_power, body: robot.chassis_body, full: robot.chassis_full_body }];
+  const rows = [...partsOf(robot, board, find).reverse().map(({ id, card }) => ({ id, does: <Does card={card} ready={robot.ready} />, name: card.name, power: card.power, body: card.body, full: card.full_body })),
+    { id: 'chassis', does: <Does card={robot} />, name: robot.name, power: robot.chassis_power, body: robot.chassis_body, full: robot.chassis_full_body }];
   return (
     <ol className="clk-layers">
       {rows.map((r, i) => (
         <li key={r.id} data-first={i === 0 ? '' : undefined}>
-          <span>{r.name}</span>
+          <span>{r.does}{r.name}</span>
           <Sign kind="blade" n={r.power ?? 0} />
           <Sign kind="nut" n={r.body ?? 0} />
           <small>{r.full !== undefined && r.full !== r.body ? `of ${r.full}` : ''}</small>

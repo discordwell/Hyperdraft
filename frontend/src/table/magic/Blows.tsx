@@ -3,16 +3,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { say } from '../audio';
 import { usePlay } from '../kit';
 import { heavyOf } from '../kit/carry';
-import { copyOf, still } from '../kit/motion';
+import { copyOf, still, type Lands } from '../kit/motion';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast, useFallen } from './clock';
 import { flares, gives, jolts, weigh } from './felt';
 import { RIP } from './rip';
-import { doesOf, goes, strikeOf, type Hit, type Mark } from './strikes';
+import { blinks, doesOf, goes, strikeOf, type Hit, type Mark } from './strikes';
 import { frameOf } from './mana';
 import type { MagicBoard } from './shape';
 
 const STAYS = 520; // ms a mark stays
+const COMES = 360; // ms until who has left stands again
 const NAVY = '#14243c', CREAM = '#fff6e2', RED = '#d5302c', GOLD = '#f2b632', TEAL = '#1fa3b4', GREEN = '#3c9a5a', VIOLET = '#6a4bb0';
 
 const after = (ms: number) => ({ '--after': `${ms}ms` }) as CSSProperties;
@@ -71,8 +72,8 @@ const LIES = '.mx-row, .mx-lanes, .mx-far, .mx-near, .mx-mat';
 
 export function Blows() {
   const { table, el, card, board } = usePlay<MagicBoard>();
-  const { beat, beatMs, step, lookingBack } = table;
-  const own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), count = useRef(0);
+  const { beat, beatMs, step, coming, lookingBack } = table;
+  const own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), count = useRef(0), left = useRef<{ n: number | undefined; ids: string[] } | null>(null);
   const [drawn, setDrawn] = useState<Drawn[]>([]);
   useEffect(() => {
     bits.current = sheet.current && new Bits(sheet.current);
@@ -151,36 +152,66 @@ export function Blows() {
   // A spell or an ability happens. The spell goes to what it is aimed at, the creature whose ability it is reaches out from where it
   // stands; the end of the beat is when it gets there, and then the board changes: a card is torn, a blind runs up, a number falls.
   useLayoutEffect(() => {
-    const top = board.stack[0], does = beat?.kind === 'falls' && top ? doesOf(top, top.card ? card(top.card) : undefined) : null;
+    const top = board.stack[0], falls = beat?.kind === 'falls' && !!top, blink = falls && blinks(top, card(top.card ?? '')), does = blink ? 'back' : falls ? doesOf(top, top.card ? card(top.card) : undefined) : null;
+    if (blink) left.current = { n: coming?.n, ids: top.targets };
     if (!does) return;
     // One of yours that strikes for the spell strikes from where it stands, and is not struck itself.
     const by = does === 'burn' && top.targets.length > 1 && /creature you control\b.*\bdeals damage equal to its power to/is.test((top.card && card(top.card)?.text) || '') ? top.targets[0] : null;
     const item = el(`thing:${top.id}`), source = by ? el(`thing:${by}`) : item ?? (top.card ? el(`thing:${top.card}`) : null), from = source && lay(by ?? (item ? top.id : top.card!));
-    const lands = beatMs, wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
+    const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
     if (first) say(does, { after: Math.max(0, lands - (does === 'kill' ? 70 : 0)) / 1000, pan: pan(first.x) });
     if (still() || !first) return;
     let strikes: Animation | null = null;
+    const gone: Animation[] = [];
     const dx = from ? first.x - from.x : 0, dy = from ? first.y - from.y : 1, clock = { wind, lands, felt: lands + 60, over: lands + 340 };
     if (source === item && item && from && does !== 'burn') {
+      item.toggleAttribute('data-laid', blink); // it lies level when the frame takes it
       strikes = item.animate([
-        { transform: 'none', zIndex: 60, easing: 'ease-out' }, { transform: `translate(${-dx * 0.05}px, ${-dy * 0.05 - 10}px) rotate(${dx > 0 ? -5 : 5}deg) scale(1.05)`, zIndex: 60, offset: wind / lands, easing: 'cubic-bezier(.6,0,.9,.5)' },
-        { transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? 9 : -9}deg) scale(${Math.min(1, (first.w * 0.62) / from.w)})`, zIndex: 60 },
-      ], { duration: lands, fill: 'forwards' });
+        { transform: 'none', zIndex: 60, easing: 'ease-out' }, { transform: `translate(${-dx * 0.05}px, ${-dy * 0.05 - 10}px) rotate(${dx > 0 ? -5 : 5}deg) scale(1.05)`, zIndex: 60, offset: wind / (blink ? beatMs : lands), easing: 'cubic-bezier(.6,0,.9,.5)' },
+        ...(blink ? [[9, lands / beatMs], [0, 1]] : [[9, 1]]).map(([turn, offset]) => ({ transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? turn : -turn}deg) scale(${Math.min(1, (first.w * 0.62) / from.w)})`, zIndex: 60, offset, easing: 'ease-out' })),
+      ], { duration: blink ? beatMs : lands, fill: 'forwards' });
     } else if (from) (source!.querySelector<HTMLElement>('.mx-unit-in') ?? source!).animate(goes('throw', dx, dy, clock), { duration: clock.over });
     for (const t of hits) {
       const at = lay(t)!, body = el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
       if (does === 'grow') body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, delay: lands - 40, easing: 'ease-out', composite: 'add' });
       else flares(body, lands - 30, lands + 40, 1.8);
+      if (blink) {
+        const goes = { duration: beatMs - lands, delay: lands, fill: 'forwards' as const };
+        for (const a of [el(`thing:${t}`)?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], goes), body?.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-12px) scale(1.12, 1.04)', offset: 0.35, easing: 'ease-in' }, { transform: 'translateY(-70px) scale(.18, 1.3)' }], goes)]) if (a) gone.push(a);
+      }
       if (does === 'burn') gives(body, dx, dy, 3, { after: lands, turn: 0.6 });
       if (does === 'burn' && !card(t)) startles(el(`thing:${t}`), dx, 3, lands, false);
       const colours = does === 'burn' ? ['#d5302c', '#f2b632', '#fff6e2'] : does === 'grow' ? ['#f2b632', '#fff6e2', '#3c9a5a'] : ['#fff6e2', '#1fa3b4', '#14243c'];
       bits.current?.add(burst(scrap, { x: at.x, y: at.y, ...(does === 'grow' ? { dx: 0, dy: -1, wide: 1.6 } : from && { dx, dy }), n: 12, speed: 420, colours, after: lands - 10 }));
     }
     if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
-    return () => strikes?.cancel(); // from there the frame takes it to its pile
+    return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
+
+  // Who has left and is back comes down on the table where it stands now, with its weight.
+  useLayoutEffect(() => {
+    if (!left.current || step?.n !== left.current.n || lookingBack) return;
+    const back = left.current.ids.filter((id) => [...board.you.creatures, ...board.you.others, ...board.foe.creatures, ...board.foe.others].includes(id));
+    left.current = null;
+    for (const id of back) {
+      const thing = el(`thing:${id}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), up = 'translateY(-40px) scale(1.24) rotate(-3deg)', all = COMES + 190;
+      if (!thing) continue;
+      if (!still()) {
+        thing.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.62 }, { opacity: 1 }], { duration: COMES });
+        body?.animate([{ transform: up }, { transform: up, offset: (COMES * 0.55) / all, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'scale(1.05, .93)', offset: COMES / all }, { transform: 'scale(.99, 1.02)', offset: (COMES + 90) / all }, { transform: 'none' }], { duration: all, composite: 'add' });
+      }
+      thing.dataset.lands = String(Math.round(performance.now() + COMES)); // the frame waits for it: who comes out of it comes when it stands
+      setTimeout(() => {
+        delete thing.dataset.lands;
+        const r = thing.getBoundingClientRect();
+        if (thing.isConnected) thing.dispatchEvent(new CustomEvent<Lands>('t-lands', { bubbles: true, detail: { id, heavy: heavyOf(card(id)), x: r.left + r.width / 2, y: r.top + r.height / 2 } }));
+      }, still() ? 0 : COMES);
+    }
+    // One board, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board]);
 
   // Something has touched the table: a ring goes out over the cloth, and what is heavy shakes it.
   const stirs = (id: string, heavy: number, touches?: { x: number; y: number }) => {

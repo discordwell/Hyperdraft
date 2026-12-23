@@ -1,15 +1,17 @@
-import type { Step } from '../../types';
+import type { Step, Who } from '../../types';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
+import { foresee } from './foresee';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
 import { allDown } from './Smash';
 import lesson from './lesson.json';
 import SAID from './said.json';
-import { shopOf, type Clankers, type Robot } from './types';
+import { shopOf, type Card, type Clankers, type Robot } from './types';
 import './clankers.css';
 import './lesson.css';
 import './read.css';
@@ -45,13 +47,27 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
-/** So many turns the one rule people forget stands under the button. */
-const LEARNS = 6;
-/** What all drones do is known after the first: of one that comes the sentence is told that only it has. */
-const ofItsOwn = (text: string): string => {
-  const said = text.match(/[^.]+\.?/g)?.map((x) => x.trim()) ?? [];
-  return said.length > 2 ? said.slice(2).join(' ') : said[0] ?? text;
-};
+/** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
+function ahead(board: Clankers, who: Who): string | undefined {
+  const seen = foresee(board, null), on = seen.if[who];
+  return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
+}
+
+/** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, and that a photograph on the wall is of a program that was run. */
+function nowOf(card: Card, id: string, board: Clankers): string | undefined {
+  if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
+  if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
+  if (card.parts && board.attack) {
+    const { body, power } = foresee(board, null);
+    if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id));
+  }
+  if (card.kind !== 'program') return undefined;
+  for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
+    const { programs_run: run } = board[who];
+    if (run.includes(id)) return run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`;
+  }
+  return undefined;
+}
 
 export default defineGame<Clankers>({
   id: 'clankers',
@@ -71,15 +87,18 @@ export default defineGame<Clankers>({
   DeckFace,
   Ending,
   terms: SAID.terms,
-  about: (card) => ({
-    text: card.text,
-    announced: card.drone ? ofItsOwn(card.text) : undefined,
+  plain: ['Drone'], // what one is stands in one line on each; the rest comes when the word is touched
+  signs: drawn,
+  uses,
+  about: (card, id, board) => ({
+    ...signed(card),
+    now: card.kind === 'core' ? ahead(board, id === board.you.core ? 'you' : 'foe') : nowOf(card, id, board),
+    terms: card.side && card.ready === false && !card.sent ? ['exhausted'] : undefined, // its blade is grey
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
-  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : board.turn <= LEARNS ? 'What you weld on last is hit first' : null),
   calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },

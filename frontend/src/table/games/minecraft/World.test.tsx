@@ -9,6 +9,7 @@ import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import { tellingOf } from '../../pace';
 import type { Move, Page, Step } from '../../types';
+import { SIGNS } from './art';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
 import { bedPieces } from './scene/stage';
@@ -239,4 +240,87 @@ it('a blow of theirs at you is on its way as long as one at your mob, however lo
   const steps = [{ ...page.steps[0], board: before }, { ...page.steps[0], n: 1, by: 'foe', kind: 'strike', source: 'g', targets: ['p1'], board: { ...before, you: { ...before.you, health: 15 } }, beats }] as unknown as Step[];
   const wait = (waited: number) => tellingOf(steps, 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited }).beats[0];
   expect(wait(12)).toBeGreaterThan(0.25);
+});
+
+it('a card in the hand of a phone says each kind it costs once, with how many of it, and marks what there is too little of', async () => {
+  const wither = { name: 'Wither', kind: 'monster' as const, cost: { iron: 2, redstone: 2 }, attack: 5, health: 5, keywords: ['Flies'], says: '', text: '' };
+  const you = { ...world.you, hand: ['w'], hand_size: 1, materials: { wood: 0, stone: 0, iron: 1, redstone: 2, diamond: 0 } };
+  await open({ ...page, steps: [{ ...page.steps[0], board: { ...world, you, cards: { ...world.cards, w: wither } } }] });
+  const kinds = [...document.querySelectorAll<HTMLElement>('[data-thing="w"] .mc-kind')];
+  expect(kinds.map((k) => [k.querySelector('img')!.alt, k.textContent, k.dataset.short !== undefined])).toEqual([['iron', '2', true], ['redstone', '2', false]]);
+  const said = () => minecraft.says!(wither as never, 'hand'); // its name is not on it there, so it is told with the words
+  vi.stubGlobal('innerWidth', 390);
+  expect(said()).toEqual([]);
+  vi.stubGlobal('innerWidth', 1728);
+  vi.stubGlobal('innerHeight', 934);
+  expect(said()).toEqual(['name']);
+});
+
+it('a square of a base says whether monsters can come there, and one that is built on is what stands there', async () => {
+  const base = world.you.base.map((square, q) => ({ ...square, lit: q !== 0 && q !== 7 }));
+  const board: McBoard = { ...world, clock: { ...world.clock, now: 'night', next: 'day' }, you: { ...world.you, base } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const says = (q: number) => document.querySelector<HTMLElement>(`[data-place="sq${q}"]`)!.dataset.say;
+  expect(says(0)).toMatch(/^Dark and empty: a monster of theirs can come here\./);
+  expect(says(1)).toMatch(/^Lit: no monster can come here\./);
+  expect(says(7)).toBeUndefined();
+});
+
+it('the heart and the red corners go by the rules, and not by what happens to stand there', async () => {
+  const zombie = { name: 'Sleep-Stealer', kind: 'monster' as const, side: 'foe' as const, attack: 2, health: 3, max_health: 3, inside: true, square: 5, keywords: [], says: '', text: '' };
+  const golem = { ...zombie, name: 'Iron Golem', side: 'you' as const, inside: false, square: undefined, lane: 'forest', guards: true };
+  const board: McBoard = {
+    ...world, cards: { ...world.cards, s: zombie, g: golem }, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })),
+    you: { ...world.you, stands: 'cave', open: false, kept_awake_by: 's', base: world.you.base.map((q, n) => (n === 5 ? { ...q, piece: 's' } : q)) },
+    foe: { ...world.foe, stands: 'hills', open: true },
+  };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const says = (at: string) => document.querySelector<HTMLElement>(at)!.dataset.say;
+  expect(says('[data-thing=p1]')).toMatch(/guards you here/);
+  expect(says('[data-thing=p2]')).toMatch(/you can strike them here/);
+  const heart = (who: string) => document.querySelector<HTMLElement>(`.mc-life[data-who=${who}] .mc-heart`)!;
+  expect([heart('you').dataset.broken, heart('foe').dataset.broken]).toEqual(['', undefined]);
+  expect(heart('you').dataset.say).toMatch(/Sleep-Stealer .* at 0 you lose/);
+});
+
+it('what the plate under a mob says is the first of what is told of it, once', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, lane: 'forest', attack: 5, health: 3, max_health: 7, keywords: ['Reach'], says: 'Guards.', text: '' };
+  const told = (more: object) => minecraft.about!({ ...golem, ...more } as never, 'g', world as never);
+  expect(told({}).line).toMatch(/^Attack 5, health 3 of 7/);
+  expect(told({ tired: true })).toMatchObject({ line: expect.stringMatching(/^Tired · Attack 5/), terms: ['Tired', 'Reach'] });
+  expect(told({ tired: true, frozen: true })).toMatchObject({ line: expect.stringMatching(/^Frozen · Attack 5/), terms: ['Frozen', 'Reach'] });
+  for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
+  expect(told({ side: undefined, lane: undefined }).line).not.toMatch(/Attack/); // in the hand its face says it
+  expect(told({ name: 'Torch', kind: 'block', keywords: ['Glows'] }).line).toBe('Block');
+});
+
+it('no two signs look alike without their colour', () => {
+  const squares = (of: string) => new Set(SIGNS[of].flatMap((row, y) => [...row].flatMap((c, x) => (c === '#' ? [y * 20 + x] : []))));
+  const apart = (a: Set<number>, b: Set<number>) => Math.min(...[-20, 0, 20].flatMap((dy) => [-1, 0, 1].map((dx) => {
+    const both = [...a].filter((n) => b.has(n + dx + dy)).length;
+    return 1 - both / (a.size + b.size - both);
+  })));
+  const all = Object.keys(SIGNS).filter((of) => of !== 'Oil'); // it is the drop
+  const alike = all.flatMap((a, i) => all.slice(i + 1).filter((b) => apart(squares(a), squares(b)) < 0.25).map((b) => `${a} ${b}`));
+  expect(alike).toEqual([]);
+});
+
+it('the hour and the fog are a sign and a number each, and say what they count', async () => {
+  const board: McBoard = { ...world, clock: { ...world.clock, turns_until_next: 1, fog: true, fog_lifts_in: 2 } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  expect([...document.querySelectorAll('.mc-clock')].map((e) => [e.querySelector('svg')!.dataset.sign, e.textContent, e.getAttribute('aria-label')])).toEqual([['moon', '1', 'Night in 1 turn'], ['fog', '2', 'Fog, for 2 turns']]);
+});
+
+it('whatever is drawn round the board says what it means, and the stone is a sign of its own on the card that lies on it', async () => {
+  const lost = { name: 'Zombie', kind: 'monster' as const, attack: 2, health: 3, keywords: [], says: '', text: '' };
+  const board: McBoard = { ...world, you: { ...world.you, oil: 3 }, foe: { ...world.foe, hand_size: 3, library: 23, graveyard: ['l'] }, cards: { ...world.cards, l: lost } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const mute = [...document.querySelectorAll<HTMLElement>('.mc .mc-niche:not([data-thing]), .mc .mc-gives, .mc .mc-clock, .mc .mc-heart, .mc .mc-count, .mc .mc-stone, .mc .mc-figure, .mc .t-pile:not(.mc-grave), .mc .mc-square')]
+    .filter((e) => !e.dataset.say && !e.querySelector('[data-thing]'));
+  expect(mute.map((e) => e.outerHTML)).toEqual([]);
+  expect(document.querySelector('.mc-oil')!.getAttribute('aria-label')).toBe('Your oil: 3 of 8');
+  const stone = document.querySelector<HTMLElement>('.mc-foe .mc-stone')!;
+  expect(stone.closest('[data-look]')).not.toBeNull();
+  expect([stone.dataset.ownTouch, stone.getAttribute('aria-label')]).toEqual(['', 'Their graveyard: 1']);
+  expect(document.querySelector<HTMLElement>('.mc-purse[data-who=you] [data-of=iron]')!.dataset.say).toMatch(/^Mined in the cave.* An Iron Sword costs 2 of it\.$/);
 });
