@@ -9,6 +9,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "card/buckram": new URL("./pictures/card/buckram.webp", import.meta.url).href,
   "card/chew": new URL("./pictures/card/chew.webp", import.meta.url).href,
   "card/claw": new URL("./pictures/card/claw.webp", import.meta.url).href,
+  "card/climb": new URL("./pictures/card/climb.webp", import.meta.url).href,
   "card/comeon": new URL("./pictures/card/comeon.webp", import.meta.url).href,
   "card/cover": new URL("./pictures/card/cover.webp", import.meta.url).href,
   "card/crusher": new URL("./pictures/card/crusher.webp", import.meta.url).href,
