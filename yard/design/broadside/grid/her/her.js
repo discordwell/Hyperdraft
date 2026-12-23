@@ -38,7 +38,7 @@ export function make(kind, { square = 50, guns = 5 } = {}) {
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
 /** does she travel over this board, or does it go by under her: ring.js */
-export const travels = (on) => lane.begins(on), opens = (cells, S) => lane.tells(cells, S)
+export const travels = (on) => lane.begins(on), opens = (cells, S, under) => lane.tells(cells, S, under)
 /** Her own lights: every lamp and window of hers. */
 let awake = 1; export function lamps(on) { awake = on ? 1 : 0 }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent() }

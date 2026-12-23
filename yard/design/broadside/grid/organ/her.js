@@ -115,7 +115,7 @@ export function play(p, motion, o = {}) {
 /** Does she travel over this board, so that her lane grows behind her, or does it go by under her and the lane lie straight astern: ../her/ring.js */
 export const travels = (on) => lane.begins(on)
 /** which cells are open ice, for a toy in which that is a rule: [[x, z]] in the world, and how wide a cell is */
-export const opens = (cells, S) => lane.tells(cells, S)
+export const opens = (cells, S, under) => lane.tells(cells, S, under)
 /** On the ice there lies no shadow of the sun: for a toy in which her shadow is a rule, and drawn by it. */
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
 /** Her own lights: the rooms of both sides. They go out and come back as softly as they do when she is hurt. */
