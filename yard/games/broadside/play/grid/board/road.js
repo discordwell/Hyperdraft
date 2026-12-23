@@ -242,7 +242,7 @@ export function makeRoad(table, toy, words) {
   function draw() {
     if (!on || s.place === 'fight') return hide()
     const last = fought && { near: table.scene.seen(), shot: table.scene.shot() }, q = s.log.at(-1); if (fought === 'lesson') last.near.him = null; if (last && last.near.him) lain(q, last.near.him.end)
-    const comes = floats(), v = R.see(s), { course: c } = v
+    const comes = floats(), v = R.see(s), { course: c } = v; table.scene.voice.plays(v.stop.kind === 'yard' ? 'yard' : 'map')
     // That she swings one stop late no sentence says: the two next stops lie in her wake ahead with 1 and 2 on them, the one she can no longer change is solid, the one that is being chosen blinks, and at most four words stand under it. (The lead, 2026-12-23.)
     const odd = s.place === 'stop' && c.next === null && c.nexts.length ? '<p class="odd">Order the first stop</p>' : s.place === 'stop' && c.after === null && c.afters.length ? '<p class="odd">Order the stop after</p>' : c.back ? `<p class="odd">She is turned off her way: ${TURNED.hull} hull.</p>` : ''
     const place = [s.seed, s.act, s.at].join(), was = sheet.dataset.place === place ? [...sheet.querySelectorAll('.tale,.has')].map((e) => e.scrollTop) : [] // a list stays where he has scrolled it
@@ -307,7 +307,7 @@ export function makeRoad(table, toy, words) {
     const was = s, off = () => {
       if (phone && side !== 'chart') { const top = sheet.querySelector('.rd-top'); s = was; side = 'chart'; draw(); s = then; sheet.querySelector('.rd-top').replaceWith(top) }
       const fights = !calm && then.place === 'fight', q = R.stopAt(then), meets = fights && q.kind !== 'fight', seconds = meets ? MEETS : fights ? INTO : SAILS
-      W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], seconds, fights ? waits(then.fight, q.kind !== 'captain') : null); table.scene.voice.sails(seconds, fights ? 'into' : 'on'); if (fights) goes(seconds + 0.02 /* the last picture of it is drawn */, `sailing dives${meets ? ' meets' : ''}`, {}, into); else { const next = then.place === 'fight' ? enter : comes; goes(seconds, 'sailing', next === comes ? { at: (q) => { if (q > 0.7) says() } } : {}, next, next) }
+      W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], seconds, fights ? waits(then.fight, q.kind !== 'captain') : null); if (!fights) table.scene.voice.plays('map') /* what was heard at the stop stays behind */; table.scene.voice.sails(seconds, meets ? 'meets' : fights ? 'into' : 'on'); if (fights) goes(seconds + 0.02 /* the last picture of it is drawn */, `sailing dives${meets ? ' meets' : ''}`, {}, into); else { const next = then.place === 'fight' ? enter : comes; goes(seconds, 'sailing', next === comes ? { at: (q) => { if (q > 0.7) says() } } : {}, next, next) }
     }
     const took = calm ? null : takes(); s = then; keep(); if (took) goes(took.len, 'taking', took, off, then.place === 'fight' ? enter : () => { off(); W.now(); sailing.done() }); else off()
   }
@@ -361,6 +361,7 @@ export function makeRoad(table, toy, words) {
   /** The run is over: how far she came and what was left of her on the way, on the same stage as the first page. What she had with her is one press away. */
   function ends() {
     hide(); const all = toy.over(table.state) ? null : taped(); if (all) { begins = true; table.begin(all.at(-1).state) } // the page was opened again since: both lie as that match left them
+    if (s.end === 'won') table.scene.voice.plays('title')
     const him = toy.over(table.state) && table.seen.him, fights = s.log.filter((q) => q.id && q.left && !q.away).length, small = s.fighting && s.at <= rows() && !him ? `: ${esc(fight(s.fighting).name)}` : ''
     table.ends(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She is beaten.'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.${him ? ` ${esc(him.name)} had ${him.hull} of ${him.hullMax} hull left.` : ''}`} ${many(fights, 'fight')} won.</p>${trail()}
       <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${table.review ? `<button data-do="review"${s.end === 'lost' ? ' class="go"' : ''}>Look back<small>The last match</small></button>` : ''}<button data-road="had">What she had<small>${many(s.deck.length, 'card')}, ${many(s.parts.length, 'part')}</small></button></div>`, s.end)

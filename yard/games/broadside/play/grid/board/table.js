@@ -68,8 +68,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const on = entering = {}, live = () => entering === on && root.classList.contains('enters'), wait = (ms) => new Promise((go) => setTimeout(go, ms)); root.classList.add('enters'); await wait(0); let flown = false; while (live() && (sc.flying || root.matches('.flies,.leads'))) { flown = true; await wait(16) }
     if (live()) await sc.arrived(); if (thought) await Promise.race([thought, wait(1500)]); if (!live()) return; root.classList.remove('enters'); draw() /* where a name stands is reckoned from where the eye has come to */; await wait(flown ? 60 : 240); if (entering === on) cardsOf.deal()
   }
-  /** What she sings here (../her/sings.js): a fight, or his, nearer as he comes. How it ends is said by ending(). */
-  function sings() { if (fronts || rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name) }
+  /** What she sings here (../her/sings.js): on the first page, in a fight, or against him, nearer as he comes. How it ends is said by ending(). */
+  function sings() { if (fronts) return sc.voice.plays('title'); if (rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name) }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
     tape = all.map(({ key, state }) => ({ key, state })); const now = S
@@ -716,7 +716,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   api.front = async (state, shows) => {
     fronts = true; root.classList.add('front'); const step = () => new Promise((go) => setTimeout(go)) // it is made in steps, and between two of them the page answers
     for (const great of ['me', rules.see(state).him.great]) { sc.shapes(great); await step() }
-    begin(state); sc.hear(false); sc.lend((stage) => title(stage, { shows: () => { shows(); void sc.cards.ready().finally(() => { pictured = true; setTimeout(sc.ready, 500) }) } }))
+    begin(state); sc.lend((stage) => title(stage, { shows: () => { shows(); void sc.cards.ready().finally(() => { pictured = true; setTimeout(sc.ready, 500) }) } }))
   }
   /** From what stands here into what is set next, with the same ship. What she is seen from goes round her to where that has it; what else stood here goes out over the first pictures of it, and the page comes when the eye has come. Any press is the end of it.
    *  words(): puts there what is to be read. That does not wait for the eye: it is there half a second after the way has begun, or at a press, and Menu stays in the bar until then. heard: she goes there under her engines; not when she is lost. */
@@ -738,7 +738,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const last = sc.shot(); begin(state, undefined, by); api.melts(last); sc.enters(0.4); tags.animate([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, {}], 550); hand.animate([{ opacity: 0 }, {}], 300)
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
-  api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
+  api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
   /** The last page of a run stands where the first one stood. after: 'won' or 'lost'. */
   let stood = null
   api.ends = (html, after) => {
