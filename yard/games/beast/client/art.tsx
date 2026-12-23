@@ -33,15 +33,16 @@ import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { chalk, eye, inked } from "./ink.ts";
-import { box, ellipse, flat, n, poly, stroke, svg } from "./lines.ts";
+import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
+import { box, ellipse, flat, laid, n, poly, stroke, svg } from "./lines.ts";
 import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
-import { DOORMAN_DRAWN, doormanAtHisDoor, greyManLetOut } from "./skin/after_you.ts";
-import { type Him, afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
+import { DOORMAN_DRAWN, greyManLetOut, noAfterYou } from "./skin/after_you.ts";
+import { afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
 import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
 import { unstanced } from "./skin/foe-acts.ts";
@@ -123,10 +124,9 @@ export const PLATE = { w: 1672, h: 941 } as const;
  * The ending's (skin/day_one.ts): a picture for each of its moments. Each is laid in its frame so that what its page
  * names stays in it (framing.ts `PAGE_KEPT`), the opening's first page too, which has its painting as it is.
  */
-const asPainted = (painting: string, { w, h }: Size): string => `<image href="${painting}" width="${w}" height="${h}"/>`;
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size, him: Him) => string } | undefined>> = {
-  [ART.intro(1)]: { painting: "panel.intro_1", on: asPainted },
-  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor },
+const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: DrawnOver } | undefined>> = {
+  [ART.intro(1)]: { painting: "panel.intro_1", on: laid },
+  [ART.intro(2)]: { painting: "panel.intro_2", on: noAfterYou },
   [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
   "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen },
@@ -147,11 +147,17 @@ const himIn: Him = (pose, x, foot, tall, left = false) => {
 };
 
 /** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
-export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn));
+export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn, othersIn));
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
 const fallenRoleOf = (key: string): FallenRole | null => {
+/** Everybody else painted, `tall` in the drawing's measure, and a painting of the story's by its name. */
+const othersIn: Others = {
+  as: (who, pose, x, foot, tall, left = false) => painted(who, pose, x, foot, tall / (MANIFEST?.characters?.[who]?.height ?? 1), left) ?? "",
+  painting: (name) => FINALS[name] ?? "",
+};
+
   const role = key.startsWith(FALLEN_PREFIX) ? key.slice(FALLEN_PREFIX.length) : null;
   return role === "dclass" || role === "scientist" || role === "soldier" ? role : null;
 };
@@ -1039,7 +1045,7 @@ function panel(key: string): Drawn {
   if (redrawn !== undefined && painting !== undefined) {
     return (size) => {
       const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {});
-      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn), PLATE, view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
+      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
     };
   }
   const scene = sceneOf(key);

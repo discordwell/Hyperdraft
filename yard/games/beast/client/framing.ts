@@ -28,7 +28,7 @@ const DOORMAN_ON_THE_BED: Kept = { "the Doorman under his cap": [420, 146, 586, 
 /** What each page over a painting or a plate keeps, by its picture's key, in that painting's measure. */
 export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "panel/intro_1": { ...HIM_ON_HIS_BED, ...RUTH_AT_THE_DOOR },
-  "panel/intro_2": { "the Doorman under his hat": [674, 14, 870, 262], "his hand on the door": [983, 264, 1094, 409], "the Beast's head": [1221, 85, 1546, 325] },
+  "panel/intro_2": { "the Doorman under his hat": [420, 205, 560, 370], "the Beast's hand": [812, 385, 1000, 535], "the Beast's head": [1060, 178, 1370, 370] },
   "panel/intro_3": { "the raised hand with the camera": [600, 10, 1160, 382], "his face": [250, 297, 520, 519], "the Doorman's head": [1176, 469, 1230, 540], "the Grey Man's head": [1376, 488, 1460, 548] },
   "scene/a1-close": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "the Grey Man's head": [440, 414, 540, 482], "his head": [778, 303, 1068, 504], "his hand with the chalk": [650, 346, 778, 504], "his camera": [332, 210, 490, 278] },
   "scene/a3-end-room-open": { "his hand with the camera": [186, 188, 359, 356], "his head": [367, 212, 632, 378], "the fingers round the door": [1018, 297, 1134, 543], "the door's sign": [1319, 275, 1505, 425] },

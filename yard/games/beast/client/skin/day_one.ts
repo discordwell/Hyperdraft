@@ -1,21 +1,14 @@
-import type { Pt } from "../lines.ts";
-import { box, ellipse, flat, n, poly, stroke } from "../lines.ts";
-import { INK, behindHim, doorman, doormanToUs, overheadArm } from "./after_you.ts";
+import type { Drawn, Pt } from "../lines.ts";
+import { box, ellipse, flat, laid, n, poly, stroke, under } from "../lines.ts";
+import { INK, doormanHolding, doormanToUs, emptyCell, overheadArm, whereThePorterStood } from "./after_you.ts";
 
 // The game's ending, Day One, a picture for each of its moments (the coordinator, 2026-12-23): nine pages of it stood over
 // one picture, the yard with SCP-3125 in a cage, which half of them had left behind and most runs never shut in. Each is
 // drawn over a painting or a plate the style kept, in its own measure (1672 by 941), with the people as the fights show
 // them.
 
-/** Him as he is painted, by his pose: his feet's middle, how tall he stands, and whether he looks to screen-left. */
-export type Him = (pose: string, x: number, foot: number, tall: number, left?: boolean) => string;
-type Drawn = (painting: string, size: { readonly w: number; readonly h: number }, him: Him) => string;
-
 const line = (d: string, w = 5): string => stroke(d, INK, w);
 const inked = (d: string, fill: string, w = 5): string => flat(d, fill) + line(d, w);
-const laid = (painting: string, { w, h }: { readonly w: number; readonly h: number }): string => `<image href="${painting}" width="${w}" height="${h}"/>`;
-/** A shade under somebody's feet. */
-const under = (x: number, y: number, rx: number, ink = "#3c5686"): string => flat(ellipse(x, y, rx, rx * 0.12), ink);
 
 const WALL = "#7bba96", WALL_LIT = "#93cbab", WALL_SHADE = "#5f9f80", ROOF = "#3a4c96", ROOF_LIT = "#566ab6";
 const STEEL = "#566ab6", STEEL_LIT = "#7d90cf", STEEL_SHADE = "#3a4c96", RIVET = "#b8c4c0";
@@ -163,34 +156,11 @@ export const gateShut: Drawn = (plate, size, him) => {
   out += gateLeaf(852, 344) + gateLeaf(1200, 344) + gatePost(770) + gatePost(1542);
   // The bolt across both leaves, and his mark on it: this one is shut in too.
   out += inked(box(1086, 350, 230, 34), "#e4ece8", 5) + flat(box(1090, 372, 222, 9), "#9fb0ab") + inked(box(1106, 336, 26, 62), STEEL, 5) + inked(box(1268, 336, 26, 62), STEEL, 5) + inked(box(1150, 320, 98, 96), STEEL, 6) + flat(box(1156, 326, 86, 10), STEEL_LIT) + chalk("M1202 344L1195 400", 9);
-  out += under(826, 788, 116) + `<g data-who="villain" transform="translate(314 131) scale(.7)">${doorman()}</g>`;
+  out += under(826, 788, 116) + `<g data-who="villain" transform="translate(314 131) scale(.7)">${doormanHolding()}</g>`;
   return out + under(446, 794, 190) + him("idle", 446, 790, 560);
 };
 
 // ---- his own cell, at night ---------------------------------------------------------------------------------------------
-
-/** The block where the Porter stood in the opening's painting, all of it: the wall, the next doorway, the leaf he held. */
-function whereThePorterStood(): string {
-  let out = behindHim();
-  // The next doorway's far post, and the tiles from it to the leaf.
-  out += flat(poly([[748, 40], [812, 62], [874, 100], [874, 440], [748, 440]]), "#6cbcbd") + flat(poly([[716, 90], [748, 74], [748, 730], [716, 716]]), "#5480a3") + flat(poly([[708, 124], [716, 120], [716, 712], [708, 708]]), "#2e5d72") + line("M716 90V716M748 74V730", 3.6);
-  out += stroke("M784 58V440M840 60V440", "#358b87", 2.2) + stroke("M748 268L874 217M748 292L874 278M748 366L874 342", "#358b87", 2.2) + stroke("M748 270.4L874 219.4M748 294.4L874 280.4M748 368.4L874 344.4", "#9fe0e1", 1.6);
-  out += flat(poly([[745, 758], [802, 780], [802, 806], [745, 786]]), "#39886d") + flat(poly([[745, 786], [802, 808], [802, 880], [745, 880]]), "#9edcc0") + stroke("M745 786L801 807", "#054836", 5);
-  // The leaf of his cell's door, and the post past it.
-  out += flat(box(881, 316, 37.6, 152), "#638eaf") + flat(box(923, 316, 132, 130), "#4b7599") + flat(box(1016, 268, 39, 60), "#4b7599") + flat(box(1059, 268, 21, 118), "#305e73") + flat(box(1080, 292, 9, 96), "#023629");
-  return out + stroke("M878 310V470", INK, 6) + stroke("M920.6 312V430", INK, 4) + stroke("M1057 266V390", INK, 5);
-}
-
-/** His cell with nobody in it: the wall he sat against, his bunk with the dip he has made in it, the floor. */
-function emptyCell(): string {
-  const wall: readonly Pt[] = [[605, 228], [700, 196], [748, 196], [748, 162], [1046, 162], [1046, 219], [1068, 227], [1166, 228], [1166, 312], [1190, 328], [1268, 328], [1268, 1510], [222, 1424], [222, 1000], [322, 1000], [322, 880], [334, 868], [334, 760], [376, 756], [376, 640], [400, 612], [486, 612], [486, 345], [572, 345], [605, 326]];
-  let out = flat(poly(wall.map(([x, y]) => [x / 2 + 972, y / 2])), "#023629");
-  out += flat(poly([[1084, 711], [1605, 753], [1605, 852], [1227, 787], [1084, 800]]), "#1f6056") + flat(poly([[1084, 711], [1605, 753], [1605, 786], [1084, 738]]), "#0b483a");
-  out += inked("M1106 618H1120V716H1106Z", "#618cab", 5) + inked("M1552 680H1576V800H1552Z", "#6990a7", 5) + inked("M1546 798C1546 790 1582 790 1582 798V812C1582 822 1546 822 1546 812Z", "#6990a7", 5);
-  out += inked("M1084 602L1605 662V694L1084 624Z", "#4f7c9d", 5) + flat("M1084 612L1605 675V694L1084 624Z", "#336073");
-  out += inked("M1084 553C1170 546 1220 583 1330 592C1450 602 1500 566 1605 580V666L1084 607Z", "#e6e1d0", 5) + flat("M1084 577C1170 572 1230 606 1330 615C1450 626 1500 604 1605 622V664L1084 605Z", "#a3aca1");
-  return out + line("M1180 568C1210 578 1240 592 1262 598M1500 588C1480 596 1450 604 1424 606", 3);
-}
 
 /** The Beast holds his own cell's door for the Doorman ("After you."), who cannot say no to that, and is in it. */
 export const afterYou: Drawn = (painting, size, him) => {
@@ -235,7 +205,7 @@ export const morning: Drawn = (painting, size) =>
   `${laid(painting, size)}${washed()}${holding()}<defs><clipPath id="tray"><path d="${TRAY}"/></clipPath></defs><g clip-path="url(#tray)">${laid(painting, size)}</g>`;
 
 /** Day one ("Day one."): the morning with his first mark on the clean wall. */
-export const dayOne: Drawn = (painting, size, him) => morning(painting, size, him) + chalk("M700 150L690 268", 13);
+export const dayOne: Drawn = (painting, size, him, others) => morning(painting, size, him, others) + chalk("M700 150L690 268", 13);
 
 /** The block through the open door by night, where Ruth stands by day. */
 function blockByNight(): string {
