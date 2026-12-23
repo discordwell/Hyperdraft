@@ -214,7 +214,7 @@ describe("the words of the line and the turn", () => {
     expect(ride.made!.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`Their hits take ${ride.after!.takes - 2}`);
+    expect(m).toContain(`Hits take ${ride.after!.takes - 2}`);
     expect(m).toContain("They close in for 2");
   });
 

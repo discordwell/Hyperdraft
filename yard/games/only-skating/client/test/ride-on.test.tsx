@@ -42,6 +42,7 @@ const inFight = (s: GameState): boolean => s.screen.screen === "encounter" && ri
 /** The fights of a run, each as it opens and as it is ridden on for three turns, a card played before each ride. */
 function* rides(): Generator<{ readonly at: string; readonly s: GameState }> {
   for (const f of script().frames) {
+    if (f.save === null) continue;
     let s = f.save as GameState;
     for (let turn = 0; turn < 4 && inFight(s); turn++) {
       yield { at: `${f.id}, ride ${turn + 1}`, s };
@@ -104,7 +105,7 @@ describe("RIDE ON's number", () => {
     expect(of("hits") + of("closes") + of("falls")).toBe(lost);
     expect(face(s).said).toBe(`−${lost}`);
     const said = rideLines(ride, s.run.hp);
-    expect(said.filter((x) => /^Their hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
+    expect(said.filter((x) => /^Hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
     expect(said.join(" ")).toContain(`They close in for ${of("closes")}`);
   });
 });

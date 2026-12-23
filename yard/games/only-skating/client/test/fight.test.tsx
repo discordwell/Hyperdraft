@@ -496,12 +496,9 @@ describe("the line's terms", () => {
       const short = terms.terms.find((x) => x.id === TERM.kind[k])?.short ?? KIND_FOR[k];
       expect(/data-tip-line="([^"]*)"/.exec(t.tag)![1]!.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), k).toMatch(new RegExp(`^${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
-    for (const [value, term] of [["line", TERM.line]] as const) {
-      const t = tagsWith(m, "data-value-of").find((x) => x.value === value)!;
-      const at = m.indexOf(t.tag);
-      const open = m.lastIndexOf("<span", m.lastIndexOf('role="img"', at));
-      expect(m.slice(open, at), value).toContain(`data-term-of="${term}"`);
-    }
+    const spins = page(troopersFourSpins(), [1440, 900]);
+    const at = spins.indexOf(tagsWith(spins, "data-value-of").find((x) => x.value === VALUE.line)!.tag);
+    expect(spins.slice(spins.lastIndexOf("<span", spins.lastIndexOf('role="img"', at)), at)).toContain(`data-term-of="${TERM.line}"`);
     // Every id the line anchors is one of the game's terms.
     for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.terms.some((x) => x.id === id), id).toBe(true);
   });

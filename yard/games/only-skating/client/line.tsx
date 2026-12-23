@@ -1190,11 +1190,11 @@ export function rideLines(end: Pick<End, "after" | "made" | "rides">, hp: number
   if (a === null || a.bail !== undefined) return [afterLine(end, hp), ...(a === null || more === "" ? [] : [more])];
   const said = (end.made ?? []).map(({ why, n, name }): string => {
     switch (why) {
-      case "hits": return `Their hits take ${n}${a.blocked > 0 ? " past your Block" : ""}.`;
+      case "hits": return `Hits take ${n}${a.blocked > 0 ? " past your Block" : ""}.`;
       case "closes": return `They close in for ${n}. It doubles each turn${anyway ? "" : " you don't land"}.`;
       case "falls": return `You wipe out: ${n} more.`;
       case "hangs": return `What was hanging over you lands: ${n}.`;
-      case "asks": return `${name ?? "The ride itself"} takes ${n}.`;
+      case "asks": return `${name ?? "The ride"} takes ${n}.`;
       case "mends": return `You get ${n} back.`;
     }
   });

@@ -49,7 +49,7 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { sumWords } from "../line.tsx";
+import { rideLines, sumWords } from "../line.tsx";
 import { DEBT_MEANS } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
@@ -237,7 +237,7 @@ describe("the sticker", () => {
 
   // First-timer 1: riding hid its real price. LN502 (2026-12-19): where the screen shows an outcome first, the ride is a
   // priced choice: the sticker says the line's whole price of it, the Grip it spends and the wipe-out, before she rides.
-  it("says the ride's whole price in the line's words, and badges a wipe-out", () => {
+  it("says the ride's whole price in one number, and what it is made of under the pointer, a wipe-out with it", () => {
     const s = edit(game, lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]), (es) => {
       lineIn(game, es.state).grip = 0;
     });
@@ -245,8 +245,11 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    expect(t.tag).toContain(`data-tip-line="${ride.words}`);
-    expect(t.inner).toContain('data-glyph="wipeout"');
+    const lines = rideLines(ride, s.run.hp);
+    expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
+    for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
+    expect(t.inner).toContain(`−${ride.after!.takes}<`);
+    expect(t.inner.match(/−/g)).toHaveLength(1);
   });
 });
 

@@ -54,7 +54,7 @@ type Read = {
   held: number;
   /** What took of her health, in the order it came. */
   readonly made: Takes[];
-  /** What the line has just said is coming for her: the next loss that is no foe's is it. */
+  /** What the line has just said is coming for her: her next loss is it. */
   comes: Takes["why"] | null;
   /** Who lost the turn he was about to have, before anyone moved. */
   readonly stops: Set<number>;
@@ -79,9 +79,11 @@ function readEvent(r: Read, e: GameEvent, nameOf: (by: EffectSource) => string |
       if (e.unit.unit === "player") {
         r.hers += e.delta;
         if (e.delta > 0) took(r, "mends", e.delta);
-        else if (e.delta < 0 && e.by?.src === "enemy") took(r, "hits", -e.delta);
         else if (e.delta < 0) {
-          took(r, r.comes ?? "asks", -e.delta, r.comes === null && e.by !== undefined ? nameOf(e.by) : undefined);
+          // A hit names nobody: it is theirs, unless the line has just said that it is what they close in with or what hung over her.
+          if (e.cause === "damage") took(r, r.comes === "closes" || r.comes === "hangs" ? r.comes : "hits", -e.delta);
+          else if (r.comes === "falls") took(r, "falls", -e.delta);
+          else took(r, "asks", -e.delta, e.by === undefined ? undefined : nameOf(e.by));
           r.comes = null;
         }
         if (!r.theirs && e.delta < 0 && e.by !== undefined && e.by.src !== "enemy") r.price -= e.delta;
@@ -172,8 +174,9 @@ function lineInFight(state: GameState): LineState | null {
   return (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null;
 }
 
-/** The part or the card of hers a loss comes of, by its name. */
+/** The part or the card of hers a loss comes of, by its name; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function nameOfSource(g: Game, state: GameState, by: EffectSource): string | undefined {
+  if (by.src === "module") return "This place";
   if (by.src === "relic") return g.content.relics[by.relic]?.name;
   const card = by.src === "card" || by.src === "habit" ? state.run.deck[by.card] : undefined;
   return card === undefined ? undefined : g.content.cards[card.card]?.name;

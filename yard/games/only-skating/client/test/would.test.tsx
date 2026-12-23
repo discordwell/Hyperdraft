@@ -191,8 +191,8 @@ describe.each([
         const looked = await page(state, phone, card);
         const comes = written(await page(after(state, p!.key), phone, null));
         for (const [name, { is, would }] of written(looked)) {
-          // On a phone a count of nothing has no cell on the kerb until a card would add to it.
-          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? (phone ? "0" : undefined));
+          // A count of nothing isn't on the kerb until a card would add to it.
+          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? "0");
           const then = comes.get(name)?.is;
           // On a phone the sum is one cell, told in one piece.
           if (!CARD_CHANGES(name) || then === undefined || would === UNSURE || (phone && (name === VALUE.line || name === VALUE.linePlain))) continue;
