@@ -1387,8 +1387,9 @@ export class Director {
     return r.poses.includes(pose);
   }
 
-  /** How long a change from pose `from` to `to` is blended: by how far its head travels (`BLEND`). */
+  /** How long a change from pose `from` to `to` is blended: by how far its head travels (`BLEND`); a thing's is a cut (`rigid`). */
   private blendMs(r: Rig, from: string, to: string): number {
+    if (r.looks.rigid === true) return 0;
     const a = this.env.head?.(r.who, from) ?? null;
     const b = this.env.head?.(r.who, to) ?? null;
     if (a === null || b === null) return BLEND.unknown;
@@ -1705,10 +1706,24 @@ export class Director {
   private roomBack(r: Rig, pull: number, lean: number, base: number): number {
     const back = Math.max(...[r.rest, this.raisePose()].map((p) => this.env.back?.(r.who, p) ?? 0.3 * r.height));
     // Its back at rest, against the stage's edge behind it: what it may still move that way.
-    const edge = r.side === -1 ? this.width : 0;
+    const edge = this.edge(r);
     const room = (edge - (r.slot.final() - r.side * back)) * -r.side + base;
     const need = pull + Math.tan(lean) * r.height * 0.8;
     return need <= 0 || room >= need ? 1 : Math.max(-1, room / need);
+  }
+
+  /** The edge of the stage behind a figure, as far as it is drawn (`bleed`). */
+  private edge(r: Rig): number {
+    return r.side === 1 ? -this.bleed.left : this.width + this.bleed.right;
+  }
+
+  /**
+   * That edge for a figure that has its place at `t`, `shown` in this pose: what is done to it, and what it does, takes its
+   * drawing no further (actors.ts `inside`). Null for one on its way in, along or out, for one that rides, and for the
+   * drawing of its stride (scenery.ts `Carry.pose`), which comes and goes at every bound.
+   */
+  edgeBehind(r: Rig, t: number, shown: string): number | null {
+    return r.kind === "fighter" && r.leaveAt === null && r.rides === null && r.pose.at(t) === shown && r.slot.at(t) === r.slot.final() ? this.edge(r) : null;
   }
 
   /**
@@ -1725,7 +1740,7 @@ export class Director {
     // The hit's squash widens the drawing by up to 4%.
     const back = (this.env.back?.(v.who, pose) ?? 0.3 * v.height) * 1.04;
     const feet = v.slot.at(t) + v.side * v.lunge.at(t);
-    const edge = v.side === 1 ? 0 : this.width;
+    const edge = this.edge(v);
     // A stand-in leans as its pose would (rig.ts STAND_IN_LEAN): that lean is the pose's, not the hit's.
     const own = v.pictured.has(pose) ? 0 : Math.max(0, -(STAND_IN_LEAN[pose] ?? 0));
     const room = (feet - v.side * back - edge) * v.side - Math.sin(own) * v.height - shake - KNOCK_MARGIN;
@@ -2155,7 +2170,9 @@ export class Director {
       // One that comes back through its recover pose gets its feet back as it comes into its rest pose, one move.
       const recover = Math.max(c.recover, home - end);
       const e = recover > c.recover ? ease.soft : ease.out;
-      v.knock.set(t, knock).to(end, recover, 0, e);
+      // A step in from the edge is held for as long as it is drawn struck: that drawing needs it. Regression (a player's
+      // look, 2026-12-23): it ran out under the first foe of the line, and he stood half out of the page.
+      v.knock.set(t, knock).to(knock < 0 ? Math.max(end, back) : end, recover, 0, e);
       v.tilt.set(t, lean).to(end, recover, 0, e);
     }
     if (!own) v.squash.set(t, 0.06).to(end, c.hold, 0, ease.out);

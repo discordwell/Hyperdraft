@@ -31,6 +31,7 @@ import { ART } from "./shape.tsx";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
 import { gaitOf, paintedFacing } from "./rail/ride.ts";
+import { struckFoot } from "./reach.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
@@ -400,6 +401,7 @@ export const art: ArtTable = {
   // other is always on the right of her, as it is painted. Regression (2026-12-22): the Yard Bull swung with his back to the
   // train; (2026-12-23) the second Gandy Dancer did.
   drawnFacing: (key, pose) => (AHEAD.has(figureId(key) ?? "") ? paintedFacing(figureId(key)!, pose) : null),
+  footAt: (key, pose) => struckFoot(figureId(key) ?? "", pose),
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
@@ -431,7 +433,7 @@ export const stage: StageTable = {
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
   // To strike the train a dog or a man leaps up at it, and a machine drives up against it. Regression (a player's look,
   // 2026-12-22): ladles, models, the Hangman and his crane struck the bare ground under it.
-  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" ? { leaps: "swerves" as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" ? { leaps: "swerves" as const } : {}), ...(gaitOf(key) === "wheels" ? { rigid: true as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,

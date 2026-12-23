@@ -1,6 +1,7 @@
 // How a foe bears itself through a turn, on top of what the shell has it do (stage/director.ts) and of its gait (ride.ts):
-// one struck out of its stride gets up in a spring, where its drawing changed between two frames; one that grows stronger
-// rears and stamps, so it is seen to do it itself; and one running to its victim or home goes round whoever stands in its
+// one struck out of its stride gets up in a spring, where its drawing changed between two frames, and a machine, tipped on
+// its hind wheels, drops back on its rail and rocks; one that grows stronger rears and stamps, so it is seen to do it
+// itself; and one running to its victim or home goes round whoever stands in its
 // way, a dog over him on the way out and in front of him on the way home, and any other in front of him.
 
 import type { Beat, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
@@ -9,12 +10,16 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { FORCE_PAUSE, hitPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { STRENGTH } from "../../content/foes.ts";
 import { aspectOf } from "../art.tsx";
+import { wheelsOf } from "../reach.ts";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
+import { gaitOf } from "./ride.ts";
 
 const DEG = Math.PI / 180;
 /** The spring up: so long before its drawing changes and so long after, so high, and so far over. */
 const UP = { before: 90, after: 150, high: 0.16, turn: 15 * DEG } as const;
+/** A machine's fall back on its rail: so far tipped, down in so long, and up again twice, each so long and so much of it. */
+const ROCKS = { turn: 4 * DEG, drops: 90, back: [{ ms: 130, share: 0.4 }, { ms: 90, share: 0.15 }] } as const;
 /** The rearing: up, and down again as the stamp of the status lands (stage/timing.ts `STAMP`), so high and so far back. */
 const REARS = { up: 115, down: 45, rings: 260, high: 0.1, turn: 8 * DEG } as const;
 /** How near its way passes to another before it goes round, as a share of the two of them side by side; how far over or in front. */
@@ -27,6 +32,17 @@ const DOGS: ReadonlySet<string> = new Set(["enemy/heeler", "enemy/coyote", "enem
 const STANDS_MS = 80;
 
 type Hit = Extract<Beat, { readonly beat: "hit" }>;
+
+/** How far a machine is tipped `u` ms after it is let go, a share of `ROCKS.turn`; null once it stands. */
+function rocks(u: number): number | null {
+  if (u < ROCKS.drops) return 1 - (Math.max(0, u) / ROCKS.drops) ** 2;
+  let from: number = ROCKS.drops;
+  for (const { ms, share } of ROCKS.back) {
+    if (u < from + ms) return share * Math.sin(((u - from) / ms) * Math.PI);
+    from += ms;
+  }
+  return null;
+}
 
 export class Bearing {
   private readonly ups = new Map<FigureId, number>();
@@ -83,8 +99,18 @@ export class Bearing {
   carry(f: StageFigure, base: Carry, t: number, foes: readonly StageFigure[]): Carry {
     let { dy, turn } = base;
     const back = f.faces === "left" ? 1 : -1;
+    const rolls = gaitOf(f.art) === "wheels";
+    /** Tipped back on its hind wheels, `by` radians: they stay on the rail. */
+    const tips = (by: number): void => {
+      turn += back * by;
+      dy -= Math.sin(by) * wheelsOf(f.art).behind * f.height;
+    };
     const up = this.ups.get(f.id);
-    if (up !== undefined) {
+    if (up !== undefined && rolls) {
+      const tipped = t < up ? 0 : rocks(t - up);
+      if (tipped === null) this.ups.delete(f.id);
+      else tips(ROCKS.turn * tipped);
+    } else if (up !== undefined) {
       const u = t < up ? over(t, up - UP.before, UP.before) : 1 - over(t, up, UP.after);
       // Up off its back to the height of its spring as the drawing changes, and down onto its feet out of it.
       dy -= f.height * UP.high * Math.sin((u * Math.PI) / 2);
@@ -101,8 +127,9 @@ export class Bearing {
       const u = t - rears;
       const high = u < REARS.up ? out(u / REARS.up) : 1 - over(u, REARS.up, REARS.down) ** 2;
       const rings = u < REARS.up + REARS.down ? 0 : (1 - over(u, REARS.up + REARS.down, REARS.rings)) ** 2 * Math.sin((u - REARS.up - REARS.down) / 24);
-      dy -= f.height * REARS.high * high;
-      turn += back * (REARS.turn * high - 0.02 * rings);
+      if (rolls) tips(REARS.turn * high);
+      else dy -= f.height * REARS.high * high;
+      turn += back * ((rolls ? 0 : REARS.turn * high) - 0.02 * rings);
       if (u > REARS.up + REARS.down + REARS.rings) this.rears.delete(f.id);
     }
     const goes = this.goesRound(f, foes);

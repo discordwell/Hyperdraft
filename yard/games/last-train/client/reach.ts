@@ -2,14 +2,52 @@
 // of its picture: a bull's lantern is all on one side of him, a dancer's lifted boot on the other.
 
 import type { StageFigure } from "../../../packages/shell/src/game.ts";
-import { paintedFacing } from "./rail/ride.ts";
+import { gaitOf, paintedFacing } from "./rail/ride.ts";
 import STANDS from "./rail/stands.json" with { type: "json" };
 import { SIZES } from "./sizes.tsx";
 
 const FEET = STANDS.feet as Readonly<Record<string, Readonly<Record<string, number>>>>;
 
+const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>>;
+/** A round this large, as a share of the picture's height, is not a wheel: take_in.py took a pram's whole body for one. */
+const NO_WHEEL = 0.22;
+
+/** Where a machine's wheels stand in its picture in a pose, across, from the hindmost to the foremost; null where none were found. */
+function wheelsAt(id: string, pose: string): readonly number[] | null {
+  const box = SIZES[`char.${id}.${pose}`]?.box;
+  const at = box === undefined ? [] : (WHEELS[id]?.[pose] ?? []).filter((w) => w[2]! < NO_WHEEL * (box[3] - box[1])).map((w) => w[0]!);
+  if (at.length === 0) return null;
+  return at.sort((a, b) => (paintedFacing(id, "idle") === "right" ? a - b : b - a));
+}
+
+/**
+ * Where a machine's foot is in the picture it is struck in, as a share of the picture's width: its hind wheels stay where they
+ * were, and what else of it comes down to the rail (a cowcatcher, one wheel of three) is not its foot. Null for any other.
+ * Regression (a player's look, 2026-12-23): the Milk Train jumped 150 px back out of the page as it was struck.
+ */
+export function struckFoot(art: string, pose: string): number | null {
+  const id = art.replace(/^enemy\//, "");
+  if (pose !== "hit" || gaitOf(art) !== "wheels") return null;
+  const [rest, struck, feet, size] = [wheelsAt(id, "idle"), wheelsAt(id, "hit"), FEET[id]?.["idle"], SIZES[`char.${id}.hit`]];
+  if (rest === null || struck === null || feet === undefined || size === undefined) return null;
+  return (feet + struck[0]! - rest[0]!) / size.w;
+}
+
 /** From its feet to its picture's sides at rest, in shares of its width. */
 export type Reach = { readonly left: number; readonly right: number };
+
+/**
+ * How far behind its feet and before them a machine's last wheels stand at rest, in shares of its height; as far as a
+ * machine's do whose wheels are drawn by hand (rail/gear.ts), for one that take_in.py found none on.
+ */
+export function wheelsOf(art: string): { readonly behind: number; readonly before: number } {
+  const id = art.replace(/^enemy\//, "");
+  const box = SIZES[`char.${id}.idle`]?.box;
+  const at = wheelsAt(id, "idle");
+  if (box === undefined || at === null) return { behind: 0.3, before: 0.3 };
+  const from = (x: number) => Math.abs(x - FEET[id]!["idle"]!) / (box[3] - box[1]);
+  return { behind: from(at[0]!), before: from(at.at(-1)!) };
+}
 
 /** A foe's reach as the stage draws it where it `faces`; one with no picture stands on its middle. */
 export function reachOf(art: string, faces: StageFigure["faces"]): Reach {
