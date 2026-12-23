@@ -569,8 +569,12 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
       return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
     }
-    case "walled":
-      return [{ beat: "hold", ms: HOLD.wall }];
+    case "walled": {
+      // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
+      // Crawler's three took two seconds and a half.
+      const { list, i } = placeOf(cue);
+      return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
+    }
     case "wallHits": {
       const { foe, block } = e.about ?? {};
       if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];

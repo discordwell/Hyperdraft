@@ -159,8 +159,16 @@ describe("the hole behind her", () => {
     expect(third.hit).toEqual([{ n: 9, blocked: true, toward: undefined }, { n: 8, blocked: false, toward: 1 }]);
     expect(third.out).toBeGreaterThan(0.9);
     // One after the other, and read as two.
-    expect(third.apart).toBeGreaterThan(300);
+    expect(third.apart).toBeGreaterThan(200);
     expect(third.apart).toBeLessThan(600);
+  });
+
+  it("of three blows each is two, and the three are done in a little over two seconds", () => {
+    const f = foeFight([{ key: "crawler", move: "Skitter" }], wall, { hard: true, lit: true, before: (es) => void (es.enc.turn = 3) });
+    const { seen } = played({ inner: f.s, row: [] }, () => {});
+    const hit = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who === HERO ? [{ t: c.t, n: b.amount, toward: b.toward }] : [])));
+    expect(hit.map((h) => [h.n, h.toward])).toEqual([[4, undefined], [3, 1], [4, undefined], [3, 1], [4, undefined], [3, 1]]);
+    expect(hit.at(-1)!.t - hit[0]!.t).toBeLessThan(2000);
   });
 });
 
