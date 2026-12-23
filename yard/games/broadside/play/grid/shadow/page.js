@@ -20,12 +20,13 @@ let was = null // what stood there when the turn ended, for as long as it plays:
 /** Once in a run, and for the whole of that turn: what a player is told when it is first seen. */
 const said = new Map(), stamp = (t) => { const live = t.road?.on && t.road.state; return { run: live ? `run ${live.seed}` : `${t.choice.lineup} ${t.choice.seed}`, now: `${live?.at} ${t.seen.turn}` } }
 const may = (t, what) => { const s = stamp(t), q = said.get(what); return q?.run !== s.run || q.now === s.now }, once = (t, what) => { if (!may(t, what)) return false; said.set(what, stamp(t)); return true }
+const GROUND = [NOTES.rubble, NOTES.drift, NOTES.mass] /* what the ground of an act does: at the first fight on it in a run, and not at every one (the lead, 2026-12-23) */
 /** The line over the hand: a flight whose way home closes, then what is told once, then what the rules note. */
 let home = null; const homeward = (t) => (home?.state === t.state ? home : home = { state: t.state, all: rules.homeward(t.state) }).all
 const names = (all) => [...new Set(all.map((q) => cards[q.card].name))].join(' and ')
 function note(t) {
   const all = homeward(t), now = all.filter((q) => q.bays.length), near = all.filter((q) => q.nearer.length), late = all.filter((q) => !q.bays.length && !q.nearer.length), at = now.length ? ['home', now] : near.length ? ['nearer', near] : late.length ? ['stay', late] : null
-  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : t.root.classList.contains('phone') && !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note : null /* on the desk it stands at the piles */
+  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : t.root.classList.contains('phone') && !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note /* on the desk it stands at the piles */ : GROUND.includes(t.seen.note) && !once(t, t.seen.note) ? '' : null
 }
 /** The first torpedo of a run that will come through while a flight of hers could take it out. */
 const flown = (t) => {
@@ -185,8 +186,8 @@ function alone(t, e, stand) {
 }
 /** A label that had to stand off from its foe is tied to it by a thin line. */
 function leads(t, e, b) {
-  const q = t.seen.foes.find((f) => f.id === e.dataset.of), i = e.querySelector('s.lead') ?? e.appendChild(Object.assign(document.createElement('s'), { className: 'lead' })); if (!q) return i.remove()
-  const [x, y] = t.scene.px(t.scene.flat(q.at), 4), n = e.querySelector('b').getBoundingClientRect(), cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2; i.hidden = d < r + 26
+  const q = t.seen.foes.find((f) => f.id === e.dataset.of), i = e.querySelector('s.lead') ?? e.appendChild(Object.assign(document.createElement('s'), { className: 'lead' })), n = [...e.querySelectorAll('b,span')].map((c) => c.getBoundingClientRect()).find((c) => c.width) /* who is crushed shows no number, and its line ran to the corner of the page (a fresh player, 2026-12-23) */; if (!q || !n) return i.remove()
+  const [x, y] = t.scene.px(t.scene.flat(q.at), 4), cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2; i.hidden = d < r + 26
   i.style.cssText = `left:${(cx - b.left).toFixed(1)}px;top:${(cy - b.top).toFixed(1)}px;width:${Math.max(0, d - 8).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
 }
 /** A card over a bay, before it is laid. A torpedo: its way for three turns, and which of the ways he can take lead him into it. A gun: the spaces it comes to this turn, and fainter next turn. (The lead, 2026-12-23.) */
@@ -371,13 +372,13 @@ const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0
 const ENDS = { destroyed: 'breaks', taken: 'taken', crushed: 'crushed', left: 'leaves' }
 /** A foe: how much of its size reaches it this turn, and how it ends. */
 function foe(t, q, turn, { turns: [come, later] }) {
-  const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = Math.min(size, q.reached ?? hit?.took ?? 0)
+  const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = q.reached ?? hit?.took ?? 0 /* all of it, also what is more than its size: the blows add up to the same number when they fall */
   const ends = q.ends ?? (turn.gone.find((e) => e.id === q.id) ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'))?.why ?? null, soon = !ends && later?.gone.some((e) => e.id === q.id && e.why === 'crushed')
   if (ends === 'crushed' || soon) { if (!soon) for (const c of q.cells) t.scene.low.poly(t.scene.poly(c), HERPANE, 0.5, 0.7); t.outline(t.scene.low, q.cells, EDGE, 1, { w: soon ? 3 : 4.5, dash: soon ? 8 : 0, y: 1.2 }) } // the ship itself is seen first, on the brightest pane there is
  
   else if (ends === 'destroyed' || ends === 'taken') t.outline(t.scene.low, q.cells, HERS, 1, { w: 4, y: 0.8 })
   const fills = q.again && refilled(t) // what was hit and did not break fills up again, mark by mark, where one looks (a fresh player, 2026-12-23: "I hit the Chaser for 1 last turn, still 1 of 3")
-  const e = t.tag(t.scene.flat(q.at), 4, `${fills !== false && fills ? `<q>${Array.from({ length: size }, (_, i) => `<s${i < q.again ? ` style="animation-delay:${Math.round(500 + (q.again - 1 - i) * 320 - fills)}ms"` : ''}></s>`).join('')}</q>` : ''}<b>${got ? `${got} of ${size}` : size}</b><span class="${ends ? 'end' : ''}">${ends ? ENDS[ends] ?? ends : soon ? `${name(q)}<em>crushed in 2</em>` : `${name(q)}${q.held ? '<em>held</em>' : ''}`}</span><u>${name(q)}</u>`, `needs ${outer(t, q)}${ends ? ` lost ${ends}` : soon ? ' soon' : got ? ' some' : ''}`, true)
+  const e = t.tag(t.scene.flat(q.at), 4, `${fills !== false && fills ? `<q>${Array.from({ length: size }, (_, i) => `<s${i < q.again ? ` style="animation-delay:${Math.round(500 + (q.again - 1 - i) * 320 - fills)}ms"` : ''}></s>`).join('')}</q>` : ''}<b>${got ? `${got} of ${size}` : size}</b><span class="${ends ? 'end' : ''}">${ends ? `${ENDS[ends] ?? ends}${turn.events.some((e) => e.t === 'hit' && e.to === 'me' && e.by === q.id && e.dmg) ? '<em>it still shoots</em>' /* the lead's words, 2026-12-23: "5 of 5 breaks", and End turn said that it costs 4 */ : ''}` : soon ? `${name(q)}<em>crushed in 2</em>` : `${name(q)}${q.held ? '<em>held</em>' : ''}`}</span><u>${name(q)}</u>`, `needs ${outer(t, q)}${ends ? ` lost ${ends}` : soon ? ' soon' : got ? ' some' : ''}`, true)
   e.style.setProperty('--got', `${Math.min(100, (got / size) * 100)}%`); e.dataset.of = q.id
 }
 const name = (q) => kinds[q.kind]?.name ?? q.kind

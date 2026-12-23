@@ -14,7 +14,7 @@
     "Sent to an open bay, it comes aboard at once: whole, with full fuel, and in your hand. One order sends it out again, by any bay. If you do not, you still have it next turn.",
     "A ship that is lost is out of your deck for the fight.",
     "End turn: your ships work, then torpedoes run. Foes fire where they have aimed, and go. She goes, and her guns fire if you told them to. Then her bays open.",
-    "Every foe has a size. What reaches it in one turn is added up: ships, torpedoes and guns together. As much as its size, and it breaks. Less does nothing.",
+    "Every foe has a size. What reaches it in one turn is added up: ships, torpedoes and guns together. As much as its size, and it breaks. Less does nothing. Her guns fire last: what they break has shot already.",
     "A shot at a bay hits what lies in it. An empty bay costs hull. A bay that was hit is shut for a turn.",
     "Fire sets off every loaded gun at the first foe that comes past its bay within four spaces. Three on one side bring 1 more each. A gun that has fired stays in its bay, empty: one order loads it again, and any card can take its place.",
     "Torpedoes hit the first thing in their way, yours too. Whoever lies right before a bay keeps a torpedo in it, and a ship of yours in the way keeps a gun from firing. Flights keep clear of guns.",
