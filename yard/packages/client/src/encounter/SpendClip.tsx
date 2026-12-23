@@ -42,7 +42,8 @@ import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { badHandWhy, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { GoneNow, LastSwings, PaysNow, SaysShort, goneNow } from "./Says.tsx";
+import { PaysNow } from "./PaysList.tsx";
+import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
@@ -363,14 +364,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
-      {/* With the last step full the case's own rule has nothing left to say. */}
-      {!closes && <SaysShort m={m} reduced={reduced} />}
-      <LastSwings m={m} plan={f} reduced={reduced} />
-      {layout.phone !== true && <GoneNow m={m} closes={closes} reduced={reduced} />}
+      <LastSwings m={m} plan={f} />
+      {layout.phone !== true && <GoneNow m={m} closes={closes} />}
       <PaysNow m={m} reduced={reduced} />
     </>
   );
   const question = asking && (
+    // Asked in his first fight only (endturn.ts): a lesson, so it is said in words.
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
       <Words text={goneNow(m, closes) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
@@ -400,7 +400,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         <div ref={rows} style={{ flex: "0 0 100%", minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: rowsAt.justifyContent, gap: 6 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1 }}>
         {layout.phone !== true && rule}
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
-        {layout.phone === true && !asking && <GoneNow m={m} closes={closes} reduced={reduced} />}
+        {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />

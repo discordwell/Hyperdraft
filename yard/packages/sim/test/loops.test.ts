@@ -76,6 +76,8 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
   const jimmyGoes = (game: Game): boolean => {
     const finder = new LoopFinder(game);
     finder.measure(1);
+    // Its measure had nothing to take back either: two cards.
+    finder.feeds.set("jimmy+", 2);
     const deal = finder.begin.bind(finder);
     finder.begin = (pieces, seed) => {
       const s = deal(pieces, seed);

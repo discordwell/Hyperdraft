@@ -65,7 +65,7 @@ const flags: readonly FlagDef[] = SLEEPERS.map((w) => ({ id: home(w.id), meaning
 export const incline: Fight = {
   kase: {
     id: CASE, name: "The Midnight Incline", act: 3, tier: "boss", street: false,
-    mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Name one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`),
+    mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Name one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`, { pic: "asleep", n: A_LIFE }),
     place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
     opening: null,
     people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
