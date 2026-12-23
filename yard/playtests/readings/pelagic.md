@@ -1,10 +1,10 @@
-# Pelagic: Hard after the step down of 23 December 2026 (719ddd158 and 0e0817fb2, not hosted), read by 11:30 UTC
+# Pelagic: Hard with harder hunts in Act 3 and pairs that meet, 23 December 2026 (61780769c), read by 17:10 UTC
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. On the build before (4712e29ba) it won 17 of the same 30.
-- **A player with a person's habits wins about one run in four:** 8 of 30, so 14 to 44 in 100. It won 4 of the same 30 on the build before, and 11 before the four new rules came into Act 2.
-- **The two heavy hunts of Act 2 are right now.** Round Holes takes 11 to 17 health of 80 where it took 23 to 26, Don't Wake It 4 to 9 where it took 17 to 23. Cold Squid is the dearest left, 12 and 18.
-- **Act 2's bosses are where runs end.** They take 23 or 24 health and ended 9 of 47 meetings. Carmine, the last boss, takes 29 from the strong player and ended 3 of 19.
-- **Act 3 has one ordinary hunt far above the rest:** They're Not Waving takes 17 and 24 health where the others take about 5 and 8. Its hard hunts are soft for the strong player: 12 health, none of 28 ended.
-- **The new pairs are good and nearly never met.** Both halves of Nine Brains and Ambergris came up in 2 of 30 runs and were held together in one, which was won with cheap, short hunts. The other three pairs were never held together. Ambergris and Kettle are strong alone: all eight runs that held one of them were won.
-- **What to change first:** when a run holds one half of a pair, let the other half come up more often. Then Cold Squid and They're Not Waving a step down.
-- How: 60 runs on Hard from the same 30 starts, 30 by each of two players that see only what a player sees; the habits' runs were on 0e0817fb2, which has the same hunts without the new cards. The careful road was not played again.
+- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 15 of 30, so 33 to 67 in 100. On the same 30 starts it won 16 on the build before (1b71ca653).
+- **A player with a person's habits wins about one run in four:** 6 of 25, so 11 to 43 in 100. Act 2 ends most of its runs, 13 of the 19 lost, and 8 of those 13 end in Act 2's hard hunts.
+- **Act 3 ends a third of the strong runs that come to it,** 9 of 24. Carmine takes 25 health and ended 4 of 19.
+- **Act 3's five hard hunts take 18 health together, but not evenly.** Four Ribbons takes 32, Eleven Arms 11.
+- **They're Not Waving is mended.** It takes 14 health where it took 22, and it ended 2 of 15.
+- **The pairs meet now.** Once the strongest held one half, it was shown the other in 23 of 37 cases (10 of 33 before). It held both halves in 5 runs and won all 5, too few to call a pair too strong.
+- **What to change first:** a step off Four Ribbons and a step on for Eleven Arms.
+- How: 55 runs on Hard, 30 by one test player and 25 by the other, from the same starts; both see only what a player sees. The player with habits no longer changes its small choices when a card gets other words, so its count here is not to be laid beside older ones.

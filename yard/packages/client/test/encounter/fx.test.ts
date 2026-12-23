@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, acceptsOf, pickTokens, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, LOSS, acceptsOf, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -61,6 +61,26 @@ describe("the effects layer", () => {
     expect(fx.active()).toEqual([]);
     expect(fx.spending.size).toBe(0);
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
+  });
+
+  it("gathers what is left of the hand from the right, one card after another, and counts each on the pile as it lands", () => {
+    const { store, clock } = s1("normal");
+    const hand: number[] = store.timeline.view().encounter!.hand.map((h) => h.uid);
+    const slot = (uid: number) => 200 + 100 * hand.indexOf(uid);
+    const fx = new EncounterFx(store, (sel) => (sel.includes("hand-uid") ? { x: slot(Number(/\d+/.exec(sel)![0])), y: 700, w: 90, h: 120 } : { x: 60, y: 760, w: 30, h: 40 }));
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 90, h: 120 });
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    const left: number[] = [];
+    let counted = fx.coming("discard");
+    expect(counted).toBe(hand.length);
+    for (let t = 0; t < 600; t += 5) {
+      clock.advance(5);
+      for (const it of fx.active()) if (it.kind === "card" && it.gathered !== undefined && !left.includes(it.uid) && poseAt(it.keys, fx.now()).r.x < slot(it.uid)) left.push(it.uid);
+      expect(fx.coming("discard")).toBeLessThanOrEqual(counted);
+      counted = fx.coming("discard");
+    }
+    expect(left).toEqual([...hand].reverse());
+    expect(counted).toBe(0);
   });
 
   it("brings each symbol up over the heads into its own ring, one after another, and stands the step up for them", async () => {
@@ -195,6 +215,29 @@ describe("the effects layer", () => {
     // It lies there until the next page is up, and the coins are in the purse.
     expect(fx.closed()?.stamp).toEqual({ words: "CASE CLOSED", scale: 1 });
     expect(fx.active().filter((it) => it.kind === "coin")).toEqual([]);
+  });
+
+  // Regression (2026-12-23): the large number of a hard blow lay over the next man's warning for half a second.
+  it("keeps what a blow took off what the next man is about to do", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, cards: ["haymaker", "haymaker", "haymaker", "haymaker", "haymaker"] }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const warning = { x: 560, y: 180, w: 90, h: 36 };
+    const at: Record<string, Rect> = { '[data-enemy-uid="1"]': { x: 500, y: 400, w: 100, h: 40 }, '[data-intent-of="1"]': { x: 440, y: 180, w: 90, h: 36 }, '[data-intent-of="2"]': warning };
+    const fx = new EncounterFx(store, (q) => at[q] ?? null);
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 }, { w: 1440, h: 778 });
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key.endsWith(":e1"))!.key);
+    let loss = null;
+    for (let t = 0; t < 1500 && loss === null; t += 20) {
+      clock.advance(20);
+      loss = fx.active().find((it) => it.kind === "loss") ?? null;
+    }
+    if (loss?.kind !== "loss") throw new Error("no loss told");
+    expect(loss.at.x + loss.size / 2).toBeGreaterThan(warning.x);
+    expect(loss.at.y - LOSS.rise - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
   });
 
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.

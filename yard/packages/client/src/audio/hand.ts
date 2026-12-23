@@ -3,12 +3,14 @@
 // carried asks for its own (encounter/drag.ts).
 
 import type { Snapshot, Store } from "../shared/app/store.ts";
+import { paced } from "../shared/app/pace.ts";
+import { STAMP_DOWN, pressedOn, shut } from "../shared/ui/pressed.ts";
+import { CLIP_MS } from "../shared/timeline/durations.ts";
 import type { Heard, SoundId } from "./cues.ts";
 
 const CARD = "[data-card-uid]";
 const PIN = "[data-pin]";
 const SLIDER = "input[type=range]";
-const PRESSED = "button, [role=button], [role=tab], a[href], summary, label, select, input:not([type=range])";
 
 /** A pointer run along a row of things ticks at most this often, and a slider sounds at most this often, ms. */
 const OVER_GAP = 60, SLIDE_GAP = 130;
@@ -16,7 +18,6 @@ const OVER_GAP = 60, SLIDE_GAP = 130;
 type Ask = (h: Heard) => void;
 
 const at = (e: Event, what: string): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(what) : null);
-const shut = (el: HTMLElement): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute("aria-disabled") === "true";
 
 /** What lies under a pointer that has a sound: a card before the button it is in, or the button it is. */
 function thing(e: Event): { readonly el: HTMLElement; readonly over: SoundId } | null {
@@ -24,7 +25,7 @@ function thing(e: Event): { readonly el: HTMLElement; readonly over: SoundId } |
   if (pin !== null) return { el: pin, over: "map.pin" };
   const card = at(e, CARD);
   if (card !== null) return { el: card, over: "card.over" };
-  const button = at(e, PRESSED);
+  const button = pressedOn(e);
   return button === null || shut(button) ? null : { el: button, over: "ui.over" };
 }
 
@@ -59,11 +60,11 @@ export function installHand(store: Store, doc: Document, ask: Ask): () => void {
     on("pointerdown", (e) => {
       keyed = false;
       if (e.button !== 0 || at(e, SLIDER) !== null) return;
-      const card = at(e, CARD), button = at(e, PRESSED);
+      const card = at(e, CARD), button = pressedOn(e);
       down = null;
       if (card !== null) return ask({ sound: "card.lift" });
       if (button === null) return;
-      if (shut(button)) return ask({ sound: "ui.no" });
+      if (shut(button)) return ask({ sound: "ui.no", inMs: paced(STAMP_DOWN) });
       down = button;
       ask({ sound: "ui.press" });
     }),
@@ -76,7 +77,7 @@ export function installHand(store: Store, doc: Document, ask: Ask): () => void {
     }),
     // A key on a button is a press with no pointer in it.
     on("click", (e) => {
-      if (e.detail === 0 && at(e, CARD) === null && at(e, PRESSED) !== null) ask({ sound: "ui.press" });
+      if (e.detail === 0 && at(e, CARD) === null && pressedOn(e) !== null) ask({ sound: "ui.press" });
     }),
     on("input", (e) => {
       const slider = at(e, SLIDER), what = sample(slider?.dataset["volume"]);
@@ -99,11 +100,11 @@ type Hands = Pick<Snapshot, "staging" | "revision" | "status" | "selected">;
 export function handSounds(was: Hands, now: Hands, keyed: boolean): readonly Heard[] {
   const out: Heard[] = [], more = now.staging.spend.length - was.staging.spend.length;
   if (keyed && now.selected !== null && now.selected !== was.selected) out.push({ sound: "card.lift" });
-  // Staging is the client's own (SPEC §6.3): a card clipped in snaps under a paper clip, one taken out slides from it, one
+  // Staging is the client's own (SPEC §6.3): a card clipped in snaps under a paper clip as it lands, one taken out slides from it, one
   // the spend limit sends back is refused. A new step's staging change is the game's, and its own cues sound it.
   // Regression (2026-12-03, VERIFY-client defect 14): staging and unstaging made no sound.
   if (now.staging.spend === was.staging.spend || more === 0) return out;
-  if (now.revision === was.revision) out.push(more > 0 ? { sound: "card.clip", detune: 90 * Math.min(5, now.staging.spend.length - 1) } : { sound: "card.unclip" });
-  else if (more < 0 && /returned: spend limit/.test(now.status ?? "")) out.push({ sound: "ui.lock" });
+  if (now.revision === was.revision) out.push(more > 0 ? { sound: "card.clip", inMs: paced(CLIP_MS), detune: 90 * Math.min(5, now.staging.spend.length - 1) } : { sound: "card.unclip" });
+  else if (more < 0 && /a spend slot closed/.test(now.status ?? "")) out.push({ sound: "ui.lock" });
   return out;
 }

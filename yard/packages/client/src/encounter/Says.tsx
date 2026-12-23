@@ -1,8 +1,8 @@
 // A fight's odd rule in words (fights.md section 2, rule 2): its line stands large on a slip under the case's file through the
-// first turn, in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
+// first turn, in which nobody swings, and its short form stands by END TURN from the second on. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
-import type { PayingView, Sym } from "@yard/core";
+import type { EndTurnPlan, PayingView, Sym } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
@@ -15,6 +15,7 @@ import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { thingsOf, waysListed } from "./pays.ts";
+import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
@@ -46,7 +47,7 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
-  const beside: Lies[] = phone === true || band.x + file.w + wide > backdrop.w - band.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
+  const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
   return [...under, ...beside].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
 }
 
@@ -124,14 +125,18 @@ function PotNow(props: { readonly m: EncounterModel; readonly pot: Pot }) {
   );
 }
 
-/** The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. */
+/**
+ * The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. It comes as the slip with
+ * the whole line goes back, so the rule stands once on a page; one that counts something this turn is there from the first.
+ */
 export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const says = saysOf(props.m);
   // How many of something are left this turn (a room rule's `left`), as pips.
   const now = (props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number }; readonly dead?: readonly Sym[]; readonly pot?: Pot } | null | undefined;
   const left = now?.left;
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
-  if (says === null) return null;
+  if (says === null || says.short === "") return null;
+  if (props.m.enc.turn <= 1 && left === undefined && now?.pot === undefined && (now?.dead ?? []).length === 0) return null;
   // A long one is set smaller, then in the narrow face of the labels, and keeps to its line, cut short where even those
   // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.53 and 0.4: the
   // width of a letter in each face, in ems.)
@@ -176,6 +181,18 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly closes: bo
   return (
     <span {...tip} data-region="gone-now" data-gone={n} role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
       The hatchet takes {n}
+    </span>
+  );
+}
+
+/** Over CLOSE THE CASE, where somebody lands a blow first: his chips and the heart say how hard. */
+export function LastSwings(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly reduced: boolean }) {
+  const tip = useTip({ page: "t:hard", title: "Last swings", line: "On Hard, closing the case doesn't stop a swing that's already coming. Block it, or put him down first." }, { reduced: props.reduced });
+  if (props.plan === null || !lastBlows(props.plan)) return null;
+  const { u, phone } = props.m.layout;
+  return (
+    <span {...tip} data-region="last-swings" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * u), ...(phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
+      {props.plan.actors.filter((a) => a.acts && a.hits > 0).length === 1 ? "One last swing first" : "Last swings first"}
     </span>
   );
 }
@@ -262,7 +279,8 @@ function PaysList(props: { readonly m: EncounterModel; readonly under: boolean; 
 /** What the case pays if it closes as the room stands, for a case that pays by how it ends; every way is under the pointer. */
 export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const { m } = props;
-  const paying = listed(m) ? undefined : m.enc.paying;
+  // The things a case pays with stand in the list too, each with what it is worth (PaysList).
+  const paying = listed(m) || (thingsOf(m.enc) !== null && m.layout.phone !== true) ? undefined : m.enc.paying;
   const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
   if (paying === undefined) return m.layout.phone === true && m.enc.job !== undefined ? <span data-region="pays-now" role="note" className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>{m.enc.job.says}</span> : null;
   const size = Math.max(16, 20 * m.layout.u);

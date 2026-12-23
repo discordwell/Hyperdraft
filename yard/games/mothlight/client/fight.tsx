@@ -1,7 +1,8 @@
 // The fight's page. Its hand is the shell's (ui/hand/Hand.tsx: a press picks a card up and never spends it, LN4015); this
 // page says which cards it holds and where each can go: the open sea, or a foe.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -17,31 +18,29 @@ import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
-import { BehindItem } from "./grid.tsx";
-import { SPENT, buttons } from "../content/economy.ts";
+import { Boat } from "./boat.tsx";
+import { LightString } from "./string.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
+import { Lights, SINKS, Swell } from "./afloat.tsx";
 import { Burnt } from "./burnt.tsx";
 import { KeeperNames, isComing } from "./keeper.tsx";
-import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
+import { HandFull, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
 import { Rises } from "./rises.tsx";
-import { useLanded } from "./sums.ts";
 import { whyNot } from "./wiki.tsx";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
-import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, layoutOf, marksOf, presentedHand, tellerOf } from "./table.tsx";
+import { END_W, HAND_WORDS, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -54,29 +53,19 @@ export function costSays(cost: number | null, ways: readonly { readonly key: Act
   return { what: "costs", of: "energy", n: cost, on: ways.map((w) => w.key) };
 }
 
+/** A card of a hand too large for whole ones, read: as large as holds the longest rule at the hand's own size. */
+const LOOK = { w: 244, h: 330 } as const;
+
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
 }
 
-function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
+function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+    <span {...tip} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
       <Glyph name={props.glyph} size={26} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
-    </span>
-  );
-}
-
-function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string }) {
-  const line = props.lines.join(" · ");
-  const tip = useTip({ title: props.title, line });
-  if (props.lines.length === 0) return null;
-  return (
-    <span {...tip} role="img" aria-label={`${props.title}. ${line}`} className="display row" style={{ alignItems: "center", gap: 6, fontSize: "var(--fs-md)", color: "var(--line)" }}>
-      <Glyph name={props.glyph} size={20} />
-      <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
-      {props.title}
     </span>
   );
 }
@@ -87,17 +76,30 @@ export function waitsNow(w: WickView | null): string[] {
   return [
     ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
     ...(w.third > 0 ? [`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`] : []),
-    ...(w.wave > 0 ? [`A foe takes ${w.wave === 1 ? "" : `${w.wave} times `}what your Block stops`] : []),
-    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays this turn" : `Your Block stays for ${w.raft} turns`] : []),
+    ...(w.wave > 0 ? [`Foes take ${w.wave === 1 ? "" : w.wave === 2 ? "twice " : `${w.wave} times `}what your Block stops`] : []),
+    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays next turn" : `Your Block stays for ${w.raft} turns`] : []),
   ];
 }
 
+/** The rows there are for them over the button, and about how many letters go in one. */
+const ROWS = 3, ROW = 31;
+/** The lines that have room, and those that have not: of these the page says only how many. */
+export function roomFor(lines: readonly string[]): readonly [said: readonly string[], more: readonly string[]] {
+  let rows = 0;
+  const over = lines.findIndex((line, i) => (rows += Math.ceil(line.length / ROW)) > ROWS - (i < lines.length - 1 ? 1 : 0));
+  return over < 0 ? [lines, []] : [lines.slice(0, over), lines.slice(over)];
+}
+
+/** What the plays have left standing, in its own words: "1 Now" stood alone at the right, and nobody knew of what (a stranger, 2026-12-23). */
 function Reminders({ enc }: { readonly enc: EncounterView }) {
+  const lines = [...waitsNow(wickOf(enc)), ...enc.nextTurn].map((line) => line.replace(/\.$/, "")), [said, more] = roomFor(lines);
+  const tip = useTip({ title: "Still to come", line: more.join(" · ") });
+  if (lines.length === 0) return null;
   return (
-    <div className="col" style={{ position: "absolute", right: 20, top: 18, gap: 7, alignItems: "flex-end" }}>
-      <Reminder glyph="later" title="Now" valueOf="this-turn" lines={waitsNow(wickOf(enc))} />
-      <Reminder glyph="later" title="Next turn" valueOf="next-turn" lines={enc.nextTurn.map(line => line.replace(/^Next turn: /, ""))} />
-    </div>
+    <ul data-region="to-come" className="to-come">
+      {said.map((line, i) => <li key={i}>{line}</li>)}
+      {more.length > 0 && <li {...tip}>{more.length} {said.length > 0 ? "more" : "to come"}</li>}
+    </ul>
   );
 }
 
@@ -127,6 +129,12 @@ export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<Encou
   return { lit, out: false, short: `${numbers(ones)} energy → +${flame} Flame`, line: `End with exactly ${numbers(ones)} energy for ${flame} Flame.` };
 }
 
+/** Its words on the button. Where more than one energy lights it they are too long for the board, and energy is its sign. */
+export function WickWords({ wick, rule }: { readonly wick: ReturnType<typeof wickSaid>; readonly rule: WickView | null }) {
+  const ones = rule?.ones ?? [1];
+  return wick.lit || wick.out || ones.length < 2 ? <>{wick.short}</> : <>{numbers(ones)} <Glyph name="energy" size={13} /> → +{rule!.spark} Flame</>;
+}
+
 const turnSaid = ({ enc, hp, turnEnd }: After) => ({
   cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0),
   wick: wickSaid(wickOf(enc), enc),
@@ -144,36 +152,41 @@ export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly s
   return { ...said, glows: then === null && turnSaid(here).wick.lit, would: said.cost.short !== now.cost.short || said.wick.short !== now.wick.short };
 }
 
-function EndTurn({ says: { cost, wick, glows, would }, action, dress }: { readonly says: Ending; readonly action: ActionKey | null; readonly dress: Dress | null }) {
+/** A press on End turn while it says what the card held would leave: it lays the card back, and the turn goes on. */
+export const laysBack = (says: Pick<Ending, "would">, drop: () => void) => (e: Pick<MouseEvent, "preventDefault" | "stopPropagation">): void => {
+  if (!says.would) return;
+  e.preventDefault();
+  e.stopPropagation();
+  drop();
+};
+
+/**
+ * What ends the turn, whose words follow the card held (`goes`) until the pointer or the keys are on it: from there they
+ * are the turn's as it is. A finger comes without either: its press lays the card back first, and the words are true.
+ * From film, 2026-12-23: at 7 health a Cocoon was lifted, End turn said "−5 health", and its press ended the run by 11.
+ */
+export function Ends(props: { readonly m: Props["model"]; readonly enc: EncounterView; readonly goes: readonly string[]; readonly drop: () => void; readonly children: (says: Ending) => ReactNode }) {
+  const [on, setOn] = useState(false), says = endingOf(props.m, props.enc, on ? [] : props.goes), off = () => setOn(false);
+  return (
+    <span style={{ display: "contents" }} onPointerEnter={(e) => setOn(e.pointerType !== "touch")} onPointerLeave={off} onFocus={(e) => setOn(e.target.matches(":focus-visible"))} onBlur={off} onClickCapture={laysBack(says, props.drop)}>
+      {props.children(says)}
+    </span>
+  );
+}
+
+function EndTurn({ says: { cost, wick, glows, would }, rule, action, dress }: { readonly says: Ending; readonly rule: WickView | null; readonly action: ActionKey | null; readonly dress: Dress | null }) {
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={{ ...(glows && action !== null ? { "data-lit": "" } : {}), ...(would ? { "data-would": "" } : {}) }}>
       {dress?.endTurn}
       <b>End turn</b>
       <small data-region="turn-cost">{cost.short}</small>
-      {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
+      {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}><WickWords wick={wick} rule={rule} /></small>}
     </ActionButton>
   );
 }
 
-export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<Dress["bar"]>[0]): { readonly window: Layout["window"]; readonly bar: number } | null {
-  if (dress === null) return null;
-  return { window: dress.frame.window(box), bar: BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
-}
-
-export function Held(props: { readonly o: Observation }) {
-  const come = useLanded("relics", props.o.run.relics.length);
-  if (props.o.run.relics.length === 0) return null;
-  return (
-    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-      {props.o.run.relics.map((r, i) => (
-        <span key={r.relic} className="held-relic" data-comes={i < come ? undefined : ""}>
-          <ThingHeld thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
-        </span>
-      ))}
-    </span>
-  );
-}
+export const framedOf = (dress: Dress | null, box: Props["box"]): Layout["window"] | null => dress?.frame.window(box) ?? null;
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
@@ -186,7 +199,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   const enemies = foesOn(m);
-  const l = layoutOf(box, enemies, framedOf(dress, box, o));
+  const l = layoutOf(box, enemies, framedOf(dress, box));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   // What the card in hand would do: where it is held now; or, picked up or read, what it does with no foe to choose, and
@@ -211,28 +224,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const lock = lockOn(m, h.uid);
     return { uid: h.uid, face: faceOf(h), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h, rule) }) };
   });
-  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
+  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), laid = cards.length + (lost ? 1 : 0), spots = onSwell(layHand(laid, l.hand.w, handLay(l.window.h, laid)));
+  const stands = standsOf(held.hand, spots, l.hand), lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 };
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
   });
   return (
-    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <RunBar
-        style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
-        middle={<span data-fight-name="">{enc.case.name}</span>}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={buttons(o.run.gold)} tip={{ title: buttons(o.run.gold), line: SPENT }} />}
-        right={
-          <>
-            <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
-            <LanternItem o={o} />
-            <Held o={o} />
-            <BehindItem o={o} />
-            {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />}
-          </>
-        }
-        variant={o.run.tuning?.name ?? null}
-      />
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.desk}px` } as CSSProperties}>
+      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
+      <Boat box={box} send={send} gold={o.run.gold} cards={o.owned.length} piles={held} chart={o.run.map === undefined ? null : { open: false }} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {yours !== null && <Loss at={hero} lost={yours.you === 0 ? null : yours.you} gets={yours.gets} />}
@@ -256,8 +257,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <KeeperNames m={m} foes={enemies} plates={(id) => placed(id).plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
-      {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}
-      {dress === null && <div aria-hidden="true" data-shade="" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}
+      {dress === null && <div aria-hidden="true" className="glade" style={{ top: lamp.y, "--lamp-x": `${lamp.x}px` } as CSSProperties} />}
       <div
         data-region="band"
         style={
@@ -266,42 +266,42 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
-        <div className="col" style={{ position: "absolute", left: 20, top: 22, gap: 11 }}>
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
-          <Counter glyph="draw" n={held.draw} title="Draw pile" line={held.top.length === 0 ? "Cards still to draw." : `Draw next in this order — ${held.top.join(", ")}.`} valueOf="draw" zone="draw" />
-          <Counter glyph="discard" n={held.discard} title="Discard pile" line="These cards can be drawn again after a shuffle." valueOf="discard" zone="discard" />
-          <Counter glyph="exhausted" n={held.exhausted} title="Burned" line="Cards out of this fight." valueOf="exhausted" zone="exhausted" />
-        </div>
-        <Reminders enc={enc} />
         {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
+          <Reminders enc={enc} />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
+            {choice === null && <LanternStake act={o.run.act} lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
               <b>Done</b>
             </ActionButton>
-          ) : choice !== null ? null : <EndTurn says={endingOf(m, enc, goes)} action={end} dress={dress} />}
+          ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes} drop={() => send({ kind: "local", msg: { t: "drop" } })}>{(says) => <EndTurn says={says} rule={wickOf(enc)} action={end} dress={dress} />}</Ends>}
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
+      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
-      <Played played={m.played} stands={standsOf(held.hand, spots, l.hand)} lamp={{ x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }} pace={paceOf(m)} />
+      <Played played={m.played} stands={stands} lamp={lamp} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
+      {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
+      <Swell pace={paceOf(m)} />
       <Hand
         cards={cards}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={l.hand}
         spots={spots.slice(0, cards.length)}
+        {...HAND_WORDS}
+        look={LOOK}
+        askAt={{ x: l.hand.x, y: l.hand.y - 26, w: l.hand.w }}
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}
         kindWord={(c) => c.face.kind === "power"}
       />
-      <Rises played={m.played} replays={m.shown !== m.obs} stands={standsOf(held.hand, spots, l.hand)} pace={paceOf(m)} />
+      <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={paceOf(m)} />
     </div>
   );
 }

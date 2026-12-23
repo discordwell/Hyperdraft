@@ -8,7 +8,7 @@
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
 // symbols; a few premium cards do both.
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { CardUid, HandCardView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
@@ -21,8 +21,8 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
-import { dragOf, startPress } from "./drag.ts";
-import { ease, fxOf, lerpRect } from "./fx/fx.ts";
+import { dragOf, pressCard, startPress } from "./drag.ts";
+import { around, center, ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import { RAISED, raisedRect } from "./hand-places.ts";
 import type { HandTag } from "./Holds.tsx";
@@ -30,6 +30,7 @@ import { HandTagWords } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
+import { slideIn } from "./slide.ts";
 import { aimOf, playControl } from "./targeting.ts";
 import { plainWhy } from "./why.ts";
 
@@ -44,6 +45,10 @@ export function cannotPlay(face: HandCardView | null): string {
   if (why === null) return "You cannot play this now.";
   return `You cannot play this now: ${why}.`;
 }
+
+/** A card as it comes off the pile, against its size in the hand, and the share of its way it takes to turn over. */
+const PILED = 0.42;
+const TURNS = 0.7;
 
 /** How far down a card `w` wide its name ends: what stands on the card's top stands under this. */
 const underName = (w: number): number => (w < 136 ? 32 : 38);
@@ -88,7 +93,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { /** It stands up, under the pointer or selected; and how far it stands aside for the one that does. */ readonly up: boolean; readonly aside: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
+export function HandCard(props: { /** It stands up, under the pointer or selected; and how far it stands aside for the one that does. */ readonly up: boolean; readonly aside: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** It hangs on a chain with the card beside it, which says that it is Paired. */ readonly tied?: boolean; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -102,6 +107,13 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
   // Where on the card, in its own pixels from its top, the last press that could select it landed; null for a key.
   const pressY = useRef<number | null>(null);
+  // Taken back out of the clip, it comes home from there.
+  const el = useRef<HTMLDivElement>(null);
+  const inClip = useRef(slot.staged);
+  useLayoutEffect(() => {
+    if (inClip.current && !slot.staged) slideIn(el.current, drag.letGoAt(uid as CardUid, store.clock.now()) ?? drag.clipped.get(uid as CardUid) ?? null, props.rect);
+    inClip.current = slot.staged;
+  }, [slot.staged]);
   // The P a play's control names is a key: by touch a tap plays it, and it names no key.
   const keyWord = useInputKind() === "touch" ? "" : "P: ";
   if (raw === null) return null;
@@ -120,16 +132,22 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
 
   let r = props.rect;
   let faceDown = false;
+  let comes: string | undefined;
   const arrival = fx.arrival(uid);
   if (arrival !== null) {
     const p = (fx.now() - arrival.t0) / Math.max(1, arrival.t1 - arrival.t0);
-    r = lerpRect({ ...arrival.from, w: r.w, h: r.h }, r, ease(p));
-    faceDown = arrival.faceDown && p < 0.4;
+    r = lerpRect(around(center(arrival.from), r.w, r.h), r, ease(p));
+    // Out of the pile it comes as large as it lies there, and is turned over on its way.
+    const k = PILED + (1 - PILED) * ease(p);
+    faceDown = arrival.faceDown && p < TURNS / 2;
+    comes = `${arrival.faceDown ? k * Math.max(0.04, Math.abs(Math.cos((Math.PI * Math.min(p, TURNS)) / TURNS))) : k} ${k}`;
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
   // Its controls stand at the card's two sides as it stands up, half on it: its words and symbols stay to be read.
-  const big = raisedRect(r);
+  const big = raisedRect(r, m.layout.raisedTop);
+  // How far under its place's foot it ends, once up.
+  const below = big.y + big.h - r.y - r.h;
   const ctlW = big.w + 132;
   const ctlLeft = Math.min(Math.max(-(ctlW - r.w) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
   const ctlTop = big.y - r.y + underName(r.w) * RAISED.k;
@@ -151,16 +169,18 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const chooseKey = choosing ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
   return (
     <div
+      ref={el}
       className="enc-hand-card"
       data-card-uid={uid}
       data-hand-uid={uid}
       data-staged="false"
       data-arriving={arrival !== null ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
+      data-serves={m.serves.up.has(uid) ? "true" : undefined}
       data-up={props.up || selected ? "true" : undefined}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
-      style={at(r, { zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(props.aside === 0 ? {} : { transform: `translateX(${props.aside}px)` }) })}
+      style={at(r, { ...({ "--up": `${big.y - r.y}px`, "--under": `${Math.max(0, -below) + 8}px`, "--tilt": `${[-0.5, 0.4, -0.3, 0.5, -0.4][index % 5]}deg` } as object), zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(props.aside === 0 ? {} : { transform: `translateX(${props.aside}px)` }), ...(comes === undefined ? {} : { scale: comes }) })}
     >
       {selected && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
@@ -171,7 +191,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
         <>
           {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
-          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: RAISED.rise + (overBand(r.w) + 2) * RAISED.k }) }}>
+          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: (overBand(r.w) + 2) * RAISED.k - below }) }}>
             {(control.kind === "play" || control.kind === "playOn") && (
               // At whom, the aim's line and ring show: his name here lay over the card's words, cut short (2026-12-23).
               <span style={{ flex: 1, display: "flex" }}>
@@ -213,11 +233,11 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           tip.onPointerDown(e);
           const box = e.currentTarget.getBoundingClientRect();
           pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
-          if (choosing) return;
+          if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || choosing) return;
           startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r, props.up || selected ? big : r);
         }}
         onClick={() => {
-          if (drag.swallowClick) return;
+          if (!drag.meant(uid as CardUid)) return;
           if (chooseKey !== null) store.press(chooseKey);
           else if (!choosing) store.select(uid as CardUid);
         }}
@@ -230,7 +250,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           }
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} tip={false} typeWord={false} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired && props.tied !== true} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
         {/* During a scry a number picks the panel's card at that place, not the hand's (keys.ts). */}
         {pending?.choice !== "scryPlace" && (
           <span className="enc-slot-no keycap" aria-hidden="true">

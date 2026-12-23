@@ -17,7 +17,7 @@ import { ON_THE_FLOOR } from "../shared/layout/figures.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
-import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, HUGE, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
+import { ACT_LEAD, BOSS_LANDS_MS, FALL_LANDS_MS, HARD_LEAD, HUGE, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
 import { CLOSED_AT } from "../shared/timeline/durations.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
@@ -267,6 +267,8 @@ const CLOSED_VALUE = 0.3;
 const DARK_EVERY = 90;
 /** A boss with a painting of it goes down into it over this long. */
 const BOSS_FALL = 240;
+/** How long Augie's fist stays out once a boss lies. */
+const FIST_STAYS = 400;
 /**
  * A figure falls into a painting of its fall (a `defeat`; Augie's stagger as a loss ends) over this long: the new painting
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
@@ -277,6 +279,14 @@ export const FALL_MS = 120;
  * whatever comes next (durations.ts `defeated`); then those who stand close up beside him.
  */
 const FALLEN_HOLD = 470;
+/**
+ * A shot, in ms: the gun comes `level` and is held `still` (weight.ts `HARD_LEAD` in all), then its `star`, which `lights`
+ * the room so much, and its `streak`; the lamp takes `dims` to come back, the smoke stands `smoke`, and the gun `sinks`.
+ * Who takes it is thrown so much further than by a fist.
+ */
+const SHOT = { level: 160, still: 80, star: 50, lights: 0.7, streak: 34, dims: 400, smoke: 600, sinks: 300, throws: 1.4 } as const;
+/** Whose painted shot has its fire in it already: he comes into it as the gun speaks, and not before. */
+const ALIGHT: ReadonlySet<string> = new Set(["torpedo"]);
 const FALLEN_DRAIN = 240;
 /**
  * One who comes in from up on something (a window, a viaduct, a ship's rail: `up` of the picture's height over the fight line
@@ -427,7 +437,7 @@ export type Fx =
   | { readonly kind: "smear"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "stamp"; readonly who: Who; readonly glyph: StatusId; readonly t0: number; readonly t1: number }
   | { readonly kind: "drip"; readonly who: Who; readonly t0: number; readonly t1: number }
-  | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number }
+  | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number; /** With motion off the dark does not travel: it is there round his hat, and then it is shut. */ readonly cuts: boolean }
   /**
    * Where a blow lands (4.9): a paper starburst in ink at the victim's front, `high` of its height up, `size` its radius
    * at 1440 wide; a kill's throws ink flecks. `toward` is the way the blow travels on screen.
@@ -440,9 +450,11 @@ export type Fx =
   | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: Who }
   /** The lamp dips: the whole picture is `dark` for as long as it `holds`, and comes back by `t1`. */
   | { readonly kind: "veil"; readonly who: Who; readonly t0: number; readonly t1: number; readonly holds: number; readonly dark: number }
-  /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
-  | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
-  /** A thrown bottle in flight from `who` to `to`; at lively a shot's ink tracer the same way. */
+  /** A shot lights the room and everybody in it, `by` so much over what the lamp gives. */
+  | { readonly kind: "glare"; readonly who: Who; readonly t0: number; readonly t1: number; readonly by: number }
+  /** A shot: a star at the gun's mouth, and the smoke that stands there after it. */
+  | { readonly kind: "muzzle" | "smoke"; readonly who: Who; readonly t0: number; readonly t1: number }
+  /** A thrown bottle in flight from `who` to `to`; a shot's streak the same way. */
   | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
   /** Dust at the feet: a landing, a footfall, a fall, the floor under a heavy blow. */
@@ -1558,11 +1570,16 @@ export class Director {
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
     switch (r.throws) {
-      case "shot":
-        r.tilt.to(t, Math.min(100, lead), -2 * DEG, ease.out);
-        r.squash.to(t, Math.min(100, lead), 0.03, ease.out);
-        r.lunge.to(t, Math.min(100, lead), -6 * s, ease.out);
+      case "shot": {
+        // The gun comes level, and is held dead still before it speaks.
+        const at = Math.max(t, c.blow - SHOT.level - SHOT.still);
+        const up = Math.max(20, c.blow - at - SHOT.still);
+        if (!ALIGHT.has(artIdOf(r.id))) r.pose.cut(at, c.pose);
+        r.tilt.to(at, up, -2 * DEG, ease.out);
+        r.squash.to(at, up, 0.03, ease.out);
+        r.lunge.to(at, up, -6 * s, ease.out);
         return;
+      }
       case "throw": {
         const step = t + Math.max(20, lead - 80);
         const k = this.roomBack(r, this.lv(24) * s, this.lv(6 * DEG), 0);
@@ -1660,11 +1677,17 @@ export class Director {
   }
 
   private flashAt(r: Rig, t: number): void {
-    if (this.reduced || r.flash?.t0 === t) return;
-    while (this.flashes.length > 0 && this.flashes[0]! <= t - 1000) this.flashes.shift();
-    if (this.flashes.length >= skin.motion.flashesPerSecond) return;
-    this.flashes.push(t);
+    if (this.reduced || r.flash?.t0 === t || !this.mayFlash(t)) return;
     r.flash = { t0: t, t1: t + (this.level === "lively" ? 64 : 48) };
+  }
+
+  /** Whether anything may flash at `t`: no more than so many times a second (SPEC §8.1), and all that flashes at one moment is one flash. */
+  private mayFlash(t: number): boolean {
+    while (this.flashes.length > 0 && this.flashes[0]! <= t - 1000) this.flashes.shift();
+    if (this.flashes.includes(t)) return true;
+    if (this.flashes.length >= skin.motion.flashesPerSecond) return false;
+    this.flashes.push(t);
+    return true;
   }
 
   /**
@@ -1739,6 +1762,8 @@ export class Director {
     const whole = through === 0;
     const struck = { whole, shot: a?.throws === "shot", fells };
     const hs = stopOf(amount, aw, struck);
+    // He who fells a boss stands over him with his fist out until he lies.
+    if (fells !== null && fells !== "augie" && v?.role === "boss" && a?.who === "augie") dur = hs + BOSS_LANDS_MS + FIST_STAYS;
     // The way the blow travels on screen: from the attacker toward the other side, else away from the victim's foes.
     const toward: 1 | -1 = a !== undefined ? a.side : v !== undefined ? (v.side === 1 ? -1 : 1) : 1;
     // Another blow of this act still to come: the victim holds, and recovers once after the last (4.6).
@@ -1787,7 +1812,7 @@ export class Director {
       if (this.reduced) a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
       else if (onward !== null) a.pose.cut(t + hs + 20, "idle", Math.min(this.blendMs(a, pose, "idle"), Math.max(60, onward.t - t - hs - 60)));
       else if (a.approach > 0) a.pose.cut(t + dur, "idle", this.blendMs(a, a.pose.final(), "idle")).cut(t + dur + this.walkBack(a), a.rest, this.blendMs(a, "idle", a.rest));
-      else a.pose.cut(t + dur, a.rest, this.blendMs(a, a.pose.final(), a.rest));
+      else a.pose.cut(t + dur, a.rest, a.throws === "shot" ? SHOT.sinks : this.blendMs(a, a.pose.final(), a.rest));
     }
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
   }
@@ -1834,11 +1859,15 @@ export class Director {
     const alt = a.hits > 1 ? (a.hits % 2 === 0 ? -1.5 : 1.5) * DEG : 0;
     const kind = a.throws ?? "blow";
     if (kind === "shot") {
-      // No lunge: the gun kicks back, its mouth flashes; at lively an ink tracer to the victim.
+      // No lunge: the gun kicks back. Its star lights the room and everybody in it for as long as it stands, then the lamp
+      // is slow to come back, and smoke stands where the gun was.
       a.lunge.set(t, -this.lv(a.hits > 1 ? 10 : 16) * s).to(t + hs, 200, 0, ease.out);
       a.tilt.set(t, -this.lv(5 * DEG)).to(t + hs, 200, 0, ease.out);
-      mark({ kind: "muzzle", who: a.who, t0: t, t1: t + 34 });
-      if (this.level === "lively" && v !== undefined) mark({ kind: "tracer", who: a.who, to: v.who, t0: t, t1: t + 17 });
+      if (this.mayFlash(t)) mark({ kind: "glare", who: a.who, t0: t, t1: t + SHOT.star, by: SHOT.lights });
+      mark({ kind: "veil", who: a.who, t0: t + SHOT.star, t1: t + SHOT.star + SHOT.dims, holds: 0, dark: 0.2 });
+      mark({ kind: "smoke", who: a.who, t0: t, t1: t + SHOT.smoke });
+      if (v !== undefined) mark({ kind: "tracer", who: a.who, to: v.who, t0: t, t1: t + SHOT.streak });
+      mark({ kind: "muzzle", who: a.who, t0: t, t1: t + SHOT.star });
       this.home(a, t + dur, homeMs);
       return;
     }
@@ -1978,7 +2007,8 @@ export class Director {
     const dmg = 0.75 + 0.25 * Math.min(1, h.amount / 12);
     const build = Math.min(2.5, 1 + 0.5 * (h.n - 1));
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
-    const k = dmg * (h.kill ? 1.5 : 1) * build * part;
+    const shot = v.took?.t === t && v.took.by !== null && this.rigs.get(v.took.by)?.throws === "shot";
+    const k = dmg * (h.kill ? 1.5 : 1) * (shot ? SHOT.throws : 1) * build * part;
     const end = h.until ?? t + h.hs;
     const knock = this.lv(c.knock * k) * s;
     const lean = -this.lv(c.lean * Math.min(k, 2));
@@ -2236,12 +2266,12 @@ export class Director {
     // Everybody else with a body of his own goes over by his joints, onto his back (the lead, 2026-12-22): he leaned back
     // from the blow and was gone within a tenth of a second, in every fight.
     const jointed = this.env.jointed?.(uid, "defeat") === true;
-    // The last man of a fight, and a boss, stay lying: no ink and no wipe, only the light goes.
+    // The last man of a fight, and a boss, stay lying: no ink and no wipe, the light goes.
     const lies = how === "killed" && (last || boss) && (falls || jointed);
     if (this.reduced) {
       if (how === "killed") r.pose.cut(t, falls || jointed ? "defeat" : "hit");
       if (lies) r.value.place(CLOSED_VALUE);
-      r.leaveAt = t + (lies ? LIES_ON : beat.reducedHold);
+      r.leaveAt = t + (!lies ? beat.reducedHold : last ? LIES_ON : FALLEN_HOLD);
       return;
     }
     if (how === "killed" && falls && !jointed && mannerOf(r.id) !== null) {
@@ -2252,11 +2282,20 @@ export class Director {
       r.leaveAt = t + RUN.from + RUN.ms;
     } else if (lies) {
       const ms = jointed ? FALL_LANDS_MS : boss ? BOSS_FALL : FALL_MS;
-      r.pose.cut(t, "defeat");
+      const goes = boss ? t + BOSS_LANDS_MS - ms : t;
+      if (boss) {
+        r.pose.cut(t, "hit");
+        r.squash.to(t, goes - t, 0.06, ease.in);
+        r.tilt.to(t, 140, -this.lv(5 * DEG), ease.out).to(t + 140, goes - t - 140, this.lv(4 * DEG), ease.inOut).to(goes, 90, 0, ease.in);
+      }
+      r.pose.cut(goes, "defeat");
       r.knock.set(t, r.knock.at(t));
-      this.fallInto(r, t, ms);
-      r.value.to(t + ms, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
-      r.leaveAt = t + LIES_ON;
+      this.fallInto(r, goes, ms);
+      r.value.to(goes + ms, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
+      // The fight goes on without him: the floor is clear again before the next one stands on it.
+      const clears = goes + ms + LIGHT_OFF + FALLEN_HOLD;
+      if (!last) r.alpha.to(clears, FALLEN_DRAIN, 0, ease.inOut);
+      r.leaveAt = last ? t + LIES_ON : clears + FALLEN_DRAIN;
     } else if (how === "killed" && (falls || jointed)) {
       const ms = jointed ? FALL_LANDS_MS : FALL_MS;
       r.pose.cut(t, "defeat");
@@ -2348,6 +2387,12 @@ export class Director {
     const a = this.rigs.get("augie");
     if (result === "victory") {
       this.light("augie", t);
+      // A boss no blow felled (he bled out) was to clear the floor for the next one: nobody comes, and he stays lying.
+      for (const r of this.rigs.values()) {
+        if (r.role !== "boss" || r.kind !== "fighter" || r.leaveAt === null || r.pose.final() !== "defeat") continue;
+        r.alpha.set(t, r.alpha.at(t));
+        r.leaveAt = t + LIES_ON;
+      }
       // Whoever still stands lets his arms sink and loses the light, one after another, and the stamp is felt (`CLOSED_AT`).
       const left = [...this.rigs.values()].filter((r) => r.who !== "augie" && r.kind === "fighter" && r.leaveAt === null);
       left.forEach((r, i) => {
@@ -2366,7 +2411,7 @@ export class Director {
       if (!down) this.fallInto(a, t);
     } else a.pose.cut(t, "hurt");
     a.knock.to(t, 200, 10 * this.scale(), ease.out);
-    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : IRIS.closes + IRIS.holds + IRIS.shuts) });
+    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + IRIS.closes + IRIS.holds + IRIS.shuts, cuts: this.reduced });
   }
 
   /** Somebody's chest where he stands at `t`, not where a blow has just thrown him: what he loses is read there (encounter/fx/fx.ts). */

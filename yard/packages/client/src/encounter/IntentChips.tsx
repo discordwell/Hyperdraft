@@ -11,18 +11,21 @@
 // settled the chips are the plan's (plan.ts, core's endTurnPlan): with a spend
 // staged, each move as it lands after the spend, and none for an enemy gone
 // first or a case that closes first; while a replay runs, the intents it has
-// presented. An enemy just in (rule 54) shows his move for the turn after,
+// presented. What stops a move stands at the end of its chips from the first
+// moment it is shown (IntentView.stop): the slot a card goes in, or, for a move
+// he makes only next turn, the same in grey. A move on the case is shown a turn
+// ahead, small and grey behind what he does now (`Ahead`). An enemy just in (rule 54) shows his move for the turn after,
 // staged or not while he stands to make it, behind the just-in mark. A row too
 // wide for its stretch is drawn smaller, never over a face
 // (layout/encounter.ts `chips`).
 
 import type { EnemyUid, IntentView, Statuses } from "@yard/core";
 import type { HTMLAttributes, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
-import { MarkChip, StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
+import { StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
@@ -30,16 +33,21 @@ import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
 import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts";
+import type { Deed } from "./fx/fx.ts";
+import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
+import type { ComingMove } from "./band.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
-import { AnswerSlot } from "./AnswerSlot.tsx";
+import { AnswerSlot, StopLater } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor } from "./answer.ts";
+import { dragOf } from "./drag.ts";
+import { AHEAD } from "./ways.ts";
 
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
 const GAP = 6;
@@ -56,30 +64,71 @@ function shownIntent(m: EncounterModel, uid: number, presented: ReadonlyMap<stri
  * What an enemy's row draws: the plan's move once settled, else the presented one; the statuses its arithmetic reads;
  * and whether he is just in (rule 54), so the move is the turn after's.
  */
-function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): { readonly intent: IntentView | null; readonly statuses: Statuses | null; readonly acts: boolean; readonly justIn: boolean } {
+function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): { readonly intent: IntentView | null; readonly next: IntentView | null; readonly statuses: Statuses | null; readonly acts: boolean; readonly justIn: boolean } {
   const actor = plan === null ? null : boardActor(plan.plan, uid);
   const enemy = m.enc.enemies.find((x) => x.uid === uid);
   const statuses = m.pv.enemies.find((e) => e.uid === uid)?.statuses ?? enemy?.statuses ?? null;
-  if (plan === null || actor === null) return { intent: shownIntent(m, uid, presented), statuses, acts: true, justIn: enemy?.justIn ?? false };
-  return { intent: plannedIntent(plan, actor), statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
+  if (plan === null || actor === null) {
+    const intent = shownIntent(m, uid, presented);
+    // While a replay runs the move after the one it shows is known only where that is the newest observation's too.
+    return { intent, next: intent !== null && intent.action === enemy?.intent?.action ? (enemy.next ?? null) : null, statuses, acts: true, justIn: enemy?.justIn ?? false };
+  }
+  return { intent: plannedIntent(plan, actor), next: actor.next ?? null, statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
 }
 
-/** What everybody who acts as this turn ends will do, but for whoever is just in; nothing while intents are hidden. */
-export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): (IntentView | null)[] =>
-  m.enc.intentsHidden ? [] : m.enc.enemies.map((e) => rowIntent(m, e.uid, plan, presented)).map((r) => (r.justIn ? null : r.intent));
+/** What everybody in the room will do: as this turn ends, or (`later`) in the turn after, where he shows that already; nothing while intents are hidden. `held`: whoever a card in the air would stop. */
+export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>, held: number | null = null): ComingMove[] =>
+  m.enc.intentsHidden ? [] : m.enc.enemies.flatMap((e): ComingMove[] => {
+    const r = rowIntent(m, e.uid, plan, presented);
+    const by = m.enemyName(e.uid);
+    return [...(r.intent === null || (e.uid === held && !r.justIn) ? [] : [{ intent: r.intent, by, later: r.justIn }]), ...(r.next === null ? [] : [{ intent: r.next, by, later: true }])];
+  }).concat((m.enc.scene.tell?.arrivals ?? []).flatMap((a) => (a.first === undefined ? [] : [{ intent: a.first, by: a.name, later: true }])));
+
+/** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */
+function Then(props: { readonly size: number }) {
+  return (
+    <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--paper)", filter: "drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink))" }}>
+      <Sym name="chevron" size={props.size} />
+    </span>
+  );
+}
+
+/** The move a man on the case makes next turn, behind what he does now or behind the door he comes in by (`uid` null: he is not here yet): its chips in grey, and what to keep for him. On a phone whoever is at the door has only the last of these: his chips ran over the case's steps. */
+export function Ahead(props: { readonly m: EncounterModel; readonly uid: number | null; readonly next: IntentView; readonly ctx: Parameters<typeof intentChips>[1]; readonly reduced: boolean }) {
+  const { m, uid, next } = props;
+  const u = m.layout.u * AHEAD;
+  return (
+    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
+      <Then size={18 * u} />
+      {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map((c, i) => (
+        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
+      ))}
+      {next.stop !== undefined && <StopLater stop={next.stop} uid={uid} u={u} reduced={props.reduced} />}
+    </span>
+  );
+}
 
 export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, uid, slot } = props;
-  const { intent, statuses, acts, justIn } = rowIntent(m, uid, props.plan, snap.intents);
+  const fx = fxOf(store);
+  const became = (): Deed | null => fx.deed(uid);
+  const deed = useSyncExternalStore(fx.subscribe, became, became);
+  const { intent, next, statuses, acts, justIn } = rowIntent(m, uid, props.plan, snap.intents);
+  const drag = dragOf(store);
+  const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  // The card over him would stop him: his move is struck out while it hangs there.
+  const stopped = dragged?.zone === "answer" && dragged.target === uid;
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
-  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map((c) => ({ ...c, ...(stopped ? { family: "none" as const, nothing: true } : {}), tip: { ...c.tip, extra } }));
   if (chips.length === 0) return null;
+  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <StopLater stop={intent.stop} uid={uid} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
+  const ahead = m.enc.intentsHidden || justIn ? null : next;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);
@@ -94,6 +143,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       row={{
         "data-intent-of": uid,
         ...along(uid),
+        "data-deed": deed ?? undefined,
         "data-nothing": intent?.nothing ?? undefined,
         "aria-label": said,
         // While aiming, or with a card raised, pressing a chip plays on its enemy; aiming, pointing at it moves the aim (SPEC §6.2); the plate is the
@@ -103,7 +153,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
       acts={aimKey !== undefined}
-      tail={!justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : undefined}
+      tail={stops === null && ahead === null ? undefined : <>{stops}{ahead !== null && <Ahead m={m} uid={uid} next={ahead} ctx={ctx} reduced={props.reduced} />}</>}
+      tailKey={`${stops === null ? "" : "slot"}${ahead === null ? "" : ahead.action}`}
     />
   );
 }
@@ -127,7 +178,7 @@ function bandRects(): DOMRect[] {
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string }) {
   const { m } = props;
   const justIn = props.justIn === true;
   const chips = justIn ? nextTurnChips(props.chips) : props.chips;
@@ -138,7 +189,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
-  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : "tail|"}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
+  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
@@ -178,7 +229,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),
-        transformOrigin: "0 100%",
+        transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
         visibility: placed ? "visible" : "hidden",
         zIndex: "var(--z-live)",
         cursor: props.cursor,
@@ -193,13 +244,14 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   );
 }
 
-/**
- * Rule 54's mark at the head of a just-in row: the hat on its peg, on the first chip's left edge, with the words why on
- * hover, focus and long-press.
- */
+/** Rule 54's mark at the head of a just-in row: the arrow of a move that is next turn's, with the words why on hover, focus and long-press. */
 function JustInMark(props: { readonly u: number; readonly reduced: boolean; readonly presses: boolean }) {
   const tip = useTip(JUST_IN_TIP, { reduced: props.reduced, holderClicks: props.presses });
-  return <MarkChip family="board" sym="justIn" label={`${JUST_IN_TIP.title}. ${JUST_IN_TIP.line}`} scale={props.u} overlap={(GAP + 6) * props.u} attrs={{ ...tip, "data-just-in-mark": "true" }} />;
+  return (
+    <span {...tip} data-just-in-mark="true" role="img" aria-label={`${JUST_IN_TIP.title}. ${JUST_IN_TIP.line}`} style={{ display: "inline-flex", alignSelf: "center" }}>
+      <Then size={26 * props.u} />
+    </span>
+  );
 }
 
 /** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54); `presses`: its row opens a panel on a click. */
@@ -207,6 +259,9 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
   const { chip: c, u } = props;
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
   const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
+  const said = `${c.sym} ${c.times ?? ""} ${c.n ?? ""}`;
+  const [shows, setShows] = useState({ said, sym: c.sym, changed: 0 });
+  if (shows.said !== said) setShows({ said, sym: c.sym, changed: shows.sym === c.sym ? shows.changed + 1 : 0 });
   const label = `${c.tip.title}. ${c.tip.line}${c.tip.math != null ? ` ${c.tip.math}` : ""}`;
   return (
     <SymChip
@@ -231,6 +286,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
       attrs={{
         ...tip,
         "data-chip-sym": c.sym,
+        "data-ticks": shows.changed === 0 ? undefined : shows.changed % 2 === 1 ? "odd" : "even",
         "data-chip-n": c.n ?? undefined,
         "data-chip-hit": c.hit?.perHit,
         "data-chip-hits": c.hit?.hits,

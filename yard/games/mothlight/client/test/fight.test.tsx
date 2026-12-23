@@ -10,7 +10,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { endingOf } from "../fight.tsx";
+import { endingOf, laysBack, roomFor } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -40,16 +40,16 @@ it("gives each of its pages a name of its own", () => {
 
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { state, html, obs, enc } = fight(id);
+    const { html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
     expect(html).not.toContain('data-control="end-turn"');
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-    // Where a card is wide enough for its words, a rule's word on it explains itself.
-    expect(renderState(client, state, [1728, 934])).toContain('data-keyword="Burn"');
   }
+  // Where a card is wide enough for its words, a rule's word on it explains itself.
+  expect(renderState(client, play(room(["kiln", "kiln", "fold", "beam", "dust"]), "play:1"), [1728, 934])).toContain('data-keyword="Burn"');
 });
 
 it("counts a known top card and names it in draw order", () => {
@@ -76,10 +76,10 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   expect(html).toContain(plaque);
   // In the card's own words: a count's words here were the engine's ("When catch, burnTop and gain energy equal to burnt").
   expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text.replace(" Gain 3 Flame now.", "")}"`);
-  expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
+  expect(html).toMatch(/<li>Next turn, [^<]*energy/);
   const next = endTurn(state);
   expect(next.html).toContain(plaque);
-  expect(next.html).not.toContain('data-tip="Next turn"');
+  expect(next.html).not.toContain("Next turn, ");
   expect(next.enc.energy).toBe(5);
 });
 
@@ -175,6 +175,18 @@ it("keeps saying on End turn what a card let go of leaves, while it is seen to l
   expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
   expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
   expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
+});
+
+// From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run.
+it("ends no turn by a press on words that count a card still in hand: the card is laid back, and End turn says what is", () => {
+  const state = room(["fold", "fold", "salt"]), obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], enc = encounterOf(obs)!;
+  const press = (goes: string[]) => {
+    const did: string[] = [], says = endingOf(m, enc, goes);
+    laysBack(says, () => did.push("laid back"))({ preventDefault: () => did.push("no press"), stopPropagation: () => did.push("no turn ended") } as never);
+    return did;
+  };
+  expect(press(["play:1"])).toEqual(["no press", "no turn ended", "laid back"]);
+  expect(press([])).toEqual([]);
 });
 
 // From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
@@ -389,4 +401,13 @@ it("in the dark the first hand shows the place of the card it is short of, until
   expect(shows(play(dark, "play:1"))).toBe(false);
   expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
   expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
+});
+
+// 2026-12-23: "1 Now" stood by the hand and said nothing of what. The lines themselves do, as many as the page has rows for.
+it("says what is still to come in its own words, and how many more there are where they have no room", () => {
+  const short = "Your next card happens twice", long = "Next turn, deal 7 damage to every foe for each card you play this turn";
+  expect(roomFor([short, short, short])).toEqual([[short, short, short], []]);
+  expect(roomFor([long])).toEqual([[long], []]);
+  expect(roomFor([short, long, short])).toEqual([[short], [long, short]]);
+  expect(roomFor([short, short, short, short])).toEqual([[short, short], [short, short]]);
 });

@@ -36,19 +36,20 @@ import { cardLineOf } from "../../mechanics/line/data.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
+import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, nextShort, offWords } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
-import { boardAt } from "../spot-board.tsx";
+import { besideBoard, boardAt, stands } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
-import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
+import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -205,6 +206,18 @@ describe("the words of the line and the turn", () => {
     const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 1 })));
     expect(m).toContain(`0 → ${after.run.hp}`);
   });
+  // The Mac, 2026-12-23, from a still: three soldiers show 6 each, two of them fall down the stairs, and RIDE ON said 8.
+  it("RIDE ON says what they close in with beside its own sign, so that the hits it shows are the hits they show", () => {
+    const s = troopers();
+    const turn = turnOf(s)!;
+    const ride = turn.ends.find((e) => e.kind === "ride")!;
+    const front = ride.after!.takes - ride.after!.closes!;
+    expect(ride.after!.closes).toBe(2);
+    const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
+    expect(m).toContain(`−${front}`);
+    expect(m).toContain("−2");
+    expect(m).not.toContain(`−${ride.after!.takes}`);
+  });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
@@ -229,18 +242,12 @@ describe("the pages between fights", () => {
   });
 
   // First-timer 4: at the first offer nobody on the screen was named, and the gods' line had no speaker.
-  it("name the stash's two people when pointed at, and say who makes the offer", () => {
-    const m = unescape(page(storeOf(frame("stash"))));
-    const people = tagsWith(m, "data-person");
-    expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
-    expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
-    // T7 r5 (unit pages; LN629: Velvet is a woman in every word): her tooltip said "He sells the dark gods' gifts".
-    expect(people.find((p) => p.value === "villain")!.tag).toMatch(/data-tip-line="She sells/);
-    // Her shadow lies on the flags bigger than she is (story 7.5; packet 5).
-    expect(m).toContain('data-shadow-of="villain"');
+  it("name whose cart the first parts lie on when pointed at, and say who makes the offer where it is made", () => {
+    const people = tagsWith(unescape(page(storeOf(frame("stash")))), "data-person");
+    expect(people.map((p) => p.value)).toEqual(["mentor"]);
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
-    expect(tagsWith(m, "data-gods")).toHaveLength(1);
+    expect(tagsWith(unescape(page(storeOf(frame("run-offer")))), "data-gods")).toHaveLength(1);
   });
 
   // First-timer 12: the card reward had no title, and the fight's coin came with no word.
@@ -250,16 +257,6 @@ describe("the pages between fights", () => {
     const draw = (model: Model) => words(wrap(store, createElement(client.views.reward, { model, send: () => undefined, box: box1024 })));
     expect(draw({ ...m, won: 15 })).toContain("Fight won +15");
     expect(draw({ ...m, won: null })).not.toContain("Fight won");
-  });
-
-  // Screen 10: the map's key showed one party's face beside Fight, and the act's map wore others it did not show.
-  it("show every party face the act's fights wear beside the key's Fight", () => {
-    const run = page(storeOf(frame("run")));
-    const at = run.indexOf('data-region="map-key"');
-    const key = tagsWith(run.slice(at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-"));
-    const onMap = new Set(tagsWith(run.slice(0, at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-")));
-    expect(key.length).toBeGreaterThan(1);
-    for (const f of key) expect(onMap.has(f), f).toBe(true);
   });
 });
 
@@ -304,6 +301,9 @@ describe("the replay of their turn", () => {
     const uids = enc.enemies.map((e) => e.uid as number);
     expect(laidFoes({ obs: newest, shown, view: v([...uids, 99]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 99]);
     expect(laidFoes({ obs: newest, shown, view: v(uids) })!.enemies.map((e) => e.uid)).toEqual(uids);
+    // The Pay Wagon's men are called to stand before it, and came in behind it till the turn was over (2026-12-23).
+    const before = [...uids.slice(0, -1), 99, uids.at(-1)!];
+    expect(laidFoes({ obs: newest, shown, view: v(before) })!.enemies.map((e) => e.uid)).toEqual(before);
   });
 
   // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
@@ -318,6 +318,33 @@ describe("the replay of their turn", () => {
     expect(came.foes.map((f) => f.uid)).toEqual([2, 3, 99]);
   });
 
+  // Regression (2026-12-23): the click that lands the line spends it on the page at once, and the chalk went plain for the
+  // second between that click and the trick being struck.
+  it("keeps the thing's chalk awake from the click until the trick is struck", () => {
+    const open = { state: "open", on: [], things: { pots: 0 } } as const, done = { state: "done", on: [], things: { pots: 1 } } as const;
+    const ready = { trick: open, next: open, lit: true, was: true, struck: false } as const;
+    expect(stands(ready)).toBe("lit");
+    // Her landing is being shown: her line is empty by then, and the page's trick is still to come.
+    expect(stands({ ...ready, next: done, lit: false })).toBe("lit");
+    expect(stands({ ...ready, next: null, lit: false })).toBe("lit");
+    expect(stands({ ...ready, trick: done, next: done, lit: false, struck: true })).toBe("done");
+    // One that is done again and again is open afterwards too.
+    expect(stands({ ...ready, next: { ...open, on: [2] }, lit: false })).toBe("lit");
+    expect(stands({ ...ready, next: { ...open, on: [2] }, lit: false, struck: true })).toBe("plain");
+    // A line that would not have done it wakes nothing, nor one that was landed where it does not.
+    expect(stands({ ...ready, next: done, lit: false, was: false })).toBe("plain");
+    expect(stands({ ...ready, lit: false })).toBe("plain");
+    expect(stands({ ...ready, next: { ...open, state: "gone" }, lit: false })).toBe("plain");
+  });
+
+  /** The Receiver just out of Velvet. */
+  const lastBoss = (() => {
+    const at = edit(game, unhurt(fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 4 })), (es) => {
+      es.enc.enemies.splice(1);
+      es.enc.enemies[0]!.hp = 1;
+    });
+    return endTurn(game, tricksFor(at, [[5, "flip"]]), `land:${encounterOf(engine.observe(at))!.enemies[0]!.uid}`).state;
+  })();
   // A knight reaches the top of the stage, and the place's sentence hung over the move he shows (2026-12-23).
   it("hangs the place's sentence clear of a move that stands at the top of the stage", () => {
     for (const box of [boxOf(1728, 934), box1024]) {
@@ -330,6 +357,52 @@ describe("the replay of their turn", () => {
         for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
         expect(at.x, key).toBeGreaterThan(0);
       }
+      // On a narrow page the last boss stands near her, with no room for it between him and the page's edge: it hung over his head and his move (2026-12-23).
+      const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
+      const by = boardAt(box.size.w, false, boss);
+      for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
+      expect(by.x).toBeGreaterThan(0);
+      expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
+    }
+  });
+
+  // Regression (2026-12-23, a fresh player on Hard): The Field Kitchen's sentence took a second line, over what the
+  // Greedygut left there alone was about to do.
+  it("hangs a sentence of two lines clear of a move that stands under one line's foot", () => {
+    const s = fightOf(game, fight("a2-pots"), STARTER, { seed: SEED, act: 2 } as never);
+    const alone = edit(game, s, (es) => void es.enc.enemies.splice(0, es.enc.enemies.length - 1));
+    const o = engine.observe(alone);
+    const says = mechOf(o)!.line!.spot.trick!.says;
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const foes = layoutFor(box, encounterOf(o)!).foes;
+      const at = boardAt(box.size.w, false, foes, says);
+      const foot = 46 + 24 * Math.ceil((says.length * 9.7) / (at.w - 34));
+      for (const f of foes.filter((x) => x.intent.y < foot)) expect(at.x + at.w).toBeLessThan(f.intent.x - 60);
+    }
+  });
+
+  // Regression (2026-12-23, a stranger at 1024 by 768): who is next in lay over the end of the sign, and hid what the trick pays.
+  it("says who is next in by number where their names have no room beside the place's sign", () => {
+    const shortAt = (key: string, box: (typeof box1024)): boolean => {
+      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act: 3 } as never));
+      const { line } = mechOf(o)!;
+      const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
+      return nextShort(line, room, low);
+    };
+    // The Lost's sentence is short enough to leave them room on the narrow page too.
+    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", false]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
+  });
+
+  // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
+  it("stands who is across a gap apart from the others, with the rope's sign on him", () => {
+    const o = engine.observe(fightOf(game, fight("a2-gap"), STARTER, { seed: SEED, act: 2 } as never));
+    const enc = encounterOf(o)!;
+    const laid = foesLaid(enc);
+    expect(laid.map((f) => f.apart === true)).toEqual([false, false, true]);
+    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "roped"))).toEqual([false, false, true]);
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const [a, b, c] = layoutFor(box, enc).foes.map((f) => f.feet.x);
+      expect(c! - b!).toBeGreaterThan((b! - a!) * 1.2);
     }
   });
 

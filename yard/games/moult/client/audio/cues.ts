@@ -10,12 +10,12 @@ import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../pa
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
 import type { Coming } from "../stage/told.ts";
-import { CATCH_MS, COMES, GREAT as COMES_GREAT, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow, pitOf } from "../stage/told.ts";
+import { CATCH_MS, COMES, GREAT as COMES_GREAT, HANGS, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow, pitOf } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { COIN, CUTS, DEALS, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { CUTS, PEARL, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS, WRITES, pearlsSeen } from "../pages/times.ts";
 import { isCut, sideMs } from "../pages/more.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
@@ -168,7 +168,9 @@ function shell(e: Event<"block">, within: Within, at: At): Ask[] {
   const hers = e.unit.unit === "player";
   // What she walks in with is laid on her from the feet up.
   if (e.delta > 0 && hers && fightOf(at.before) === null && at.level !== "off") return [{ sound: "shell.climbs" }];
-  if (e.delta > 0) return [{ sound: "shell.on", rate: hers ? semitones(held(4 - e.after / 5, -5, 4)) : 0.8, gain: hers ? 0 : -5 }];
+  if (e.delta > 0) return [{ sound: "shell.on", rate: hers ? semitones(held(4 - e.after / 5, -5, 4)) : 0.8, gain: hers ? 0 : -5, after: hers && at.level !== "off" && inside(within, "endTurn") !== null && (viewOf(fightOf(at.before))?.hung ?? 0) > 0 ? HANGS.down : 0 }];
+  // Taken off whole and hung on its nail (stage/told.ts).
+  if (hers && e.after === 0 && at.level !== "off" && (viewOf(fightOf(at.obs))?.hung ?? 0) > (viewOf(fightOf(at.before))?.hung ?? 0)) return [{ sound: "cast.stands", after: HANGS.up - 60, gain: -4 }];
   if (e.after > 0 || inside(within, "enemyTurn") === null) return [];
   if (hers) return [{ sound: "shell.breaks", rate: semitones(held(6 - 0.45 * -e.delta, -10, 5)), dip: 5 }];
   return [{ sound: "shell.breaks", rate: 1.2, gain: -6 }];
@@ -292,25 +294,19 @@ const tierOf = (at: At): string | null => {
 /** From the page's turning, as a fight ends, to what the run is told it has won, ms (beats.tsx: the cut, and the shell's own hold on it). */
 const TURNED_MS = 300;
 /**
- * Gold goes one coin after another, as many as are seen (pages/goes.tsx), and what is more than six of them in a handful. What a
- * won fight pays is heard as each comes to the purse.
+ * Pearls go one after another, each that is seen by itself (pages/goes.tsx), and what is over those in a handful after them.
+ * What a won fight pays is heard as each comes to the purse.
  */
-function coins(delta: number, won: boolean): Ask[] {
-  if (delta === 0) return [];
-  const n = held(Math.round(Math.abs(delta) / 6), 1, COIN.most), first = won ? COIN.after + COIN.goes - TURNED_MS : 0;
-  const out = Array.from({ length: n }, (_, k): Ask => ({ sound: delta > 0 ? "gold.coin" : "gold.paid", after: first + COIN.apart * k, rate: semitones((k * 5) % 7 / 3), gain: -0.6 * k }));
-  return Math.abs(delta) / 6 > COIN.most + 1 ? [...out, { sound: "gold.handful", after: first + COIN.apart * n, gain: delta > 0 ? 0 : -4 }] : out;
+function pearls(delta: number, won: boolean): Ask[] {
+  const n = pearlsSeen(delta), rest = Math.abs(delta) - n, first = won ? PEARL.after + PEARL.goes - TURNED_MS : 0;
+  const out = Array.from({ length: n }, (_, k): Ask => ({ sound: delta > 0 ? "pearl.in" : "pearl.paid", after: first + PEARL.apart * k, rate: semitones((k * 5) % 7 / 3), gain: -0.6 * k }));
+  // One or two more are hardly a handful.
+  return rest > 0 ? [...out, { sound: "pearl.handful", after: first + PEARL.apart * n, gain: (delta > 0 ? 0 : -4) - (rest < 3 ? 5 : 0) }] : out;
 }
-/** The cards a won fight leaves are dealt (pages/style.ts), each heard as it lies. */
-const deals = (at: At): Ask[] => {
-  const s = at.obs?.screen, n = s?.view === "reward" && s.choice.choice === "card" ? Math.min(4, s.choice.options.length) : 0;
-  return Array.from({ length: n }, (_, k): Ask => ({ sound: "card.dealt", after: DEALS.after + DEALS.apart * k + Math.round(DEALS.comes * 0.7), rate: semitones(-k), gain: -k }));
-};
-
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
 /** The knife through a card (pages/cut.ts), and the leaf that falls. */
-const cutOff = (after: number): Ask[] => [{ sound: "card.cut", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
+const DROPS: Ask = { sound: "card.drop", after: CUTS.cut + 40, gain: 5 }, cutOff = (after: number): Ask[] => [{ sound: "card.cut", after }, { ...DROPS, after: after + DROPS.after! }];
 /**
  * An answer at an event is seen being paid (pages/trade.ts), and each thing of it is heard as it is there: `into` ms into its
  * sound. What falls and is gone is heard as it falls.
@@ -338,8 +334,8 @@ function traded({ pays, gets }: CameAt): Ask[] {
   const paid = sideMs({ pays }, "pays");
   const one = (x: Told, side: "pays" | "gets", there: number): Ask[] => {
     if (x.glyph === "gold") {
-      const n = x.n ?? 0, sound = side === "pays" ? "gold.paid" : "gold.coin";
-      return n <= 0 ? [] : [{ sound, after: there }, ...(n > 36 ? [{ sound: "gold.handful", after: there + 20, gain: side === "pays" ? -4 : 0 } as const] : n > 12 ? [{ sound, after: there + 55, rate: 1.15, gain: -1 } as const] : [])];
+      const n = x.n ?? 0, sound = side === "pays" ? "pearl.paid" : "pearl.in";
+      return n <= 0 ? [] : [{ sound, after: there }, ...(n > 7 ? [{ sound: "pearl.handful", after: there + 20, gain: side === "pays" ? -4 : 0 } as const] : n > 2 ? [{ sound, after: there + 55, rate: 1.15, gain: -1 } as const] : [])];
     }
     // There was nothing of the kind to take or give.
     if (["upgrade", "remove", "card", "relic", "jar"].includes(x.glyph) && x.card === undefined && x.cards === undefined && x.relic === undefined && x.jar === undefined) return [];
@@ -410,16 +406,16 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "shuffled": return [{ sound: "card.shuffle", gain: e.from === "deck" ? -5 : 0 }];
     case "cardGained": {
       if (!kept(within, at)) return [{ sound: isJunk(e.def) ? "card.bad" : "card.gain" }];
-      // Taken off the page: the others drop, and it lies in the deck when it is seen to come there.
-      const s = at.before?.screen, left = s?.view === "reward" && s.choice.choice === "card" ? Math.min(3, s.choice.options.length - 1) : 0;
-      return [{ sound: "card.up" }, ...Array.from({ length: left }, (_, k): Ask => ({ sound: "card.drop", after: 60 + 55 * k, rate: semitones(-2 * k), gain: -2 - k })), { sound: "card.gain", after: TAKES_MS.goes - 150 }];
+      // Taken after a fight: the pen writes it into her entry, and gold is laid in the initial of a rare one.
+      const s = at.before?.screen, of = s?.view === "reward" && s.choice.choice === "card" ? s.choice.options.find((x) => x.card === e.def) : undefined;
+      return of === undefined ? [{ sound: "card.up" }, { sound: "card.gain", after: TAKES_MS.goes - 150 }] : [{ sound: "pen", rate: 1.08 }, ...(of.rarity === "rare" ? [{ sound: "gilt", after: WRITES.pen } as const] : [])];
     }
     // One out of a fight's litter is heard as it comes to its place on the page after it (pages/goes.tsx `useJars`).
     case "favor": return e.how === "owed" && at.level !== "off" && fightOf(at.before) !== null && at.obs?.screen.view === "reward" ? [] : e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
     case "cardUpgraded": return [{ sound: "card.better" }];
-    case "cardRemoved": return at.before?.screen.view === "fence" ? cutOff(0) : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
+    case "cardRemoved": return at.before?.screen.view === "fence" ? [{ sound: "pen.strikes" }, DROPS] : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
-    case "gold": return overHim(at) ? [] : coins(e.delta, inside(within, "encounterEnd") !== null);
+    case "gold": return overHim(at) ? [] : pearls(e.delta, inside(within, "encounterEnd") !== null);
     case "mech": return own(e, within, at);
     case "arrived": {
       const foe = foeOf(e.def);
@@ -439,7 +435,6 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     }
     // In the Ant-lion's pit she goes down with the sand as her turn begins (stage/told.ts `inPit`).
     case "turnStarted": return at.level !== "off" && (pitOf(fightOf(at.obs)?.enemies ?? []) ?? 0) > (pitOf(fightOf(at.before)?.enemies ?? []) ?? 0) ? [{ sound: "sand.slips" }] : [];
-    case "encounterEnded": return e.result === "victory" ? deals(at) : [];
     case "encounterStarted": return [...(tierOf(at) === "boss" && at.level !== "off" ? [] : [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 } as const]), ...walkOn(at)];
     // The last of it is a man on a floor, and then pictures; and if she died, that has been heard.
     case "runEnded": return (e.result === "won" ? overHim(at) : died(at)) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
@@ -462,6 +457,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.t === "event") {
     const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
     if (gone(e, cue.within, at) || tradeIn(inside(cue.within, "day"), at) !== null) return [];
+    // The rest of a card stops in the shell it has broken (beats.tsx): of that nothing is seen.
+    if (e.e === "hit" && seen.length === 0) return [];
     const own = (move: string): boolean => seen.some((b) => b.beat === "own" && b.move === move);
     // The blow that ends her is the worst there is, however little she had left.
     const ends = own("dies"), told = ofEvent(e, cue.within, at);
@@ -470,12 +467,12 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     if (e.e === "cardUpgraded" && seen.some((b) => b.beat === "hold")) return REWRITTEN;
     const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
-    return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
+    return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "hold") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
   if (cue.t !== "block") return [];
-  // From a boss's prize to the cards he leaves a leaf turns too, and they are dealt.
+  // From a boss's prize to the cards he leaves a leaf turns too.
   const [was, is] = [at.before?.screen, at.obs?.screen];
-  if (cue.edge === "end" && cue.block.block === "reward" && was?.view === "reward" && is?.view === "reward" && was.choice.choice !== is.choice.choice) return [{ sound: "page" }, ...deals(at)];
+  if (cue.edge === "end" && cue.block.block === "reward" && was?.view === "reward" && is?.view === "reward" && was.choice.choice !== is.choice.choice) return [{ sound: "page" }];
   if (cue.edge !== "start") return [];
   const { block } = cue.block;
   if (block === "play") {

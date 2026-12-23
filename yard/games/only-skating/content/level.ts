@@ -16,20 +16,24 @@ export type Rank = "plain" | "elite" | "boss";
 /**
  * By act and by who it is: a foe's health and its hits times these.
  *
- * On Hard a strong deck should pay for an ordinary fight of Acts 2 and 3 (8 to 10 health in Act 2) and stand in it three
- * or four turns; the hard fights and bosses ask their question by what they do ("getsUp", "aim", "fat", "seen" in
- * mechanics/line). A run without a risk in it should reach Act 3 a little too weak, so Act 3 ends more runs than Act 2.
- * Its hard fights and its boss are three rooms one after another (act3.ts `LATER3`), so one of them has less health than a
- * foe who stands alone would. The undercity's foes hit half as hard again as Act 1's others by their own numbers (act1.ts).
+ * Set for Hard on 2026-12-23 as one thing with the rules that meet a strong deck and spare a weak one: several rooms, each
+ * cleared by a landing of its own; whoever steps in swings as he comes; and what stayed in the line lands only behind a
+ * card. So the hits here are low and the rooms many. What is wanted, what stands and what was tried: docs/yard/only-skating/level.md.
  *
- * Read a change with `players/rows.ts`: of 100 runs `careful` wins 45 to 60, `giftless` (a strong person's habits, and no
- * gift taken) 35 to 45, and cards taken at random well under those.
+ * Read a change with `players/rows.ts`: of 100 whole runs on Hard `careful` should win 35 to 50, a person's habits
+ * (`habits`) no more than it, and cards taken at random under 20. An ordinary fight of Act 3 costs a good deck 5 to 10
+ * health and three to five turns, a hard one 10 to 20, an act's last 15 to 30 and five turns or more.
  */
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
-  2: { plain: { hp: 4, hit: 2.1 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 6.5, hit: 1.9 } },
-  3: { plain: { hp: 6.2, hit: 2.4 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 3.4 } },
+  2: { plain: { hp: 4, hit: 1.7 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 5, hit: 1.6 } },
+  3: { plain: { hp: 6.2, hit: 1.5 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 2.4 } },
 };
+/**
+ * What whoever steps into a cleared room of Act 3 hits for as he does (act3.ts), of his first hit. A deck that clears a
+ * room each turn meets hardly any other blow; a slow one meets every foe's own turns as well, and those are the ones kept low.
+ */
+export const STEPS_IN = 1.3;
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
 /**
@@ -37,11 +41,13 @@ const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "el
  * `hardSays`). The Bailiffs and the Last Park's foes are the same on both.
  *
  * Set so a newcomer reaches Act 2 on a first or second try (2026-12-22, a look at the game that found Regular was Hard
- * without a Pebble). A simulated one, who plays any card she can, now and then stops short, takes any card and any road,
- * and lands on the weakest foe seven turns in ten, else rides, reached Act 2 in 140 of 200 first runs here and in 7 of
- * 200 at Hard's numbers; one who never stops short and lands four in five, in 187 and 41.
+ * without a Pebble). A simulated one plays any card she can, now and then stops short, takes any card and any road, and
+ * lands on the weakest foe seven turns in ten, else rides; a steadier one never stops short and lands four in five. Of 200
+ * first runs they reached Act 2 in 140 and 187 at 60 in 100 of the hits, before Act 1's places asked anything of their own,
+ * and in 73 and 159 with them (2026-12-23). So the hits came down to half: 95 and 171. A third of the others end in the
+ * undercity, which is meant to be the hardest road there is; of those who leave it alone 107 of 119 steady ones get through.
  */
-export const REGULAR: ActLevel = { hp: 0.65, hit: 0.6 };
+export const REGULAR: ActLevel = { hp: 0.65, hit: 0.5 };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 

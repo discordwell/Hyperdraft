@@ -31,7 +31,7 @@ import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
 import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
-import { DOUBLES } from "./gods.ts";
+import { doubles } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
 import type { ParkLevel } from "./park-level.ts";
@@ -60,7 +60,7 @@ const receiver = (at: ParkLevel): Foe => ({
   hp: at.parts[0],
   habit: INTEREST,
   parts: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
-  traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
+  traits: [{ id: "collects", name: "Collector", says: `Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears.` }],
   cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hooks", "hook", hits(at.hooks, 2), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect"))],
 });
 
@@ -71,7 +71,8 @@ function bySetting(make: (at: ParkLevel) => EnemyDef): EnemyDef {
     const { effect } = whole.pattern.actions[i]!;
     return JSON.stringify(a.effect) === JSON.stringify(effect) ? a : { ...a, hardEffect: effect };
   }) as unknown as NonEmpty<ActionDef>;
-  return { ...easy, ...(whole.hp === easy.hp ? {} : { hardBaseHp: whole.hp }), pattern: { ...easy.pattern, actions } };
+  const traits = easy.traits?.map((t, i) => (t.says === whole.traits![i]!.says ? t : { ...t, hardSays: whole.traits![i]!.says }));
+  return { ...easy, ...(whole.hp === easy.hp ? {} : { hardBaseHp: whole.hp }), pattern: { ...easy.pattern, actions }, ...(traits === undefined ? {} : { traits }) };
 }
 
 /** A rails' Bailiff (LN633): the park's health and first hook; the debt doubles the hook each turn he stands. */
@@ -79,7 +80,7 @@ const RAILS: Foe = {
   name: "Bailiff on the Rails",
   hp: DEBT_TUNING.park.hp,
   cycle: [move("Hook", "hook", hit(DEBT_TUNING.park.hit))],
-  traits: [{ id: "on_account", name: "On Velvet's Account", says: DOUBLES }],
+  traits: [{ id: "on_account", name: "On Velvet's Account", says: doubles(null) }],
 };
 
 /** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */

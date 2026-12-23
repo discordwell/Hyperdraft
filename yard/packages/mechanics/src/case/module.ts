@@ -3,8 +3,9 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, EnemyUid, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { symbolGoalOf } from "./place.ts";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -104,9 +105,9 @@ export function spendOptions(es: EncSim, all = false): string[] {
 }
 
 /** The spend in a payload, its uids ascending (the spend is a set, rule 27), or null when the payload is not a spend. */
-function spendOf(payload: string): { readonly spend: CardUid[]; readonly optionalFirst: boolean } | null {
+function spendOf(payload: string): { readonly spend: CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo } | null {
   const p = parseSpendPayload(payload);
-  return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
+  return p === null ? null : { ...p, spend: [...p.spend].sort((a, b) => a - b) };
 }
 
 /** A word reaches the room's rule. What comes of it may have sent somebody off, so the fight settles: with nobody left the room is cleared (rule 180). */
@@ -230,7 +231,7 @@ export const caseModule: Mechanic = {
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
-      const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
+      const symbols = endTurnSpend(es, p.spend, p.optionalFirst, p.sent);
       if (es.enc.outcome !== null) return;
       // What the spend itself changed of the rule's is in what each is given.
       ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
@@ -260,11 +261,13 @@ export const caseModule: Mechanic = {
     menu: spendMenu,
     problem: (es, payload) => {
       const p = spendOf(payload);
-      if (p === null) return `"${payload}" is not a spend: card uids joined by commas, ":opt" for the optional step first`;
+      if (p === null) return `"${payload}" is not a spend: card uids joined by commas, each with "@" and the step it is put on if you say so, ":opt" for the optional step first`;
       // One key for one spend (X4b): a spend is a set (rule 27), written in ascending uids, as the menu lists it.
-      const key = spendPayload(p.spend, p.optionalFirst);
+      const key = spendPayload(p.spend, p.optionalFirst, p.sent);
       if (key !== payload) return `write the spend's cards in ascending order: ${key}`;
-      return spendMenu(es).includes(key) ? null : "that spend is not legal now (rules 9, 22, 23, 42)";
+      if (!spendMenu(es).includes(spendPayload(p.spend, p.optionalFirst))) return "that spend is not legal now (rules 9, 22, 23, 42)";
+      // The menu lists no cards put on a step: which of two open steps a card goes to is the player's to say, not a move of its own.
+      return Object.values(p.sent).every((to) => openSteps(es.enc.progress).some((s) => s.key === to && symbolGoalOf(s.def) !== null)) ? null : "that step takes no symbols now";
     },
     name: (payload, card) => {
       const p = spendOf(payload);

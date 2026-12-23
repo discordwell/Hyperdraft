@@ -5,8 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardUid } from "@yard/core";
-import { AIM_LIFT, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
+import { answerKey } from "../../src/encounter/answer.ts";
+import { AIM_LIFT, dragOf, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
+import { raisedPlayOn } from "../../src/encounter/targeting.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { cellar, enc, frameAt, s1, uidOf } from "./helpers.ts";
@@ -29,7 +31,7 @@ describe("dragging a card", () => {
     expect(hitTest(m, jab, stage.x, stage.y)).toEqual({ zone: "play", target: null });
     const clip = center(m.layout.clip);
     expect(hitTest(m, jab, clip.x, m.layout.clip.y + 20).zone).toBe("spend");
-    expect(hitTest(m, jab, clip.x, m.layout.caseBand.y + 20).zone).toBe("spend");
+    expect(hitTest(m, jab, m.layout.band.x + 20, m.layout.caseBand.y + 20).zone).toBe("spend");
     const end = center(m.layout.endTurn);
     expect(hitTest(m, jab, end.x, end.y)).toEqual({ zone: null, target: null });
   });
@@ -47,21 +49,80 @@ describe("dragging a card", () => {
     expect(enc(store).block).toBe(5);
   });
 
+  // Regression (a player, 2026-12-23): with two steps side by side a wild went to the one the Man at the Switch was about
+  // to wipe, wherever it was let go, and a pitched card dragged out of its slot sprang back into it.
+  it("puts a card on the step it is let go on, and takes it out of its slot when it is dragged off", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "glass_plates" as never, { cards: Array<string>(12).fill("weed_out") }));
+    const m = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const uid = enc(store).hand.find((h) => h.symbols.includes("wild"))!.uid as CardUid;
+    const goes = () => {
+      const { spend, optionalFirst, sent } = store.getSnapshot().staging;
+      return store.currentSession()!.plan(spend, optionalFirst, sent)!.landing.steps.filter((x) => x.adds > 0).map((x) => x.step);
+    };
+    const held = { uid, x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1 };
+    const over = (stepKey: string) => ({ ...held, ...placeTakes(m(), uid, { stepKey }) });
+    expect(drop(store, m(), { ...held, from: "hand", zone: "spend", target: null })).toBe("staged");
+    expect(goes()).toEqual(["develop_the_plate"]);
+    expect(drop(store, m(), { ...over("keep_them_off_the_line"), from: "clip" })).toBe("staged");
+    expect(goes()).toEqual(["keep_them_off_the_line"]);
+    expect(drop(store, m(), { ...held, from: "clip", zone: null, target: null })).toBe("returned");
+    expect(store.getSnapshot().staging).toEqual({ spend: [], optionalFirst: false, sent: {} });
+    expect(drop(store, m(), { ...over("keep_them_off_the_line"), from: "hand" })).toBe("staged");
+    expect(goes()).toEqual(["keep_them_off_the_line"]);
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    store.timeline.finish();
+    expect(enc(store).beats[0]!.steps.map((x) => x.placed)).toEqual([0, 1]);
+  });
+
+  it("says why a card was refused until the next one is taken up", () => {
+    const { store } = s1();
+    const [duck, jab] = [uidOf(store, "Duck"), uidOf(store, "Jab")];
+    store.select(duck);
+    store.refuse("You cannot play this now.");
+    expect(store.getSnapshot().status).toBe("You cannot play this now.");
+    store.select(jab);
+    expect(store.getSnapshot().status).toBeNull();
+    store.refuse("You cannot play this now.");
+    store.carries();
+    expect(store.getSnapshot().status).toBeNull();
+  });
+
   // Regression (a player, 2026-12-23): in the Wake a Jab let go on the place that asks for lips was played at the mourner, for 6.
   it("sends a card home from a place it does not fit, a mourner's or a step's", () => {
     const { store } = testStore();
-    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never));
+    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never, { cards: ["jab"] }));
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const home = { zone: null, target: null };
     const asks = enc(store).enemies.map((e) => ({ uid: e.uid, symbol: e.answer!.symbol! }));
     expect(asks.map((a) => a.symbol)).toEqual(["lips", "lens", "book", "boot", "key"]);
+    const open = enc(store).beats[0]!.steps[0]!.key;
     const steps = { sign_your_own_book: ["lens", "book"], serve_the_papers: ["boot", "lips"] };
     for (const card of enc(store).hand) {
       const fits = (...asked: readonly string[]) => card.symbols.some((x) => asked.includes(x));
       const at = (place: Parameters<typeof placeTakes>[2]) => placeTakes(m, card.uid as CardUid, place);
       for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
-      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null } : home);
+      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null, ...(stepKey === open ? { step: stepKey } : {}) } : home);
     }
+  });
+
+  // Regression (a player, 2026-12-23): a wild let go on the man who waited for a lens was played as Block.
+  it("is a man's answer when it is brought to him, where he waits for its symbol and it aims at nobody", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_undertaker" as never, { cards: ["duck", "spit_on_your_hands"] }));
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const crale = enc(store).enemies.findIndex((e) => e.answer?.symbol === "key");
+    const at = (i: number, card: string) => { const uid = uidOf(store, card); const p = center(m.layout.enemySlots[i]!); return hitTest(m, m.playsOf(uid), p.x, p.y, uid as CardUid); };
+    const [he, other] = [enc(store).enemies[crale]!.uid, enc(store).enemies.findIndex((e) => e.answer === undefined)];
+    expect(at(crale, "Duck")).toEqual({ zone: "answer", target: he });
+    expect(at(other, "Duck")).toEqual({ zone: "play", target: null });
+    // A blow is for his chin, whatever it shows: his slot takes it for the other.
+    expect(at(crale, "Spit on Your Hands")).toEqual({ zone: "play", target: he });
+    const duck = uidOf(store, "Duck");
+    expect(raisedPlayOn(m, { selected: duck, aiming: null }, he)).toBe(answerKey(he, duck as CardUid));
+    // With his move come to nothing there is nothing to stop.
+    const idle = { ...m, idle: new Set([he as number]) };
+    expect(hitTest(idle, idle.playsOf(duck), center(m.layout.enemySlots[crale]!).x, center(m.layout.enemySlots[crale]!).y, duck as CardUid)).toEqual({ zone: "play", target: null });
   });
 
   it("asks for a target when the card has several and none is under it", () => {
@@ -94,5 +155,24 @@ describe("dragging a card", () => {
     const p = center(m.extras[0]!.box);
     const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, k: 1, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
     expect(drop(store, m, s)).toBe("played");
+  });
+});
+
+// Regression (2026-12-23, played through on a loaded machine: "Rye for Low Blow"): the hand closed up between the press and
+// the release, or a card came in under the pointer, and the card beside the one pressed was played.
+describe("a press on a card of the hand", () => {
+  it("is that card's or nobody's, however the hand moves until it is let go", () => {
+    const { store } = s1();
+    const drag = dragOf(store);
+    const [a, b] = enc(store).hand.map((h) => h.uid) as [CardUid, CardUid];
+    drag.press(a, true);
+    expect([drag.meant(a), drag.meant(b)]).toEqual([true, false]);
+    drag.released();
+    // One still on its way to its place takes no press for its neighbour, nor does that one.
+    drag.press(b, false);
+    expect([drag.meant(a), drag.meant(b)]).toEqual([false, false]);
+    drag.released();
+    // A key's press on a card has no pointer.
+    expect(drag.meant(b)).toBe(true);
   });
 });

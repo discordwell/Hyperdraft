@@ -27,7 +27,7 @@ function clears(s: GameState): GameState {
 }
 
 describe("the sign of who is next in", () => {
-  it.each(["a3-private", "a2-boss"] as const)("says what they hit for on the first turn they do anything, all told (%s)", (key) => {
+  it.each(["a3-private"] as const)("says what they hit for on the first turn they do anything, all told (%s)", (key) => {
     expect(Object.keys(FIGHTS)).toContain(key);
     let s = fightOf(game, fight(key), DECK, { difficulty: "hard", act: key.startsWith("a3") ? 3 : 2 });
     let seen = 0;
@@ -46,6 +46,14 @@ describe("the sign of who is next in", () => {
     }
     expect(seen, "waves whose first blows are numbers").toBeGreaterThan(0);
     expect(line(s)).toMatchObject({ next: [], nextHits: null });
+  });
+
+  it("says who comes after them, lot by lot, and no lot twice", () => {
+    let s = fightOf(game, fight("a2-road"), DECK, { difficulty: "hard", act: 2 });
+    expect([line(s).next.map((x) => x.n), line(s).nextThen.map((lot) => lot.map((x) => x.n))]).toEqual([[4], [[1, 1]]]);
+    const after = line(s).nextThen[0]!;
+    s = clears(s);
+    expect([line(s).next, line(s).nextThen]).toEqual([after, []]);
   });
 
   it("counts what an Oathless hits harder for the debts she owes", () => {

@@ -5,7 +5,7 @@
 // sideways the roads go from left to right.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,6 +17,9 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import { promised } from "../../mechanics/things.ts";
+import { wholeOf } from "./frame.ts";
+import { whenRead } from "./whenread.ts";
+import { beast } from "./figures.tsx";
 import type { Props } from "./page.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
@@ -25,12 +28,12 @@ import { Page, Said, fieldIn, figureOf, onPhone, pageObs, roomOf, unitOf, useSti
 import type { Span } from "./routes.ts";
 import type { Bough, Point } from "./tree.tsx";
 import { Boughs, ORDER } from "./tree.tsx";
+import { Painting } from "../book/Painting.tsx";
 import type { Rect } from "./lands.tsx";
 import { Ground, LANDS } from "./lands.tsx";
 import { Walker } from "./walker.tsx";
 import { GROWS_MS } from "./times.ts";
-import { fetchStory } from "./coming.ts";
-import { fetchOyster } from "./oyster.tsx";
+import { fetchRoad } from "./coming.ts";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
 type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
@@ -41,7 +44,7 @@ const KINDS = ["fight", "hard", "event", "shop", "rest", "chest"] as const;
 
 /** How far down the page the lower edge of the boss's picture is, and how much of it lies under the first stops; and the middle of the map across it. */
 const HANGS = 206, FOOT = 134;
-const middleOf = (room: Room): number => room.w / 2 + 182 * room.u;
+const middleOf = ({ w, u }: Room): number => Math.min(w / 2 + 182 * u, w - 626 * u);
 /** Where the map is: beside the counts, or on a phone up to the boss. */
 const rectOf = ({ w, h, u, phone }: Room): Rect => (phone ? { x: 6, y: 5, w: w - 152, h: h - 10 } : { x: middleOf({ w, h, u, phone }) - 610 * u, y: 10 * u, w: 1220 * u, h: h - 24 * u });
 
@@ -163,17 +166,18 @@ export function Chart({ map, act, relics, open, room, to = null, live = false }:
   const boughs = map.paths.map(([a, b]): Bough => {
     const been = taken.includes(a) && taken[taken.indexOf(a) + 1] === b, here = a === map.at || ahead.has(a);
     const on = ahead.has(b) && here && lit.has(b) && (lit.has(a) || a === map.at);
-    return { id: `${a}>${b}`, from: spots.get(a)!, to: spots.get(b)!, as: been ? "been" : !on ? "off" : plain ? "ahead" : a === pointed ? "on" : "lit", up: map.stops.find((s) => s.id === b)!.row / map.rows };
+    return { id: `${a}>${b}`, from: spots.get(a)!, to: spots.get(b)!, as: been ? "been" : !ahead.has(b) || !here ? "gone" : !on ? "off" : plain ? "ahead" : a === pointed ? "on" : "lit", up: map.stops.find((s) => s.id === b)!.row / map.rows };
   });
   const mid = middleOf(room), root = { x: mid, y: room.h - 84 * u };
   const land = LANDS[act]!, streets = act === 2 && !phone, under = spots.get(last.id)!.y + 15 * u;
   // On a phone the first roads come in at the left; else they part at the foot of it all.
-  const first = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: phone ? { x: 17, y: spots.get(s.id)!.y } : root, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) || !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0, by: 0.94 }));
+  const first = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: phone ? { x: 17, y: spots.get(s.id)!.y } : root, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) ? "gone" : !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0, by: 0.94 }));
   // In Hasp the last streets come together in one under the boss, and one flight goes up from it.
   const top = boughs.filter((b) => streets && b.id.endsWith(`>${last.id}`)), way = [...ORDER].reverse().find((as) => top.some((b) => b.as === as));
-  const roads = [...first, ...boughs.map((b) => (top.includes(b) ? { ...b, to: { x: b.to.x, y: under }, by: 0.06 } : b)), ...(way === undefined ? [] : [{ id: "top", from: { x: mid, y: under }, to: { x: mid, y: under - 17 * u }, as: way, up: 1 }])];
+  // A stop she cannot come to has no road on to the boss: over so far, and out of the picture on a phone, it would be a hair.
+  const roads = [...first, ...boughs.filter((b) => b.as !== "gone" || !b.id.endsWith(`>${last.id}`)).map((b) => (top.includes(b) ? { ...b, to: { x: b.to.x, y: under }, by: 0.06 } : b)), ...(way === undefined ? [] : [{ id: "top", from: { x: mid, y: under }, to: { x: mid, y: under - 17 * u }, as: way, up: 1 }])];
   return (
-    <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} data-grows={growing ? "" : undefined} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
+    <div className="m-map" data-region="map" data-on={fieldIn(act)} data-form={phone ? "phone" : "desk"} data-grows={growing ? "" : undefined} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
       <Ground act={act} {...rectOf(room)} u={u} lying={phone} />
       <land.Roads roads={roads} u={phone ? 0.62 : u} w={room.w} h={room.h} lying={phone} />
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
@@ -182,7 +186,7 @@ export function Chart({ map, act, relics, open, room, to = null, live = false }:
       ))}
       <Walker at={map.at === null ? null : spots.get(map.at)!} root={phone ? { x: 35, y: room.h / 2 + 20 } : { x: mid, y: room.h - 44 * u }} to={to === null ? null : { road: `${map.at ?? "root"}>${to}`, at: spots.get(to)! }} clear={map.stops.filter((s) => s.id !== map.at).map((s) => spots.get(s.id)!)} u={phone ? 0.62 : u} />
       <aside className="m-ahead" data-tip-clear="">
-        <h1 style={phone ? undefined : { fontSize: Math.min(60, 520 / name.length) * u }}>{name}</h1>
+        <h1>{name}</h1>
         {!phone && (
           <>
             <p>{pointed !== null ? "On the roads through there:" : kept.length > 0 ? "On the roads you marked:" : map.at === null ? `On the roads up to ${theOf(last.name)}:` : "On the roads ahead:"}</p>
@@ -255,7 +259,7 @@ function paysOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { r
   if (s.kind === "hard") return { title: s.name ?? word, line: `Worse than a fight. ${hers ?? `Pays ${s.says}.`}` };
   if (s.kind === "fight") return { title: s.name ?? word, line: hers ?? `Pays ${s.says}.` };
   if (s.kind === "event") return { title: s.name ?? word, line: s.name === undefined ? "Somebody there, and a choice." : said(s.says) };
-  if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for gold, or have a card taken out of your deck." };
+  if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for pearls, or have a card taken out of your deck." };
   if (s.kind === "rest") return { title: word, line: hers ?? `${said(s.says)} One or the other.` };
   if (s.kind === "chest") return { title: word, line: "Three relics. It shuts on the first you take." };
   return { title: word, line: said(s.says) };
@@ -268,7 +272,7 @@ function Stop({ stop: s, relics, word, at, actionKey, next, up, here, marked: ma
   const tip = useTip(wordsOf(s, word, relics, act, met, on));
   const open = actionKey !== undefined;
   const attrs = {
-    "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (next ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-mark": mark ? "" : undefined,
+    "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (next ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-gone": off && !plan && !here ? "" : undefined, "data-mark": mark ? "" : undefined,
     ...(here ? { "aria-current": "location" as const } : {}),
   };
   const place: CSSProperties = { left: at.x, top: at.y, ["--up" as string]: up };
@@ -292,11 +296,11 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const pays = act === 3 ? "The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
   const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
   const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
-  useEffect(() => { if (id !== undefined) fetchStory(act, id); fetchOyster(); }, [act, id]);
+  useEffect(() => { if (id !== undefined) fetchRoad(act, id); }, [act, id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
     <span className="m-crown b-miniature"><Field of={fieldIn(act)} small /><Border k={0.62} of={fieldIn(act)} /></span>
-    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <img src={pic} alt="" draggable={false} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
+    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <Painting url={pic} lies={{ fit: "fill" }} style={{ aspectRatio: `auto ${beast(id).wide}` }} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
     <b>{name}</b>
   </>;
   if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;
@@ -312,15 +316,29 @@ const roomFor = (box: Props["box"]): Room => {
   return { w, h, u: unitOf(box), phone: onPhone(box) };
 };
 
+/**
+ * Whether the map is there: under the opening not before the picture stands, and then put in a little at a time. Its two
+ * thousand pieces held the press on Start for a tenth of a second, though nobody saw them (2026-12-23).
+ */
+function useIn(covered: boolean): boolean {
+  const [isIn, setIn] = useState(!covered);
+  useEffect(() => (covered ? whenRead(() => startTransition(() => setIn(true))) : undefined), [covered]);
+  return isIn || !covered;
+}
+
 /** The run between fights: the act's map, each stop she may go to a press. */
 export function RunMapPage(props: Props & { readonly open: Readonly<Record<string, ActionKey>>; /** Another page still lies over it. */ readonly under: boolean }) {
-  const under = useSnap().shell.intro || props.under;
+  const { intro } = useSnap().shell, under = intro || props.under, isIn = useIn(intro);
   const o = pageObs(props.model), map = o?.run.map;
   // The run is there already; the page is not, for as long as she walks.
   const there = props.model.obs?.run, to = there?.act === o?.run.act && there?.map?.at !== map?.at ? (there?.map?.at ?? null) : null;
   return (
     <Page {...props} region="run">
-      {map !== undefined && <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />}
+      {map !== undefined && isIn && (
+        <div style={{ display: intro ? "none" : "contents" }}>
+          <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />
+        </div>
+      )}
     </Page>
   );
 }
@@ -329,8 +347,8 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
 export function MapSheet(props: Props) {
   const o = props.model.obs;
   if (o?.run.map === undefined) return null;
-  const room = roomFor(props.box);
+  const room = roomFor(props.box), whole = wholeOf(props.box).size.h;
   // What the sheet's own head leaves it.
-  const h = onPhone(props.box) ? props.box.size.h - 46 : room.h - 60;
+  const h = whole - (onPhone(props.box) ? 54 : 76);
   return <div style={{ position: "relative", height: h }}><Chart map={o.run.map} act={o.run.act} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
 }

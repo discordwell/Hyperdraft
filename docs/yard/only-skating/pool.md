@@ -257,7 +257,7 @@ A part that only does something beside something else you have is not offered to
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | any boss | The three Ollies go away by being played, and a fight opens cheap. |  |
 | **The Strongbox** | boss | The landing that wins a fight pays 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. Every fight won is 15 coin nearer; at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
-| **The Provost's Whistle** | common | The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn. | the Provost's own | A free turn once a fight, for whoever doesn't land in it; a line held for two rides gets another. |  |
+| **The Provost's Whistle** | common | When a line rides on a second time, every foe loses its turn. | the Provost's own | A free turn for whoever has paid for one: the first ride costs what it costs, the second nothing. |  |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
 | **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
@@ -440,6 +440,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 **Done again** (`line/stale.ts`)
 
 - The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws, the energy it gives and what it only moves about stay whole.
+- It goes by the card and not by its name: a first deck has five Ollies, and each is a trick of its own. So the picture says which one is used: its edge is worn, tape holds its corner and it is scraped, more at a quarter and most at nothing (`client/scuffed.tsx`). Pointed at, it lights where it lies in the line. The reason is said in words once in a run (`client/again.tsx`).
 - A card that happens again (Twin Tail, Déjà Vu, Encore) counts as its play did and uses nothing up.
 - Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
 - A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
@@ -489,7 +490,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
 - **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A copy out of the Chipper is a first card like any other to the Can of Worms: it eats the copy, and the deck loses only the card that was fed. A skipped card still pays nothing. The key is a part you chose.
 - **Bail Money** pays every time, as long as you hold 75. The rest of that turn cannot hurt her.
-- **The Provost's Whistle** is blown by the ride: a foe shows its move until she rides, since she may land instead, and then it makes it. Nobody closes in on that ride either, so it takes nothing. An empty line's ride is a first ride too, and never a line's second. A foe only just in has no turn to lose. What a place takes for riding on it takes all the same.
+- **The Provost's Whistle** is blown by the ride: a foe shows its move until she rides, since she may land instead, and then it makes it. Nobody closes in on that ride either, so it takes nothing. A line's first ride is never free, and an empty line's never blows it. A foe only just in has no turn to lose. What a place takes for riding on it takes all the same.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
 - **Swellbow**'s Block for being hurt comes once a fight, as her next turn starts, so it stands against their next move.
 - **Loose Trucks'** fall is before the first turn, so that turn has the usual 3 energy.

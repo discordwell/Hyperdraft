@@ -20,7 +20,7 @@ import { parties, story } from "../bible/story.ts";
 import { SPOT_KINDS, act1, sceneOf, spotOf } from "../content/act1.ts";
 import { act2 } from "../content/act2.ts";
 import { act3 } from "../content/act3.ts";
-import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
+import { BAILIFF_OF, bailiffDefs, doubles } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
@@ -191,14 +191,14 @@ describe("the parties' acts in their fights (2.12)", () => {
     expect(idleActs(idle)).toEqual(["Idle"]);
   });
 
-  it("grows the Cook's cleaver by one step a round (4 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of his", () => {
+  it("grows the Cook's cleaver by one step a round (3 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of his", () => {
     for (const [k, growing, act] of [["cook", "Cleaver", 2]] as const) {
       const d = PACK.enemies[foe(k)]!;
       const acts = actsInOrder(d);
       const swings = acts.filter((a) => a.name === growing).map((a) => a.hit!);
       expect(swings.length).toBeGreaterThan(8);
       const rising = swings.slice(0, swings.length - 2);
-      const step = Math.round(4 * LEVEL[act].boss.hit * REGULAR.hit);
+      const step = Math.round(3 * LEVEL[act].boss.hit * REGULAR.hit);
       expect(rising.slice(1).map((n, i) => n - rising[i]!)).toEqual(rising.slice(1).map(() => step));
       for (const name of new Set(acts.map((a) => a.name).filter((n) => n !== growing))) expect(new Set(acts.filter((a) => a.name === name).map((a) => a.hit)).size).toBe(1);
       expect(d.traits?.some((t) => new RegExp(`\\b${step} more`).test(t.says)), `${k}'s trait says ${step} more`).toBe(true);
@@ -225,7 +225,7 @@ describe("the gods' Bailiffs (2.8; content/gods.ts)", () => {
     for (const [i, d] of defs.entries()) {
       const k = KINDS[i]!;
       expect(opsOf(d).filter(attacks).map((o) => (o.op === "attack" ? o.flags : null)), d.id).toEqual([[dueFlag(k)]]);
-      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${DOUBLES}`]);
+      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${doubles(k)}`]);
     }
   });
 
@@ -461,7 +461,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const cue = (opsOf(game.content.enemies[foe("mummer")]!).find(flagged("cue")) as { readonly amount: number }).amount;
     const landed = endTurn(game, tricks(s, 1), `land:${mummer}`).state;
     const rode = endTurn(game, tricks(s, 1), "ride").state;
-    expect(hpLost(s, landed), "and 4 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 4);
+    expect(hpLost(s, landed), "and 2 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 2);
     expect(hpLost(s, rode)).toBe(2 * cue + LINE_TUNING.closing.first);
   });
 

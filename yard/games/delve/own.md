@@ -59,7 +59,7 @@ behind it. A card, a foe or a stop that does not press on that belongs to anothe
 **What only this game does:** Its boss stands behind his own gate until it opens, and what the noise woke stands beside him. Near death one
 hears her breath and sees her lamp gutter. A card is made better under the hammer, a metal at a time. After a won fight one can dig on. The frame hangs on her: a belt with her purse, her ore and her keepsakes, her pack for the deck, health where
 she stands, the layers of the rock to say how deep she is, cards as wide as the blocks they take, and after a won fight no page but three
-slabs in the rock, with a black opening for those who pass (being built). It counts in blocks, in coins one can count on two hands (to be
+slabs in the rock, with a black opening for those who pass, and the hole she digs on in. It counts in blocks, in coins one can count on two hands (to be
 built) and in how loud it was.
 
 **What it leaves to others:** A heart near death. A rope or a line let down to say how deep she is. A sign or a board with the boss's name on

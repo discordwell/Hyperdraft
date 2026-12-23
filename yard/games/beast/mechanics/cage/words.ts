@@ -36,7 +36,7 @@ import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
 import type { BarsAsked } from "./foes/foe.ts";
 import { askOf, asksNothingIn, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
-import { nextHand } from "./box.ts";
+import { STAYS, nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
 import { cardDefOf, kindId } from "./cards.ts";
@@ -339,23 +339,27 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
 /**
  * The readers that give 1 for every so many of what they count, said with the floor before them: "+1 for every 5 things
  * shut in this run". What one of them is, and what more are. What the word says past its first sentence
- * follows ("Again for each cell this fight").
+ * follows ("Again for each cell this fight"). `per`: said "per 8 panic calmed", where "for every" is a line more on the
+ * face in a hand of eight (as asked, 2026-12-23).
  */
-type Every = { readonly floor: string; readonly one: string; readonly many: string };
+type Every = { readonly floor: string; readonly one: string; readonly many: string; readonly per?: true };
 const EVERY = {
   blockByBars: { floor: "block", one: "bar up", many: "bars up" },
   barsByCaught: { floor: "bars", one: "thing shut in this run", many: "things shut in this run" },
   barsByCaughtAgain: { floor: "bars", one: "thing shut in this run", many: "things shut in this run" },
-  drawByCalm: { floor: "draw", one: "panic calmed", many: "panic calmed" },
+  drawByCalm: { floor: "draw", one: "panic calmed", many: "panic calmed", per: true },
   // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
   hypeByPush: { floor: "hype", one: "point the cage pushes", many: "the cage pushes" },
 } as const satisfies Readonly<Record<string, Every>>;
 const everyOf = (k: number, num: string, e: Every): string => (k === 1 ? `each ${e.one}` : `every ${num} ${e.many}`);
 
+/** Its first letter a capital. */
+const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+
 /** The words said in the sentence of the count before them, after the number it makes now. */
 const TAILS: Readonly<Record<string, { readonly by: string; readonly says: string }>> = {
   quietTwice: { by: "barsByPlays", says: ", quiet cards twice" },
-  leftBack: { by: "blockByLeft", says: " and joins your next five" },
+  leftBack: { by: "blockByLeft", says: ` and ${STAYS}` },
 };
 
 /** The words that take off what the reader before them counted, said in its sentence. */
@@ -529,7 +533,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     const every = (EVERY as Readonly<Record<string, Every>>)[op.ev];
     if (every !== undefined && last !== undefined && last.ev === every.floor) {
       // Double Dare+ is the longest face of the pool, and the share is its shortest words.
-      const adds = op.ev === "hypeByPush" && k === 3 ? "⅓ the push" : `1 for ${everyOf(k, q(() => ""), every)}`;
+      const adds = op.ev === "hypeByPush" && k === 3 ? "⅓ the push" : every.per === true && k > 1 ? `1 per ${q(() => "")} ${every.many}` : `1 for ${everyOf(k, q(() => ""), every)}`;
       last.text = `${last.text}, +${adds}`;
       if (op.ev === "barsByCaughtAgain") last.tail = ", again for each cell this fight";
       last.ev = op.ev;
@@ -578,6 +582,28 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       [last.floor, last.op] = [last.op, i];
       continue;
     }
+    // What is given now stands first, and what lasts after it (as asked, 2026-12-23): Live Stream's better face,
+    // The Big Reveal and Biggest Giveaway Ever, each a line shorter for it.
+    if (op.ev === "hypeTurn" && last !== undefined && last.ev === "hype") {
+      last.text = `${last.text}, and this fight ${q(() => "")} each turn`;
+      last.ev = op.ev;
+      last.op = i;
+      continue;
+    }
+    if (op.ev === "reveal" && last !== undefined && last.ev === "scareLoose") {
+      last.text = `${last.text}. ${cap(spendWords(said))}: ${q(() => "")} more for each`;
+      last.ev = op.ev;
+      last.op = i;
+      continue;
+    }
+    if (op.ev === "giveaway" && last !== undefined && last.ev === "scareLoose") {
+      // "with each": "for each card used up" is the readers' phrase, for a count of the whole fight (judge-true-text TT-2). "all
+      // loose things": Bump in the Night and Hello, Everybody!, which stay, open on "every loose thing" (B5.29-look-alike).
+      last.text = `frighten all loose things ${(face.effect[last.op] as { readonly n?: unknown }).n}. This fight, ${q(() => "")} with each card used up`;
+      last.ev = op.ev;
+      last.op = i;
+      continue;
+    }
     // Live Stream's better face and Superfan's (2026-12-22): the power's two halves, one sentence.
     if (op.ev === "stream" && last !== undefined && last.ev === "hypeTurn") {
       last.text = `${last.text}, +${q(() => "")} for each loose On Camera`;
@@ -605,12 +631,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.ev = op.ev;
       continue;
     }
-    // Biggest Giveaway Ever's Fright each time, and the same Fright once as it is played.
-    if (op.ev === "scareLoose" && last !== undefined && last.ev === "giveaway") {
-      last.text = `${last.text}, and ${q(() => "")} now`;
-      last.ev = op.ev;
-      continue;
-    }
     // Speaker Stack's bars and Help Me Out's, as they are played.
     if (op.ev === "bars" && last !== undefined && (last.ev === "stack" || last.ev === "barsOnRun")) {
       last.text = `${last.text}, +${q(() => "")} now`;
@@ -619,7 +639,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     if (op.ev === "softNoise" && last !== undefined && last.ev === "amp") {
-      last.text = `${last.text} without panic`;
+      // Without "each", and "again" for "once more", it is two lines shorter in a hand of eight (as asked, 2026-12-23).
+      last.text = `this fight, Loud of ${said.bigLoud} or more counts again without panic`;
       last.ev = op.ev;
       continue;
     }
@@ -1787,7 +1808,8 @@ export function enemyOpText(ev: string, n: number): string {
       return `winds up, and hits for ${n} the turn after next`;
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
-      return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";
+      // Asked for 2026-12-23: that it attacks no more, and is gone when the turn ends.
+      return "attacks no more, and is gone when this turn ends";
     default:
       return ev;
   }
@@ -1806,7 +1828,6 @@ export const CAGE_TROPHY_KEYS: readonly CageTrophyKey[] = ["indoor", "bullhorn",
  */
 export function cageTrophyText(game: Game, k: CageTrophyKey): string {
   const t = cageTuning(game);
-  const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
   switch (k) {
     case "indoor":
       return "Cards of Loud 1 make no noise.";
@@ -1844,7 +1865,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
 /** A person of the bible's cast by the name it gives them, capitalised as a line's speaker ("Ruth", "The Doorman"). */
 function castName(role: string): string {
   const name = story.cast.find((c) => c.id === role)?.name ?? role;
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return cap(name);
 }
 
 /** A line of the front gate's script as the log says it (content/act3/script.ts): its speaker, then its words, exact. */

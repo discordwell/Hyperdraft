@@ -7,7 +7,7 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in a lesson and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, StepKey, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
 import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
@@ -24,7 +24,7 @@ import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { afterRunEnded, beaterOf } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
-import { findSettled, receiptOf } from "./receipt.ts";
+import { findSettled, owedBy, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
@@ -219,10 +219,14 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /** The painted place of the fight just finished, which its reward is chosen in (a caller's gift, in the office); null before the run's first ends. */
+  /** The painted place of the fight just finished, which its reward is chosen in (a gift, where whoever gives it stands: a caller's own place, else the office); null before the run's first ends. */
   room(): string | null {
     const s = this.state.screen;
-    if ((s.screen === "reward" && s.stays === true) || (s.screen === "study" && s.then?.stays === true)) return noirCity.office.picture;
+    if ((s.screen === "reward" && s.stays === true) || (s.screen === "study" && s.then?.stays === true)) {
+      const { called, door } = this.state.run;
+      const caller = door?.now?.sold === true ? undefined : this.game.content.callers?.list.find((c) => c.id === called?.at(-1)?.id);
+      return caller?.at ?? noirCity.office.picture;
+    }
     const last = this.state.run.lastEncounter;
     return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }
@@ -359,7 +363,8 @@ export class Session {
     const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
     const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
     const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id), ...steps]);
-    const receipt = found === null ? null : { ...found, ...(title === null ? {} : { caseName: title }), ...(findings.length === 0 ? {} : { findings }) };
+    const favors = found === null ? [] : owedBy(r.events, r.state.screen);
+    const receipt = found === null ? null : { ...found, ...(favors.length === 0 ? {} : { favors }), ...(title === null ? {} : { caseName: title }), ...(findings.length === 0 ? {} : { findings }) };
     const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
     const action = legal.action;
     const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
@@ -433,6 +438,15 @@ export class Session {
   markIntroSeen(version: number): void {
     if (this.profile.introSeen >= version) return;
     this.profile = { ...this.profile, introSeen: version };
+    this.save();
+  }
+
+  /** The pictures of a scene between two acts have been shown; and with none, he asks for the story again and all of them are new. */
+  markScenes(pictures: readonly string[] | null): void {
+    const seen = this.profile.scenesSeen ?? [];
+    const now = pictures === null ? [] : [...new Set([...seen, ...pictures])];
+    if (now.length === seen.length) return;
+    this.profile = { ...this.profile, scenesSeen: now };
     this.save();
   }
 
@@ -580,9 +594,9 @@ export class Session {
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
-  /** The legal end of turn that spends exactly `spend`, or null. */
-  endTurnKey(spend: readonly CardUid[], optionalFirst: boolean): ActionKey | null {
-    const key = actionKey(spendAction(spend, optionalFirst));
+  /** The legal end of turn that spends exactly `spend`, the cards of `sent` on the steps they were put on, or null. */
+  endTurnKey(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): ActionKey | null {
+    const key = actionKey(spendAction(spend, optionalFirst, sent));
     return this.isLegal(key) ? key : null;
   }
 
@@ -592,8 +606,8 @@ export class Session {
    * the hatch, the ghost pips and END TURN all read this one call. Null when a spend's end of turn is not legal; with no
    * spend it is the observation's own plan, there with a choice pending too.
    */
-  plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
-    const payload = spendPayload(spend, optionalFirst);
+  plan(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): EndTurnPlan | null {
+    const payload = spendPayload(spend, optionalFirst, sent);
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 

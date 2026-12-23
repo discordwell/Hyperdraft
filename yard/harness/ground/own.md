@@ -1,7 +1,7 @@
 # What this game does its own way
 
-Everything here is a stand-in, its strip on top and its reward page too: it is here so that the game plays on its first day. A game that keeps
-it is one more copy of a game he has played. Answer most rows from this world, and change the game to match (`fight/`, `content/index.ts`,
+Everything here is a stand-in: it is here so that the game plays on its first day. A game that keeps it is one more copy of a game he has
+played. Answer most rows from this world, and change the game to match (`fight/`, `content/index.ts`,
 `content/events.ts`). A row you keep says why it is right here too.
 
 **His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
@@ -19,10 +19,11 @@ words, with `key.png` beside them, and nothing else of this page:
 
 **The fight that was picked,** in two lines, and by whom:
 
-(what one does in it, and what it costs. The first six rows are answered before the pool.)
+(as somebody said it who had never seen it and had played its first floor: what one does in it, and how one loses. The first six rows are answered before the pool.)
 
 | | The stand-in | Here, and why in this world |
 |---|---|---|
+| What does, in this world, what a strip, a hand, a reward page and a lost page do | a strip on top, a row of cards, three cards over SKIP, a line and a button | |
 | What the ground is, and how much of it is in sight | eight squares by five, three holes, all of it | |
 | What you move, and what moving costs | yourself, by some of the cards | |
 | How you keep from being hit | stand elsewhere, or push what would hit you; there is no block | |

@@ -1,16 +1,12 @@
-// The run's first parts and the gods' first gifts, on one page under the oldest rail (the home; packet 7): who sells what
-// is told by where it stands. Wheels stands over her tray with the parts in it, one of them for the taking; Velvet sits
-// over the gods' plate with their gifts in it, each with its price on it; and one way out stands between the two, under
-// both, which turns down whatever is left. Every tray is one piece, its things side by side on it, so the page reads as two people and a
-// road, not as seven boxes. What a gift's price leaves out here (the next act's, how many of a trick her deck holds, the
-// deal in words) is on its explanation and up close (offer.tsx). On a phone the same page lies on its side: each seller
-// beside her tray, its things one under another.
+// The run's first parts, on a page of their own under the oldest rail (the home; packet 7): Wheels stands over her tray with
+// the parts in it, one of them for the taking, and the way on turns them all down. The tray is one piece, its things side by
+// side on it, so the page reads as a person and a road, not as four boxes. On a phone the same page lies on its side: she
+// stands beside her tray, its things one under another. The gods come later (mechanics/debt/hub.ts `placeOf`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useState } from "react";
-import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
+import { useState } from "react";
+import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -23,9 +19,9 @@ import { BARE, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { PageLife } from "./living-page.tsx";
-import { GODS_INK, GiftCell, GodsHead, TRAY_HEAD, TrayHead, blessingCloser, deckTricks, offerParts } from "./offer.tsx";
+import { Tail } from "./kerb.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
-import { ART, offerOf } from "./shape.tsx";
+import { ART } from "./shape.tsx";
 
 /**
  * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
@@ -78,35 +74,24 @@ export function Person(props: { readonly who: Omit<(typeof HOME_PEOPLE)[keyof ty
   return <HomePerson id={p.id} pose={p.pose} who={p.who} shadow={p.shadow} shows={p.shows} w={w} h={props.h} box={{ top: props.feet - props.h, left: Math.round(props.x - w * p.body) }} />;
 }
 
-/** What a page of the two sellers measures, in its own room under the bar: the way out's band, a tray's height on a desk, the page's edge and the room between the trays; and on a phone, the strip each seller stands in. */
-const DESK = { way: 92, tray: 356 + TRAY_HEAD.desk, edge: 28, between: 52, wide: 300 } as const;
-const HAND = { way: 56, edge: 8, between: 8, seller: 92 } as const;
+/** How high the strip along the tray's top edge is. */
+const TRAY_HEAD = { desk: 40, phone: 22 } as const;
+/** What the page measures, in its own room over the kerb: what stays bare under the tray, the tray's height on a desk and the most of the page it takes, and the page's edge; and on a phone, the strip Wheels stands in. */
+const DESK = { way: 34, tray: 356 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
+const HAND = { way: 6, edge: 8, seller: 92 } as const;
 
-/** The first parts and the first gifts, each on its seller's side, and the one way past both. */
-export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The run bar's height, over it. */ readonly top: number }) {
-  const { o, parts, legal, top } = props;
+/** The first parts in Wheels's tray, one of them hers, and the way past them. */
+export function FirstParts(props: { readonly o: SkateObs; readonly parts: readonly Part[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The kerb's height, under it. */ readonly foot: number }) {
+  const { o, parts, legal } = props;
   const phone = useForm() === "phone";
-  const w = props.room.w, h = props.room.h - top;
-  const listed = offerOf(o);
-  const { blessings: gifts, walk } = offerParts(listed);
+  const w = props.room.w, h = props.room.h - props.foot;
   const keep = (relic: string): ActionKey | null => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const leave = legal.find((l) => l.action.t === "leaveRelic")?.key ?? null;
   const fit = fitsOf(o);
   const at = phone ? HAND : DESK;
-  const inner = w - 2 * at.edge - at.between - (phone ? 2 * HAND.seller : 0);
-  // Three parts want more of the page than two gifts, whose words stand beside their pictures.
-  const partsW = Math.round(inner * (gifts.length === 0 ? 1 : phone ? 0.5 : 0.52)), giftsW = inner - partsW;
-  const trayH = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), trayY = h - at.way - trayH;
-  const left = at.edge + (phone ? HAND.seller : 0), right = left + partsW + at.between;
-  const rect: Rect = { x: right, y: trayY, w: giftsW, h: trayH };
-  const offer = { offer: listed, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
-  const tall = phone ? Math.round(h * 0.86) : trayY - 10;
-  const tray = (x: number, wide: number, look: CSSProperties, name: string, head: ReactNode, things: ReactNode) => (
-    <div data-region={name} style={{ position: "absolute", left: x, top: trayY, width: wide, height: trayH, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...look }}>
-      {head}
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: phone ? "column" : "row" }}>{things}</div>
-    </div>
-  );
+  const wide = phone ? w - 2 * at.edge - HAND.seller : Math.min(DESK.most, w - 2 * at.edge);
+  const left = phone ? at.edge + HAND.seller : Math.round((w - wide) / 2);
+  const high = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), top = h - at.way - high;
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
     return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it" };
@@ -115,37 +100,42 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
     <WithCloser
       room={props.room}
       zone="offer"
-      find={(key) => blessingCloser(offer, key) ?? partClose(key)}
+      find={partClose}
       page={(look) => (
-        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: w, height: h, overflow: "hidden" }}>
-          <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-            <Art artKey={ART.home} w={w} h={h} fit="cover" />
-            <PageLife on="reward" />
-            <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + partsW * 0.56} feet={phone ? h - 14 : trayY + 6} h={tall} />
-            <Person who={HOME_PEOPLE.velvet} x={phone ? w - HAND.seller * 0.52 : right + giftsW * 0.5} feet={phone ? h - 14 : trayY + 6} h={tall} />
+        <>
+          <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
+            <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+              <Art artKey={ART.home} w={w} h={h} fit="cover" />
+              <PageLife on="reward" />
+              <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + wide * 0.54} feet={phone ? h - 14 : top + 6} h={phone ? Math.round(h * 0.86) : top - 10} />
+            </div>
+            <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
+              <TrayHead phone={phone} ink="var(--game-iron-edge)">{ONE_FREE}</TrayHead>
+              <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: phone ? "column" : "row" }}>
+                <Parts parts={parts} keep={keep} fit={fit} wide={wide / parts.length} phone={phone} onLook={look} />
+              </div>
+            </div>
           </div>
-          {tray(left, partsW, WHEELS_TRAY, "options", <TrayHead phone={phone} ink="var(--game-iron-edge)">{ONE_FREE}</TrayHead>, <Parts parts={parts} keep={keep} fit={fit} wide={partsW / parts.length} phone={phone} onLook={look} />)}
-          {gifts.length > 0 &&
-            tray(
-              right,
-              giftsW,
-              GODS_TRAY,
-              "offer",
-              <GodsHead gods={o.gods} act={o.run.act} gifts={gifts.length} phone={phone} />,
-              gifts.map((g, i) => <GiftCell key={g.id} id={g.id} view={g.view} gods={o.gods} act={o.run.act} deck={offer.deck} wide={giftsW / gifts.length} phone={phone} first={i === 0} onLook={look} />),
-            )}
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: at.way, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-            <WayOut leave={leave} walk={walk} phone={phone} />
-          </div>
-        </div>
+          <Tail>
+            <WayOut leave={leave} />
+          </Tail>
+        </>
       )}
     />
   );
 }
 
-const TRAY = (edge: string, ground: string): CSSProperties => ({ background: `linear-gradient(color-mix(in srgb, ${ground} 92%, transparent), color-mix(in srgb, var(--ink) 94%, transparent))`, border: `var(--stroke-hair) solid color-mix(in srgb, ${edge} 45%, transparent)`, borderTop: `4px solid ${edge}`, boxShadow: "0 10px 30px color-mix(in srgb, var(--ink) 80%, transparent)" });
-const WHEELS_TRAY = TRAY("var(--game-iron-edge)", "var(--game-slate)");
-const GODS_TRAY = TRAY(GODS_INK, "var(--game-gods-ground)");
+/** The strip along a tray's top edge: how many of its things she may take, and what for. Its words stand in the tray, never over whoever is behind it. */
+function TrayHead(props: { readonly phone: boolean; readonly ink: string; readonly children: ReactNode }) {
+  const { phone } = props;
+  return (
+    <div data-region="tray-head" data-tip-clear="others" className="display" style={{ flex: "none", boxSizing: "border-box", height: phone ? TRAY_HEAD.phone : TRAY_HEAD.desk, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 8 : 16, whiteSpace: "nowrap", textTransform: "none", color: "var(--game-bone)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1, background: `color-mix(in srgb, ${props.ink} 16%, transparent)`, borderBottom: `var(--stroke-hair) solid color-mix(in srgb, ${props.ink} 40%, transparent)` }}>
+      {props.children}
+    </div>
+  );
+}
+
+const TRAY: CSSProperties = { background: "linear-gradient(color-mix(in srgb, var(--game-slate) 92%, transparent), color-mix(in srgb, var(--ink) 94%, transparent))", border: "var(--stroke-hair) solid color-mix(in srgb, var(--game-iron-edge) 45%, transparent)", borderTop: "4px solid var(--game-iron-edge)", boxShadow: "0 10px 30px color-mix(in srgb, var(--ink) 80%, transparent)" };
 
 /** On the head of Wheels's tray: one of what is in it is hers, for nothing. */
 const ONE_FREE = "Take one. It's free.";
@@ -155,33 +145,39 @@ const ONE = "Take one.";
 const TILL_THE_END = "It works for the rest of the run.";
 
 type Part = { readonly relic: string; readonly name: string; readonly text: string };
-type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void };
+type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** On the wall and not in a tray. */ readonly hung?: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void };
 
 /** Parts in a tray, one of them for the taking: while one is lit the others go back into the dark, since to take it is to leave them. */
 function Parts(props: PartsProps & { readonly parts: readonly Part[] }) {
   const [lit, setLit] = useState<string | null>(null);
-  return props.parts.map((p, i) => <PartCell key={p.relic} {...props} part={p} first={i === 0} back={lit !== null && lit !== p.relic} onLit={(on) => setLit(on ? p.relic : null)} />);
+  return props.parts.map((p, i) => <PartCell key={p.relic} {...props} part={p} nth={i} back={lit !== null && lit !== p.relic} onLit={(on) => setLit(on ? p.relic : null)} />);
 }
 
-/** The parts a fight pays, in a tray of their own, `wide` across; a press takes one. */
+/** The parts a fight pays, `wide` across: each hangs from a bolt in the wall (views.tsx `Wall`), its words on tape under it. A press takes one. */
 export function PrizeTray(props: Omit<PartsProps, "wide" | "onLook"> & { readonly parts: readonly Part[]; readonly wide: number }) {
-  const { wide, ...rest } = props;
+  const { wide, ...rest } = props, n = props.parts.length, { gap } = HUNG[props.phone ? "phone" : "desk"];
   return (
-    <div data-region="options" style={{ width: wide, flexShrink: 0, boxSizing: "border-box", borderRadius: "var(--radius)", overflow: "hidden", ...WHEELS_TRAY }}>
-      {props.parts.length > 1 && (
-        <TrayHead phone={props.phone} ink="var(--game-iron-edge)">
-          {ONE}
-        </TrayHead>
-      )}
-      <div style={{ display: "flex", flexDirection: props.phone ? "column" : "row" }}>
-        <Parts {...rest} wide={props.phone ? wide : wide / props.parts.length} />
+    <div data-region="options" className="col" style={{ width: wide, flexShrink: 0, alignItems: "center", gap: props.phone ? 6 : 10 }}>
+      {n > 1 && <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, textShadow: "0 2px 0 var(--game-ink)" }}>{ONE}</span>}
+      <div style={{ display: "flex", width: "100%", gap }}>
+        <Parts {...rest} hung wide={(wide - gap * (n - 1)) / n} />
       </div>
     </div>
   );
 }
 
+/** On the wall: a part's picture, the bolt it hangs from, how far that reaches into it, the room between two of them, and its words. */
+const HUNG = {
+  desk: { px: 200, rim: 5, bolt: 56, over: 26, gap: 40, tape: 14, name: "var(--fs-xl)", words: 18, pad: "10px 18px 12px" },
+  phone: { px: 86, rim: 3, bolt: 28, over: 13, gap: 14, tape: 6, name: "var(--fs-md)", words: 14, pad: "5px 10px 7px" },
+} as const;
+/** How each of them hangs askew, in degrees. */
+const HANGS = [-2, 1.4, -1.2, 2] as const;
+/** A strip of tape with a part's words on it. */
+const TAPED = { "--paper": "var(--game-tape-ink)", boxSizing: "border-box", width: "100%", background: "var(--game-tape)", color: "var(--game-tape-ink)", boxShadow: "0 3px 6px var(--shadow)", clipPath: "polygon(0 6%, 1.2% 0, 100% 0, 99% 30%, 100% 62%, 98.800% 100%, 0.6% 100%, 0 70%, 1% 38%)" } as CSSProperties;
+
 /** A part in a tray, the whole of its cell the control that brings it up close, where it is taken, or that takes it. */
-function PartCell(props: PartsProps & { readonly part: Part; readonly first: boolean; readonly back: boolean; readonly onLit: (on: boolean) => void }) {
+function PartCell(props: PartsProps & { readonly part: Part; readonly nth: number; readonly back: boolean; readonly onLit: (on: boolean) => void }) {
   const { part: p, phone, back, onLit, onLook } = props;
   const [on, lit] = useLit(onLit);
   const k = props.keep(p.relic);
@@ -189,6 +185,30 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly first: boo
   const px = phone ? 60 : small ? 104 : 160;
   const style: CSSProperties = { ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 10 : 8, padding: phone ? "2px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center", transition: "filter 120ms", ...(back ? { filter: "brightness(0.5)" } : {}) };
   const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
+  if (props.hung === true) {
+    const at = HUNG[phone ? "phone" : "desk"], askew = HANGS[props.nth % HANGS.length]!;
+    return (
+      <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
+        <ActionButton actionKey={k} tip={said} moveOn="relic" style={{ ...style, flexDirection: "column", textAlign: "center", gap: 0, padding: 0 }}>
+          <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", rotate: `${on ? 0 : askew}deg`, transformOrigin: `50% ${at.bolt / 2}px`, transition: "rotate 120ms ease-out" }}>
+            <span style={{ position: "relative", zIndex: 1, width: at.bolt, height: at.bolt, marginBottom: -at.over }}>
+              <Art artKey="thing/bolt" w={at.bolt} h={at.bolt} fit="contain" />
+            </span>
+            <span style={{ ...picStyle(on, at.px), borderRadius: at.rim * 3 - 1, border: `${at.rim}px solid var(--game-ink)`, boxSizing: "border-box", boxShadow: "0 8px 14px var(--shadow)" }}>
+              <Art artKey={ART.part(p.relic)} w={at.px - 2 * at.rim} h={at.px - 2 * at.rim} fit="contain" />
+            </span>
+          </span>
+          <span style={{ ...TAPED, padding: at.pad, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 4, marginTop: at.tape, rotate: `${-askew / 2}deg` }}>
+            <span className="display" style={{ fontSize: at.name, lineHeight: 1.05 }}>{p.name}</span>{" "}
+            <span data-words="rules" style={{ fontSize: at.words, lineHeight: phone ? 1.2 : 1.3 }}>
+              <RulesText text={p.text} size={at.words} tips />
+            </span>
+            <FitStrip fit={props.fit(p.relic)} phone={phone} />
+          </span>
+        </ActionButton>
+      </div>
+    );
+  }
   const inner = (
     <>
       <span aria-hidden="true" style={picStyle(on, px)}>
@@ -206,7 +226,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly first: boo
     </>
   );
   return (
-    <div {...lit} data-offer={ART.part(p.relic)} style={{ ...cellStyle(on, props.first, phone), /* One under another, each part gets the room its words need. */ ...(phone ? { flexBasis: "auto" } : {}) }}>
+    <div {...lit} data-offer={ART.part(p.relic)} style={{ ...cellStyle(on, props.nth === 0, phone), /* One under another, each part gets the room its words need. */ ...(phone ? { flexBasis: "auto" } : {}) }}>
       {k === null || onLook === undefined ? (
         <ActionButton actionKey={k} tip={said} moveOn="relic" style={style}>
           {inner}
@@ -220,25 +240,11 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly first: boo
   );
 }
 
-/**
- * The one way out: past the parts and past the gifts with one press. The gods' offer is an action of its own, so it is
- * turned down first, and the parts as soon as the page takes an action again; without that the gifts would come after
- * her on to the map. A press that only skipped what was playing turns nothing down, and leaves nothing.
- */
-function WayOut(props: { readonly leave: ActionKey | null; readonly walk: ActionKey | null; readonly phone: boolean }) {
-  const store = useStore();
-  const { shell } = useSnap();
-  const { leave, walk } = props;
-  const [going, setGoing] = useState(false);
-  const quiet = !shell.busy && !shell.inert;
-  useEffect(() => {
-    if (!going || !quiet) return;
-    setGoing(false);
-    if (walk === null && leave !== null) store.send({ kind: "act", key: leave });
-  }, [going, quiet, walk, leave, store]);
+/** The way on past the parts, taking none. */
+function WayOut(props: { readonly leave: ActionKey | null }) {
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <ActionButton actionKey={walk ?? leave} tip={tip} control="walk-on" moveOn="leave" onPressed={() => setGoing(walk !== null)} style={{ pointerEvents: "auto", minWidth: props.phone ? 150 : 220, minHeight: props.phone ? PHONE.tap : 54, textTransform: "none", ...(props.phone ? {} : { fontSize: "var(--fs-xl)" }) }}>
+    <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
       Walk on
     </ActionButton>
   );

@@ -16,12 +16,20 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
+import { CARD_KEYS, fight } from "../../content/keys.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
+import type { BlessingId } from "../../mechanics/types.ts";
+import { BLESSINGS } from "../../mechanics/types.ts";
+import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { tricksFor } from "../../test/helpers/spots.ts";
 import client from "../index.tsx";
 import { UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
-import { VALUE } from "../shape.tsx";
-import { ahead, numbersOf, playLooked, played } from "../would.ts";
+import { FIG, VALUE } from "../shape.tsx";
+import type { Promised } from "../would.ts";
+import { ahead, healthOfAll, numbersOf, playLooked, played, saysOf } from "../would.ts";
 
 const engine = client.engine;
 
@@ -98,6 +106,101 @@ describe("a card's numbers before it is played", () => {
   });
 });
 
+/** Two up, a line of two tricks and Grip in her hands (The Play, Again: a landing then costs her health), these gifts held, Blood Tape on her board, and this card alone in her hand. */
+function holding(card: string, gifts: readonly BlessingId[]): GameState {
+  const s = fightOf(game, fight("a3-rewrite"), [card, "ollie", "five_o", "nose_grab", "ollie_flip", "ollie"], { difficulty: "hard", act: 3, hp: 60, parts: ["blood_tape"], debt: (r) => ({ ...r, blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1, debt: i + 1 })) }) });
+  return edit(game, tricksFor(s, [[9, "grind"], [9, "spin"]]), (es) => {
+    lineIn(game, es.state).grip = 2;
+    const p = es.enc.piles;
+    const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
+    const uid = all.find((u) => es.run.deck[u]?.card === (card as never))!;
+    es.enc.piles = { ...p, hand: [{ uid, paired: false }], window: [], unseen: all.filter((u) => u !== uid), discard: [] };
+  });
+}
+
+describe("what a card takes of her health as it is played", () => {
+  // Regression (2026-12-23, a stranger on Hard): Sticky Feet, Body Armour, Ollie 180, Hospital Flip and Stomp took 4 to 8
+  // health as they were played, a gift's price or a room's, and her plate said nothing of it before.
+  it("is what the rule takes, for every card with every gift, and is known of one that could be for any of them", () => {
+    let [plain, takes, aimed] = [0, 0, 0];
+    // Every card with none of them and with all, and every gift by itself with a card of each kind and the one that lands.
+    const each = ["ollie_180", "five_o", "nose_grab", "ollie_flip", "stomp"];
+    for (const card of CARD_KEYS)
+      for (const gifts of [[], BLESSINGS, ...(each.includes(card) ? BLESSINGS.map((g) => [g]) : [])]) {
+        const state = holding(card, gifts);
+        const all = plays(state).map((p) => ({ p, then: played(state, p.key), left: after(state, p.key).run.hp }));
+        for (const { p, then, left } of all) {
+          if (then !== null && then.hp === UNSURE) continue;
+          expect(then?.hp, `${card} with ${gifts.join()}: ${p.key}`).toBe(left);
+          plain++;
+          if (left < state.run.hp) takes++;
+        }
+        if (all.length > 1 && all.every((x) => x.left === all[0]!.left && x.then?.hp !== UNSURE)) {
+          expect(healthOfAll(all.map((x) => x.then)), `${card} with ${gifts.join()}, over nobody yet`).toBe(all[0]!.left);
+          aimed++;
+        }
+      }
+    expect(plain).toBeGreaterThan(CARD_KEYS.length);
+    expect([takes > 10, aimed > 2]).toEqual([true, true]);
+  });
+  it("is told of the last of it too", () => {
+    const dies = CARD_KEYS.map((c) => holding(c, [])).map((x) => ({ ...x, run: { ...x.run, hp: 1 } })).flatMap((x) => plays(x).map((p) => ({ x, p }))).find(({ x, p }) => after(x, p.key).run.hp <= 0);
+    expect(dies, "a card that would end her").toBeDefined();
+    expect(played(dies!.x, dies!.p.key)?.hp).toBe(0);
+  });
+});
+
+describe("a card she has let go of", () => {
+  // Regression (2026-12-23, filmed): between the letting go and the line having the trick, the promised 5 ×1.25 fell to 0,
+  // ran up to 3 and to 5, and the landings at the foes' feet were gone from 675 to 900 ms.
+  it("has the page say one thing from the pointing on: what it promised, until that is what stands", () => {
+    let seen = 0;
+    for (const { id, state } of kept) {
+      const clock = new ManualClock();
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "normal", motion: "full" });
+      store.loadFixture(state as Shape["state"]);
+      store.settleNow();
+      const mind: Promised = { last: null, came: null };
+      /** The line's sum and every landing, as a drawing of the page writes them, and whether it is the promise or the truth. */
+      const drawn: string[] = [];
+      const draw = (looks: Parameters<typeof saysOf>[2]): void => {
+        const { model } = store.getSnapshot();
+        const { would, said } = saysOf(mind, model, looks);
+        const n = would?.then ?? numbersOf(model.shown ?? model.obs!);
+        const line = n === null ? null : { sum: [n.line.points, n.line.times, n.line.plain], lands: Object.entries(n.ends).map(([k, e]) => [k, e === UNSURE ? e : e.deals]) };
+        const what = `${would !== null ? "promised" : said ? "as promised" : "new"} ${JSON.stringify(line)}`;
+        if (what !== drawn.at(-1)) drawn.push(what);
+      };
+      const play = plays(state).find((p) => JSON.stringify(played(state, p.key) ?? UNSURE).includes(UNSURE) === false && engine.observe(after(state, p.key)).screen.view === "encounter");
+      if (play === undefined) continue;
+      draw({ play: play.key, then: played(state, play.key)! });
+      store.send({ kind: "act", key: play.key as never });
+      // Every state the store tells the page of, to the end of what plays out.
+      const off = store.subscribe(() => draw(null));
+      draw(null);
+      for (let ms = 0; ms < 20_000 && store.getSnapshot().shell.replayKind !== null; ms += 25) clock.advance(25);
+      off();
+      const [promise, truth, ...more] = drawn;
+      expect(more, `${id}: ${play.key}`).toEqual([]);
+      expect(truth?.startsWith("as promised"), `${id}: ${play.key}: ${truth}`).toBe(true);
+      expect(truth?.slice("as promised".length), `${id}: ${play.key}`).toBe(promise!.slice("promised".length));
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(10);
+  });
+
+  it("promises nothing of another step: with a card looked at and the turn ended, the page says what stands", () => {
+    const { state } = kept.find((f) => f.id === "fight-first-run")!;
+    const [was, is] = [engine.observe(state), engine.observe(after(state, plays(state)[0]!.key))];
+    const p = plays(state)[0]!, looks = { play: p.key, then: played(state, p.key)! };
+    const mind: Promised = { last: null, came: null };
+    expect(saysOf(mind, { obs: was, shown: was, play: null }, looks).would?.then).toBe(looks.then);
+    expect(saysOf(mind, { obs: is, shown: was, play: null }, null)).toEqual({ would: null, said: false });
+    expect(saysOf(mind, { obs: is, shown: is, play: null }, null)).toEqual({ would: null, said: false });
+  });
+});
+
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 
 /** The page of a fight at rest, with a card picked up; its hand has been worked out. */
@@ -124,7 +227,7 @@ const written = (html: string) =>
   new Map([...html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)<\/span>(?:<span aria-hidden="true" data-would="([^"]*)")?/g)].map((m) => [m[1]!, { is: m[2]!, would: m[3] }]));
 
 /** The numbers a card's play can change that the page writes one by one. */
-const CARD_CHANGES = (name: string): boolean => [VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.closing, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
+const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.closing, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
 
 describe.each([
   { form: "the desk", phone: false },
@@ -140,7 +243,8 @@ describe.each([
         const looked = await page(state, phone, card);
         const comes = written(await page(after(state, p!.key), phone, null));
         for (const [name, { is, would }] of written(looked)) {
-          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is);
+          // On a phone a count of nothing has no cell on the kerb until a card would add to it.
+          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? (phone ? "0" : undefined));
           const then = comes.get(name)?.is;
           // On a phone the sum is one cell, told in one piece.
           if (!CARD_CHANGES(name) || then === undefined || would === UNSURE || (phone && (name === VALUE.line || name === VALUE.linePlain))) continue;
@@ -160,6 +264,34 @@ describe.each([
     const marks = (html: string) => [...html.matchAll(/data-would-fall="(\w+)"/g)].map((m) => m[1]);
     expect(marks(await page(weak, phone, null))).toEqual([]);
     expect(marks(await page(weak, phone, ollie))).toEqual(["true"]);
+  });
+
+  // Regression (2026-12-23, four fresh players): the first card of a line said nothing over any foe, and the Block it gives
+  // moved nothing on her own plate.
+  it("shows what the landing of a first card would be at each foe's feet, and the Block it gives on her plate", async () => {
+    const { state } = kept.find((f) => f.id === "fight-first-run")!;
+    const now = numbersOf(engine.observe(state))!;
+    const comes = (key: string) => Object.keys(played(state, key)?.ends ?? {}).filter((k) => k.startsWith("endTurn:land") && now.ends[k] === undefined);
+    const first = plays(state).find((p) => comes(p.key).length > 0 && played(state, p.key)!.block !== now.block)!;
+    expect(first, "a first card that gives Block").toBeDefined();
+    const looked = await page(state, phone, first.card);
+    expect(looked.match(/data-would-land=/g)).toHaveLength(comes(first.key).length);
+    expect(looked).toContain(`data-would="${String(played(state, first.key)!.block)}"`);
+    expect(await page(state, phone, null)).not.toContain("data-would-land");
+  });
+
+  it("shows her health with a card that costs her some", async () => {
+    let seen = 0;
+    for (const card of CARD_KEYS) {
+      const state = holding(card, ["bloodIn"]);
+      const [p, ...more] = plays(state);
+      if (p === undefined || more.length > 0 || seen >= 3) continue;
+      const left = after(state, p.key).run.hp;
+      if (left >= state.run.hp) continue;
+      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: String(state.run.hp), would: String(left) });
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("comes in over 90 ms, and at once with motion off", async () => {

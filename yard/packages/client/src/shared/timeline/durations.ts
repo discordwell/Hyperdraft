@@ -21,8 +21,13 @@ export const SYMBOL_PRESS = 60;
 export const BREATH = 80;
 /** A stamp comes down. */
 export const STAMP = 110;
-/** One card of the leaving hand after the other. */
+/** A card on its way into the clip, or back out of it: it is heard as it lands. */
+export const CLIP_MS = 120;
+/** The cards a scry turns up come in face down together, and are turned over one after another; set down again, they go to their piles together. */
+export const TURNED = { in: 120, apart: 110, turn: 160, off: 160 } as const;
+/** A turn ends and what is left of the hand goes to the pile, one card after another, each this long on its way. */
 export const HAND_OUT_EVERY = 35;
+export const HAND_OUT = 160;
 /** As a case closes: the quiet once the last man lies, the file coming out of its corner, and the stamp standing on it. */
 export const QUIET = 300;
 export const FILE = 240;
@@ -81,6 +86,14 @@ function attackerWeight(c: TimingCtx): Weight | null {
   return c.within.includes("play") ? "medium" : null;
 }
 
+/**
+ * A boss comes as his fight opens (encounter/BossComes.tsx), ms at Normal: three steps in the dark, each nearer, and they
+ * stop. This game's quiet is that one: he stands there, the tune and the rain are gone, and nothing happens for longer
+ * than it should, until `light`. Then the light and he with it over `comes`, and his name alone for `name`; then the
+ * cards. The steps are one sound and the low note under the light another (audio/cues.ts `arrived`).
+ */
+export const BOSS = { light: 1640, comes: 240, name: 1200 } as const;
+
 type EventTiming<K extends GameEventKind> = (e: EventOf<K>, c: TimingCtx) => Timing;
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
@@ -100,6 +113,9 @@ function hitTiming(e: EventOf<"hit">, c: TimingCtx): Timing {
   return fixed(goesOn(b) ? window * Math.max(0.5, CLOSER ** b!.nth) : window);
 }
 
+/** What a turn's end itself clears away: the hand, the energy left, what wears off. The foes do not wait for it. */
+const turnOver = (c: TimingCtx): boolean => c.within.at(-1) === "endTurn";
+
 export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardMoved: (e, c) => {
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { dur: 160, gap: 90 };
@@ -109,18 +125,21 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     if (e.from === "resolving" && e.to === "discard") return c.prev?.e === "defeated" ? { dur: CARD_OFF, gap: 0, attach: true, runsOn: true } : { dur: CARD_OFF, gap: 60, runsOn: true };
     if (e.from === "resolving" && e.to === "habits") return fixed(250);
     if (e.from === "hand" && e.to === "discard") {
-      // In a spend the cards leave together as their symbols come off them; at the end of a turn the unspent hand does.
-      return c.within.includes("spend") ? { dur: 220, gap: 0, attach: true, runsOn: true } : { dur: 200, gap: 0, attach: c.prev?.e === "cardMoved" && c.prev.from === "hand" && c.prev.to === "discard" };
+      // In a spend the cards leave together as their symbols come off them; at the end of a turn the rest go while the first foe already draws back.
+      if (c.within.includes("spend")) return { dur: 220, gap: 0, attach: true, runsOn: true };
+      return turnOver(c) ? { dur: HAND_OUT, gap: 0, runsOn: true } : { dur: 200, gap: 0, attach: c.prev?.e === "cardMoved" && c.prev.from === "hand" && c.prev.to === "discard" };
     }
     if (e.from === "hand" && (e.to === "window" || e.to === "unseen")) return fixed(200);
-    if (e.from === "unseen" && e.to === "revealed") return fixed(220);
-    if (e.from === "revealed") return fixed(160);
+    // What a scry turns up is seen on its own panel, which opens once the deed is told (ScryPanel.tsx) and closes on these.
+    if (e.from === "unseen" && e.to === "revealed") return fixed(0);
+    if (e.from === "revealed" || (e.from === "window" && e.to !== "hand")) return { dur: TURNED.off, gap: TURNED.off, runsOn: true, attach: c.prev?.e === "cardMoved" && (c.prev.from === "revealed" || c.prev.from === "window") && c.prev.to !== "hand" };
     if (e.from === "deck") return fixed(300);
     if (e.to === "gone") return fixed(150);
     return fixed(200);
   },
   shuffled: (e) => ({ dur: e.from === "deck" ? 300 : 400, gap: 160 }),
-  paired: () => fixed(160),
+  // A chain is there with the card it comes with; nothing waits for it.
+  paired: () => ({ dur: 160, gap: 0 }),
   marked: () => fixed(0),
   mech: () => fixed(0),
   handFull: () => fixed(400),
@@ -138,12 +157,13 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   },
   // With the blow it takes, or as a turn begins, with all the rest that is set back.
   block: (_e, c) => (c.afterHit || c.within.includes("turnStart") ? { dur: 180, gap: 0, attach: true } : fixed(180)),
-  status: () => fixed(180),
-  // What a card costs goes as it is played, and a new turn's comes as it begins: neither holds anything up.
-  energy: (e, c) => (c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),
+  status: (e, c) => (turnOver(c) && e.delta < 0 ? { dur: 180, gap: 0, runsOn: true } : fixed(180)),
+  // What a card costs goes as it is played, what is left over as the turn ends, and a new turn's comes as it begins: none of them holds anything up.
+  energy: (e, c) => (turnOver(c) ? { dur: 150, gap: 0, runsOn: true } : c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
-  arrived: () => fixed(350),
+  // As a fight opens those who stand in it come in close together, and its boss last of all is waited for (`BOSS`).
+  arrived: (e, c) => (!c.within.includes("encounterStart") ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS.light + BOSS.comes + BOSS.name) : { dur: 350, gap: 140 }),
   waveIn: () => fixed(0),
   // A beat that opens on a wordless panel (the Ball's rupture) holds it 2.5 s (act3-staged §3.1; any press skips).
   beatOpened: (e) => fixed(e.panel === undefined ? 0 : PANEL_MS),
@@ -206,7 +226,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
         return fixed(350);
     }
   },
-  runEnded: (e) => fixed(e.result === "won" ? 2000 : 400),
+  runEnded: (e) => fixed(e.result === "won" ? 2000 : 200),
   // Rule 186: the step that ends an act folds at once, and the store plays the seam from what these said (the closing,
   // the heal, the act card, the opening), then shows the next act's office (store.ts, seam.ts).
   actEnded: () => fixed(0),

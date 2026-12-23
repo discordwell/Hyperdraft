@@ -9,7 +9,7 @@
 // All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
 // the pointer is over a card its numbers are there.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -31,6 +31,8 @@ export type EndNumbers = {
   readonly leaves: N;
   readonly up: N | null;
   readonly down: Maybe<boolean>;
+  /** He is out of the fight with it, and hasn't fallen (`Took.goes`). */
+  readonly goes: Maybe<boolean>;
   /** How many others go down with him. */
   readonly also: N;
   readonly wins: Maybe<boolean>;
@@ -47,13 +49,17 @@ export type EndNumbers = {
 
 /** The numbers of a fight's page that a card can change. */
 export type Numbers = {
+  /** Her health. */
+  readonly hp: N;
   readonly energy: N;
   readonly block: N;
   readonly draw: N;
   /** What each card of the hand costs, by uid. */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly bar: Readonly<Record<Kind, N>>; readonly missing: Readonly<Record<Kind, N>>; readonly grip: N; readonly closing: N; readonly held: N; readonly sand: N; readonly counter: string | null };
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null } | null;
+  /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
+  readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null; readonly noteBad: Maybe<boolean> } | null;
   /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
   /** Each end of the turn open then, by its key. */
@@ -69,15 +75,17 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
   });
   return {
+    hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
     line: { ...sumOf(v), bar: { ...v.bar }, missing: { ...v.missing }, grip: v.grip, closing: v.closing.next, held: v.held, sand: v.marks.sand, counter: v.counter },
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn), asks: trick.asks.map((a) => a.has), note: trick.note },
+    debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), asks: trick.asks.map((a) => a.has), note: trick.note, noteBad: trick.noteBad },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
     ends: Object.fromEntries(ends),
   };
@@ -108,13 +116,13 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
   const play = legalAction(g, state, key);
   if (play === null || play.action.t !== "play") return null;
   let all: Numbers | null = null;
-  /** The fight won with it: none of them stands, and nothing is left to count. */
-  const won = (s: GameState): Numbers | null => {
-    const now = s.run.hp > 0 ? numbersOf(engine.observe(state)) : null;
-    return now === null ? null : { ...now, foes: {} };
+  /** The fight is over with it: won, none of them stands and nothing is left to count; or it takes the last of her health. */
+  const over = (s: GameState): Numbers | null => {
+    const now = numbersOf(engine.observe(state));
+    return now === null ? null : { ...now, hp: s.run.hp, ...(s.run.hp > 0 ? { foes: {} } : {}) };
   };
   const meet = (s: GameState): boolean => {
-    const n = numbersOf(engine.observe(s)) ?? won(s);
+    const n = numbersOf(engine.observe(s)) ?? over(s);
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
   };
@@ -229,18 +237,46 @@ export const ahead = new Ahead();
 /** What the fight's page shows of a card: the numbers now and with it played. */
 export type Would = { readonly now: Numbers; readonly then: Numbers };
 
+/** Every play of a card, with whom it is for. */
+const playsOf = (o: SkateObs, uid: number): readonly { readonly key: string; readonly target: number | null }[] => o.legal.flatMap((l) => (l.action.t === "play" && (l.action.card as number) === uid ? [{ key: l.key as string, target: l.action.target as number | null }] : []));
+
 /** The play that is looked at: a card's own, or the one on the foe it is held over, or on the only one it can be for. */
 export function playLooked(o: SkateObs, uid: number, over: number | null): string | null {
-  const plays = o.legal.flatMap((l) => (l.action.t === "play" && (l.action.card as number) === uid ? [{ key: l.key as string, target: l.action.target as number | null }] : []));
+  const plays = playsOf(o, uid);
   return (plays.find((p) => p.target === null) ?? plays.find((p) => p.target === over) ?? (plays.length === 1 ? plays[0] : undefined))?.key ?? null;
+}
+
+/** What the page says of a card, and whether what stands there now it said before: then nothing on it goes out, waits or runs up to its number again (num.tsx `Foretold`). */
+export type Looked = { readonly would: Would | null; readonly said: boolean };
+
+/** What a fight's page keeps from one drawing to the next: the last play she looked at, on which page, with what it promised; and the page that promise came true on. */
+export type Promised = { last: { readonly page: SkateObs; readonly play: string; readonly then: Numbers } | null; came: SkateObs | null };
+
+/**
+ * What a drawing of the page says: `looks`, the play looked at there with its numbers. What a card promised as she let it
+ * go stands until the page shows what came of it (`page` is `newest` then), and that is no news.
+ * Regression (2026-12-23, filmed): it was gone for half a second meanwhile, the line back at 0 and no landing at any foe's feet.
+ */
+export function saysOf(kept: Promised, m: Pick<Model, "obs" | "shown" | "play">, looks: { readonly play: string; readonly then: Numbers } | null): Looked {
+  const page = pageObs(m), { last } = kept;
+  if (page === null) return { would: null, said: false };
+  const would = (then: Numbers): Would | null => ((now) => (now === null ? null : { now, then }))(numbersOf(page));
+  if (page !== m.obs) {
+    if (last === null || last.page !== page || last.play !== m.play) return { would: null, said: false };
+    kept.came = m.obs;
+    return { would: would(last.then), said: false };
+  }
+  if (looks !== null) kept.last = { page, ...looks };
+  return { would: looks === null ? null : would(looks.then), said: page === kept.came };
 }
 
 /**
  * What the page's numbers would be with the card she looks at (`uid`) played, on the foe it is held over (`over`, his
- * `data-drop`). Null with no card, for one she cannot play, and while something plays out on the stage.
+ * `data-drop`). Null with no card, for one she cannot play, and while something else plays out on the stage.
  */
-export function useWould(m: Model, uid: number | null, over: string | null): Would | null {
+export function useWould(m: Model, uid: number | null, over: string | null): Looked {
   const o = m.obs;
+  const kept = useRef<Promised>({ last: null, came: null });
   useEffect(() => {
     if (o !== null) ahead.begin(o);
   }, [o]);
@@ -252,8 +288,20 @@ export function useWould(m: Model, uid: number | null, over: string | null): Wou
   useEffect(() => {
     if (key !== null && then === undefined) ahead.first(key);
   }, [key, then]);
-  const now = then == null || o === null ? null : numbersOf(o);
-  return now === null ? null : { now, then: then! };
+  // One that is for any of them, over none yet: what it takes of her health whoever it is for is known already.
+  const each = still && uid !== null && key === null ? playsOf(o, uid).map((p) => p.key) : [];
+  const costs = () => (o === null ? null : healthOfAll(each.map((k) => ahead.read(o, k))));
+  const hp = useSyncExternalStore(ahead.subscribe, costs, costs);
+  const says = saysOf(kept.current, m, key === null || then == null ? null : { play: key, then });
+  if (says.would !== null || hp === null || o === null) return says;
+  const now = numbersOf(o);
+  return now === null ? says : { ...says, would: { now, then: { ...now, hp } } };
+}
+
+/** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
+export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | null {
+  const all = ways.map((w) => w?.hp);
+  return all[0] === undefined || all[0] === UNSURE || all.some((x) => x !== all[0]) ? null : all[0];
 }
 
 /**
@@ -277,7 +325,7 @@ export function costWith(w: Would | null, uid: number): number | null {
 }
 
 /**
- * What a landing on this foe would come to once the card is played, where the line is empty and none stands at his feet
+ * What a landing on this foe would come to once the card is played, where the line is empty and none stands under his health
  * yet; null where there is none then either, or nothing of it can be known.
  */
 export function landsWith(w: Would | null, key: string): EndNumbers | null {
@@ -292,4 +340,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };

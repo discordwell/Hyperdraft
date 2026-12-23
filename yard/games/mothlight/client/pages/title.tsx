@@ -3,7 +3,7 @@
 // the title lies on a picture of it.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
@@ -21,11 +21,11 @@ import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art } from "../art.tsx";
-import { useSea, useSeaDrawn } from "../sea.tsx";
+import { useSea } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
-import { harbourStyle } from "../skin/harbour.ts";
+import { harbourStyle, stillStyle } from "../skin/harbour.ts";
 import { paceOf } from "../pace.ts";
 import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
@@ -49,26 +49,34 @@ const WATER = art.picture("panel/sea")!, PIP = art.picture("panel/pip")!;
 const NOTHING = () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
 /** How tall Pip's picture is beside Pip in it (skin/stills.ts `drawPip`), its shape, and how high over Pip's feet its middle is (skin/theatre.tsx). */
 const PIP_STILL = { tall: 1.141, wide: 1.2, middle: 0.53 } as const;
+/** When Pip began to hover in the page's first frame, before this script: Pip goes on from there. */
+const HOVERS = globalThis.document?.querySelector(".title-pip")?.getAnimations?.()[0]?.startTime ?? null;
 
 /**
  * The title's sea with Pip on it in pictures, until the sea itself is drawn and lies where they lay. Each is there from the
  * page's first frame in a small copy of itself, before any script (art/use-coming.ts): the title was a name on dark blue
- * for five seconds, and Pip came four after the water (filmed 2026-12-23).
+ * for five seconds, and Pip came four after the water (filmed 2026-12-23). Pip hovers in it as over the sea itself, which on
+ * a slow line is twelve seconds on its way (skin/harbour.ts; filmed 2026-12-23).
  */
-function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boolean }) {
+function Still({ box, gone, held }: { readonly box: Props["box"]; readonly gone: boolean; readonly held: boolean }) {
   const { x, y, w } = windowIn(box), { feet, height } = pipOn("title", box), h = height * PIP_STILL.tall;
   const sea = useComing(WATER, NOTHING, { across: w, fit: "cover" }), pip = useComing(PIP, NOTHING, { across: h * PIP_STILL.wide, fit: "contain" });
+  useLayoutEffect(() => {
+    const hover = pip.ref.current?.getAnimations?.()[0];
+    if (hover !== undefined && HOVERS !== null) hover.startTime = HOVERS;
+  }, []);
   return (
-    <div className="title-still" data-gone={gone ? "" : undefined}>
+    <div className="title-still" data-gone={gone ? "" : undefined} data-held={held ? "" : undefined}>
+      <style>{stillStyle}</style>
       <img ref={sea.ref} src={sea.src} alt="" draggable={false} onLoad={sea.onLoad} onError={sea.onError} className="title-sky" style={sea.style} />
-      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
+      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} className="title-pip" style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
     </div>
   );
 }
 
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save), sea = useSeaDrawn(), page = useTurning(sea ? "open" : "covered", paceOf(model));
+  const going = goingOn(save), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
@@ -76,9 +84,9 @@ export function Title({ box, model, send }: Props) {
     </TipButton>
   );
   return (
-    <div ref={page} className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+    <div ref={page} className="harbour" data-region="title" data-still={paceOf(model) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
-        <Still box={box} gone={sea} />
+        <Still box={box} gone={sea} held={paceOf(model) === 0} />
         <div className="title-shade" />
       </div>
       <style>{harbourStyle}</style>
@@ -117,12 +125,6 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
   );
 }
 
-/** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
-function OnTheQuay() {
-  const c = useComing(PIP, NOTHING, { across: 470, fit: "contain" });
-  return <img ref={c.ref} src={c.src} alt="" draggable={false} onLoad={c.onLoad} onError={c.onError} style={{ aspectRatio: "6 / 5", ...c.style }} />;
-}
-
 export function NewRun(props: Props) {
   const store = useStore();
   const { save } = props.model.shell;
@@ -146,10 +148,11 @@ export function NewRun(props: Props) {
       {...props}
       region="new-run"
       open
+      // It stood on another coast, laid out another way, until the sea was drawn, and its buttons moved as that came (2026-12-23).
+      still={<Still box={props.box} gone={sea} held={paceOf(props.model) === 0} />}
       act={1}
       head="A new crossing"
       wide
-      stand="quay"
       foot={
         <>
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => props.send({ kind: "title" })}>
@@ -167,11 +170,6 @@ export function NewRun(props: Props) {
       }
     >
       <div className="setting-out" data-deals={deals ? (laid ? "lit" : "dark") : undefined}>
-        {!sea && (
-          <div className="pip" aria-hidden="true">
-            <OnTheQuay />
-          </div>
-        )}
         <div className="setting-how">
           <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">
             {ways.map((d) => (

@@ -4,7 +4,7 @@
 // them; the two scenes hold the replay (`scriptBeats`), and a press goes on from each.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Beat, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -12,7 +12,7 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { SCRIPT_SOUND } from "../audio/cues.ts";
 import { run } from "./door.tsx";
 import type { Timed } from "./script-lines.ts";
-import { CLOSE, CLOSES_ON, NOTHING, TERMINAL, closePart, heldAt, lettersAt, linesAt, sayingAt, sceneAt, sceneHold, timed, verbOf } from "./script-lines.ts";
+import { CLOSE, CLOSES_ON, NOTHING, TERMINAL, closePart, heldAt, lettersAt, linesAt, sayingAt, sceneAt, sceneHold, timed, turnHold, verbOf } from "./script-lines.ts";
 import { AT_LAPTOP, heldNow, scriptNow } from "./script-shots.ts";
 import type { Cut, ScriptNow } from "./script-shots.ts";
 import { foeId } from "../content/act3/index.ts";
@@ -31,10 +31,13 @@ import { INTENT_REACH, INTENT_ROOM } from "./table.tsx";
 /** What stands over the stage, while the camera is cut to a part of it: the lines alone are seen there (`ScriptStage`). */
 export const inCut = (cut: Cut | null): CSSProperties => (cut === null ? {} : { visibility: "hidden" });
 
-/** The beats of the script's `line`-th line of `turn`: a scene's hold the replay until it is read, the close's until all of it is over, and a press ends either; any other runs beside what follows. */
-export function scriptBeats(turn: number, line: number): readonly Beat[] {
+/** The beats of the script's `line`-th line of `turn`: a scene's hold the replay until it is read, the machine's on a fight turn until its window is shut, the close's until all of it is over, and a press ends each; any other runs beside what follows. `still`: nothing moves. */
+export function scriptBeats(turn: number, line: number, still = false): readonly Beat[] {
   // A line that holds nothing still comes after what holds before it: with no beat at all it would be told as that begins.
-  if (line >= heldAt(turn)) return [{ beat: "hold", ms: 0 }];
+  if (line >= heldAt(turn)) {
+    const ms = turnHold(turn, line, still);
+    return [ms === 0 ? { beat: "hold", ms } : { beat: "hold", ms, press: "over" }];
+  }
   // One cue's holds run together and the longest counts: at Normal the first, and at Fast, which halves it, the second.
   if (turn === CLOSES_ON) return [{ beat: "hold", ms: CLOSE.down + NOTHING, press: "ends" }, { beat: "hold", ms: CLOSE.down * speedFactor.fast + NOTHING, press: "ends", real: true }];
   return [{ beat: "sound", sound: SCRIPT_SOUND[sceneAt(turn)[line]!.by === "player" ? "his" : "hers"] }, { beat: "hold", ms: sceneHold(turn, line), press: "ends" }];
@@ -75,12 +78,12 @@ const POPS = 150;
 const eased = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
 /** A line said, on his own paper, with its point toward who says it. */
-function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "right" | "below" | "none"; readonly tail?: number; readonly onPress: () => void }) {
+function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "right" | "below"; readonly tail?: number; readonly onPress: () => void }) {
   const k = eased(props.since / POPS);
   const point: CSSProperties = props.from === "left" ? { left: -7, top: "50%", marginTop: -6, borderWidth: "0 0 2px 2px" } : props.from === "right" ? { right: -7, top: "50%", marginTop: -6, borderWidth: "2px 2px 0 0" } : { right: props.tail ?? 40, bottom: -8, borderWidth: "0 2px 2px 0" };
   return (
-    <p data-script-line="" data-by={props.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "none" ? "50% 50%" : props.from === "left" ? "0 50%" : props.from === "right" ? "100% 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
-      {props.from !== "none" && <i aria-hidden="true" style={{ position: "absolute", width: 10, height: 10, boxSizing: "content-box", background: "var(--paper)", borderStyle: "solid", borderColor: "var(--ink)", transform: "rotate(45deg)", ...point }} />}
+    <p data-script-line="" data-by={props.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "left" ? "0 50%" : props.from === "right" ? "100% 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
+      <i aria-hidden="true" style={{ position: "absolute", width: 10, height: 10, boxSizing: "content-box", background: "var(--paper)", borderStyle: "solid", borderColor: "var(--ink)", transform: "rotate(45deg)", ...point }} />
       {props.line.text}
     </p>
   );
@@ -205,15 +208,9 @@ function Dialog(props: { readonly x: Timed; readonly ms: number; readonly px: nu
   );
 }
 
-/** A line in its cut: alone, large, beside the face that says it, or under the finger it is about. */
-export function LineIn(props: { readonly cut: Cut; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
-  const { line, as } = props.cut;
-  if (as === "under")
-    return (
-      <div style={{ position: "absolute", left: line.x, top: line.y, width: line.w, height: line.h, display: "grid", placeItems: "center" }}>
-        <Bubble line={props.x.line} since={props.ms - props.x.at} px={props.px} from="none" onPress={props.onPress} />
-      </div>
-    );
+/** A line in its cut: alone, large, beside the face that says it. */
+export function LineIn(props: { readonly line: Rect; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
+  const { line } = props;
   return (
     <div className="col" style={{ position: "absolute", left: line.x, top: line.y, width: line.w, height: line.h, justifyContent: "center", alignItems: "flex-start" }}>
       <Bubble line={props.x.line} since={props.ms - props.x.at} px={props.px} from="left" onPress={props.onPress} />
@@ -238,19 +235,19 @@ export function heardBetween(lines: readonly Timed[], from: number, to: number):
   });
 }
 
-/** Lines on the page's clock from now. A press on them finishes the one being typed, or goes on from one that stands. */
-function Running(props: { readonly lines: readonly Timed[]; readonly spots: ScriptSpots; readonly rate: number; readonly onAt: (ms: number) => void }) {
+/** Lines on the page's clock from now. A press on them finishes the one being typed, or goes on from one that stands. `waits`: the replay waits on the last of them. */
+function Running(props: { readonly lines: readonly Timed[]; readonly spots: ScriptSpots; readonly rate: number; readonly waits: boolean; readonly onAt: (ms: number) => void }) {
   const store = useStore();
   const [ms, setMs] = useState(0);
-  const jump = useRef(0);
-  const { lines, rate } = props;
+  const jump = useRef(0), at = useRef(0);
+  const { lines, rate, waits } = props;
   useLayoutEffect(() => {
     const end = Math.max(0, ...lines.map((x) => x.upto));
     let was = -1;
     const stop = run(store.clock, (real) => {
       const now = real / rate + jump.current;
       for (const what of heardBetween(lines, was, now)) store.send({ kind: "local", msg: { t: "heard", what } });
-      was = now;
+      was = at.current = now;
       setMs(now);
       says(sayingAt(lines, now));
       props.onAt(now);
@@ -262,6 +259,8 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
     };
     // Its lines are the ones it began with.
   }, [store]);
+  // A press that ends the wait finishes the line: it stands whole beside what comes in.
+  useLayoutEffect(() => (waits ? () => void (jump.current += Math.max(0, lines.at(-1)!.whole - at.current)) : undefined), [waits]);
   const press = (): void => {
     const x = lines.filter((l) => lettersAt(l, ms) !== null).at(-1);
     if (x === undefined) return;
@@ -296,13 +295,21 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly held: ScriptNow[
   // Nothing moves, or nothing waits: a turn's lines stand all at once.
   const still = levelOf(shell.settings.motion) === "off" || rate === 0;
   const seen = useRef(new Set<number>());
-  const { turn } = props.now;
+  const { turn, waits } = props.now;
   const { held } = props;
+  // The turn whose line the lid keeps as he ends it.
+  const last = useRef(0);
+  useLayoutEffect(() => {
+    if (turn === null) showOnLid(last.current);
+    else last.current = turn;
+  }, [turn]);
+  // Regression (2026-12-23): the lid kept the last page of a script played through, and the next one's laptop opened on it.
+  useLayoutEffect(() => () => showOnLid(0), []);
   return (
     <div data-region="script" data-script-turn={turn ?? undefined} style={{ position: "absolute", inset: 0, visibility: "visible", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      {turn !== null && <Turn key={turn} turn={turn} seen={() => seen.current.has(turn)} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />}
-      {/* A press anywhere goes on from a scene, as it does from the hold it stands in. */}
-      {held !== null && <div onPointerDown={() => store.send({ kind: "skip" })} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }} />}
+      {turn !== null && <Turn key={turn} turn={turn} seen={() => seen.current.has(turn)} waits={waits} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />}
+      {/* A press anywhere goes on from a scene and from the machine's line, as it does from the hold each stands in. */}
+      {(held !== null || waits) && <div onPointerDown={() => store.send({ kind: "skip" })} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }} />}
       {held?.turn === CLOSES_ON && <Close rate={rate} still={still} cut={props.cut} px={props.big} onSeen={() => seen.current.add(CLOSES_ON)} />}
       {held !== null && held.turn !== CLOSES_ON && <Held key={`${held.turn}:${held.line}`} turn={held.turn} line={held.line} rate={rate} still={still} cut={props.cut} big={props.big} spots={props.spots} onSeen={() => seen.current.add(held.turn)} />}
     </div>
@@ -310,18 +317,17 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly held: ScriptNow[
 }
 
 /** A turn's lines, chosen as the turn begins. */
-function Turn(props: { readonly turn: number; readonly seen: () => boolean; readonly still: boolean; readonly rate: number; readonly spots: ScriptSpots }) {
+function Turn(props: { readonly turn: number; readonly seen: () => boolean; readonly waits: boolean; readonly still: boolean; readonly rate: number; readonly spots: ScriptSpots }) {
   const { turn } = props;
   const [lines] = useState(() => {
     // Before the stage is drawn with this turn: a stage that holds still is drawn once for it.
     if (props.still) showOnLid(turn);
     return timed(linesAt(turn, props.seen()), props.still);
   });
-  // The lid keeps the line before until this one goes back into it.
-  useEffect(() => () => showOnLid(turn), [turn]);
   const last = lines.at(-1);
   const ends = props.still || last?.place !== "machine" ? 0 : last.upto - TERMINAL.shuts;
-  return <Running lines={lines} spots={props.spots} rate={props.rate} onAt={(ms) => showOnLid(ms >= ends ? turn : turn - 1)} />;
+  // The lid keeps the line before until this one goes back into it.
+  return <Running lines={lines} spots={props.spots} rate={props.rate} waits={props.waits} onAt={(ms) => showOnLid(ms >= ends ? turn : turn - 1)} />;
 }
 
 /** How long her finger takes to come down, the key with it at the end. */
@@ -331,7 +337,7 @@ const GOES_DOWN = 150;
 function Close(props: { readonly rate: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number; readonly onSeen: () => void }) {
   const store = useStore();
   const [ms, setMs] = useState(0);
-  const [asks, finger] = timed(sceneAt(CLOSES_ON));
+  const [asks] = timed(sceneAt(CLOSES_ON));
   useLayoutEffect(() => {
     showOnLid(CLOSES_ON);
     let was = -1;
@@ -353,19 +359,16 @@ function Close(props: { readonly rate: number; readonly still: boolean; readonly
       pressEnter(0);
     };
   }, [store]);
-  return <CloseAt asks={asks!} finger={finger!} ms={ms} still={props.still} cut={props.cut} px={props.px} />;
+  return <CloseAt asks={asks!} ms={ms} still={props.still} cut={props.cut} px={props.px} />;
 }
 
-/** The close as it stands at `ms`. On a stage that cannot be cut (drawn in 2D) her line stands under the dialog. */
-export function CloseAt(props: { readonly asks: Timed; readonly finger: Timed; readonly ms: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number }) {
+/** The close as it stands at `ms`: the dialog, and nothing over her finger. On a stage that cannot be cut (drawn in 2D) the dialog stands till the key is down. */
+export function CloseAt(props: { readonly asks: Timed; readonly ms: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number }) {
   const { ms, cut, px } = props, part = closePart(ms), shown = ms + (props.still ? 2 * POPS : 0);
-  if (part === "still" || part === "down") return null;
-  const line = { ...props.finger, at: CLOSE.finger };
-  if (part === "finger" && cut !== null) return <LineIn cut={cut} x={line} ms={shown} px={px} onPress={() => {}} />;
+  if (part === "still" || part === "down" || (part === "finger" && cut !== null)) return null;
   return (
-    <div className="col" style={{ position: "absolute", inset: 0, justifyContent: "center", alignItems: "center", gap: px * 0.5 }}>
+    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
       <Dialog x={{ ...props.asks, at: CLOSE.asks }} ms={shown} px={px * 0.7} onPress={() => {}} />
-      {part === "finger" && <Bubble line={line.line} since={shown - line.at} px={px} from="none" onPress={() => {}} />}
     </div>
   );
 }
@@ -393,7 +396,7 @@ function Held(props: { readonly turn: number; readonly line: number; readonly ra
   }, [store]);
   // A press goes on from it: the hold it stands in ends on one.
   const on = (): void => void store.send({ kind: "skip" });
-  if (props.cut !== null) return <LineIn cut={props.cut} x={lines[props.line]!} ms={from + ms + (props.still ? POPS : 0)} px={props.big} onPress={on} />;
+  if (props.cut?.line != null) return <LineIn line={props.cut.line} x={lines[props.line]!} ms={from + ms + (props.still ? POPS : 0)} px={props.big} onPress={on} />;
   return <ScriptAt lines={lines} ms={from + ms} spots={props.spots} onPress={on} />;
 }
 

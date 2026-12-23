@@ -22,7 +22,7 @@ import { askedOf, pressAnswered } from "./touches.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** Over the page of a run lost her board rolls in alone, goes over and lies (skin/board-lies.tsx). */
+/** Over the page of a run lost her board rolls in alone, and his glass shuts over it (glass.tsx). */
 const HERS_COMES: readonly SoundAsk[] = [{ sound: "board.roll", rate: 0.86, gain: 4 }, { sound: "board.down", rate: 0.82, gain: -5, after: 840 }];
 
 /**
@@ -99,7 +99,7 @@ const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.li
 const seenOn = (page: PageKind, act: number | null): Seen | undefined => (page === "run" ? mapSeen(act) : page === "fight" || page === "rest" || page === "reward" ? page : undefined);
 
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
-const RADIO: HeardAs = { from: 300, to: 2500, gain: -6 };
+const RADIO: HeardAs = { from: 300, to: 2500, gain: -2 };
 /** The pages that hear it as it is: hers, and before and after a run. */
 const OPEN: readonly PageKind[] = ["title", "newRun", "fight", "ending"];
 

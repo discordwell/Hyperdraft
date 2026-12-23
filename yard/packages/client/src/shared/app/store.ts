@@ -4,8 +4,8 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, openBeatIndex, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
@@ -29,19 +29,20 @@ import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
 import type { NextRun } from "../../../../shell/src/app/newest.ts";
 import { onLook } from "./looks.ts";
+import type { Weight } from "../theme/weight.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
 import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
+import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 
 export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
 
-export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
+export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
 
 /** END TURN's guards (SPEC §6.8): an end of turn that kills, and the first encounter's empty end of turn. */
 export type EndGuard = "kills" | "ask";
@@ -159,6 +160,8 @@ export type Snapshot = {
   readonly inspect: InspectTarget | null;
   /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
   readonly status: string | null;
+  /** How often he has been refused something he asked for (`refuse`): each is seen and heard once (shared/ui/No.tsx, audio/pages.ts). */
+  readonly noes: number;
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
@@ -222,7 +225,7 @@ export const behindPictures = (s: Pick<Snapshot, "seam" | "cutscene" | "actCard"
 /** A day off a place offers. */
 export type DayOffAsk = "rest" | "study" | "fence";
 
-const NO_STAGING: Staging = { spend: [], optionalFirst: false };
+const NO_STAGING: Staging = { spend: [], optionalFirst: false, sent: {} };
 
 /** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
 /** A fight's piles: a look at one is `pile:<kind>`; any other drawer, the deck's included, is `drawer:<kind>` (@yard/protocol's Look). */
@@ -360,6 +363,7 @@ export class Store {
   private pickedUp: string | null = null;
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
+  private noes = 0;
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
@@ -480,6 +484,7 @@ export class Store {
       pickedUp: this.pickedUp,
       inspect: this.inspectTarget,
       status: this.status,
+      noes: this.noes,
       announce: this.announce,
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
@@ -665,9 +670,9 @@ export class Store {
   /**
    * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run; 2026-12-20:
    * it carries Augie's line, the hook): the freeze always to black, Esc too; black to the panels while the profile has
-   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. Showing
-   * the last panel marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks
-   * nothing.
+   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. The last
+   * panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his way
+   * again. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
@@ -685,7 +690,7 @@ export class Store {
     else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : bare ? null : { phase: "act" };
     // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
-    if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
+    if (!replay && ((next?.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) || (toCard && p.phase === "panel"))) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
     if (next === null && !replay) {
       this.nameTheCase();
@@ -713,9 +718,10 @@ export class Store {
     this.emit();
   }
 
-  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. */
+  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
   replayPrologue(): void {
     if (this.session === null) return;
+    this.session.markScenes(null);
     this.drawer = null;
     this.prologue = { phase: "black", replay: true };
     this.emit();
@@ -772,8 +778,10 @@ export class Store {
     const c = this.cutscene;
     if (c === null) return;
     if (!toEnd && c.at + 1 < c.panels.length) this.cutscene = { ...c, at: c.at + 1 };
-    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
-    else this.cutscene = null;
+    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) {
+      this.session?.markScenes(scenePictures(c));
+      this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
+    } else this.cutscene = null;
     this.emit();
   }
 
@@ -1090,14 +1098,6 @@ export class Store {
     return this.session?.readBack() ?? null;
   }
 
-  dismissRoom9(): void {
-    if (!this.room9) return;
-    this.takeBack?.();
-    this.room9 = false;
-    this.presentedScreen = "over";
-    this.emit();
-  }
-
   // -------------------------------------------------------------------------
   // The one path every press takes
 
@@ -1135,8 +1135,7 @@ export class Store {
     const acted = s.act(key, rest);
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
-      this.status = r.reason;
-      this.emit();
+      this.refuse(r.reason);
       return r.reason;
     }
     this.afterCommit(r);
@@ -1193,7 +1192,8 @@ export class Store {
     if (plan !== null) {
       this.timeline.play(r.replay);
       this.timeline.finish();
-      this.seam = { plan, phase: firstPhase(plan) };
+      const due = withoutSeen(plan, new Set(this.session?.profile.scenesSeen));
+      this.seam = { plan: due, phase: firstPhase(due) };
       this.enterPhase(this.seam.phase);
       this.emit();
       return;
@@ -1205,7 +1205,11 @@ export class Store {
     const known = this.known;
     const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
     const reach = stageReach(this).get();
-    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null), ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
+    const weighs = (uid: number): Weight | null => {
+      const id = known.get(uid)?.enemy;
+      return id === undefined ? null : weightOf(id, this.game.content.enemies[id as EnemyId]?.role);
+    };
+    this.timeline.play(moves ? { ...r.replay, weight: weighs, ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
     if (this.timeline.busy()) this.emit();
   }
 
@@ -1357,7 +1361,7 @@ export class Store {
   }
 
   endTurnKey(): string | null {
-    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst) ?? null;
+    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst, this.staging.sent) ?? null;
   }
 
   /** Whether the optional step can go first: a legal end of turn with the staged set, an empty one too, takes it so (§6.7). */
@@ -1368,7 +1372,7 @@ export class Store {
   /** Whether the staged spend puts symbols on the case that the optional step would take, were it first (rule 42): its frame then lights. */
   optionalFirstWanted(): boolean {
     if (this.staging.optionalFirst || this.staging.spend.length === 0 || this.session === null) return false;
-    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
+    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first, this.staging.sent)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
     return onOptional(true) > onOptional(false);
   }
 
@@ -1378,16 +1382,25 @@ export class Store {
     if (this.staging.spend.includes(uid) && !this.staging.optionalFirst) this.toggleOptionalFirst();
   }
 
-  stage(uid: CardUid): void {
+  /**
+   * Puts a card in a spend slot, and on the step `to` if it was let go there: where two stand side by side its symbols go
+   * to that one. A card in a slot already only goes to the other step.
+   */
+  stage(uid: CardUid, to: StepKey | null = null): void {
     const obs = this.session?.obs();
     if (obs === undefined || obs.screen.view !== "encounter") return;
-    if (this.staging.spend.includes(uid)) return;
+    if (this.staging.spend.includes(uid)) {
+      if (to === null) return;
+      this.staging = { ...this.staging, sent: { ...this.staging.sent, [uid]: to } };
+      this.reconcileStaging();
+      return this.emit();
+    }
     if (!this.spendable().has(uid)) {
-      this.status = "That card cannot be spent.";
+      return this.refuse("That card cannot be spent.");
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
-      this.status = `Your spend slots are full.`;
+      return this.refuse("Your spend slots are full.");
     } else {
-      this.staging = { ...this.staging, spend: [...this.staging.spend, uid] };
+      this.staging = { ...this.staging, spend: [...this.staging.spend, uid], sent: to === null ? this.staging.sent : { ...this.staging.sent, [uid]: to } };
       this.stagedTurn = obs.screen.turn;
       this.status = null;
       if (this.selected === uid) this.selected = null;
@@ -1397,7 +1410,8 @@ export class Store {
   }
 
   unstage(uid: CardUid): void {
-    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid) };
+    const { [uid]: _, ...sent } = this.staging.sent;
+    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid), sent };
     if (!this.optionalFirstOffered()) this.staging = { ...this.staging, optionalFirst: false };
     this.emit();
   }
@@ -1431,7 +1445,7 @@ export class Store {
 
   /** Sets the staging directly (the test hook `stage`). */
   setStaging(spend: readonly CardUid[], optionalFirst = false): void {
-    this.staging = { spend: [...spend], optionalFirst };
+    this.staging = { spend: [...spend], optionalFirst, sent: {} };
     this.stagedTurn = this.session?.obs().screen.view === "encounter" ? (this.session.obs().screen as EncounterView).turn : -1;
     this.emit();
   }
@@ -1480,14 +1494,32 @@ export class Store {
       }
     }
     if (why.length > 0) this.status = why.join(" ");
-    this.staging = { spend, optionalFirst };
+    this.staging = { spend, optionalFirst, sent: enc.pending === null ? this.sentStill(enc, spend) : this.staging.sent };
+  }
+
+  /** Of the cards put on a step, those whose step is still one of several open: a step filled or passed over lets go of its cards, and with one step open there is nothing to say. */
+  private sentStill(enc: EncounterView, spend: readonly CardUid[]): SentTo {
+    const open = enc.beats[openBeatIndex(enc.beats)]?.steps.filter((x) => !x.filled && x.goals.some((g) => g.goal === "symbols")) ?? [];
+    if (open.length < 2) return {};
+    return Object.fromEntries(spend.flatMap((u) => {
+      const to = this.staging.sent[u];
+      return to !== undefined && this.session!.endTurnKey([u], false, { [u]: to }) !== null ? [[u, to]] : [];
+    }));
   }
 
   select(uid: CardUid | null): void {
     this.selected = this.selected === uid ? null : uid;
     this.aiming = null;
-    if (this.selected !== null) this.caseName = null;
+    if (this.selected !== null) {
+      this.caseName = null;
+      this.status = null;
+    }
     this.emit();
+  }
+
+  /** He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card). */
+  carries(): void {
+    if (this.status !== null) this.setStatus(null);
   }
 
   aim(uid: CardUid): void {
@@ -1557,6 +1589,12 @@ export class Store {
     if (t?.kind === "enemy") this.session?.markTaught(ENEMY_PRESS);
     this.inspectTarget = t;
     this.emit();
+  }
+
+  /** He is refused what he asked for, and told why. */
+  refuse(why: string): void {
+    this.noes++;
+    this.setStatus(why);
   }
 
   setStatus(line: string | null): void {

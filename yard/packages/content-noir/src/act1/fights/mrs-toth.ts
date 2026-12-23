@@ -16,10 +16,10 @@ const CASE = caseId("mrs_toths_furniture");
 type Thing = { readonly name: string; readonly says: string; readonly gold?: number; readonly card?: true; readonly gives?: RewardGrant; readonly worth: number };
 /** In the order they are carried out. */
 const THINGS: readonly Thing[] = [
-  { name: "Radio", says: "8 gold", gold: 8, worth: 2 },
-  { name: "Stove", says: "10 gold", gold: 10, worth: 2 },
+  { name: "Radio", says: "$8", gold: 8, worth: 2 },
+  { name: "Stove", says: "$10", gold: 10, worth: 2 },
   { name: "Trunk", says: "a card", card: true, worth: 3 },
-  { name: "Mattress", says: "12 gold sewn in it", gold: 12, worth: 3 },
+  { name: "Mattress", says: "$12 sewn in it", gold: 12, worth: 3 },
   { name: "His overcoat", says: "4 max health", gives: { grant: "maxHp", amount: 4 }, worth: 4 },
   { name: "Sewing machine", says: "upgrade a card", gives: { grant: "deck", does: "upgrade", n: 1 }, worth: 5 },
 ];
@@ -68,7 +68,7 @@ export const mrsToth: Fight = {
     id: leadId("a1_mrs_toths_furniture"), act: 1, kind: "pool", title: "Mrs. Toth's Furniture",
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "The marshal's putting Mrs. Toth out. Whatever you keep off the curb, you can have your pick of it.", by: "bust/landlady" },
+  card: { says: "They're putting Mrs. Toth out, next door to me. She'll pay you in what you save.", by: "bust/landlady" },
   where: { district: "flats", spot: [0.05, 0.43] },
   close: {
     speaker: "bust/landlady", knows: ["flats", "laundry"],

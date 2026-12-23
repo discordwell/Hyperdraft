@@ -45,9 +45,13 @@ export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
   { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
 
-export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
-  { on: "enemyDefeated", when: null, effect: [draw(1), { op: "if", cond: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, then: spendOneMore, else: [] }] },
-]);
+/** In its own words, the engine's sentence for the stop at 3 being as long again as the rest. */
+export const PRIZE_BELT: RelicDef = {
+  ...relic("prize_belt", "Prize Belt", "rare", [
+    { on: "enemyDefeated", when: null, effect: [draw(1), { op: "if", cond: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, then: spendOneMore, else: [] }] },
+  ]),
+  says: "When an enemy falls or flees on your turn, draw 1 card, and you may spend 1 more, up to 3.",
+};
 
 export const FIGHT_CARD = relic("fight_card", "Fight Card", "common", [
   { on: "enemyDefeated", when: null, effect: [apply("exposed", 2, allEnemies)] },
@@ -116,7 +120,9 @@ export const DOSSIER = relic("dossier", "Dossier", "uncommon", [
 
 // Fixer (key)
 
-export const MATCHBOOK = relic("matchbook", "Matchbook", "common", [
+// A find, not a thing every shop has (2026-12-23): it saves 8.3 ±5.3 health of a hard fight that costs 17.5, more than any
+// other of the ten asked, and its 2 Block are what a player notices.
+export const MATCHBOOK = relic("matchbook", "Matchbook", "uncommon", [
   { on: "cardDrawnPaired", when: null, effect: [block(2)] },
 ]);
 

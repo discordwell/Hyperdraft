@@ -50,11 +50,13 @@ export function road(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Map
 }
 
 export const economy: Economy = {
-  maxHp: 70, startGold: 75, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 68, startGold: 10, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 4, hard: 0 }, bossHealMissing: { regular: 10000, hard: 7500 }, restHeal: 3000,
-  gold: { normal: { min: 13, max: 21 }, elite: { min: 30, max: 42 }, boss: { min: 85, max: 105 } },
-  cardPrice: { common: 48, uncommon: 72, rare: 140 }, relicPrice: { common: 140, uncommon: 210, rare: 280 },
-  removal: { base: 70, step: 25 }, fence: { cards: 5, relics: 3, halfPrice: 1, stays: "open" },
+  // Pearls (`gold` to the core), out of the oysters and out of what the beasts have eaten: a fifth of what the gold was that they stand for since 2026-12-23.
+  // A boss pays little more than a hard fight: it only fills the first shop of the next act, and that one is full (2026-12-23).
+  gold: { normal: { min: 5, max: 7 }, elite: { min: 10, max: 12 }, boss: { min: 12, max: 14 } },
+  cardPrice: { common: 10, uncommon: 14, rare: 28 }, relicPrice: { common: 28, uncommon: 42, rare: 56 },
+  removal: { base: 14, step: 5 }, fence: { cards: 5, relics: 3, halfPrice: 1, stays: "open" },
   offerOdds: { normal: { common: 5700, uncommon: 3500, rare: 800 }, elite: { common: 3500, uncommon: 4500, rare: 2000 } },
   rarePity: { start: -400, perCommon: 100 }, upgradedOfferByAct: [0, 2000, 4000], offerSize: 3,
   // A hard fight gives one relic, whichever the beast had on it. A chest is an oyster (2026-12-23, the lead): it shuts on her hand, so she has one thing out of three.

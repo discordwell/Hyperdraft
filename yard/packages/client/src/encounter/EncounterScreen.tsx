@@ -7,10 +7,11 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { CaseView } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { CaseName as Named } from "../shared/app/store.ts";
 import type { Frame } from "../shared/layout/screens.ts";
-import { RunBar } from "../shared/ui/RunBar.tsx";
+import { HisInFight } from "../shared/ui/His.tsx";
 import { tips } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../stage/scene.ts";
@@ -18,6 +19,7 @@ import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { motionLevel } from "../stage/level.ts";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
+import { BossComes } from "./BossComes.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
@@ -44,7 +46,7 @@ import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { heartOf } from "./plan.ts";
+import { heartOf, idleOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -67,6 +69,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const spendingKey = useSyncExternalStore(fx.subscribe, fx.getSpendingKey, fx.getSpendingKey);
   const placing = useSyncExternalStore(fx.subscribe, fx.getPlacing, fx.getPlacing);
   const ending = useSyncExternalStore(fx.subscribe, fx.getEnding, fx.getEnding);
+  const boss = useSyncExternalStore(fx.subscribe, fx.getBoss, fx.getBoss);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // A card springing back (DragLayer) hides its hand slot until it lands.
   useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
@@ -76,23 +79,26 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
   const fit = stageFit(store);
   const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
-  const m = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
+  const drawn = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
   const session = store.currentSession();
+  const settled = drawn !== null && drawn.live && !snap.busy;
+  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
+  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
+  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
+  const ended = drawn !== null && drawn.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst, snap.staging.sent) ?? null) : null;
+  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
+  // What a scry turned up waits until the card that asked for it is in his hand.
+  const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
+  const m = told === null || plan === null ? told : { ...told, idle: idleOf(plan) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
   }
-  const settled = m !== null && m.live && !snap.busy;
   // Nobody's words open over a deed as it is played.
   useEffect(() => {
     tips.hush(snap.busy ? FOES : null);
     return () => tips.hush(null);
   }, [snap.busy]);
-  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
-  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
-  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
-  const ended = m !== null && m.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst) ?? null) : null;
-  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
   const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
@@ -118,15 +124,14 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
   return (
-    <div data-region="encounter" data-ends={ending ?? undefined} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
-      {/* On a phone the bar stands over the strip's chips and their tap pads, which reach up into it (verify r1: a
-          waiting foe's chip took the taps meant for Deck and Log, the case band's took Relics'). */}
-      <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [sceneIntent(m, plan, snap.intents), ...comingMoves(m, plan, snap.intents)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
+      <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, plan, snap.intents), by: null, later: false }, ...comingMoves(m, plan, snap.intents, dragging?.zone === "answer" ? dragging.target : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />
@@ -168,7 +173,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
       <LabelLayer phone={m.layout.phone === true} />
-      {snap.caseName !== null && <CaseName named={snap.caseName} rect={m.layout.stage} />}
+      {boss !== null && <BossComes m={m} uid={fx.bossUid()!} phase={boss} />}
+      {/* A boss gives his own. */}
+      {snap.caseName !== null && !m.enc.enemies.some((e) => store.game.content.enemies[e.enemy]?.role === "boss") && <CaseName named={snap.caseName} rect={m.layout.stage} />}
     </div>
   );
 }

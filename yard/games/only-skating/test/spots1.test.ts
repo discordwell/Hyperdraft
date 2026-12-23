@@ -108,7 +108,7 @@ describe("Pressed Men", () => {
     expect(landing(s, him).landing.trick?.says).toBe("His two men go home, and it's over.");
     // Regression (2026-12-23, a fresh player): its tag said "They go home" and not how many, and what it pays was never seen.
     expect(landing(s, him).landing.trick?.name).toBe("2 go home");
-    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "2 men fewer at the Pay Wagon", later: true }]);
+    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "2 plates off the Pay Wagon", later: true }]);
     expect(landing(s, him).landing.endsFight).toBe(true);
     const out = endTurn(game, s, `land:${him}`);
     expect(over(out.state)).toBe(true);
@@ -116,8 +116,18 @@ describe("Pressed Men", () => {
     const boss = unhurt(nextFight(game, out.state, fight("a1-boss")));
     expect(holdsMark(lineIn(game, boss), "home")).toBe(2);
     const wagon = (at: typeof boss) => spotTraits(read(game, at), lineIn(game, at), standing(at).find((e) => e.enemy === "pay_wagon")!.uid as never).find((t) => t.id === "sent_home");
-    expect(wagon(boss)?.name).toBe("2 men fewer");
+    expect(wagon(boss)?.name).toBe("2 plates off");
     // What the men do there is test/bosses.test.ts's.
+  });
+  // Regression (2026-12-23, a fresh player): the button said ALL DOWN and nothing of the trick, and the men went home anyway.
+  it("sends home only the men a landing said it would: none by one that fells all three", () => {
+    const s = lineFor(S, uids(S).reduce((n, uid) => n + hpOf(S, uid), 0));
+    const price = landing(s, him).landing;
+    expect([price.trick, price.endsFight, [...price.fells].sort()]).toEqual([undefined, true, [...uids(S)].sort()]);
+    const out = endTurn(game, s, `land:${him}`);
+    expect(over(out.state)).toBe(true);
+    expect(mechEvents(out.events).map((e) => e.ev)).not.toContain("spotDone");
+    expect(holdsMark(lineIn(game, nextFight(game, out.state, fight("a1-boss"))), "home")).toBe(0);
   });
   it("is worth one man with one of them down, and nothing with none left", () => {
     const one = unhurt(endTurn(game, lineFor(S, hpOf(S, men[0]!)), `land:${men[0]!}`).state);
@@ -242,6 +252,14 @@ describe("Wanted", () => {
 
 describe("The Bells", () => {
   const S = unhurt(spotFight("a1-bells"));
+  // Regression (2026-12-23, a fresh player): "Trooper 1 stands at 6. Trooper takes 18 and falls."
+  it("doesn't say where the man under it stands where the bell fells him", () => {
+    const [trooper, sergeant] = uids(S);
+    const words = (foe: number): string => viewOf(tricksFor(S, [[12, "flip"]])).lands.find((l) => l.foe === foe)!.words;
+    expect(words(trooper!)).toContain("The first bell comes down on Trooper 1 for 18.");
+    expect(words(trooper!)).not.toContain("stands at");
+    expect(words(sergeant!)).toContain("Sergeant stands at 24.");
+  });
   const [a, b, c] = uids(S);
   it("one trick, two or three brings down that bell on whoever is under it, each once, and the tip is for all three", () => {
     const first = tricksFor(S, many(1));
@@ -395,5 +413,12 @@ describe("a trick under the street", () => {
       expect(v.spot.trick?.state, key).toBe("open");
       expect(v.lands.every((l) => l.landing.trick === undefined), key).toBe(true);
     }
+  });
+  // Regression (2026-12-23, a fresh player): a board and a grey ring hung there all fight, and she went looking for the trick.
+  it("hangs up no sign and rings nothing where those who stand there say it themselves, nor rings a place that does it all by itself", () => {
+    const here = (key: string): string => viewOf(spotFight(key)).spot.trick!.here;
+    expect(["a1-under-robe", "a1-under-safety", "a1-under-hush"].map(here)).toEqual(["foes", "foes", "foes"]);
+    expect(["a1-first-bell", "a2-gravy", "a2-road"].map(here)).toEqual(["place", "place", "place"]);
+    expect(["a1-bells", "a1-hung", "a3-masks"].map(here)).toEqual(["trick", "trick", "trick"]);
   });
 });

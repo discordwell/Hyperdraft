@@ -24,7 +24,7 @@ import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { LAID_TEXT, laidBox, rowFace } from "../course.tsx";
 import type { DelveObs } from "../shape.tsx";
-import { HAND_WIDEST, HAND_WORDS, READ, cellAt, faceLine, fightLayout, handFull, handSlots, signSize } from "../table.tsx";
+import { HAND_WIDEST, HAND_WORDS, READ, cellAt, faceLine, fightLayout, handFull, handSlots, signSize, withoutWidth } from "../table.tsx";
 import { loosened } from "../line-room.ts";
 import { pinnedOf, readsAt } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
@@ -70,14 +70,14 @@ function nameLines(title: string, step: NameStep, across: number): number | null
 function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, asked: number, step: 3 | 5): number | null {
   const narrow = size.w < 136;
   const signs = face.signs ?? signSize(face.text);
-  const kept = readsAt({ text: face.text, pinned: pinnedOf(1, signs) }, size.w, size.h);
+  const kept = readsAt({ title: face.title, text: face.text, pinned: pinnedOf(1, signs) }, size.w, size.h), name = kept?.title ?? face.title;
   const least = Math.max(asked, kept?.words ?? 0);
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
-  const title = (kept === null ? nameSteps(narrow, face.title.includes(" ")) : keptNameSteps(narrow, face.title.includes(" "), kept.name)).find((step) => nameLines(face.title, step, across) !== null);
+  const title = (kept === null ? nameSteps(narrow, name.includes(" ")) : keptNameSteps(narrow, name.includes(" "), kept.name)).find((step) => nameLines(name, step, across) !== null);
   if (title === undefined) return null;
-  const bar = Math.max(narrow ? 22 : 26, (nameLines(face.title, title, across)! * NAME_LINE + 2 * NAME_INK) * title.px);
+  const bar = Math.max(narrow ? 22 : 26, (nameLines(name, title, across)! * NAME_LINE + 2 * NAME_INK) * title.px);
   const picture = Math.round(windowWhole(size.w, size.h) * ART_STEPS[step]);
   const left = size.h - 2 * pad - bar - picture - windowGap(picture) - 2 * (narrow ? 2 : 3);
   const groups = (kept?.text ?? face.text).split(" ").map((g) => {
@@ -99,7 +99,8 @@ const PRINTED = KEYS.flatMap((k) =>
   TIERS.map((tier) => {
     const def = game.content.cards[kindId(k)]!;
     const data = cardData(game, def.id)!;
-    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, cardWidth(def, data, t), t) };
+    const wide = cardWidth(def, data, t);
+    return { k, tier, wide, title: def.name, rarity: def.rarity, text: faceLine(data, tier, wide, t) };
   }),
 );
 
@@ -113,8 +114,8 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
 const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 3 | 5 = 3): string[] => faces.filter((f) => !(f.k === "bar" && size.w < 136) && wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 // A card's name and its signs keep the size they are read at, and the picture gives them a little over half its height at
-// most (2026-12-23: letters first). The Quarryman's Bar alone has no room on one block: its name takes three lines and its
-// signs four, so its picture goes and its signs stand a little smaller.
+// most (2026-12-23: letters first). The Quarryman's Bar alone gives its picture up on one block, for its four lines of
+// signs; its name is written shorter there (skin.tsx `SHORT_NAMES`), so that they are read at their size too.
 describe("no card gives its picture away to its signs", () => {
   // 2026-12-23, off a film: the signs stand half as large again, and a long line's less, so that this still holds.
   it("which stand half as large again on most cards, and on every card of the first hand", () => {
@@ -128,10 +129,14 @@ describe("no card gives its picture away to its signs", () => {
     expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
   });
 
-  it("in a hand of one to ten at every window", () => {
-    const sizes = new Map<string, Size>();
-    for (const { l } of WINDOWS) for (let n = 1; n <= 10; n++) for (const slot of handSlots(l, n)) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(l, slot, false));
-    for (const [name, size] of sizes) expect(lost(PRINTED, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), name).toEqual([]);
+  it("in a hand of one block to fourteen at every window, each card as wide as the blocks it takes", () => {
+    for (const wide of [1, 2, 3]) {
+      const sizes = new Map<string, Size>();
+      for (const { l } of WINDOWS) for (let n = wide; n <= 14; n++) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(handSlots(l, [wide, ...Array<number>(n - wide).fill(1)])[0]!, false));
+      const faces = PRINTED.filter((f) => f.wide === wide).map((f) => ({ ...f, text: withoutWidth(f.text) }));
+      expect(faces.length).toBeGreaterThan(0);
+      for (const [name, size] of sizes) expect(lost(faces, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), `${wide} wide, ${name}`).toEqual([]);
+    }
   });
 
   // 2026-12-23, as asked: "nothing one has to read stands under 16 px at 1728 wide, in the hand too".
@@ -139,11 +144,11 @@ describe("no card gives its picture away to its signs", () => {
     const b = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const { l } = WINDOWS.at(-1)!, scale = 934 / b.box.size.h;
-    const sizes = [...[5, 7, 11].map((n) => handFull(l, handSlots(l, n)[0]!, false)), laidBox(cellAt(l.course, 1, 1)), SMALL_LAYOUT];
+    const sizes = [...[5, 7, 14].map((n) => handFull(handSlots(l, Array<number>(n).fill(1))[0]!, false)), laidBox(cellAt(l.course, 1, 1)), SMALL_LAYOUT];
     // At the tiers a forge gives them; on one block, the cards one block wide.
     const oneBlock = (k: KindKey) => cardWidth(game.content.cards[kindId(k)]!, cardData(game, kindId(k))!, t) === 1;
     for (const [i, size] of sizes.entries()) {
-      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || (oneBlock(f.k) && f.k !== "bar"))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
+      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || oneBlock(f.k))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
       expect(small, `the signs of a face ${size.w} by ${size.h}`).toEqual([]);
       const narrow = size.w < 136, across = size.w - (narrow ? 14 : 18);
       const names = PRINTED.filter((f) => keptNameSteps(narrow, f.title.includes(" "), READ).find((step) => nameLines(f.title, step, across - rarityCornerRoom(f.rarity, size.w)) !== null)!.px * scale < 16).map((f) => f.title);

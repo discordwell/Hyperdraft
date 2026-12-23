@@ -9,6 +9,7 @@
 // intent is read at the state its actor comes to act in (rule 47), so its
 // numbers are the ones that land if you end your turn now.
 
+import type { IntentView } from "./observe.ts";
 import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
@@ -40,7 +41,7 @@ import { caseHere } from "./run/jobs.ts";
 import { enemyCount } from "./text/grammar.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal". */
-export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string };
+export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string; /** On a tell: what he comes in to do, where that is a move shown ahead (content ActionDef.ahead). */ readonly first?: IntentView };
 
 /** So many of one type coming in. */
 export const arrivalOf = (game: Game, enemy: EnemyId, count: number): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: enemyCount({ game, combat: null }, enemy, count) });
@@ -299,7 +300,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
-      return { part: "reward", grant: op.grant, says: grantText(es.game.content, op.grant) };
+      return { part: "reward", grant: op.grant, says: grantText(es.game, op.grant) };
     case "changeIntent":
       return { part: "hesitate" };
     case "tip":

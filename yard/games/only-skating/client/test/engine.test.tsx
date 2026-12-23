@@ -214,7 +214,10 @@ describe("the controls the turn offers", () => {
   });
 
   it("says who loses his turn by the ride, and that a landing leaves it to them", () => {
-    const s = edit(game, troopersWithALine(), (es) => void (es.run.relics = [part("provosts_whistle")]));
+    const s = edit(game, troopersWithALine(), (es) => {
+      es.run.relics = [part("provosts_whistle")];
+      lineIn(game, es.state).ridden = 1; // it is blown as a line rides on a second time
+    });
     const { ends } = turnOf(s)!;
     expect(ends.find((e) => e.kind === "ride")!.stops).toEqual(read(game, s).enc.enemies.map((e) => e.uid as number));
     expect(ends.filter((e) => e.kind === "land" && e.stops !== undefined)).toEqual([]);
@@ -248,7 +251,7 @@ describe("the run's gods and a recorded run", () => {
     const s = owingTheCarver();
     const inFight = godsOf(s);
     expect(inFight.owed).toHaveLength(1);
-    expect(inFight.owed[0]).toMatchObject({ god: "spin", bailiff: "standing" });
+    expect(inFight.owed[0]).toMatchObject({ god: "spin", stands: expect.any(Number) });
     expect(inFight.places).toHaveLength(8);
     expect(inFight.places.filter((p) => p.blessing !== null).map((p) => p.blessing!.god)).toEqual(["spin"]);
     const { state: card } = firstFight();

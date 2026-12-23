@@ -62,15 +62,20 @@ export const AFTER_FIVE: readonly ScriptLine[] = [
 ];
 
 /**
- * The closing cutscene, as the end of T7 is survived (LN711): the camera's permission on the screen, and Ruth's finger on
- * enter. Told once he has come through T7, as T8, the free turn, begins.
+ * The closing cutscene, as the end of T7 is survived (LN711): the camera's permission on the screen, then what
+ * `ON_ENTER` directs. Told once he has come through T7, as T8, the free turn, begins.
  */
 export const CLOSING: readonly ScriptLine[] = [
   // 2026-12-21, LN711, the owner's exact words: "Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch)"
   { by: "screen", text: "Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch)" },
-  // 2026-12-21, LN711 with LN727 and LN728 (Ruth in the one word that says Jean), the owner's exact words otherwise: "Jean's finger on enter."
-  { by: "screen", text: "Ruth's finger on enter." },
 ];
+
+/**
+ * The close's stage direction: it is seen (client/script-shots.ts `ENTER_KEY`), and never a line, on the page or in the
+ * log (2026-12-23, as asked: it stood printed under the picture of it).
+ */
+// 2026-12-21, LN711 with LN727 and LN728 (Ruth in the one word that says Jean), the owner's exact words otherwise: "Jean's finger on enter."
+export const ON_ENTER = "Ruth's finger on enter.";
 
 /**
  * The lines of each turn of the script, by the script's turn (the fight's turn less the turn SCP-3125's part was shut

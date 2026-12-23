@@ -1,12 +1,221 @@
 # Only Skating: how hard it is
 
-What keeps a wild deck wild and still in need of a plan. One heading for each thing that sets the level; its numbers live in the tuning it names.
+The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
+
+What Hard is meant to be, what makes it so, and what was tried. The numbers live in the code this page names; this page says why.
+
+## Wanted, on Hard
+
+- Of 100 whole runs a careful player wins 35 to 50, a person's habits (every gift, nearly every hard fight) no more than
+  that, and cards taken at random under 20.
+- An ordinary fight of Act 3 costs a good deck 5 to 10 health and lasts three to five turns. A hard fight costs 10 to 20.
+  An act's last fight costs 15 to 30 and lasts five turns or more.
+- Runs end seldom in Act 1, more often in Act 2, most often in Act 3 and at the Last Park. Hardly one ends from 60 health
+  in a single turn.
+- A deck that goes wild still wins, and has to work for it.
+
+On Regular a newcomer reaches Act 2 on a first or second try.
+
+## What stands
+
+**The rules come before the numbers.** Power doubles from act to act in a deck that works, so more health for everybody is
+nothing to a strong deck and the end of a middling one. These ask something of every deck, and more of a quick one:
+
+1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
+   fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
+   four, one behind the other.
+2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
+   a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
+   It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
+   Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
+3. *In Act 3 whoever steps in does his own trick too* (below).
+4. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
+   `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
+5. *A trick again is worth less* (below).
+6. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
+   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+
+**The numbers** (`content/level.ts`), a foe's written health and hits times these:
+
+| | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| ordinary | 1.4, 1.1 | 4, 1.7 | 6.2, 1.5, and 1.95 as he steps in |
+| hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
+| last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
+
+The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), Suet's pots are `POT` (a landing
+of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
+hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
+in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
+Act 1's numbers have not moved.
+
+*A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
+quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the
+most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
+she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
+
+*Regular* has 65 in 100 of the health and 50 of the hits. Of 200 first runs a simulated newcomer, who plays any card she
+can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
+ask something of their own. A third of those who still fall do so in the undercity, which is meant to be the hardest road.
+
+**Counted** on 23 December 2026: whole runs on Hard from the same thirty starts, a few still unfinished when each count was
+closed.
+
+| | won | ended in Act 1 | in Act 2 | in Act 3 | at the Last Park |
+|---|---|---|---|---|---|
+| the strongest test player | 14 of 29 | 0 | 4 | 3 | 8 |
+| one with a person's habits | 6 of 28 | 2 | 7 | 5 | 8 |
+| `careful`, before its last fault was mended | 11 of 25 | 2 | 4 | 3 | 5 |
+
+So a careful, strong hand wins about half, somebody who plays by habit one in five, and both lose most at the last fight.
+Hardly anybody falls to one blow out of good health: of `careful`'s 14 lost runs one went into its last turn with 60
+health, one with 33, and the other twelve with 15 or less. Cards taken at random have not been counted on this build. The first two were counted before the
+test players' fault at Suet was mended (below), so they win a little more than this now, if anything. Health and turns, in
+the fights won:
+
+| `careful` | ordinary | hard | last |
+|---|---|---|---|
+| Act 1 | 3.1, 2.6 turns | 11.3, 2.0 | 4.7, 3.0 |
+| Act 2 | 6.7, 3.4 | 6.8, 3.0 | Suet 12.6, 7.2 |
+| Act 3 | 4.5, 4.3 | 4.9, 5.3 | Lord Alabaster 20.9, 5.2 |
+
+With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
+alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its
+blows, which are shown a turn ahead.
+
+Two things stand under what was wanted: the hard fights of Acts 2 and 3 take 5 to 7 health and not 10 to 20, and an
+ordinary one of Act 3 takes a little less than 5. If Hard is to ask more some day, it is there and not at a last fight.
+
+## Act 1, room by room
+
+A stranger on Hard, 23 December 2026: "most fights ended with my first or second landing, so I hardly saw what the foes do."
+These are the ordinary fights of `careful`'s thirty runs. Health is what she has less after the fight, so below 0 she healed
+more than she lost. The last column is from [spots.md](spots.md): of twelve meetings, how often the thing the room is there
+for came about, for a player who takes it when it suits.
+
+| | fights | turns | over by her second | health | what the room is there for, of twelve |
+|---|---|---|---|---|---|
+| **A run's first fight** | **30** | **4.1** | **0** | **5.8** | |
+| Boots on the Stair | 8 | 3.6 | 0 | 11.4 | she rides on and the back two fall: 6 |
+| Wrights at the Bottom | 14 | 4.3 | 0 | 3.1 | a Wright runs after the pram: 11 |
+| The Morning Bell | 8 | 4.2 | 0 | 5.0 | the bell rings and they kneel: always |
+| **On the streets after it** | **50** | **1.8** | **39** | **0.7** | |
+| Pressed Men | 3 | 2.3 | 2 | 5.7 | the Sergeant falls and his men go home: 11 |
+| The Holy Stair | 3 | 2.7 | 1 | -0.3 | a landing with one trick in it: 1 |
+| Sisters on the Stair | 0 | | | | three landings, each bigger: never |
+| The Wrights' Shrine | 5 | 1.2 | 5 | -0.4 | on and off with the same kind: 4 |
+| Wrights | 1 | 1.0 | 1 | 0 | he blesses her trick after two turns: not counted |
+| Wanted | 8 | 2.1 | 6 | 1.2 | he never knows her: 1 |
+| The Bell Tower | 2 | 2.5 | 1 | 2.0 | all three bells come down: never |
+| After the Bell | 7 | 1.9 | 6 | 1.0 | nobody can hit her until she lands: always |
+| Fair Shares | 4 | 2.5 | 2 | 0.2 | one falls and the rest share out his things: 5 |
+| Pressed Men Again | 0 | | | | the tram comes through: 9 |
+| The Nave | 5 | 1.4 | 5 | 1.0 | she keeps her first trick through their turn: never |
+| Spoken For | 3 | 2.0 | 2 | 1.3 | a grind knocks a stopper into them: 8 |
+| The Statue | 4 | 1.2 | 4 | 0 | a tap, and the statue falls: 5 |
+| The Closed Bridge | 5 | 1.4 | 4 | -2.4 | she rides on under his Hammer: 2 |
+| **The undercity** | **36** | **2.7** | **17** | **4.6** | |
+| Brother Many | 18 | 3.2 | 4 | 3.6 | he falls and is two: always |
+| Health and Safety | 9 | 1.8 | 8 | 5.2 | Bedtime hits harder for each ride: not counted |
+| The Reading Room | 9 | 2.4 | 5 | 6.1 | her third trick scores nothing: not counted |
+
+She lands on nearly every turn, so the turns are landings too. Five of the runs also kept what the foes did: in a run's first
+fight they made 3.8 of the 6.6 moves they showed, in the undercity 1.8 of 4.3, and on the streets after it 0.8 of 2.6, none
+at all in three fights of five. So the stranger is right about the streets, and not about the first fight or the undercity.
+
+## In Act 3 whoever steps in does his own trick
+
+Act 3's ordinary rooms were a walk for a strong deck. It clears a room a turn, and whoever steps in sits that turn out,
+so in most rooms hardly a foe lived to do what it is there for. More health or harder hits would have ended the middling
+decks first. So the newcomer does the room's own thing as he comes in (`arrives` on the place's row,
+`mechanics/line/spots3.ts`; the rules are in `mechanics/line/arrives.ts`). NEXT IN shows it from the first turn and LAND
+says what this landing would bring, from the same function that does it. It takes cards, a kind of trick, Block, coin or
+a scoring trick more than health, and she can always answer it with how she lands.
+
+Counted with ten strong decks and twelve middling ones, one fight in each room, on Hard. Before and after are the same
+decks and the same player. Health, then turns:
+
+| | what whoever steps in does | strong, before | strong, now | middling, before | middling, now |
+|---|---|---|---|---|---|
+| The Attendants | hits (one Attendant fewer) | 8.3, 7.0 | 4.5, 4.1 | 12.5, 7.7 | 8.7, 6.0 |
+| The Play | hits harder for every two tricks | 10.4, 2.3 | 7.4, 3.4 | 9.3, 4.2 | 8.3, 4.9 |
+| The Plaza | ropes off the kind the line has most of | 7.3, 3.2 | 6.5, 3.4 | 10.3, 3.8 | 8.0, 4.4 |
+| More Attendants | two at once, behind the rope | 4.3, 3.4 | 4.9, 3.3 | 8.9, 4.6 | 10.6, 4.6 |
+| The Forewarned | the next turn's first trick scores nothing | 9.0, 3.6 | 7.3, 3.6 | 9.6, 5.4 | 9.9, 5.5 |
+| The Ditch | a landing stops at one | 5.2, 3.4 | 3.4, 5.7 | 6.5, 4.9 | 4.9, 5.8 |
+| First Night | cuts a card a star | 12.2, 2.2 | 2.7, 3.4 | 4.7, 2.9 | 1.8, 4.1 |
+| One for the Wall | hangs the landing's best trick | 2.5, 4.0 | 3.1, 3.9 | 7.6, 5.2 | 7.9, 5.3 |
+| Bad News | hits, and each landing costs less | 5.9, 2.0 | 7.9, 3.1 | 6.8, 2.2 | 8.1, 3.2 |
+| Next in Line | hits (one Mummer more) | 8.1, 2.5 | 10.5, 3.6 | 8.7, 3.2 | 9.6, 3.8 |
+| Two Bidders | takes the Block she has left | 4.2, 3.1 | 4.3, 3.2 | 3.3, 4.9 | 3.9, 5.2 |
+| The Bailiffs | a fourth, who counts spins | 1.3, 2.5 | 8.6, 6.4 | 10.7, 2.6 | 8.7, 5.2 |
+| The Play, Again | cuts a card for each two alike side by side | 12.1, 3.1 | 5.1, 3.4 | 17.0, 3.7 | 9.5, 3.8 |
+| A Long Way for a Bag | takes 10 coin each | 9.4, 2.6 | 0.3, 3.4 | 10.7, 2.7 | 5.4, 4.1 |
+| The Stairs of Old | next turn two alike in a row score nothing | 2.2, 3.5 | 2.2, 3.4 | 4.7, 3.9 | 5.3, 4.0 |
+| all, on average | something of its own in each | 6.8, 3.2 | 5.2, 3.8 | 8.8, 4.1 | 7.4, 4.7 |
+
+A strong deck now meets about three things foes do in a fight. It loses less health than before, not more, and pays the
+rest in cards, tricks, Block and coin. In eight of the fifteen rooms it still loses less than the 5 health asked for
+above. The Bailiffs and the Ditch run past five turns. No strong deck fell, before or now. Of the middling decks' 180
+fights 3 were lost before and 5 now, which one fight a room can't tell from chance.
+
+## Tried and not kept
+
+- *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
+  So the rooms stayed and the hits came down, the foes' own turns most.
+- *The lord with floors of 1,700, 2,400 and 3,400.* None of ten careful runs got past him. Longer is dearer for a middling
+  deck and nothing to a strong one.
+- *The Last Park with hits of 27, 30 and 35 on its first three turns.* A strong deck could fall on the third. It begins a
+  third lighter and grows.
+- *Marks at 1, 2 and 3.* It asked most of whoever plays most, which is right, but it took about 10 more from a middling deck.
+- *His marks at 1, 1 and 1, two of them rubbed out a turn, or three wanted for four.* None moved what he costs by more than
+  3 health.
+- *A Bailiff who stops at 40 in Act 3, for 60.* It saved under a point at the lord, because he opened there already. His
+  first hit was the trouble, not his last.
+- *More of the same in Act 3's ordinary rooms.* A third room behind the rope at More Attendants and a third at the
+  Ditch, both far past five turns, and a fifth Bailiff (more coin for her, nothing asked).
+- *A Framer and an Attendant stepping in together at More Attendants.* 13.8 health from a middling deck, dearer than
+  any of these rooms is now.
+- *A number that rises with each landing at the Stairs of Old.* The middling decks went from 4.7 health to 9.1 and the strong ones
+  didn't move.
+- *Whoever steps in sweeping up what stays of her line.* A strong deck keeps nothing in it.
+- *Both Critics cutting by the stars at First Night.* Two turns running with one card in hand.
+
+## What a count can tell
+
+Thirty runs tell a wall from a door and nothing finer. If a player truly wins 40 of 100, thirty runs show anything from 7 to
+17 wins, 19 times in 20. To tell 35 from 50 takes about 170 runs of each. One fight from eight doors tells who loses, and the
+health it costs to about 10. So these numbers are a first setting, not a proof.
+
+**The test players had faults of their own at the three last fights, and each made the fight look deadlier than it is.** They
+search one turn ahead, and each time something the fight still held in store was read as a loss to her when it came:
+
+- The lord gets up on a new floor when he falls, so felling him looked worse than riding on.
+- Suet's next pot comes with a Greedygut to carry it, so tipping a pot looked worse than leaving it over the fire. He ended
+  6 of 14 lost runs, four of them on turns 15 to 17. Four of the six, played again once it was mended, were won.
+- A line that was already enough was ridden for three more turns behind her Block at each of the Receiver's parts, until they
+  had closed in, on turn 20 and later.
+
+The first two are mended, the third only in part (`mechanics/line/value.ts`, each with a test in `test/boss-habits.test.ts`):
+in eight later fights at the Last Park the careful one still rode on in 30 of the 67 turns with the Receiver out, though its
+line would have felled it (some of those rides may be right), and often past turn 10, when they close in through Block. So the Last Park still looks longer
+and deadlier for it than it is. Mend that before anybody counts the park again. A count of those fights from before 15:26 UTC
+on 23 December 2026 can't be set beside a later one.
+
+## Open
+
+- The plain Fight on the map is never the right stop on Hard: going to one wherever there is one won 3 of 19 starts where the
+  strongest way wins 14. It pays too little.
+- The Last Park ends 8 of the 22 runs the strongest test player brings there, and 8 of the 14 that habits do. If that is too
+  often, its `parts` come down first; if strong decks walk through it, `grows` goes up.
 
 ## A trick again is worth less
 
-The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
+The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards that goes round for ever pays for under two laps, and more different tricks pay for more.
 
-The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards that goes round for ever pays for under two laps, and more different tricks pay for more. Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.
+Two cards are outside it on purpose. Slow Grind triples when she rides, and Muscle Memory doubles when her deck is shuffled, so neither is a trick done again: of 24 strong decks ridden on for up to twelve turns without a landing, the two built on these grew without end and the rest went flat or crept by the fourth lap. What they cost is turns, and from turn 10 the foes close in through Block, twice as hard each turn. They stay as they are: wild, and paid for.
+
+Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.
 
 | What a line deals, all of it landed at once | first lap | second | third | fourth | tenth |
 |---|---|---|---|---|---|

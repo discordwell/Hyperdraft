@@ -27,8 +27,9 @@ import { turnOf } from "../turn.tsx";
 const inFight = (s: GameState): boolean => s.screen.screen === "encounter";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
 /** What the button of this landing says it takes: a number, or null where some of it is hidden. */
+const foot = (e: End, hp: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide: 148 })));
 function drawn(e: End, hp: number): number | null {
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide: 148 })));
+  const html = foot(e, hp);
   const said = /data-land-takes="([^"]*)"/.exec(html)?.[1];
   if (said === "none" || said === undefined) return 0;
   if (!/^\d+$/.test(said)) return null;
@@ -58,14 +59,15 @@ function lastRoom(s: GameState): GameState | null {
   return null;
 }
 
-/** Four of the kind she owes for, and two of each other: no more tricks than a new deck has cards. */
-const FOUR: readonly (readonly [number, Kind])[] = (["flip", "spin", "grind", "hands"] as const).flatMap((k) => Array.from({ length: k === "flip" ? 4 : 2 }, () => [9000, k] as const));
+/** Four of every kind, each a card of her own (`DECK`): a landing that pays any debt and reaches everybody. */
+const FOUR: readonly (readonly [number, Kind])[] = (["spin", "grind", "hands", "flip"] as const).flatMap((k) => Array.from({ length: 4 }, () => [9000, k] as const));
+const DECK = [...STARTER, ...STARTER];
 const OWES = { debt: <R extends object>(r: R): R => ({ ...r, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) };
 
 describe("a landing's button", () => {
   it.each(Object.keys(FIGHTS))("says what the last one of %s takes, and the place takes nothing for a fight that is won", (key) => {
     for (const owes of [{}, OWES]) {
-      const at = lastRoom(unhurt(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
+      const at = lastRoom(unhurt(fightOf(game, fight(key), DECK, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
       if (at === null) continue;
       const s = bailiffIn(at);
       for (const line of [lineFor(s, 5), lineFor(s, 900_000), tricksFor(s, FOUR)])
@@ -80,12 +82,44 @@ describe("a landing's button", () => {
   });
 
   it("says ALL DOWN and takes nothing in The Play, Again where the last to go is a Bailiff paid by it", () => {
-    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), STARTER, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
+    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
     const s = tricksFor(edit(game, bailiffIn(at), (es) => void (es.run.hp = 7)), FOUR);
     expect(debtIn(game, s).standing).toHaveLength(1);
     const e = lands(s).find((x) => x.wins)!;
     expect(e.after?.takes).toBe(0);
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
+  });
+
+  // Regression (2026-12-23, a stranger on Hard): the room's sign said 6, the landing took 24, and nothing said that the other
+  // 18 were their hits (his who stepped in, as the rule then was).
+  it("says the room's price and their hits apart in The Play, Again", () => {
+    const s = edit(game, lineFor(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60 } as never)), 40), (es) => void (lineIn(game, es.state).grip = 3));
+    const e = lands(s)[0]!;
+    const two = /data-land-two="(\d+)\+(\d+)"/.exec(foot(e, s.run.hp))!.slice(1).map(Number);
+    expect([two[0], two[1]! > 0, two[0]! + two[1]!]).toEqual([3, true, e.after!.takes]);
+    expect(s.run.hp - endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(e.after!.takes);
+    // Of one thing alone there is nothing to tell apart.
+    const loose = edit(game, s, (es) => void (lineIn(game, es.state).grip = 0));
+    expect(foot(lands(loose)[0]!, s.run.hp)).not.toContain("data-land-two");
+  });
+
+  it("says 0 where her turn goes on, as everywhere", () => {
+    const s = lineFor(fightOf(game, fight("a1-first-boots"), DECK, { difficulty: "hard", act: 1, hp: 60, parts: ["double_set"] } as never), 5);
+    const e = lands(s)[0]!;
+    expect([e.goesOn, e.after?.takes, foot(e, 60).includes(">0<")]).toEqual([true, 0, true]);
+  });
+
+  // Regression (2026-12-23, a fresh player on Hard): ALL DOWN with no heart on it, and 39 health became 33.
+  it("says what the way down costs on the landing that clears The Flyover and the gap in one", () => {
+    const S = fightOf(game, fight("a2-gap"), DECK, { difficulty: "hard", act: 2, hp: 39 } as never);
+    const one = edit(game, S, (es) => void es.enc.enemies.splice(1));
+    const s = lineFor(one, 118);
+    const e = lands(s)[0]!;
+    expect([e.wins, drawn(e, 39), e.after?.takes]).toEqual([true, 6, 6]);
+    expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(33);
+    // Whoever was coming doesn't, so nothing is said of what he'd do.
+    expect(e.words).toContain("nobody else comes");
+    expect(e.words).not.toContain("steps in");
   });
 
   it("says it on every landing of the kept fights", () => {

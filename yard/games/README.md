@@ -88,7 +88,9 @@ and its fight a small one on squares, to be thrown away whole:
 help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
-- a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
+- a control that takes an action says so, `data-action-key="<key>"`. What has none (a drag on a canvas, a page in a window of its
+  own) says where a hand goes: `hooks: () => ({ hand: (key) => ({ press: [x, y] }) })`, or `{ drag: [[x, y], [x, y]] }`, in the page's pixels, asked
+  again after each until the run moves (`HandHook`, `packages/shell/src/game.ts`). With neither, the page's hook takes it and no hand is tried;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`packages/run/src/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
 - its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
@@ -109,6 +111,9 @@ one of its legal actions cannot be taken.
 - **Keep `schema` as it is.** The page refuses another number before it asks `migrateSave`, so raising it ends every run. A module that keeps something new
   needs nothing: an older run is given it as the module's `init` starts it. What lies deeper than that is filled in by the game, before it asks core.
 - A foe whose next move is gone makes the one its pattern has at that place.
+- **A step that must be done once leaves a mark,** and whoever writes a module's run state anew spreads the old one first (`{ ...was, ... }`). Mothlight's
+  mark went with a won fight, and each new build took nine tenths of the money again. `pnpm yard playable` carries runs of today over at every stop and
+  names what changes; alone: `node loops/carried.ts --game X`.
 - Test it with a run the older build's own code saved; one made up by hand lacks what goes wrong.
 - `carried` begins a fight again at its first turn where the fight's own state has another form now (a field renamed or added), and keeps the run.
 - A game with a run of its own too looks up every id the state holds, shows it and tries its legal actions, then gives it back or null.

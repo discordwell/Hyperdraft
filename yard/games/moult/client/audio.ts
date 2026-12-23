@@ -5,7 +5,7 @@ import type { GameAudio, ObsOf } from "../../../packages/shell/src/game.ts";
 import { BEDS, at, bed, soon, toldOut } from "./audio/beds.ts";
 import { LEVELS } from "./audio/mix.ts";
 import type { SoundName } from "./audio/table.ts";
-import { SOUNDS } from "./audio/table.ts";
+import { SOUNDS } from "./audio/apart.ts";
 import { touch } from "./audio/touch.ts";
 import type { Shape } from "./engine.tsx";
 import { takesOut } from "./pages/more.ts";
@@ -58,8 +58,7 @@ export const audio: GameAudio<Shape> = {
     if (told !== null) return told;
     // What an event answered lies there as a leaf of its own (pages/leaf.ts).
     if (from === "came" || to === "came") return { sound: "page" };
-    // From one scene to the next the leaf stays, and only what is in its frame passes (pages/scene.tsx).
-    if (from?.startsWith("scene:") && to?.startsWith("scene:")) return { sound: "corner" };
+    if (from?.startsWith("scene:") && to?.startsWith("scene:")) return { sound: "page" };
     if (picture === undefined && !/^(scene|intro):/.test(from ?? "")) return from === null && to === null ? null : { sound: "corner" };
     // The act's own music comes with its map.
     if (to === null) toldOut(obs);

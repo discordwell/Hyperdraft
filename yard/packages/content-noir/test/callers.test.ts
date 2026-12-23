@@ -57,11 +57,11 @@ describe("what somebody promised you", () => {
     s.run.act = 2;
     s.run.day = 2;
     s = answered(s, "take");
-    const first = { act: 2, day: 2, pays: "", gets: "30 gold" };
+    const first = { act: 2, day: 2, pays: "", gets: "$30" };
     expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [first] }]);
     s.run.act = 3;
     s = answered(s, "take");
-    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "140 gold and 1 of 2 relics" }] }]);
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "$140 and 1 of 2 relics" }] }]);
   });
 
   it("is not there for an answer nobody comes back about", () => {
@@ -104,6 +104,13 @@ describe("callers at the office", () => {
       const relics = w.gets.filter((g) => "relics" in g || "bossRelics" in g).length - (w.pays ?? []).filter((p) => "relic" in p).length;
       expect(after.run.relics.length - s.run.relics.length, name).toBe(relics);
     }
+  });
+
+  // A new player, 2026-12-23: "Remove a Jab and a The Dirt on Him".
+  it("a card whose name begins with The is told without an article", () => {
+    const s = morning("the_barber_on_ninth");
+    s.run.deck[99 as never] = { uid: 99, card: "the_dirt_on_him", tier: 0, lifetime: "run", bonus: [] } as never;
+    expect(JSON.stringify(office(s))).toMatch(/remove an? [^"]* and The Dirt on Him/i);
   });
 
   it("an answer that cannot be paid for is shown and not offered, and every caller has one for an empty pocket", () => {
@@ -154,7 +161,7 @@ describe("callers at the office", () => {
     expect(answered(s, "coat").run.kit).toHaveLength(1);
     const full = structuredClone(s);
     full.run.kit = (["candle", "bell", "chalk"] as const).map((kind) => ({ kind, name: kind, from: "caller" as const, elite: false }));
-    expect(said(full)).toContain("15 gold, for you have one in your kit");
+    expect(said(full)).toContain("$15, for you have one in your kit");
     const after = answered(full, "coat");
     expect(after.run.kit).toEqual(full.run.kit);
     expect(after.run.gold - full.run.gold).toBe(15 - 20);

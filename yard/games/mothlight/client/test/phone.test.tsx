@@ -16,6 +16,8 @@ import { game } from "../../content/index.ts";
 import { SOLD } from "../../mechanics/road.ts";
 import { fight, play } from "../../test/table.ts";
 import client from "../index.tsx";
+import { berthOf } from "../berth.ts";
+import { topOf } from "../table.tsx";
 import { noteFrom, phoneSpots } from "../phone/chart.tsx";
 import { makeCalm } from "../phone/calm.ts";
 import { chipsIn } from "../phone/figure.tsx";
@@ -39,14 +41,14 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h, inset), { size } = box;
       for (const foes of [[1], [1, 2], [1, 2, 3]]) {
         const l = phoneFight(box, foes);
-        const pressed = { energy: l.energy, piles: l.piles, undo: l.undo, lantern: l.lantern, end: l.end };
+        const pressed = { energy: l.energy, boat: l.boat, turns: l.turns, undo: l.undo, lantern: l.lantern, end: l.end };
         for (const [name, r] of [...Object.entries(pressed), ...l.columns.map((c) => [c.id, c.r] as const)]) {
           expect.soft(Math.min(r.w, r.h) * box.scale, name).toBeGreaterThanOrEqual(43.9);
           expect.soft(r.x >= 0 && r.y >= 0 && r.x + r.w <= size.w && r.y + r.h <= size.h, `${name} in the window`).toBe(true);
         }
         // Regression (2026-12-22): Undo stood 2 px over End turn on the smallest phone, and a thumb aimed at one pressed the other.
         expect.soft((l.end.y - (l.undo.y + l.undo.h)) * box.scale, "Undo over End turn").toBeGreaterThanOrEqual(11);
-        const beside = [l.energy, l.piles, l.undo, l.lantern, l.end, l.hand];
+        const beside = [l.energy, l.boat, l.undo, l.lantern, l.end, l.hand];
         for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) expect.soft(apart(a, b), JSON.stringify([a, b])).toBe(true);
         for (const [i, a] of l.columns.entries()) for (const b of l.columns.slice(i + 1)) expect.soft(apart(a.r, b.r)).toBe(true);
       }
@@ -90,14 +92,15 @@ it("says what a rest gave where no stop and no word stands", () => {
 });
 
 describe("the chart on a phone", () => {
-  for (const [w, h] of PHONES) it(`${w} by ${h}: every stop is a finger's width from the next, over the foot and under the strip`, () => {
+  for (const [w, h] of PHONES) it(`${w} by ${h}: every stop is a finger's width from the next, over the foot, under the string of lights and off Pip's boat`, () => {
     const box = phoneBox(w, h);
     for (let n = 1; n <= 20; n++) for (const act of [1, 2, 3] as ActNo[]) {
       const { run, ...state } = newRun(game, { seed: seed(n), difficulty: "hard" });
       const { map } = client.engine.observe({ ...state, screen: { screen: "board" }, run: { ...run, act, map: makeMap(game, run, act) } } as GameState).run;
       const spots = Object.entries(phoneSpots(map!, box));
       for (const [i, [id, p]] of spots.entries()) {
-        expect.soft(p.y * box.scale, `${id} under the strip`).toBeGreaterThan(44 + 20);
+        expect.soft(p.y - topOf(box), `${id} under the string`).toBeGreaterThan(20);
+        expect.soft(p.x - 22, `${id} off the boat`).toBeGreaterThan(berthOf(box, false).w - 1);
         expect.soft((box.size.h - p.y) * box.scale, `${id} over the foot`).toBeGreaterThan(60 + 20);
         for (const [other, q] of spots.slice(i + 1)) expect.soft(Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) * box.scale, `run ${n}, act ${act}: ${id} by ${other}`).toBeGreaterThanOrEqual(43);
       }
@@ -188,7 +191,7 @@ it("lays a reward's cards out whole on every phone 340 high or more", () => {
   }
 });
 
-it("shows a run's deal in the strip over every page, as the desk's bar does", () => {
+it("hangs a run's deal on the line over every page, as a desk does", () => {
   expect(page("fight-deal")).toContain("data-run-deal");
 });
 
@@ -243,12 +246,12 @@ it("lays the place the dark has taken over the last card, as each card lies over
   expect(Number(/data-region="lost-to-dark"[^>]*z-index:(\d+)/.exec(html)?.[1])).toBe(Math.max(...layers) + 1);
 });
 
-// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Take one with you", the first words of a run.
 it("heads the lanterns in the strip on a phone too low to stand them under it", () => {
   const first = client.engine.newRun({ seed: 3, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
   for (const [w, h] of [[750, 340], ...PHONES] as const) {
     const html = drawn(first, phoneBox(w, h));
-    expect.soft(html, `${w} by ${h}`).toContain("Choose your lantern");
+    expect.soft(html, `${w} by ${h}`).toContain("Take one with you");
     expect.soft(html.includes('data-strip=""'), `${w} by ${h}`).toBe(h < 390);
   }
 });

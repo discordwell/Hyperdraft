@@ -13,7 +13,7 @@ import { useSnap, useStore } from "../../app/context.tsx";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { arrivedStyle, useAlong } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
-import { ChipFace, chipRoom, usePlateText } from "./PlateParts.tsx";
+import { ChipFace, chipRoom, useDeskLeast, useNamePx, usePlateText } from "./PlateParts.tsx";
 
 /** What an unread intent's stamp says. */
 // A person's words (ask T7-offer-words, the third game's cold read: two of three readers did not read "What it will do
@@ -37,11 +37,11 @@ const chipSaid = (c: IntentChip, title: string): string =>
 /** A chip's number, "2×" small before it for several hits. */
 function ChipNumber(props: { readonly chip: IntentChip }) {
   const c = props.chip;
-  const phone = useForm() === "phone", least = useStore().skin.tokens.plate.least;
+  const phone = useForm() === "phone", least = useDeskLeast();
   if (c.n === null) return null;
   return (
     <span>
-      {c.times > 1 && <span style={{ fontSize: phone ? "max(0.7em, 11px)" : least === undefined ? "0.7em" : `max(0.7em, ${least}px)` }}>{c.times}×</span>}
+      {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>{c.times}×</span>}
       {c.n}
     </span>
   );
@@ -65,7 +65,7 @@ export const JOINED_GAP = 4;
 /** One chip of a joined row: its glyph and its number on the row's plate, with no frame nor press of its own; its name under it where the row asks (`named`). */
 function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; readonly named: boolean }) {
   const c = props.chip;
-  const title = useGlyphTitle(c.glyph);
+  const title = useGlyphTitle(c.glyph), namePx = useNamePx();
   return (
     <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
@@ -73,7 +73,7 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
         <ChipNumber chip={c} />
       </span>
       {props.named && (
-        <span className="small" data-label-of={c.glyph} style={{ fontSize: Math.max(11, 11 * props.u) }}>
+        <span className="small" data-label-of={c.glyph} style={{ fontSize: namePx(props.u) }}>
           {title}
         </span>
       )}
@@ -91,7 +91,7 @@ function UnreadStamp(props: { readonly u: number }) {
   const store = useStore();
   const labels = useSnap().shell.settings.labels;
   const glyph = store.game.glyphs[UNREAD_GLYPH];
-  const fs = usePlateText();
+  const fs = usePlateText(), namePx = useNamePx();
   const phone = useForm() === "phone";
   const s = 28 * props.u;
   return (
@@ -100,7 +100,7 @@ function UnreadStamp(props: { readonly u: number }) {
         {glyph !== undefined ? <Glyph name={UNREAD_GLYPH} size={Math.max(12, 20 * props.u)} /> : "?"}
       </span>
       {labels && (
-        <span className="small" data-label-of={UNREAD_GLYPH} style={{ fontSize: Math.max(11, 11 * props.u), whiteSpace: "nowrap" }}>
+        <span className="small" data-label-of={UNREAD_GLYPH} style={{ fontSize: namePx(props.u), whiteSpace: "nowrap" }}>
           {glyph?.title ?? UNREAD_TIP.title}
         </span>
       )}

@@ -1,19 +1,16 @@
 // What a player sees of the gods (synthesis 2.6 to 2.8, 11.5; promise 23): the view (`DebtView`, eight places), the
 // counts (debts, blessings), the rules, the narration, and the owner's line. Unit `debt-hub`.
 //
-// The gods' own lines are the story's (`bible/story.ts` strings `gods/...`): as a feat they have seen lets nothing go
-// (`gods/seen`). As a blessing is offered, taken or walked past they say nothing.
-// The owner's line is built as given (LN264). Their paths stay `gods/...` until the bible renames them (ask
-// T7-story-ids, the bible's unit's to answer); `said` is the one place that reads them.
+// The gods say one thing, the owner's line, built as given (LN264). As a blessing is offered, taken or walked past they
+// say nothing.
 
 import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
-import { gods, story } from "../../bible/story.ts";
-import { askWords } from "../feats.ts";
-import { barLanded } from "../line/bar.ts";
-import { bailiffsStanding, lineOf } from "../state.ts";
+import { gods } from "../../bible/story.ts";
+import { asked, askWords } from "../feats.ts";
+import { barLanded, withFirst } from "../line/bar.ts";
+import { bailiffsStanding, debtRunOf, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
-import { awayWords } from "./away.ts";
 import { sendOff, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
@@ -24,12 +21,6 @@ import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 export const OWNER_LINE = "yeah, consequences are for other people.";
 
 
-/** The story's strings of the gods' lines start with this (ask T7-story-ids would rename it with the bible's paths). */
-export const GODS_PATHS = "gods";
-
-/** One of the gods' lines in the story's strings (`seen`), or null. */
-export const said = (path: string): string | null => story.strings?.find((x) => x.path === `${GODS_PATHS}/${path}`)?.text ?? null;
-
 /** A god's name as a sentence opens with it ("The Carver"). */
 const God = (k: Kind): string => gods[k].name.replace(/^the /, "The ");
 /** "the Carver's". */
@@ -37,9 +28,6 @@ const godsOwn = (k: Kind): string => `${gods[k].name}'s`;
 
 /** "a, b and c". */
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
-/** What a debt says while its Bailiff is out of the fight she is in. */
-export const outWords = (god: Kind): string => `${God(god)}'s Bailiff is out for this fight, so you can't pay him till the next.`;
 
 // ---- the view ------------------------------------------------------------------------------------------------------------
 
@@ -57,10 +45,12 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
       places.push({ act, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id, t).name, god: b.god }, dark: b === undefined && act < now });
     }
   }
-  const standing = new Set(bailiffsStanding(es).map((b) => b.debt));
+  const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
+  const line = lineOf(es);
+  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLanded(es, line.bar)), first: line === null ? 0 : withFirst(es) }, debtRunOf(es.run)?.seen).map((a) => [a.debt, a.ways] as const));
   const view: DebtView = {
     places,
-    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: standing.has(d.id) ? "standing" : s.out.includes(d.id) ? "out" : null, asks: askWords(d.god, now, s.seen) })),
+    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id) ?? [] })),
     letGo: s.letGo.length,
     seen: [...s.seen],
     waits: es.enc.enemies.flatMap((e) => {
@@ -80,8 +70,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
     lines.push(`You owe the gods ${v.owed.length === 1 ? "a debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => godsOwn(d.god)))}.`);
     for (const d of v.owed) {
       lines.push(`To pay ${gods[d.god].name}: ${d.asks}`);
-      if (d.bailiff === "standing") lines.push(`${God(d.god)}'s Bailiff is here for it.`);
-      if (d.bailiff === "out") lines.push(outWords(d.god));
+      if (d.stands !== null) lines.push(`${God(d.god)}'s Bailiff is here for it.`);
     }
   }
   const held = v.places.flatMap((p) => (p.blessing === null ? [] : [p.blessing]));
@@ -98,8 +87,6 @@ const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.bailiff]: () => "A Bailiff comes for what you owe.",
   // LN264: the owner's line, each time a debt goes by a feat, to the letter.
   [DEBT_EV.letGo]: () => `The gods let a debt go: “${OWNER_LINE}”`,
-  [DEBT_EV.seen]: () => `The gods: “${said("seen") ?? "we've seen that."}”`,
-  [DEBT_EV.away]: (n) => (KINDS[n] === undefined ? null : awayWords(KINDS[n])),
   [DEBT_EV.refused]: () => "You walk on.",
 };
 
@@ -192,16 +179,16 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
   return [
     {
       id: "debt.offer",
-      text: `After the first fight of Acts 1 to 3 and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
+      text: `After your second fight, after the first of Acts 2 and 3, and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
     },
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not. Knock him out and he's gone for that fight, and his turn goes by.`,
+      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}, the Carver's half again. Knock him out and he's gone for that fight, and his turn goes by.`,
     },
     {
       id: "debt.pay",
-      text: "Land his feat while he stands and the debt is paid. He leaves for good, and you keep the blessing.",
+      text: "Land his feat and the debt is paid. He leaves for good, and you keep the blessing.",
     },
     {
       id: "debt.manners",

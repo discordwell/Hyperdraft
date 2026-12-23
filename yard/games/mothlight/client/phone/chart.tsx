@@ -1,7 +1,7 @@
 // The sea chart on a phone: the whole act across the window, each stop a finger's width. A tap on a stop lights the ways
 // through it and says at the foot what waits there; the warm button there sails to it, and so does a second tap.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
@@ -16,12 +16,12 @@ import type { Point } from "../road/skin/chart.ts";
 import { chartArt } from "../road/skin/chart.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
+import { berthOf } from "../berth.ts";
 import { paceOf } from "../pace.ts";
-import { barOf } from "../table.tsx";
+import { pressOf, topOf } from "../table.tsx";
 import { useTurning } from "../turning.ts";
 import { useCalm } from "./calm.ts";
 import { overWindow, windowIn } from "./edges.ts";
-import { tapOf } from "./layout.ts";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 
 installPhoneCss();
@@ -30,18 +30,21 @@ installPhoneCss();
 const FOOT = 60;
 /** The lighthouse at the end: its height, and its lamp's from the water. */
 const TALL = 118, LAMP = TALL * 0.8;
+/** Where the first row stands, off Pip's boat, and how far from the end the last does. */
+const fromOf = (box: DesignBox): number => berthOf(box, false).w + 26, TILL = 142;
 
-const startOf = (box: DesignBox): Point => ({ x: 26, y: (barOf(box) + box.size.h - FOOT) / 2 + 12 });
+const startOf = (box: DesignBox): Point => ({ x: 26, y: (topOf(box) + box.size.h - FOOT) / 2 + 12 });
 
 /** Where each stop stands, never nearer to another than a finger is wide. */
 export function phoneSpots(map: MapView, box: DesignBox): Spots {
-  const { w, h } = box.size, tap = tapOf(box);
+  const { w, h } = box.size, tap = pressOf(box);
   const seed = hashId(map.stops.map((s) => s.id).join());
   const count = new Map<number, number>();
   for (const s of map.stops) count.set(s.row, (count.get(s.row) ?? 0) + 1);
-  // From under the strip to over the foot, with a line left for the word under the lowest.
-  const top = barOf(box) + tap / 2 + 2, bottom = h - FOOT - tap / 2 - 12;
-  const from = 82, to = w - 142;
+  // From under the string of lights to over the foot, with a line left for the word under the lowest.
+  const top = topOf(box) + tap / 2 + 2, bottom = h - FOOT - tap / 2 - 12;
+  // The first clear of Pip's boat in the corner.
+  const from = fromOf(box), to = w - TILL;
   return Object.fromEntries(
     map.stops.map((s) => {
       if (s.kind === LAST_STOP) return [s.id, { x: w - 54, y: (top + bottom) / 2 + 26 }];
@@ -50,7 +53,7 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
       // A row is set a little out of line, as far as it has room to be.
       const free = Math.max(0, (bottom - top - span) / 2), swing = Math.max(-free, Math.min(free, Math.sin(s.row * 0.9 + (seed % 7)) * 16));
       const bend = Math.min(5, Math.max(0, (gap - tap) / 2));
-      return [s.id, { x: from + (s.row * (to - from)) / Math.max(1, map.rows - 1) + (roll % 13) - 6, y: Math.max(top, Math.min(bottom, (top + bottom) / 2 + swing + (s.col - (n - 1) / 2) * gap + (((roll >>> 8) % 101) / 50 - 1) * bend)) }];
+      return [s.id, { x: from + (s.row * (to - from)) / Math.max(1, map.rows - 1) + (roll % 9) - 4, y: Math.max(top, Math.min(bottom, (top + bottom) / 2 + swing + (s.col - (n - 1) / 2) * gap + (((roll >>> 8) % 101) / 50 - 1) * bend)) }];
     }),
   );
 }
@@ -60,11 +63,11 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
  * stop and no word under one; where each covers something, the one that covers least.
  */
 export function noteFrom(pip: Point, note: string, stops: readonly { readonly at: Point; readonly word: string }[], box: DesignBox): { readonly left: number; readonly top: number } {
-  const w = note.length * 9, h = 20, side = tapOf(box);
+  const w = note.length * 9, h = 20, side = pressOf(box);
   const taken = stops.flatMap(({ at, word }) => [{ x: at.x - 18, y: at.y - 18, w: 36, h: 36 }, { x: at.x - word.length * 3.6, y: at.y + side / 2 - 4, w: word.length * 7.2, h: word === "" ? 0 : 18 }]);
   const covers = ({ left, top }: { readonly left: number; readonly top: number }): number => {
     const x = pip.x + left - w / 2, y = pip.y + top;
-    if (x < 4 || y < barOf(box) || y + h > box.size.h - FOOT) return Infinity;
+    if (x < 4 || y < topOf(box) || y + h > box.size.h - FOOT) return Infinity;
     return taken.reduce((n, r) => n + Math.max(0, Math.min(x + w, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)), 0);
   };
   return [{ left: 0, top: -80 }, { left: 0, top: 22 }, { left: -w / 2 - 36, top: -34 }, { left: w / 2 + 36, top: -34 }].reduce((best, next) => (covers(next) < covers(best) ? next : best));
@@ -100,17 +103,17 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
   const taken = map.stops.filter((s) => s.been === "taken").map((s) => s.id);
   const way = picked === null || !ahead.has(picked) ? null : onFrom(map, [picked]);
-  const step = (box.size.w - 224) / Math.max(1, map.rows - 1);
+  const step = (box.size.w - fromOf(box) - TILL) / Math.max(1, map.rows - 1);
   const reach = road.reach === 0 ? 74 : road.reach * step + 30;
   const pool = 70 + Math.min(4, road.reach) * 14;
   const glide = `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`;
   /** At a stop in the top row he has no room over it, and stands beside it. */
-  const high = pip.y - 62 < barOf(box);
+  const high = pip.y - 62 < topOf(box);
   const beacon = spots[map.stops.at(-1)!.id]!;
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
   return (
-    <div ref={page} className="ph" data-region="chart" style={{ ...ROAD, ...scaled(box), position: "absolute", inset: 0, color: "var(--pale)", fontFamily: "var(--font-body)", fontWeight: 500 }}>
+    <div ref={page} className="ph" data-region="chart" style={{ ...ROAD, ...scaled(box), "--boat": `${berthOf(box, false).w + 10}px`, position: "absolute", inset: 0, color: "var(--pale)", fontFamily: "var(--font-body)", fontWeight: 500 } as CSSProperties}>
       <style>{roadStyle}</style>
       <div style={{ ...overWindow(box), background: "var(--chart-sea)" }}>
         <Painted of={picture} />
@@ -131,11 +134,11 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         </svg>
         <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />
         {map.stops.map((s) => (
-          <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={tapOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
+          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={44} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
+          <div className="road-bob"><PipMark high={44} lit={props.lantern.lit > 0} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
           {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>

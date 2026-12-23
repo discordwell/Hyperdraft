@@ -5,10 +5,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
-import { goldBounds, goldText } from "@yard/core";
+import { dollars, goldBounds } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
-import { RunBar } from "../shared/ui/RunBar.tsx";
+import { HisThings } from "../shared/ui/His.tsx";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -55,7 +55,7 @@ export function Fact(props: {
 export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
   const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
   if (max === 0) return null;
-  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: `${goldText({ min, max })} gold`, line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink. */
@@ -107,10 +107,10 @@ export function useAnim(): boolean {
 }
 
 /**
- * A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar), on a flat
- * sheet, or in the painted place `room`, its lights down.
+ * A run screen: his things at its edges (ui/His.tsx) and a body that fills the rest, on a flat sheet, in the painted place
+ * `room`, its lights down, or before a picture of its own (`behind`). `over`: the run is over, and its page tells it all.
  */
-export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
+export function RunScreen(props: { readonly region: string; readonly over?: boolean; readonly behind?: ReactNode; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
@@ -119,8 +119,9 @@ export function RunScreen(props: { readonly region: string; readonly barHeight?:
           <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
         </div>
       )}
-      <RunBar style={{ height: props.barHeight ?? 36 }} />
-      <div className="run-body">{props.children}</div>
+      {props.behind}
+      <HisThings home={props.over === true} />
+      <div className="run-body" data-whole={props.over === true ? "true" : undefined}>{props.children}</div>
     </div>
   );
 }

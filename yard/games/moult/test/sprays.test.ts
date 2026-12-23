@@ -11,9 +11,9 @@ const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
   return state.screen.enc;
 };
-/** Courser and Vinegaroon, her deck this one card, or as many of the other, and so much Shell on her. */
+/** Courser and Vinegaroon (seed 6: it claws on turn 1), her deck this one card, or as many of the other, and so much Shell on her. */
 function facing(card: string, shell = 60, other = card): GameState {
-  const state = newRun(game, { seed: seed(4), difficulty: "regular", deck: Array.from({ length: 10 }, (_, i) => ({ card: i % 2 === 0 ? card : other, upgraded: false })) } as never);
+  const state = newRun(game, { seed: seed(6), difficulty: "regular", deck: Array.from({ length: 10 }, (_, i) => ({ card: i % 2 === 0 ? card : other, upgraded: false })) } as never);
   state.run.act = 3 as never;
   startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_kennels" as never, soured: false, street: null });
   Object.assign(enc(state).player, { energy: 9, block: shell });

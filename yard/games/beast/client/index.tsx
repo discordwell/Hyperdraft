@@ -35,6 +35,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { storySince } from "./seam.ts";
 import { runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -48,7 +49,7 @@ import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
 import { wearTurns } from "./skin/turns.ts";
-import { wearWords } from "./skin/words.ts";
+import { wearBreath } from "./title-breath.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -157,14 +158,6 @@ export const words: GameWords = {
     dare: "A bet on your next door, and its card is used up. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
   },
-  // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
-  // T7-kind-tip; the first-timer, T7 r1 p1: the tag's tooltip said the card's name again). Each true of every card that
-  // wears it: a scare names one thing and a skill names none (test/words.test.tsx; test/tips.test.tsx reads every tag).
-  kinds: {
-    scare: "You pick one loose thing for it.",
-    skill: "It needs no pick: it works on the cage, on you, on your cards or on the whole room.",
-    junk: "It takes a place in your hand and can't be played.",
-  },
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
   credits: CREDITS,
@@ -217,6 +210,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
@@ -237,10 +231,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
-// The page's own sheets, for how one page becomes the next and for the words that matter; a test draws no page.
+// The page's own sheets, for how one page becomes the next and for the title's breath; a test draws no page.
 if (typeof document !== "undefined") {
   wearTurns(document);
-  wearWords(document);
+  wearBreath(document);
 }
 
 export default defineGame<Shape>(clientWith(DRESS));

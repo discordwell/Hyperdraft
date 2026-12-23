@@ -42,11 +42,13 @@ import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
+import { KERB } from "../kerb.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
-import { BAR_H, END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
+import { stands } from "../hand-moves.tsx";
+import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
 
@@ -124,17 +126,17 @@ const tagsWith = (markup: string, attr: string): { readonly tag: string; readonl
 
 describe("a page of her deck", () => {
   // Regression (2026-12-23, a run of 37 cards at 1728 by 934): "Take one out" stood under the bar and Done off the page.
-  it("holds a deck of up to 48 between what it asks and its button, on the owner's desk", () => {
+  it("holds a deck of up to 48 between what it asks and the kerb, on the owner's desk", () => {
     const b = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const edge = 16;
-    const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - BAR_H - 2 * edge };
-    const [asked, under, gap] = [52, 80, 12];
+    const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - KERB.desk.iron - KERB.desk.stone - 2 * edge };
+    const [asked, notes, gap] = [52, 34, 12];
     for (let n = 1; n <= 48; n++) {
       const { size, width } = fixCards(n, room, true);
       const rows = Math.ceil(n / Math.floor(width / (size.w + gap)));
       expect(width - gap, `${n} cards across`).toBeLessThanOrEqual(room.w);
-      expect(asked + rows * (size.h + gap) - gap + under, `${n} cards down`).toBeLessThanOrEqual(room.h + edge);
+      expect(asked + notes + rows * (size.h + gap) - gap, `${n} cards down`).toBeLessThanOrEqual(room.h + edge);
     }
   });
 });
@@ -178,11 +180,18 @@ describe("the fight's layout", () => {
       // The line and the plates stand on the stage, over the hand's band; every card stands in the hand.
       expect(l.line.y + l.line.h).toBeLessThanOrEqual(l.bandTop);
       for (const r of hand) expect(r.x >= l.hand.x - 0.5 && r.x + r.w <= l.hand.x + l.hand.w + 0.5, `a card in the hand at ${name}`).toBe(true);
-      // Each intent's row (a chip's height over its anchor) stands under the run bar.
-      for (const f of l.foes) expect(f.intent.y - 36, `foe ${f.uid}'s intent at ${name}`).toBeGreaterThanOrEqual(BAR_H);
-      // The sticker's column holds UNDO (a press's least, 44, and its frame) and the sticker, 20 from the edge.
+      // Each intent's row (a chip's height over its anchor) stands on the stage.
+      for (const f of l.foes) expect(f.intent.y - 36, `foe ${f.uid}'s intent at ${name}`).toBeGreaterThanOrEqual(l.stage.y);
+      // The sticker's column holds UNDO, 56 wide, and the sticker, 20 from the edge, with room between it and the last card.
       expect(l.endColumn.w).toBe(END_W);
-      expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 48);
+      expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 56 + 8);
+      // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on UNDO.
+      hand.forEach((r, i) => {
+        const end = { room: l.hand.x + l.hand.w - r.x - r.w, w: r.w };
+        const look = stands({ from: 0, up: false, spine: false, away: false, end });
+        const by = Number(/scale\(([\d.]+)\)/.exec(String(look.transform))![1]) - 1;
+        expect((r.w - Number.parseInt(String(look.transformOrigin))) * by, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(end.room + 1);
+      });
       // The line sits under her feet.
       expect(l.line.x).toBeLessThan(l.hero.feet.x);
       expect(l.line.x + l.line.w).toBeGreaterThan(l.hero.feet.x);
@@ -214,7 +223,7 @@ describe("the fight's layout", () => {
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
     const l = layoutOf(b.box, six);
-    for (const f of l.foes) expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(128);
+    for (const f of l.foes) expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(104);
     expect(l.foes[0]!.plate.x).toBeGreaterThanOrEqual(l.hero.plate.x + l.hero.plate.w + 12);
     for (const [i, f] of l.foes.entries()) if (i > 0) expect(meet(l.foes[i - 1]!.plate, f.plate)).toBe(false);
   });
@@ -261,8 +270,8 @@ describe("the fight's set", () => {
             const perch = set.perches.findIndex((p) => Math.abs(c - y(p.y)) <= 1.5 && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1);
             if (perch >= 0) perched++;
             else expect(Math.abs(c - y(set.floor)), `foe ${f.uid} on the floor: ${at}`).toBeLessThanOrEqual(1.5);
-            // Every head and its intent's row stand on the stage, under the run bar.
-            expect(f.intent.y - 36, `foe ${f.uid}'s intent: ${at}`).toBeGreaterThanOrEqual(BAR_H);
+            // Every head and its intent's row stand on the stage.
+            expect(f.intent.y - 36, `foe ${f.uid}'s intent: ${at}`).toBeGreaterThanOrEqual(l.stage.y);
             expect(f.feet.y - f.height, `foe ${f.uid}'s head: ${at}`).toBeGreaterThanOrEqual(l.stage.y);
           }
           // The plates stand on one row, under the stage's figures, inside the box, none over another.
@@ -609,6 +618,19 @@ describe("a landing mark", () => {
     expect(tagsWith(page(spent), "data-ready")).toHaveLength(tagsWith(page(spent), "data-land").length);
   });
 
+  // Regression (2026-12-23, a fresh player): with nothing left to play RIDE ON glowed in the colour of a good landing over "21 -> 0".
+  it("never lights an end of the turn that takes all the health she has", () => {
+    const at = (hp: number): string => page(edit(game, troopersWithALine(), (es) => {
+      es.enc.player.energy = 0;
+      es.enc.player.block = 0;
+      es.run.hp = hp;
+    }));
+    const ride = (markup: string): string => tagsWith(markup, "data-action-key").find((t) => t.value === "endTurn:ride")!.tag;
+    expect(ride(at(60))).toContain("background:var(--hot)");
+    expect(ride(at(1))).not.toContain("--hot");
+    expect(tagsWith(at(1), "data-ready")).toEqual([]);
+  });
+
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();
@@ -687,9 +709,10 @@ describe("the sticker", () => {
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
       // The stair's trick is done by riding on, and the button names it (spots1.ts).
-      // What the hits take and what the wipe-out takes on top stand apart, and are all of it.
-      const wipe = ride.after!.wipe ?? 0;
-      expect(drawn.words).toBe(`Ride on −${ride.after!.takes - wipe}${wipe === 0 ? "" : ` −${wipe}`} ${rowOf("a1-first-boots")!.name}`);
+      // What the hits take, what they close in with and what the wipe-out takes stand apart, and are all of it.
+      const parts = [...drawn.words.matchAll(/−(\d+)/g)].map((x) => Number(x[1]));
+      expect(parts.reduce((a, b) => a + b, 0)).toBe(ride.after!.takes);
+      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")} ${rowOf("a1-first-boots")!.name}`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);

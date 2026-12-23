@@ -24,7 +24,7 @@ import { AudioPlayer, foldTail, type AudioWorld } from "../../packages/shell/src
 export const LOUD = { session: -20, within: 1.5, peak: -1 } as const;
 
 /** What a page asked of its player, in ms after the press that unlocked its sound: the method, and what it was given. */
-export const CALLS = ["setBeds", "endBeds", "beginAgain", "setHush", "setMuffled", "giveWay", "skip", "ask"] as const;
+export const CALLS = ["setBeds", "endBeds", "beginAgain", "setHush", "setMuffled", "giveWay", "skip", "onPress", "ask"] as const;
 export type Call = readonly [ms: number, method: (typeof CALLS)[number], ...given: unknown[]];
 export type Session = { readonly ms: number; readonly calls: readonly Call[] };
 
@@ -49,7 +49,7 @@ export type Played = Session & { readonly plan: readonly Step[]; readonly marks:
 /** Two channels of a session. */
 export type Mixed = readonly [Float32Array, Float32Array];
 
-type Player = Record<Call[1], (...given: unknown[]) => void> & { takesOf(id: string): Promise<unknown>; unlock(): void };
+type Player = Record<Call[1], (...given: unknown[]) => void> & { drawn(): Promise<void>; unlock(): void };
 
 const offline = (channels: number, seconds: number, rate: number) => new OfflineAudioContext(channels, Math.max(1, Math.ceil(rate * seconds)), rate) as unknown as globalThis.OfflineAudioContext;
 
@@ -120,6 +120,22 @@ function decoded(path: string): Mixed {
   return [both.filter((_, i) => i % 2 === 0), both.filter((_, i) => i % 2 === 1)];
 }
 
+/**
+ * A gain that keeps its level until a curve to another (`setTargetAtTime`) begins, as a browser's does. The offline context
+ * works such a curve out backwards too, from its beginning to now, where none has run for the 16 time constants before: so
+ * the beds were up to 14 dB louder for the 25 ms before a blow they sink under (2026-12-23).
+ */
+function steady(gain: GainNode, now: () => number): GainNode {
+  const level = gain.gain, to = level.setTargetAtTime.bind(level);
+  let settled = 0;
+  level.setTargetAtTime = (value, at, constant) => {
+    if (at > now() && now() >= settled) level.setValueAtTime(level.value, now()).linearRampToValueAtTime(level.value, at);
+    settled = Math.max(settled, at + 12 * constant);
+    return to(value, at, constant);
+  };
+  return gain;
+}
+
 /** Mixes a session of a game's sound at the settings given. `beds`: a bed file's path on this machine, by its name in the table. */
 export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Session, settings: Settings, beds?: (file: string) => string): Promise<Mixed> {
   const ctx = offline(2, session.ms / 1000, RATE), files = new Map<string, AudioBuffer>(), drawing = new Set<Promise<unknown>>();
@@ -155,6 +171,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
     get: (of, what) => {
       if (what === "state") return "running";
       if (what === "resume" || what === "suspend") return () => Promise.resolve();
+      if (what === "createGain") return () => steady(of.createGain(), () => of.currentTime);
       if (what === "createMediaElementSource") return (el: ReturnType<typeof element>) => el.out;
       const v = Reflect.get(of, what, of) as unknown;
       return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(of) : v;
@@ -171,7 +188,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
     loop: (bed, rate) => drawn((async () => {
       const c = offline(2, bed.seconds + (bed.tail ?? 0), rate);
       await bed.draw(c);
-      return foldTail(await c.startRendering(), bed.seconds, (channels, length, at) => ctx.createBuffer(channels, length, at));
+      return foldTail(await c.startRendering(), bed.seconds);
     })()),
     element: (files) => element(files[0]!) as unknown as HTMLMediaElement,
   };
@@ -196,7 +213,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
   };
   await give(at.get(0) ?? []);
   player.unlock();
-  for (const id of heard) await player.takesOf(id);
+  await player.drawn();
   await still();
   const missed: unknown[] = [];
   // Half a block early: the context rounds up, and two calls it rounds to one block end the drawing.
@@ -205,7 +222,8 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
   await new Promise((r) => setTimeout(r, 500));
   const out = await ctx.startRendering();
   if (missed.length > 0) throw new Error(`${missed.length} calls of the session were not given: ${String(missed[0])}`);
-  return [out.getChannelData(0), out.getChannelData(1)];
+  // Copied: what the context hands out lies in its own memory, which the next mix is drawn over.
+  return [new Float32Array(out.getChannelData(0)), new Float32Array(out.getChannelData(1))];
 }
 
 /** How loud a wave is at its loudest eighth of a second, LUFS: about as long as an ear adds up a short sound, where 400 ms make every blow small. */

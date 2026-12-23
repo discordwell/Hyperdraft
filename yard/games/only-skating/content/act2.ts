@@ -32,6 +32,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
+import { DIP } from "../mechanics/line/spots-bosses.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import type { Later, Orders } from "./act1.ts";
@@ -50,7 +51,7 @@ export type Does =
   | { readonly block: number }
   | { readonly mend: number }
   | { readonly calls: true }
-  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number; readonly before?: true };
+  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number; readonly before?: "all" | "one" };
 
 /**
  * A move: its name, how its hits are done (only a move that hits), and what it does in order. `grows`: its hit is this
@@ -74,8 +75,8 @@ export const onLine = (ev: LineFoeEv, n = 1): Does => ({ line: ev, n });
 export const onDebt = (ev: DebtFoeEv, n = 1): Does => ({ debt: ev, n });
 export const block = (n: number): Does => ({ block: n });
 export const mend = (n: number): Does => ({ mend: n });
-/** Somebody called, up to so many standing: `inAll`, so many in one fight; `before`, as many as it takes at once, to stand before whoever called. */
-export const summon = (k: FoeKey, upTo: number, more: { readonly inAll?: number; readonly before?: true } = {}): Does => ({ summon: k, upTo, ...more });
+/** Somebody called, up to so many standing: `inAll`, so many in one fight; `before`, to stand before whoever called, as many as it takes at once or one. */
+export const summon = (k: FoeKey, upTo: number, more: { readonly inAll?: number; readonly before?: "all" | "one" } = {}): Does => ({ summon: k, upTo, ...more });
 /** Crawlers called in one fight, all told: more than any fight of three or four turns meets, and an end to one that would go on for ever. */
 const CRAWLERS = 8;
 /** The next ones waiting come in now, before the room is clear. */
@@ -111,7 +112,7 @@ export function effectOf(key: FoeKey, m: Move, swing = 0): Op[] {
     if ("block" in d) return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
     if ("calls" in d) return { op: "call" };
     if ("mend" in d) return { op: "mend", amount: d.mend, target: { sel: "self" } };
-    return { op: "summon", enemy: foe(d.summon), count: d.before === true ? d.upTo : 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }), ...(d.before === true ? { before: true } : {}) };
+    return { op: "summon", enemy: foe(d.summon), count: d.before === "all" ? d.upTo : 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }), ...(d.before === undefined ? {} : { before: true }) };
   });
 }
 
@@ -200,18 +201,12 @@ export const FOES2: readonly Foe[] = [
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, { inAll: CRAWLERS }), onLine("eat")])],
   },
-  // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab, the pot (the header), the cleaver and 4 more each
-  // swing, a bite that mends 6. Every act takes health; the hits are under the simulation's, since what is spat back
-  // at a landing (`fat`) and his second part (`getsUp`) take the rest.
+  // The Cook: the cleaver and more each swing; he takes hold of her; and he dips her in the pot, for as much as it is
+  // hot (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
   {
-    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 }, getsUp: true },
-    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
-    cycle: [
-      move("Grab for the Pot", "fist", [hit(6), onLine("grab")]),
-      move("Into the Pot", "flame", [hit(11)]),
-      move("Cleaver", "knife", [hit(6)], 4),
-      move("Taste", "bite", [hit(8), mend(6)]),
-    ],
+    key: "cook", name: castName("boss-2"), hp: 338, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 } },
+    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }],
+    cycle: [move("Cleaver", "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(5)])],
   },
 ];
 
@@ -246,8 +241,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
   "a2-road": ["crawler", "crawler", "crawler"],
-  // His two who brought Nibs in stand between her and the pot.
-  "a2-boss": ["brute", "brute"],
+  // The two who brought Nibs in, and himself behind the pot.
+  "a2-boss": ["brute", "brute", "cook"],
 };
 
 /**
@@ -256,7 +251,6 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  */
 const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-first-scouts": ["brute"],
-  "a2-first-swarm": ["crawler", "crawler", "crawler"],
   "a2-trench": ["front_trooper", "front_trooper"],
   "a2-seal": ["privateer"],
   "a2-bigger": ["privateer"],
@@ -269,17 +263,16 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-larder": ["brute"],
   "a2-pots": ["brute"],
   "a2-gap": ["front_trooper", "front_trooper"],
-  // Himself, once she is through his two: whatever the first turn built is spent before he picks up the cleaver.
-  "a2-boss": ["cook"],
 };
 
 /**
  * Who swings as he steps in: his first hit, at the act's level. A turn that clears a room is otherwise a turn nobody
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
- * Not where the place says otherwise: a Privateer in More Licences reads his licence out first.
+ * Not where the place says otherwise: a Privateer in More Licences reads his licence out first. Nor in The Field Kitchen
+ * and The Crater, whose own rules hold her there for some turns already: a person's habits lost 42 and 36 health in them.
  */
-const SWINGS_IN: ReadonlySet<string> = new Set(["a2-pots", "a2-gap", "a2-gravy", "a2-larder", "a2-bowl", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gap", "a2-gravy", "a2-larder", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
 const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
@@ -293,6 +286,8 @@ const GROWN = LEVEL[2].plain.hit * 1.5;
  * every turn.
  */
 const LATER2: Readonly<Record<string, readonly Later[]>> = {
+  // As many as there are open holes, and twice: whoever runs past them all meets them again (mechanics/line/spots2.ts).
+  "a2-first-swarm": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["crawler", "crawler", "crawler"] }],
   "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
 };
 /** What whoever steps in opens on, where it isn't his own order from its start: this Greedygut has hold of her as he comes (mechanics/line/spots2.ts). */
@@ -305,6 +300,8 @@ const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
 
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS2: Orders = {
+  // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
+  "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
   // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
   "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).

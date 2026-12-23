@@ -4,18 +4,78 @@
 // motion of a game event comes from the effects layer on the replay's clock.
 
 import { PAYS } from "../shared/layout/encounter.ts";
+import { TURNED } from "../shared/timeline/durations.ts";
 import { RAISED } from "./hand-places.ts";
 
+/** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
+const MANILA = "linear-gradient(170deg, var(--manila-lit), var(--manila))";
+
 export const ENCOUNTER_CSS = `
+/* What is written on the file is written in ink. */
+.enc-file { background: ${MANILA}; box-shadow: 4px 6px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
+.enc-on-file { --paper: var(--slip-ink); --spot-on-ink: var(--slip-ink); --cut: var(--manila-edge); --panel: var(--manila-edge); color: var(--slip-ink); }
+.enc-paper-clip { position: absolute; width: 24px; height: auto; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; z-index: 4; }
+button.enc-undo { background: var(--slip); color: var(--slip-ink); border: none; border-radius: 0; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
+button.enc-undo:hover { background: var(--slip-lit); }
+/* His health, on a slip at his feet; on a phone under the file. */
+.enc-health { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.12em; min-width: 2.92em; height: 1.08em; padding: 0 0.2em; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); font-variant-numeric: tabular-nums; }
+.enc-health b { font-weight: 400; }
+.enc-health svg { color: var(--mark); }
+.enc-health small { font-size: 0.5em; line-height: 1; align-self: flex-end; margin-bottom: 0.28em; color: var(--slip-soft); }
+/* The cards he has yet to draw: the block with the rubber band, and how many on its slip. Beside it, loose, those done with. */
+button.enc-block { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; background-size: 102.5% auto; background-repeat: no-repeat; container-type: size; }
+button.enc-block:hover { filter: none; translate: 0 -2px; }
+button.enc-loose { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; font-family: var(--font-display); color: var(--slip-ink); line-height: 1; }
+button.enc-loose[data-pile-count="0"] { visibility: hidden; }
+button.enc-loose > i { position: absolute; inset: 0; background: var(--slip); border: 2px solid var(--sym-lit-ink); border-radius: 5px; box-shadow: 2px 3px 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); }
+button.enc-loose > i:nth-of-type(1) { rotate: -13deg; translate: -5px 3px; }
+button.enc-loose > i:nth-of-type(2) { rotate: 9deg; translate: 3px 2px; }
+button.enc-loose > i:nth-of-type(3) { rotate: -3deg; }
+button.enc-loose > span { position: relative; display: grid; justify-items: center; gap: 1px; --cut: var(--slip); }
+button.enc-loose:hover > i { background: var(--slip-lit); }
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
 .case-name h1 { margin: 0; padding: 10px 48px 12px; font-size: calc(var(--fs-title) * 1.05); line-height: 1; color: var(--paper); text-align: center;
   background: linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 78%, transparent) 18%, color-mix(in srgb, var(--ink) 78%, transparent) 82%, transparent); }
+/* A boss comes (BossComes.tsx): nothing lies on the table until his name has stood. His steps shake the room, each nearer. */
+.boss-comes { z-index: var(--z-flight); }
+.boss-comes .boss-name { text-align: center; line-height: 1; white-space: nowrap; color: var(--paper); -webkit-text-stroke: 0.09em var(--ink); paint-order: stroke fill; animation: boss-name calc(110ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+.boss-comes:is([data-phase="light"], [data-phase="name"], [data-phase="table"]) .boss-dark { opacity: 0; transition: opacity calc(240ms * var(--pace)) ease-in; }
+.enc-reduced .boss-comes * { transition: none; animation: none; }
+@keyframes boss-name { from { scale: 1.5; opacity: 0; } }
+:is([data-comes="dark"], [data-comes="steps"], [data-comes="light"], [data-comes="name"]) > :not([data-region="backdrop"], .boss-comes) { visibility: hidden; opacity: 0; }
+[data-comes="table"] > :not([data-region="backdrop"], .boss-comes) { animation: boss-table calc(160ms * var(--pace)) ease-out; }
+@keyframes boss-table { from { opacity: 0; } }
+[data-comes="steps"] > :is([data-region="backdrop"], .boss-comes) { animation: boss-steps calc(780ms * var(--pace)) linear; }
+@keyframes boss-steps { 0% { translate: 0 0; } 4% { translate: 0 4px; } 14%, 33.3% { translate: 0 0; } 37% { translate: 0 7px; } 48%, 66.6% { translate: 0 0; } 70% { translate: 0 12px; } 84% { translate: 0 0; } }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
-[data-along] { translate: var(--walk, 0px); transition: opacity calc(90ms * var(--pace)); }
+[data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
 [data-along][data-coming] { opacity: 0; }
+/* What a foe is about to do swells as he does it and is gone as his blow lands; his next comes down on him once all have struck (fx.ts deed). */
+[data-intent-of] { transition: opacity calc(90ms * var(--pace)), scale calc(90ms * var(--pace)) var(--ease-out); }
+[data-intent-of]:is([data-deed="does"], [data-deed="done"]) { scale: 1.15; }
+[data-intent-of][data-deed="done"] { opacity: 0; pointer-events: none; }
+[data-intent-of][data-deed="next"] { transition: none; animation: enc-next calc(160ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes enc-next { from { opacity: 0; margin-bottom: 22px; } }
+/* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
+[data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
+[data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
+@keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
+@keyframes enc-tick-even { from, 25% { scale: var(--tick, 1.2); } }
+button.enc-block { --tick: 1.05; }
+/* What a scry turned up comes in as one stack, face down, and is turned over card by card (ScryPanel.tsx). */
+.enc-scry-new { animation: enc-scry-in calc(${TURNED.in}ms * var(--pace)) var(--ease-out); }
+.enc-scry-new > * { animation: enc-scry-up calc(${TURNED.turn / 2}ms * var(--pace)) var(--ease-out) calc((${TURNED.in + TURNED.turn / 2}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+.enc-scry-new > .enc-scry-back { animation: enc-scry-off calc(${TURNED.turn / 2}ms * var(--pace)) ease-in calc((${TURNED.in}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+@keyframes enc-scry-in { from { translate: var(--from) 0; } }
+@keyframes enc-scry-up { from { scale: 0 1; } }
+@keyframes enc-scry-off { to { scale: 0 1; } }
+/* His energy goes dull when it is gone, and fills as his turn comes. */
+[data-energy-burst] .burst-art { transition: filter 90ms; }
+[data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }
+[data-energy-burst][data-ticks] { animation-duration: calc(240ms * var(--pace)); }
 .enc-leaves { position: absolute; inset: 0; pointer-events: none; }
 :where(.enc-leaves > *) { pointer-events: auto; }
 .enc-leaves[data-by="left"] { --off: -420px 0; --after: 70ms; }
@@ -36,11 +96,12 @@ export const ENCOUNTER_CSS = `
    go. --pace is 1 at Normal and 0 with motion off (shared/app/pace.ts). */
 .enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* The row closes up behind a card that has left it. One on its way in is moved by its flight. */
-.enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-hand-card > .enc-lift { transform-origin: 50% 100%; transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1); }
-.enc-hand-card[data-up="true"] > .enc-lift { transform: translateY(-${RAISED.rise}px) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
+.enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* Laid down by hand: none quite straight. */
+.enc-hand-card > .enc-lift { transform-origin: 50% 0; rotate: var(--tilt, 0deg); transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1), rotate calc(140ms * var(--pace)); }
+.enc-hand-card[data-up="true"] > .enc-lift { rotate: 0deg; transform: translateY(var(--up)) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
 /* The strip that is clear under a risen card is still the card's. */
-.enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: ${RAISED.rise + 4}px; }
+.enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
 @keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
@@ -63,11 +124,13 @@ export const ENCOUNTER_CSS = `
   font-style: italic; line-height: 1.25; border-radius: 0.55em; box-shadow: var(--shadow-hard); text-wrap: balance;
 }
 /* The odd rule (Says.tsx): yellow paper, never taken for somebody's speech, that lies under the case's file and slides out below it. Only what is out from under it shows. */
-.enc-slip { position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
-.enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: translateY(calc(-100% - 8px)); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
-.enc-slip[data-beside] { clip-path: inset(-12px -12px -12px 0); }
-.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); transform: translateX(calc(-100% - 8px)); }
+.enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
+.enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
+.enc-slip[data-beside] { --in: translateX(calc(-100% - 8px)); clip-path: inset(-12px -12px -12px 0); }
+.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* It is back under the file before the file comes out into the middle, as the case ends. */
+[data-ends] .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 .enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
 .enc-on-him { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 3px var(--ink), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent); pointer-events: none; }
 .enc-says-left { display: inline-flex; gap: 0.3em; margin-left: 0.5em; vertical-align: baseline; }
@@ -96,7 +159,10 @@ export const ENCOUNTER_CSS = `
 .enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
-.enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
+.enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
+@media (hover: none) { .enc-cuff-link { pointer-events: none; } }
+/* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
+.enc-pair-tie { display: grid; place-items: center; color: var(--paper); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)); }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
@@ -122,10 +188,12 @@ export const ENCOUNTER_CSS = `
 .enc-zone[data-hot="true"] .enc-zone-label, .enc-zone-label[data-hot="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
-.enc-case { display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: var(--step-band); border-radius: calc(8 * var(--u)); box-shadow: var(--shadow-hard); white-space: nowrap; color: var(--on-step-wait); }
+.enc-case {
+  --step-band: var(--manila-edge); --step-join: var(--slip-ink); --step-join-done: var(--step-tie);
+  display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: ${MANILA}; border-radius: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); box-shadow: 0 calc(-14 * var(--u)) 0 var(--manila-lit), 4px 6px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); white-space: nowrap; color: var(--slip-ink); }
 .enc-case:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
-.enc-tray { padding: calc(4 * var(--u)); border: 2px solid var(--step-tray); border-radius: calc(8 * var(--u)); }
+.enc-tray { padding: calc(4 * var(--u)); border: 2px solid color-mix(in srgb, var(--slip-ink) 45%, transparent); border-radius: calc(8 * var(--u)); }
 .enc-join { align-self: center; display: inline-flex; color: var(--step-join); --cut: var(--step-band); }
 .enc-join[data-join="or"] { padding: 0 calc(7 * var(--u)); }
 .enc-join[data-done="true"] { color: var(--step-join-done); }
@@ -137,7 +205,7 @@ export const ENCOUNTER_CSS = `
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 /* While symbols are on their way to it a step stands up, and each ring closes on its own. */
 .enc-tile { transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-tile[data-takes="true"] { translate: 0 -4px; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
+.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { translate: 0 -4px; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
 .enc-tile [data-pip="on"] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 /* Gone by and never filled: as one that waits, struck through. */
@@ -153,10 +221,10 @@ export const ENCOUNTER_CSS = `
 /* Open, it is pressed to go first: its frame lights under the pointer and while a symbol it takes is held or staged for the
    case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
 .enc-optional[data-control] { position: relative; cursor: pointer; }
-.enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 16%, transparent); border-color: var(--paper); }
-.enc-optional[data-wanted="true"] { border-color: var(--spot); }
-.enc-optional[data-selected="true"] { border-style: solid; border-color: var(--spot); }
-.enc-optional[data-hot="true"] { border-style: solid; border-color: var(--spot); background: color-mix(in srgb, var(--spot) 26%, transparent); }
+.enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 12%, transparent); }
+.enc-optional[data-wanted="true"] { border-color: var(--step-join-done); }
+.enc-optional[data-selected="true"] { border-style: solid; border-color: var(--step-join-done); }
+.enc-optional[data-hot="true"] { border-style: solid; border-color: var(--step-join-done); background: color-mix(in srgb, var(--spot) 60%, transparent); }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
@@ -164,7 +232,7 @@ export const ENCOUNTER_CSS = `
 .enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(15.5 * var(--u)); line-height: 1; white-space: nowrap; }
+.enc-tile-name { font-size: calc(16 * var(--u)); line-height: 1; white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }
@@ -191,10 +259,19 @@ export const ENCOUNTER_CSS = `
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */
 .enc-tile-piece { position: absolute; left: calc(4 * var(--u)); bottom: calc(3 * var(--u)); display: inline-block; pointer-events: none; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 60%, transparent)); }
+/* A step that would tell him something (story/found.ts), while it has not: the end of a written page sticks up from behind it. */
+.enc-tile-asks {
+  position: absolute; left: calc(7 * var(--u)); bottom: calc(100% + 2px); width: calc(25 * var(--u)); height: calc(12 * var(--u)); pointer-events: none;
+  background: linear-gradient(var(--ink), var(--ink)) 22% 42% / 62% 1.5px no-repeat, linear-gradient(var(--ink), var(--ink)) 18% 82% / 44% 1.5px no-repeat, var(--paper);
+  clip-path: polygon(4% 12%, 96% 0, 100% 100%, 0 100%); transform: rotate(-3deg); transform-origin: 0 100%;
+}
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
-.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-17 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-21 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
+.enc-tile-coming[data-later] { filter: grayscale(0.9); }
+.enc-tile-stop { display: inline-flex; margin: calc(-1 * var(--u)) calc(-2 * var(--u)) calc(-1 * var(--u)) calc(1 * var(--u)); padding: calc(1 * var(--u)); background: var(--panel); color: var(--paper); --cut: var(--panel); --glyph: var(--paper); border: calc(1.5 * var(--u)) dashed var(--paper); border-radius: calc(3 * var(--u)); }
 .enc-gap { width: calc(6 * var(--u)); }
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
 /* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's
@@ -207,12 +284,12 @@ export const ENCOUNTER_CSS = `
 /* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */
 /* Its cuts in the band's colour, as the joins have theirs. Regression (Her Mark 4a's look, finding 4): with --cut unset
    the cuts were not drawn, so the hot tip's card and clock read as one yellow blob, and the coin lost its sign. */
-.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--chip-case); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
+.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--slip-ink); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
 .enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
 .enc-box[data-box="filled"] { background: currentColor; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
-button.enc-clip-slot { background: none; color: var(--paper); border: var(--stroke) dashed var(--paper); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }

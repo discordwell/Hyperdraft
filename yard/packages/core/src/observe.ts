@@ -187,7 +187,12 @@ export type IntentView = {
   readonly stopped?: readonly PartView[];
   /** What he does instead this turn, once you do what he minds (engine/second.ts); absent when there is no such thing. */
   readonly second?: SecondView;
+  /** What stops it (content ActionDef.answer), wherever the move is shown, this turn's or the next one's. What of it you can give him now is `EnemyView.answer`. Absent when nothing does. */
+  readonly stop?: StopView;
 };
+
+/** What stops a move: a card with this symbol pitched at him, or this much gold. */
+export type StopView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null } | { readonly symbol: null; readonly gold: number };
 
 /** An intent's second move: what makes him (`step`: for `reach`, the name of the open step he guards; `but`: for `anyHit`, whom he doesn't mind you hitting), and the move as it would land. */
 export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly step: string | null; readonly but?: string; readonly name: string; readonly text: string; readonly parts: readonly PartView[] };
@@ -196,7 +201,7 @@ export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly s
  * What stops an enemy's move: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
  * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
-export type AnswerView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
+export type AnswerView = { readonly cards: readonly CardUid[]; readonly open: boolean } & (Extract<StopView, { readonly gold: null }> | (Extract<StopView, { readonly symbol: null }> & { /** You have that much. */ readonly afford: boolean }));
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
@@ -248,6 +253,8 @@ export type EnemyView = {
    * would land.
    */
   readonly intent: IntentView | null;
+  /** Its move in the turn after, where it is one shown ahead (content ActionDef.ahead) and it will make it if you end your turn now. Absent otherwise, and for one `justIn`, whose `intent` that is. */
+  readonly next?: IntentView;
   /** Its intent is hidden now: under hideIntents (V34f, every enemy's), or a module hides it (ask T3-contract 6). Absent when shown. */
   readonly intentHidden?: true;
   /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
@@ -329,9 +336,11 @@ export type StepView = {
   readonly piece?: KitPieceView;
   /**
    * What gave the step its start this encounter, in order: each set flag's FlagDef.name, else its meaning, and each held
-   * piece's name (rules 105, 141; BUILD-WORDS C8: the exhibits under the pointer on Serve the papers); absent when none.
+   * piece's and relic's name (rules 105, 141; BUILD-WORDS C8: the exhibits under the pointer on Serve the papers); absent when none.
    */
   readonly startedBy?: readonly string[];
+  /** The first relic among those, for its picture on the step; absent when none is. */
+  readonly startRelic?: RelicId;
 };
 
 /** Somebody who owes you one: his name, what he does in this act, and the card he is thrown as. */
@@ -984,6 +993,7 @@ function leadFind(game: Game, run: RunState, def: LeadDef): { readonly find?: Le
 
 /** What gave a step its start, as the step names it (rules 105, 141): a flag's name, else its meaning; a held piece's name. */
 function startName(game: Game, run: RunState, src: StartSource): string {
+  if ("relic" in src) return relicDef(game.content, src.relic).name;
   if ("piece" in src) return (run.kit ?? []).find((p) => p.kind === src.piece)?.name ?? src.piece;
   const def = game.content.flags[src.flag];
   return def?.name ?? def?.meaning ?? src.flag;
@@ -1490,7 +1500,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const hidden = hasStatic(es, "hideIntents");
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
-    const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
+    const { intent = null, next } = plan.actors.find((a) => a.uid === e.uid && a.arrival === null) ?? {};
     const front = inFrontOf(es, { unit: "enemy", uid: e.uid });
     const covered = front.unit === "enemy" && front.uid !== e.uid;
     // The move he shows does nothing at all (a man asleep).
@@ -1504,14 +1514,15 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
     const answer = answerView(es, e);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
   const kase = caseHere(es);
+  const open = openBeatIndex(enc.progress.beats);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
-  // enemies on the board or in a wave still to come), happens later, when the step fills, so a count in it prints as
+  // enemies on the board, in a wave still to come or called by a beat yet to open), happens later, when the step fills, so a count in it prints as
   // its rule. A wave's enemies are told too: in Sorkin's Vault the Ragman is in the loft until the tickets bring him
   // down, and his read swaps hold from the moment the step fills (batch B3, 2026-12-04).
   const swapsOn = (key: StepKey): Op[] => {
@@ -1521,7 +1532,10 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
-    const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));
+    const coming = [
+      ...kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : [])),
+      ...kase.beats.flatMap((b, i) => (open !== -1 && i > open ? opsIn(b.onOpen ?? []).flatMap((op) => (op.op === "summon" ? [op.enemy] : [])) : [])),
+    ];
     for (const type of new Set([...enc.enemies.map((e) => e.enemy), ...coming])) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
     return out;
   };
@@ -1533,7 +1547,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   };
   const onFillParts = (key: StepKey, effect: Effect): PartView[] =>
     partsOf({ es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, how: null, now: null }, [...effect, ...swapsOn(key)]);
-  const open = openBeatIndex(enc.progress.beats);
   const ends = endsWith(game.content, enc.caseId, enc.progress.beats, enc.progress.beats.length - 1);
   const closing = ends === null ? null : closingSays(es, ends);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
@@ -1560,7 +1573,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
-        ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)) }),
+        ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)), ...((r) => (r === undefined ? {} : { startRelic: r.relic }))(s.startedBy.find((src) => "relic" in src)) }),
       };
     }),
   }));

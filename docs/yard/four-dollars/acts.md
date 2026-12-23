@@ -63,7 +63,7 @@ The owner's principle, for every deckbuilder: count the acts. In Harrow an act i
 
 The first number is how much a run gains by it, 1 to 5.
 
-1. **5: somebody answers the pitch.** **Done**, in twelve fights of Acts 2 and 3: the table "A man who goes for the case and not for you" in `fights.md` says who does what and what holds him. On the boards of real runs on Hard (about 30 a fight) the Undertaker costs 17 health where he cost 10, Benny 18 for 15, Crates 12 for 9; the Raid Wagon, the Wire Chief and the Mayor cost what they did. The test player gives the answer in 1 turn of 8 that he could. Made to give it every time, he loses less in five of six: the Undertaker 14 for 17, Benny 14 for 18, the Raid Wagon 10 for 13, Glass Plates 16 for 18, Crates 11 for 12, the Wire Chief the same. So an answer is worth a little more than he thinks, and which is right hangs on the board.
+1. **5: somebody answers the pitch.** **Done**, in twelve fights of Acts 2 and 3: the table "A man who goes for the case and not for you" in `fights.md` says who does what and what holds him. On the boards of real runs on Hard (about 30 a fight) the Undertaker costs 17 health where he cost 10, Benny 18 for 15, Crates 12 for 9; the Raid Wagon, the Wire Chief and the Mayor cost what they did. The test player gives the answer in 1 turn of 8 that he could. Made to give it every time, he loses less in five of six: the Undertaker 14 for 17, Benny 14 for 18, the Raid Wagon 10 for 13, Glass Plates 16 for 18, Crates 11 for 12, the Wire Chief the same. So an answer is worth a little more than he thinks, and which is right hangs on the board. In four rooms it still made no odds, so more hangs on it there: Benny's drink and his money buy a slow turn, the light in Glass Plates and the doorway at Lindauer's come with a blow, and the Other Mr. Sloane signs a turn sooner and then goes for the drawer. One turn played on both ways by the quick test player, four deals a side, in health for giving him the card (`tools/level/bench.ts worth`): Benny's drink from 23 better to 10 worse, his money 6 better to nothing, the doorway 23 better to 18 worse, Sloane's signature 18 better to nothing, the light 6 better.
 2. **4: a way to save a pitch.** **Done.** The Fix Is In keeps your unused spend limit as well as your Paired cards. The test player gets nothing by it (15 fights a side), because he never leaves a pitch unused; it is for a player who saves for a turn. Where: `cards/fixer.ts`.
 3. **3: Jimmy brings the room back with the cards.** **Done.** "The cards you spent last turn come back to your hand, Paired" gained a deck nothing: 0.0 turns, 0.5 health (60 fights, give or take 0.1 and 1.2). With "Your spend limit is 1 higher this turn" the same fights are over 0.3 turns sooner and cost 2.4 less (give or take 0.1 and 1.6). No other card gives back what was pitched.
 4. **3: the test player's price list.** A card 41, an energy 28, a pitch 28 (`packages/sim/policy/run-policy.json`). Turn it round, near 15, 30 and 45, and count the offers again before any other card is changed for being passed. Every page that says "nobody took it" leans on this list.
@@ -163,7 +163,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Clipping | common | 0 |  |  |  |  | 1 > 1.8 | 0.5 > 1.1 | 0.1 (38) | 31 / 42 / 27 | 12 of 17 | puts cards back; 2 symbols; pitched: size 1.6 |
 | The Hard Way | uncommon | 1 |  |  |  |  | 3 > 4 | 0.5 > 1.3 | 0 (58) | 42 / 18 / 40 | 4 of 7 | 2 exposed on you; 2 symbols |
 | Clean Slate | uncommon | 0 | 0.8 > 1 |  |  |  |  | 0.5 > 0.8 |  |  | 0 of 5 | thins |
-| Rotgut | common | 0 | 1.2 > 1.3 |  |  |  |  | 0.5 > 0.6 | 1 (9) |  | 0 of 6 | Drink 2 |
+| Rotgut | uncommon | 0 | 1.2 > 1.3 |  |  |  |  | 0.5 > 0.6 | 1 (9) |  | 0 of 6 | Drink 2 |
 | Marked Bill | uncommon | 0, Exhaust | 0.6 > 1 | 0.1 |  |  |  | 0.4 > 0.9 | 1 (8) |  | 0 of 2 | 2 symbols |
 | Rumor Mill | uncommon | 1 |  |  |  |  | 1.6 > 2.6 | 0.4 > 1.2 |  |  | 0 of 5 | 2 symbols |
 | Two Fingers | common | 0 | 0.9 > 1.2 |  |  |  |  | 0.4 > 0.7 | 1 (36) | 75 / 2 / 23 | 0 of 15 | Drink; pitched: +0.5 |
@@ -305,7 +305,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | The Mayor's Rates in Print | a caller |  | 3 |  |  |  |  | 0.9 |  |  |  | once a case |
 | Index Box | uncommon |  |  | 0.9 |  |  |  | 0.9 | 0 (46) |  | 2 of 5 |  |
 | Roll of Nickels | common |  |  |  |  |  | 1.1 | 0.9 |  |  | 0 of 4 |  |
-| Matchbook | common |  |  |  |  |  | 1.1 | 0.8 | 0 (288) |  | 2 of 2 |  |
+| Matchbook | uncommon |  |  |  |  |  | 1.1 | 0.8 | 0 (288) |  | 2 of 2 |  |
 | A Careful Man | a caller |  | 3 |  |  |  |  | 0.8 | 0.6 (125) |  |  | 1 card a turn; once a case |
 | Gold Tooth | rare |  |  | 0.7 |  |  |  | 0.7 | 0.7 (23) |  | 0 of 1 |  |
 | Dime Novel | uncommon |  |  |  |  |  | 0.8 | 0.6 |  |  |  |  |

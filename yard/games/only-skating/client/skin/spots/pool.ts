@@ -7,8 +7,33 @@ import { across, flat, footAt, letters, plain, shine, written } from '../museum.
 import { P } from '../palette.ts';
 import type { Kit, SpotSet } from '../spot.ts';
 
-/** How many marks the floor has room for (mechanics/line/spots-bosses.ts `FLOOR_HOLDS`). */
-const MARKS = 24;
+/** How far over the bare floor her marks lie, in its own measure: over the wet on it, and over the sand that has come down. */
+const OVER = .0072;
+/** What her two wheels leave of a trick, run along from 0 to 1: how far across (-1 to 1) and how far up (0 to 1). */
+const TRACK = {
+  arch: (t) => [t*2-1, Math.sin(Math.PI*t)*(1-.35*(t*2-1))],
+  ess: (t) => [t*2-1, t+.3*Math.sin(t*2*Math.PI)],
+  ring: (t) => [Math.cos(t*5.6-2.2), .5+.5*Math.sin(t*5.6-2.2)],
+  slash: (t) => [t*2-1, t*t],
+  swoop: (t) => (t<.72 ? [-1+t/.72*1.75, .3*(t/.72)**2.4] : [.75+.25*Math.sin((t-.72)/.28*Math.PI/2), .3+(t-.72)/.28*.7]),
+  turn: (t) => (t<.5 ? [-1+1.15*Math.sqrt(t*2), (t*2)**1.5] : [.15+.85*(t*2-1), 1-.8*(t*2-1)**.7]),
+} satisfies Record<string, (t: number) => XY>;
+/**
+ * Every trick's own stroke, in the order she does them: its shape, where across the picture, its foot from the middle, half
+ * its width (less than nothing: the other way round) and its height. The first dozen lie where nobody stands, up the far
+ * wall and over the flat between the plates and the LAND buttons; the rest go where they can. As many as the floor has
+ * room for (mechanics/line/spots-bosses.ts `FLOOR_HOLDS`).
+ */
+const STROKES: readonly (readonly [keyof typeof TRACK, number, number, number, number])[] = [
+  ['arch', .632, -72, 72, 92], ['ess', .338, -85, 62, 90], ['slash', .627, -190, 88, 72], ['ring', .957, -42, 48, 82],
+  ['swoop', .335, -205, -84, 88], ['turn', .782, -66, 60, 88], ['slash', .955, -205, -66, 74], ['arch', .507, -74, -66, 104],
+  ['ess', .705, -70, -68, 84], ['swoop', .57, -78, 62, 88], ['slash', .468, -200, -62, 66], ['arch', .885, -66, 66, 104],
+  ['swoop', .768, -196, -74, 74], ['ring', .55, -170, 58, 62], ['arch', .7, -182, 74, 70], ['turn', .6, -30, 62, 84],
+  ['slash', .83, -78, 70, 90], ['ess', .6, -150, 84, 52], ['ring', .665, -30, 44, 70], ['swoop', .925, -120, 70, 80],
+  ['arch', .37, -60, 56, 84], ['slash', .74, -100, 90, 60], ['turn', .535, -120, 74, 70], ['arch', .81, -170, -84, 72],
+];
+/** Half a wheel's track, half the way between the two, and how many pieces one is laid in. */
+const WHEEL = 7.5, AXLE = 13, PIECES = 14;
 const SAND = 0xc2a467, WET = 0x8c7447, PLASTER = 0xb9c2c0, BAND = 0x3f7a8c;
 
 /** A tip cart on its four wheels, its body's hinge at the group's zero: `over` is how far it has gone. */
@@ -72,16 +97,32 @@ const set: SpotSet = {
     const stream = k.pin(.452, .52, 1.7); fall.position.set(0, 60, 0); fall.renderOrder = 3; stream.add(fall);
     const dust = shine(stream, 460, 260, [0, -70, 20], [.86, .7, .42], 's=.42*pow(max(0.,1.-length(q)),1.4)*(.5+1.4*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.03,-time*.05)).g-.2));', clock);
 
-    // ---- what the fight does to it: a black mark for every trick she does, and the lord's two loads of sand over them ----
-    const at = (u: number, d: number): Pt => [across(u)*d/5, -((floor-.5)*1.8)/.005, (5-d)/.005], ink: number[] = [];
-    for (let i = 0; i<MARKS; i++) {
-      // The first of them near her end, and then all over the place.
-      const u = .47+(i*.377)%.5, d = 1.95+r()*1.3, w = .028+r()*.04, turn = (r()-.5)*.6, bow = (r()-.5)*.16, half = .034+r()*.026, side: [Pt, Pt][] = [];
-      for (let j = 0; j<=6; j++) { const s = j/6*2-1, thin = half*Math.sqrt(Math.max(.05, 1-s*s*.92)), c = u+s*w, e = d+s*turn*.4+bow*(1-s*s); side.push([at(c, e-thin), at(c, e+thin)]); }
-      for (let j = 0; j<6; j++) { const [a, b] = side[j]!, [c, e] = side[j+1]!; ink.push(...a, ...c, ...b, ...b, ...c, ...e); }
+    // ---- what the fight does to it: her wheels' black tracks for every trick she does, and the lord's two loads of sand ----
+    // A point of the picture, laid on the plaster behind it: on the wall that bends up behind them, or on the flat before its foot.
+    const lay = (px: number, py: number): Pt => {
+      const onWall = (a: number): { readonly seen: number; readonly at: Pt } => {
+        const [up, out] = [Math.cos(a), Math.sin(a)], s = px/1420*(1-.15*(1-up)-.09*(px/1420)**2), h = lip(s)-foot;
+        const v = foot+h*(1-out)+6*out, d = 150*(1-up)+90*s*s+6*up, near = 1-d*.001;
+        return { seen: v/near, at: [px*near*1.18, v*1.18, d*1.18-180] };
+      };
+      let [lo, hi] = [0, Math.PI/2];
+      if (py<onWall(hi).seen) { const d = (floor-.5)*1800/-py; return [px*d/5, -((floor-.5)*1.8-OVER)/.005, (5-d)/.005]; }
+      for (let i = 0; i<16; i++) { const a = (lo+hi)/2; if (onWall(a).seen>py) lo = a; else hi = a; }
+      return onWall(lo).at;
+    };
+    const ink: number[] = [];
+    for (const [shape, u, up, w, h] of STROKES) {
+      const way = Array.from({ length: PIECES+1 }, (_, i): XY => { const [a, b] = TRACK[shape](i/PIECES); return [across(u)+a*w, up+b*h]; });
+      for (const wheel of [-AXLE, AXLE]) {
+        const edge = way.map(([c, e], i): [Pt, Pt] => {
+          const a = way[Math.max(0, i-1)]!, b = way[Math.min(PIECES, i+1)]!, l = Math.hypot(b[0]-a[0], b[1]-a[1]), [nx, ny] = [(a[1]-b[1])/l, (b[0]-a[0])/l], half = WHEEL*Math.min(1, .25+Math.min(i, PIECES-i)/PIECES*7);
+          return [lay(c+nx*(wheel-half), e+ny*(wheel-half)), lay(c+nx*(wheel+half), e+ny*(wheel+half))];
+        });
+        for (let i = 0; i<PIECES; i++) { const [a, b] = edge[i]!, [c, e] = edge[i+1]!; ink.push(...a, ...c, ...b, ...b, ...c, ...e); }
+      }
     }
     const scuffs = new T.Mesh(new T.BufferGeometry(), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(.02,.022,.03,.9); }' }));
-    scuffs.geometry.setAttribute('position', new T.Float32BufferAttribute(ink, 3)); scuffs.geometry.setDrawRange(0, 0); scuffs.renderOrder = 2; street.add(scuffs);
+    scuffs.geometry.setAttribute('position', new T.Float32BufferAttribute(ink, 3)); scuffs.geometry.setDrawRange(0, 0); /* Over the haze that hangs before the far wall: under it those on the right were as good as gone. */ scuffs.renderOrder = 6; street.add(scuffs);
     const loads = [[.5, .8, .63], [.7, 1.02, .775]].map(([a, b, over], i) => {
       const load = k.part(street); flat(load, i ? 0xb3965c : SAND, floor, [[a!-.06, 1.85], [b!, 1.85], [b!+.05, 2.6], [(a!+b!)/2+.03, 3.5], [a!-.02, 2.7]], -1); load.visible = false;
       const pile = k.pin(over!, floor-.05, -.2); loft(pile, SAND, [[-8, 190, 90, 0], [26, 150, 70, 2], [74, 84, 44, 5], [104, 30, 20, 8], [116, 6, 6, 9]], 1, .045, 0, 10); pile.visible = false;
@@ -89,7 +130,7 @@ const set: SpotSet = {
     });
     const pour = ({ load, pile }: typeof loads[number]) => (t: number): void => { load.visible = pile.visible = t>.02; pile.scale.y = pile.scale.x*Math.max(.02, t); };
 
-    return { play: { marks: (t) => scuffs.geometry.setDrawRange(0, Math.round(t*MARKS)*36), sand1: pour(loads[0]!), sand2: pour(loads[1]!) }, idle(time) { clock.value = time; dust.material.uniforms['push']!.value = time === 0 ? 1 : .9+.1*Math.sin(time*3); } };
+    return { play: { marks: (t) => scuffs.geometry.setDrawRange(0, Math.round(t*STROKES.length)*PIECES*12), sand1: pour(loads[0]!), sand2: pour(loads[1]!) }, idle(time) { clock.value = time; dust.material.uniforms['push']!.value = time === 0 ? 1 : .9+.1*Math.sin(time*3); } };
   },
 };
 export default set;

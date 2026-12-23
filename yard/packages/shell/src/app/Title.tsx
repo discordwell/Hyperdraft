@@ -17,13 +17,13 @@ import { useSnap, useStore } from "./context.tsx";
 import { GoesOn } from "./GoesOn.tsx";
 import { goingOn } from "./going-on.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
-import { LESSON_LABEL, LESSON_TIP, playLesson } from "../lesson/play.ts";
+import { LESSON_LABEL, askLesson, lessonTip } from "../lesson/play.ts";
 
 /** The title's size on a phone, where the desk's 56 px would take a third of the page's height. */
 const PHONE_TITLE = 40;
 
-/** `more`: controls of the game's own, after the shell's. */
-export function Title(props: { readonly more?: ReactNode }) {
+/** `more`: controls of the game's own, after the shell's. `newRunSays` false: NEW RUN says nothing more when pointed at, for a game whose line under its name stands where that would open. */
+export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: false }) {
   const store = useStore();
   const snap = useSnap();
   const words = store.game.words;
@@ -51,16 +51,15 @@ export function Title(props: { readonly more?: ReactNode }) {
       <GoesOn going={going} />
     </TipButton>
   );
+  const newRun = { "data-control": "new-run", "data-move-on": "new-run", onClick: () => store.send({ kind: "newRunPage" }), children: "NEW RUN" };
   const controls = (
     <div className="col" style={{ gap: phone ? PHONE.gap : 10, alignItems: "stretch", minWidth: 240, marginTop: phone ? 0 : 12 }}>
       {going?.first === true && onward}
-      <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => store.send({ kind: "newRunPage" })}>
-        NEW RUN
-      </TipButton>
+      {props.newRunSays === false ? <button type="button" {...newRun} /> : <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} {...newRun} />}
       {going?.first === false && onward}
       {!phone && past}
       {store.game.lesson !== undefined && (
-        <TipButton words={LESSON_TIP} data-control="lesson" onClick={() => playLesson(store)}>
+        <TipButton words={lessonTip(store)} data-control="lesson" onClick={() => askLesson(store)}>
           {LESSON_LABEL}
         </TipButton>
       )}

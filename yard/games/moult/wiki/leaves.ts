@@ -33,7 +33,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "They are soft, and one wide blow does for them all. The parent is the greater trouble, because it bites much harder once it has grubs to feed.",
   ],
   ked: [
-    "A fly, flat as a coin, that looks for one warm animal and never needs another. When it has landed and bitten, its wings come off, and it stays there for good, drinking, and bears its young one at a time.",
+    "A fly, flat as a lentil, that looks for one warm animal and never needs another. When it has landed and bitten, its wings come off, and it stays there for good, drinking, and bears its young one at a time.",
     "A sound shell stops the bite. Once it is in under the plates no thickness of shell is any help. Moult, and it goes with the old one, still holding on.",
   ],
   pismire: [
@@ -162,7 +162,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   courser: [
     "This is a tiger beetle, and the King hunts with them. It runs faster than it can see. In the middle of a chase it goes blind, and has to stop, find you, and run again.",
-    "While it stands and looks it will not turn aside for anything, and you may moult under its nose. Only be in good plate again before it has finished looking. What it sees with too little on, it runs down twice as hard.",
+    "While it stands and looks you may moult under its nose. Only be in good plate again before it has finished looking, or hit it hard enough to turn its head. What it sees with too little on, it runs down twice as hard.",
   ],
   doorhead: [
     "In some ants’ nests the door is a soldier. Her head is flat and round and the size of the hole, and she stands in it until a nestmate taps in the right way.",

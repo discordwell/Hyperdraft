@@ -27,6 +27,8 @@ export const DOOR_W = 120;
 /** About an intent chip's width at u = 1 (a glyph and a number, its small print), and the gap between two in a row. */
 const CHIP_W = 84;
 const CHIP_GAP = 6;
+/** The next turn's move against this turn's. */
+export const AHEAD = 0.8;
 /** What rule 54's just-in mark adds to a row at u = 1 (half of it lies over the first chip's edge; ChipRow). */
 const MARK_W = 22;
 
@@ -37,6 +39,9 @@ const MARK_W = 22;
 export function arrivalW(chips: number, justIn: boolean): number {
   return Math.max(DOOR_W, chips * CHIP_W + Math.max(0, chips - 1) * CHIP_GAP + (justIn ? MARK_W : 0));
 }
+
+/** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
+export const doorAheadW = (chips: number): number => DOOR_W + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {
@@ -111,7 +116,7 @@ type Span = { readonly from: number; readonly to: number; readonly foot: number 
 export function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
   const { phone, runBar, u } = m.layout;
   const room = m.enc.mech?.["case"] as { readonly says?: { readonly short: string } | null; readonly now?: { readonly left?: { readonly of: number } } | null } | undefined;
-  if (phone !== true || room?.says == null) return null;
+  if (phone !== true || room?.says == null || room.says.short === "") return null;
   const size = Math.max(13, 17 * u);
   return { from: runBar.x + runBar.w - 20 - 0.62 * size * room.says.short.length - (room.now?.left?.of ?? 0) * 9, foot: runBar.y + runBar.h + 1.5 * size };
 }

@@ -1,8 +1,8 @@
 # What this game does its own way
 
-Its counts are stand-ins, and so are its strip on top, its reward page, its health and its money: they are here so that it plays on its
-first day. A game that keeps them is one more copy of a game he has played. Answer most rows from this world, and change the pack to match
-(`content/index.ts`: `economy`, `MAP`; `content/events.ts`). A row you keep says why it is right here too.
+Its counts and its frame are stand-ins: they are here so that it plays on its first day. A game that keeps them is one more copy of a game he
+has played. Answer most rows from this world, and change the pack to match (`content/index.ts`: `economy`, `MAP`; `content/events.ts`). A row
+you keep says why it is right here too.
 
 **His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
 words, with `key.png` beside them, and nothing else of this page:
@@ -19,10 +19,11 @@ words, with `key.png` beside them, and nothing else of this page:
 
 **The fight that was picked,** in two lines, and by whom:
 
-(what one does in it, and what it costs. The table below is answered before the pool.)
+(as somebody said it who had never seen it and had played its first floor: what one does in it, and how one loses. The table below is answered before the pool.)
 
 | | The stand-in | Here, and why in this world |
 |---|---|---|
+| What does, in this world, what a strip, a hand, a reward page and a lost page do | a strip on top, a row of cards, three cards over SKIP, a line and a button | |
 | What a won fight gives | three cards, take one or none; gold | |
 | What you spend, and where it comes from | gold, from fights | |
 | What is for sale, and how much of it | five cards at one stop, one at half price | |
