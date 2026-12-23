@@ -267,7 +267,7 @@ const MOST_MOVES = 60;
 
 type Turn = { good: number; ways: number };
 
-class Player {
+export class Player {
   private rest: PlanStep[] = [];
   private readonly game: Game;
   private readonly job: FightJob;
