@@ -137,7 +137,6 @@ describe("a run as a witness tells it", () => {
     expect(render(store)).toContain("the way Dot Pruitt tells it");
     // Regression (a player's report, 2026-12-23): after a loss nobody else was there to tell the next.
     expect(store.getSnapshot().profile.lately).toEqual({ tellers: ["dot"] });
-    store.dismissRoom9();
     const page = render(store);
     expect(page.indexOf('data-control="again"')).toBeGreaterThan(0);
     expect(page.indexOf('data-control="again"')).toBeLessThan(page.indexOf('data-witness="augie"'));

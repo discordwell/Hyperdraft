@@ -19,8 +19,9 @@ import { phoneNeeds } from "../hand/Entry.tsx";
 import { LINE, NAME_PX, SLIP, WORDS_PX, entrySpots, longName, nameAt, shortName, slipLies, written } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
 import client from "../index.tsx";
+import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
-import { HAND_H, encounterOf, enemyId, enemyPlate, faceOf, layoutOf, withSigns } from "../table.tsx";
+import { END_COLUMN, HAND_H, encounterOf, enemyId, enemyPlate, faceOf, layoutOf, withSigns } from "../table.tsx";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
@@ -143,6 +144,18 @@ describe("what a short entry says", () => {
     else if (first !== undefined) expect(mark?.glyph).not.toBe("hit");
     if (c.type !== "attack" && does === "block") expect(mark).toMatchObject({ glyph: "guard", text: expect.stringMatching(/^\d+$/) });
   });
+});
+
+describe("the way on", () => {
+  const corner = /<button[^>]*data-control="end-turn"[^>]*>/;
+  it("at a desk is the leaf's corner: low while she has something left to do, open with nothing left", () => {
+    const [low, open] = [3, 0].map((energy) => corner.exec(pageOf(["cut", "plate", "crusher"], energy, "desk", { w: 1728, h: 934 }))![0]);
+    expect(low).toContain("m-corner");
+    expect(low).not.toContain("data-spent");
+    expect(open).toContain("data-spent");
+  });
+  it("on a phone is a button under the thumb", () => expect(corner.exec(pageOf(FIVE, 3, "phone", { w: 844, h: 390 }))![0]).not.toContain("m-corner"));
+  it("leaves Undo its place beside the hand", () => expect(CORNER.w + CORNER.gap + 46).toBeLessThanOrEqual(END_COLUMN));
 });
 
 describe("what she can play", () => {
