@@ -168,25 +168,26 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
   );
 }
 
-/** Which way each was painted looking: 1 to the right. Whoever was painted at an end was painted at his. */
-const FACES: Readonly<Record<string, -1 | 1>> = { slides: -1, walks: 1, climbs: 1, puts: 1, ties: 1, tugs: -1 };
+/** Which way each was painted looking: 1 to the right. */
+const FACES: Readonly<Record<string, -1 | 1>> = { stands: 1, slides: -1, walks: 1, climbs: 1, puts: 1, ties: 1, tugs: -1 };
 /** What he is seen doing from a time on, by the ways he may have been painted at it, and which way he then looks (0: as he was painted). */
 type Scene = { readonly from: number; readonly ways: readonly string[]; readonly to: -1 | 0 | 1 };
 /** What he is seen doing in this moment, one after the other. `old`: he before it. `gone`: he walks off. */
 export function scenes(w: Body, ev: Ev | null, old: Body = w, gone = false): readonly Scene[] {
-  const one = (...ways: readonly string[]): Scene => ({ from: 0, ways, to: 0 }), rests = w.place >= 0 ? ["sits", "stands"] : ["stands"];
+  // On the landing each looks at the piano.
+  const look = w.place >= 0 ? 0 : w.side === 0 ? 1 : -1, one = (...ways: readonly string[]): Scene => ({ from: 0, ways, to: look }), rests = w.place >= 0 ? ["sits", "stands"] : ["stands"];
   // Who walks off is turned round by his box (moves.ts `goesHome`).
-  if (gone) return [one("walks", "stands")];
+  if (gone) return [{ from: 0, ways: ["walks", "stands"], to: 0 }];
   if (ev?.t === "slide" && ev.uid === w.uid) return [{ from: 0, ways: ev.rides === true ? ["rides", "stands"] : ["slides"], to: ev.rides === true ? 0 : ev.dir }];
   if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0) return [one("hit", "stands")];
   if (ev?.t !== "act" || ev.uid !== w.uid) return [one(...rests)];
   const { wind, at, ms } = when(ev), to = old.side === 0 ? 1 : -1, then = (from: number, look: -1 | 0 | 1, ...ways: readonly string[]): Scene => ({ from, ways, to: look });
   switch (ev.does) {
-    case "on": return [one("stands"), then(wind, to, "climbs", "sits", "stands"), then(at, 0, ...rests)];
-    case "hang": return [one("stands"), then(wind, to, "hangs", "climbs", "stands"), then(ms - OFF, 0, "stands")];
-    case "put": return [one("stands"), then(wind / 2, to, "puts", "stands"), then(wind + LETS, 0, "empty", "stands"), then(at + 40, to, "walks", "empty", "stands")];
-    case "tug": return [...(ev.far > 0 ? [then(0, w.side === 0 ? -1 : 1, "walks", "stands")] : []), then(ev.far > 0 ? wind : 0, w.side === 0 ? 1 : -1, "tugs", "stands")];
-    case "tie": return [one("stands"), then(wind / 2, to, "ties", "stands"), then(at + 60, to, "walks", "stands")];
+    case "on": return [then(0, to, "stands"), then(wind, to, "climbs", "sits", "stands"), then(at, 0, ...rests)];
+    case "hang": return [one("stands"), then(wind, to, "hangs", "climbs", "stands"), then(ms - OFF, to, "stands")];
+    case "put": return [then(0, to, "stands"), then(wind / 2, to, "puts", "stands"), then(wind + LETS, to, "empty", "stands"), then(at + 40, to, "walks", "empty", "stands")];
+    case "tug": return [...(ev.far > 0 ? [then(0, w.side === 0 ? -1 : 1, "walks", "stands")] : []), then(ev.far > 0 ? wind : 0, look, "tugs", "stands")];
+    case "tie": return [then(0, to, "stands"), then(wind / 2, to, "ties", "stands"), then(at + 60, to, "walks", "stands")];
     case "walk": case "run": return ev.far === 0 ? [one(...rests)] : [then(0, w.place < old.place ? -1 : 1, "walks", "stands"), then(at, 0, ...rests)];
     default: return [one(...rests)];
   }
@@ -204,9 +205,9 @@ function looks(w: Body, ev: Ev | null, old?: Body, gone = false): readonly Look[
   return out;
 }
 /** A cut-out stands with its feet in the middle of the box's foot, as large as it is. `flip`: it is turned round. */
-const Cut = ({ p, flip = false, now, after }: { readonly p: Painted; readonly flip?: boolean; readonly now?: string | undefined; readonly after?: string }) => <img src={p.url} className={now} alt="" draggable={false} style={{ animationDelay: after, position: "absolute", left: (BODY - p.w) / 2, bottom: -3, width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
+const Cut = ({ p, flip = false, now, after }: { readonly p: Painted; readonly flip?: boolean; readonly now?: string | undefined; readonly after?: string }) => <img src={p.url} className={now} alt="" draggable={false} style={{ animationDelay: after, position: "absolute", left: BODY / 2 - (p.mid === undefined ? p.w / 2 : flip ? p.w - p.mid : p.mid), bottom: -3 - (p.low ?? 0), width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
 /** How far his head is over the box he stands in, when the moment is over. */
-const over = (w: Body, ev: Ev | null): number => Math.max(-30, (looks(w, ev).at(-1)?.p.h ?? (isThing(w) ? BODY : FLAT)) - BODY);
+const over = (w: Body, ev: Ev | null): number => Math.max(-46, ((p) => (p === undefined ? (isThing(w) ? BODY : FLAT) : p.h - (p.low ?? 0)))(looks(w, ev).at(-1)?.p) - BODY);
 /** One who is not painted yet stands as a flat shape, as high as the others are. */
 const FLAT = 168;
 const Flat = ({ w }: { readonly w: Body }) => ((n) => <Art artKey={`foe/${w.id}`} w={n} h={n} fit="contain" style={{ position: "absolute", left: (BODY - n) / 2, bottom: 0, width: n, height: n }} />)(isThing(w) ? BODY : FLAT);
@@ -220,8 +221,8 @@ const Figure = ({ w, ev, old, gone = false }: { readonly w: Body; readonly ev: E
 })(looks(w, ev, old, gone))}</div>;
 /** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
 const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
-/** Somebody where he will be, pale. */
-const Pale = ({ w, spot, floor }: { readonly w: Body; readonly spot: Spot; /** Whoever is there then stands. */ readonly floor: number }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Flat w={w} /> : <Cut p={p} />))(figureOf(w.id, spot.y > floor - 1 ? "stands" : "sits", "stands"))}</div>;
+/** Somebody where he will be, and as he will be, pale. */
+const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((x) => (x === undefined ? <Flat w={w} /> : <Cut p={x.p} flip={x.flip} />))(looks(w, null)[0])}</div>;
 /** One who is gone after this moment, and is still seen to go. */
 const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
@@ -419,7 +420,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     const number = left < w.want ? `${w.want} → ${left === 0 ? "HOME" : left}` : `${w.want}`;
     return { uid: w.uid, x: s.x, head: s.y - BODY - over(w, ev), w: Math.max(34, wideOf(number, 24) + 14 + (w.plays > 0 ? 28 : 0), sum === "" ? 0 : wideOf(sum, 17) + 16, words === null ? 0 : wideOf(words, 16) + 18), h: 30 + (sum === "" ? 0 : 22) + (words === null ? 0 : 22), from: w.place >= 0 ? l.x[0] - 74 : w.side === 1 ? l.x[1] + 126 : l.edge[0] + BODY - 8, to: w.place >= 0 ? l.x[1] + 74 : w.side === 0 ? l.x[0] - 126 : l.edge[1] - BODY + 8 };
   }), f.lesson ? 118 : BAR_H + 4);
-  const later = (w: Body): Spot | null => ((x) => (then === null || x === undefined ? null : spotOf(l, end, x)))(end.who.find((x) => x.uid === w.uid));
+  /** The fight whose people stand there pale: when the turn ends, or right after an act that moves somebody itself. */
+  const soon = then === null || then.still ? end : now;
   const grabbed = useRef(0);
   /** As far as the hand has gone, so far goes the end, and no further than it can. */
   const rungAt = (e: End, y: number): string | null => {
@@ -463,13 +465,13 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} counts={(h, gone) => (then !== null && gone && (now.stay.worn > 0 || inHand(f, "worn"))) || (then !== null && inHand(f, "play") && isLevel(now) && h > Math.max(...now.h))} />)}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} ties={then !== null && end.tied === e} owes={(then === null ? f : end).owe[e]} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
-      {f.who.map((w) => ((to, spot) => to !== null && Math.abs(to.x - spot.x) + Math.abs(to.y - spot.y) > BODY / 2 && <Pale key={w.uid} w={w} spot={to} floor={l.floor} />)(then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })(), spotOf(l, drawnNow, w)))}
+      {f.who.map((w) => ((x) => x !== undefined && ((to, spot) => Math.abs(to.x - spot.x) + Math.abs(to.y - spot.y) > BODY / 2 && <Pale key={w.uid} w={x} spot={to} />)(spotOf(l, soon, x), spotOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {f.who.map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inLift(f).includes(w)} talk={talk.get(w.uid) ?? STILL} spot={spotOf(l, drawnNow, w)} left={leaves(w)} aloud={aloud(w)} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {f.lift !== null && <Doors l={l} f={f} now={now} end={end} was={was} ev={ev} />}
       {/* Where its floor will be under her end. */}
       {then !== null && f.lift !== null && end.floor[1] > now.floor[1] && <div data-rises="" aria-hidden="true" style={{ position: "absolute", left: l.x[1] - 60, top: l.floor - end.floor[1] * l.u, width: 200, height: 0, borderTop: `4px dashed ${end.down === 1 ? "var(--hot)" : INK.ivory}`, zIndex: 3, pointerEvents: "none" }}><span className="display" style={{ position: "absolute", left: 66, top: -13, padding: "1px 9px", borderRadius: 7, background: INK.ivory, color: INK.lacquer, fontSize: 16, lineHeight: 1.25, whiteSpace: "nowrap" }}>UP {end.floor[1] - now.floor[1]}</span></div>}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
-      {then !== null && (then.still ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, then.still ? end : now, x)} floor={l.floor} />)}
+      {then !== null && soon.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, soon, x)} />)}
       {(ev?.t === "go" || ev?.t === "lift") && ev.last === true && <div className="display" data-won="" style={{ /* The lift has gone down first, or the last of them is on his way. */ ...(props.glides ? { animation: `pid-late 1ms step-end ${(ev.t === "lift" ? when(ev).land : 1240) * k}ms both` } : {}), position: "absolute", left: "50%", top: Math.max(BAR_H + 12, l.floor - TOP * l.u - LEG - THICK - 96), transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
       {then !== null && ENDS.filter((e) => f.tied !== e).map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 14 : -74), y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}

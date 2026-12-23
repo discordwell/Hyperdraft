@@ -67,7 +67,7 @@ export function Bar(props: Props) {
   return (
     <RunBar
       // Its letters are the shell's size for a page as low as a laptop's, which is a little under what is read here at a glance.
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, fontSize: 17, ["--fs-md" as string]: "17px" }}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px" }}
       left={
         <>
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />

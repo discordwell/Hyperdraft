@@ -16,14 +16,15 @@ export function Pipes({ l }: { readonly l: Lay }) {
 
 /** `next`: he ties it there when this turn is over. */
 export function Rope({ l, e, h, next = false }: { readonly l: Lay; readonly e: End; readonly h: number; readonly next?: boolean }) {
-  const ink = next ? INK.ivory : INK.bone;
+  // As it was painted round his shoulder: cream, laid in strands, with a brown edge.
+  const ink = next ? INK.ivory : INK.ropes, edge = INK.strand;
   const lines = (width: number, stroke: string, dash?: string) => ROUND.map((y, i) => <path key={`${stroke}${i}`} d={`M${FROM} ${y + 5}L${next ? 88 : 60} ${y}`} stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeDasharray={dash} />);
   return (
     <svg aria-hidden="true" {...(next ? { "data-ties": e } : { "data-tied": e })} width="1" height="1" style={{ position: "absolute", left: l.x[e], top: yOf(l, h) - THICK, overflow: "visible", pointerEvents: "none", zIndex: next ? 2 : 1, opacity: next ? 0.85 : 1 }}>
       <g transform={e === 0 ? undefined : "scale(-1 1)"} fill="none">
-        {next ? lines(5, ink, "10 8") : <>{lines(13, INK.lacquer)}{lines(9, ink)}{lines(8, INK.dust, "2.5 7")}</>}
+        {next ? lines(5, ink, "10 8") : <>{lines(12, edge)}{lines(9.5, ink)}{ROUND.map((y, i) => <path key={i} d={Array.from({ length: 11 }, (_, k) => ((x) => `M${x} ${y + 5 - ((x - FROM) / (60 - FROM)) * 5 + 4}q2 -5 6 -8`)(FROM + 2 + k * 9)).join("")} stroke={edge} strokeWidth={1.6} strokeLinecap="round" />)}</>}
         {/* The knot, and the two ends that are left over. */}
-        {!next && <><path d={`M${FROM + 6} 40q-16 14 -8 40M${FROM + 10} 42q8 20 -2 48`} stroke={INK.lacquer} strokeWidth={11} strokeLinecap="round" /><path d={`M${FROM + 6} 40q-16 14 -8 40M${FROM + 10} 42q8 20 -2 48`} stroke={ink} strokeWidth={7} strokeLinecap="round" /><circle cx={FROM + 8} cy={34} r={13} fill={ink} stroke={INK.lacquer} strokeWidth={2.5} /><path d={`M${FROM} 30q8 10 17 2`} stroke={INK.dust} strokeWidth={3} /></>}
+        {!next && <><path d={`M${FROM + 6} 40q-16 14 -8 40M${FROM + 10} 42q8 20 -2 48`} stroke={edge} strokeWidth={10} strokeLinecap="round" /><path d={`M${FROM + 6} 40q-16 14 -8 40M${FROM + 10} 42q8 20 -2 48`} stroke={ink} strokeWidth={7} strokeLinecap="round" /><circle cx={FROM + 8} cy={34} r={13} fill={ink} stroke={edge} strokeWidth={2} /><path d={`M${FROM} 30q8 10 17 2`} stroke={edge} strokeWidth={2.5} /></>}
       </g>
     </svg>
   );

@@ -111,7 +111,7 @@ export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean):
 }
 
 /** What a picture of somebody holds on with, from the middle of his feet: how far to the right, and how high. By a way he was painted (board.tsx `scenes`); null while he is not. */
-export type Grip = (w: Body, way: "climbs" | "hangs" | "puts", side: End) => Two | null;
+export type Grip = (w: Body, way: "climbs" | "hangs" | "puts" | "ties", side: End) => Two | null;
 /** How far in from the end one hangs: beside whoever holds it up, and before the keys. */
 const IN = 76;
 /** He lets go so long before it is over. */

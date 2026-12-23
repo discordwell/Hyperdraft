@@ -47,6 +47,37 @@
   "w": 150,
   "h": 180
  },
+ "foe.night.sits": {
+  "w": 203,
+  "h": 72,
+  "low": 23
+ },
+ "foe.night.slides": {
+  "w": 152,
+  "h": 99
+ },
+ "foe.night.stands": {
+  "w": 77,
+  "h": 200
+ },
+ "foe.sailor.slides": {
+  "w": 151,
+  "h": 148
+ },
+ "foe.sailor.stands": {
+  "w": 129,
+  "h": 190,
+  "mid": 53
+ },
+ "foe.sailor.ties": {
+  "w": 162,
+  "h": 151,
+  "mid": 65,
+  "hand": [
+   146,
+   101
+  ]
+ },
  "foe.sitter.sits": {
   "w": 115,
   "h": 126

@@ -10,8 +10,8 @@ import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
 
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(import.meta.glob<string>("../art/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -5), url]));
-/** `hand`: where it holds on, from its left edge and over its feet. */
-type Size = { readonly w: number; readonly h: number; readonly hand?: readonly [number, number] };
+/** `hand`: where it holds on, from its left edge and over its feet. `mid`: where the middle of its feet is, from its left edge, when that is not half its width. `low`: how much of it hangs under what it sits or lies on. */
+type Size = { readonly w: number; readonly h: number; readonly hand?: readonly [number, number]; readonly mid?: number; readonly low?: number };
 export type Painted = Size & { readonly url: string };
 /** A picture that is cut out, with its size on the board; null while it is not painted. */
 export function painted(name: string): Painted | null {

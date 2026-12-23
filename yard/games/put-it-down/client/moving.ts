@@ -34,7 +34,7 @@ export const boxAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y 
 export const shadeAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - 7}px) rotate(${Math.abs(p.turn) < 40 ? p.turn : 0}deg) scale(${Math.max(0.3, 1 - p.up / 190)}, 1)`;
 export const chipAt = (p: Pose): string => ((at) => `translate(${at.x - BODY / 2}px, ${at.y - p.up - BODY - 26}px)`)(p.said ?? p);
 /** Where one holds on in his picture (../art/sizes.json `hand`), from the middle of his feet; turned round at her end, for all of them were painted at his. */
-const gripOf: Grip = (w, way, side) => ((p) => (p?.hand === undefined ? null : [(side === 0 ? 1 : -1) * (p.hand[0] - p.w / 2), p.hand[1] - 1]))(painted(`foe.${w.id}.${way}`));
+const gripOf: Grip = (w, way, side) => ((p) => (p?.hand === undefined ? null : [(side === 0 ? 1 : -1) * (p.hand[0] - (p.mid ?? p.w / 2)), p.hand[1] - 1]))(painted(`foe.${w.id}.${way}`));
 /** The lift's cabin on its floor, so many rungs up, or `down` its shaft until nothing of it is seen; and one of its doors, `shut` 0 to 1. */
 export const cabinAt = (l: Lay, floor: number, down: number): string => `translateY(${down * (CABIN.h + CABIN.sign + TOP * l.u) - floor * l.u}px)`;
 export const doorAt = (side: 0 | 1, shut: number): string => `translateX(${(side === 0 ? -1 : 1) * 100 * (1 - shut)}%)`;
@@ -263,10 +263,10 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
   }
   if (ev.t === "act" && ev.does === "tie" && now.tied !== null) {
     // His rope flies over the end and is pulled tight, and the knot stands there. The other end is loose again: its rope falls.
-    const e = now.tied, s = e === 0 ? -1 : 1, b = now.who.find((x) => x.uid === ev.uid)!;
+    const e = now.tied, s = e === 0 ? -1 : 1, b = now.who.find((x) => x.uid === ev.uid)!, holds = gripOf(b, "ties", 0);
     film(find(`data-tied="${e}"`), ms, (t) => ({ opacity: t < w.wind ? 0 : 1, scale: t < w.at ? "1.12" : String(1 + 0.1 * Math.max(0, 1 - (t - w.at) / 160)), easing: "step-end" }));
     fly({ width: "100px", height: "9px", borderRadius: "5px", background: INK.bone, border: `1px solid ${INK.lacquer}`, transformOrigin: "0 50%" }, w.at + 40, (t) => {
-      const p = moves.body(b, t), x = p.x - s * 26, y = p.y - 66, u = Math.min(1, t / w.wind), to = [l.x[e] + s * 34, yOf(l, moves.h(t)[e]) - THICK / 2 - 90 * 4 * u * (1 - u)] as const;
+      const p = moves.body(b, t), x = p.x - (s * (holds?.[0] ?? 26)), y = p.y - (holds?.[1] ?? 66), u = Math.min(1, t / w.wind), to = [l.x[e] + s * 34, yOf(l, moves.h(t)[e]) - THICK / 2 - 90 * 4 * u * (1 - u)] as const;
       return { transform: `translate(${x}px, ${y}px) rotate(${(Math.atan2(to[1] - y, to[0] - x) * 180) / Math.PI}deg) scaleX(${(u * Math.hypot(to[0] - x, to[1] - y)) / 100})`, opacity: t < 30 ? 0 : 1 };
     });
     if (was.tied !== null && was.tied !== e) ((o) => {
