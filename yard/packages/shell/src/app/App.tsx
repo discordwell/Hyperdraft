@@ -520,9 +520,9 @@ export function App() {
           </div>
         </>
       )}
-      {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
+      {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
           <FxLayer fx={store.fx} glyphs={store.game.glyphs} />
         </div>
       )}
