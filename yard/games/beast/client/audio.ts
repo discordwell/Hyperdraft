@@ -110,6 +110,9 @@ const FIELD_BED: AudioBed = {
   },
 };
 
+/** The beds of a floor, not of his cell or the ending. */
+const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
@@ -124,6 +127,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (page === "fight" && (where.who === FIELD || where.who === HEART)) return [...own, where.who];
       return own[0] ?? null;
     },
+    // A fight's music plays on behind its door: outside it comes through the wall, and the door opens it (2026-12-23).
+    muffled: (page, o) => page !== "fight" && o !== null && FLOORS.has(bedFor(page, bedAt(o))),
+    // A bed stands under his blows and theirs, evened (audio/beds.ts), no swell of it over -20, and goes 5 to 9 dB down under each.
+    mix: { gain: { music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
     page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),
