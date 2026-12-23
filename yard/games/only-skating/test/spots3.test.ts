@@ -8,7 +8,8 @@ import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { debtsOwed } from "../mechanics/state.ts";
-import type { Kind } from "../mechanics/types.ts";
+import type { Kind, SpotDone } from "../mechanics/types.ts";
+import { LINE_EV } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { fight } from "../content/keys.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -123,6 +124,14 @@ describe("what a room asks for a landing", () => {
     const [s, foe] = clears("a3-rewrite", 2);
     expect([took(withGrip(s, 5), foe, 50), took(withGrip(s, 0), foe, 50)]).toEqual([3, 0]);
   });
+  // Regression (2026-12-23, a fresh player): the sign went dark with its trick, and each landing took her health as before.
+  it("The Play, Again: the sign says that price for as long as it is taken, though the way out is shut", () => {
+    const S = unhurt(spotFight("a3-rewrite"));
+    const s = endTurn(game, lineFor(S, 260), `land:${uids(S)[0]!}`).state;
+    const sign = viewOf(s).spot.trick!;
+    expect([sign.state, sign.still, sign.says]).toEqual(["gone", true, "Landing with any Grip left costs 3 health."]);
+    expect(took(withGrip(lineFor(s, 50), 5), uids(s)[0]!, 50)).toBe(3);
+  });
 });
 
 describe("Bad News", () => {
@@ -225,6 +234,24 @@ describe("The Bailiffs", () => {
     expect(landing(s, grind).landing.trick?.says).toBe("Nothing for him: your oldest debt goes.");
     const { state, events } = endTurn(game, s, `land:${grind}`);
     expect([debtsOwed(read(game, state)), paid(events)]).toEqual([[], 0]);
+  });
+  // Regression (2026-12-23, a fresh player): the board offered somebody without a debt to let her oldest go.
+  it("offers what felling one pays her: the coin, and her oldest debt only where she owes one", () => {
+    const owing = spotFight("a3-early", { debt: (r) => ({ ...r, owed: [{ id: 1, god: "spin", blessing: "edge", act: 1, from: "stash" }] }) });
+    expect(viewOf(S).spot.trick!.pays).toEqual([{ pays: "coin", n: 25 }]);
+    expect(viewOf(owing).spot.trick!.pays).toEqual([{ pays: "here", says: "your oldest debt let go" }]);
+  });
+});
+
+describe("First Night", () => {
+  // Regression (2026-12-23, a fresh player): two stars earned, and five lit.
+  it("leaves as many stars lit as the landing earned", () => {
+    const S = unhurt(spotFight("a3-review"));
+    const s = lineFor(S, 600);
+    expect(landing(s, uids(s)[0]!).landing.trick?.n).toBe(2);
+    const { state, events } = endTurn(game, s, `land:${uids(s)[0]!}`);
+    const done = flat(events as unknown as LogEntry[]).find((e) => e.e === "mech" && e.ev === LINE_EV.spotDone) as unknown as { about: { own: SpotDone } };
+    expect([done.about.own.rests, viewOf(state).spot.trick!.things["stars"]]).toEqual([2 / 5, 2 / 5]);
   });
 });
 

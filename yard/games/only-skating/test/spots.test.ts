@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { forecastTurn } from "../../../packages/core/src/index.ts";
+import { forecastTurn, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
-import { LONGEST, rowOf, said, spotKeys } from "../mechanics/line/spots.ts";
+import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
@@ -93,6 +93,22 @@ describe("The Flyover", () => {
     expect(viewOf(lineFor(rich, 100)).spot.trick!.note).toBe("100 now");
     expect(viewOf(lineFor(rich, 121)).lands[0]!.landing.trick).toBeUndefined();
     expect(viewOf(lineFor(rich, 121)).spot.trick!.note).toBe("121 now: too far");
+  });
+  // Regression (2026-12-23, a fresh player): the hover said nothing of a part's was counted, and the Two-Tone Deck's share of the multiplier was.
+  it("goes by the multiplier that stands on the line, a part's share in it too, and says so", () => {
+    const line = [[10, "grind"], [10, "flip"], [10, "flip"]] as const;
+    const far = (parts: readonly string[]): readonly [number, string | null] => {
+      const { points, times, spot } = viewOf(tricksFor(spotFight("a2-gap", { parts }), line));
+      return [Math.floor(points.tricks * times.n + points.plain), spot.trick!.note];
+    };
+    const [bare, bareSays] = far([]), [two, twoSays] = far(["two_tone_deck"]);
+    expect(two).toBeGreaterThan(bare);
+    expect([bareSays, twoSays]).toEqual([`${bare} now`, `${two} now`]);
+    expect(viewOf(S).spot.trick!.rule).toContain("its points times its multiplier");
+  });
+  // Regression (2026-12-23, a fresh player): "too far" stood in the green of good news.
+  it("says what is past it as bad news, and what is short of it as neither", () => {
+    expect([40, 100, 121].map((n) => viewOf(lineFor(S, n)).spot.trick!.noteBad)).toEqual([false, false, true]);
   });
   it("ends the fight, and says so, where the landing that does it clears the room", () => {
     const last = endTurn(game, lineFor(S, 400), `land:${first(S)}`).state;
@@ -425,6 +441,21 @@ describe("The Bought", () => {
     expect(standing(after).some((e) => e.uid === him)).toBe(false);
     expect(trickNow(after)!.state).toBe("done");
   });
+  it("sends one last who goes down to nothing but his own trick", () => {
+    let s = endTurn(game, lineFor(S, 500), `land:${first(S)}`).state;
+    expect(standing(s)).toHaveLength(1);
+    const him = first(s);
+    s = unhurt(s);
+    expect(trickNow(s)!.key).toBe("a2-debt");
+    expect(viewOf(s).spot.trick?.says).toContain("Only a landing that ends on his trick reaches him");
+    expect(viewOf(lineFor(s, 500)).lands.map((l) => l.foe), "a plain card's line").toEqual([]);
+    const kind = KINDS[trickNow(s)!.on[0]!]!;
+    const signs = (x: GameState) => read(game, x).enc.enemies.map((e) => spotTraits(read(game, x), lineIn(game, x), e.uid).map((t) => t.id));
+    expect(signs(s)).toEqual([["his_only", `his_${kind}`]]);
+    const his = edit(game, tricksFor(s, [[500, kind]]), (es) => void (lineIn(game, es.state).tricksThisTurn = 1));
+    expect([viewOf(his).lands.map((l) => l.foe), signs(his)]).toEqual([[him], [[`his_${kind}`]]]);
+    expect(over(endTurn(game, his, `land:${him}`).state)).toBe(true);
+  });
   it("takes her oldest debt with him where she owes one", () => {
     let s = unhurt(spotFight("a2-debt", { debt: owing }));
     for (let i = 0; i < 3; i++) s = endTurn(game, same(s), "ride").state;
@@ -464,6 +495,21 @@ describe("Two Licences", () => {
   it("wants them level, and two of each", () => {
     expect(viewOf(tricksFor(S, two.slice(1))).ride.trick).toBeUndefined();
     expect(viewOf(tricksFor(S, [two[0], two[2]])).ride.trick).toBeUndefined();
+  });
+  // Regression (2026-12-23, a test player's F13): in hand it read "(26 now)", and added nothing, since its own flip made
+  // the two kinds level.
+  it("Come At Me says in hand what it adds, with its own flip on the bar", () => {
+    const S = plantHand(game, fightOf(game, fight("a2-fees"), [...STARTER, "come_at_me"], { difficulty: "hard", act: 2, hp: 60 }), ["come_at_me"]);
+    const read = (tricks: readonly (readonly [number, Kind])[]) => {
+      const s = tricksFor(S, tricks);
+      const v = observe(game, s).screen;
+      const says = v.view === "encounter" ? /\((\d+) now\)/.exec(v.hand[0]!.text ?? "")?.[1] : null;
+      return [Number(says), viewOf(play(game, s, inHand(game, s, "come_at_me")[0]!).state).points.tricks - viewOf(s).points.tricks];
+    };
+    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([0, 0]);
+    const [says, adds] = read(two);
+    expect(says, "and here it makes them uneven").toBeGreaterThan(0);
+    expect(adds).toBe(says);
   });
 });
 

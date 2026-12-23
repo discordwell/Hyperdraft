@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { acts, bad, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -186,7 +186,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : tricksOf(s).length / LEDGES),
     note: ({ s }) => {
       const n = tricksOf(s).length;
-      return n === 0 ? null : n > LEDGES ? `${numberWord(n)}: too many` : `${numberWord(n)} of six`;
+      return n === 0 ? null : n > LEDGES ? bad(`${numberWord(n)}: too many`) : `${numberWord(n)} of six`;
     },
     worth: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : (0.5 * tricksOf(s).length) / LEDGES),
   },
@@ -242,7 +242,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     turnStarts: ({ now }) => void (now.n = 0),
     arrives: sawIt,
     at: ({ now }) => (now.n > THIRD ? 1 : now.n === THIRD ? 0.45 : 0),
-    note: ({ es, now }) => (now.n === THIRD - 1 ? `next one costs you ${third(isHard(es))} health` : now.n === THIRD ? "one more doubles it" : null),
+    good: ({ now }) => now.n > THIRD,
+    note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
     says: (h) => `A landing stops at one. Ride on: the flood hits for ${flood(h)}, takes the wet.`,
@@ -266,8 +267,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ es, now }) => (now.n > 0 && es.enc.turn <= now.n + 1 ? 1 : 0),
   },
   "a3-review": {
-    says: (h) => `First landing: a star from ${star(h)} up. Each Critic to come cuts a card a star.`,
-    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and every Critic who steps in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
+    says: (h) => `First landing: a star from ${star(h)} up. The next Critic cuts a card a star.`,
+    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     name: "A good review",
     thing: "stars",
     pays: [{ pays: "coin", n: STAR.coin, each: "a star" }],
@@ -281,8 +282,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     ended: ({ now }, end) => {
       if (end.t === "land") now.state = "gone";
     },
-    arrives: (at, landing) => cuts(at.s.landings === 0 && at.now.n === 0 ? stars(isHard(at.es), landing?.deals ?? landsFor(at)) : at.now.n, "A Critic cuts a card out of your next hand for each star your first landing was given."),
+    arrives: (at, landing) => !firstRoom(at.es) ? null : cuts(at.s.landings === 0 && at.now.n === 0 ? stars(isHard(at.es), landing?.deals ?? landsFor(at)) : at.now.n, "A Critic cuts a card out of your next hand for each star your first landing was given."),
     at: (at) => Math.min(1, stars(isHard(at.es), landsFor(at)) / STAR.shown),
+    rests: ({ now }) => Math.min(1, now.n / STAR.shown),
     note: (at) => {
       const n = stars(isHard(at.es), landsFor(at));
       return n === 0 ? null : n === 1 ? "one star now" : `${numberWord(n)} stars now`;
@@ -384,6 +386,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     name: "Nothing for him",
     thing: "shapes",
     pays: [{ pays: "here", says: `your oldest debt let go, or ${NOTHING_FOR_HIM} coin` }],
+    paysNow: ({ es }) => paysDebts(es, 1, NOTHING_FOR_HIM).pays,
     allFight: true,
     again: true,
     // Whoever has had his trick gets his hook in, though he falls to the same turn's landing.
@@ -414,10 +417,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land") return null;
       const fallen = theirs(at.es).filter((uid) => !leftUp(at.es, end).includes(uid) && !gaveHim(at, uid));
       if (fallen.length === 0) return null;
-      const debts = Math.min(fallen.length, debtsOwed(at.es).length);
+      const { debts, pays } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
       const coin = (fallen.length - debts) * NOTHING_FOR_HIM;
       const goes_ = debts === 0 ? "" : debts === 1 ? "your oldest debt goes" : `your ${numberWord(debts)} oldest debts go`;
-      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays: coin === 0 ? [] : [{ pays: "coin", n: coin }] };
+      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays };
     },
     did: ({ es, now }, _, did) => {
       now.n += did.n;
@@ -436,6 +439,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-rewrite": {
     says: (h) => `Landing with any Grip left costs ${heldOn(h)} health. Wipe out: the fight is over.`,
+    still: (h) => `Landing with any Grip left costs ${heldOn(h)} health.`,
     rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight. Each Critic who steps in cuts a card out of your next hand for every trick you landed that was of the same kind as the one before it.`,
     name: "The new ending",
     thing: "curtain",
