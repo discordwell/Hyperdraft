@@ -167,3 +167,18 @@ Each lands by itself, and the game is whole after each.
 - **A raised card comes to 14 px under his health slip.** The one under the pointer must grow downwards from its head there, not upwards.
 - **Twelve cents for a case may be read as a joke.** It is a cheap detective and a poor city. If the owner does not like it, one word makes them dollars, with the same amounts.
 - **The file covers two thirds of the painted room** on the reward page. The room has been looked at all through the fight, and this is where he reads cards.
+
+## Where it stands
+
+**The hand is built** (2026-12-23, `built-hand.jpg`): the block, the row pushed off it, what serves the open step standing
+up with its symbol yellow (`client/src/encounter/serves.ts`), the file's manila, his health on a slip, and in the fight the
+paper tabs with what he keeps beside them in place of the bar. Where the real page asked for something else than the drawing:
+
+- The place for symbols lies at the right edge over END TURN, as wide as it and UNDO, and is taller: the fight's odd rule, what
+  the case pays and what a spend would lose are written on it in ink. The row has the width that was left empty there.
+- The casebook's tab keeps its folder: an open book is one of the five symbols in a fight. The log is the casebook's right page.
+- With two or more steps open and all but one of the cards serving, none stands: only the symbols are yellow.
+- The purse is not shown, except where a step is paid with money and as the case pays, so the coins have somewhere to fall.
+- **On a phone** the cards are still tabs with their name and symbols, 9 px between high and low, not cards of 107 by 130: those
+  would take a third of the picture's height. His health hangs under the file.
+- A press on a card is that card's or nobody's, however the hand moves before it is let go; one still sliding takes none.

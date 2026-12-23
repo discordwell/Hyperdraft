@@ -18,7 +18,7 @@ import { cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
-import { dragOf, startPress } from "./drag.ts";
+import { dragOf, pressCard, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { pullsOf } from "./Hand.tsx";
 import { cannotPlay, slotKey } from "./HandCard.tsx";
@@ -143,11 +143,11 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       })}
       onPointerDown={(e) => {
         tip.onPointerDown(e);
-        if (choosing) return;
+        if (!pressCard(store, uid as CardUid, e.currentTarget, false) || choosing) return;
         startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
       }}
       onClick={() => {
-        if (drag.swallowClick) return;
+        if (!drag.meant(uid as CardUid)) return;
         if (chooseKey !== null) store.press(chooseKey);
         else if (!choosing) store.select(uid as CardUid);
       }}
@@ -165,7 +165,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       </span>
       {beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
-          <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} />
+          <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />
         </span>
       )}
       <span className="display" data-tab-name={name} style={{ lineHeight: 1.05, minWidth: 0, overflow: "hidden", ...(beside ? { fontSize: PHONE.text, paddingLeft: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" } : { fontSize: r.w >= 84 ? 14 : 13, textIndent: disc + 3, whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
@@ -173,7 +173,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       </span>
       {!beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
-          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} />}
+          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
         </span>
       )}
       {pending?.choice !== "scryPlace" && (
