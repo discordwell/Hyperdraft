@@ -331,7 +331,7 @@ test('a drilled Torpedo runs on over what it breaks, hers and his, and ends at w
     const out = (q, id, n) => { shipIn(q, id, n); const p = q.ships.at(-1); p.on = 'here'; if (id === 'frigate') p.hull = p.of = 5; return p }, own = (f) => (his ? f(s) : them(s, () => f(s))), [from, one, two] = [5, 6, 8].map((n) => cell(s, 0, n))
     own((q) => out(q, first, one)); own((q) => out(q, second, two)); const [x, y] = from, way = (s.face + 1) % 4; s.torps = [{ id: s.next++, kind: 'torpedo', card, mine: his ? 0 : 1, x, y, face: way, n: 4, run: 3, turns: 0, hull: 1 }]
     const ready = press(s, 'his:'), told = rules.see(ready).small.find((q) => q.kind === 'torpedo').run[0], { state, events } = rules.step(ready, 'end'), stands = his ? state.ships : state.him.ships, hits = events.filter((e) => e.t === 'hit').map((e) => e.to)
-    assert.deepEqual([stands.length, hits.length], [stand, hit], `${card}, ${first} first`); assert.deepEqual([told.breaks ?? [], told.meets], [hits.slice(0, -1), hits.at(-1)]); assert.equal(state.torps.length, 0)
+    assert.deepEqual([stands.length, hits.length], [stand, hit], `${card}, ${first} first`); assert.deepEqual([told.breaks ?? [], told.meets], [hits.slice(0, -1), hits.at(-1)]); assert.equal(state.torps.length, 0); assert.deepEqual(told.broken ?? [], (told.breaks ?? []).map((id) => ({ at: rules.see(ready).small.find((q) => q.id === id).at, n: 4 })), 'its number stands where it breaks')
   }
 })
 

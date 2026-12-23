@@ -42,9 +42,10 @@ export const FIGHT = {
 }
 /** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends her by so much, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".) */
-export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
-/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. */
-export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
+export const CAPTAIN = { steel: 20, crew: 4, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
+/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+ *  (His own stood alone there and was taken 61 times of 61, so that every run that saw act 3 had the same two. The lead, 2026-12-23: "he holds out THREE parts and she takes one".) */
+export const END = { steel: 40, mends: 1 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */

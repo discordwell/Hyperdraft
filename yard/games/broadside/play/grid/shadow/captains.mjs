@@ -13,7 +13,7 @@ const n = (k, ...ids) => ids.flatMap((id) => Array(k).fill(id)), like = (id, mor
 const LAST = like('ram', { care: 10 })
 /** He has seen enough: from that turn on he comes for her, each in his own way (`temper`), would ram her and counts on her going on as she goes, and makes one space more than she does, for of two that are as fast the one who runs is never met. near: or as soon as she is that near.
  *  (The lead, 23 December: "A match has to end with somebody broken." A third of the matches of act 1 were ended by the clock.) */
-const comes = (from, temper, near = 0) => ({ chase: from, then: { from, near, temper: { nerve: 1, ...temper } } })
+const comes = (from, temper, near = 0) => ({ chase: from, then: { from, near, temper: { nerve: 1, away: 300, ...temper } } })
 export const CAPTAINS = [[
   // ------------------------------------------------ act 1: seven, and each does one thing
   { id: 'headlong', name: 'Headlong', hull: 10, parts: ['ram'], temper: like('ram', { nerve: 0.5, wish: { meet: 16, facing: 6 } }), far: 2, at: [22, 8, 2], rubble: [...rock(9, 3), ...rock(15, -2)],

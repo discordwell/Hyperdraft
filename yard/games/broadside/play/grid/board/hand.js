@@ -28,8 +28,8 @@ export function dealer(hand, { sound, her }) {
     },
     /** The row is written anew by `write`; what lay in it slides to its new place, what is new comes from where it was. piles: { draw, spent } as they are now */
     lay(piles, write) {
-      const key = (e) => e.dataset.uid ?? (e.classList.contains('piles') ? 'piles' : null), old = new Map([...hand.children].filter((e) => key(e) && !e.classList.contains('goes')).map((e) => [key(e), e.getBoundingClientRect().x])), was = shown, first = fresh
-      if (!wait) this.rest(); write(); sunk = fresh = false; if (wait) for (const e of cards()) e.style.visibility = 'hidden'; shown = piles ? { draw: piles.draw, spent: piles.spent } : null
+      if (!wait) this.rest() /* first: a card that was still at its pile would slide from there at its full size */; const key = (e) => e.dataset.uid ?? (e.classList.contains('piles') ? 'piles' : null), old = new Map([...hand.children].filter((e) => key(e) && !e.classList.contains('goes')).map((e) => [key(e), e.getBoundingClientRect().x])), was = shown, first = fresh
+      write(); sunk = fresh = false; if (wait) for (const e of cards()) e.style.visibility = 'hidden'; shown = piles ? { draw: piles.draw, spent: piles.spent } : null
       const all = cards(), news = first ? [] : all.filter((e) => !old.has(e.dataset.uid)), end = shown, sum = (q) => q.draw + q.spent
       // by its number: h came aboard, s was called out of a pile; one that was here before was taken back
       const hers = (uid) => known.has(uid) || /\.h/.test(uid) || (/\.s/.test(uid) && !!was && !!end && sum(end) >= sum(was)), n = news.filter((e) => !hers(e.dataset.uid)).length, home = news.map((e) => hers(e.dataset.uid)); for (const e of all) known.add(e.dataset.uid)

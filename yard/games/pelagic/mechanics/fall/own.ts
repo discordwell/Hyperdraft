@@ -493,7 +493,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   mouth: {
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
-    later: (own, at) => `At ${at(own.at)} health it goes out, and all who struck her swim out. That turn she strikes ${numberWord(own.answers)} times more, then frenzies.`,
+    later: (own, at) => `At ${at(own.at)} health her light goes out, and all who struck her swim out. That turn she strikes ${numberWord(own.answers)} times more, then frenzies.`,
     now: ({ es, s, own }) => (s.flags[TURNED] === undefined ? null : s.flags[TURNED] > es.enc.turn && es.enc.turn > 1 ? `Her light is out: she strikes ${numberWord(own.answers)} times more this turn.` : "Her light is out."),
     // How much of her light is left, of 5.
     figure: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? Math.ceil((5 * Math.max(0, e.hp - onHealth(es, e, own.at))) / (e.maxHp - onHealth(es, e, own.at))) : 0),
