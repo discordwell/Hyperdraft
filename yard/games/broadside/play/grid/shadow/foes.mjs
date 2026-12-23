@@ -59,11 +59,13 @@ function shoot(s, f) {
     if (IN(...at) && !g[at[1] * W + at[0]]) { const p = { id: s.next++, kind: 'torpedo', x: at[0], y: at[1], face: f.face, n: K.hits, run: RULES.run }; s.torps.push(p); say({ t: 'new', piece: smallOf(p) }) }
     return
   }
-  const fires = (line, n = K.hits) => { if (!line || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
+  const fires = (line, n = K.hits) => { if (!line || friend(line.v) || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
   if (K.twice && all.length > 1) { fires(all[0]); fires(lineOf(f, grid(s), s)[1]) } // the second meets what the first has left
   else if (K.twice) fires(all[0], K.hits * 2) // a Decoy or an upgraded Corvette takes both
-  else fires(all.sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
+  else fires(all.filter((l) => !friend(l.v)).sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
 }
+/** In a match: he and his ships, whom no small foe shoots at. */
+const friend = (v) => v === 3 || (v >= 55 && v < 70)
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n) {
   if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), !!FOES[f.kind].long)
@@ -107,7 +109,7 @@ export function tight(s) {
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` })
     for (const p of s.ships.slice()) if (p.bay === null && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
     if (!at) continue
-    const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
+    const { n } = c; if (s.him) { hitHer(s, ...at, (s.face + (B.dirs[s.face][0] * (at[0] - s.x) + B.dirs[s.face][1] * (at[1] - s.y) > 0 ? 2 : 0)) % 4, n, `f${c.by}`); continue } s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
 }
 
@@ -198,6 +200,7 @@ const Q = { t: 0, o: 0, far: 0, mx: 0, my: 0, was: 0, goal: null, to: null, face
 export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
   const K = FOES[f.kind], M = MINDS[f.kind], z = K.wide, go = goes(s, f), T = K.leads ? outline(s)[Math.min(3, on + K.leads)] : to, [hx, hy] = D[T.face], [x0, y0, x1, y1] = T.box, half = (z - 1) / 2
   let danger = K.tough ? none : to.swept; const mark = (x, y) => { if (IN(x, y) && !danger[y * W + x]) { if (danger === to.swept || danger === none) danger = danger.slice(); danger[y * W + x] = 1 } }
+  if (s.him) course(s.him).swept.forEach((n, c) => { if (n) mark(c % W, Math.floor(c / W)) }) // his way is no place for a friend either
   if (go) for (const p of s.torps) if (!p.mine && p.kind !== 'mine') for (let k = 0; k <= (p.run ?? RULES.run) * 2; k++) mark(p.x + D[p.face][0] * k, p.y + D[p.face][1] * k) // they know where their own torpedoes run
   for (const c of s.chains) if (c.row != null && c.by !== f.id) for (const [x, y] of c.cells) mark(x, y) // and keep out of a line that is told
   const n = (q) => { let k = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]?.what === 'gun') k++; return k }
