@@ -28,8 +28,13 @@ export type Rank = "plain" | "elite" | "boss";
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
   2: { plain: { hp: 4, hit: 2.1 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 6.5, hit: 1.9 } },
-  3: { plain: { hp: 6.2, hit: 2.4 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 3.4 } },
+  3: { plain: { hp: 6.2, hit: 1.5 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 3 } },
 };
+/**
+ * What whoever steps into a cleared room of Act 3 hits for as he does (act3.ts), of his first hit. A deck that clears a
+ * room each turn meets hardly any other blow; a slow one meets every foe's own turns as well, and those are the ones kept low.
+ */
+export const STEPS_IN = 1.3;
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
 /**
