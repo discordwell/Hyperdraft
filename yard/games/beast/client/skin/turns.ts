@@ -73,6 +73,8 @@ export function turnsCss(): string {
 html[data-turn-to]::view-transition-group(run-bar) { z-index: 2; }
 html[data-turn-to]::view-transition-old(run-bar) { animation: none; opacity: 0; }
 html[data-turn-to]::view-transition-new(run-bar) { animation: none; }
+@keyframes beast-bar-goes { to { opacity: 0; } }
+html[data-turn-to]::view-transition-old(run-bar):only-child { animation-name: beast-bar-goes; animation-timing-function: linear; animation-duration: inherit; opacity: 1; }
 ${frames.join("\n")}
 ${dressed.join("\n")}`;
 }
