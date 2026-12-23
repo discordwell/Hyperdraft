@@ -35,7 +35,7 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
     for (const id of robotsOf(board)) {
       const was = board.cards[id] as Robot, is = then.cards[id] as Robot | undefined;
       if (!still.has(id) || !is || isUnsure(is)) {
-        if (preview!.fate(id)?.kind === 'dies') {
+        if (!is && preview!.fate(id)?.kind === 'dies') { // one that climbs onto another is still a card: its part
           body.set(id, 0);
           was.parts.forEach((p) => lost.add(p));
         }
