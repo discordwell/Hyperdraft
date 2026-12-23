@@ -2,9 +2,9 @@
 // cheapest way round found by looking ahead, and everything she has gained counted at each lap. A lap is once through the
 // cards that come round.
 //
-//   node games/only-skating/players/loops.ts                          every card, Style and part with the plainest loop there is
+//   node games/only-skating/players/loops.ts                          every card, five at a time, in a deck that goes round
 //   node games/only-skating/players/loops.ts --deck scout,scout,mixtape,mixtape,kickflip+ [--parts twin_tail] [--plays 300]
-//   node games/only-skating/players/loops.ts --pairs                  every Style and part with every card as well
+//   node games/only-skating/players/loops.ts --pairs                  the same with each Style and each part
 //
 // Held by test/stale.test.ts: past its fourth lap no line adds anything.
 
@@ -19,9 +19,6 @@ import type { LineState } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { timesNow } from "../mechanics/line/landing.ts";
 import { timesOf } from "../mechanics/line/bar.ts";
-
-/** What gives cards and energy for nothing, twice over: with any card more it goes round for ever. */
-export const ENGINE: readonly CardKey[] = ["scout", "scout", "mixtape", "mixtape"];
 
 const TALL = 1e9;
 /** The game with its limit of thirty cards a turn lifted (`playsPerTurn`): that a turn ends is one thing, that it adds nothing more is another, and a line she rides on goes over many turns. */
@@ -128,21 +125,33 @@ export function addsPast(turn: Turn, from: number, to: number): Partial<Gains> {
 
 /** The Styles, and the parts that do something in a fight. */
 export const STYLES: readonly CardKey[] = CARD_KEYS.filter((k) => POOL[k].style === true && POOL[k].rarity !== "special");
-const CARDS: readonly CardKey[] = CARD_KEYS.filter((k) => POOL[k].style !== true && POOL[k].rarity !== "special" && !ENGINE.includes(k));
+const CARDS: readonly CardKey[] = CARD_KEYS.filter((k) => POOL[k].style !== true && POOL[k].rarity !== "special" && k !== "scout");
 
-/** One loop asked: the engine and these cards, with these parts. */
+/** One loop asked: these cards and the engine that keeps them coming, with these parts. */
 export type Asked = { readonly cards: readonly string[]; readonly parts: readonly string[] };
-export function ask({ cards, parts }: Asked, plays = 90): { readonly on: boolean; readonly adds: Partial<Gains>; readonly turn: Turn } {
-  const deck = [...ENGINE, ...cards];
-  const turn = goOn(loopFight(deck, parts), plays);
-  // Four laps, and one more for whatever waited in the pile; and not the last, where a card that ends the turn stands.
-  return { on: turn.on, adds: addsPast(turn, deck.length * 5, plays - deck.length), turn };
+/** What a deck of these still adds past its fourth lap, with energy for all of it: seven laps, and not the last, where a card that ends the turn stands. */
+export function ask({ cards, parts }: Asked): { readonly on: boolean; readonly adds: Partial<Gains>; readonly turn: Turn } {
+  const deck = [...Array.from({ length: cards.length + 1 }, () => "scout"), ...cards];
+  const turn = goOn(loopFight(deck, parts, ENDLESS, 1000), deck.length * 7);
+  return { on: turn.on, adds: addsPast(turn, deck.length * 5, deck.length * 6), turn };
 }
 
-/** Every card fixed, alone and with each Style and part (`pairs`), and the Styles and parts by themselves. */
+/** Every card, as it is and fixed, alone, then with each Style and part (`pairs`), five cards at a time. */
 export function everyLoop(pairs: boolean): readonly Asked[] {
-  const alone: Asked[] = [...CARDS.flatMap((c) => [{ cards: [c], parts: [] }, { cards: [`${c}+`], parts: [] }]), ...STYLES.map((c) => ({ cards: [`${c}+`, "kickflip"], parts: [] })), ...PART_KEYS.map((p) => ({ cards: ["kickflip", "five_o"], parts: [p] }))];
-  return !pairs ? alone : [...alone, ...CARDS.flatMap((c) => [...STYLES.map((s) => ({ cards: [`${s}+`, `${c}+`], parts: [] })), ...PART_KEYS.map((p) => ({ cards: [`${c}+`], parts: [p] }))])];
+  const some = (upgraded: string): readonly (readonly string[])[] => Array.from({ length: Math.ceil(CARDS.length / 5) }, (_, i) => CARDS.slice(i * 5, i * 5 + 5).map((c) => c + upgraded));
+  const five = [...some(""), ...some("+")];
+  const alone = five.map((cards): Asked => ({ cards, parts: [] }));
+  return !pairs ? alone : [...STYLES.flatMap((s) => some("+").map((cards): Asked => ({ cards: [...cards, `${s}+`], parts: [] }))), ...PART_KEYS.flatMap((p) => some("+").map((cards): Asked => ({ cards, parts: [p] })))];
+}
+
+/** The same asked again without the card that ended it, until it goes on or has none left; and those cards. */
+export function askAll(a: Asked): { readonly adds: Partial<Gains>; readonly asked: Asked; readonly ends: readonly string[] } {
+  const r = ask(a);
+  const last = r.turn.played.at(-1);
+  if (r.on || a.cards.length <= 1) return { adds: r.on ? r.adds : {}, asked: a, ends: r.on ? [] : a.cards };
+  const out = a.cards.find((c) => c.replace("+", "") === last) ?? a.cards[0]!;
+  const rest = askAll({ ...a, cards: a.cards.filter((c) => c !== out) });
+  return { ...rest, ends: [out, ...rest.ends] };
 }
 
 const flag = (name: string): string | null => (process.argv.includes(`--${name}`) ? (process.argv[process.argv.indexOf(`--${name}`) + 1] ?? "") : null);
@@ -156,18 +165,14 @@ if (process.argv[1]?.endsWith("loops.ts") === true) {
     for (const i of [0, 1, 2, 3, 4, 9, laps.length - 1]) if (laps[i] !== undefined) console.log(`lap ${i + 1}: ${say(laps[i]!)}`);
   } else {
     const [i, of] = (flag("part") ?? "0/1").split("/").map(Number) as [number, number];
-    let on = 0;
+    const ends = new Set<string>();
     let bad = 0;
     const all = everyLoop(process.argv.includes("--pairs")).filter((_, k) => k % of === i);
     for (const a of all) {
-      try {
-        const r = ask(a);
-        if (r.on) on += 1;
-        if (Object.keys(r.adds).length > 0 && r.on) bad += 1, console.log(`ADDS ${a.cards.join("+ ")} ${a.parts.join(" ")}: ${say(r.adds)}`);
-      } catch (e) {
-        console.log(`FAILS ${a.cards.join(" ")} ${a.parts.join(" ")}: ${String(e).slice(0, 200)}`);
-      }
+      const r = askAll(a);
+      for (const c of r.ends) ends.add(c);
+      if (Object.keys(r.adds).length > 0) bad += 1, console.log(`ADDS ${r.asked.cards.join(" ")} ${r.asked.parts.join(" ")}: ${say(r.adds)}`);
     }
-    console.log(`${all.length} asked, ${on} go on, ${bad} still add`);
+    console.log(`${all.length} asked, ${bad} still add past the fourth lap; these end a line: ${[...ends].join(" ")}`);
   }
 }

@@ -300,7 +300,7 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
 }
 
 /**
- * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards on a fight's first turn and after a ride. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
+ * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards on a fight's first turn and after a ride, less what foes have taken of it, which is never the last. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
  * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
  */
 export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
@@ -315,8 +315,12 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   partDid(es, "cargo_shorts", Math.max(0, cargo));
   const thin = holds(es, "thin_soles") ? p.thinDraw : 0;
   partDid(es, "thin_soles", thin);
-  return Math.max(0, chassis + night + thin + owed + cargo);
+  const due = Math.max(0, chassis + night + thin + owed + cargo);
+  return due - Math.min(liftedFrom(es, s), Math.max(0, due - 1));
 }
+
+/** The cards foes who still stand have taken of her next draw (their word `lift`). */
+export const liftedFrom = (es: EncSim, s: LineState): number => s.lifted.filter((by) => es.enc.enemies.some((e) => (e.uid as number) === by && e.hp > 0)).length;
 
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, the sponsor's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {

@@ -9,10 +9,11 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import type { EncSim, EnemyUid, EventBlock, Game, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { cardId, changeStacks, cloneState, defOf, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { cardId, changeStacks, cloneState, defOf, hesitate, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { line } from "../mechanics/line/index.ts";
 import { FOE_STATUS, FOE_STATUSES, foesBeforeBlock, foesCheck, LANTERN_PER, lineEnemyOp, lineHitWords, OATH_PER, STRONGBOX } from "../mechanics/line/foes.ts";
+import { lineDraw } from "../mechanics/line/cardop.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, LineCard, LineState } from "../mechanics/types.ts";
 import { HIT_FLAGS, LINE, LINE_FOE_EVS, emptyBar } from "../mechanics/types.ts";
@@ -318,6 +319,20 @@ describe("each word does what its clause says", () => {
     const rode = edit(G, endTurn(G, plays(start("dummy"), ["flip"]), "ride").state, (x) => void (lineOf(x)!.heckled = true));
     expect(lineIn(G, plays(rode, ["flip"])).cards.at(-1)!.points).toBe(0);
     expect(lineIn(G, endTurn(G, rode, "ride").state).heckled).toBe(false);
+  });
+
+  it("a lift: her next hand is a card short by whoever took it, never of its last, and whole again the turn after", () => {
+    const hand = (s: GameState): number => read(G, s).enc.piles.hand.length;
+    const whole = hand(start("dummy"));
+    const s = endTurn(G, start("lift", DECK, { hp: 999 }), "ride").state;
+    expect([hand(s), lineIn(G, s).lifted]).toEqual([whole - 1, foesOn(s)]);
+    // He takes one each turn, so the next is short by one and not by two; and a foe who loses his turn takes none.
+    expect(hand(endTurn(G, s, "ride").state)).toBe(whole - 1);
+    const lost = edit(G, s, (es) => void hesitate(es, es.enc.enemies[0]!.uid));
+    expect([hand(endTurn(G, lost, "ride").state), lineIn(G, endTurn(G, lost, "ride").state).lifted]).toEqual([whole, []]);
+    const greedy = edit(G, s, (es) => lineEnemyOp.apply(es, lineOf(es)!, "lift", 20, es.enc.enemies[0]!.uid));
+    const es = read(G, greedy);
+    expect(lineDraw(es, lineOf(es)!, whole)).toBe(1);
   });
 
   it("a frame: a riding line's best trick scores only on the foe who has it, or once he is gone", () => {
