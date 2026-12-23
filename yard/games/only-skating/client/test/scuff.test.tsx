@@ -78,6 +78,14 @@ describe("Scuff in the body out of her file", () => {
     for (const y of low) expect(Math.abs(y + 0.5)).toBeLessThan(0.02);
   });
 
+  it("has both feet level on the ground where she is off her board: behind it in a Block, knocked down, raising it", () => {
+    const { bones, draw, at } = her();
+    for (const [slug, u] of [["guards/900", 0.5], ["falls", 1], ["raise", 0.5]] as const) {
+      draw(stanceOf(trickFor(slug), u));
+      expect(Math.abs(at(bones, "shoe1").y - at(bones, "shoe-1").y), slug).toBeLessThan(0.015);
+    }
+  });
+
   it("pushes with her back foot as she rides on: it stands in one place on the ground beside the board while she goes on past it", () => {
     const { theirs, bones, draw, at } = her(), ride = trickFor("ride_on");
     draw(stanceOf(ride, 0));

@@ -73,6 +73,8 @@ export const RAIL = 16;
 /** The part of a trick's time she rides back to her place in, after her wheels are down. */
 const BACK = .26;
 const ROLLING = 8.05;
+/** How high her ankle is where she stands on the ground. */
+export const TREADS = 4.5;
 
 const PLAIN: Trick = { turns: 0, flips: 0, shove: 0, grab: null, grind: null, air: .42, act: 'trick', ms: 760 };
 
@@ -319,7 +321,7 @@ function standing(act: 'brace' | 'look' | 'nod' | 'slide' | 'raise', u: number):
     const up = held(u, .1, .36, .78, 1);
     ride[0] = blend(ride[0], [-2, 45, 0], up); ride[1] = mix(ride[1], .06, up); ride[2] = mix(ride[2], .5, up);
     ride[3] = blend(ride[3], [4, 112, 4], up); ride[4] = .5*Math.sin(up*Math.PI)+.1*up;
-    s.loose = up; s.feet = 4.5; s.left = { on: [-19, -1, 7], w: up }; s.right = { on: [19, -1, 7], w: up };
+    s.loose = up; s.feet = TREADS; s.left = { on: [-19, -1, 7], w: up }; s.right = { on: [19, -1, 7], w: up };
   }
   return s;
 }
@@ -329,7 +331,7 @@ function pushes(u: number): Stance {
   const DOWN = .15, LEAVES = .46, UP = .72, far = .28*TALL*past(u, .1, .52), on = held(u, .01, DOWN, LEAVES, UP);
   const ride = copy(through([[0, 'roll'], [DOWN, 'drive'], [LEAVES, 'drive'], [UP, 'land'], [1, 'roll']], u));
   // Over the edge of the board, and not through it.
-  return { ...REST, ride, at: [far*(1-past(u, .56, 1)), 0], kicks: { on: [3-far, 4.5+34*on*(1-on), 12], w: on } };
+  return { ...REST, ride, at: [far*(1-past(u, .56, 1)), 0], kicks: { on: [3-far, TREADS+34*on*(1-on), 12], w: on } };
 }
 
 /** Her Block, as she holds it: the board is up this long after it began, and goes down again in the last of its time, ms. */
@@ -341,7 +343,7 @@ function guards(at: number, ms: number): Stance {
   const up = past(at, 20, GUARD.up)*(1-past(at, ms-GUARD.down, ms)), ride = copy(forms.roll);
   ride[0] = blend(ride[0], [-9, 36, 0], up); ride[1] = mix(ride[1], -.3, up); ride[2] = mix(ride[2], .28, up);
   ride[3] = blend(ride[3], [27, 48, 6], up); ride[4] = mix(ride[4], 1.44, up);
-  return { ...REST, ride, loose: up, feet: 4.5, left: { on: [-12, 4, 2], w: up }, right: { on: [15, 4, 2], w: up } };
+  return { ...REST, ride, loose: up, feet: TREADS, left: { on: [-12, 4, 2], w: up }, right: { on: [15, 4, 2], w: up } };
 }
 
 /** A landing's blow comes down this far through it. */
@@ -386,7 +388,7 @@ function meets(five: Five, u: number): Stance {
 function offTheBoard(u: number): Stance {
   const down = held(u, .1, .34, .66, .94), ride = copy(between(forms.roll, rides.defeat, down));
   ride[3] = blend(forms.roll[3], [44, ROLLING, 0], down);
-  return { ...REST, ride, at: [-12*down, 10*hang(u/.3)], loose: down, feet: 4.5, thud: u < .32 ? 0 : 1-clamp((u-.32)/.2) };
+  return { ...REST, ride, at: [-12*down, 10*hang(u/.3)], loose: down, feet: TREADS, thud: u < .32 ? 0 : 1-clamp((u-.32)/.2) };
 }
 
 /** A blow on her, in ms: how much of it is on her as it lands, when all of it is, how long that lasts and when she is back up, each for the lightest and what the hardest has more. */
@@ -424,7 +426,7 @@ function falls(u: number): Stance {
   const ride = copy(between(forms.roll, forms.down, down));
   ride[0] = [ride[0][0], ride[0][1]+gives, ride[0][2]];
   ride[3] = [-9*TALL*.42*away, ROLLING, 0];
-  return { ...REST, ride, at: [-14*down, 9*hang(u/LIES)], loose: clamp(u/.03), feet: 4.5, thud: u < LIES ? 0 : 1-clamp((u-LIES)/.16) };
+  return { ...REST, ride, at: [-14*down, 9*hang(u/LIES)], loose: clamp(u/.03), feet: TREADS, thud: u < LIES ? 0 : 1-clamp((u-LIES)/.16) };
 }
 
 /** Forward through the air and back as she rolls out, in her heights. */
