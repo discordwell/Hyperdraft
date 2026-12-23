@@ -113,7 +113,7 @@ describe("a blow", () => {
 
   test("is louder than its own wind-up, whatever it takes", async () => {
     for (const n of EVERY) {
-      for (const nth of ["first", "next"] as const) expect(await asked(heardOnHer(n, 1)) - await asked(heardComing(n, nth, 400)), `${nth} of theirs, ${n}`).toBeGreaterThan(3);
+      for (const on of [heardOnHer, heardOnGuard]) for (const nth of ["first", "next"] as const) expect(await asked(on(n, 1)) - await asked(heardComing(n, nth, 400)), `${nth} of theirs, ${n}`).toBeGreaterThan(3);
       expect(await asked(heardLanding([n])[0]!) - await asked(heardGoing(n, 330)), `hers, ${n}`).toBeGreaterThan(3);
       for (const how of WORKS) {
         const lands = heardOf(how, n, true);

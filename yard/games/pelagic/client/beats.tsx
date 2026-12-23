@@ -161,10 +161,10 @@ const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));
 
 /** A strike of the hunt's draws back and comes down its way: the first of a turn from rest, each after it out of the one before (blow.ts). One of a pack that goes for its own has less far to go. `long`: what it does first, told with it, takes so long, and it draws back as that is nearly done. */
-const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: Turn, long = 0, quick = 1): readonly Beat[] => {
+const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly hard: number; readonly blood?: boolean }, nth: Turn, long = 0, quick = 1): readonly Beat[] => {
   const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1) * quick;
   const waits = long * 0.7;
-  return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms) } as const])];
+  return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.hard, nth, ms) } as const])];
 };
 /** `n` of a strike lands on `who`; `on`: it goes on past him, to land on another. */
 const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, on: { readonly who: FigureId } | null): readonly Beat[] => {
@@ -351,9 +351,9 @@ function links(kids: readonly Kid[], skip: ReadonlySet<number>): readonly { read
 }
 
 /** Where each strike of the hunt's begins in an act: its first guard, its miss, or the hit that reaches her; and what it takes of all it meets. */
-type StrikeIn = { readonly ref: StrikeRef; readonly first: number; readonly n: number; /** Where each it meets is told, and what it takes of that. */ readonly met: readonly { readonly i: number; readonly n: number }[] };
+type StrikeIn = { readonly ref: StrikeRef; readonly first: number; readonly n: number; /** How hard it is, whoever it meets and however little they have to lose. */ readonly hard: number; /** Where each it meets is told, and what it takes of that. */ readonly met: readonly { readonly i: number; readonly n: number }[] };
 function strikesIn(kids: readonly Kid[]): readonly StrikeIn[] {
-  const out: { ref: StrikeRef; first: number }[] = [];
+  const out: { ref: StrikeRef; first: number; hard: number }[] = [];
   kids.forEach((x, i) => {
     const m = mechOf(x);
     const s = m === null ? undefined : ownOf(m).strike;
@@ -365,12 +365,13 @@ function strikesIn(kids: readonly Kid[]): readonly StrikeIn[] {
       first = j;
       if (y.e === "hit") break;
     }
-    out.push({ ref: s.ref, first });
+    out.push({ ref: s.ref, first, hard: s.n });
   });
   const takes = (x: Kid): number => (isBlock(x) ? 0 : x.e === "hit" && x.target.unit === "player" ? through(x) : isEv(x, FALL_EV.guard) ? mechOf(x)!.n : 0);
   return out.map((s, i) => {
     const met = kids.slice(s.first, out[i + 1]?.first ?? kids.length).flatMap((x, j) => (takes(x) > 0 || isEv(x, FALL_EV.guard) ? [{ i: s.first + j, n: takes(x) }] : []));
-    return { ...s, met, n: met.reduce((sum, x) => sum + x.n, 0) };
+    const n = met.reduce((sum, x) => sum + x.n, 0);
+    return { ...s, met, n, hard: Math.max(n, s.hard) };
   });
 }
 
@@ -481,11 +482,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return grew === undefined ? 0 : mechOf(grew)!.n;
   };
 
-  /** How hard the strike is that meets a guard at `i`: all of it but what those before took, however little this one has to lose. */
+  /** How hard the strike is that meets a guard at `i`: all of it but what those before took. */
   const comesTo = (i: number): number => {
     const s = theirs.find((q) => q.met.some((x) => x.i === i));
-    const whole = ownOf(mechOf(kids[i])!).strike?.n ?? 0;
-    return Math.max(mechOf(kids[i])!.n, whole - (s?.met ?? []).reduce((sum, x) => sum + (x.i < i ? x.n : 0), 0));
+    return s === undefined ? mechOf(kids[i])!.n : s.met.reduce((left, x) => left - (x.i < i ? x.n : 0), s.hard);
   };
 
   /** Whether the hit at `i` is a guard's own, back at the one whose strike it met. */
@@ -942,7 +942,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     put(on, ...winds(lv, actor, { ...s, blood: isEv(kids[s.first], FALL_EV.blood) }, i > 0 ? "next" : after ? "after" : "first", long, closing(i)));
   });
   const hugged = act && actor !== null && theirs.length === 0 ? kids.find((x): x is Hit => !isBlock(x) && x.e === "hit" && x.target.unit === "player") : undefined;
-  if (hugged !== undefined) put(-1, ...winds(lv, actor!, { ref: null, n: through(hugged) }, "first"));
+  if (hugged !== undefined) put(-1, ...winds(lv, actor!, { ref: null, n: through(hugged), hard: through(hugged) }, "first"));
   if (play) {
     // As the card leaves the hand, which is as it is let go. Regression (the lead's film, 2026-12-23): Maren moved first, and the
     // card let go stood in its place in the hand for that long, and left it a second time. What hurts moves her itself.
