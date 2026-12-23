@@ -1,6 +1,7 @@
 /** What a game's picture needs that the script cannot find out by itself. A game not here is photographed by the general
  * rule: a roguelike in the fullest of its own fights, a card game on your turn with the most on the board.
  *   pick: which candidate (its name, as --look prints it; `door` is the game's door); window: the size of the browser window;
+ *   start, play: for a roguelike that brings no moments of its own, the button that begins and the moves that lead to one;
  *   trim: how much of a frame of the page's own to leave out on each side;
  *   blows, at: for a card game, the kinds of move that are its blows, and one before which it is photographed too;
  *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
@@ -10,12 +11,13 @@
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
-  beast: { pick: 'encounter-beast_eyes-scare-light', trim: 10 },
-  delve: { pick: 'encounter-delve_fight_7' },
-  mothlight: { pick: 'fight-2' },
+  beast: { pick: 'encounter-beast_eyes', trim: 10 },
+  delve: { pick: 'tor-flat' },
+  mothlight: { pick: 'encounter-moth_1_reef' },
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'compose-fight-blue' },
-  'only-skating': { pick: 'fight-land-light' },
+  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]' },
+  viviston: { hide: '.hff-note', start: 'Regular', play: [/ and /, /^Palm: take hold of (?!Container)/, /^Great Arm: take hold of (?!Container|Palm|Snatcher)/] }, // two hands on two ships
   hearthstone: { seed: 42, pick: 'turn6-played', crop: [0, 0, 0.6], unready: '.hs-glass:not([data-ready])' },
   mtg: { seed: 11, turns: [6], pick: 'turn6', crop: [0, 0.3, 0.45], window: { width: 1000, height: 640 }, decks: { deck: 'sc32_2026_02_03_1st_mono_green_landfall_netdeck', foe_deck: 'jeskai_control_netdeck' }, hide: '.ty-fig, .ty-banner, .ty-plate, .ty-hand, .ty-shield, .ty-badge, .ty-grave, .ty-exile, .ty-offer, .mx-again, .mx-buried, .ty-buttons, .ty-turn' },
   cats: { pick: 'turn8', crop: [0.47, 0.4, 0.5] },
