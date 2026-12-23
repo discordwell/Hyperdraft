@@ -17,6 +17,11 @@ test("every key says what it does, before and after it is tuned, and no two do t
   for (const id of Object.keys(CARDS)) expect(words.name(id), id).not.toBe(id);
 });
 
+test("Shove can't be paid for where it would move nobody", () => {
+  expect(whyNot(landing([5, 5], [["sitter", 2, 60], ["crate", 3]], ["shove"]), "c1")).toBe("The crate right against him holds him.");
+  expect(place(act(landing([5, 5], [["sitter", 2, 60], ["crate", 4]], ["shove"]), "play:c1"), "sitter")).toBe(3);
+});
+
 describe("there and back", () => {
   test("Over to You makes slope out of height", () => {
     expect(act(landing([5, 5], [["keeper", -1]], ["overto"]), "play:c1").h).toEqual([2, 8]);

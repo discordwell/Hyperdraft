@@ -75,7 +75,10 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
     const e = end(u.e);
     const whys: Readonly<Record<string, () => string | null>> = {
       startle: () => (onIt(f).some((w) => !isThing(w)) ? null : "Nobody is on it."),
-      shove: () => (onIt(f).length > 0 ? null : "Nobody is on it."),
+      shove: () => {
+        const [w] = onIt(f).sort((a, b) => (e === 0 ? a.place - b.place : b.place - a.place)), next = w === undefined ? undefined : f.who.find((x) => x.place === w.place + (e === 0 ? 1 : -1));
+        return w === undefined ? "Nobody is on it." : next === undefined ? null : `The ${isThing(next) ? "crate" : "next one"} right against ${isThing(w) ? "it" : "him"} holds ${isThing(w) ? "it" : "him"}.`;
+      },
       shake: () => (slope(f) === 0 ? "It is level: nobody slides." : onIt(f).length === 0 ? "Nobody is on it." : null),
       play: () => (isLevel(f) ? null : "It is not level."),
       middle: () => (f.who.some((w) => w.place === MID) ? "The middle is taken." : null),
