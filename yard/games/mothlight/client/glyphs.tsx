@@ -46,6 +46,7 @@ export const glyphs: GlyphSet = {
   "foe-hide": { svg: line("M4 8a4 4 0 0 0 8 0a4 4 0 0 0 8 0M4 8V4h16v4M8 14a4 4 0 0 0 8 0M4 12v2a4 4 0 0 0 4 4M20 12v2a4 4 0 0 1-4 4"), title: "Hide" },
   "foe-shut": { svg: line("M3 13c2-7 6-9 9-9s7 2 9 9ZM3 13c2 4 5 6 9 6s7-2 9-6M12 4v9M7 6l2 7M17 6l-2 7"), title: "Shut" },
   "foe-swells": { svg: line("M12 8a4 4 0 1 0 .01 0ZM12 5V2M12 22v-3M5 12H2M22 12h-3M6.5 6.5L4 4M17.5 6.5L20 4M6.5 17.5L4 20M17.5 17.5L20 20"), title: "Swells" },
+  "foe-echoes": { svg: line("M8 12H2M5 8.5L1.5 12L5 15.5M11 8.5a5 5 0 0 1 0 7M14.5 5.5a9.5 9.5 0 0 1 0 13M18.5 3a14 14 0 0 1 0 18"), title: "Echoes" },
   "foe-spines": { svg: fill("M12 1l2 7 5-4-3 6 7 2-7 2 3 6-5-4-2 7-2-7-5 4 3-6-7-2 7-2-3-6 5 4Z"), title: "Spines" },
   "foe-heavy": { svg: line("M12 3a2 2 0 1 0 .01 0M12 7v13M8 10h8M5 14c0 4 3 6 7 6s7-2 7-6"), title: "Heavy" },
   "foe-flinches": { svg: line("M4 4l5 5M9 4v5H4M20 20l-5-5M15 20v-5h5M20 4l-5 5M15 4v5h5M4 20l5-5M9 20v-5H4"), title: "Flinches" },

@@ -21,6 +21,7 @@ export type Trait =
   | { readonly is: "shut"; readonly n: number }
   | { readonly is: "heavy"; readonly n: number }
   | { readonly is: "swells"; readonly n: number }
+  | { readonly is: "echoes" }
   | { readonly is: "spines"; readonly n: number }
   | { readonly is: "flinches"; readonly n: number }
   | { readonly is: "counts"; readonly every: number; readonly hit: number }
@@ -106,6 +107,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   shut: { title: "Shut", says: (t) => `Takes half from the first ${t.n} cards you play each turn.` },
   heavy: { title: "Heavy", says: (t) => `Only the first ${t.n} hits each turn hurt it. Bleeding gets under it.` },
   swells: { title: "Swells", says: (t) => `Each hit from a card you play adds ${t.n} to its blow this turn.` },
+  echoes: { title: "Echoes", says: () => "Its blow gains half of the hardest hit a card gave it this turn." },
   spines: { title: "Spines", says: (t) => `Each hit from a card you play pricks you for ${t.n}.` },
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
   counts: { title: "Counts", says: (t) => `Every ${t.every}th card you play, it hits you for ${t.hit}.` },
@@ -458,6 +460,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return s.plays < t.n ? mark(t, t.n - s.plays) : [];
       case "swells":
         return mark(t, t.n * mine.hits);
+      case "echoes":
+        return mark(t, Math.floor(mine.n / 2));
       case "flinches":
         return mark(t, Math.max(0, t.n - (mine.from - e.hp)));
       case "counts": case "arms": case "heavy":
@@ -661,6 +665,7 @@ const mechanic: Mechanic<Fight & Json> = {
     for (const t of traitsOf(es, e.enemy)) {
       if ((t.is === "crust" || t.is === "arms" || t.is === "heavy") && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
+      if (t.is === "echoes" && yours) mine.n = Math.max(mine.n, hit.amount);
       if (t.is === "learns" && yours && hit.source.src === "card") {
         const name = es.run.deck[hit.source.card]!.card, has = (mine.knows ??= {});
         if (!(name in has)) {
@@ -719,6 +724,7 @@ const mechanic: Mechanic<Fight & Json> = {
     let half = false;
     for (const t of traitsOf(es, e.enemy)) {
       if (t.is === "swells") n += t.n * read(es, s, e).hits;
+      if (t.is === "echoes") n += Math.floor(read(es, s, e).n / 2);
       if (t.is === "drinks") n += t.n * light(es, s);
       if (t.is === "tolls") n += t.n * left(es, s);
       if (t.is === "shoal") n += t.n * others(es, e).length;
@@ -776,7 +782,7 @@ const mechanic: Mechanic<Fight & Json> = {
         const mine = own(es, s, e);
         mine.hits = 0;
         mine.from = e.hp;
-        mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? mine.n;
+        mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? (traitOf(es, e, "echoes") === undefined ? mine.n : 0);
         if (still) mine.n = 1;
       }
       show(es, s);
