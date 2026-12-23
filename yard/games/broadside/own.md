@@ -31,14 +31,19 @@ What every thing is called is in `names.md`. She is a ship in space, and nothing
 Space is empty, and some of it is not: here and there lie blocks of ice and rock, four to twelve cells of it, each for a reason. Every shot and every torpedo ends there. A small ship sent into it stays there, safe from anything that is shot, while she goes on: something can be left behind, or wait for him. Getting in and out costs it half its pace. A great ship goes straight through and breaks it, but her side feels it when she swings into it: that costs 2, past armor. So it shuts one of three ways for two turns, and both captains see which.
 (First a ship in rubble went along with her like any other, and was out of its cover before anybody had shot at it.)
 
+**Each act has a ground of its own** (`ground.mjs`). In act 1 the rubble lies still. **In act 2 it moves:** all of it one space, the same way, at the end of every turn, and the page shows from the first turn which way. Most of it crosses, so what covers one side now covers the other a few turns on. Whoever hides in it is carried along unseen, a torpedo has to be timed, and a small foe before it is moved along. It hurts nobody: at a great ship it breaks.
+(It moves when both great ships have gone and before the bays open. So everything this turn meets it where the page draws it, and a torpedo never leaves a bay into rubble that has just come. Whoever goes along with a great ship lets it pass: carried off, the ships beside her would have been scattered every turn by something nobody ordered.)
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.
 
 - He and she are the same thing with the same rules. Whoever hits, both hit: guns of the two go off at once, ships work at once.
-- **A boarded bay is shut for the rest of the match**, and what lay in it is the boarder's. It takes two turns at the same bay.
+- **A boarded bay is shut for the rest of the match**, with what lay in it. It takes two turns at the same bay.
 - **What stays with a ship of his goes where that one goes, if it can fly.** The others are left behind.
 - **Small ships under the other's bow are crushed.** Flights and whoever is beside him get out of the way.
+- **Guns aim, so a Decoy draws them**: every gun that bears on its side, for as long as it lies as near to him as she does. It is the answer to a full side, and it is gone after that.
+- **Bow against bow is no trade.** Both have rammed, each pays 1, both lie still. At 3 each, 12 hull won it against every lighter captain.
 - A stern without room keeps a swing from happening.
 - More than 26 spaces apart, or after turn 12, he is away: nothing lost, nothing won. Who holds the end of an act does not get away.
 - **Where he can lie in two turns is drawn, and it is true.** Three places by his wheel, and for whoever asks, those he can only reach by an order she would see first.
@@ -52,7 +57,7 @@ At least half of all cards are things that go out and stay.
 - A bay holds one thing: a ship on its way out, a ship coming in, a torpedo or a loaded gun. **A shot at a bay hits what is in it and not her**; an empty bay costs hull. So one launches on the side nobody is aiming at. A bay that was hit, or has fired, is shut for a turn: nothing goes on it.
 - **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps out of her way. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else. A ship that keeps a place works too, on a foe that lies beside it, and it is in that foe's way: so a foe can be boxed in and crushed. When the foe is gone, the ship keeps the place where it is, beside her.
 - **Sent to a free bay, it comes aboard** when the turn ends: whole again, fuel full, and in your hand next turn, on top of the five. The bay is taken for that turn.
-- A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** None is lost for good: that was the third rule on the Frigate and the Destroyer, and a card has two at most (the owner, 23 December: one sentence on the card where that can be done).
+- A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** None is lost for good: that was the third rule on the Frigate and the Destroyer, and a card has two at most, a part as well (the owner, 23 December: one sentence on the card where that can be done). What a part takes goes before what makes it useful in any deck.
 - Fighters and Bombers have fuel for so many turns. Not aboard when it is gone, they are lost.
 - **Five ships out at most.** Parts change that.
 - **Torpedoes** leave straight out from their bay when the turn ends, run so many spaces a turn, and hit the first thing in their way, yours too. Where and when each arrives stands on the board. Whoever lies right before a bay, yours or theirs, keeps a torpedo or a mine in it, and a ship of yours keeps a gun from firing: so torpedoes are for what is further off, and guns for what lies beside her.

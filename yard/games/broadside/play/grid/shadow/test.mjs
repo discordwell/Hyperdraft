@@ -99,7 +99,7 @@ test('a match: what the page says End turn will do is what it does, to both grea
   plays(2 * MATCHES.length + 16, (s, v) => {
     const cells = [...v.me.cells, ...v.him.cells, ...v.foes.flatMap((f) => f.cells), ...v.ships.filter((p) => p.bay === null).map((p) => p.cell)].map(String); assert.equal(new Set(cells).size, cells.length, `turn ${v.turn}: somebody lies on somebody: ${JSON.stringify(v.ships.map((p) => [p.id, p.kind, p.cell]))}`)
   }, (s, v, next, events) => {
-    turns++; const w = rules.see(next), at = (list, id) => list.find((q) => q.id === id), gone = (id) => events.find((e) => e.t === 'gone' && e.id === id)?.why ?? null, lost = (id) => events.reduce((n, e) => n + (e.t === 'hit' && e.to === id ? e.dmg : 0) + (e.t === 'ram' ? (e.by === 'both' || e.to === id ? e.dmg : e.cost) : 0), 0)
+    turns++; const w = rules.see(next), at = (list, id) => list.find((q) => q.id === id), gone = (id) => events.find((e) => e.t === 'gone' && e.id === id)?.why ?? null, lost = (id) => events.reduce((n, e) => n + (e.t === 'hit' && e.to === id ? e.dmg : 0) + (e.t === 'ram' ? (e.to === id || (e.by === 'both' && id === 'me') ? e.dmg : e.cost) : 0), 0)
     if (next.over !== 'lost') for (const p of v.ships) { assert.deepEqual(at(w.ships, p.id)?.cell ?? null, p.next, `${p.kind}: next`); assert.equal(gone(p.id) === 'destroyed' ? 'lost' : gone(p.id), p.ends, `${p.kind}: ends`); if (p.ends === 'crushed') crushed++ }
     for (const id of ['me', 'him']) { assert.equal(Math.max(0, v[id].hull - lost(id)), w[id].hull, `${id}: hull`); if (next.over !== 'lost') for (const [side, a] of Object.entries(v[id].armor)) assert.equal(events.reduce((n, e) => n + (e.t === 'hit' && e.to === id && e.side === side ? e.n : 0), 0), a.reached, `${id}: ${side}`) }
     for (const id of ['me', 'him']) if (next.over !== 'lost') assert.deepEqual(w[id].cells, v[id].then.cells, `${id}: then`)
@@ -141,4 +141,17 @@ test('orders thought out with another deal than the one that lies there are give
   const s = rules.step(rules.start(1, MATCHES[0], 'hard', { deck: ['scramble2', 'fighters', 'guard', 'gun', 'gun', 'gun', 'gun'] }), 'his:').state, uid = 's.0'
   Object.assign(s, { hand: [{ uid, id: 'scramble2' }], deck: ['guard', 'fighters'], pile: [] }); const [fighters, guard] = G.marksOf(s, 'scramble2').length ? [s.next, s.next + 1] : assert.fail('nothing to scramble'), n = `${s.turn}.s`
   assert.deepEqual(G.real(s, [`card:${uid}:me`, `card:${n}${guard}:2`, `card:${n}${fighters}:2`]), [`card:${uid}:me`, `card:${n}${guard}:2`])
+})
+
+test('a flight whose way home closes is told while it can still come home, and to where; and when it cannot, no bay is named', () => { // a fresh player, 2026-12-23: "Send it to an open bay now, or it is lost" came when no bay was in reach any more, and cost them the card
+  const home = (s) => rules.legal(s).some((k) => /^send:s\d+:b/.test(k.key)), end = (s) => rules.step(s, 'end').state, met = { bays: 0, nearer: 0, late: 0, quiet: 0 }
+  for (const fuel of [1, 2]) for (const by of [0, 1]) for (let x = 1; x < 17; x += 3) for (let y = 0; y < 17; y += 2) {
+    const s = board([['chaser', 16, 16, 0, { held: 3 }]], { ships: [['fighters', x, y, { fuel }]], helm: by ? { by, in: 1 } : null }); s.ships[0].on = 'here'; if (!rules.see(s).ships.length || rules.see(s).me.cells.some((c) => c[0] === x && c[1] === y)) continue
+    const [q] = rules.homeward(s), id = rules.see(s).ships[0].id
+    if (!q) { met.quiet++; assert.ok(home(end(s)), `${x},${y}, fuel ${fuel}: nothing is said, and next turn it cannot come home`) }
+    else if (q.bays.length) { met.bays++; assert.ok(!end(s).ships.length || !home(end(s))); for (const b of q.bays) assert.ok(end(rules.step(s, `send:${id}:b${b}`).state).hand.some((c) => c.id === 'fighters'), `${x},${y}: sent to bay ${b} it is not aboard`) }
+    else if (q.nearer.length) { met.nearer++; assert.ok(!home(s)); for (const c of q.nearer) assert.ok(home(end(rules.step(s, `send:${id}:c${c}`).state)), `${x},${y}: sent to ${c} it cannot come home next turn`) }
+    else { met.late++; assert.ok(!home(s)) }
+  }
+  assert.ok(Object.values(met).every((n) => n > 3), JSON.stringify(met))
 })

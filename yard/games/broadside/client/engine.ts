@@ -101,7 +101,8 @@ export const engine: Engine<Shape> = {
   marks: (log, _before, after) =>
     said(log).flatMap((e): RunMark[] => {
       if (e.e === "begun") return [{ t: "fight", id: e.id, name: fightName(e.id), hp: after.hull }];
-      return e.e === "fought" ? [{ t: "fought", result: e.won ? "won" : "lost", hp: e.left, turns: e.turns }] : [];
+      // A captain who got away is neither won nor lost, and a mark has no word for him: without one the reader of the runs says that the fight was left.
+      return e.e === "fought" && !e.away ? [{ t: "fought", result: e.won ? "won" : "lost", hp: e.left, turns: e.turns }] : [];
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
   profiles: { fresh: {}, parse: () => ({}), started: (p) => p, afterRun: (p) => p },

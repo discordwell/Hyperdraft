@@ -9,14 +9,14 @@
 .phone .tag.chip{gap:3px;padding:2px 3px;font-size:10px}.phone .tag.chip b{font-size:12px;padding:1px 4px}.phone .tag.needs b{min-width:21px;height:21px;line-height:21px;font-size:15px}.phone .tag.needs span{font-size:11px}.phone .tag.needs.soon span{font-size:14px}.phone .tag.needs.crushed span{font-size:18px}.phone .tag.needs.up{translate:0 -24px}.phone .tag.needs.down{translate:0 24px}.phone .tag.needs.over{translate:0 -25px}.phone .tag.needs.east{translate:calc(50% + 14px) 0}.phone .tag.needs.west{translate:calc(-50% - 14px) 0}.phone .tag.fullside{font-size:10px}.phone .tag.wake{font-size:10px}.phone .tag.chip i{font-size:10px}.phone .tag.chip b{font-size:14px;padding:0 2px}
 .tag.needs u{display:none;text-decoration:none;font:600 15px/1 Barlow;color:#cfe0ff;text-shadow:0 0 5px #000,0 0 2px #000;align-items:center;gap:5px}.tag.needs[data-rim]{flex-direction:row}.tag.needs[data-rim] u{display:flex}.tag.needs[data-rim] span:empty{display:none}.tag.needs.low.down{translate:calc(50% + 30px) 0}
 .tag.needs[data-rim] u::after{content:'';border:7px solid transparent;border-left:12px solid var(--his);border-right:0;rotate:var(--to)}.tb .tag.needs[data-rim=right]{translate:-50% 0}.tb .tag.needs[data-rim=left]{translate:50% 0}.tb .tag.needs:is([data-rim=top],[data-rim=bottom]){translate:0 0}.tb .tag.needs.low.down{translate:calc(50% + 30px) 0}
-.tb.phone .tag.needs u{font-size:12px}.tb.phone .tb-way:not(.stands){display:none}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
+.tb.phone .tag.needs u{font-size:12px}.tb.phone .tb-way{display:none}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
 .tag.runs{font:600 16px/1.15 Barlow;color:#fff;text-align:center;text-shadow:0 0 5px #000,0 0 2px #000;translate:0 -34px}.tag.runs.none{color:#cfe0ff}.phone .tag.runs{font-size:12px;translate:0 -22px}
 .tag s{text-decoration:none}.phone .tag s{display:none}.phone .tag.chip em{font-size:9.5px;padding:1px 2px}.phone .tag.chip.out em{display:none}
 .tb canvas{transition:filter .5s}.tb.dark canvas{filter:brightness(.5) saturate(.75)}
 .tag.needs.falls b{border-color:#ff5a6b;color:#ffd3d8}.tag.needs.falls:not(.there){opacity:.75}.tag.needs.falls.there b{background:#ff5a6b;border-style:solid;color:#fff}
 .phone .tag.needs em{font-size:10.5px}.tag.needs i{font-style:normal}.tag.needs[data-rim]:not(.lost,.soon) span{display:none}
 .tb.wins .tb-first{display:none}
-.tb-way:not(.stands){margin-left:-8px;padding:6px 8px 4px;border-radius:7px;background:#0b1424c7}
+.tb-way{margin-left:-8px;padding:6px 8px 4px;border-radius:7px;background:#0b1424c7}
 .phone .tb-hand:has(.card:nth-child(6)){left:8px} /* Both Watches: seven cards on a phone, and the Hook's last word was cut off */
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
@@ -40,10 +40,13 @@
 .tag.needs i{font:inherit;margin:0}
 .tag.soon{font:600 13px/1 Barlow;color:#ffc2ca;padding:3px 5px;border-radius:5px;background:#0b1424c9;border:1.5px dashed #ff5a78;white-space:nowrap}.tag.soon b{font:700 19px/1 "Barlow Condensed";color:#ff8b9b}.phone .tag.soon{font-size:0;padding:1px 3px}.phone .tag.soon b{font-size:14px}
 .tb:not(.phone) .tb-end{height:96px;align-content:center}.phone .tb .tb-end,.tb.phone .tb-end{height:58px;align-content:center} /* Undo stands on it and stays where it is, whatever End turn says (a stranger, 2026-12-23: three presses undid two things) */
-.tag.whynot{white-space:nowrap}
+.tag.armorword{padding:6px 10px;border-radius:5px;background:#0b1424e8;border:1px solid var(--his);color:#fff;font:600 15px/1.2 Barlow;z-index:3;white-space:normal;width:max-content;max-width:290px}.phone .tag.armorword{font-size:12px;padding:4px 7px;max-width:216px}
+.tag.needs q{quotes:none;position:absolute;left:0;top:calc(100% + 5px);display:flex;gap:3px}.tag.needs.up q{top:auto;bottom:calc(100% + 5px)}.tag.needs q s{width:9px;height:15px;border-radius:2px;background:var(--his);box-shadow:0 0 0 1px #0b1424}.tag.needs q s[style]{animation:refill .3s backwards}@keyframes refill{from{background:#3a1216;scale:.55}60%{background:#fff;scale:1.25}}.phone .tag.needs q s{width:6px;height:10px}
+.tag.whynot{white-space:nowrap;z-index:5}.tag.whynot.here{margin-top:-26px}.phone .tag.whynot.here{margin-top:-46px}
 .tag.needs.comes b{box-shadow:none;border-color:var(--his)!important;color:#ffd9d6}.tag.chip.his{background:#2a0a0deb}.tag.hit{background:var(--harm);color:#fff}
 .tag.chip em{display:block;font:600 11px/1 Barlow!important;color:#ffd48a;padding:1px 0 0!important;white-space:nowrap}.phone .tag.chip em{font-size:8.5px!important}.tag.own em.crush{color:#fff}
 .phone .card.up p{font-size:12px!important}
 .card .all{display:none}.tb-hand .card:is(:hover,.up):has(.all) .brief{display:none}.tb-hand .card:is(:hover,.up) .all{display:block;font-size:14px;line-height:1.18}.tb:not(.phone) .tb-hand .card:is(:hover,.up):has(.all){max-height:330px}.phone .tb-hand .card.up .all{font-size:12px;line-height:1.1}.phone .tb-hand .card:hover:not(.up) .brief{display:block}.phone .tb-hand .card:hover:not(.up) .all{display:none} /* a finger does not hover */
 .tb-hand button.piles{cursor:pointer;background:#14203a;border:1px solid #4a5b78}.tb-hand button.piles:hover{border-color:#dfe9f7}.tb:not(.phone) .tb-hand button.piles{white-space:normal;max-width:134px}.phone .tb-hand button.piles{display:flex;gap:9px;align-items:center;position:fixed;left:334px;top:4px;height:30px;box-sizing:border-box;padding:0 9px} /* on the phone it stands in the top bar, where nothing lies under it */
 .tb-ghost[data-to]:not([data-to=''])::before{content:attr(data-to);position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font:600 14px/1 Barlow;color:#14203a;background:#fff;border-radius:5px;padding:6px 9px;z-index:1}
+.tb:not(.phone):has(.tb-hand .card:is(:hover,.up)) .tb-first,.phone .tb:has(.tb-hand .card.up) .tb-first,.tb.phone:has(.tb-hand .card.up) .tb-first{visibility:hidden} /* a card that is looked at stands over the line */

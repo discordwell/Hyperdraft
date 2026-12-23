@@ -1,6 +1,6 @@
 /// <reference path="../play.d.ts" />
 // The game's own two players, for the harness: a state of a run in, the next key out.
-// `looks` fights three turns ahead and takes what lies there, like a newcomer. `knows` fights the same and builds one of the plans of play/grid/players/plans.mjs.
+// `looks` fights three turns ahead and takes what lies there, like a newcomer. `knows` fights the same and chooses at the stops by what each card and part was worth in matches (VALUES of play/grid/players/plans.mjs).
 import { fight, run } from "../content/index.ts";
 import { player } from "../play/grid/players/who.mjs";
 import type { Run } from "../play/run/road.mjs";
@@ -12,8 +12,8 @@ const pilot = (plan: string) => (_seed: number) => {
   const plays = player("looks");
   let keys: string[] = [];
   return (s: Run): string => {
-    if (keys.length === 0) keys = s.place === "fight" && s.fight !== null ? (s.fight.waits ? ["his"] : [...plays(s.fight), "end"]) : [...sails.keys(s)];
+    if (keys.length === 0) keys = s.place === "fight" && s.fight !== null ? (s.fight["waits"] ? ["his"] : [...plays(s.fight), "end"]) : [...sails.keys(s)];
     return keys.shift()!;
   };
 };
-export const pilots = { looks: pilot("any"), knows: pilot("knows") };
+export const pilots = { looks: pilot("any"), knows: pilot("best") };

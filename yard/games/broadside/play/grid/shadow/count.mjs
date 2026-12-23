@@ -1,6 +1,7 @@
 // Whole fights and whole runs of the game, played by the players of ../players/, over several threads. What it found: COUNTS.md, newest first.
 //   node grid/shadow/count.mjs fights [who=looks,park] [fight=channel,old] [act=1] [deck=first] [seeds=8]     what each fight costs her of 12 with this deck, how long it lasts, and how whoever is gone went
 //   node grid/shadow/count.mjs values [seeds=3000]     what every card and every part is worth to her in a match, in hull: decks by lot, all of them weighed at once
+//   node grid/shadow/count.mjs weigh of=<out of values>     the same from what a count has written so far
 //   node grid/shadow/count.mjs hulls decks=<out of runs> [fight=] [hull=-2,0,2] [seeds=]    every captain a little lighter and heavier (tuning.mjs), against decks that runs had when they met one: the same decks and seeds for each hull
 //   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
@@ -47,7 +48,7 @@ export function fight(s, who, how, tell = null) {
       const kinds = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card ?? p.kind])), size = new Map(s.foes.map((f) => [G.fid(f), FOES[f.kind].size])), hits = {}, { state, events } = R.step(s, key)
       for (const p of state.ships ?? []) kinds.set(`s${p.id}`, p.card ?? p.kind)
       for (const e of events) {
-        if (['hit', 'ram', 'work', 'taken', 'brings', 'crash'].includes(e.t) || (e.t === 'gone' && e.why === 'destroyed')) met = true
+        if (['hit', 'ram', 'work', 'taken', 'crash'].includes(e.t) || (e.t === 'gone' && e.why === 'destroyed')) met = true
         if (['go', 'shot'].includes(e.t)) stirred.add(e.id); if (tell && (e.t === 'gone' || (e.t === 'hit' && (e.dmg || e.to === 'me')))) tell.push(`     ${e.t === 'gone' ? `${size.has(e.id) ? s.foes.find((f) => G.fid(f) === e.id).kind : kinds.get(e.id) ?? 'a torpedo'}: ${e.why}` : `${e.to === 'me' ? 'she' : 'a foe'} is hit by ${e.by}: ${e.n ?? e.dmg}`}`)
         if (e.t === 'work' && kinds.has(e.id)) take(did, kinds.get(e.id))
         if (e.t === 'hit' && e.to !== 'me' && e.n) { const w = WAY(e.by, kinds); ((hits[e.to] ??= {})[w] = (hits[e.to][w] ?? 0) + e.n); if (CARDS[e.by]) take(did, e.by); else if (e.by === 'torpedo') take(did, 'torpedo') }
@@ -66,7 +67,7 @@ const slim = ({ state, ...r }) => r
 
 const JOBS = {
   fight: ({ who, how, lineup, deck, parts = [], lights, of, at, act, seed }) => slim(fight(R.start(seed, lineup, 'hard', { deck, parts, lights, of, at, act }), who, how)),
-  pair({ tell, ...j }) { const out = tell ? [`${tell}:`] : null, r = fight(R.start(j.seed, j.lineup, 'hard', { deck: j.deck, parts: j.parts, act: j.act, at: j.at }), j.who, j.how, out); return { won: r.won, cost: r.before - r.left, turns: r.turns, still: r.still, same: again([r]), tell: out?.join('\n') } },
+  pair({ tell, ...j }) { const out = tell ? [`${tell}:`] : null, r = fight(R.start(j.seed, j.lineup, 'hard', { deck: j.deck, parts: j.parts, taken: j.taken, act: j.act, at: j.at }), j.who, j.how, out); return { won: r.won, cost: r.before - r.left, turns: r.turns, still: r.still, same: again([r]), tell: out?.join('\n') } },
   /** A match: she in her chair, he in his, each with a deck, a temper and so far to look. What each turn did is kept, and what he did that nobody should do. */
   match({ lineup, seed, deck, parts = [], she, he, far }) {
     let s = R.start(seed, lineup, 'hard', { deck, parts }); const acts = [], fool = {}, ms = [], had = s.lights
@@ -84,12 +85,25 @@ const JOBS = {
     return { seed, plan, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
 }
+export const pair = JOBS.pair
 answers((j) => JOBS[j.job](j))
 
 // ------------------------------------------------ what is printed
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), pc = (a, b) => Math.round((100 * a) / (b || 1)), f1 = (n) => n.toFixed(1), cost = (r) => r.before - r.left
 /** The inverse of a square of numbers, by elimination. */
 const inverse = (M) => { const n = M.length, a = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, k) => (i === k ? 1 : 0))]); for (let c = 0; c < n; c++) { let p = c; for (let r = c; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r; [a[c], a[p]] = [a[p], a[c]]; const d = a[c][c]; for (let k = 0; k < 2 * n; k++) a[c][k] /= d; for (let r = 0; r < n; r++) if (r !== c && a[r][c]) { const q = a[r][c]; for (let k = c; k < 2 * n; k++) a[r][k] -= q * a[c][k] } } return a.map((r) => r.slice(n)) }
+/** What is left of her after a match (4 less when she is lost), laid out over the captain, every part and every card in her deck at once. A card and its refitted self share one worth, and what refitting adds is a second one, held nearer to nothing: so each learns from the other. */
+function weigh(rows, parts) {
+  const cards = [...new Set(rows.flatMap((j) => j.deck.map(base)))], names = [...new Set(rows.map((j) => j.lineup)), ...parts, ...cards, ...cards.map((c) => `${c}2`)], at = new Map(names.map((k, i) => [k, i])), n = names.length
+  const hold = (k) => (k.includes('.') ? 0.01 : at.get(k) >= n - cards.length ? 20 : 8), A = names.map((k, i) => names.map((_, q) => (i === q ? hold(k) : 0))), y = names.map(() => 0)
+  const xs = rows.map((j) => { const x = new Map([[at.get(j.lineup), 1]]), add = (k) => x.set(at.get(k), (x.get(at.get(k)) ?? 0) + 1); for (const p of j.parts) add(p); for (const c of j.deck) { add(base(c)); if (base(c) !== c) add(`${base(c)}2`) } return { x: [...x], v: j.left - (j.won ? 0 : 4) } })
+  for (const { x, v } of xs) for (const [i, a] of x) { y[i] += a * v; for (const [k, b] of x) A[i][k] += a * b }
+  const inv = inverse(A), beta = inv.map((q) => q.reduce((s, a, i) => s + a * y[i], 0)), left = xs.reduce((s, { x, v }) => s + (v - x.reduce((q, [i, a]) => q + a * beta[i], 0)) ** 2, 0) / rows.length
+  const all = [...parts.map((k) => [k, beta[at.get(k)], k]), ...cards.map((k) => [k, beta[at.get(k)], k]), ...cards.filter((c) => CARDS[`${c}2`]).map((k) => [`${k}2`, beta[at.get(k)] + beta[at.get(`${k}2`)], k])].sort((a, b) => b[1] - a[1]), off = (k) => Math.sqrt(left * inv[at.get(k)][at.get(k)])
+  console.log(`${rows.length} matches, ${pc(rows.filter((j) => j.won).length, rows.length)} of 100 won or left. What one more was worth, in hull a match, and how far off that may be:`); for (const [name, l] of [['parts', all.filter(([k]) => parts.includes(k))], ['cards', all.filter(([k]) => !parts.includes(k))]]) console.log(`${name}: ${l.map(([k, v, q]) => `${k} ${f1(v)} (${f1(off(q))})`).join(', ')}`)
+  console.log(`captains, with the mean deck: ${names.filter((k) => k.includes('.')).map((id) => { const l = rows.filter((j) => j.lineup === id); return `${id.replace('match.', '')} costs ${f1(mean(l.map(cost)))}, lost ${pc(l.filter((j) => !j.won).length, l.length)}` }).join('; ')}`)
+  console.log(JSON.stringify(Object.fromEntries(all.map(([k, v]) => [k, +v.toFixed(2)]))))
+}
 const added = (l, k) => { const o = {}; for (const r of l) for (const q in r[k]) o[q] = (o[q] ?? 0) + r[k][q]; return o }
 /** By which way most of what is gone went, in every won fight: the way a fight was won. */
 const ways = (l) => { const o = {}; for (const r of l) if (r.won) { const w = Object.entries(r.went).filter(([k]) => k !== 'together').sort((a, b) => b[1] - a[1])[0]; if (w) o[w[0]] = (o[w[0]] ?? 0) + 1 } const n = Object.values(o).reduce((a, b) => a + b, 0); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pc(v, n)}`).join(', ') }
@@ -135,11 +149,8 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
       const die = dice(seed, 'values'), { id, act } = die.of(captains), part = (n) => { const at = ids[Math.floor(die() * ids.length)]; return die() < n ? (R.ROAD.refitted ?? R.ROAD.drilled)[at] ?? at : at }
       return { job: 'hull', lineup: id, act, at: 5, seed, hull: HULL[id.split('.').at(-1)], deck: [...start.filter(() => die() < 0.6), ...Array.from({ length: 10 }, () => part(0.5))], parts: parts.filter(() => die() < 0.5) }
     }), out = await go(jobs, 1)
-    const names = [...captains.map((c) => c.id), ...parts, ...new Set(jobs.flatMap((j) => j.deck))], at = new Map(names.map((k, i) => [k, i])), n = names.length, A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, k) => (i === k ? 3 : 0))), y = Array(n).fill(0), rows = jobs.map((j, i) => { const x = new Map([[at.get(j.lineup), 1]]); for (const k of [...j.parts, ...j.deck]) x.set(at.get(k), (x.get(at.get(k)) ?? 0) + 1); return { x: [...x], v: out[i].left - (out[i].won ? 0 : 4) } })
-    for (const { x, v } of rows) for (const [i, a] of x) { y[i] += a * v; for (const [k, b] of x) A[i][k] += a * b }
-    const inv = inverse(A), beta = inv.map((q) => q.reduce((s, a, i) => s + a * y[i], 0)), left = rows.reduce((s, { x, v }) => s + (v - x.reduce((q, [i, a]) => q + a * beta[i], 0)) ** 2, 0) / Math.max(1, rows.length - n)
-    const say = (l) => l.map((k) => ({ k, v: beta[at.get(k)], e: Math.sqrt(left * inv[at.get(k)][at.get(k)]) })).sort((a, b) => b.v - a.v)
-    console.log('In hull a match, and how far that may be off:'); for (const l of [names.slice(captains.length, captains.length + parts.length), names.slice(captains.length + parts.length)]) console.log(say(l).map(({ k, v, e }) => `${k} ${f1(v)} (${f1(e)})`).join(', ')); console.log(JSON.stringify(Object.fromEntries(say(names.slice(captains.length)).map(({ k, v }) => [k, +v.toFixed(2)]))))
+    weigh(jobs.map((j, i) => ({ ...j, ...out[i] })), parts)
+  } else if (what === 'weigh') { weigh(readFileSync(o.of, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), Object.keys(R.ROAD.parts))
   } else if (what === 'hulls') {
     const stood = readFileSync(o.decks, 'utf8').trim().split('\n').flatMap((l) => JSON.parse(l).stops).filter((q) => q.kind !== 'fight' && Array.isArray(q.deck)), by = list(o.hull ?? '-2,0,2'), jobs = []
     for (const [a, F] of R.ROAD.acts.entries()) for (const lineup of [...F.captains, ...F.end].filter((id) => !wants.length || wants.some((w) => id.endsWith(`.${w}`)))) { const end = F.end.includes(lineup), l = stood.filter((q) => q.act === a + 1 && (q.kind === 'end') === end), all = l.length ? l : stood.filter((q) => q.act === a + 1); for (const seed of seeds) { const q = all[(seed * 7919) % all.length]; if (q) for (const h of by) jobs.push({ job: 'hull', lineup, seed, deck: q.deck, parts: q.parts, at: q.at, act: a, hull: Math.max(1, HULL[lineup.split('.').at(-1)] + +h) }) } }
@@ -151,7 +162,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const id of fights) for (const [k, he] of tempers.entries()) say(`${id.replace('match.', '')} ${he ?? ''}`, done.filter(({ j }) => j.lineup === id && j.k === k)); if (fights.length * tempers.length > 1) say('ALL', done)
   } else if (what === 'pairs') {
     const act = +(o.act ?? 1), middle = R.DECKS[`act${act}`] ?? first, plain = o.plain ?? first[0], things = [...Object.keys(R.ROAD.cards).map((id) => ({ id: o.refits && CARDS[`${id}2`] ? `${id}2` : id, what: 'card' })), ...Object.keys(R.ROAD.parts).map((id) => ({ id, what: 'part' }))].filter((q) => !o.cards || list(o.cards).includes(q.id)), part = (id) => things.find((q) => q.id === id)?.what === 'part'
-    const job = (a, b, lineup, seed) => { const two = [a ?? plain, b ?? plain]; return { job: 'pair', who: o.who, how, lineup, act, deck: [...middle, ...two.map((id) => (part(id) ? plain : id))], parts: two.filter(part), seed } }
+    const job = (a, b, lineup, seed) => { const two = [a ?? plain, b ?? plain], taken = two.map((id) => (part(id) ? plain : id)); return { job: 'pair', who: o.who, how, lineup, act, deck: [...middle, ...taken], taken, parts: two.filter(part), seed } }
     await census({ things, job, play: (jobs) => pool(fileURLToPath(import.meta.url), jobs, +o.cores) }, { fights: wants.length ? fights : fights.slice(0, 4), seeds: +(rest.some((q) => q.startsWith('seeds')) ? o.seeds : 1), more: +(o.more ?? 4), top: +(o.top ?? 12) }); console.log(`(${Math.round((Date.now() - t0) / 1000)} s)`)
   } else console.log('fights, runs, cards, pairs or wide: see the first lines of this file')
 }

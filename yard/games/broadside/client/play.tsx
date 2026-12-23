@@ -102,6 +102,12 @@ export function Play({ box }: ViewProps<Shape>) {
     if (drawer === null) frame.current?.contentWindow?.focus();
   }, [drawer]);
 
-  return <iframe ref={frame} title={store.game.words.title} data-region="play" style={whole(box)} />;
+  return (
+    <>
+      {/* The shell stands its Rules button at the top right of a run that is over. There the page has his name and his hull, also in the look back; the menu has the rules. */}
+      <style>{`body[data-page-kind="ending"] [data-region="page-rules"] { display: none; }`}</style>
+      <iframe ref={frame} title={store.game.words.title} data-region="play" style={whole(box)} />
+    </>
+  );
 }
 

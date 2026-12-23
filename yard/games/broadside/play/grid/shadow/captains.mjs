@@ -1,6 +1,6 @@
 // The captains: who sits in the other chair of a match. ../../../duel.md says what a match is, README.md how the rules read this. Data only.
 // Every card and part is hers too, with the same numbers: what one takes after a match comes out of `deck`, and a part off `parts`. So each deck holds something worth taking, and it is what beat her there.
-// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. rubble: the rubble he fights in, ground.mjs.
+// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. rubble, drift: the rubble he fights in and which way it moves, ground.mjs.
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts).
 import { TEMPERS } from '../players/tempers.mjs'
 import { rock } from './ground.mjs'
@@ -38,25 +38,25 @@ export const CAPTAINS = [[
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
-  { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['telegraph'], temper: like('wall', { near: 9, guns: 1, stern: 6, salvo: 2 }), far: 3, at: [14, -8, 3], rubble: [...rock(7, 5), ...rock(12, 4)],
+  { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['telegraph'], temper: like('wall', { near: 9, guns: 1, stern: 6, salvo: 2 }), far: 3, at: [14, -8, 3], rubble: [...rock(10, -6), ...rock(4, -9), ...rock(15, 1)], drift: 'starboard',
     asks: 'He leaves mines behind him. Sweep them, or do not follow.',
     deck: [...n(3, 'mine2', 'corvette'), ...n(2, 'layer2', 'bombers2', 'grapple'), ...n(1, 'frigate', 'torpedo2')] },
-  { id: 'escort', name: 'Close Escort', hull: 13, parts: ['bunkers'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9 }), far: 3, at: [19, -9, 2], rubble: [...rock(6, -5), ...rock(12, 2)],
+  { id: 'escort', name: 'Close Escort', hull: 13, parts: ['bunkers'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9 }), far: 3, at: [19, -9, 2], rubble: [...rock(14, 2), ...rock(6, 6), ...rock(10, -4)], drift: 'port',
     asks: 'He has a few strong ships, mended every turn. Send everything at one of them, the Repair Ship first.',
     deck: [...n(3, 'corvette'), ...n(2, 'corvette2', 'guard', 'gun', 'torpedo'), ...n(1, 'tender', 'guard2', 'long')] },
-  { id: 'range', name: 'Long Range', hull: 12, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 1.4, guns: 3.4 }), far: 3, at: [16, 11, 0], rubble: [...rock(1, 5), ...rock(8, 6)],
+  { id: 'range', name: 'Long Range', hull: 12, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 1.4, guns: 3.4 }), far: 3, at: [16, 11, 0], rubble: [...rock(1, 5), ...rock(6, 6), ...rock(11, 5)], drift: 'along',
     asks: 'His guns reach eight spaces on two sides. His bow and his stern have none.',
     deck: [...n(2, 'long', 'long2', 'gun2'), ...n(2, 'grapple', 'corvette', 'decoy'), ...n(1, 'tug', 'guard', 'ahead')] },
-  { id: 'boarder', name: 'Boarder', hull: 13, parts: ['bowTugs'], temper: like('ram', { near: 3, pull: 1.4, ram: 10, ships: 1.3, care: 9 }), far: 3, at: [22, 7, 2], rubble: [...rock(7, 3), ...rock(6, -6)],
+  { id: 'boarder', name: 'Boarder', hull: 13, parts: ['bowTugs'], temper: like('ram', { near: 3, pull: 1.4, ram: 10, ships: 1.3, care: 9 }), far: 3, at: [22, 7, 2], rubble: [...rock(12, 3), ...rock(9, -5), ...rock(17, -2)], drift: 'toward',
     asks: 'A bay he takes is his for the match. Keep something beside every bay he can get to.',
     deck: [...n(3, 'boat'), ...n(2, 'boat2', 'grapple', 'fighters', 'corvette'), ...n(1, 'drones2', 'grapple2', 'aboard', 'gun')] },
-  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult'], temper: like('hangar', { near: 10, pull: 1.6, hunt: 1.4 }), far: 3, at: [18, 10, 2], rubble: [...rock(7, 3), ...rock(13, -4)],
+  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult'], temper: like('hangar', { near: 10, pull: 1.6, hunt: 1.4 }), far: 3, at: [18, 10, 2], rubble: [...rock(12, -4), ...rock(5, -8), ...rock(9, 4)], drift: 'starboard',
     asks: 'His Flights are home every second turn and out again in the same breath: hit the bays while they lie in them.',
     deck: [...n(3, 'fighters', 'bombers'), ...n(2, 'aboard', 'scramble2'), ...n(1, 'fighters2', 'again', 'guard', 'corvette')] },
-  { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9 }), far: 3, at: [24, 6, 2], rubble: [...rock(8, -5), ...rock(14, 4)],
+  { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9 }), far: 3, at: [24, 6, 2], rubble: [...rock(15, 1), ...rock(9, 5), ...rock(4, 8)], drift: 'port',
     asks: 'A Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him.',
     deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
-  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(13, -5)], stays: 1, last: LAST,
+  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST,
     asks: 'Everything arrives in one turn, on one side. Turn your bow to it, or empty his bays before.',
     deck: [...n(3, 'torpedo2'), ...n(2, 'slow2', 'rerun', 'spread2', 'bombers2', 'corvette2'), ...n(1, 'guard2', 'destroyer', 'decoy2')] },
 ], [
