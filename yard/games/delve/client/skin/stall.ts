@@ -3,7 +3,8 @@
 // (stall.tsx, phone/views.tsx); the ground under it is the act's own.
 
 import { INK as I, tone } from "../skin.tsx";
-import { Raster, noise, type Grain } from "./voxels.ts";
+import { HUNG, MINDER } from "./stall-things.ts";
+import { Raster, noise, type Grain, type Lives } from "./voxels.ts";
 
 /** The cart in a picture, in its cells from the left and up from the foot. */
 export type CartAt = {
@@ -87,6 +88,18 @@ function hung(put: Put, x: number, y: number, z: number, lit: boolean) {
 /** Where the cart's lamp hangs. */
 export const lampOf = (at: CartAt) => ({ x: at.to+9, y: at.hem-11 });
 
+/** How far a wheel of the cart reaches from its hub; under `WHEEL` it stands on legs. */
+const wheelOf = ({ from, to, shelves, board, ground }: CartAt): number => Math.min(Math.round((shelves.at(-1)!-board-1-ground)/2), Math.floor((to-from-HONESTY.w-14)/4));
+
+/** Where things hang under the cart's bed, clear of its wheels and of the box, each by its hook, and where whoever minds the stall lies before it, by his left foot; none where there is no room. */
+export function underCart(at: CartAt): { readonly hooks: readonly { readonly x: number; readonly y: number }[]; readonly lies: { readonly x: number; readonly y: number } | null } {
+  const box = boxUnder(at), size = wheelOf(at), y = at.shelves.at(-1)!-at.board-5, low = Math.max(0, at.ground-MINDER.low);
+  if (box === null || size < WHEEL) return { hooks: [], lies: null };
+  const gaps = [[at.from+2*size+3, box.x-3], [box.x+HONESTY.w-1, at.to-2*size-3]] as const;
+  const hooks = gaps.flatMap(([a, b]) => { const n = Math.min(HUNG.most, Math.floor((b-a)/HUNG.room)); return Array.from({ length: n }, (_, i) => ({ x: Math.round(a+(i+.5)*(b-a)/n), y })); });
+  return { hooks: y-at.ground < HUNG.h ? [] : hooks, lies: at.shelves.at(-1)!-at.board-low < MINDER.h ? null : { x: box.x+HONESTY.w+1, y: low } };
+}
+
 /** The cart, over nothing: what of its picture is empty shows what is behind it. */
 export function cart(w: number, h: number, at: CartAt): Raster {
   const r = new Raster(w, h), put = putter(r);
@@ -97,7 +110,7 @@ export function cart(w: number, h: number, at: CartAt): Raster {
   for (let y = bed; y < hem+6; y += 7) put(I.bark, from+2, y, 11, wide-4, Math.min(7, hem+6-y), 2, "grain", -4-(y % 2));
   for (const x of [from, to-3]) put(I.wood, x, bed, 0, 3, hem-bed+8, 3, "grain", -2);
   // Its bed, the wheels it stands on, and the shafts it is pulled by.
-  const size = Math.min(Math.round((under+4-ground)/2), Math.floor((wide-HONESTY.w-14)/4));
+  const size = wheelOf(at);
   put(I.oak, from-1, under, 1, wide+2, 5, 11, "grain", -3);
   if (size < WHEEL) for (const x of [from+6, to-10]) put(I.oak, x, ground, 0, 5, under-ground, 6, "grain", -3);
   else {
@@ -121,6 +134,12 @@ export function cart(w: number, h: number, at: CartAt): Raster {
   }
   hung(put, lamp.x, lamp.y, -4, true);
   r.lives("lamp", lamp.x-2, lamp.y-3, -4, 5, 7, 4);
+  // What stirs of it while she looks (lives.ts): its lamp's light on the boards and the cloth, a moth round the lamp, the cloth, and what of it is metal.
+  const round = (what: Lives["what"], x: number, y: number, across: number, high: number, open?: Lives["open"]) => void r.living.push({ what, x: Math.round(x-across/2), y: Math.round(h-1-y-high/2), w: across, h: high, ...(open && { open }) });
+  round("breath", lamp.x-2, lamp.y-2, Math.round(wide*1.3), Math.round(wide*.9), (a, b) => r.pixels[b*w+a] !== "");
+  round("moth", lamp.x-1, lamp.y-2, 30, 26);
+  r.lives("cloth", from-4, hem-2, -7, wide+8, roof-hem+2, 2);
+  if (box !== null) round("glint", box.x+8, box.y+box.tall+12, 1, 1);
   return r;
 }
 

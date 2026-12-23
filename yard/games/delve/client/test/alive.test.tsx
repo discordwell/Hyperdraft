@@ -2,8 +2,9 @@
 // flicker, each in its own time. Smoke climbs in cubes, stars go out and come back, a tuft bends.").
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STEP, aliveIn, live } from "../skin/alive.ts";
+import { aliveIn, live } from "../skin/alive.ts";
 import { bunkhouse } from "../skin/bunkhouse.ts";
+import { STEP } from "../skin/lives.ts";
 import { room } from "../skin/land.ts";
 import type { Lives, Raster } from "../skin/voxels.ts";
 import { entrance, garden, roadside } from "../skin/world.ts";
