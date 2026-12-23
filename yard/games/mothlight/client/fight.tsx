@@ -32,9 +32,11 @@ import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Burnt } from "./burnt.tsx";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
+import { paceOf } from "./pace.ts";
+import { Played } from "./flight.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
-import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
+import { Loss, Mouth, outcomeOf, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -186,13 +188,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const lock = lockOn(m, h.uid);
     return { uid: h.uid, face: faceOf(h), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
   });
-  const lost = lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
+  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
   });
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
         middle={<span>{enc.case.name}</span>}
@@ -224,13 +226,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
+            <Mouth at={f} marks={plate.statuses} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
       })}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}
-      {dress === null && <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}
+      {dress === null && <div aria-hidden="true" data-shade="" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}
       <div
         data-region="band"
         style={
@@ -261,6 +264,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
+      <Played played={m.played} o={o} stands={new Map(cards.map((c, i) => [c.uid, { x: l.hand.x + spots[i]!.x, y: l.hand.y + spots[i]!.y, w: spots[i]!.w, h: spots[i]!.h }]))} lamp={{ x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
       <Hand
         cards={cards}

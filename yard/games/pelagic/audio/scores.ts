@@ -5,8 +5,9 @@
 // one that does not answer. The Sparks is black and alive, small lights that ring and are answered. The Bottom is wide
 // and nearly empty, a wind through ribs, bones that knock, a chimney breathing somewhere off to one side.
 //
-// A fight's bed is the same water with a pulse in it. A boss's is his own: Broadbill all speed and blade, Auntie Glim a
-// lullaby over an open mouth, Carmine a slow court dance with his pack flashing round it.
+// A fight's bed is the same water with a pulse in it. A boss's is his own: Broadbill all speed and blade, Gloves a
+// slow waltz that goes round and round her with three quick ones behind it, Auntie Glim a lullaby over an open mouth, Mother Holdfast eight voices that come in one after another and none of them ever lets go,
+// Carmine a slow court dance with his pack flashing round it.
 //
 // All of it stands on D and keeps to D F G A C where a tune can be heard, the notes the sounds of the fight climb by
 // (patches.ts), so nothing she does is out of tune with the sea. A calm bed holds its tune back for its first 45 seconds:
@@ -203,6 +204,87 @@ function broadbill(t: Tape): void {
   }
 }
 
+/** Something heavy goes round her once in `dur`: past in front from left to right, near and bright, and back behind her, dull. */
+function round(t: Tape, at: number, dur: number, amp: number): void {
+  const n = 14;
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    const near = 0.5 + 0.5 * Math.sin(a);
+    t.water({ at: at + (i / n) * dur, dur: (dur / n) * 2.1, amp: amp * (0.25 + 0.75 * near), rise: dur / n, fall: dur / n, q: 1.1, centre: () => 210 + 420 * near ** 2, pan: -0.95 * Math.cos(a), dry: 0.3 + 0.7 * near, send: 0.7 - 0.4 * near });
+  }
+}
+
+function gloves(t: Tape): void {
+  sea(t, { weight: 0.0138, current: 0.0098, low: 290, light: 0.0022 });
+  const beat1 = 60 / 80;
+  const bar = beat1 * 3;
+  const B = (n: number): number => 1.2 + n * bar;
+  const bars = Math.floor((t.seconds - 5) / bar);
+  /** Where there is blood in the water, and where they have done with it. */
+  const [red, done] = [36, 56];
+  const roots = [0, 0, -4, -4, -2, -2, 0, 0, 3, 3, -4, -4, -7, -5, 0, 0];
+  // His tune, in good manners: up to a note, a small bow over it, and down. Eight bars of it, [semitones over D, beats].
+  const tune: readonly (readonly [number, number])[] = [[0, 2], [3, 1], [7, 2], [5, 1], [8, 2], [7, 1], [3, 3], [5, 2], [7, 1], [10, 2], [7, 1], [5, 2], [1, 1], [0, 3]];
+  const plays = (from: number, amp: number, o: { readonly up?: number; readonly near: number; readonly pan: number; readonly till?: number }): void => {
+    let at = B(from);
+    for (const [i, [st, beats]] of tune.entries()) {
+      if (i >= (o.till ?? tune.length)) return;
+      const dur = beats * beat1;
+      const f = D(st + (o.up ?? 0));
+      // Reeds, the odd partials alone: a hollow, courteous voice. A small grace from under each long note.
+      t.tone({ at: at - 0.03, dur: dur + 0.24, amp, f: beats > 1 ? f * 2 ** (-1 / 12) : f, to: f, rise: 0.09, fall: 0.3, partials: [[1, 1], [3, 0.42], [5, 0.2], [7, 0.09]], cut: () => 500 + 900 * o.near, sway: { rate: 4.8, cents: 9 }, pan: o.pan, dry: 0.25 + 0.6 * o.near, send: 0.75 - 0.3 * o.near });
+      at += dur;
+    }
+  };
+  // Three times round, each time nearer; in the red it is too near, and at the end it is one a long way down.
+  plays(4, 0.019, { near: 0.15, pan: -0.55 });
+  plays(14, 0.022, { near: 0.5, pan: 0.45 });
+  plays(26, 0.026, { near: 0.9, pan: -0.1 });
+  plays(red + 4, 0.024, { near: 1, pan: -0.25 });
+  plays(red + 4, 0.016, { near: 1, pan: 0.4, up: 13 });
+  plays(red + 12, 0.026, { near: 1, pan: 0, up: 12 });
+  plays(done + 1, 0.024, { near: 0.1, pan: 0.3, up: -12, till: 7 });
+  // The three behind him, each a quick figure of its own that turns on itself. One more has come each time he is round.
+  const pack = [{ from: 8, notes: [12, 15, 14], side: -0.75, off: 0.5 }, { from: 18, notes: [15, 19, 17], side: 0.8, off: 1.5 }, { from: 28, notes: [19, 22, 20], side: 0.15, off: 2.5 }] as const;
+  const flick = (at: number, notes: readonly number[], amp: number, side: number, quick: number): void => {
+    for (const [i, st] of notes.entries()) t.struck({ at: at + i * quick, amp: amp * [0.75, 1, 0.8][i % 3]!, f: D(st), ring: 0.16, partials: [[1, 1, 1], [2.02, 0.4, 0.5], [3.1, 0.18, 0.3]], bend: i % 3 === 2 ? 0.94 : 1.03, soft: 0.002, pan: side * (0.6 + 0.2 * i), send: 0.4 });
+  };
+  for (let b = 0; b < bars; b++) {
+    const at = B(b);
+    const root = roots[b % roots.length]!;
+    const mad = b >= red && b < done;
+    const over = b >= done;
+    if (b >= 1 && !over) {
+      // One, two, three: a low step of his, and two light ones after it.
+      pluck(t, at, D(root - 12), mad ? 0.092 : 0.078, { ring: 0.95, pan: -0.1 });
+      for (const k of [1, 2]) for (const st of [7, 12]) pluck(t, at + k * beat1 + t.between(-0.006, 0.006), D(inKey(root + st)), (mad ? 0.032 : 0.026) * (k === 1 ? 1 : 0.8), { ring: 0.3, pan: k === 1 ? 0.4 : -0.4 });
+    }
+    // He begins again: one low step to a bar, and nothing on it yet.
+    if (b >= done + 4) pluck(t, at, D(root - 12), 0.06, { ring: 0.95, pan: -0.1 });
+    if (b % 4 === 0) round(t, at, bar * 4, mad ? 0.03 : over ? 0.014 : 0.014 + 0.0004 * b);
+    if (b % 4 === 0) chord(t, at, bar * 5.2, over ? [-12, -5] : mad ? [root - 12, root - 5, root + 1] : [root - 12, root - 5, root + 3], over ? 0.014 : 0.018, { partials: DARK, rise: 0.3 });
+    if (!mad) {
+      if (b % 2 === 0) heart(t, at, 0.085);
+      if (!over) for (const [k, p] of pack.entries()) if (b >= p.from && (b + k) % 2 === 0) flick(at + p.off * beat1, p.notes, 0.024, p.side, beat1 / 6);
+      continue;
+    }
+    // Blood: the same waltz with everything in it at once. A heart on every step, the three all the time and never together,
+    // and teeth that shut on one side and on the other.
+    heart(t, at, 0.13, 0.2);
+    for (const k of [1, 2]) beat(t, at + k * beat1, 84, 0.07, k === 1 ? 0.35 : -0.35);
+    for (const p of pack) for (const k of [0, 1, 2]) if (t.rng() < 0.55 + 0.02 * (b - red)) flick(at + (k + (p.off % 1) * 0.66) * beat1, k % 2 === 0 ? p.notes : [...p.notes].reverse(), 0.026, k === 1 ? -p.side : p.side, beat1 / 7);
+    for (const k of [0, 1.5]) if ((b + k * 2) % 2 === 0 || b > red + 11) {
+      const side = t.between(-0.8, 0.8);
+      t.water({ at: at + k * beat1 + 0.28, dur: 0.3, amp: 0.03, rise: 0.2, fall: 0.08, q: 1.3, centre: (s) => 500 + 5200 * s, pan: side, send: 0.3 });
+      for (const [i, f] of [610, 760, 540, 830].entries()) t.struck({ at: at + k * beat1 + 0.55 + i * 0.019, amp: 0.034 * (1 - 0.13 * i), f, ring: 0.05, partials: BONE, soft: 0.0008, pan: side, send: 0.35 });
+    }
+  }
+  // It turns in one bar, and it is over in one breath: the water shut on him.
+  t.water({ at: B(red) - 1.9, dur: 3.6, amp: 0.05, rise: 1.8, fall: 1.7, q: 0.8, centre: (s) => 180 + 1100 * Math.sin((Math.PI * Math.min(s, 3.4)) / 3.4), pan: 0, send: 0.6 });
+  t.water({ at: B(done) - 0.5, dur: 8, amp: 0.034, rise: 0.5, fall: 7.2, q: 0.8, centre: (s) => 1200 - 125 * s, pan: 0, send: 0.7 });
+  bubbles(t, B(done) + 0.4, 18, 280, 0.05, 0.1);
+}
+
 /** A blade through water, from one side to the other, and the ring it leaves. */
 function blade(t: Tape, at: number, side: number, amp: number): void {
   for (let i = 0; i < 6; i++) {
@@ -305,6 +387,66 @@ function glim(t: Tape): void {
   }
   // The light is out, and what is left is the dark leaning in.
   for (const st of [0, 1, 6]) t.tone({ at: B(33), dur: 26, amp: 0.017, f: D(st), rise: 14, fall: 9, partials: REED, cut: (u) => 300 + 900 * u, shake: { rate: 6.1, depth: 0.5 }, pan: st === 0 ? -0.5 : st === 1 ? 0.5 : 0, send: 0.6 });
+}
+
+function holdfast(t: Tape): void {
+  sea(t, { weight: 0.0235, current: 0.0068, low: 180 });
+  const beat1 = 60 / 63;
+  const bar = beat1 * 4;
+  const B = (n: number): number => 1.4 + n * bar;
+  const bars = Math.floor((t.seconds - 6) / bar);
+  /** Where her arms are all round, she squeezes, and where she has let go of all but one. */
+  const [shut, open] = [22, 31];
+  // Eight arms, a voice each. One more comes in every few bars from a step below its note, and stays: what stands at the
+  // end is all of them at once, two of them rubbing. Each is a little to one side of the last, so they come from all round.
+  const arms = [[-12, 0], [-5, 2], [0, 5], [3, 8], [7, 11], [8, 15], [12, 18], [13, 21]] as const;
+  for (const [i, [st, from]] of arms.entries()) {
+    const pan = 0.85 * Math.sin(i * 2.4);
+    // A breath of six bars, laid over the next by two, so no voice is heard to stop.
+    for (let b = from; b < (i === 0 ? bars : open); b += 4) {
+      const last = b + 4 >= (i === 0 ? bars : open);
+      const near = b >= shut && b < open ? 1.45 : 1;
+      t.tone({ at: B(b), dur: bar * (last ? 4.4 : 6), amp: 0.0135 * near * (st > 6 ? 0.62 : 1), f: D(b === from ? st - 1 : st), to: D(st), rise: bar * 1.9, fall: bar * 2, partials: REED.slice(0, 10), cut: (u) => (230 + 26 * i) * near + 260 * near * Math.sin(Math.PI * u), sway: { rate: 3.1 + 0.23 * i, cents: 7 }, alive: 0.5, pan, send: 0.55 });
+    }
+    // It takes hold sucker after sucker, up from the deep of it to its note.
+    for (let k = 0; k < 9; k++) t.struck({ at: B(from) - 0.75 + 0.6 * (k / 9) ** 0.8, amp: 0.03 * (0.5 + k / 14), f: D(st + 12) * (0.62 + 0.38 * (k / 8)), ring: 0.09, partials: [[1, 1, 1], [2.02, 0.25, 0.5]], bend: 0.72, soft: 0.001, pan: pan * (0.3 + 0.7 * (k / 8)), send: 0.45 });
+  }
+  // What she croons to whom she holds: it rocks between two notes, and each time it ends on the one she will not leave.
+  const croon: readonly (readonly [number, number])[] = [[12, 1.5], [15, 0.5], [12, 1.5], [10, 0.5], [12, 1.5], [15, 0.5], [17, 2], [15, 1.5], [12, 0.5], [10, 1.5], [7, 0.5], [12, 4]];
+  for (const [n, amp, slow] of [[4, 0.021, 1], [12, 0.024, 1], [34, 0.021, 1.08]] as const) {
+    let at = B(n);
+    for (const [i, [st, beats]] of croon.entries()) {
+      const dur = beats * beat1 * slow;
+      const from = croon[Math.max(0, i - 1)]![0];
+      // It slides from note to note: she never lifts off one before she has the next.
+      t.tone({ at: at - 0.12, dur: dur + 0.42, amp, f: D(from + (st - from) * 0.55), to: D(st), rise: 0.24, fall: 0.4, partials: DARK, cut: () => 950, sway: { rate: 4.3, cents: 13 }, pan: -0.12, dry: 0.75, send: 0.6 });
+      at += dur;
+    }
+  }
+  // The yellow light in her arms: a warm bell, now and then, until she lets it go.
+  for (const [i, n] of [1, 7, 10, 17, 20].entries()) for (const [k, st] of [15, 22, 24].entries()) t.struck({ at: B(n) + k * beat1 * 0.75, amp: 0.034 * (1 - 0.18 * k), f: D(st + (i === 4 ? 2 : 0)), ring: 2.6, partials: BOX, soft: 0.006, pan: 0.35 - 0.2 * k, dry: 0.6, send: 0.75 });
+  for (let b = 0; b < bars; b++) {
+    const tight = b >= shut && b < open;
+    const at = B(b);
+    // The rock of it, one low and one light, as one rocks a child; it leans in the second time round.
+    if (b >= 1 && !tight) {
+      pluck(t, at, D([-12, -12, -17, -14][b % 4]!), 0.082, { ring: 1.1, pan: -0.2 });
+      pluck(t, at + 1.5 * beat1, D([-5, -5, -9, -7][b % 4]!), 0.045, { ring: 0.7, pan: 0.2 });
+      pluck(t, at + 2 * beat1, D([0, 3, -5, -2][b % 4]!), 0.058, { ring: 0.8, pan: 0.05 });
+      if (b >= 11) pluck(t, at + 3.5 * beat1, D([-5, 0, -9, -7][b % 4]!), 0.04, { ring: 0.5, pan: 0.3 });
+    }
+    // Hers is a slow heart, and under it his, small and quick, who is in one of her arms.
+    heart(t, at, tight ? 0.21 : 0.13, 0.34);
+    if (tight) {
+      heart(t, at + 2 * beat1, 0.17, 0.3);
+      // All of them at once: a pull on every beat, and what it pulls on creaks.
+      for (let k = 0; k < 4; k++) t.water({ at: at + k * beat1 - 0.3, dur: 0.6, amp: 0.03 * (0.7 + 0.05 * (b - shut)), rise: 0.42, fall: 0.17, q: 1.3, centre: (s) => 260 + 900 * s, pan: k % 2 === 0 ? -0.6 : 0.6, send: 0.35 });
+      if (b % 2 === 0) groan(t, at + beat1, 0.034 + 0.002 * (b - shut), b % 4 === 0 ? 0.5 : -0.5);
+    } else if (b >= 2 && b < shut) for (let k = 0; k < 8; k++) if (k % 4 !== 3) t.struck({ at: at + k * beat1 * 0.5, amp: 0.013, f: 330 * (k % 2 === 0 ? 1 : 0.86), ring: 0.05, partials: DRUM, soft: 0.002, pan: 0.6, send: 0.4 });
+  }
+  // They open, and it all goes out of the water but the one she keeps.
+  t.water({ at: B(open) - 0.4, dur: 7, amp: 0.034, rise: 0.5, fall: 6.2, q: 0.8, centre: (s) => 1500 - 170 * s, pan: 0, send: 0.7 });
+  bubbles(t, B(open) + 0.2, 16, 300, 0.05, 0.1);
 }
 
 // ---- Act 3, The Bottom ---------------------------------------------------------------------------------------------------------
@@ -413,4 +555,4 @@ function carmine(t: Tape): void {
 /** The partials of an open throat singing `f`: loud where an "ah" is. */
 const VOWEL = (f: number): readonly Partial1[] => REED.slice(0, 12).map(([m, a]) => [m, a * (0.25 + Math.exp(-(((f * m - 640) / 170) ** 2)) * 1.6 + Math.exp(-(((f * m - 1080) / 200) ** 2)) * 1.1)] as const);
 
-export const SCORES: { readonly [K in BedId]: (t: Tape) => void } = { blue, "blue-fight": blueFight, broadbill, sparks, "sparks-fight": sparksFight, glim, bottom, "bottom-fight": bottomFight, carmine };
+export const SCORES: { readonly [K in BedId]: (t: Tape) => void } = { blue, "blue-fight": blueFight, broadbill, gloves, sparks, "sparks-fight": sparksFight, glim, holdfast, bottom, "bottom-fight": bottomFight, carmine };

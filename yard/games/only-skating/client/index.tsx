@@ -30,6 +30,7 @@ import { gestures } from "./gestures.tsx";
 import { tutorial } from "./guide.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
+import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { sent } from "./sent.ts";
@@ -148,7 +149,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   slice,
-  cues,
+  // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
+  cues: heard(cues),
   stage,
   // The gesture table (gestures.tsx): a card dragged onto the stage or its foe, the line dragged onto a foe to land,
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
@@ -164,7 +166,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
-  // The shell's nine sounds over one track (audio.ts).
+  // Its own sounds over one track (audio.ts).
   audio,
   // What she meets next is fetched behind the page (next.ts).
   nextPictures,

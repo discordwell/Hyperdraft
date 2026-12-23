@@ -65,6 +65,15 @@ describe("her hand", () => {
   });
 });
 
+describe("the inks she is offered", () => {
+  it("name first the card that nothing plays: it gives the same and costs her nothing", () => {
+    // Regression (a player on Hard, 2026-12-22): on turn 1 a Wreckfish she could not pay for yet stood before Silt, and Silt was not in the list.
+    const w = new Water({ hand: ["wreckfish", "wreckfish+", "silt"], deck: [] });
+    const inks = actionNames(observe(w.game, w.state)).map((n) => n.name).filter((n) => n.startsWith("ink with"));
+    expect(inks.slice(0, 3).every((n) => n.includes("Silt"))).toBe(true);
+  });
+});
+
 describe("a turn ends for want of cards", () => {
   it("a trick played this turn is not dealt again in it, whatever draws", () => {
     // Undertow, a Comb Jelly that costs nothing by it and a Nautilus that draws as she joins again: for ever, were it dealt.

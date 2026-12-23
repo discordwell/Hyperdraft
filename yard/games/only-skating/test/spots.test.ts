@@ -48,6 +48,15 @@ describe("The Flyover", () => {
       expect(trickNow(after)!.state, `${n}`).toBe(does ? "done" : "gone");
     }
   });
+  it("measures the line itself, whatever a part adds to every landing", () => {
+    const rich = spotFight("a2-gap", { parts: ["strongbox"], gold: 600 });
+    const price = viewOf(lineFor(rich, 100)).lands[0]!;
+    expect(price.landing.deals).toBeGreaterThan(120);
+    expect(price.landing.trick?.n).toBe(100);
+    expect(viewOf(lineFor(rich, 100)).spot.trick!.note).toBe("100 now");
+    expect(viewOf(lineFor(rich, 121)).lands[0]!.landing.trick).toBeUndefined();
+    expect(viewOf(lineFor(rich, 121)).spot.trick!.note).toBe("121 now: too far");
+  });
   it("ends the fight, and says so, where the landing that does it clears the room", () => {
     const weak = edit(game, lineFor(S, 100), (es) => es.enc.enemies.forEach((e) => (e.hp = 30)));
     const price = viewOf(weak).lands[0]!;

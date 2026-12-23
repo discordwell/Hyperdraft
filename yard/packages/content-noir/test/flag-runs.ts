@@ -159,7 +159,8 @@ export type FlagRuns = {
 
 const routeCases = (l: LeadDef): CaseId[] => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case));
 
-export function flagRuns(content: Content): FlagRuns {
+/** `search` false: every read and write by its site and nothing of what a run reaches, for a check that asks only what is there. */
+export function flagRuns(content: Content, search = true): FlagRuns {
   const cases = Object.values(content.cases);
   const leads = Object.values(content.leads);
   const calendar = calendarFlags(content);
@@ -315,7 +316,7 @@ export function flagRuns(content: Content): FlagRuns {
     memo.set(k, out);
     return out;
   };
-  readLater({ act: content.acts[0].act, phase: "open", flags: new Set(), closed: new Set(), used: new Set() });
+  if (search) readLater({ act: content.acts[0].act, phase: "open", flags: new Set(), closed: new Set(), used: new Set() });
   // Rule 185: a case that reads a calendar flag is seen with it set whenever it is played on or after the flag's day, and
   // the calendar's write is read whenever some case reads its flag.
   for (const r of byCalendar) reads.set(at(r), true);

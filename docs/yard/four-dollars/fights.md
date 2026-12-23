@@ -45,7 +45,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 6. **An elite or a boss who gets up gets up once,** and not at all when the other steps of his scene are done.
 7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
 8. **The calendar adds health, not people.** In a new fight of Act 1 everybody has a quarter more from day 7. In Acts 2 and 3 how much more is one table for the whole act, old cases and new: `packages/content-noir/src/level.ts`, `GROWS`. An extra man would break the counts below.
-9. **On Hard an ordinary case costs the strongest player about 3 health in Act 1, 7 to 8 in Act 2 and 8 in Act 3,** a hard case about 7, 10 and 11, and a boss 12, 16 and 16, or one thing that lasts. That is the mean of whole runs: most ordinary cases cost a grown deck nothing, and a few cost a third of its health. A boss of Acts 2 and 3 may end one run in four. What each costs today is in [level.md](level.md). Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
+9. **On Hard an ordinary case costs the strongest player about 5 health in Act 1 and 9 in Acts 2 and 3,** a hard case about 9, 7 and 11, and a boss 10, 10 and 21, or one thing that lasts. That is the mean of whole runs: about half of the ordinary cases cost a grown deck nothing, and a few cost a third of its health. A boss of Acts 2 and 3 may end one run in four. What each costs today is in [level.md](level.md). Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
 10. **The next run is dealt what the last one did not meet.** Openings, midpoints, bosses, elites, ordinary cases and events are each a pile, and what you met goes to the bottom of it. This is worth more than any ten fights.
 11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
 12. **No fight is forced after a boss.** The game already opens Acts 2 and 3 on the board. Two of the three leads that day are openings, joined by a line: follow one and the other is gone.
@@ -1608,7 +1608,7 @@ Two more won in 20 is inside chance. These two earn 180 to 330 an act and take t
 A boy from Western Union. *"Not to be opened before the Long Night. That's all it says, mister."*
 - **Keep it shut:** a dead card in your deck. On Act 3's first morning it opens: 1 of 3 rare cards, upgraded, and the letter is gone. Throw it out before then and it never does.
 - **Open it now:** 1 of 3 cards, upgraded.
-- **Sell it to Sorkin:** 45 gold.
+- **Sell it at the pawnshop:** 45 gold.
 - **The doubt:** a dead card through two bosses. **Wrong:** selling it on day 3 to buy a common you will throw out later.
 
 #### Sorkin's Window
@@ -1710,7 +1710,7 @@ Trays, red light, one good chair. *"I can print anything twice. Even you."*
 #### The Company Doctor's Tonic
 A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign here, and here."*
 - **Drink it, and sign:** heal fully, 8 max health, and a Signed Statement in your deck: it does nothing there, and the last boss asks 1 more for it.
-- **Take the bottle to Doc:** an exhibit. It counts on Ashworth.
+- **Show the bottle to another doctor:** an exhibit. It counts on Ashworth.
 - **Pour it out in front of him:** remove a card. Your next hard case has a Torpedo more.
 - **The doubt:** you feel wonderful. **Wrong:** signing twice, once here and once for Royce.
 
@@ -1718,7 +1718,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
 - **"Keep me out of it":** nobody new comes in at your next case but the man you're after.
-- **"Print his rates," 30 gold:** you start your next boss with 3 filled.
+- **"Print what the mayor charges," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
 ### Act 3

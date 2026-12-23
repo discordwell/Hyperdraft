@@ -6,7 +6,7 @@
 // mechanics are heard with nothing written for them. What no beat says is read from the engine's own events, which
 // every game on it logs: a card leaving the hand to be played, and a fight or a run ending.
 
-import type { AudioBed, AudioSound, Beat, EventOf, GameAudio, GameShape } from "../game.ts";
+import type { AudioBed, AudioSound, Beat, EventOf, GameAudio, GameShape, SoundAsk, Touch, Touched } from "../game.ts";
 import type { Patch, SharedSound } from "./patches.ts";
 import { SHARED_PATCHES } from "./patches.ts";
 import { Synth, takeSeed } from "./synth.ts";
@@ -69,6 +69,13 @@ export function sharedEvent(e: { readonly e: string }): SharedSound | null {
   }
 }
 
+/** The player's hand: a card slid out of the row, a little brighter than one that flies, and slid back in, a little darker. A control's press is heard by what it does. */
+export function sharedTouch(what: Touch, on: Touched): SoundAsk | null {
+  if (on.kind !== "card") return null;
+  if (what === "lift") return { sound: "card.slide" satisfies SharedSound, rate: 1.25, gain: -8 };
+  return what === "back" || what === "refused" ? { sound: "card.slide" satisfies SharedSound, rate: 0.85, gain: -10 } : null;
+}
+
 /** A built track's files by its name, the format most browsers play first: what `import.meta.glob` finds in `audio/built/`. */
 export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Record<string, AudioBed>> {
   const files = new Map<string, string[]>();
@@ -88,5 +95,5 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Record
 export function sharedAudio<G extends GameShape>(built: Readonly<Record<string, string>>): GameAudio<G> {
   const beds = bedsOf(built);
   const track = Object.keys(beds)[0] ?? null;
-  return { sounds: SHARED_SOUNDS, beds, event: (e: EventOf<G>) => sharedEvent(e), beat: sharedBeat, bed: () => track };
+  return { sounds: SHARED_SOUNDS, beds, event: (e: EventOf<G>) => sharedEvent(e), beat: sharedBeat, touch: sharedTouch, bed: () => track };
 }

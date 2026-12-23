@@ -5,7 +5,7 @@
 // reads all of a striker's strikes, so one that strikes three times is weighed as three. A kin blocks once a turn, for a
 // strike made now as much as for one at the end.
 //
-// A strike of the hunt's meets its guards in the order they joined. Without Through it stops at the first; with it, what
+// A strike of the hunt's meets its guards in the order she put them there. Without Through it stops at the first; with it, what
 // the guard's toughness did not take goes on, and loses more at each guard. A guard hits a kin back, and never the hunter,
 // but for one whose own rule says so (own.ts).
 
@@ -15,8 +15,9 @@ import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
-import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { ownBites, ownBitten, ownHears, ownHeeds } from "./own.ts";
+import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { countTurn } from "./ledger.ts";
+import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds, ownHoldsOut } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -32,7 +33,7 @@ export const throughLoss = (t: FallTuning, i: number): number => t.through[Math.
 // ---- a follower's strike -------------------------------------------------------------------------------------------------
 
 /** A part of a strike and where it comes from. */
-export type StrikePart = { readonly by: "power" | "shoal" | "first"; readonly n: number };
+export type StrikePart = { readonly by: "power" | "shoal" | "first" | "held"; readonly n: number };
 
 /** The flag that keeps who makes her first strike of the turn, by its id, until that strike has landed; `LANDED` from then on. */
 export const FIRST = "turn.first";
@@ -60,14 +61,15 @@ function othersStrike(es: EncSim, s: FallState, f: Follower): number {
   return who.size + (floorStatic(es, s, "shoal_dead") > 0 ? s.ledger.turn.sunk - (s.flags[STRUCK_SUNK] ?? 0) : 0);
 }
 
-/** A follower's strike as it stands now, by its parts: its power, then Shoal. */
-export function strikeParts(es: EncSim, s: FallState, f: Follower): readonly StrikePart[] {
-  const others = has(es, s, f, "shoal") ? othersStrike(es, s, f) : 0;
+/** A follower's strike as it stands now, by its parts: its power, then Shoal. `beside`: how many strike with it at the least, whatever her orders say. */
+export function strikeParts(es: EncSim, s: FallState, f: Follower, beside = 0): readonly StrikePart[] {
+  const others = has(es, s, f, "shoal") ? Math.max(beside, othersStrike(es, s, f)) : 0;
   const shoal = others > 0 ? others * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
   const first = firstAdds(es, s, f);
-  return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : [])];
+  const held = heldArms(s);
+  return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : []), ...(held > 0 ? [{ by: "held", n: held } as const] : [])];
 }
-export const strikePower = (es: EncSim, s: FallState, f: Follower): number => strikeParts(es, s, f).reduce((n, p) => n + p.n, 0);
+export const strikePower = (es: EncSim, s: FallState, f: Follower, beside = 0): number => strikeParts(es, s, f, beside).reduce((n, p) => n + p.n, 0);
 
 /** Whether no kin may step in front of it, `together` followers striking with it counted. */
 export function isClear(es: EncSim, s: FallState, f: Follower, together: number): boolean {
@@ -111,17 +113,29 @@ const LOOKS: readonly { readonly why: BlockWhy; readonly at: (b: Bout) => boolea
 
 /**
  * The blocks for these strikers as they stand now. `together`: how many strike at once with them, where some have sunk
- * since. `times`: how often each strikes, where it is not by its own number (a strike made now is one).
+ * since. `times`: how often each strikes, where it is not by its own number (a strike made now is one). `clear`: no kin may
+ * step in front of any of them. One that the hunter holds out itself (own.ts `holdsOut`) steps nowhere: it is before her
+ * biggest whatever says that nothing blocks that one.
  */
-export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number } = {}): readonly KinBlock[] {
+export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[], o: { readonly together?: number; readonly times?: number; readonly clear?: boolean } = {}): readonly KinBlock[] {
   const kin = kinBySize(es, s).filter((e) => canBlock(s, e));
   if (kin.length === 0) return [];
   const count = o.together ?? strikers.length;
   const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f), times: o.times ?? strikesOf(es, s, f) }));
   // The biggest first; of two the same, the one that joined first.
-  const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
+  const strike = all.filter((x) => x.times > 0).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
+  const clear = strike.filter((x) => o.clear === true || isClear(es, s, x.f, count));
+  const open = strike.filter((x) => !clear.includes(x));
   const pairs: Pair[] = [];
+  const held = kin.filter((k) => ownHoldsOut(es, s, k));
   for (const k of kin) {
+    if (held.includes(k)) {
+      const x = strike.find((y) => pairs.every((p) => p.x !== y));
+      if (x === undefined) continue;
+      pairs.push({ k, x, why: "held" });
+      if (open.includes(x)) open.splice(open.indexOf(x), 1);
+      continue;
+    }
     const bouts = open.map((x) => ({ x, b: bout(es, s, k, x) }));
     for (const { why, at } of LOOKS) {
       const x = bouts.find(({ b }) => at(b))?.x;
@@ -131,7 +145,7 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
       break;
     }
   }
-  return saving(es, s, all.filter((x) => isClear(es, s, x.f, count)), all, kin, pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
+  return saving(es, s, clear, all, kin.filter((k) => !held.includes(k)), pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
 }
 
 /**
@@ -292,11 +306,9 @@ const holdsStrike = (a: ActionDef): boolean => a.effect.some((op) => op.op === "
 export const canStillGuard = (es: EncSim, s: FallState, f: Follower): boolean => f.wake || (s.flags["turn.wake"] ?? 0) > 0 || staticOf(es, s, f, "host_wake") > 0;
 const canGuard = (es: EncSim, s: FallState, f: Follower): boolean => !f.tapped || canStillGuard(es, s, f);
 
-/** The followers standing against a strike, in the order they joined. */
-export function guardsOn(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] {
-  const set = new Set(s.orders.filter((o) => o.guards === ref).map((o) => o.follower));
-  return s.followers.filter((f) => set.has(f.id) && canGuard(es, s, f)).sort((a, b) => a.joined - b.joined);
-}
+/** The followers standing against a strike, in the order she put them there. */
+export const guardsOn = (es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] =>
+  s.orders.filter((o) => o.guards === ref).flatMap((o) => s.followers.find((f) => f.id === o.follower && canGuard(es, s, f)) ?? []);
 
 /** Everyone with a strike to guard who still stands. */
 export function allGuards(s: FallState): readonly Follower[] {
@@ -310,6 +322,8 @@ const LIFTED = "turn.lifted";
 export function guardsSet(es: EncSim, s: FallState): void {
   const guards = allGuards(s);
   const all = floorStatic(es, s, "guard_all") > 0;
+  const rope = keepsakeStatic(es, s, "guard_tough");
+  if (rope > 0) for (const f of guards) pump(es, s, f, 0, rope, { by: "keepsake", key: keepsakeOf(es, s, "guard_tough")!.key });
   for (const f of guards) if (all || staticOf(es, s, f, "guard_each") > 0) pump(es, s, f, guards.length - 1, guards.length - 1, causeOf(f));
   s.flags[GUARDS] = guards.length;
   s.flags[LIFTED] = s.ledger.turn.lifted;
@@ -330,8 +344,9 @@ function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[]
   return [f, ...set.filter((x) => x.id !== f.id)];
 }
 
-/** The flag that keeps how hard the strike that comes now is, before any guard. */
+/** The flags that keep how hard the strike that comes now is, before any guard, and how much of it is past them. */
 const COMES = "turn.comes";
+const PAST = "turn.past";
 /** The strike that comes now, for what is told of it. A kin may have sunk on its guard by then. */
 const strikeOf = (es: EncSim, s: FallState, foe: EnemyUid): { readonly ref: StrikeRef; readonly n: number } => ({ ref: foe === theHunter(es) ? hunterRef((s.flags["turn.strikes"] ?? 1) - 1) : (foe as number), n: s.flags[COMES] ?? 0 });
 
@@ -361,7 +376,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 
-/** So much of its toughness is gone for the fight. */
+/** So much of its power and of its toughness is gone for the fight. */
 const holes = (f: Follower, n: number): void => void (n > 0 && (f.holes = (f.holes ?? 0) + n));
 
 /** A kin's strike of `n` that nobody met lands on `f`, by the hunter's own rule: `f` is no guard, and does not hit it back. */
@@ -429,17 +444,27 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     return { pass: 0, block: true, amount: 0 };
   }
   const amount = n;
+  if (isKin(es, e)) {
+    const at = ownGoesAt(es, s);
+    const hunter = theHunter(es);
+    if (at.him && hunter !== null) {
+      foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: hunter }, foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
+      if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+    } else if (!at.her) tell(es, s, FALL_EV.circles, 0, { foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) });
+    if (!at.her) return { pass: 0, block: true, amount: 0 };
+  }
   const word = (w: string): boolean => hit.flags.includes(w);
   const tuning = fallTuning(es.game);
   const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
   let met = 0;
-  for (const { id } of word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
+  for (const { id } of word("squeeze") ? [] : word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
     // What the guard before it set off may have taken it off the floor.
     const g = byId(s, id);
     if (g === null || n <= 0) continue;
     n = meets(es, s, e, g, n, { through: word("through") ? throughLoss(tuning, met) : null, gape: word("gape"), threads, sword: word("sword") });
     met += 1;
-    if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+    // Bitten to death by the guard it struck, it has hit nobody: "is defeated" was followed by "hits for 7" (2026-12-23).
+    if (es.enc.outcome !== null) return { pass: 0, block: true, amount: 0 };
   }
   const prey = met === 0 && n > 0 && isKin(es, e) && ownBites(es, s) ? biggest(es, s) : null;
   if (prey !== null) {
@@ -448,6 +473,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   }
   const draws = s.flags["turn.wakedraws"] ?? 0;
   if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));
+  s.flags[PAST] = n;
   return { pass: n, block: true, amount };
 }
 
@@ -455,5 +481,9 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
-  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  countTurn(s.ledger, "bled", lost);
+  if (hit.source.src !== "enemy") return;
+  tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  // A squeeze is made with the arms that have her already.
+  if (hit.source.enemy === theHunter(es) && !hit.flags.includes("squeeze")) ownHears(es, s, "reached", lost);
 }
