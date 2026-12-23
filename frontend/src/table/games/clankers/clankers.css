@@ -101,6 +101,10 @@
 .clk-robot[data-goes] .clk-fig { z-index: 990; }
 .clk-robot[data-goes=hand] .clk-marks { opacity: 0; }
 .clk-marks { transition: opacity .1s; }
+/* At rest whoever is awake stands on its springs, each in its own time. */
+.clk-whole { transform-origin: 50% 97%; }
+@media (prefers-reduced-motion: no-preference) { .clk-robot:not([data-tired], [data-hangs], [data-ghost], [data-held], [data-goes], [data-hit]) .clk-whole { animation: clk-idles 1.7s cubic-bezier(.45, 0, .55, 1) calc(var(--row) * -.37s) infinite alternate; } }
+@keyframes clk-idles { to { scale: 1.003 1.013; } }
 /* While you hold a card, whoever cannot take it steps back. */
 .clk-robot .clk-body, .clk-robot .clk-part > .clk-cut { transition: filter .14s; }
 .clk[data-lift]:has(.clk-robot[data-can=spot]) .clk-robot:not([data-can=spot], [data-aimed]) .clk-whole { filter: brightness(.66) saturate(.6); }
@@ -183,9 +187,9 @@
 .clk-crane > .clk-shade { z-index: 3; border-radius: 50%; background: radial-gradient(closest-side, rgb(43 39 56 / .75), transparent); opacity: 0; }
 .clk-trolley { width: 0; height: 0; z-index: 9; }
 .clk-trolley svg { position: absolute; width: 2.3em; height: 1.6em; left: -1.15em; bottom: -.35em; overflow: visible; }
-.clk-hook { width: 0; height: 0; z-index: 2081; }
+.clk-hook { width: 0; height: 0; z-index: 2111; }
 .clk-hook svg { position: absolute; width: 40em; height: 44em; left: -20em; top: -16em; }
-.clk-load { width: 0; height: 0; z-index: 2080; }
+.clk-load { width: 0; height: 0; z-index: 2110; } /* before the bench too: it is lifted out of the hand and laid back in it */
 .clk-load > div { position: relative; transition: width .14s, height .14s, margin .14s; filter: drop-shadow(0 calc(var(--s) * 14px) calc(var(--s) * 9px) rgb(30 24 32 / .4)); }
 .clk-load[data-over] > div { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-load .clk-photo { width: 100%; height: 100%; border: calc(var(--s) * 6px) solid #fbf4e0; }
