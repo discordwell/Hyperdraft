@@ -84,6 +84,7 @@ export default defineGame<Clankers>({
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
     { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
   ],
+  greets: true, // the goal stands on the crane's sign over the first question, and the rest is said by the big button when it matters
   lesson,
   tell,
   beat,
