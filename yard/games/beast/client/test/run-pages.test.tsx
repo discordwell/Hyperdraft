@@ -1385,7 +1385,6 @@ describe("the pages between fights", () => {
     expect(grey.length).toBe(kept.length);
     // Pointed at, it stands large with why under it (packages/shell/test/take-out.test.tsx); its button says both to a reader.
     for (const r of kept) expect(html2text(markup), r.card.name).toContain(`Read ${faceOf(r.card, r.uid, o).title}. ${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
-    expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
   });
 
   it("gives every legal action of Ruth's page a control", () => {

@@ -58,7 +58,7 @@ const DECK_LINE = "Every card you own.";
 export function deckSays(o: RunSeen, fight = false): { readonly count: string; readonly label: string; readonly tip: { readonly title: string; readonly line: string } } {
   const n = o.run.deck.length;
   const b = bagOf(o);
-  const tip = b === null ? { title: `Your deck, ${n} cards`, line: DECK_LINE } : { ...bagTip(b), line: `${DECK_LINE} ${bagTip(b).line}` };
+  const tip = b === null ? { title: `Your deck, ${n} cards`, line: DECK_LINE } : bagTip(b);
   return { count: deckCount(o, fight), tip, label: b === null ? `Deck: ${n} cards` : `Deck: ${b.over === 0 ? `${n} of ${b.free} free` : `${n} cards, ${b.over} over`}` };
 }
 

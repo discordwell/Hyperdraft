@@ -128,6 +128,9 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
   );
 }
 
+/** What the table gives, as a bay's line: a card made better for each. "Pick three cards of your deck, one at a time." stood there and under the pointer too (the owner's rule, 2026-12-23: an icon and its number on the page, the sentence behind it). */
+const BetterCards = (props: { readonly n: number; readonly size: number }) => <>{Array.from({ length: props.n }, (_, i) => <Glyph key={i} name="raised" size={Math.round(props.size * 1.2)} />)}</>;
+
 /** The room `w` by `h`; `radius`: its window's, which the dark fills; `sleeps`: what the sleep now told heals him, null off one. */
 export function RestRoom(props: { readonly things: readonly Offer[]; readonly sleeps: number | null; readonly hp: number; readonly most: number; readonly heal: number; readonly study: number; readonly w: number; readonly h: number; readonly form: Form; readonly radius?: number }) {
   const { things, w, h, form, sleeps } = props;
@@ -158,7 +161,7 @@ export function RestRoom(props: { readonly things: readonly Offer[]; readonly sl
       <div data-region="choice" role="group" aria-label="Rest" style={{ position: "relative", flex: "none", width: w, height: h }}>
         <Painted w={w} h={h} of={`rest ${form} ${things.map((t) => t.what).join()}`} draw={(b, pen) => wall(b, pen, p, h, things.map((t) => THINGS[t.what].lamp), tagH(form))} />
         {things.map((t, i) => (
-          <Bay key={t.what} offer={t} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : offerWords(t.what, 0, props.study).tip.line} />
+          <Bay key={t.what} offer={t} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : <BetterCards n={props.study} size={size} />} />
         ))}
       </div>
       {/* The dark, over the whole room: while he sleeps a press anywhere on it goes on. */}

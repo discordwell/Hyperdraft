@@ -1171,7 +1171,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // click does, where the rooms ahead said "Click to plot your course through it.").
   // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past a Hard
   // room says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
-  const leaves = `${props.leaves === true ? `${WALK_PAST} ` : ""}${(props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight")} ` : ""}`;
+  const leaves = `${props.leaves === true ? `${WALK_PAST} ` : ""}${(props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight", props.leaves === true)} ` : ""}`;
   const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? `${leaves}Click to go there.` : "";
   // Who waits in a Hard room, and nothing about how it is won (hard-rooms.ts).
   const who = props.who ?? null;

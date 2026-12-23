@@ -742,15 +742,16 @@ export function paidTitle(p: Paid): string {
 }
 
 /**
- * The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay:
+ * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), what each here paid, and the tier's pay:
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
+  const why = p.mixed ? ", and once more for each class past its first" : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
+  return `A cell pays the square of its head count${why}: ${each}.${tier}`;
 }
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
@@ -1102,7 +1103,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
   const used = offer === "used";
   const box = (
     <span className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : used ? 0.85 : 0.6, textAlign: "center" }}>
-      <Glyph name="discard" size={Math.round(Math.min(40, props.h * 0.28))} />
+      <Glyph name="gone" size={Math.round(Math.min(40, props.h * 0.28))} />
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
         {used ? takenOutWords(props.gone) : "Take a card out"}
       </span>
@@ -1163,10 +1164,8 @@ export const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
   gone: "It's gone for good.",
   take: "Take it out",
-  // LN169 (1), LN185 (2): why Duck is not on the take-out list. At rest, and each card
-  // says its own (`keptWhy`), at rest no reason that is not every one's. Regression (a first-time player, 2026-12-22): "every deck
-  // needs them" stood over a greyed Buffering, which no deck needs.
-  stays: "Greyed cards stay in.",
+  // Why some of it is grey each of those says for itself, pressed or pointed at (`keptWhy`; LN169 (1), LN185 (2)): "Greyed
+  // cards stay in." stood here too until 2026-12-23, a sentence for what is seen.
 } as const;
 
 /**
@@ -1204,7 +1203,7 @@ export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "
 /** The page's picture word, and what a card on it says a press does; Ruth's says what the card is now in its place. */
 export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; readonly press: string; readonly act: string; readonly says: (title: string) => string }>> = {
   upgrade: { glyph: "page", press: "Click it to see it made better.", act: "MAKE BETTER", says: (title) => title },
-  remove: { glyph: "discard", press: "Click it to take it out of your deck.", act: "TAKE OUT", says: (title) => `Take ${title} out of your deck` },
+  remove: { glyph: "gone", press: "Click it to take it out of your deck.", act: "TAKE OUT", says: (title) => `Take ${title} out of your deck` },
   copy: { glyph: "deck", press: "Click it to take a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
 };
 

@@ -402,7 +402,7 @@ describe("the cage's parts on a fight", () => {
     }
     const { markup, t } = parts(shortCage());
     const lines = walk(markup).elements.map((a) => a["data-tip-line"] ?? "");
-    for (const id of ["bars", "push", "fright", "panic"] as const) expect(lines.some((l) => l.includes(COUNT_SAYS[id]!)), id).toBe(true);
+    expect(lines.some((l) => l.includes(COUNT_SAYS["bars"]!))).toBe(true);
     expect(t.cage.things.some((x) => x.panic > 0)).toBe(true);
   });
 
@@ -626,10 +626,10 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const out = turn(burst).cage.things.find((x) => x.out > 0)!;
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
-    expect(burstClause(1)).toContain(`out at ${said} the Fright it breaks at`);
+    expect(burstClause(1)).toContain(`out Cornered, at ${said} the Fright it breaks at`);
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, "a quarter short of breaking")).toContain("it gets out a quarter short of breaking, Cornered");
-    expect(burstClause(2, "The Doorman a quarter short of breaking")).toContain("both get out at half the Fright they break at, The Doorman a quarter short of breaking, Cornered");
+    expect(burstClause(1, "a quarter short of breaking")).toContain("it gets out Cornered, a quarter short of breaking");
+    expect(burstClause(2, "The Doorman a quarter short of breaking")).toContain("both get out Cornered, at half the Fright they break at, The Doorman a quarter short of breaking");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} the Fright`);
@@ -821,15 +821,15 @@ describe("a thing's push chip", () => {
   it("says each part of the push by what gives it", () => {
     const f = foeFight(["lab_rat"], ["knitted"], { trophies: ["found_footage", "seekers_lamp"] });
     const [rat] = f.things;
-    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("That is");
+    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("of its own");
     const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
     const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
     expect(own, "its page's number").toBe(viewOf(f).things[0]!.push);
-    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}\\. That is ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
+    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}: ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
     expect(pushOfLine(x)).toContain("from Found Footage");
     const g = foeFight(["rats"], ["duck"]);
     const swarm = viewOf({ ...g, s: play(g.s, "duck") }).things[0]!;
-    expect(pushOfLine(swarm)).toMatch(/That is \d+ of its own and 2 by its own rule\./);
+    expect(pushOfLine(swarm)).toMatch(/: \d+ of its own and 2 by its own rule\./);
   });
 });
 

@@ -1800,11 +1800,11 @@ export function countedWhy(enemy: string | undefined, g: Game = game): string | 
 
 /**
  * Why a hit lands at its number, from the statuses on it now and those it will hold by then (core `ByThen`), each said as
- * part of the number already given, never as more on top of it: "It's Cornered: it got out of your cage, and each of its
- * hits lands half again as hard for each time, until it is caged." Empty for a plain hit. Regression (round 1's lookers,
+ * part of the number already given, never as more on top of it: "It's Cornered, so its hits land harder." What the word
+ * means is the word's own to say (2026-12-23: four sentences stood behind one fist). Empty for a plain hit. Regression (round 1's lookers,
  * 2026-12-11): a thing's hit went 5, 3, 6 and 10 while its tooltip only ever said its number.
  */
-export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now: Readonly<Record<string, number>> = {}, counted: string | null = null): string {
+export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now: Readonly<Record<string, number>> = {}): string {
   // A status on it now (its chip under it) counts as much as one it will have by then: core's `byThen` lists only what the
   // screen does not show yet.
   const shown = Object.entries(now).filter(([k, n]) => n > 0 && !byThen.some((b) => b.on === "it" && b.status === k)).map(([status, stacks]) => ({ status, on: "it", stacks, shown: true }));
@@ -1812,8 +1812,9 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
     if (b.on !== "it" || b.stacks <= 0) return [];
     const def = (game.statuses ?? []).find((d) => d.id === b.status);
     if (def === undefined || (def.behaviour !== "dealsLess" && def.behaviour !== "hitBonus")) return [];
-    const line = [statusLine(b.status), ...(b.status === COUNTED && counted !== null ? [counted] : [])].join(" ");
-    return [b.shown ? `It's ${def.name}: ${line.charAt(0).toLowerCase()}${line.slice(1)}` : `By then it will be ${def.name}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`];
+    const land = def.behaviour === "dealsLess" ? "softer" : "harder";
+    if (b.status === BAG) return ["Every hit is harder for each card of your deck over the ones he lets in free."];
+    return [b.shown ? `It's ${def.name}, so its hits land ${land}.` : `By then it will be ${def.name}, so its hits land ${land}.`];
   });
   return why.join(" ");
 }
@@ -1826,11 +1827,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
  * behind the Doorman's doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning,
  * 2026-12-22): that part drew nothing, so no page said on the turn before that anyone was coming in.
  */
-export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = [], counted: string | null = null): IntentChip[] {
+export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = []): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
-      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now, counted);
+      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
       // With its reasons, the number is said as the whole of it ("in all"); several hits say their sum as the whole.
       const all = why === "" ? "" : " in all";
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
@@ -1845,7 +1846,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "winds" || p.ev === "windsLong") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
-      if (p.ev === "burn") return [{ glyph: "cell", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "burn") return [{ glyph: "burst", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
@@ -1909,8 +1910,8 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
   return i === null || n === 0 ? i : { ...i, chips: [...i.chips, { glyph: "hit", n, times: 1, adds: true, later: true, tip: `Your Block is short of this move: every hit after it is ${n} harder.` }] };
 }
 
-/** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
-export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you end the turn: it's caught in a cell and never moves again.";
+/** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Masked Man burns the last cell open. */
+export const CAUGHT_TIP = "It's in the cage, and the door shuts on it as you end the turn.";
 /** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
 export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";
 
@@ -1935,7 +1936,7 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game,
   if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting, countedWhy(e.enemy, g))), unread: false };
+  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };
 }
 
 /**

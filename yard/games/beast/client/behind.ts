@@ -218,8 +218,9 @@ export function walksPast(g: Game, map: MapFacts, to: string): readonly string[]
   return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
 }
 
-/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. */
-export function walksPastLine(n: number, word: string): string {
+/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room has said what walking past it does (`WALK_PAST`), so this says only how many more there are. */
+export function walksPastLine(n: number, word: string, after = false): string {
+  if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}.`;
   const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
   return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
 }

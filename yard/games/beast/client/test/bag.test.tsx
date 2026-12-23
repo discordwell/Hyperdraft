@@ -95,7 +95,7 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
     const past = (store: Store<Shape>): void => void Array.from({ length: 12 }, () => store.send({ kind: "local", msg: { t: "scene" } } as never));
     for (const { markup, text } of [pageOf(at.first!, size), pageOf(at.map!, size, past), pageOf(at.later!, size)]) {
       expect(text).not.toContain("Doorman, your last fight");
-      expect(markup.replaceAll("&#x27;", "'")).toContain(`data-tip-line="Every card you own. ${SAID}"`);
+      expect(markup.replaceAll("&#x27;", "'")).toContain(`data-tip-line="${SAID}"`);
     }
   });
 

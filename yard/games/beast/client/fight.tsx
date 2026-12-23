@@ -20,7 +20,6 @@
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { goldText } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -252,7 +251,7 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
 // cell pay; the line says the rule (cage run close, dare `pays`).
 // A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540), each
 // a range since A5 ("5 to 7", core `goldText`); the last floor's boss ends the run and pays none.
-export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more. A dare won pays what it names. Spend it at a shop.`;
+export const PRIZE_LINE = "Spend it at a shop. As you win a fight each cell pays the square of what it holds: three in one pay 9.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
 /** A trophy's room on the bar: its picture (the shell's ThingHeld, 24) and the gap after it. */
@@ -424,9 +423,9 @@ export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", 
 
 /** A pile's words behind its hover (2.2: five a turn, no energy; a card played stays out until the turn ends). */
 export const PILE_TIPS = {
-  draw: { title: "Draw pile", line: "Cards still to draw. You draw five each turn." },
-  discard: { title: "Discard pile", line: "Cards from earlier turns. It's shuffled into a new draw pile when that runs out." },
-  played: { title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn, unless something gives it back to you." },
+  draw: { title: "Draw pile", line: "You draw five each turn." },
+  discard: { title: "Discard pile", line: "It's shuffled into a new draw pile when that runs out." },
+  played: { title: "Cards played this turn", line: "They go to the discard pile as your turn ends." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
   box: { title: "In the box", line: "They come back to your hand as your next turn starts, besides your five.", open: "The cards left in your hand go in it as your turn ends. They come back as your next turn starts, besides your five." },
 } as const;

@@ -97,7 +97,7 @@ export const TERMS: Readonly<Record<string, { readonly gives: Term; readonly tak
   },
   "same-again-porridge": {
     gives: { signs: ["scare", "bars", "block", say(`×${TIMES}`)], line: "Your starting cards do double." },
-    takes: { signs: [{ cards: "held" }, TO, "exhausted"], line: "Others are gone once played." },
+    takes: { signs: [{ cards: "held" }, TO, "gone"], line: "Others are gone once played." },
   },
   "one-more-crisp": {
     gives: { signs: [{ cards: "held" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }], line: "Play on as long as you dare." },

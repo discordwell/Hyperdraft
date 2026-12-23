@@ -64,6 +64,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   draw: { svg: line("M4 6.5h9v13H4ZM18.5 4v10M15.5 11l3 3 3-3"), title: "Draw pile" },
   discard: { svg: line("M11 6.5h9v13h-9ZM5.5 14V4M2.5 7l3-3 3 3"), title: "Discard pile" },
   played: { svg: line("M3.2 7.6l7.2-2 3 11.4-7.2 2ZM13 4.5h8v12.5h-8Z"), title: "Cards played this turn" },
+  // One card less in his deck, for good (2026-12-23): it wore the used up pile's cross in one place and the discard pile's arrow in another.
+  gone: { svg: line("M4.5 6h10v14.5h-10ZM8.5 3h10v8.5") + line("M16.4 17h6", 2.8), title: "Out of your deck" },
   exhausted: { svg: line("M6 3.5h12v17H6ZM9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"), title: "Used up" },
   // Cardboard Box: the box with its flaps open.
   box: { svg: inked("M4.6 10h14.8v10.6H4.6Z", PALETTE.cream) + line("M4.6 10L2.4 6.2h7.4L12 10l2.2-3.8h7.4L19.4 10M12 10v3.4"), title: "In the box" },
@@ -158,6 +160,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // ---- intents: a symbol and a number (L74) ----
   hit: { svg: solid(FIST) + line(FINGERS, 1.3, PALETTE.paper), title: "Hit" },
+  // No more bars go up this turn: the bars struck through, as a lost move is a fist struck through.
+  noBars: { svg: line("M5.4 4v16M9.8 4v16M14.2 4v16M18.6 4v16", 2) + line("M3 20.4L21 3.6", 4.6, PALETTE.paper) + line("M3 20.4L21 3.6", 2.4), title: "No more bars" },
   cut: { svg: line("M4.5 3.5v17M19.5 3.5v17", 2.4) + line("M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6", 2) + inked(ellipse(7, 17.4, 2, 2) + ellipse(17, 17.4, 2, 2), PALETTE.lemon, 1.2), title: "Cuts the bars" },
   // A boss's call: one more thing in through the door.
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
@@ -204,6 +208,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z", PALETTE.ink), title: "Past videos" },
   // The Site's book: Ruth's fat cream ring binder (packet "Character colours"), its rings on the spine and a label.
   book: { svg: inked("M5 3h14v18H5Z", PALETTE.cream) + line("M9 4v16", 1.6, PALETTE.ink) + inked(ellipse(9, 8, 1.5, 1.5) + ellipse(9, 16, 1.5, 1.5), PALETTE.steel, 1) + inked("M11.6 6.6h5v3.4h-5Z", PALETTE.paper, 1.2), title: "The book" },
+  // A card handed back worse than it was (SCP-914's 1:1 and Coarse): the raised face's card, its chevrons falling.
+  lowered: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 7.4L12 10.8l3.4-3.4M8.6 12l3.4 3.4 3.4-3.4", 2.2, PALETTE.ink), title: "Made worse" },
   // Act 3's last stop, the front gate (story 6.1, 6.2), in the guards' grease pencil as the plan's other marks: two
   // posts and a gate of bars braced corner to corner.
   gate: { svg: grease("M3.4 21V3.4M20.6 21V3.4", 2.6) + grease("M3.4 7.2h17.2M3.4 19.4h17.2M3.6 19.2L20.4 7.4", 1.8) + grease("M9.1 7.2v12.2M14.9 7.2v12.2", 1.4), title: "Front gate" },

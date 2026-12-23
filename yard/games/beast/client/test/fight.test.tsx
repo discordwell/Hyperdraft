@@ -633,7 +633,7 @@ describe("a door shut on the things in the cage", () => {
     const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
     expect(page).toContain('data-paid-cell="2"');
     expect(page).toContain(`data-value-of="${VALUE.paid}">4<`);
-    expect(page).toContain("each pays the square of its head count");
+    expect(page).toContain("A cell pays the square of its head count: a cell of 2 pays 4.");
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
