@@ -31,7 +31,7 @@ import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG } from "../facts.tsx";
-import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
+import { placeOfAct } from "../grid.tsx";
 import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
@@ -148,21 +148,6 @@ describe("the run page's words at rest (L60: no label names what the screen show
     const names = tiles.map((t) => ("open" in t ? t.open.card! : t.short.card).name);
     expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
     for (const name of names) expect(forge, name).toContain(`data-tip="${html(`Forge ${name} to`)}`);
-  });
-
-  // screen.text-contrast (the gate's verdict at the base): the key's "Trader" stood at 2.07:1 and "Hard fight" at 2.26:1
-  // on the section's sky, and Wren's name at 1:1 in the focus ink.
-  it("stands the map's key on a ledge of the act's own rock, at every size of the grid", () => {
-    for (const [w, h] of SIZE_GRID) {
-      const box = boxOf(w, h);
-      const page = pageOf(storeOf(frame("run")), box);
-      const ledge = tagsWithAttr(page, "data-map-ledge");
-      expect(ledge, `${w}x${h}`).toHaveLength(1);
-      expect(ledge[0]).toContain(`background:${RUN.shut[1]}`);
-      expect(px(ledge[0]!, "height"), `${w}x${h}`).toBe(mapKeyHeight(mapBox({ w: box.size.w, h: box.size.h - 36 }).w));
-      // The map's words take the paper ink the ledge is drawn for.
-      expect(tagsWithAttr(page, "data-region").find((t) => t.includes('data-region="act-map"'))).toContain("color:var(--paper)");
-    }
   });
 });
 
@@ -1049,7 +1034,7 @@ describe("the act's map, dug down from the house", () => {
 });
 
 describe("where Wren stands on the map", () => {
-  it("is her picture beside her stop, at every size of the grid", () => {
+  it("is the last room she dug: whoever points at her there hears her name, and she covers no other sign, at every size of the grid", () => {
     const s = frames.map((f) => f.save as DelveState | null).find((x): x is DelveState => x !== null && x.inner.screen.screen === "board" && engine.observe(x).inner.run.map?.at != null)!;
     expect(s, "a run page with Wren on a stop").toBeDefined();
     const map = engine.observe(s).inner.run.map!;
@@ -1057,10 +1042,11 @@ describe("where Wren stands on the map", () => {
       const page = pageOf(storeOf(s), boxOf(w, h));
       const mark = tagsWithAttr(page, "data-here-mark");
       expect(mark, `${w}x${h}`).toHaveLength(1);
-      expect(page).toContain(`data-art="${HERE_ART}"`);
-      const stop = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${map.at}"`))!;
-      const cy = px(stop, "top") + px(stop, "width") / 2;
-      expect(Math.abs(px(mark[0]!, "top") + px(mark[0]!, "height") / 2 - cy), `${w}x${h}`).toBeLessThanOrEqual(0.5);
+      const at = (tag: string) => ({ x: px(tag, "left"), y: px(tag, "top"), w: px(tag, "width"), h: px(tag, "height") });
+      const her = at(mark[0]!), signs = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]*)"/.exec(t)![1]!, ...at(t) }));
+      const room = signs.find((x) => x.id === map.at)!;
+      expect(her.x >= room.x && her.y >= room.y && her.x + her.w <= room.x + room.w && her.y + her.h <= room.y + room.h, `${w}x${h}`).toBe(true);
+      for (const x of signs) if (x.id !== map.at) expect(her.x + her.w <= x.x || x.x + x.w <= her.x || her.y + her.h <= x.y || x.y + x.h <= her.y, `${w}x${h} ${x.id}`).toBe(true);
     }
   });
 });

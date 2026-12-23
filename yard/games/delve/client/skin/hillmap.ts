@@ -86,8 +86,8 @@ function bedAt({ act, top: high }: Hill, x: number, y: number): string {
   return bedsOf(act)[((down % 3) + 3) % 3]!;
 }
 
-/** A seam of pale stone from one room's rim to the next one's: how the ways ahead lie in the rock. One she can no longer take is a dark crack, broken off. */
-function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: readonly [string, string], gone: boolean, shut: (x: number, y: number) => boolean) {
+/** A seam of pale stone from one room's rim to the next one's: how the ways ahead lie in the rock. One she can no longer take is a thin dark crack. */
+function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: (x: number, y: number) => readonly [string, string], gone: boolean, shut: (x: number, y: number) => boolean) {
   const long = Math.round(Math.max(Math.abs(l.x1 - l.x0), Math.abs(l.y1 - l.y0))), step = 8, own = Math.round(l.x0 + 3 * l.x1), on: { x: number; y: number; thick: number }[] = [];
   const off = (k: number): number => (noise(k, own, 13) % 7) - 3;
   // It reaches a block into either room, whose edge is ragged.
@@ -97,13 +97,11 @@ function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: readonly [string, stri
   while (to > from && inside(b, to)) to--;
   for (let i = from; i <= to; i++) {
     const k = Math.floor(i / step), u = (i % step) / step;
-    if (gone && noise(k, own, 19) % 3 === 0) continue;
     const jag = Math.round(off(k) + (off(k + 1) - off(k)) * u), x = Math.round(l.x0 + ((l.x1 - l.x0) * i) / long) + (l.steep ? jag : 0), y = Math.round(l.y0 + ((l.y1 - l.y0) * i) / long) + (l.steep ? 0 : jag);
     if (shut(x, y)) on.push({ x, y, thick: gone ? 1 : 2 + (noise(k, own, 29) % 2) });
   }
-  const [ink, shade] = inks;
-  for (const { x, y, thick } of on) r.fill(x - 1, y - 2, thick + 2, thick + 3, shade);
-  for (const { x, y, thick } of on) r.fill(x, y, thick, thick, ink);
+  for (const { x, y, thick } of on) r.fill(x - 1, y - (gone ? 1 : 2), thick + (gone ? 1 : 2), thick + (gone ? 1 : 3), inks(x, y)[1]);
+  for (const { x, y, thick } of on) r.fill(x, y, thick, thick, inks(x, y)[0]);
 }
 
 /** The picture, a part at each step. */
@@ -152,10 +150,11 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   }
   yield;
   const shut = (x: number, y: number): boolean => !isOpen(Math.floor(x / B) * B, Math.floor(y / B) * B);
+  const pale = [tone(g.course, -1), tone(g.under, -5)] as const, crack = (x: number, y: number) => [tone(bedAt(hill, x, y), -9), tone(bedAt(hill, x, y), -5)] as const;
   hill.ways.forEach((o, i) => {
     const ends = [lines[i]!, seats[o.from]!, seats[o.to]!] as const;
-    if (o.state === "ahead") seam(r, ...ends, [tone(g.course, -1), tone(g.under, -5)], false, shut);
-    else if (o.state === "passed") seam(r, ...ends, [tone(g.under, -6), tone(g.under, -3)], true, shut);
+    if (o.state === "ahead") seam(r, ...ends, () => pale, false, shut);
+    else if (o.state === "passed") seam(r, ...ends, crack, true, shut);
   });
   // Who waits where the map tells it: himself, in the dark of his room.
   for (const { waits, state, stop } of hill.rooms) {

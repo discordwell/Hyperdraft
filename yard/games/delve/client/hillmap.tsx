@@ -45,8 +45,8 @@ export type HillPlaces = {
 /** Her house and the lamp by it, on the grass, in px at the most. */
 export const HOUSE_W = 130;
 
-/** The rock between one row's rooms and the next, the boss's hall beside a room's row, and the ground over the first. */
-const DESK = { gap: 16, hall: 1.55, over: 24 } as const;
+/** The rock between one row's rooms and the next, the boss's hall beside a room's row, the ground over the first, and how far left of the middle her house starts, clear of the place's name over it. */
+const DESK = { gap: 16, hall: 1.55, over: 24, house: 385 } as const;
 
 /**
  * Down a desk's page, in `box`: a row of rooms under each other and the boss's hall, taller and wide, at the foot. In it he
@@ -69,7 +69,7 @@ export function deskPlaces(map: MapFacts, box: Rect): HillPlaces {
     rooms.set(id, id === last ? at : { x: x - wide / 2, y: y - high / 2, w: wide, h: high });
   }
   return {
-    goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, clear: middle - 290,
+    goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, clear: middle < DESK.house + 8 ? null : middle - DESK.house,
     boss: { x: at.x + hall.w * 0.29, y: at.y + 14, w: hall.w * 0.42, h: hall.h - 18 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
   };
 }

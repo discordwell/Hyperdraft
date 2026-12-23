@@ -14,6 +14,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { restedWords } from "../bar.tsx";
 import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
@@ -314,7 +315,8 @@ type RestAt = { readonly board: DelveState; readonly key: ActionKey; readonly to
 /**
  * The first bunk a quick player's run could come to, Wren short of health: as met, a night asleep goes straight
  * on into the act's middle fight (a row of one); with ore for the forge's raise, it comes back to the run page, which
- * the raise keeps open (core run/days.ts `startDay`).
+ * the raise keeps open (core run/days.ts `startDay`). The ore is of every act's metal: a quick player's first such bunk
+ * may be in Act 2, where a deck at its second tier is raised with that act's metal and Act 1's buys nothing.
  */
 const RESTS: readonly RestAt[] = (() => {
   let at: DelveState | null = null;
@@ -335,7 +337,7 @@ const RESTS: readonly RestAt[] = (() => {
   const run = found.inner.run;
   const key = nightsAt(engine.observe(found))!.sleep;
   const course = (run.mech?.["course"] ?? {}) as { readonly ore?: Readonly<Record<string, number>> };
-  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
+  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: Object.fromEntries(courseTuning(game).seamMetal.map((m) => [m, 60])) } } } } } as DelveState;
   const to = (board: DelveState): string => {
     const r = engine.step(board, key);
     if (!r.ok) throw new Error(r.reason);
