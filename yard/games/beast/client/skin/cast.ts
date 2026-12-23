@@ -72,6 +72,17 @@ export type Figure = {
 /** Since when one built behind a shut door has been behind it, in the stage's seconds: a page opened on it does not see it shut. */
 const STOOD = -10;
 
+/**
+ * How the stage plays a thing's own act. One made where it stands leaves the step out and the lunge to the stage. Regression
+ * (2026-12-23): every act went by itself, so a blow that began under one never crossed to him. SCP-106 sinks with his card
+ * as the turn ends, and hit him from his place across the room; so did a thing another's rule had just made start back.
+ */
+function foePlays(name: string): boolean | "goes" {
+  if (name === FLEES || name === BURSTS) return true;
+  const act = foeActOf(name);
+  return act === null ? false : act.aim === "none" ? true : "goes";
+}
+
 /** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
 export function makeCast(key: string, close = false): Figure {
   const kind = castKind(key) ?? 'stand_in';
@@ -611,7 +622,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? (name) => (name === FLEES || name === BURSTS ? true : foeActOf(name) === null ? false : "goes") : actGoes };
+  return { root, animate, becomes, plays: hero === null ? foePlays : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

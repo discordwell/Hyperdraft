@@ -51,6 +51,13 @@ const REST = [0, 0, 0, 0, 1, 0, 1, 1, 1];
 const off = (name: string, ms: number, to?: Act["to"]): number => Math.max(...stands(name, ms, to).map((x, i) => Math.abs(x - REST[i]!)));
 
 describe("a thing's own acts", () => {
+  // Regression (2026-12-23): SCP-106 sinks as the turn ends, and his blow, begun under that, landed on him from across the room.
+  it("leave its crossing to the stage where the act stays in its place, so a blow that begins under it still comes to him", () => {
+    const { plays } = makeCast("enemy/beast_a2_scp_106");
+    expect(plays?.("sinks")).toBe(true);
+    for (const name of NAMES) expect(plays?.(name), name).toBe(foeActOf(name)!.aim === "none" ? true : "goes");
+  });
+
   it("start and end as it stands, and are seen by the time the rule lands", () => {
     for (const name of NAMES) {
       const { ms } = foeActOf(name)!;
