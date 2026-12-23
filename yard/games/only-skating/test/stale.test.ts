@@ -95,7 +95,21 @@ describe("the same trick again in one line", () => {
     const back = edit(game, s, (es) => void (es.enc.piles.discard.splice(0), es.enc.piles.hand.push({ uid, paired: false })));
     const view = lineObserve(read(game, back), line(back)) as unknown as LineView;
     expect(view.worn).toEqual({ [uid]: 1 / 4 });
+    expect(view.wornBefore).toEqual([]);
     expect(view.cards.map((c) => c.stale ?? 1)).toEqual([1, 1 / 2]);
+  });
+});
+
+describe("a used card of her hand", () => {
+  it("is known for one she did before this turn, on a line she rode on", () => {
+    const rode = endTurn(game, again(at(["kickflip"]), "kickflip")).state;
+    const uid = uidOf(rode, "kickflip");
+    const back = edit(game, rode, (es) => {
+      const p = es.enc.piles;
+      es.enc.piles = { ...p, hand: [{ uid, paired: false }], window: [], unseen: [], discard: [] };
+    });
+    const view = lineObserve(read(game, back), line(back)) as unknown as LineView;
+    expect([view.worn, view.wornBefore]).toEqual([{ [uid]: 1 / 2 }, [String(uid)]]);
   });
 });
 

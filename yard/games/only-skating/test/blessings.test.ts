@@ -75,7 +75,7 @@ describe("what a player sees of the gods", () => {
   it("shows each debt with its Bailiff on the board, the debts let go and the owner's line once a debt goes (LN264)", () => {
     const s = inFight();
     const v = viewOf(fixture, s);
-    expect(v.owed).toEqual([{ id: 1, god: "spin", blessing: "frenzy", bailiff: "standing", asks: "Land 4 spins and one of each other kind in one line." }]);
+    expect(v.owed).toMatchObject([{ id: 1, god: "spin", blessing: "frenzy", stands: 2, asks: "Land 4 spins and one of each other kind in one line." }]);
     expect(v.letGo).toBe(1);
     expect(v.line).toBeNull();
     const said = edit(fixture, s, (es) => void (es.enc.mech![DEBT] as unknown as DebtState).said.push(1));
@@ -87,7 +87,6 @@ describe("what a player sees of the gods", () => {
     expect(OWNER_LINE).toBe("yeah, consequences are for other people.");
     expect(story.strings?.find((x) => x.path === "gods/let-off")?.text).toBe(OWNER_LINE);
     expect(debtTell({ by: DEBT, ev: DEBT_EV.letGo, n: 1 }, wordsOf(fixture))).toBe(`The gods let a debt go: “${OWNER_LINE}”`);
-    expect(debtTell({ by: DEBT, ev: DEBT_EV.seen, n: 1 }, wordsOf(fixture))).toBe("The gods: “we've seen that.”");
     expect(debtTell({ by: LINE, ev: DEBT_EV.letGo, n: 1 }, wordsOf(fixture))).toBeNull();
     for (const ev of Object.values(DEBT_EV)) expect(debtTell({ by: DEBT, ev, n: 2 }, wordsOf(fixture)), ev).not.toBeNull();
   });

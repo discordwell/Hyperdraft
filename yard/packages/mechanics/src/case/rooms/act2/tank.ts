@@ -35,7 +35,7 @@ const LEFT_BELOW = 8;
 function leftNow(es: EncSim): string {
   const { energy } = es.enc.player, next = es.enc.turn + 1;
   if (runsOut(es, next)) return "Last of the air: up next turn";
-  if (paysGold(es.game)) return `${energy} gold left for the dive`;
+  if (paysGold(es.game)) return `$${energy} left for the dive`;
   return takes(es, next) > 0 ? `${energy} energy, next turn takes ${takes(es, next)}` : `${energy} energy left for the dive`;
 }
 

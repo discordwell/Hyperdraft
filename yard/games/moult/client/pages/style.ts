@@ -22,6 +22,7 @@ import { PHONE_CSS } from "./phone.ts";
 import { PRIZE_CSS } from "./prize.tsx";
 import { SAID_CSS } from "./said.tsx";
 import { TAKES_CSS } from "./takes.tsx";
+import { OUT_CSS } from "./out.tsx";
 import { WHOLE_CSS } from "./whole.tsx";
 import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
@@ -30,7 +31,7 @@ const PAGE = `
 .m-page h1, .m-page h2 { font-family: var(--font-display); font-weight: 600; margin: 0; line-height: 1; }
 .m-page p { margin: 0; }
 .m-beside { position: absolute; }
-.m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; user-select: none; }
+.m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; }
 /* A painted one stands on the lower edge, with as much cut at either side. */
 .m-beside:not([data-drawn]) > .m-picture { object-position: 50% 100%; }
 .m-beside > .m-picture[data-of="page/lost"] { object-fit: contain; }
@@ -80,7 +81,7 @@ const PAGE = `
 const FRONT = `
 .m-standing { position: absolute; z-index: 1; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .m-figure { position: relative; flex: none; }
-.m-figure img { position: relative; height: 100%; width: auto; display: block; user-select: none; }
+.m-figure img { position: relative; height: 100%; width: auto; display: block; }
 .m-figure[data-of="foe"] { margin-left: -4%; }
 .m-figure[data-of="her"] { z-index: 1; }
 .m-figure[data-of="cast"] { margin-right: -6%; }
@@ -180,7 +181,7 @@ const MAP = `
 .m-walker { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 1; }
 .m-walker > span { position: absolute; left: 0; bottom: 0; translate: -50% 0; transform-origin: 50% 100%; }
 /* Cut out of vellum, so she stands clear of whatever she walks over. */
-.m-walker img { width: 100%; height: 100%; user-select: none; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
+.m-walker img { width: 100%; height: 100%; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
 
 .m-stop, .m-stop:hover, .m-stop:active:not(:disabled) { position: absolute; translate: -50% -50%; width: max(40px, calc(50 * var(--u))); height: max(40px, calc(50 * var(--u))); padding: 0; min-width: 0; min-height: 0; background: none; border: none; border-image: none; box-shadow: none; display: grid; place-items: center; border-radius: 50%; }
 .m-map i { --ink: ${INK.iron}; --on: ${INK.flake}; }
@@ -208,7 +209,7 @@ const MAP = `
 .m-boss { z-index: 1; }
 .m-boss, .m-boss:hover, .m-boss:active:not(:disabled) { position: absolute; translate: -50% -100%; background: none; border: none; border-image: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; color: ${INK.iron}; width: calc(310 * var(--u)); height: calc(164 * var(--u)); }
 .m-crown { position: absolute; inset: 0; } .m-crown.m-crown { --in: 14px; }
-.m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; user-select: none; }
+.m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; }
 .m-shape { position: absolute; left: 6%; right: 6%; bottom: calc(15 * var(--u)); height: 82%; background: ${INK.umber}; mask-size: contain; mask-repeat: no-repeat; mask-position: 50% 100%; }
 .m-shape[data-on="deep"] { background: ${INK.flake}; }
 .m-boss > svg { position: absolute; left: 50%; translate: -50% 0; bottom: 12%; height: 70%; width: auto; }
@@ -235,8 +236,6 @@ const MAP = `
 `;
 
 const OFFERS = `
-.m-face { display: block; position: relative; }
-.m-face > span { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: block; text-align: left; }
 .m-card, .m-card:hover, .m-card:active:not(:disabled) { display: block; padding: 0; min-width: 0; min-height: 0; background: none; border: none; box-shadow: none; border-radius: 0; color: inherit; font-weight: 500; transition: translate .12s ease-out; }
 .m-card:not(:disabled):hover { translate: 0 calc(-10 * var(--u)); }
 .m-card:active:not(:disabled) { translate: 0 calc(-4 * var(--u)); }
@@ -254,6 +253,9 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-paid { display: flex; align-items: center; gap: calc(32 * var(--u)); font-size: max(16px, calc(28 * var(--u))); white-space: nowrap; }
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
 .m-paid span { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
+/* What a jar found does stands under its name (a blind player, 2026-12-23: "no word on that page what it does"); a phone has no room for it and says it on a tap. */
+.m-paid .m-jar-says { display: grid; align-items: start; gap: calc(2 * var(--u)); font: inherit; font-size: 1em; line-height: 1.12; white-space: normal; } .m-jar-says b { font-weight: 500; white-space: nowrap; } .m-jar-says small { font-size: max(16px, calc(21 * var(--u))); max-width: 25em; text-wrap: balance; }
+[data-form="phone"] .m-jar-says small { display: none; } [data-form="phone"] .m-jar-says b { white-space: normal; text-wrap: balance; }
 .m-paid span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3em; }
 
 
@@ -281,8 +283,6 @@ const SHOP = `
 `;
 
 const REST = `
-[data-region="take-out"] { --on-back: ${INK.iron}; --back: ${INK.chalk}; background: ${INK.chalk} !important; backdrop-filter: none !important; color: ${INK.iron} !important; }
-[data-take-out-ask] h2 { font-size: calc(46 * var(--u, .9px)) !important; }
 
 .m-rest > .m-head { position: absolute; left: calc(96 * var(--u)); top: calc(64 * var(--u)); }
 /* Dusk falls over the whole page, and in the picture the gold goes blue (pages/sleeper.tsx). */
@@ -328,29 +328,6 @@ const DECK = `
 [data-region="drawer-deck"], [data-region="drawer-relics"], [data-region="drawer-map"], [data-region="drawer-draw"], [data-region="drawer-discard"] { border-left: none !important; background: ${INK.chalk}; color: ${INK.iron}; padding: 14px 40px 0 !important; }
 [data-region^="drawer-"] h2 { font-size: 34px; text-transform: lowercase; }
 [data-region^="drawer-"] h2::first-letter { text-transform: uppercase; }
-.m-spread { position: relative; margin: 0 auto; }
-.m-spread-list { display: grid; width: 100%; height: 100%; box-sizing: border-box; justify-content: safe center; align-content: safe center; overflow: hidden; }
-.m-spread-list[data-more] { overflow-y: auto; align-content: start; scrollbar-width: none; scroll-snap-type: y proximity; scroll-padding-top: 14px; user-select: none; }
-.m-spread-list[data-more]::-webkit-scrollbar { display: none; }
-.m-spread-card { position: relative; scroll-snap-align: start; }
-.m-spread > .m-more, .m-spread > .m-more:hover { position: absolute; z-index: 2; right: calc(6 * var(--u)); bottom: calc(14 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: 44px; padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(11 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(30 * var(--u))); line-height: 1; }
-.m-many { position: absolute; right: calc(-8 * var(--u)); bottom: calc(-10 * var(--u)); min-width: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); text-align: center; font-family: var(--font-display); font-weight: 600; font-size: max(15px, calc(26 * var(--u))); line-height: 1; }
-.m-out { position: absolute; left: var(--f-left); right: var(--f-right); top: var(--f-top); bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
-/* The tabs are sewn onto the leaf, and reach a little way over it. */
-.m-out[data-form="desk"] { right: calc(var(--f-right) + 21 * var(--k)); }
-.m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
-.m-out .m-top p { font-size: max(14px, calc(24 * var(--u))); }
-/* What goes is at the left, and the ways on stay at the right, however long its name is. */
-.m-out .m-take { order: 1; margin-left: auto; } .m-out.m-offer .m-top .m-foot { order: 2; margin-left: 0; }
-.m-out .m-take.m-take { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); }
-.m-take.m-take:disabled { opacity: .45; }
-.m-take.m-take > span { text-transform: none; }
-.m-take.m-take:not(:disabled) .m-price { color: inherit; }
-.m-out[data-cutting] .m-top > :not(.m-head) { visibility: hidden; }
-.m-out[data-cutting] { overflow: hidden; }
-.m-out .m-card { position: relative; }
-.m-out .m-card[data-picked] { outline: calc(7 * var(--u)) solid ${INK.lobster}; outline-offset: calc(5 * var(--u)); }
-.m-stays { position: relative; display: block; opacity: .4; }
 .m-means { margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); line-height: 1.25; }
 .m-means dt { display: inline; font-weight: 700; margin-right: 6px; }
 .m-means dd { display: inline; margin: 0; }
@@ -381,7 +358,7 @@ const DECK = `
 .m-run-in { position: relative; display: flex; align-items: flex-end; height: var(--row); }
 .m-run-ground { position: absolute; left: 0; bottom: -1px; }
 .m-run-fight { position: relative; flex: none; height: 100%; pointer-events: auto; outline-offset: 2px; }
-.m-run-fight > img { position: absolute; max-width: none; user-select: none; }
+.m-run-fight > img { position: absolute; max-width: none; }
 .m-run-fight > b { position: absolute; left: 50%; translate: -50% 0; font-family: var(--font-display); font-weight: 700; font-size: max(19px, calc(.4 * var(--row))); line-height: 1; color: ${INK.hornDark}; -webkit-text-stroke: 5px ${INK.flake}; paint-order: stroke fill; }
 .m-run-in > i { position: relative; flex: none; align-self: stretch; margin-bottom: calc(-1 * var(--under)); padding: calc(var(--row) + 1px) 0 0 7px; box-sizing: border-box; font-family: var(--font-display); font-style: normal; font-size: max(14px, calc(20 * var(--u))); line-height: 1.1; white-space: nowrap; color: ${INK.umber}; }
 .m-run-in > i::before { content: ""; position: absolute; left: 0; top: calc(.08 * var(--row)); bottom: 2px; width: 2px; background: ${INK.horn}; box-shadow: 1px 0 0 ${INK.iron}; }
@@ -392,4 +369,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

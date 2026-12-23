@@ -6,19 +6,22 @@
 //
 // What makes each harder is its one number: `FIST`, `STARES`, `NOISE`.
 
-import { pushEffect } from "../../../../packages/core/src/index.ts";
+import type { EnemyUid } from "../../../../packages/core/src/index.ts";
+import { enemyByUid, pushEffect } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
+import { takesBlock } from "./arrives.ts";
 import { numberWord } from "./say.ts";
 import { barSize } from "../types.ts";
 import { timesOf } from "./bar.ts";
 import { timesNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, isHard, moved, placeHitsHer } from "./spot-verbs.ts";
+import { PLACE, bad, isHard, moved, placeCostsHer, placeHitsHer, stepped, theirs } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
-/** What each fist hits her for as it comes down. Block meets it. */
+/** What each fist hits her for as it comes down. Block meets every one but the `THROUGH`th of a turn, which a bar of ten makes: a deck behind a wall pays for a long bar as well, and no more for one of a hundred. */
 export const FIST = { hard: 4, regular: 3 } as const;
+export const THROUGH = 2;
 const fist = (hard: boolean): number => (hard ? FIST.hard : FIST.regular);
 /** How many fists so many tricks make. */
 const fists = (tricks: number): number => Math.floor(tricks / FINGERS);
@@ -26,6 +29,16 @@ const fists = (tricks: number): number => Math.floor(tricks / FINGERS);
 const shuts = ({ s, now }: SpotAt): void => void (now.n = barSize(s.bar));
 /** The thing of the place that moves as the fists come down, whole. */
 const COMES_DOWN = "fist";
+/**
+ * The knights who step in, one after another, each with something of his own (content/act3.ts has the first's swing): the
+ * second hits her as he comes, the third keeps behind his sword until he has struck, so she has one turn she can't land
+ * on, and the last takes the Block she has left.
+ */
+const SHUTS_IN = 1, TAKES = 2;
+/** Which of those who are still to come is next, or -1. */
+const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.came === 0);
+/** Behind his sword: who, and since which turn. */
+const behindSword = ({ now }: SpotAt, uid: number): boolean => now.on[0] === uid;
 
 /** Each so much on the line's multiplier the mirror throws back. */
 export const EACH = 10;
@@ -66,15 +79,15 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => (now.n === 0 ? 0 : (((now.n - 1) % LOUD) + 1) / LOUD),
     note: ({ now }) => {
       const [left, one] = [LOUD - (now.n % LOUD), woken(now.n) === 0 ? "one" : "another"];
-      return now.n === 0 ? null : left === 1 ? `the next trick wakes ${one}` : `${left} more wake ${one}`;
+      return now.n === 0 ? null : left === 1 ? bad(`the next trick wakes ${one}`) : `${left} more wake ${one}`;
     },
     chalked: ({ es, now }) => [woken(now.n) * noise(isHard(es)) || null],
   },
   // The statue their order swore on, as big as a bus. It let go of its sword before they let go of their oath; what she does
   // on the sword it wants back.
   "a3-oath": {
-    says: (h) => `Every five tricks on your bar make a fist. Each hits you for ${fist(h)} a turn.`,
-    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick on your bar, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you, and each hits you for ${fist(h)}. Block stops them. A landing that wins the fight comes before them.`,
+    says: (h) => `Five tricks on your bar make a fist: ${fist(h)} a turn. Block can't stop the second.`,
+    rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick on your bar, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you, and each hits you for ${fist(h)}. Block stops all of them but the second, which goes through it. A landing that wins the fight comes before them. Four knights come, one after another. The second hits you as he steps in. The third steps in behind his sword, and no landing reaches him until he has struck. The last takes the Block you have left, and wears it.`,
     name: "The fists",
     thing: "hand",
     pays: [],
@@ -84,17 +97,32 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     turnStarts: (at) => shuts(at),
     drawn: shuts,
     played: shuts,
-    turnEnds: ({ es, now }) => {
+    turnEnds: ({ es, s, now }) => {
+      // He strikes in their turn, right after this one.
+      if (es.enc.turn > (now.on[1] ?? es.enc.turn)) now.on = [];
       const down = fists(now.n);
       if (down === 0) return;
       moved(es, down, 1, () => (down === 1 ? "The fist comes down." : `The fists come down, ${down} of them.`), undefined, COMES_DOWN);
-      for (let i = 0; i < down; i++) placeHitsHer(es, fist(isHard(es)));
+      for (let i = 1; i <= down; i++) {
+        if (i === THROUGH) placeCostsHer({ es, s }, fist(isHard(es)));
+        else placeHitsHer(es, fist(isHard(es)));
+      }
     },
+    came: ({ es, now }, uid) => {
+      if (stepped(es, uid) && enemyByUid(es, uid as EnemyUid)!.origin.startsWith(`w${SHUTS_IN}s`)) now.on = [uid, es.enc.turn];
+    },
+    out: behindSword,
+    outSays: () => "He's behind his sword until he has struck.",
+    // With nobody she can reach, nobody closes in on her for riding.
+    quiet: (at) => theirs(at.es).length > 0 && theirs(at.es).every((uid) => behindSword(at, uid)),
+    stands: (at, uid) => (behindSword(at, uid) ? [{ id: "behind_sword", name: "Behind his sword", says: "No landing reaches him until he has struck." }] : []),
+    swings: ({ es }) => (nextUp(es) === SHUTS_IN ? { n: 0, says: "He steps in behind his sword: no landing reaches him until he has struck." } : null),
+    arrives: ({ es }) => (nextUp(es) === TAKES ? takesBlock(es.enc.player.block) : null),
     // A finger for each trick; a fist opens again with the trick after it.
     at: ({ now }) => (now.n === 0 ? 0 : (((now.n - 1) % FINGERS) + 1) / FINGERS),
     note: ({ now }) => {
-      const [left, one] = [FINGERS - (now.n % FINGERS), fists(now.n) === 0 ? "a" : "another"];
-      return now.n === 0 ? null : left === 1 ? `the next trick makes ${one} fist` : `${left} more make ${one} fist`;
+      const [left, one] = [FINGERS - (now.n % FINGERS), fists(now.n) === 0 ? "a fist" : fists(now.n) + 1 === THROUGH ? "a fist Block can't stop" : "another fist"];
+      return now.n === 0 ? null : left === 1 ? bad(`the next trick makes ${one}`) : `${left} more make ${one}`;
     },
     chalked: ({ es, now }) => [fists(now.n) * fist(isHard(es)) || null],
   },
