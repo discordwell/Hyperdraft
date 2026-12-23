@@ -6,6 +6,7 @@ import { peopleOf } from "../peoples.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import { weighs } from "../../ship/struck.ts";
+import { KNOCKS } from "./quill.ts";
 import type { Weapon } from "../weapons.ts";
 import { takesOf, weaponOf } from "../weapons.ts";
 import type { Ev, Fight, Thing } from "./seam.ts";
@@ -62,6 +63,8 @@ export function voice(): Voice {
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();
+      // Struck aside before it could do it.
+      case "putoff": return sound.knocks({ after: 1000 * KNOCKS });
       // A hand that slipped has been heard, and one that throws, passes on, or loses what it held is heard by that.
       case "letgo": return e.why === "drop" ? sound.letGo() : undefined;
       case "put": case "stow": return id[0] === "c" ? sound.rack() : sound.lay();

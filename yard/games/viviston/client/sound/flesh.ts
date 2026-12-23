@@ -222,6 +222,18 @@ export const FLESH = {
       some(b, t + 0.14, [[0, 57 - take * 2, 1], [1, 52 - take * 2, 1.2]], 0.24, { unit: 0.3, vowel: "oh", singers: 10, loose: 0.06, breath: 2 }, out);
     },
   },
+  /** The flat of an iron plate on her wrist: one dull knock, the bone that takes it, and the arm that swings back. Nothing rings. */
+  knocks: {
+    bus: "effects", takes: 3, ms: 900, level: -3,
+    draw: (b, take, out) => {
+      thud(b, 0, 168 - take * 11, 74, 0.15, 1, out);
+      strike(b, 0.001, 0.4, { freq: 205 + take * 17, ratios: BAR, ring: 0.05, secs: 0.1, hard: 0.15 }, b.filter("lowpass", 900, 0.6, out));
+      gust(b, [[0, 0], [0.004, 0.6], [0.06, 0]], "lowpass", 620, 0.7, out);
+      stretch(b, 0.05, 0.3, [[0, 240 + take * 14], [0.3, 170]], [[0, 60], [0.3, 6]], 0.3, out);
+      gust(b, [[0.05, 0], [0.18, 0.3], [0.5, 0]], "bandpass", [[0.05, 300], [0.5, 130]], 1, out);
+      thud(b, 0.34, 92, 56, 0.16, 0.3, out);
+    },
+  },
   /** A wound opens: a blow in the bone, and then her blood, which is suddenly all there is to hear. */
   wound: {
     bus: "effects", takes: 3, ms: 1900, level: -2,
