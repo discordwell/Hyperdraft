@@ -789,6 +789,8 @@ function partOfBurst(cue: EventCue): boolean {
   return burst > i && burstParts(list, burst).includes(cue.event);
 }
 
+/** In place of a sound an event has of its own where nothing of it is seen: as low as the still room of the close (audio.ts `hush`). */
+const UNHEARD: Beat = { beat: "sound", sound: "status.counted", gain: -80, instead: true };
 /**
  * What only makes a thing hit harder, as the script's last turn opens: nothing in the room hits any more, and the close is next.
  * Regression (the last fight, filmed whole, 2026-12-23): seven such stamps ran over the spiders between the last blow and the close.
@@ -1163,7 +1165,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     // A status gained slams its stamp on; one lost leaves the plate with the fold, and holds nothing.
     case "status":
-      return e.delta <= 0 || partOfBurst(cue) || forNothing(e, cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
+      if (e.delta > 0 && forNothing(e, cue)) return [UNHEARD];
+      return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
       // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.

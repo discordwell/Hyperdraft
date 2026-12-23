@@ -698,6 +698,9 @@ describe("beast's cue table on the cage", () => {
     const opens = (turn: number) => layOut(view, [block("turnStart", { e: "turnStarted", turn: 9 } as BeastEvent, status(things[0]!, COUNTED, 5), status(things[0]!, CORNERED, 2), cage("script", turn))], obs, obs);
     expect(all(opens(7), "status").map((x) => x.b.glyph)).toEqual(["counted", "cornered"]);
     expect(all(opens(8), "status")).toEqual([]);
+    // Nor are they heard: a status has a sound of its own, which another stands in for.
+    const heard = opens(8).filter((c) => eventOf(c)?.e === "status").map((c) => beatsOf(c, "sound"));
+    expect(heard).toEqual([0, 1].map(() => [expect.objectContaining({ gain: -80, instead: true })]));
   });
 
   it("holds nothing for a status lost", () => {
