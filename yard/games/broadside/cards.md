@@ -55,12 +55,18 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Part | Gives | Takes | From act |
 |---|---|---|---|
 | Second Hangar | Seven ships out, not five, and each has 1 more hull | Nothing | 2 |
-| Long Tanks | Every ship goes one space further | A hit on a bay costs hull as well | 1 |
+| Long Tanks | Every ship goes one space further | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | A hit on her bow costs double | 1 |
 | Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 1 more | Nothing | 1 |
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
 | Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |
+| Gun Deck | A gun lies loaded in both middle bays when a fight begins, all guns reach one space further | Nothing | 1 |
+| Side Plates | Both her sides have 1 more armor, in short fights as well | Nothing | 1 |
+| Mine Rack | At the end of every third turn a mine is left right behind her | Nothing | 1 |
+| Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
+| Standing Escort | A Corvette is out beside her when a fight begins | Nothing | 1 |
+| Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |
 
 Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Everything else from act 1.

@@ -1,0 +1,67 @@
+// wreck.js: the end of a great ship, hers or his. The blow that did it runs along the hull from where it struck, and bay after bay goes out; then the hull breaks, at the wall between two bays that is nearest, or on both sides of the middle
+// when that is where it was struck: one hard flash along the break, and two or three pieces of its own shape that drift apart with the way it had on. They go dark and stay where they are.
+import * as T from 'three'
+import { INK, rgb, vec } from '../pieces/palette.js'
+import { rnd } from '../pieces/hulls.js'
+import { bake, hue } from './build.js'
+import { clamp, smooth } from './look.js'
+import { steel } from './steel.js'
+
+/** Seconds: from one bay to the next, until it breaks, and until whoever waits for it may go on. LONG: what broke longer ago than this lies still */
+export const RUNS = 0.10, BREAKS = 1.35, DIES = 3.3, LONG = 60
+const WALLS = [35, -63], MIDDLE = -14, REACH = 26, WIDE = 9, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
+const breaks = (x) => (Math.abs(x - MIDDLE) < 44 ? WALLS : [WALLS.slice().sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0]])
+/** Where the skin ends at a break: a zigzag across the hull, another one at every height, and what lies higher is torn away farther. at: which of its corners, WIDE apart. s: 1 on the bow's side of it, -1 on the stern's */
+const torn = (c, s) => (at, y) => c + s * (1 + 9 * clamp((y + 6) / 50) + (at % 2 ? 12 : 4) * rnd(at + 40, Math.round(y / 7) + 20 + s * 9 + c))
+
+/** what of a corner list lies where over(corner) >= 0; a corner is all its numbers, its place first */
+function keep(poly, over) {
+  const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], u = over(a), w = over(b); if (u >= 0) out.push(a); if (u >= 0 !== w >= 0) { const k = u / (u - w); out.push(a.map((v, j) => v + (b[j] - v) * k)) } } return out
+}
+/** the part of a shape between two breaks. lo, hi: torn(), or null where the ship itself ends */
+function between(geo, lo, hi, from, to) {
+  const q = geo.index ? geo.toNonIndexed() : geo, names = ['position', ...Object.keys(q.attributes).filter((k) => k !== 'position')], at = names.map((k) => q.attributes[k]), out = names.map(() => []), all = at[0].count
+  const corner = (i) => at.flatMap((a) => Array.from(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize))), add = (c) => { let j = 0; at.forEach((a, n) => { for (let k = 0; k < a.itemSize; k++) out[n].push(c[j++]) }) }
+  for (let i = 0; i < all; i += 3) {
+    const t = [corner(i), corner(i + 1), corner(i + 2)], x0 = Math.min(...t.map((c) => c[0])), x1 = Math.max(...t.map((c) => c[0])); if (x1 < from - REACH || x0 > to + REACH) continue; if (x0 > from + REACH && x1 < to - REACH) { t.forEach(add); continue }
+    const y = (t[0][1] + t[1][1] + t[2][1]) / 3, z0 = Math.min(...t.map((c) => c[2])), z1 = Math.max(...t.map((c) => c[2]))
+    for (let s = Math.floor(z0 / WIDE); s <= Math.floor(z1 / WIDE); s++) { const line = (f) => { const a = f(s, y), b = f(s + 1, y); return (c) => c[0] - a - (b - a) * (c[2] / WIDE - s) }; let p = keep(keep(t, (c) => c[2] - s * WIDE), (c) => (s + 1) * WIDE - c[2]); if (lo && p.length) p = keep(p, line(lo)); if (hi && p.length) { const l = line(hi); p = keep(p, (c) => -l(c)) } for (let k = 2; k < p.length; k++) { add(p[0]); add(p[k - 1]); add(p[k]) } }
+  }
+  const g = new T.BufferGeometry(); names.forEach((k, n) => g.setAttribute(k, new T.BufferAttribute(new at[n].array.constructor(out[n]), at[n].itemSize, at[n].normalized))); return g
+}
+/** what one sees through a break: the inside of the hull, its ribs, and next to the break the fire that soon has nothing left to burn */
+const inside = (own, side) => new T.ShaderMaterial({ toneMapped: false, side: T.BackSide, uniforms: { ...own, uFire: { value: new T.Vector3(...rgb(side === 'you' ? INK.hersShot : INK.foeShot)) }, uWall: { value: new T.Vector3(...rgb(side === 'you' ? INK.herSide : INK.himToo)) } }, vertexShader: 'varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+  fragmentShader: `varying vec3 vL; uniform vec3 uFire, uWall, uBreak; void main(){ float d = min(abs(vL.x - uBreak.x), abs(vL.x - uBreak.y)); vec3 c = mix(${vec(INK.space)}, uWall, step(0.70, fract(vL.x/8.0)) > 0.5 || fract(vL.y/9.0) > 0.8 ? 0.62 : 0.24); gl_FragColor = vec4(d < 15.0*uBreak.z ? ${vec(INK.fire)} : d < 40.0*uBreak.z ? uFire : c, 1.0); }` })
+const none = new T.BufferGeometry(); none.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3))
+/** a shape nobody sees, so that the machine knows how to paint an inside before it is wanted */
+export const ready = () => { const m = new T.Mesh(none, inside({ uBreak: { value: V(1e5, 1e5, 0) } }, 'you')); m.frustumCulled = false; return m }
+const CHIPS = 22, chips = {}, chip = (side) => (chips[side] ??= bake((g) => { const [a, b] = side === 'you' ? [INK.her, INK.herToo] : [INK.him, INK.himToo]; hue(g, a).prism([[-5, -3], [4, -4], [6, 1], [0, 4], [-4, 3]], 0, 1.6); hue(g, b).prism([[-3, -2], [2, -2], [3, 2], [-2, 2]], -1.2, 0) }))
+
+/** p, a great ship, ends. at: where it was struck, in its own frame; t0: when; way: [x, z] how far what is left of it goes on in the end, in its own frame */
+export function ends(p, at, t0, way = [0, 0]) {
+  const list = breaks(at.x), b = p.build, box = p.hull.geometry.boundingBox ?? (p.hull.geometry.computeBoundingBox(), p.hull.geometry.boundingBox), s = Math.sign(at.z) || 1, fire = p.uni.uBreak.value.set(list[0], list[1] ?? 1e5, 0), stuff = inside({ uBreak: p.uni.uBreak }, p.side), part = steel(p.uni, b, 'PART', p.side), limits = [box.max.x, ...list, box.min.x]
+  const pieces = limits.slice(1).map((from, k) => {
+    const to = limits[k], bow = k === 0, stern = k === list.length, c = V((from + to) / 2, 0, 0), geo = between(p.hull.geometry, stern ? null : torn(from, 1), bow ? null : torn(to, -1), stern ? -1e5 : from, bow ? 1e5 : to), g = new T.Group(), hull = new T.Group(); g.add(hull); hull.position.copy(c).negate(); g.pivot = c
+    const skin = new T.Mesh(geo, p.hull.material), in1 = new T.Mesh(geo, stuff); skin.castShadow = skin.receiveShadow = true; skin.frustumCulled = in1.frustumCulled = false; hull.add(skin, in1)
+    g.parts = Object.entries(p.moves).map(([, m]) => { const q = new T.InstancedMesh(m.geometry, m.material, 6); q.from = m; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; hull.add(q); return q }); g.has = (i) => p.bays[i].x > from && p.bays[i].x < to
+    // its broken end is pushed away from the blow, and the rest of it comes after
+    const end = bow ? 1 : stern ? -1 : 0, r = (n) => rnd(n + k * 7, 61 + Math.abs(Math.round(at.x))) - 0.5; g.to = V(end * (list.length > 1 ? 50 : 42) + way[0], r(1) * 14, -s * (end ? 14 : 34) + way[1]); g.turns = [end * 0.24 + r(2) * 0.30, -s * end * (0.20 + 0.10 * r(3)) + (end ? 0 : 0.16 * s), end * 0.07 + r(4) * 0.06]; return g
+  })
+  const bits = new T.InstancedMesh(chip(p.side).clone(), part, CHIPS * list.length); bits.geometry.setAttribute('now', new T.InstancedBufferAttribute(new Float32Array(bits.count * 4), 4)); bits.castShadow = bits.receiveShadow = true; bits.frustumCulled = false
+  const all = new T.Group(); all.visible = false; all.add(...pieces, bits); p.sway.add(all); p.end = { at, t0, way, list, pieces, bits, all, stuff, part, fire, s }; p.uni.uEnd.value.set(at.x, 0); return p.end
+}
+/** it is whole again: somebody looks back */
+export function mends(p) { const e = p.end; if (!e) return; e.all.removeFromParent(); for (const g of e.pieces) { g.children[0].children[0].geometry.dispose(); g.parts.forEach((q) => q.dispose()) } e.bits.geometry.dispose(); e.bits.dispose(); e.stuff.dispose(); e.part.dispose(); p.end = null; p.uni.uEnd.value.set(0, 0); p.uni.uBreak.value.set(1e5, 1e5, 0); whole(p, true) }
+const whole = (p, on) => { p.hull.visible = on; for (const m of Object.values(p.moves)) m.visible = on; for (const b of p.bays) if (b.what) b.what.visible &&= on }
+const O = new T.Object3D(), M = new T.Matrix4(), NIL = new T.Matrix4().makeScale(0, 0, 0)
+/** How it lies t seconds after the blow, and what of it changes the shadows */
+export function lies(p, clock, light, still) {
+  const e = p.end, t = clock - e.t0, u = t - BREAKS, open = u >= 0; p.uni.uEnd.value.y = clamp(t / BREAKS) * 400; e.all.visible = open; whole(p, !open); if (!open) return 0
+  const far = 0.30 * (1 - Math.exp(-u / 0.30)) + 0.70 * (1 - Math.exp(-u / 4)); e.fire.z = Math.max(0, 1 - u / 1.9)
+  for (const g of e.pieces) { g.position.copy(g.pivot).addScaledVector(g.to, far); g.rotation.set(...g.turns.map((a) => a * far)); for (const q of g.parts) { for (let i = 0; i < 6; i++) { if (g.has(i)) q.from.getMatrixAt(i, M); q.setMatrixAt(i, g.has(i) ? M : NIL) } q.instanceMatrix.needsUpdate = true } }
+  // small pieces of plate about each break: they go farther and turn for as long as one looks
+  for (let i = 0; i < e.bits.count; i++) { const c = e.list[Math.floor(i / CHIPS)], r = (n) => rnd(i, 11 + n), a = r(0) * Math.PI * 2, d = far * (18 + 62 * r(1) ** 1.5), v = (n) => (r(n) - 0.5) * (still ? 0 : 0.34) * t; O.position.set(c + (r(2) - 0.5) * 22 + Math.cos(a) * d * 0.6 + e.way[0] * far, 6 + r(3) * 26 + (r(4) - 0.4) * d * 0.7, (r(5) - 0.5) * 84 + Math.sin(a) * d - e.s * 12 * far + e.way[1] * far); O.rotation.set(r(6) * 6 + v(7), r(8) * 6 + v(9), r(9) * 6 + v(6)); O.scale.setScalar(0.5 + 1.1 * r(10) ** 2); O.updateMatrix(); e.bits.setMatrixAt(i, O.matrix) } e.bits.instanceMatrix.needsUpdate = true
+  // one hard flash, across the hull and out to both sides of it, and it is over
+  const f = u < 0.07 ? 1 : 1 - smooth(0.07, 0.30, u); if (f > 0) for (const c of e.list) { const at = (z) => p.sway.localToWorld(V(c, p.build.deck + 6, z)), long = 70 + 150 * smooth(0, 0.12, u); for (const s of [1, -1]) light.streak(at(s * long), at(0), 34 * f, INK.fire, 1, 0.02); light.glow(at(0), 90 * f, INK.fire, f) }
+  return far * 120
+}

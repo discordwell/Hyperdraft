@@ -2,17 +2,17 @@
 // Why each thing is there: ../../reasons.md. The numbers are Hard's; `REGULAR` says what is kinder there.
 
 /** Sections of her hull, the same in all three acts. */
-export const HULL = { hard: 12, regular: 16 }
+export const HULL = { hard: 12, regular: 24 }
 export const REGULAR = { mended: 2, crew: 6 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
 export const ACTS = [
-  { id: 'outer', name: 'The Outer Ring', end: 'The Carrier', abreast: 3, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 3 }, fights: 2,
+  { id: 'outer', name: 'The Outer Ring', abreast: 3, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 3 }, fights: 2,
     first: 'fight', last: ['quiet', 'yard', 'quiet'], holds: { fight: 3, captain: 10, signal: 4, wreck: 1, quiet: 2, yard: 1 } },
-  { id: 'dense', name: 'The Dense Ring', end: 'The Fort', abreast: 4, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 1 }, fights: 2,
+  { id: 'dense', name: 'The Dense Ring', abreast: 4, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 1 }, fights: 2,
     first: null, last: ['quiet', 'yard', 'quiet', 'quiet'], holds: { fight: 5, captain: 14, signal: 6, wreck: 2, quiet: 3, yard: 2 } },
-  { id: 'inner', name: 'The Inner Edge', end: 'The Other One', abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
+  { id: 'inner', name: 'The Inner Edge', abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
     first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 3, wreck: 1, quiet: 1, yard: 1 } },
 ]
 /** No way through a chart passes two of these running, nor more captains than this one after another. */

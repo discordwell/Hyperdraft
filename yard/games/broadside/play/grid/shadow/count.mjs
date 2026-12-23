@@ -24,7 +24,7 @@ import { HULL } from './tuning.mjs'
 import { census } from '../players/pairs.mjs'
 import { answer, captain, looking } from '../players/captain.mjs'
 
-const LONG = 25 // turns after which a fight has stalled
+const LONG = 40 // turns after which a fight has stalled
 const { CARDS, FOES } = G, base = (id) => CARDS[id]?.of ?? id
 /** Which of the ways to win a hit was: by its card or by what flew. */
 const WAY = (by, ships) => (ships.has(by) ? 'ships' : by === 'torpedo' || by === 'mine' ? 'torpedoes' : CARDS[by]?.gun ? 'guns' : by === 'ram' ? 'crushed' : 'theirs')
