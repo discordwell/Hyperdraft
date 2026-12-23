@@ -6,7 +6,7 @@
 //   node games/moult/players/bouts.ts play --from before.jsonl --cases a2_nine,a2_robber --dial number_nine.hp=400 > bouts.jsonl
 //   node games/moult/players/bouts.ts read bouts.jsonl
 //
-// `--give ";silk;horn,oil,card.twogrew+"`: the same again with these relics and cards put into every deck, one set after the other. A set that
+// `--give ";silk;horn,oil,card.twogrew+,jar.chalk"`: the same again with these relics, cards and jars put into every deck, one set after the other. A set that
 // begins with `whole:NAME,` is a deck of its own, played in place of the run's, with the run's health.
 
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import type { EventBlock, GameState } from "../../../packages/core/src/index.ts";
-import { actionKey, caseDef, createCard, createLog, giveRelic, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, createCard, createLog, gainFavor, giveRelic, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { PLAYER } from "../mechanics/beasts/own.ts";
 import { dial } from "./dial.ts";
@@ -94,10 +94,12 @@ if (mode !== "read" && part < 0) {
       if (things[0]?.startsWith("whole:") === true) {
         for (const uid of Object.keys(state.run.deck)) delete (state.run.deck as Record<string, unknown>)[uid];
         state.run.relics.length = 0;
+        (state.run as { favors?: readonly string[] }).favors = [];
         things.shift();
       }
       for (const x of things) {
         if (x.startsWith("card.")) { const [, card, up] = /^card\.(\w+)(\+?)$/.exec(x)!; createCard(state.run, card as never, up === "+" ? 1 : 0, "run" as never, "start"); }
+        else if (x.startsWith("jar.")) gainFavor(sim, x.slice(4) as never);
         else if (!(state.run.relics as readonly string[]).includes(x)) giveRelic(sim, x as never);
       }
       const from = state.run.hp;
