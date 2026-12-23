@@ -6,7 +6,11 @@
 // - `ACT_TWO.act` and `ACT_TWO.leads`, in place of acts.ts's act 2 (the chassis asks every act for the lead board's
 //   parts; on a map run nothing reads its leads);
 // - `ACT_TWO.coldOpens` and `ACT_TWO.middles`, for the map's `open` and `middle` kinds (map.ts): one of the three cold
+<<<<<<< HEAD
 //   opens is the act's first row, and one of the three middles its middle row on every route. Every other plain fight is the act's
+=======
+//   opens is the act's first row, and A Lamp on the Stair its middle row on every route. Every other plain fight is the act's
+>>>>>>> b12733fcb6
 //   `hollow` pool, and both harder fights its `vein` pool (core run/map.ts `kindPools`).
 
 import type { ActDef, CaseDef, CaseId, EnemyDef, LeadDef, LeadId, LeadKind } from "../../../../packages/core/src/index.ts";

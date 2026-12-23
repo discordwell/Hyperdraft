@@ -71,8 +71,9 @@ describe("an event's page shows what the choice taken gave", () => {
           fell.add("on");
           continue;
         }
-        if (fell.has(after.event.said!)) continue;
-        fell.add(after.event.said!);
+        const way = JSON.stringify([after.event.said, after.event.gave.map((g) => g.k), after.inner.run.hp]);
+        if (fell.has(way)) continue;
+        fell.add(way);
         const paid = (k: "gold" | "ore") => c.pays.reduce((n, x) => n + (x.k === k ? -x.n : 0), 0);
         const had = before.inner.run;
         const has = after.inner.run;
@@ -90,6 +91,8 @@ describe("an event's page shows what the choice taken gave", () => {
           const page = pages(s, [key], phone)[1]!;
           const at = `${e.id}: ${c.label}${phone ? " on a phone" : ""}`;
           expect(page.includes("data-gave="), at).toBe(want.length > 0 || healed > 0);
+          // 2026-12-23, as asked for fewer words: what came of it is said only where the page has nothing to show.
+          expect(page.includes("data-event-said"), at).toBe(want.length === 0 && healed <= 0);
           if (healed > 0) expect(page, at).toContain(`You got back ${healed} health.`);
           for (const g of want) {
             if (g.k === "keepsake") {
@@ -108,13 +111,13 @@ describe("an event's page shows what the choice taken gave", () => {
     expect([...seen].sort()).toEqual(["card", "gold", "hp", "keepsake", "raise"]);
   });
 
-  it("sets out as many cups at Tansy's as the odds of finding the stone", () => {
+  it("sets out as many of the tinker's cups as the odds of finding the stone", () => {
     const cups = EVENTS.find((e) => e.id === "cups")!;
     for (const c of cups.choices) {
       const bet = betOf(c);
       if (bet === null) continue;
       const total = bet.reduce((n, o) => n + o.weight, 0);
-      expect(cups.opening.text.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
+      expect(cups.opening!.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
     }
   });
 });

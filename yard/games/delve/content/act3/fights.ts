@@ -20,17 +20,15 @@
 // shares an id. The Old Country's noise wakes Stone Hounds in every fight but the King's, where it wakes his Hall
 // Miners, who leave with him (foes.ts header; ask A3-arrivals-long).
 
-import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, actionId, caseId } from "../../../../packages/core/src/index.ts";
-import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../../packages/core/src/index.ts";
+import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
-import { bossOpening } from "../told.ts";
+import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key } from "./foes.ts";
 import { KING, act3FoeId, act3Slots } from "./foes.ts";
-import { ACT3_SCENES } from "./scenes.ts";
 
 /** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
 export const ACT3_PLACE_NAME = "The Old Country";
@@ -44,7 +42,7 @@ export type Act3Fight = {
   readonly slot: Act3Slot;
   readonly kind: CaseTier;
   readonly name: string;
-  /** The bible's scene for it (bible/story.ts act 3), whose opening and close are its way in and out (L111). */
+  /** The bible's scene for it (bible/story.ts act 3), whose opening and close are the reasons nobody says (content/told.ts). */
   readonly scene: string;
   /** The first wave: those standing as the fight opens, front first ("together"). */
   readonly foes: readonly Act3Key[];
@@ -137,31 +135,6 @@ export const PIECE_MARKS: Readonly<Record<Piece, string>> = {
   warmth: "The shield-bearer's shield",
 };
 
-/** A fight's story piece (scenes.ts), by its key. */
-function sceneOf(key: string): Scene {
-  const s = ACT3_SCENES.find((x) => x.key === key);
-  if (s === undefined) throw new Error(`content/act3/fights.ts: the act has no scene ${key}`);
-  return s;
-}
-
-/** A story line as said over a fight: the narrator's marked narrated (LN227), Wren's her own. */
-function said(l: StoryLine): Line {
-  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
-  if (l.by === "player") return { who: HERO, says: l.text };
-  throw new Error(`content/act3/fights.ts: nobody in the act's fights says the story's ${l.by}`);
-}
-
-/**
- * A fight's way in (A4 r1, the integrator: as act one's and act two's fights): the King's own line as his fight opens
- * (ask T7-boss-opening; told.ts `bossOpening(3)`), else its piece's opening, narrated.
- */
-function openingOf(f: Act3Fight): Line {
-  if (f.kind === "boss") return bossOpening(3);
-  const o = sceneOf(f.scene).opening;
-  if (o === undefined) throw new Error(`content/act3/fights.ts: the piece ${f.scene} has no opening`);
-  return said(o);
-}
-
 function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
@@ -171,15 +144,13 @@ function caseOf(f: Act3Fight): CaseDef {
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: act3Slots(f.foes, f.turnOne), waves,
+    opening: f.kind === "boss" ? BOSS_SAYS.king : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves,
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
     onClose: f.gives === undefined ? [] : gives(f.gives),
     followUps: [],
     ...(f.gives === undefined ? {} : { marks: [PIECE_MARKS[f.gives]] }),
-    // Its way out, said in the log as it closes (L111), as act two's fights say theirs.
-    ...(sceneOf(f.scene).close === undefined ? {} : { told: sceneOf(f.scene).close!.text }),
     mech: { course, noise },
   };
 }

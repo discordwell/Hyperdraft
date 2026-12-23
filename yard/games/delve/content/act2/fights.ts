@@ -3,10 +3,9 @@
 // fights and its boss. The probe pack's seven caves fights keep their ids and foes (`delve_fight_8` to `14`), so every
 // frame, fixture and measure that plays one still plays it; the story's other pieces are new, each `delve_a2_<piece>`.
 //
-// Words. Since the join (LN306, LN370) the game has no story pages, so each fight carries its own telling: its way in is
-// the line its stage opens on (core `CaseDef.opening`, narrated: LN227), its way out the line the log says as it closes
-// (`told`). Both are its story piece's, read from scenes.ts, their one home; the boss opens on his own line, kept from
-// the join (content/told.ts).
+// Words. Since the join (LN306, LN370) the game has no story pages, and since 2026-12-23 a fight says nothing as it opens
+// and nothing as it closes (content/told.ts): its name is its story piece's, read from scenes.ts, their one home, and the
+// piece keeps its way in and its way out as the reasons nobody says. The boss opens on one line of his own.
 //
 // Staging. A fight has no steps here: the cleared room wins it (rule 181), so its stages are its waves. Wren stands at
 // the left facing right, the course running from her to the foes; the foes stand at her right facing her, the first
@@ -18,13 +17,12 @@
 // (the story's "Dig the whole bed"). The noise wakes what lives where the fight is: a lake eel at the water, a crawler
 // off the walls and the stair. Every number of a fight here is a draft; A6 tunes it.
 
-import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, actionId, caseId } from "../../../../packages/core/src/index.ts";
-import type { Line as StoryLine } from "../../../../packages/lint/src/story/types.ts";
+import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../../packages/core/src/index.ts";
+import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
-import { bossOpening } from "../told.ts";
+import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { InActTwo } from "./foes.ts";
 import { foeIdTwo, slotsTwo } from "./foes.ts";
@@ -35,7 +33,7 @@ export type Slot = "cold-open" | "midpoint" | "pool" | "elite" | "boss";
 
 /** One encounter of the act, as the story writes it. */
 export type ActTwoFight = {
-  /** Its story piece (scenes.ts), whose title names it and whose lines it says. */
+  /** Its story piece (scenes.ts), whose title names it. */
   readonly key: string;
   readonly id: CaseId;
   readonly slot: Slot;
@@ -45,7 +43,7 @@ export type ActTwoFight = {
   readonly then?: readonly InActTwo[];
   /**
    * The second wave stands up after the Work that felled the first (core `WaveDef.afterTurnEnd`). 2026-12-22, as asked,
-   * for the Watch on the Shelf, Shell and Eel, the Ravine and Marl's Lamp: "what comes in must not be struck by the rest of the row
+   * for the Watch on the Shelf, Shell and Eel, the Ravine and A Lamp on the Stair: "what comes in must not be struck by the rest of the row
    * that felled the first." On Hard a strong row felled both watches in one Work.
    */
   readonly after?: true;
@@ -119,7 +117,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // calls a miner after a quiet Work; fell him and the horn is Wren's, and fewer come when the King calls. The seam is a
   // metal softer than the caves', so a stone Pick is heard on it (2026-12-22: half her hands on turn 1 had no way to be
   // loud), and holds a third more ore for that.
-  // 2026-12-22 (the first turn): the Watch lowers his spear on turn one and strikes from turn two, as in Marl's Lamp, so
+  // 2026-12-22 (the first turn): the Watch lowers his spear on turn one and strikes from turn two, as in A Lamp on the Stair, so
   // turn one asks about her noise alone. His Strike beside a Jab was 34 on Hard, half of what the room cost.
   { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
   // In order: two climb out, then two more.
@@ -148,28 +146,6 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
 /** A fight's tier, by its slot. */
 export const tierOf = (s: Slot): CaseTier => (s === "elite" ? "elite" : s === "boss" ? "boss" : "normal");
 
-/** A story line as said over a fight: the narrator's marked narrated (LN227), Wren's her own. */
-function said(l: StoryLine): Line {
-  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
-  if (l.by === "player") return { who: HERO, says: l.text };
-  throw new Error(`content/act2/fights.ts: nobody in the act's fights says the story's ${l.by}`);
-}
-
-/** A fight's way in: the boss's own line (told.ts), else its piece's opening. */
-export function openingOf(f: ActTwoFight): Line {
-  if (f.slot === "boss") return bossOpening(2);
-  const o = sceneTwo(f.key).opening;
-  if (o === undefined) throw new Error(`content/act2/fights.ts: the piece ${f.key} has no opening`);
-  return said(o);
-}
-
-/** A fight's way out, as the log says it. */
-export function closeOf(f: ActTwoFight): string {
-  const c = sceneTwo(f.key).close;
-  if (c === undefined) throw new Error(`content/act2/fights.ts: the piece ${f.key} has no close`);
-  return c.text;
-}
-
 /** A fight's name: its piece's title. */
 export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 
@@ -180,7 +156,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.turnOne), waves,
+    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves,
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],
@@ -188,7 +164,6 @@ function caseOf(f: ActTwoFight): CaseDef {
     onClose: f.gives === undefined ? [] : gives(f.gives),
     followUps: [],
     ...(f.gives === undefined || PIECE_MARK[f.gives] === undefined ? {} : { marks: [PIECE_MARK[f.gives]!] }),
-    told: closeOf(f),
     mech: { course, noise },
   };
 }
