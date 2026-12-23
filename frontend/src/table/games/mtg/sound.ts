@@ -234,14 +234,14 @@ export default {
       s.from(-0.45, () => s.air({ type: 'bandpass', freq: 640, q: 2.4, peak: 0.088, sways: { times: 4, by: 0.7, moves: 0.35 } }));
       s.from(0.55, () => {
         s.air({ type: 'bandpass', freq: 520, q: 0.6, peak: 0.08, sways: { times: 9, by: 0.5 } });
-        s.strew(84, (at) => embers(s, at, s.between(0.03, 0.2), 1 + Math.floor(s.between(0, 4)), s.between(0.12, 0.5)));
+        s.strew(84, (at) => embers(s, at, s.between(0.03, 0.2), 1 + Math.floor(s.between(0, 4)), s.between(0.25, 1)));
         s.strew(3, (at) => knock(s, at, 700, 0.6, 0.02));
         thud(s, 16, 120, 0.2, 0.32); // the log
-        embers(s, 16.05, 0.9, 16, 0.6);
+        for (const at of [2.2, 16.05]) embers(s, at, 0.9, 16, 1.7);
       });
       s.hall(2, 700, -4, () => {
-        s.from(-0.8, () => { thud(s, 27.5, 84, 0.4, 0.2); wood(s, 27.52, 150, 0.16, 0.3); });
-        s.from(0.2, () => { for (let i = 0; i < 6; i++) knock(s, 7 + i * 0.58 + s.between(0, 0.05), s.between(380, 520), 0.34 - 0.04 * i, 0.02); });
+        s.from(-0.8, () => { thud(s, 27.5, 84, 0.4, 0.2); wood(s, 27.52, 150, 0.16, 0.35); });
+        s.from(0.2, () => { for (let i = 0; i < 6; i++) knock(s, 4.2 + i * 0.58 + s.between(0, 0.05), s.between(380, 520), 0.6 - 0.07 * i, 0.02); });
       });
       s.strew(3, (at, i) => s.from(i - 1, () => creak(s, at, s.between(0.25, 0.5), s.between(120, 170), 0.12)));
       s.strew(4, (at, i) => s.from(i % 2 ? -0.7 : 0.2, () => paper(s, at, 0.9, 500, 340, 0.12))); // the cloth moves
