@@ -778,7 +778,7 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 *The door wants three knocks and won't say which. A wrong one is crossed off.*
 
 - **Says:** "One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits 2 harder."
-- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 6, and 2 more for each wrong knock so far. Put him down, and his head knocks for you: the knock that is open is done, and the next Bouncer opens to see who it is. So fists open the door too, one man a knock.
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 4, and 2 more for each wrong knock so far. Put him down, and his head knocks for you: the knock that is open is done, and the next Bouncer opens to see who it is. So fists open the door too, one man a knock.
 - **Asks:** the three, one after another, one a turn; the same symbol may come twice. A wild opens one when none of your symbols did, and a card that fills opens one, as the turn's knock.
 - **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6.
 - **Rewards:** wide cards, and remembering.
@@ -1193,7 +1193,7 @@ The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 
 - **Says:** "One man for every case you closed with fists. Each has a kid brother. Each takes 1 drink: 10 gold pays 1." Beside End Turn, how many brothers are still to come.
 - **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 40 health, 11 a swing from T2, and they stay down. Five are there at once. **Put one down and his kid brother walks in** where he stood, with half his health and all of his swing. The kids have none.
-- **Asks:** *Buy the house a round*, lips or key 9. 10 gold pays 1.
+- **Asks:** *Buy the house a round*, lips or key 10. Each man takes 1 drink: 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.
 - **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you", with the count.
 - **Best:** for a thinker, a quiet drink. For a brawler it is the best night of the year, with the bill attached. **Wrong:** take this lead on day 10 at 30 health, with eight on the list.
