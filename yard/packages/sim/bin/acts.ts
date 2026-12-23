@@ -187,6 +187,7 @@ const NOTHING = "nothing";
 export const blankFor = (key: string): string => partsOf(key).flatMap((k) => (k.startsWith("card:") ? [BLANK] : [])).join(" + ") || NOTHING;
 
 function told(who: string, at: string, f: ActsFight): string {
+  if (f.end === "bad") return `\n${who} at ${at}: cannot be fought (${f.why ?? "the game does not say why"})`;
   const turns = (f.rows ?? []).map((t) => `  ${t.turn}. ${t.did.join(", ") || "nothing"} | foes meant ${t.foes.meant}, did ${t.foes.did}, dead ${t.foes.denied.dead}, held ${t.foes.denied.held}, came to nothing ${t.foes.denied.other}${t.by === undefined ? "" : ` | ${Object.entries(t.by).map(([k, d]) => `${k} ${Object.entries(d).map(([w, n]) => `${w} ${n}`).join(" ")}`).join("; ")}`}`);
   return [`\n${who} at ${at}: ${f.end} on turn ${f.turns}, ${f.lost} health lost, foes acted ${f.foes.did} times of ${f.foes.meant}`, ...turns].join("\n");
 }

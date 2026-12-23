@@ -66,6 +66,8 @@ export type Chose = { readonly act: number; readonly day: number; readonly hp: n
 export type ActsPart = {
   readonly turns: readonly TurnRow[];
   readonly chose: readonly Chose[];
+  /** Every action of the run by its key, so that it can be gone through again with no player (`play-build.ts --again`). */
+  readonly keys: readonly string[];
   /** What this build could not tell, in words. Absent: nothing. */
   readonly unsaid?: readonly string[];
 };
@@ -131,6 +133,7 @@ export class ActsRecord {
   private readonly ears: ReturnType<typeof overheard>;
   private readonly rows: TurnRow[] = [];
   private readonly chose: Chose[] = [];
+  private readonly keys: string[] = [];
   private readonly unsaid = new Set<string>();
 
   private row: TurnRow | null = null;
@@ -156,6 +159,10 @@ export class ActsRecord {
   private selves = new Set<string>();
   private saved = new Set<string>();
   private began = false;
+  /** Cards laid at this turn's end; what a module says first of a card so laid as it does its work; and of which card it said so last. */
+  private laid = new Set<number>();
+  private readonly works = new Set<string>();
+  private noted: Thing | null = null;
   /** What could be played or pressed at some time in this turn. */
   private readonly playable = new Set<number>();
   private readonly pressable = new Set<string>();
@@ -189,6 +196,7 @@ export class ActsRecord {
    * as a turn ends: what could have been played earlier in the turn is then not told apart.
    */
   step(before: GameState, obs: Observation | null, action: Action): void {
+    this.keys.push(core.actionKey(action));
     if (before.screen.screen === "encounter") this.act(before, obs ?? (action.t === "endTurn" ? core.observe(this.game, before) : null), action);
     else if (obs !== null) this.choice(obs, action);
     const heard = core.step(this.ears.game, before, action, { events: true });
@@ -203,7 +211,7 @@ export class ActsRecord {
 
   finish(): ActsPart {
     this.close(true);
-    return { turns: this.rows, chose: this.chose, ...(this.unsaid.size === 0 ? {} : { unsaid: [...this.unsaid] }) };
+    return { turns: this.rows, chose: this.chose, keys: this.keys, ...(this.unsaid.size === 0 ? {} : { unsaid: [...this.unsaid] }) };
   }
 
   // ---- the player's own acts ----------------------------------------------------------------------------------------
@@ -238,6 +246,7 @@ export class ActsRecord {
       const payloads = (core as { readonly payloadsOf?: typeof core.payloadsOf }).payloadsOf?.(this.game);
       const laid = payloads?.cards(action.payload) ?? [];
       for (const uid of laid) did({ key: cardKey(run.deck[uid]?.card), uid }, card(uid));
+      this.laid = new Set(laid);
       this.current = null;
       const most = Math.max(laid.length, ...obs.legal.map((l) => (l.action.t === "endTurn" ? (payloads?.cards(l.action.payload).length ?? 0) : 0)));
       const left = hand.filter((c) => !laid.includes(c.uid));
@@ -264,8 +273,27 @@ export class ActsRecord {
     for (const x of entries) {
       if (!isBlock(x)) this.event(x, where, before);
       else if (x.block === "enemyTurn") this.theirTurn(x, before);
-      else this.walk(x.children, x.block === "play" ? "play" : x.block === "turnStart" ? "start" : x.block === "endTurn" ? "end" : where, before);
+      else if (x.block === "endTurn") this.work(x.children, before);
+      else this.walk(x.children, x.block === "play" ? "play" : x.block === "turnStart" ? "start" : where, before);
     }
+  }
+
+  /**
+   * A turn's end. Where a game lays its cards there, its module works through them with no operation's source, and says of
+   * each that its turn has come: what follows is that card's doing till the next is named. A card named so that was not
+   * laid this turn stands from an earlier one, and works by itself.
+   */
+  private work(entries: readonly LogEntry[], before: GameState): void {
+    const met = new Set<number>();
+    for (const e of flat(entries)) {
+      const card = cardOf(e);
+      if (card === undefined || met.has(card)) continue;
+      met.add(card);
+      if (this.laid.has(card)) this.works.add(wordOf(e));
+    }
+    this.walk(entries, "end", before);
+    this.noted = null;
+    this.laid.clear();
   }
 
   /** Whose doing an event was; null for the foes', the room's and the rules' own. */
@@ -283,7 +311,7 @@ export class ActsRecord {
         return null;
       default:
         // A module's own act, or what no operation did: while something is being played, it is that thing's.
-        return where === "play" ? this.current : source?.src === "module" ? { key: `rule:${source.id}`, uid: null } : null;
+        return where === "play" ? this.current : where === "end" && this.noted !== null ? this.noted : source?.src === "module" ? { key: `rule:${source.id}`, uid: null } : null;
     }
   }
 
@@ -302,6 +330,10 @@ export class ActsRecord {
     if (e.e === "hp" && e.unit.unit === "player" && this.fight !== null) this.health = e.after;
     if (e.e === "encounterStarted") return this.enterEvents(e.case, state);
     if (this.fight === null) return;
+    if (where === "end" && this.works.has(wordOf(e))) {
+      const uid = cardOf(e);
+      if (uid !== undefined) this.noted = { key: cardKey(this.cardAt(uid, state)), uid };
+    }
     if (e.e === "turnStarted") return this.openRow(e.turn);
     const { row } = this;
     if (e.e === "cardRemoved") this.hand.delete(e.card);
@@ -599,6 +631,10 @@ export class ActsRecord {
     this.chose.push({ act, day, hp, maxHp, at, open: [...new Set(obs.legal.map((l: LegalAction) => says(l.action)))], took: says(action) });
   }
 }
+
+/** The card a module's word is about, and which word it is. */
+const cardOf = (e: GameEvent): number | undefined => (e.e === "mech" ? (e as { readonly about?: { readonly card?: number } }).about?.card : undefined);
+const wordOf = (e: GameEvent): string => (e.e === "mech" ? `${e.by} ${e.ev}` : "");
 
 /** The id of a move that is none: what a foe does that rests by its own order. */
 const HESITATES = "hesitate";

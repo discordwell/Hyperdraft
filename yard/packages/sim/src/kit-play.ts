@@ -53,6 +53,8 @@ export type Start = {
   readonly log?: { readonly id: string; readonly hash?: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string };
   /** In place of a run, a fight set up by hand (position.ts). */
   readonly position?: Position;
+  /** A run gone through again: its actions by their keys, in the player's place. */
+  readonly again?: readonly string[];
 };
 
 /** Cuts a run short, for a trial of whether a build plays at all: past `ms` it stops at the next action. */
@@ -326,9 +328,11 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
     if (position !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
+    const before = start.again?.[i];
+    if (before === undefined && start.again !== undefined) break;
     (bot as { sees?(s: GameState): void }).sees?.(state);
-    const said = bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
-    const key = state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
+    const said = before ?? bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
+    const key = before !== undefined || state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
     const legal = core.legalAction(game, state, key);
     if (legal === null) throw new Error(`${bot.name} chose ${key}, which the game does not allow (act ${state.run.act}, day ${state.run.day}, action ${i + 1})`);
     const next = core.step(game, state, legal.action, { events: true });

@@ -34,6 +34,8 @@
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
 //   --regular          Regular difficulty (default Hard)
+//   --again FILE       the runs of rows made with --acts gone through again by their own actions: no player thinks, so
+//                      it takes a second a run, and a newer --acts reads them anew
 //   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
 //                      by the player and by the line that goes with it: whether it finds what is there to be done
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR
@@ -82,7 +84,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "again", "min-actions", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -189,6 +191,14 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     if (left.length > 0) console.error(`${dir}: ${starts.length} starts; left out: ${left.join(", ")}`);
     if (starts.length === 0) throw new Say(`${dir} holds no run log of ${game}`);
     base = starts;
+  } else if (text(a, "again") !== undefined) {
+    const clash = ["seeds", "from", "runs", "regular", "positions"].find((k) => a[k] !== undefined);
+    if (clash !== undefined) throw new Say(`--again takes each run's start from its row: --${clash} has no place beside it`);
+    const rows = readRows(readFileSync(text(a, "again")!, "utf8"));
+    const again = rows.flatMap((r) => ((r as { acts?: { keys?: readonly string[] } }).acts?.keys === undefined ? [] : [{ seed: r.seed, difficulty: r.difficulty, salt: r.salt, again: (r as unknown as { acts: { keys: readonly string[] } }).acts.keys }]));
+    if (again.length === 0) throw new Say(`${text(a, "again")} holds no run with its actions: rows made with --acts have them`);
+    if (again.length < rows.length) console.error(`${rows.length - again.length} rows of ${rows.length} have no actions and are left out`);
+    return again;
   } else {
     const pool = text(a, "seeds") ?? "dev";
     if (pool !== "dev" && pool !== "confirm") throw new Say("--seeds takes dev or confirm");
