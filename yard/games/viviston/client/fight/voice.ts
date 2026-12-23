@@ -45,12 +45,15 @@ export function voice(): Voice {
   let looms: string | null = null;
   const touches = (by: string | null | undefined): boolean => { if (looms === null || by !== looms) return false; looms = null; sound.thins(0); return true; };
 
+  /** The last ship of the act in the new look: only its shadow is felt as it comes, and its jaw is the loudest thing of the act, whatever it costs (asked for so, 2026-12-23). */
+  const isHarrow = (id: string | null | undefined): boolean => { const kind = kinds.get(id ?? ""); return kind === "usualChannels" && isOfNewLook(kind); };
+  let shadowed: string | null = null;
+
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
     const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind), heavy = touches(by);
-    // The one at the end of the act bites with a bow of forty.
     // One that goes off has been heard as it went ("blast").
-    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, kind === "usualChannels" ? { ...how, rate: GREAT } : heavy ? { ...how, gain: 0, dip: 9 } : how);
+    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, heavy || isHarrow(by) ? { ...how, gain: 0, dip: 9 } : how);
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
   const takes = (by: string | null | undefined): void => {
@@ -144,8 +147,10 @@ export function voice(): Voice {
       case "enter": return sound.comes(whose(id));
       // Before a boss she holds her breath: its music, which the shell begins with the page, waits until it is there, and nothing goes on by itself; her heart beats once, low (asked for so, 2026-12-23).
       case "hushed": sound.hold(true); return sound.still(0);
-      case "beats": return sound.once({ gain: 2, rate: 0.8 });
-      case "pushes": sound.hold(false); sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
+      // Its shadow begins to pass over her.
+      case "shadows": shadowed = id; return isHarrow(id) ? sound.shadow() : undefined;
+      case "beats": return !isHarrow(id) ? sound.once({ gain: 2, rate: 0.8 }) : shadowed === id ? undefined : sound.shadow();
+      case "pushes": shadowed = null; sound.hold(false); sound.again(); return isHarrow(id) ? undefined : sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
       case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);
