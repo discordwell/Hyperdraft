@@ -4,13 +4,13 @@
 // `crown`, `weapon…` for the arm with what it carries, `leg1` and `leg-1`. A bone a file has not is left out.
 
 import * as THREE from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Told } from "../../stage/director.ts";
 import type { Footing } from "../keyed.ts";
 import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import { BLOWS } from "./blows.ts";
+import { copyOf } from "./copy.ts";
 import type { Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
 import { LEGS } from "./legs.ts";
@@ -196,19 +196,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
-  const model = clone(figure.scene) as THREE.Group, own_ = new Map<THREE.Material, THREE.Material>();
-  for (const mesh of meshesOf(model)) if (as.without?.includes(mesh.name)) mesh.removeFromParent();
-  for (const mesh of meshesOf(model)) {
-    // Each darkens by itself, over the one set of pictures.
-    const mine = (m: THREE.Material): THREE.Material => {
-      const known = own_.get(m) ?? m.clone();
-      if (!own_.has(m) && as.tint !== undefined) (known as THREE.MeshStandardMaterial).color?.multiply(new THREE.Color(as.tint));
-      own_.set(m, known);
-      return known;
-    };
-    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(mine) : mine(mesh.material);
-  }
-  for (const shared of new Set([...meshesOf(model).map((m) => m.geometry), ...[...own_.values()].flatMap((m) => Object.values(m).filter((v): v is THREE.Texture => v instanceof THREE.Texture))])) join(shared);
+  const model = copyOf(figure, as.tint, as.without);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
   const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();
   root.add(over);

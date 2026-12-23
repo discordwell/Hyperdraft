@@ -9,7 +9,7 @@ import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../pack
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { game } from "../../content/index.ts";
-import type { BodyId } from "../bodies.ts";
+import type { Body, BodyId } from "../bodies.ts";
 import { BODIES, WHOSE, bodiesIn, hasLegs, standsIn } from "../bodies.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 
@@ -37,11 +37,12 @@ describe("the bodies out of files", () => {
 
   it("names only foes, parts and sounds there are", () => {
     for (const [foe, { body, without = [] }] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
-      expect(game.content.enemies, foe).toHaveProperty(foe);
+      if (foe !== "player") expect(game.content.enemies, foe).toHaveProperty(foe);
       for (const part of without) expect(namesIn(readFileSync(fileOf(body))), `${foe} without ${part}`).toContain(part);
     }
     for (const id of IDS) {
-      const body: { readonly breaks?: string; readonly foot: string } = BODIES[id];
+      const body: Body = BODIES[id];
+      if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
       expect(PATCHES, id).toHaveProperty([body.foot]);
     }

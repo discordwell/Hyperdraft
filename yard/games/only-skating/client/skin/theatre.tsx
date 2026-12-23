@@ -167,11 +167,14 @@ function cinema(mode: Step): Cinema & { step: Step } {
   let bodied = bodiesHere();
   return {
     step: mode,
-    makeCast: (key) => bodied(key) ?? paintedFor(light, () => {
-      const rank = ranks.get(key) ?? 0;
-      if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
-      return fightCast(key, mode, rank);
-    }),
+    makeCast(key) {
+      const drawn = () => paintedFor(light, () => {
+        const rank = ranks.get(key) ?? 0;
+        if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
+        return fightCast(key, mode, rank);
+      });
+      return bodied(key, drawn) ?? drawn();
+    },
     makeWorld(name, title) {
       ranks.clear();
       light = title ? 'picture' : 'lamp';

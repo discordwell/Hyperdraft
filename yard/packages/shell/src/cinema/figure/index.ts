@@ -1,9 +1,11 @@
-// Figures out of files, for a game that has some (docs in read.ts, cast.ts): the whole of it is one part of the page, asked
+// Figures out of files, for a game that has some (read.ts; cast.ts for one with clips of its own, follow.ts for one the game's poses move): the whole of it is one part of the page, asked
 // for with the first file.
 
 export type { Stands } from "./cast.ts";
 export { stand } from "./cast.ts";
+export type { Follows } from "./follow.ts";
+export { follow } from "./follow.ts";
 export type { Falls } from "./falls.ts";
 export type { Figure } from "./read.ts";
-export { readFigure } from "./read.ts";
+export { figureOf, readFigure } from "./read.ts";
 export type { GoesBy } from "./steps.ts";

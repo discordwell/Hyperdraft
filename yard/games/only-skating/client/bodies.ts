@@ -5,7 +5,9 @@
 import type { Falls, GoesBy } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { game } from "../content/index.ts";
 
-export type Body = {
+/** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
+type ByItself = {
+  readonly posed?: never;
   /** How it goes down (the shell's cinema/figure/falls.ts) and how it goes on its feet (steps.ts beside it). */
   readonly falls: Falls;
   readonly goes: GoesBy;
@@ -13,6 +15,13 @@ export type Body = {
   readonly foot: "foe.step.man" | "foe.step.heavy";
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
+};
+/**
+ * One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she
+ * is through every trick of hers. `keeps`: what of that figure is still seen, her board.
+ */
+type Posed = { readonly posed: true; readonly keeps: readonly string[] };
+export type Body = (ByItself | Posed) & {
   /** What the file's own colours are taken down by, so that he stands in the same dirt and the same night as the place and she do. */
   readonly tint?: number;
 };
@@ -32,7 +41,7 @@ export type Wears = {
   readonly without?: readonly string[];
   readonly tint?: number;
 };
-/** Whose body each foe has. */
+/** Whose body each foe has, and she (`player`) once she has one. */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   brute: { body: "brute", tall: 0.966 },
   trooper: { body: "trooper", tall: 0.98 },
@@ -43,8 +52,8 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   deep_trooper: { body: "trooper", tall: 0.98 },
 };
 
-/** The row of a foe by the key he is drawn under (`enemy/brute`), or null. */
-export const whoseBody = (key: string) => WHOSE[key.slice(key.lastIndexOf("/") + 1)] ?? null;
+/** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
+export const whoseBody = (key: string): Wears | null => WHOSE[key.slice(key.lastIndexOf("/") + 1).split("~")[0]!] ?? null;
 
 /** The bodies the fight on the stage stands its foes in: those that were here as it began. */
 let standing: ReadonlySet<BodyId> = new Set();
@@ -78,11 +87,11 @@ function foesOf(fight: string): ReadonlySet<string> {
 }
 
 const KNOWN = new Map<string, readonly BodyId[]>();
-/** The files a fight stands its foes in, each once: whoever stands there first, first. */
+/** The files a fight stands her and its foes in, each once: whoever stands there first, first. */
 export function bodiesIn(fight: string): readonly BodyId[] {
   const known = KNOWN.get(fight);
   if (known !== undefined) return known;
-  const all = [...new Set([...foesOf(fight)].flatMap((f) => whoseBody(f)?.body ?? []))];
+  const all = [...new Set(["player", ...foesOf(fight)].flatMap((f) => whoseBody(f)?.body ?? []))];
   KNOWN.set(fight, all);
   return all;
 }
