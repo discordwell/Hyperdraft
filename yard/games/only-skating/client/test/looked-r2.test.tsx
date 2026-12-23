@@ -41,15 +41,15 @@ import { lay as layIn } from "./pack.tsx";
 import { CUT_OUTS, cutOut } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { Fight, lineChips, nextRoomAt } from "../fight.tsx";
+import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, countsW, lotsIn, offSign, rowIn } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, countsW, lotsIn, nextAt, nextWide, offSign, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { stands } from "../spot-board.tsx";
-import { linesOf, sentenceFoot, sentenceIn, signAt, signFoot } from "../spot-sign.tsx";
+import { sentenceEnd, sentenceFoot, signFoot } from "../spot-sign.tsx";
 import { signOf, spotOfFight } from "../spots.ts";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
@@ -357,12 +357,10 @@ describe("the replay of their turn", () => {
   it("keeps the place's sentence and what is said clear of everybody's head and move, and of each other", () => {
     const alone = edit(game, fightOf(game, fight("a2-pots"), STARTER, { seed: SEED, act: 2 } as never), (es) => void es.enc.enemies.splice(0, es.enc.enemies.length - 1));
     for (const box of [boxOf(1728, 934), box1024]) {
-      const w = box.size.w, from = signAt(w, false);
+      const w = box.size.w;
       for (const s of [...["a1-bells", "a1-statue", "a1-bridge"].map((k) => fightOf(game, fight(k), STARTER, { seed: SEED })), lastBoss, alone]) {
         const enc = encounterOf(engine.observe(s))!, trick = mechOf(engine.observe(s))!.line.spot.trick!, l = layoutFor(box, enc);
-        const { px, lines } = sentenceIn(trick.key, w, false);
-        // A letter of the display face at its widest here is .46 of its size.
-        const right = from.x + 90 + Math.max(...linesOf(trick.says, lines).map((x) => x.length)) * px * 0.46, foot = sentenceFoot(trick.key, w, false);
+        const right = sentenceEnd(trick.key, trick.says, w, false), foot = sentenceFoot(trick.key, w, false);
         for (const f of l.foes.filter((x) => x.intent.y - 40 < foot)) expect(right, `${trick.key} at ${w}`).toBeLessThan(f.intent.x - 60);
         const store = storeOf(s);
         const markup = wrap(store, createElement(Fight, { model: { ...store.getSnapshot().model, said: { ev: "letGo", n: 1 } }, send: () => undefined, box } as never));
@@ -379,9 +377,33 @@ describe("the replay of their turn", () => {
       const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act } as never)), enc = encounterOf(o), line = mechOf(o)?.line;
       if (enc === null || line === undefined || line.next.length === 0) continue;
       const box = boxOf(1728, 934);
-      expect([key, lotsIn(line, nextRoomAt(box.size.w), false)]).toEqual([key, line.nextThen.length]);
+      expect([key, lotsIn(line, nextAt(box.size.w, layoutFor(box, enc).foes, line).room, false)]).toEqual([key, line.nextThen.length]);
       for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toContain(cutOut(x.foe));
     }
+  });
+
+  // Regression (2026-12-23, seen on the live page at 1024 by 768): a Bailiff had walked in at the right, and who is next in lay
+  // over what he was about to do and over what his debt asks.
+  it("stands who is next in clear of every foe's signs and of the place's sentence, with a Bailiff in the row too", () => {
+    const looked: string[] = [];
+    for (const [key, act] of Object.entries(FIGHTS).map(([k, f]) => [k, f.act] as const)) {
+      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act } as never)), enc = encounterOf(o), mech = mechOf(o);
+      if (enc === null || mech === null || mech.line.next.length === 0) continue;
+      const line = mech.line, owed = [{ stands: 90, ways: [] }], bailiff = { ...enc.enemies[0]!, uid: 90, enemy: "bailiff_hands", statuses: [], traits: [] };
+      for (const enemies of [enc.enemies, [...enc.enemies, bailiff], [enc.enemies.at(-1)!, bailiff]])
+        for (const box of [box1024, boxOf(1280, 720), boxOf(1728, 934)]) {
+          const w = box.size.w, foes = layoutFor(box, { ...enc, enemies, mech: { ...enc.mech, debt: { ...mech.debt, owed } } } as never).foes;
+          const trick = line.spot.trick, says = trick === null || trick.here === "foes" ? 0 : sentenceEnd(trick.key, trick.says, w, false);
+          const { right, room } = nextAt(w, foes, line, says), wide = nextWide(line, lotsIn(line, room, false), false);
+          const sign = [w - right - wide, w - right] as const, at = `${key}, ${enemies.length} of them, ${w} wide`;
+          // It reaches 52 px down; a foe's signs stand 27 high, up to 100 to a side, and what his debt asks 24 over them.
+          for (const f of foes) if (f.intent.y - 27 - (f.uid === 90 ? 24 : 0) < 52) expect(sign[1] <= f.intent.x - 100 || sign[0] >= f.intent.x + 100, `${at}: over ${f.uid}`).toBe(true);
+          if (says === 0) continue;
+          expect(says, `${at}: the sentence's end`).toBeLessThanOrEqual(sign[0]);
+          looked.push(at);
+        }
+    }
+    expect(looked.length).toBeGreaterThan(200);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).

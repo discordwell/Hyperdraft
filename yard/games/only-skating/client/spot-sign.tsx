@@ -57,7 +57,7 @@ export function signAt(wide: number, phone: boolean): Point {
 export function sentenceIn(key: string, wide: number, phone: boolean): { readonly px: number; readonly lines: number } {
   if (phone) return { px: wide < 760 ? 14 : 15, lines: 2 };
   if (key === "a4-park" && wide < 1400) return { px: 22, lines: 3 };
-  return { px: Math.round(Math.max(26, Math.min(32, 26 + ((wide - 1024) * 6) / 704))), lines: 2 };
+  return { px: Math.round(Math.max(22, Math.min(32, 22 + ((wide - 1024) * 10) / 704))), lines: 2 };
 }
 const LEAD = 1.14;
 /** What is round the sentence, over it and beside it. */
@@ -66,6 +66,11 @@ const ROUND = { desk: { y: 6, x: 14 }, phone: { y: 3, x: 8 } } as const;
 export const sentenceFoot = (key: string, wide: number, phone: boolean): number => {
   const { px, lines } = sentenceIn(key, wide, phone);
   return signAt(wide, phone).y + Math.ceil(px * LEAD * lines) + 2 * ROUND[phone ? "phone" : "desk"].y + 4;
+};
+/** How far right it reaches there: the thing before it, and its longest line, a letter of which is at most .46 of its size. */
+export const sentenceEnd = (key: string, says: string, wide: number, phone: boolean): number => {
+  const { px, lines } = sentenceIn(key, wide, phone);
+  return signAt(wide, phone).x + (phone ? 50 : 90) + Math.ceil(Math.max(...linesOf(says, lines).map((x) => x.length)) * px * 0.46);
 };
 export const signFoot = (wide: number, phone: boolean): number => signAt(wide, phone).y + (phone ? TOUCH.h : DESK.h);
 

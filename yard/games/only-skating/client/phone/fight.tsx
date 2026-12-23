@@ -23,7 +23,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
-import type { ActionKey, FigureId, Intent, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, Intent, Rect, ViewProps, StatusChip } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -61,7 +61,6 @@ import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
-import { Again, againAt, besideStamp } from "../again.tsx";
 import { HandStamp } from "../line.tsx";
 import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
 import { handCard } from "../hand-keys.ts";
@@ -161,6 +160,10 @@ const NARROW_PLATE = 64;
 
 /** What a foe's health takes of his part of the stone on a phone, as many figures as it ever has, with his Block before it and the gap after it. */
 const healthW = (f: FightLayout["foes"][number], e: EnemyView | undefined): number => (e === undefined ? 0 : Math.ceil(String(e.maxHp).length * 0.4 * foeFigures(f.plate.h, f.plate.w, true)) + 11 + (e.block > 0 ? 30 : 0));
+/** What the signs at a foe's feet take of his part: each its glyph and its air, and a figure's width for each it has. */
+const feetW = (chips: readonly StatusChip[]): number => chips.reduce((w, c) => w + 34 + (c.shown === "none" ? 0 : 10 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), 0);
+/** What the marks on a landing's edge take, and how high those signs stand. */
+const EDGE_WORD = 68, FEET_H = 22;
 /** What who is next in may take of a phone's stage left of the foes' part. */
 const PHONE_NEXT = 130;
 
@@ -369,7 +372,6 @@ export function PhoneFight(props: Props) {
   const takes = dragged === null && !blocked() ? freePlay(aimKeys) : null;
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
-  const again = choice === null ? againAt(m, held.hand, mech?.line ?? null) : null;
   const pick = (uid: number) => {
     const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
@@ -407,6 +409,7 @@ export function PhoneFight(props: Props) {
   const peekW = Math.round((peekH * card.w) / card.h);
   const lies = on.lay(held.hand.map((x) => x.uid), l.hand.w, phoneRow(card, peekW), aim, dragged !== null);
   const peeked = held.hand[lies.at] ?? null;
+  const peekStamp = peeked === null ? null : stampOf(peeked, mech, holdsPart(o, "locals_only"));
   const bandH = box.size.h - l.bandTop;
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
@@ -451,7 +454,7 @@ export function PhoneFight(props: Props) {
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} intent={intentOf(e, enc)} name={name(uid)} foe={f} joined={joined} falls={fallsWith(would, uid)} stopped={stopped.has(uid)} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={debtOn(mech, uid) !== null} />} asks={debtOn(mech, uid) !== null && <Asks ways={debtOn(mech, uid)!.ways} asks={debtOn(mech, uid)!.asks} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={14} style={{ position: "absolute", left: "50%", top: "100%", transform: "translateX(-50%)" }} />} />}
-            <OnStone rect={f.plate} over={overHealth} sign={overHealth && k !== null ? null : end === undefined && comes !== null ? <LandComes then={comes} rect={landAt} foeHp={e.hp} hp={m.obs?.run.hp ?? null} phone over={overHealth} /> : end === undefined && none !== null && plate.hp > 0 && m.shell.replayKind !== "other" ? <NoLanding why={none} rect={landAt} phone hp={overHealth ? e.hp : undefined} /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landAt} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone over={overHealth} tags={overHealth || l.kerb.y >= f.intent.y} tagsOver={KERB.iron} />}>
+            <OnStone rect={f.plate} over={overHealth} sign={overHealth && k !== null ? null : end === undefined && comes !== null ? <LandComes then={comes} rect={landAt} foeHp={e.hp} hp={m.obs?.run.hp ?? null} phone over={overHealth} /> : end === undefined && none !== null && plate.hp > 0 && m.shell.replayKind !== "other" ? <NoLanding why={none} rect={landAt} phone hp={overHealth ? e.hp : undefined} /> : end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landAt} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone over={overHealth} tags={overHealth || l.kerb.y >= f.intent.y} tagsOver={KERB.iron + (plate.statuses.length > 0 && f.plate.w - feetW(plate.statuses) < EDGE_WORD ? FEET_H : 0)} />}>
               <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} u={f.plate.w < NARROW_PLATE ? PHONE.u * 0.76 : PHONE.u} high={f.plate.h} wide={f.plate.w} clear actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </OnStone>
             {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} topLeft={skateAt(l)} />}
@@ -546,7 +549,6 @@ export function PhoneFight(props: Props) {
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                     <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
-                    {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(0, 2, p.inSight, PHONE.text)} />}
                   </HandControl>
                 </div>
               </div>
@@ -572,6 +574,7 @@ export function PhoneFight(props: Props) {
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
             <Card face={faceOf(peeked, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>
+          {peekStamp !== null && <HandStamp stamp={peekStamp} left={4} top={4} />}
         </div>
       )}
       <DragLayer

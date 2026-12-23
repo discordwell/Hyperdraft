@@ -214,7 +214,7 @@ const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "sh
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 
-type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
+export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
 const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 /** What she has to meet first: what they do as they step in, where they do something. */
 const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
@@ -223,17 +223,38 @@ const doesMuch = ({ next, nextDoes: d }: NextLine): number => (d === null || !CO
 
 /** How large who steps in is drawn, those who come after them, what they do, and what is between two of those, in px. */
 const NEXT = { desk: { first: 34, then: 26, glyph: 22, gap: 8, sides: 16, digit: 10 }, phone: { first: 20, then: 16, glyph: 15, gap: 4, sides: 10, digit: 7 } } as const;
-/** How many of the lots after the first are drawn in `room` px, the others counted. */
-export function lotsIn(l: NextLine, room: number, phone: boolean): number {
+/** How wide who is next in is with `k` of the lots after the first drawn, the others counted. */
+export function nextWide(l: NextLine, k: number, phone: boolean): number {
   const n = NEXT[phone ? "phone" : "desk"];
   const wide = (lot: Lot, size: number): number => lot.reduce((w, x) => w + n.gap / 2 + size + (x.n === 1 ? 0 : 2 + String(x.n).length * n.digit), n.gap / 2);
   const marked = (x: number): number => n.gap + n.glyph + (x === 0 ? 0 : 2 + (String(x).length + 1) * n.digit);
   const first = n.sides + n.glyph + wide(l.next, n.first) + (meetsFirst(l) > 0 ? marked(meetsFirst(l)) : 0) + (l.nextDoes === null ? 0 : marked(doesMuch(l)));
-  for (let k = l.nextThen.length; k > 0; k--) {
-    const rest = heads(l.nextThen.slice(k));
-    if (first + l.nextThen.slice(0, k).reduce((w, lot) => w + n.gap + 2 + wide(lot, n.then), 0) + (rest === 0 ? 0 : n.gap + (String(rest).length + 1) * n.digit) <= room) return k;
-  }
+  const rest = heads(l.nextThen.slice(k));
+  return first + l.nextThen.slice(0, k).reduce((w, lot) => w + n.gap + 2 + wide(lot, n.then), 0) + (rest === 0 ? 0 : n.gap + (String(rest).length + 1) * n.digit);
+}
+/** How many of the lots after the first are drawn in `room` px, the others counted. */
+export function lotsIn(l: NextLine, room: number, phone: boolean): number {
+  for (let k = l.nextThen.length; k > 0; k--) if (nextWide(l, k, phone) <= room) return k;
   return 0;
+}
+
+/** Who is next in along a desk's top: how near the page's edge, how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
+const NEXT_IN = { edge: 16, down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
+/**
+ * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there. At
+ * the page's right; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
+ * debt asks). `from`: where the place's sentence ends while it stands.
+ */
+export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = NEXT_IN.edge): { readonly right: number; readonly room: number } {
+  const [few, most] = NEXT_IN.room, has = Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
+  let end = wide - NEXT_IN.edge;
+  if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
+  const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);
+  for (const x of high.sort((a, b) => b - a)) {
+    if (x + NEXT_IN.half + least <= end) return { right: wide - end, room: Math.min(has, end - Math.max(from, x + NEXT_IN.half)) };
+    end = x - NEXT_IN.half;
+  }
+  return { right: wide - end, room: Math.min(has, end - from) };
 }
 
 /**
@@ -1022,8 +1043,12 @@ export function LandMark(all: LandProps) {
   return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
 }
 
-/** How much higher a landing's button is, up over the iron on a phone and down on a desk, for the row that says what the Receiver takes, in px, where that has no room beside what it costs her. */
-const COLLECTS_H = { desk: 21, phone: 15 } as const;
+/**
+ * How much lower a landing's button reaches on a desk for the row that says what the Receiver takes, in px, where that has
+ * no room beside what it costs her. On a phone it stands only where it has that room, and is under the finger elsewhere:
+ * a row of its own pushed the sign up over the line's counts on the iron, and neither was read (2026-12-23).
+ */
+const COLLECTS_H = 21;
 const collectsBeside = (wide: number, phone: boolean): boolean => wide >= (phone ? 108 : 150);
 /** Under what a landing costs her: the Block it leaves her that the Receiver takes, and what its next turn hits for then, in the signs that stand over its head. */
 function LandCollects(props: { readonly of: NonNullable<End["collects"]>; readonly phone: boolean; readonly style?: CSSProperties }) {
@@ -1044,7 +1069,8 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const e = props.end;
   const deals = e.deals ?? 0;
   const took = tookWords(e.took, props.name);
-  const more = e.collects === undefined || collectsBeside(props.rect.w, props.phone === true) ? 0 : props.phone === true ? COLLECTS_H.phone : COLLECTS_H.desk;
+  const collects = props.phone === true && !collectsBeside(props.rect.w, true) ? undefined : e.collects;
+  const more = collects === undefined || collectsBeside(props.rect.w, props.phone === true) ? 0 : COLLECTS_H;
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
   const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
@@ -1085,7 +1111,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
       attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(ready ? { "data-ready": "true" } : {}), ...(idle ? { "data-idle": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at({ ...props.rect, y: props.rect.y - (phone ? more : 0), h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : idle ? "color-mix(in srgb, var(--paper) 55%, var(--game-iron))" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : aimed || idle ? "var(--game-iron)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(props.rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...(props.fell && !aimed ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived), ...(aimed ? { opacity: 0.5 } : {}) }}
+      style={{ ...at({ ...props.rect, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : idle ? "color-mix(in srgb, var(--paper) 55%, var(--game-iron))" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : aimed || idle ? "var(--game-iron)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(props.rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...(props.fell && !aimed ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived), ...(aimed ? { opacity: 0.5 } : {}) }}
     >
       {ready && <style>{PULSE}</style>}
       <span ref={props.mark} hidden />
@@ -1128,12 +1154,12 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
             </span>
           )
         }
-        harm={<LandHarm end={e} hp={props.hp ?? null} phone={phone} wide={harmWide(props.rect.w, phone, also.length > 0 || row.also !== 0, e.collects !== undefined)} then={then} />}
-        collects={e.collects !== undefined && <LandCollects of={e.collects} phone={phone} style={gone} />}
+        harm={<LandHarm end={e} hp={props.hp ?? null} phone={phone} wide={harmWide(props.rect.w, phone, also.length > 0 || row.also !== 0, collects !== undefined)} then={then} />}
+        collects={collects !== undefined && <LandCollects of={collects} phone={phone} style={gone} />}
       />
       {/* One that does nothing says nothing of itself, and on a phone they go where there is no room for them. */}
       {!idle && props.tags !== false && (
-        <span style={phone ? { position: "absolute", left: 0, right: 0, bottom: `calc(100% + ${Math.max(0, (props.tagsOver ?? 0) - more)}px)` } : { position: "absolute", left: 0, right: 0, top: `calc(100% + ${UNDER_OFF}px)`, display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <span style={phone ? { position: "absolute", left: 0, right: 0, bottom: `calc(100% + ${props.tagsOver ?? 0}px)` } : { position: "absolute", left: 0, right: 0, top: `calc(100% + ${UNDER_OFF}px)`, display: "flex", justifyContent: "center", alignItems: "center" }}>
           <EdgeMarks end={e} then={then} phone={phone} inRow={!phone} beside={props.tagsOver === undefined ? undefined : 0} />
         </span>
       )}

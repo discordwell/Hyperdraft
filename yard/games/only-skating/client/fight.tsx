@@ -47,13 +47,12 @@ import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
-import { shareSign, staleLine, wornFx } from "../mechanics/line/stale.ts";
+import { againLine, shareSign, wornFx } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import { HAND_PLACE, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
-import { Again, againAt, besideStamp } from "./again.tsx";
 import type { Gets, LineChip } from "./line.tsx";
 import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
 import { laidW } from "./hand-row.ts";
@@ -73,12 +72,12 @@ import { SignAnswers } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
-import { PlaceSign, sentenceFoot, signFoot } from "./spot-sign.tsx";
+import { PlaceSign, sentenceEnd, sentenceFoot, signFoot } from "./spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, landRect, landings, lineFace, offSign, skateEnd, speaksOfGrip, written } from "./line.tsx";
+import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, landRect, landings, lineFace, nextAt, offSign, skateEnd, speaksOfGrip, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -471,7 +470,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0" };
   }
   const share = mech.line.worn[String(h.uid)];
-  if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: staleLine(share) };
+  if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free" };
   const with_ = mech.line.company;
@@ -488,8 +487,6 @@ export const cardArt = (o: Pick<SkateObs, "run">, uid: number): string | null =>
   const card = o.run.deck.find((d) => (d.uid as number) === uid)?.card;
   return card === undefined ? null : look.cardArt(card as string);
 };
-/** The room who is next in has at the page's right: the least of it on a narrow page, more as it is wider. */
-export const nextRoomAt = (wide: number): number => Math.round(Math.max(226, Math.min(283, 226 + ((wide - 1024) * 57) / 704)));
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
 export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {}, worn: mech?.line.worn ?? {}, ...(o.screen.view === "encounter" ? { energy: o.screen.energy, coin: o.run.gold } : {}), ...(mech === null ? {} : { bar: mech.line.bar, flipsThisTurn: mech.line.flipsThisTurn }) });
@@ -684,7 +681,6 @@ export function Fight(props: Props) {
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   // A choice from the hand the engine waits on: the hand's cards answer it, and DONE takes the sticker's place.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
-  const again = choice === null ? againAt(m, held.hand, mech?.line ?? null) : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   // A card is played by a drop (on its foe, or on the stage), by a click on it and a second there, or by Enter once
   // focused. No finger's tap on a fanned card's spine plays it (the shell's hand,
@@ -755,6 +751,7 @@ export function Fight(props: Props) {
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w };
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   const fresh = mech !== null && nothingDone(enc, mech.line, held);
+  const nextIn = nextAt(box.size.w, l.foes, mech?.line ?? null, fresh && trick !== null ? sentenceEnd(trick.key, trick.says, box.size.w, false) : undefined);
   const styles = inPlayRect(l, box, false, trick === null ? 0 : fresh ? sentenceFoot(trick.key, box.size.w, false) : signFoot(box.size.w, false));
   const words = saidUnder(styles, held.inPlay.length, saidRect(l, box).h);
   return (
@@ -829,7 +826,7 @@ export function Fight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
-      {mech !== null && dealt && <NextIn line={mech.line} room={nextRoomAt(box.size.w)} style={{ right: 16, top: 10 }} />}
+      {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       </div>
@@ -906,7 +903,6 @@ export function Fight(props: Props) {
               <>
                 {slim ? <HandSlim {...card} inSight={p.inSight} counts={mech?.line.worn[String(h.uid)]} /> : <HandFace {...card} upright={large} counts={mech?.line.worn[String(h.uid)]} />}
                 {stamp !== null && (slim ? <HandStamp stamp={stamp} brief left={3} top={cardTop(SLOT_MOST.h, drawn.cost) + 4} /> : <HandStamp stamp={stamp} left={4} top={stampTop(SLOT_MOST.h, drawn.cost, large)} />)}
-                {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(cardTop(SLOT_MOST.h, drawn.cost, large), slim ? 4 : stampTop(SLOT_MOST.h, drawn.cost, large) - cardTop(SLOT_MOST.h, drawn.cost, large), slim ? p.inSight : card.w, 16)} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).

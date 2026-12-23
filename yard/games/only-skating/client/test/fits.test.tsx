@@ -44,9 +44,9 @@ describe("a landing's button", () => {
             }
   });
 
-  it("is as big as it ever was while its numbers are small", () => {
+  it("is as large as its rows have room for while its numbers are small", () => {
     expect(landSizes(204, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, heart: true, alsoUp: false, brief: false });
-    expect(landSizes(110, 38, 36, 0, null, false)).toMatchObject({ deals: 26, word: true, leaves: 16 });
+    expect(landSizes(110, 38, 36, 0, null, false)).toMatchObject({ deals: 22, word: true, leaves: 16 });
     expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, heart: true, alsoUp: false, brief: false });
   });
 
