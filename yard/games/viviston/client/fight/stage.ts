@@ -21,7 +21,7 @@ import { BOX, box, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
-import { C, type Face, NAMES, NAMES_PHONE, SMALL, UNDER, drop, even, fold, font, named, pitch, plated, quote, speech, under, write } from "./ink.ts";
+import { C, type Face, NAMES, NAMES_PHONE, SMALL, UNDER, drop, even, fold, font, grounded, named, pitch, plated, quote, speech, under, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import { Clasps } from "./clasps.ts";
 import { Flights, type Hit } from "./flights.ts";
@@ -63,6 +63,8 @@ let keyed = false;
 const HERS = "#ffe6a3";
 /** What she will be sorry for if she does nothing about it. */
 const WARN = "#ff9384";
+/** What she loses, beside her blood: lighter than a warning, for it is small and lies on the sky. */
+const OURS = "#ffb3a5";
 /** How many plates an act in the hand has at most. */
 const PLATES = 3;
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
@@ -305,6 +307,7 @@ export class Stage {
       this.playing = play(s.played.events, this.o.rules.over(was.see) === null && (to.over === "won" || ["in", "take"].includes(this.o.rules.over(to) ?? "")) ? (to.rank === "boss" ? "boss" : "last") : null);
       if (s.played.key !== "end") for (const g of gifts(s.played.events)) this.given.set(g.thing, to.turn);
       this.idle = null;
+      if (s.played.key === "end") this.host.dataset["ships"] = "act";
       // When the fight is over the page may have no board after it: then it says at least that.
       const over = s.played.events.some((e) => e.t === "won") ? "won" : s.played.events.some((e) => e.t === "lost") ? "lost" : null;
       this.tells(s, was.see, over === null || to.over !== null ? to : { ...to, over });
@@ -1346,6 +1349,7 @@ export class Stage {
   /** What a ship bleeds by itself this turn, as drawn last. */
   private readonly bled = new Map<string, Mark>();
   private draw(v: Fight): void {
+    if (this.playing === null) delete this.host.dataset["ships"];
     const { g, t, rules, z, k } = { g: this.g, t: this.t, rules: this.o.rules, z: this.z, k: this.k }, busy = this.busy;
     const o = busy || (this.shown as Shown).see.over !== null ? null : this.look(), then = o?.then ?? v, end = o?.end ?? null;
     this.fate = end === null ? null : { end, held: caughtIn(rules, then) };
@@ -1473,7 +1477,7 @@ export class Stage {
       const p = stands === true ? at : stays(id) ?? (there !== null && over(there) <= (kept?.over ?? 0) + 6 * z ? there : null) ?? aside(at, to, read, had.get(id), z, seen.filter((f) => this.loose(f) && !id.startsWith(`x${f.id}.`)).map((f) => ({ ...this.p(f.id), r: this.radius(f.id) })));
       if (ship !== null && p !== there) this.settled.set(id, { x: p.x - ship.x, y: p.y - ship.y, over: over(p), turn: v.turn });
       this.incoming.set(id, p); read.push({ ...p, r: 25 * z });
-      t.globalAlpha = (note === undefined || px < 31 ? alpha : 0.75) * this.legible; this.then(t, text, was, parseInt(text), false, p.x, p.y, px * z, color); if (note !== undefined) write(t, note, p.x, p.y + (px - 8) * z, this.phone ? 10 : SMALL * z, C.bone, "center", "sans");
+      t.globalAlpha = (note === undefined || px < 31 ? alpha : 0.75) * this.legible; this.then(t, text, was, parseInt(text), false, p.x, p.y, px * z, color); if (note !== undefined) grounded(t, note, p.x, p.y + (0.5 * px + 10) * z, this.phone ? 10 : SMALL * z, C.bone, 700);
       if (weapon !== undefined) { mark(t, weapon, p.x, p.y - 32 * z, (this.phone ? 17 : 25) * z, color); read.push({ x: p.x, y: p.y - 32 * z, r: 10 * z }); }
       t.globalAlpha = 1;
     }
@@ -2002,27 +2006,25 @@ export class Stage {
     const lost = end?.over === "lost";
     if (lost) { const cx = x + 78 * z, cy = y - 60 * z, c = t.createRadialGradient(cx, cy, 0, cx, cy, 92 * z); c.addColorStop(0, "rgba(255,52,34,.75)"); c.addColorStop(1, "rgba(255,40,30,0)"); t.fillStyle = c; t.beginPath(); t.arc(cx, cy, 92 * z, 0, 7); t.fill(); }
     if (v.blood < this.pulse.blood) this.pulse.at = this.now; this.pulse.blood = v.blood; const beat = this.o.calm ? 0 : Math.exp(-6 * (this.now - this.pulse.at));
-    drop(t, x, y, 21 * z * (1 + 0.45 * beat), C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : C.chalk, "left");
+    drop(t, x, y, 21 * z * (1 + 0.45 * beat), C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : C.chalk, "left"); const wide = t.measureText(`${v.blood}`).width;
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     t.globalAlpha = this.legible;
-    const was = this.rest?.state.blood ?? after, told = after !== v.blood || was !== after;
-    if (told) this.then(t, `→${after}`, was, after, true, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
+    const was = this.rest?.state.blood ?? after;
+    if (after !== v.blood || was !== after) this.then(t, `→${after}`, was, after, true, x + 46 * z + wide, y + 4 * z, 38 * z, after < v.blood ? OURS : C.good, "left");
     const none = [0, 0] as const, [least, more] = this.busy || v.over !== null ? none : (this.o.rules.next(then)?.bleeds ?? none), [low, high] = this.rest === null ? [least, more] : (this.o.rules.next(v)?.bleeds ?? none);
-    this.later = [];
+    // Over the sum stands what makes it, a line each, and over that what is still to come: three numbers that did not add up stood there (asked for so, 2026-12-23).
     // Each line has its own place, whether the one under it is there or not, and her first hand stands clear of all of them (`across`): they changed places with every hand (asked for so, 2026-12-23).
-    const small = this.phone ? 12 : 21 * z, left = x + 34 * z, next = y - 74 * z - 0.9 * small;
-    if (more > 0 || high > 0) {
-      const grave = 2 * more >= after, px = grave && !this.phone ? small * GRAVE : small, word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
-      drop(t, left - 0.75 * px, next, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, left, next, px, grave ? C.hurt : "#ff9384", "left");
-      this.later = [0, 1, 2, 3, 4, 5].map((i) => ({ x: left + i * px, y: next, r: 0.75 * px }));
+    this.later = [];
+    const small = this.phone ? 12 : 21 * z, left = x + 34 * z, row = (n: number): number => y - 34 * z - (0.6 + 1.25 * n) * small, keep = (at: number, px: number): void => { this.later = [...this.later, ...[0, 1, 2, 3, 4, 5].map((i) => ({ x: left + i * px, y: at, r: 0.75 * px }))]; };
+    const burn = v.foes.some((f) => grazes(f) > 0) ? 1 : 0;
+    if (this.fate !== null && end !== null && v.over === null) {
+      const { events } = this.fate.end, sum = (t: string, wound: boolean): number => events.reduce((n, e) => n + (e.t === t && (e.rib != null) === wound ? (e.n ?? 0) : 0), 0);
+      const lines = [[0, -sum("bleed", false), "burning"], [burn, -sum("bleed", true), "wounds"], [burn + 1, sum("drink", false), "back"]] as const;
+      for (const [n, by, word] of lines) if (by !== 0) { write(t, `${by < 0 ? "−" : "+"}${Math.abs(by)} ${word}`, left, row(n), small, by < 0 ? OURS : C.good, "left"); keep(row(n), small); }
     }
-    // One a turn from each ship looks like nothing: what they take together is said (asked for so by the lead, 2026-12-22). Of a single ship its own word says it.
-    const rakes = v.foes.map((f) => this.rakes(f, end)).filter((n) => n > 0);
-    if (rakes.length > 1 && v.over === null) {
-      const px = 0.86 * small, at = next - 1.45 * small, says = `${rakes.length} ships burn us for ${rakes.reduce((n, k) => n + k, 0)} a turn`;
-      t.save(); t.font = font(px); const lines = fold(t, says, 0.62 * t.measureText(says).width, px, "serif", 700); t.restore();
-      lines.forEach((line, n) => write(t, line, left, at - (lines.length - 1 - n) * 1.15 * px, px, "#ff9384", "left"));
-      this.later = [...this.later, ...lines.flatMap((_, n) => Array.from({ length: 7 }, (_, i) => ({ x: left + i * px, y: at - n * 1.15 * px, r: 0.75 * px })))];
+    if (more > 0 || high > 0) {
+      const grave = 2 * more >= after, px = grave && !this.phone ? small * GRAVE : small, at = row(burn + 2), word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
+      drop(t, left - 0.75 * px, at, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, left, at, px, grave ? C.hurt : C.bone, "left"); keep(at, px);
     }
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
