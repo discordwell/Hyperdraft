@@ -29,6 +29,11 @@ export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export type Points = readonly (readonly [at: number, value: number])[];
 
+/** Where a line of points is at a moment. */
+export function along(p: Points, t: number): number {
+  const i = p.findIndex(([x]) => x >= t);
+  return i <= 0 ? p[i === 0 ? 0 : p.length - 1]![1] : mix(p[i - 1]![1], p[i]![1], (t - p[i - 1]![0]) / (p[i]![0] - p[i - 1]![0]));
+}
 /** Straight lines from point to point. What lies before the context's start is cut where it crosses it. */
 export function line(p: AudioParam, points: Points): void {
   let set = false;

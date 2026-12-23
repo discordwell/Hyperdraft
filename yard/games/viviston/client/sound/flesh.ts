@@ -5,7 +5,7 @@ import type { Hum, Sung } from "./choir.ts";
 import { BEFORE } from "./choir.ts";
 import type { Points } from "./kit.ts";
 import type { Bench, Struck } from "./kit.ts";
-import { BAR, fall, line, mix, radio, struck, wave } from "./kit.ts";
+import { BAR, along, fall, line, mix, radio, struck, wave } from "./kit.ts";
 import type { Instrument } from "./records.ts";
 
 export type Draw = (b: Bench, take: number, out: AudioNode) => void;
@@ -85,14 +85,9 @@ export function wet(b: Bench, from: number, to: number, low: number, high: numbe
 /** Something stretched until it slips: hundreds of small slips, `pull` of them a second. */
 export function stretch(b: Bench, at: number, secs: number, freq: number | Points, pull: Points, loud: number, out: AudioNode): void {
   const one = struck(b, { freq: 300, ratios: [1, 2.1, 3.4], ring: 0.035, secs: 0.06, hard: 0.35 });
-  const by = (p: Points, t: number): number => {
-    const i = p.findIndex(([x]) => x >= t);
-    if (i <= 0) return p[i === 0 ? 0 : p.length - 1]![1];
-    return mix(p[i - 1]![1], p[i]![1], (t - p[i - 1]![0]) / (p[i]![0] - p[i - 1]![0]));
-  };
   for (let t = 0; t < secs; ) {
-    const n = by(pull, t);
-    b.play(one, at + t, b.gain(loud * b.between(0.4, 1) * Math.min(1, n / 30), out), ((typeof freq === "number" ? freq : by(freq, t)) / 300) * b.between(0.94, 1.06));
+    const n = along(pull, t);
+    b.play(one, at + t, b.gain(loud * b.between(0.4, 1) * Math.min(1, n / 30), out), ((typeof freq === "number" ? freq : along(freq, t)) / 300) * b.between(0.94, 1.06));
     t += b.between(0.75, 1.25) / Math.max(4, n);
   }
 }
