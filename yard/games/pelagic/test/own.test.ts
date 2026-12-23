@@ -600,7 +600,7 @@ describe("the Goosebeak", () => {
     expect(left(w)).toEqual([4, "It goes up for air after turn 6, and you win."]);
   });
   it("goes up the moment its last breath is spent, and shows the turn before that it will", () => {
-    const w = new Water({ hunt: "a3-goosebeak", floor: ["sperm-whale^20", "leatherback^9", "wreckfish^9"], health: 400 }).end();
+    const w = new Water({ hunt: "a3-goosebeak", floor: ["sperm-whale^20", "leatherback^20", "wreckfish^20"], health: 400 }).end();
     for (; own(w).count!.n > 1; w.end([["sperm-whale", "g>h"], ["leatherback", "g>h2"], ["wreckfish", "g>h2"]]));
     expect([w.es.enc.turn, own(w).now]).toEqual([5, "It goes up for air this turn, and you win."]);
     // The rest of its strikes do not come.
@@ -680,7 +680,7 @@ describe("the Hagfish Knot", () => {
   });
 
   it("slimes whoever guards against it and lives, and nobody who only waits", () => {
-    const w = alone(new Water({ hunt: "a3-first-slime", floor: ["sperm-whale", "rockfish"] }));
+    const w = alone(new Water({ hunt: "a3-first-slime", floor: ["sperm-whale^9", "rockfish"] }));
     w.end([["sperm-whale", "g>h"]]);
     expect(fallView(w.es, w.s).followers.map((f) => f.slimed)).toEqual([true, false]);
   });
