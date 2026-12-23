@@ -171,6 +171,32 @@ describe("the effects layer", () => {
     expect(fx.active().filter((it) => it.kind === "card")).toEqual([]);
   });
 
+  it("closes a case: the table is cleared at the last fall, the file comes to the middle, the stamp falls, and its coins go to the purse", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, oneBlow: true }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const fx = new EncounterFx(store, fakePage().locate);
+    const strike = store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key === "play:2:e1")!;
+    store.press(strike.key);
+    const told: string[] = [];
+    let coins = 0;
+    for (let t = 0; t < 4000 && store.timeline.busy(); t += 20) {
+      clock.advance(20);
+      const c = fx.closed();
+      const now = c === null ? (fx.getEnding() ?? "fights") : c.stamp === null ? (c.file === 0 ? "quiet" : c.file < 1 ? "file" : "lies") : c.stamp.scale > 1 ? "falls" : "stamped";
+      if (told.at(-1) !== now) told.push(now);
+      coins = Math.max(coins, fx.active().filter((it) => it.kind === "coin").length);
+    }
+    expect(told.filter((x) => x !== "lies")).toEqual(["fights", "won", "quiet", "file", "falls", "stamped"]);
+    expect(coins).toBeGreaterThanOrEqual(3);
+    // It lies there until the next page is up, and the coins are in the purse.
+    expect(fx.closed()?.stamp).toEqual({ words: "CASE CLOSED", scale: 1 });
+    expect(fx.active().filter((it) => it.kind === "coin")).toEqual([]);
+  });
+
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.
   it("lights a card in play as it does its thing, on the plaque the rail draws for it", async () => {
     await assets();

@@ -40,9 +40,9 @@ describe("the witnesses", () => {
 });
 
 describe("June Lacey", () => {
-  it("starts in Act 3 with no deck, drafts twenty cards, five relics and two boss relics, and then the act begins", () => {
+  it("starts in Act 3 with no deck, drafts twenty cards, three relics and a boss relic, and then the act begins", () => {
     let s = opened("june");
-    expect([s.run.act, s.run.gold, Object.values(s.run.deck).map((c) => c.card)]).toEqual([3, 250, ["hangover"]]);
+    expect([s.run.act, s.run.gold, Object.values(s.run.deck).map((c) => c.card)]).toEqual([3, 100, ["hangover"]]);
     const seen: string[] = [];
     while (s.screen.screen === "reward") {
       const c = choice(s);
@@ -54,9 +54,9 @@ describe("June Lacey", () => {
       expect(legal.includes("leaveRelic")).toBe(c.choice === "bossRelic");
       s = go(s, c.choice === "card" ? { t: "takeCard", card: c.options[0]!.card } : { t: "takeRelic", relic: (c.options[0] as unknown as { relic: never }).relic });
     }
-    expect(seen).toEqual(["card/5/12 take 5", "card/4/12 take 5", "card/3/12 take 5", "card/2/12 take 5", "eliteRelic/1/10 take 5", "bossRelic/0/6 take 2"]);
+    expect(seen).toEqual(["card/5/12 take 5", "card/4/12 take 5", "card/3/12 take 5", "card/2/12 take 5", "eliteRelic/1/10 take 3", "bossRelic/0/6 take 1"]);
     const boss = s.run.relics.filter((r) => content.relics[r]!.rarity === "boss").length;
-    expect([Object.keys(s.run.deck).length, s.run.relics.length - boss, boss]).toEqual([21, 5, 2]);
+    expect([Object.keys(s.run.deck).length, s.run.relics.length - boss, boss]).toEqual([21, 3, 1]);
     expect([s.run.act, s.run.day, s.screen.screen, s.run.kit !== undefined]).toEqual([3, 1, observe(gameOf(s), s).screen.view, true]);
     // Regression (a player's report, 2026-12-23): Act 2's first morning, the one after a man this run never met, came first.
     const mornings: string[] = [];
