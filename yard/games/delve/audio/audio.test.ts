@@ -23,7 +23,7 @@ import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
 import { MINERS, drawMiners, strokesOf, type MinersId } from "./miners.ts";
-import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -193,6 +193,8 @@ describe("the cue table", () => {
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
+    // Nobody asks for the night's (client/audio.ts `far`).
+    for (const act of [1, 2, 3]) for (let n = 0; n < 4; n++) played.add(farSound("run", { act, boss: false }, n)!);
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
@@ -200,6 +202,12 @@ describe("the cue table", () => {
   test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
     for (const id of ["takeCard:pick", "travel:s4", "lay:3@0"]) expect(touchSound("down", { kind: "control", id }), id).toBeNull();
     for (const id of ["start", "new-run", "skipCard", "leave", "work"]) expect(touchSound("down", { kind: "control", id }), id).toBe("ui.press");
+  });
+
+  // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
+  test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
+    for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
+    for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {

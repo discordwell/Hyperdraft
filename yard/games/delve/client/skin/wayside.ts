@@ -331,11 +331,13 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
   const u = unit(h,rooms), at = stands(w,h,rooms), deep = Math.max(11,Math.ceil((rooms.foot+18*u)/6));
   const lights: NonNullable<Lamps["also"]> = at.flatMap(({ x, z }, i) => glow[i] === "out" ? [] : [[x+(i === 2 ? 7 : 5)*u,20*u,z+(i === 2 ? 0 : 6)*u,(glow[i] === "up" ? 32 : 22)*u] as const]);
   const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },deep);
+  const foot = groundAt(r,rooms.left+rooms.pitch*.86-46,rooms.foot+4,1);
   if (place === "fell") {
     night(r,() => true,Math.round(w*.92));
     heights(r,false);
     for (const l of lights) r.lamp(...l);
-    yard(r,deep);
+    // Nothing grows before what stands there, on the road, nor in the print.
+    yard(r,deep,undefined,(x,z) => at.some((s, i) => x > s.x-12*u && x < s.x+(LONG+4)*u && (i === 2 || (z > s.z-14*u && z < s.z+20*u))) || (stop === "cottage" && x > foot.x-12 && x < foot.x+94 && z > foot.z-12 && z < foot.z+64));
     for (const [i, f] of [.02,.12,.34,.64,.98].entries()) {
       const { x, z } = groundAt(r,w*f,6*deep-4-3*(i%2),2);
       fir(r,x,0,z,i%3 ? 2 : 1.5,i,-4);
@@ -343,11 +345,14 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
   } else r.layer();
   const puts = at.map(({ x, z }, i): Put => {
     const lit = glow[i] === "out" ? -4 : glow[i] === "up" ? 2 : 0;
-    return (a,b,c,wide,high,deep,ink,grain = "grain",light = 0) => r.box(x+a*u,b*u,z+c*u,wide*u,high*u,deep*u,ink,grain,light+lit,Math.abs(Math.round(a+b+c)));
+    return (a,b,c,wide,high,deep,ink,grain = "grain",light = 0) => {
+      const box = [x+a*u,b*u,z+c*u,wide*u,high*u,deep*u] as const;
+      r.box(...box,ink,grain,light+lit,Math.abs(Math.round(a+b+c)));
+      if (ink === I.lamp) r.lives("lamp",...box);
+    };
   }) as [Put, Put, Put];
   road(puts[2],(12*(deep+1)-at[2]!.z+at[2]!.x/2)/u,place,glow[2]);
   if (stop === "cottage") {
-    const foot = groundAt(r,rooms.left+rooms.pitch*.86-46,rooms.foot+4,1);
     print(r,foot.x,foot.z);
     cottage([puts[0],puts[1]],glow,took,how);
   } else if (stop === "tinker") tinker(r,[puts[0],puts[1]],at[1]!,u,glow,took);

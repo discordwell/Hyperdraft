@@ -44,6 +44,8 @@ export const SOUNDS = [
   "walk.step", "page.in", "page.out",
   // A night at the bunk, asked for by its own beats (client/nights.ts)
   "night.bed", "night.lamp", "night.burn",
+  // The night, far off, which nobody asks for (2026-12-23, as asked: "Every 8 to 15 s one far sound: owl, drip, stone")
+  "far.owl", "far.drip", "far.stone",
   // The interface
   "ui.full", "ui.press",
 ] as const;
@@ -360,6 +362,21 @@ export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
 export function pageSound(from: PageKind, to: PageKind): DelveSound | null {
   if (to === "title" || to === "newRun" || to === "fight" || to === "ending" || from === "fight" || from === "title") return null;
   return to === "run" ? "page.out" : "page.in";
+}
+
+/** One far sound in so long, in ms. */
+export const FAR_EVERY = [8000, 15000] as const;
+/** What is heard far off, one after another, by act: the owl over the meadow, drips down the stair, stones in the hall. The title and the bunk stand on the meadow. */
+const FAR: Readonly<Record<number, readonly DelveSound[]>> = {
+  1: ["far.owl", "far.stone", "far.owl", "far.drip"],
+  2: ["far.drip", "far.stone", "far.drip", "far.owl"],
+  3: ["far.stone", "far.drip", "far.stone", "far.drip"],
+};
+/** The `n`th far sound of a page; null where none is heard: in a fight, where the King's miners are heard and then stop, at a stall, whose harp plays, and once a run has ended. */
+export function farSound(page: PageKind, at: BedAt, n: number): DelveSound | null {
+  if (page === "fight" || page === "service" || page === "ending") return null;
+  const heard = FAR[page === "rest" ? 1 : at.act ?? 1]!;
+  return heard[n % heard.length]!;
 }
 
 /** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */

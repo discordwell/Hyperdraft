@@ -13,7 +13,7 @@ import { bedAt } from "../../../harness/scaffold/client/audio.ts";
 import { game } from "../content/index.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { DelveSound } from "../audio/cues.ts";
-import { SOUNDS, beatSound, bedFor, busOf, minersFor, pageSound, soundOf, touchSound } from "../audio/cues.ts";
+import { FAR_EVERY, SOUNDS, beatSound, bedFor, busOf, farSound, minersFor, pageSound, soundOf, touchSound } from "../audio/cues.ts";
 import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
@@ -72,6 +72,7 @@ const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? n
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);
+  let far = 0;
   return {
     sounds: SOUND_TABLE,
     beds: { ...beds, ...MINING } as Readonly<Record<string, AudioBed>>,
@@ -88,6 +89,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };
     },
     bedHand: takeBeds,
+    // An event is a service's page as the stall is, but has no harp.
+    far: { every: FAR_EVERY, sound: (page, where, o) => asked(farSound(page === "service" && o?.event !== undefined ? "run" : page, where, far++)) },
     bed: (page, where) => {
       const music = bedFor(page, where), miners = minersFor(page, where), all = [...(beds[music] === undefined ? [] : [music]), ...(miners === null ? [] : [miners])];
       return all.length > 1 ? all : (all[0] ?? null);
