@@ -67,7 +67,7 @@ function burst(b: Brush, pen: Pen): void {
 }
 
 /** The duct under the ceiling. `after` it went through there: beaten out from inside all the way along, and open at its end. */
-function duct(b: Brush, after: boolean): void {
+function duct(b: Brush, pen: Pen, after: boolean): void {
   const { y, h } = DUCT;
   b.rect(-1920, y, 3840, h, b.shade(y, y + h, "#a8bfc4", "#5f7f8a", "#2f4b56"));
   for (let x = -1800; x < 1920; x += 240) { b.rect(x, y - 5, 18, h + 10, "#24404b"); b.rect(x + 3, y - 5, 4, h + 10, "#b9d2d4"); }
@@ -77,10 +77,17 @@ function duct(b: Brush, after: boolean): void {
     b.form("#4b6b76", `M${-w} 0C${-w * 0.5} 4 ${-w * 0.4} ${d} 0 ${d}C${w * 0.4} ${d} ${w * 0.5} 4 ${w} 0Z`, x, y + h - 2, 1);
     b.form("#9db9bd", `M${-w * 0.5} ${d * 0.5}C${-w * 0.3} ${d * 0.96} ${-w * 0.2} ${d} 0 ${d}`, x, y + h - 2, 1);
   }
-  // Where it came out: the tin peeled down in strips.
-  b.shape("#04090c", [-420, y + 8], [-120, y + 4], [-88, y + h + 4], [-140, y + h + 30], [-250, y + h + 14], [-380, y + h + 34], [-452, y + h - 4]);
-  for (const [x, long, bend, wide] of [[-440, 96, -46, 54], [-352, 142, -18, 60], [-232, 118, 26, 58], [-128, 88, 62, 46]] as const)
-    b.shape(b.shade(y + h, y + h + long, "#c9dcdc", "#53737d"), [x - wide / 2, y + h - 10], [x + wide / 2, y + h - 10], [x + wide * 0.36 + bend * 0.5, y + h + long * 0.6], [x + bend, y + h + long], [x - wide * 0.42 + bend * 0.4, y + h + long * 0.56]);
+  // Where it came out: a length of it is gone, and its underside hangs by one corner, beaten round from within.
+  b.rect(-372, y - 6, 300, h + 12, "#04090c");
+  for (const [x, w] of [[-384, 16], [-76, 16]] as const) b.rect(x, y - 8, w, h + 16, b.across(x, x + w, "#c9dcdc", "#53737d"));
+  pen.save();
+  pen.translate(-84, y + h + 2);
+  pen.rotate(1.19);
+  b.form("#0a181e90", "M10 -6L286 4C300 6 300 60 288 70L22 74C6 70 2 4 10 -6Z", 16, 0, 1);
+  b.form(b.shade(0, 72, "#c9dcdc", "#7f9fa6", "#3f5d68"), "M0 -4L120 -10C150 -26 190 -24 214 -6L276 2C288 6 288 58 278 66L206 62C180 82 146 80 122 64L12 70C0 66 -4 4 0 -4Z", 0, 0, 1);
+  b.form("#e4f0ee90", "M120 -4C148 -18 188 -16 212 0C186 -8 146 -10 120 -4Z", 0, 2, 1);
+  for (const x of [16, 262]) for (const at of [10, 52]) disc(pen, x, at, 4, "#24404b");
+  pen.restore();
 }
 
 function wall(pen: Pen, after: boolean): void {
@@ -104,7 +111,7 @@ function wall(pen: Pen, after: boolean): void {
       if (row === 0) b.rect(at - 9, foot + 16, 18, 50 + random() * 60, "#0c1d2470");
     }
   }
-  duct(b, after);
+  duct(b, pen, after);
   dusk(pen, "9 21 29", { x: LIT.x, y: 290, w: 400, h: 330 }, { top: 0.42, low: 0.42, side: 0.26, most: 0.88 });
   b.glow(LIT.x, 270, 620, 430, `${signal}4a`);
   if (after) burst(b, pen);

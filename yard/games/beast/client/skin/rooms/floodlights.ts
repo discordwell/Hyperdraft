@@ -119,13 +119,14 @@ export const floodlights: Room = {
   lives({ patch, picture, soft }) {
     const glow = patch({ x: LAMP.x - 430, y: LAMP.y - 390, w: 860, h: 780 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     const dark = picture(200, 140, (pen) => { pen.translate(100, 74); moth(brush(pen, ROOM_INKS.floodlights)); });
-    const about = [[0, 1.9, 236, 132, 0.94], [2.6, -1.4, 190, 176, 0.72], [4.4, 2.5, 148, 92, 0.5]].map(([from, speed, rx, ry, size]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, size: size!, mesh: patch({ x: 0, y: 0, w: 200, h: 140 }, 3, new THREE.MeshBasicMaterial({ map: dark, transparent: true, depthWrite: false })) }));
+    const about = [[0, 1.9, 176, 132, 0.94], [2.6, -1.4, 160, 176, 0.72], [4.4, 2.5, 128, 92, 0.5]].map(([from, speed, rx, ry, size]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, size: size!, mesh: patch({ x: 0, y: 0, w: 200, h: 140 }, 3, new THREE.MeshBasicMaterial({ map: dark, transparent: true, depthWrite: false })) }));
     return (time) => {
       // The current is not what it was: a dip now and then.
       const t = time % 8.3, dip = t > 5 && t < 5.4 ? 0.5 + 0.5 * Math.sin(t * 61) : 1;
       glow.material.opacity = 0.2 * dip;
+      // Round the lamp and to its left: on a phone the first thing's number is close on its right, and nothing moves behind that.
       for (const { from, speed, rx, ry, size, mesh } of about) {
-        const a = from + time * speed * 0.55, x = LAMP.x + rx * Math.cos(a), y = LAMP.y + ry * Math.sin(a) + 14 * Math.sin(a * 5.3);
+        const a = from + time * speed * 0.55, x = LAMP.x - 80 + rx * Math.cos(a), y = LAMP.y + ry * Math.sin(a) + 14 * Math.sin(a * 5.3);
         mesh.position.set(x / 100, (540 - y) / 100, mesh.position.z);
         // Its wings go up and down: narrower, and as wide as they are again.
         mesh.scale.set(2 * size * (0.72 + 0.28 * Math.sin(time * 17 + from * 3)), 1.4 * size, 1);

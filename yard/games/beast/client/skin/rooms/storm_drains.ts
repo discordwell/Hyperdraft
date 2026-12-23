@@ -10,10 +10,10 @@ import { night } from "./yard.ts";
 
 const { deep, signal } = ROOM_INKS.storm_drains;
 
-/** The great drain: its middle and its mouth. */
-const DRAIN = { x: -510, y: 408, r: 236 } as const;
+/** The great drain: its middle and its mouth. On a phone the first thing's plate comes a hand's breadth right of its lights, which blink. */
+const DRAIN = { x: -600, y: 408, r: 236 } as const;
 /** The car's own middle in it, and how it leans. */
-const CAR = { x: -504, y: 424, a: -0.2 } as const;
+const CAR = { x: DRAIN.x + 6, y: 424, a: -0.2 } as const;
 /** Its hazard lights, by its own middle. */
 const HAZARD = [[-140, 22], [140, 22]] as const;
 
@@ -99,7 +99,7 @@ function wall(pen: Pen): void {
   // Hands: on the rim, on the wall about it, and on the car.
   const wet = "#0f2430b0", mud = "#cfe0dc9c";
   for (const [a, far, k] of [[-2.5, 8, 1], [-2.02, 14, 1.1], [-1.2, 6, 1.05], [-0.72, 12, 1.1], [-0.2, 6, 1], [0.42, 8, 1.05], [2.7, 10, 1.05], [3.24, 6, 1.1]] as const) print(b, x + Math.cos(a) * (r + far), y + Math.sin(a) * (r + far), a + Math.PI / 2, k, wet);
-  for (const [px, py, a, k] of [[-612, 470, 0.3, 0.7], [-440, 420, -0.5, 0.72], [-520, 330, 0.1, 0.62]] as const) print(b, px, py, a, k, mud);
+  for (const [px, py, a, k] of [[-102, 470, 0.3, 0.7], [70, 420, -0.5, 0.72], [-10, 330, 0.1, 0.62]] as const) print(b, x + px, py, a, k, mud);
   // What little water there is runs out under it.
   b.shape(b.shade(y + r - 30, FLOOR, "#5d8c98", "#a9d6d8"), [x - 60, y + r - 24], [x + 66, y + r - 26], [x + 88, FLOOR], [x - 84, FLOOR]);
   for (const [hx, hy] of HAZARD) { const c = Math.cos(CAR.a), s = Math.sin(CAR.a); b.glow(CAR.x + hx * c - (hy - 12) * s, CAR.y + hx * s + (hy - 12) * c, 170, 150, `${signal}a0`); }
@@ -117,10 +117,10 @@ export const storm_drains: Room = {
     float seam = line(fract(pos.x/4.1+.37)-.5,.004);
     color *= 1. - .5*seam*(1.-deepest);
     float run = sin(pos.x*3.1 - clock*1.9 + 2.*sin(pos.y*5.))*.5 + sin(pos.x*7.3 - clock*3.1)*.3;
-    float water = max(deepest, 1. - smoothstep(.5,1.1,length(vec2(pos.x + 5.1, (pos.y+5.3)*.9))));
+    float water = max(deepest, 1. - smoothstep(.5,1.1,length(vec2(pos.x + ${(-DRAIN.x / 100).toFixed(2)}, (pos.y+5.3)*.9))));
     color = mix(color, color*.45, water);
     color += shine(pos + vec2(.012,.05)*run*water, vec2(.006,.03)) * (.06 + .5*water);
-    float over = length(vec2(pos.x + 5.1, (pos.y + 5.)*1.3));
+    float over = length(vec2(pos.x + ${(-DRAIN.x / 100).toFixed(2)}, (pos.y + 5.)*1.3));
     color += lamp * (.45+.55*step(.5,fract(clock*.62+.25))) * .15 * exp(-over*over*.12) * (.6+.7*water);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
