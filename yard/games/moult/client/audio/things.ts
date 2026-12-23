@@ -129,6 +129,14 @@ export const THINGS = {
   // An upgrade made while she looks on (cues.ts REWRITTEN): the old words come off, the new go on, and gold is laid on the frame.
   "knife": fx(310, -8, 2, (t) => { for (const [at, dur, a] of [[0, 0.075, 0.9], [0.085, 0.07, 0.8], [0.165, 0.085, 1]] as const) scrape(t, at, dur, a); }),
   "pen": fx(520, -8, 2, (t) => { for (const [at, dur, a] of [[0, 0.05, 0.7], [0.07, 0.04, 0.6], [0.13, 0.08, 0.8], [0.235, 0.04, 0.6], [0.29, 0.14, 1]] as const) quill(t, at, dur, a); }),
+  /** The run goes by under the quill on the last page (pages/run.tsx, times.ts DRAWS `passes`): three of these, one on another's heels, and a press leaves out what is not begun. */
+  "pen.runs": fx(960, -10, 3, (t) => {
+    for (let at = 0; at < 0.76;) {
+      const long = t.between(0.045, 0.13);
+      quill(t, at, long, t.between(0.6, 1));
+      at += long + t.between(0.012, 0.04);
+    }
+  }),
   /** Leaf of gold breathed on, laid down and rubbed once with a tooth. */
   "gilt": fx(330, -8, 2, (t) => {
     t.strike(0, skin(t.vary(300, 0.05), 0.03), 0.7, 0.003, 0.5);
@@ -206,17 +214,6 @@ export const THINGS = {
     setDown(t, 0.08, 1.05);
     t.strike(0.19, timber(t.vary(168, 0.04), 0.045), 1, 0.003, 0.4);
   }),
-  /** A number of the last page run up, 250 ms, and written there; the last of them with her whole hand. */
-  "counts": fx(330, -10, 3, (t) => {
-    for (let i = 0; i < 7; i++) t.strike(0.236 * (i / 7) ** 0.8, horn(t.vary(900 + 45 * i, 0.03), 0.01), 0.3 + 0.03 * i, 0.0006, 0.4);
-    t.strike(0.25, skin(t.vary(300, 0.04), 0.045), 1, 0.0018, 0.5);
-  }),
-  "counts.last": fx(620, -4, 1, (t) => {
-    for (let i = 0; i < 7; i++) t.strike(0.236 * (i / 7) ** 0.8, horn(t.vary(900 + 45 * i, 0.03), 0.01), 0.16 + 0.02 * i, 0.0006, 0.4);
-    t.strike(0.25, [...hollow(110, 0.16), ...plate(420, 0.05)], 1.1, 0.0018);
-    t.thump(0.25, 62, 0.2, 0.5);
-  }),
-
   /** Nobody touches the page, and in the wood a leaf comes down: it slides on the air twice, and lies on the others. It is on the ground 1.1 s in. */
   "leaf.falls": fx(1500, -17, 4, (t) => {
     for (const [at, a] of [[0.1, 0.5], [0.55, 0.7]] as const) t.band(at, 0.36, { f: [t.vary(1500, 0.1), 2300], q: 0.8, peak: 0.3 * a, rough: 0.6, shape: (u) => swell(u, 0.5, 0.4) });
