@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { strikesLeft } from "../mechanics/fall/own.ts";
+import { IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -58,6 +58,10 @@ const rake = (n: number): Move => ({ does: "rake", n });
 const tail: Move = { does: "tail", n: 0 };
 /** It noses so much food up out of the mud, once it has struck. */
 const stir = (n: number): Move => ({ does: "stir", n });
+/** A strike out of one of the Dragonfish's lamps. */
+const lamp = (n: number): Strike => light(n, "lamp");
+/** A strike the Cold Squid makes for one it ate. */
+const eaten = (n: number): Strike => light(n, "eaten");
 /** Broadbill's strike with his sword. */
 const sword = (n: number): Strike => heavy(n, "through", "sword");
 /** It swallows her biggest follower whole. */
@@ -89,8 +93,8 @@ type KinSpec = {
 type Body = readonly [power: number, toughness: number];
 
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
-  // Those of Act 2 race her for the food, so they go for it as often as there is some.
-  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], movesIn: { 2: [{ eat: 2 }, "strike"] }, how: "reach" },
+  // Those of Act 2 bite first and eat after: one left alone is a nuisance that grows.
+  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], movesIn: { 2: ["strike", { eat: 2 }] }, how: "reach" },
   // What it hits, or what hits it, is Stung 2.
   "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: FALL_TUNING.threads, how: "reach" },
   "kin-light": { name: "Little Light", family: "lure", bodies: [[1, 2], [2, 3], [3, 3]], moves: ["strike", "wait"] },
@@ -102,7 +106,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // It strikes every turn, so it never blocks.
   "kin-gannet": { name: "Gannet", family: "teeth", bodies: [[3, 1], [3, 2], [4, 2]], moves: ["strike", "strike"] },
   // It strikes every turn, so it never blocks, and the smallest guard is worth one of them. What it bites off is gone for the fight.
-  "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 2], [3, 2]], moves: ["strike", "strike"] },
+  "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 4], [3, 2]], moves: ["strike", "strike"] },
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
   // Its pack's: whom it bites is the hunter's rule. It strikes every turn, so it never blocks.
@@ -137,14 +141,15 @@ type HunterSpec = {
   readonly second?: { readonly health: number; readonly each: number };
   /**
    * Of a boss: its turns once its own rule has turned the hunt, from the turn after on, round and round, each stronger than
-   * the one before. `frenzy`: it frenzies in them, whatever turn it is.
+   * the one before. `frenzy`: it frenzies in them, whatever turn it is. `answers`: of one whose light goes out, what it does
+   * beside the turn that happens in, every strike of it Through.
    */
-  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean };
+  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean; readonly answers?: Turn };
   readonly how?: ActionDef["how"];
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [heavy(9), light(5, "beckon"), light(8), heavy(11, "gape")];
+const RIBBONS: Turn = [heavy(8), light(4, "beckon"), light(7), heavy(10, "gape")];
 /** Squeezes with all her arms: no guard stops it. */
 const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
@@ -219,15 +224,17 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(3), light(2), light(2)], [heavy(7), light(2)]], frenzy: true } },
   // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
   // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. His own strikes
-  // are few and thick early, then a light one beside the thick, which is the one that is let through.
-  "boss-1b": { name: "Gloves", health: 62,
-    own: { word: "blood", at: 34, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
+  // are few and thick early, then a light one beside the thick, which is the one that is let through. Once he cannot stop
+  // bleeding the pack has him every turn, and her only if she bled: a clean turn is worth all of them, and so is a pack left alive.
+  "boss-1b": { name: "Gloves", health: 58,
+    own: { word: "blood", at: 32, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
     turns: [[grow(1)], [light(2), light(2)], [heavy(7)], [light(4), light(2)], [heavy(9, "through"), light(2)], [light(6), light(3)], [heavy(11, "through"), light(3)]],
     frenzy: [[heavy(10), light(5), light(2)]],
-    turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
+    turned: { turns: [[heavy(9, "through"), light(5), light(3)]], frenzy: true } },
   // ---- Act 2, the Sparks
-  // A small body you can spare: it calls the smallest in front of it.
-  "a2-first-lamp": { name: "Dragonfish", health: 58, dark: true,
+  // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
+  "a2-first-lamp": { name: "Dragonfish", health: 58,
+    own: { word: "lamps", each: 3, most: 8, says: "Each cloud you ink lights a lamp that strikes you next turn." },
     turns: [[grow(1)], [heavy(9, "beckon"), light(5)], [light(6), heavy(5)], [heavy(10), light(4)], [light(7), light(4)]],
     frenzy: [[light(6), light(3), heavy(9, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
@@ -235,14 +242,14 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "cuts", says: "However many strike it, each takes that much damage." },
     turns: [[grow(1)], [light(5), light(4)], [heavy(10, "gape"), light(4)], [light(6), light(4), light(2)], [heavy(10, "gape"), light(5), light(2)]],
     frenzy: [[light(7), light(3), heavy(10, "gape")]] },
-  // Use your food in your own turn, or drop none: what lies there as it ends is theirs before it is yours, and makes the one that ate the best blocker there is.
-  "a2-first-cold": { name: "Cold Squid", health: 64, how: "reach",
-    own: { word: "races", says: "Its Squids eat before yours do, and can still block." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(10), light(6)], [light(8), light(5)], [heavy(11), light(6)]],
-    frenzy: [[light(7), light(4), heavy(8)]] },
-  // When to wake it: her floor grows while it sleeps, and so does the light round it. (Nothing grows on turn 1.)
-  "a2-seal": { name: "Hooded Seal", health: 82,
-    own: { word: "sleeps", from: 3, until: 5, turns: 4, says: "It sleeps until turn 5, or a hit of 3 or more." },
+  // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
+  "a2-first-cold": { name: "Cold Squid", health: 55, how: "reach",
+    own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
+    turns: [[grow(1)], [light(5), light(3)], [heavy(7), light(3)], [light(5), light(4)], [heavy(8), light(4)]],
+    frenzy: [[light(5), light(3), heavy(7)]] },
+  // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
+  "a2-seal": { name: "Hooded Seal", health: 60,
+    own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 18, says: "Asleep, it puts on 18 health a turn until something wakes it." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
     awake: [[heavy(16), light(9), light(5)], [light(10), light(8), light(6)], [heavy(17), light(10), light(5)], [light(11), light(9), light(6)]],
     frenzy: [[light(11), heavy(15), light(6)]] },
@@ -252,10 +259,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(6)], [light(8), light(6)], [heavy(12), light(6)], [light(8), light(7)]],
     frenzy: [[light(8), heavy(11)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
-  "a2-cookies": { name: "Cookiecutters", several: true, health: 62,
-    own: { word: "bites", says: "Cookiecutters bite your biggest, not you, and the holes never close." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(6)], [heavy(12), light(6)]],
-    frenzy: [[light(9), heavy(10)]] },
+  "a2-cookies": { name: "Cookiecutters", several: true, health: 57,
+    own: { word: "bites", says: "The small ones bite your biggest, and the holes never close." },
+    turns: [[grow(1)], [light(6), light(4)], [heavy(10), light(4)], [light(7), light(5)], [heavy(11), light(5)]],
+    frenzy: [[light(8), heavy(9)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
     own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
@@ -268,11 +275,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(7)]] },
   // Its lights first: while two of them shine nobody finds it, so somebody who bites has to stand before them every turn.
   "a2-red": { name: "Stoplight Loosejaw", health: 75,
-    own: { word: "lights", from: 2, says: "While two Lightfish shine, your strikes cannot find it." },
-    turns: [[grow(1)], [light(7), light(5)], [light(8), light(5)], [heavy(12), light(5)], [light(8), light(6)], [heavy(12, "through"), light(6)]],
-    frenzy: [[light(8), heavy(11)]] },
+    own: { word: "lights", from: 2, says: "While two Lightfish shine, nothing you do can find it." },
+    turns: [[grow(1)], [light(7), light(5), light(2)], [light(8), light(5), light(2)], [heavy(12), light(5), light(3)], [light(8), light(6), light(3)], [heavy(12), light(6), light(3)]],
+    frenzy: [[light(8), heavy(11), light(3)]] },
   // Just enough of a strike and no more: who is over guards its many arms.
-  "a2-giant": { name: "The Long Arms", health: 70, how: "reach",
+  "a2-giant": { name: "The Long Arms", several: true, health: 70, how: "reach",
     own: { word: "jets", most: 20, says: "It takes 20 damage a turn at most, then jets away." },
     turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(10), light(4), light(2)], [light(5), light(5), light(3)], [heavy(11), light(5), light(3)], [light(6), light(5), light(4), light(2)]],
     frenzy: [[heavy(9), light(5), light(4), light(3)]] },
@@ -281,26 +288,26 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },
     turns: [[grow(1)], [light(6), light(4), light(2)], [swallow, heavy(11), light(4)], [light(7), light(5), light(2)], [swallow, heavy(11), light(5)], [light(8), heavy(9)]],
     frenzy: [[swallow, light(8), heavy(9)]] },
-  // No strike let through: each that reaches her costs her the smallest she has, and that one stands opposite.
+  // Who is her smallest as the turn ends: whoever that is stands opposite, and a third comes only when one of two is gone.
   "a2-phronima": { name: "Pram Bug", health: 74,
-    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "If a strike of its reaches you, your smallest becomes its Pram." },
+    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Each turn it makes your smallest its Pram, until it has two." },
     turns: [[grow(1)], [light(5), light(4)], [light(8), light(4)], [light(6), light(5), light(2)], [light(9), light(5)], [light(7), light(6), light(2)]],
     frenzy: [[light(8), heavy(8)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back. Most of her health lies behind her light: with half of it there,
   // her second half was over in a turn.
   "boss-2": { name: "Auntie Glim", health: 136,
-    own: { word: "mouth", at: 104, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+    own: { word: "mouth", at: 104, answers: 3, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(6), light(3)], [heavy(12, "gape"), light(3)], [light(7), heavy(9, "beckon")], [heavy(13, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(14, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
-    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
+    turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true, answers: [light(7), heavy(8), light(3)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
-  // From then on she squeezes, and an arm that is still free comes too: a sixth, a seventh and an eighth are there to be had.
+  // From then on she squeezes beside her strikes, and a squeeze is an arm more: a sixth, a seventh and an eighth are hers unasked.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
     own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
     turns: [[grow(1)], [light(4), light(3)], [heavy(11), light(3)], [light(5), light(5), light(3)], [heavy(13), light(4), light(3)], [light(7), light(5), light(4)], [heavy(15), light(5), light(4)]],
     frenzy: [[light(8), heavy(14), light(6)]],
-    turned: { turns: [[squeeze(3), light(3)], [squeeze(5), light(5)], [squeeze(8), light(6)], [squeeze(11), light(7)], [squeeze(15), light(8)]], frenzy: true } },
+    turned: { turns: [[squeeze(3), light(3), light(2)], [squeeze(4), light(4), light(3)], [squeeze(6), light(5), light(4)], [squeeze(8), light(6), light(5)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
   "a3-first-slime": { name: "Hagfish Knot", health: 88,
@@ -339,20 +346,20 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(10), light(5)], [light(8), light(6), light(3)], [heavy(13), light(6), light(3)], [light(8), heavy(10), light(4)]],
     frenzy: [[light(8), heavy(11), light(4)]], grows: 2 },
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
-  "a3-unfed": { name: "The One That Hasn't Eaten", health: 115,
-    own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health." },
-    turns: [[grow(1)], [heavy(9, "gape"), light(5), light(3)], [heavy(12, "gape"), light(6), light(4)], [heavy(10, "gape"), heavy(8, "gape"), light(5)], [heavy(14, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)]],
-    frenzy: [[heavy(14, "gape"), light(7), light(5)]], grows: 2 },
+  "a3-unfed": { name: "The One That Hasn't Eaten", health: 104,
+    own: { word: "feeds", each: 7, says: "Each of yours it sinks gives it 7 health." },
+    turns: [[grow(1)], [heavy(8, "gape"), light(4), light(3)], [heavy(10, "gape"), light(5), light(4)], [heavy(9, "gape"), heavy(7, "gape"), light(4)], [heavy(12, "gape"), light(6), light(4)], [heavy(10, "gape"), heavy(8, "gape"), light(5)]],
+    frenzy: [[heavy(13, "gape"), light(6), light(4)]], grows: 2 },
   // A race: who grows as fast as it does, and who goes with whom, since a crowd with Shoal reaches as high as one great one.
-  "a3-spider": { name: "Long Legs", health: 110, how: "reach",
+  "a3-spider": { name: "Long Legs", health: 104, how: "reach",
     own: { word: "tall", at: 2, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
-    turns: [[grow(1)], [light(9), light(7), light(4)], [heavy(14), light(8), light(6)], [light(10), light(9), light(7), light(4)], [heavy(16), light(10), light(8)], [light(11), light(10), light(8), light(5)]],
-    frenzy: [[heavy(14), light(10), light(8), light(5)]], grows: 2 },
+    turns: [[grow(1)], [light(8), light(6), light(3)], [heavy(13), light(7), light(5)], [light(9), light(8), light(6), light(3)], [heavy(14), light(9), light(7)], [light(10), light(9), light(7), light(4)]],
+    frenzy: [[heavy(13), light(9), light(7), light(4)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
-  "a3-brisinga": { name: "Brisinga", health: 120, how: "reach",
+  "a3-brisinga": { name: "Brisinga", health: 112, how: "reach",
     own: { word: "arms", each: 3, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(10), light(7)], [heavy(16), light(9)], [light(13), light(10)], [heavy(18), light(10)], [light(14), light(11)]],
-    frenzy: [[light(14), light(11)], [heavy(18), light(10)]], grows: 2 },
+    turns: [[grow(1)], [light(9), light(6)], [heavy(14), light(8)], [light(12), light(9)], [heavy(16), light(9)], [light(13), light(10)]],
+    frenzy: [[light(13), light(10)], [heavy(16), light(9)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
@@ -362,7 +369,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(14), light(8), light(6), light(4)], [heavy(17), light(9), light(7), light(5), air]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
-  "a3-phantom": { name: "Phantom Jelly", health: 150, how: "reach",
+  "a3-phantom": { name: "Phantom Jelly", health: 136, how: "reach",
     own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
     turns: [[grow(1)], RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
@@ -427,12 +434,14 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, made(t, most), h.how));
   const frenzy = raging.map((t, i) => actionOf(`frenzy_${i + 1}`, made(t, most), h.how));
   const written = [...h.turns.map((t, i) => [`turn_${i + 1}`, t] as const), ...raging.map((t, i) => [`frenzy_${i + 1}`, t] as const)];
-  // One that strikes once more for each that struck: a form of each turn for every number of them.
-  const more = own?.word === "arms" ? own : null;
-  const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([light(more.each)], i + 1)] as unknown as Turn, h.how)) : []));
+  // One that strikes once more for each that struck, for each cloud she inked or for each it ate: a form of each turn for every number of them.
+  const more = own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? own : null;
+  const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([{ arms: light, lamps: lamp, cannibal: eaten }[more.word](more.each)], i + 1)] as unknown as Turn, h.how)) : []));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
-  const forms = most === 1 ? [...armed, ...woken] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const { answers } = h.turned ?? {};
+  const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
+  const forms = most === 1 ? [...armed, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");

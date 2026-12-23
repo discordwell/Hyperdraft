@@ -2,14 +2,14 @@
 // has a wind-up, a contact and a consequence, in picture and in sound"). Motion only, and pure: where the body is and how
 // it holds itself so long after the blow. What of the water goes with it is scene.ts's, its paint skin-end.ts's.
 
-import type { Goes } from "../ends.ts";
+import type { Goes } from "../../skin/goes.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import { late } from "./skin-paint.ts";
 
 export type Stand = Pt & { readonly rot: number };
-/** `at`: the blow, on the stage's clock; `hold`: how long all stands still for it; `secs`: from the blow till it is on the bed; `rest`: how long it takes to lie still there. `long`: its length in the stage's units. */
-export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; readonly seed: number };
+/** `at`: the blow, on the stage's clock; `hold`: how long all stands still for it; `secs`: from the blow till it is on the bed; `rest`: how long it takes to lie still there. `long`: its length in the stage's units; `each`: how far every one of many has to turn to lie flat. */
+export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; readonly each?: number; readonly seed: number };
 /** How it holds itself: what is the body's own (skin/poses.ts), how far its parts are from one another, its lids, and how much of its light and its colour is left. */
 export type Laid = Stand & { readonly roll: number; readonly recoil: number; readonly sink: number; readonly leave: number; readonly strike: number; readonly apart: number; readonly lids: number; readonly pale: number; readonly light: number; /** How fast it still beats, 1 to 0. */ readonly beat: number };
 
@@ -78,10 +78,11 @@ export const flashOf = (e: End, clock: number): number => 1 - smooth(e.hold * 0.
 
 /**
  * Where a part of what comes apart is by now, `k` of the way: how far from its own place, across and down, how far it has
- * turned, and how much of its light is left. `place`: where it was, from the middle of the whole. The far end lets go
- * first; each goes out from the middle, and all of them come to lie along the bed. Birds stay up, belly to the sky.
+ * turned, and how much of its light is left. `place`: where it was, from the middle of the whole; `flat`: how far each has to
+ * turn to lie flat, its head to the left, where it stood on its tail. The far end lets go first; each goes out from the middle, and all
+ * of them come to lie along the bed. Birds stay up, belly to the sky.
  */
-export function partAt(i: number, n: number, k: number, long: number, up: boolean, place: Pt): Pt & { readonly rot: number; readonly light: number } {
+export function partAt(i: number, n: number, k: number, long: number, up: boolean, place: Pt, flat?: number): Pt & { readonly rot: number; readonly light: number } {
   const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
   const die = x - Math.floor(x);
   const first = 0.34 * clamp(0.5 + place.x / long) * (n > 1 ? 1 : 0);
@@ -91,7 +92,7 @@ export function partAt(i: number, n: number, k: number, long: number, up: boolea
   return {
     x: out * late(u * 1.2),
     y: up ? long * 0.05 * (die - 0.5) * u : -0.72 * place.y * u ** 1.6 + long * 0.13 * (die - 0.3) * Math.sin(Math.PI * u),
-    rot: side * (up ? 1.6 + 1.3 * die : 0.3 + 1.1 * die) * late(u),
+    rot: (flat !== undefined ? flat + 0.3 * (die - 0.5) : side * (up ? 1.6 + 1.3 * die : 0.3 + 1.1 * die)) * late(u),
     light: 1 - 0.24 * smooth(0.05, 0.4, u),
   };
 }
