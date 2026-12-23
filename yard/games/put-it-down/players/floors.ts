@@ -1,0 +1,42 @@
+// How far whole runs come: the floor each ends on, how many come past the lift, who stops them, and which keys stand in the decks that won.
+// `node games/put-it-down/players/floors.ts [runs] [looks|near|knows] [hard|regular] [first seed]`. Strangers on their first run on Hard ended on
+// floors 10 to 13 (12-23), so there `looks` is held to a middle run of 9 to 12; where he falls out of that, nothing may be set by him.
+
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import type { Difficulty } from "../../../packages/run/src/index.ts";
+import { book, game } from "../content/index.ts";
+import { crew } from "./run.ts";
+
+type End = { readonly floor: number; readonly won: boolean; readonly lift: boolean; readonly to: string; readonly deck: readonly string[]; readonly minutes: number };
+const [runs, who, hard, first] = [Number(process.argv[2] ?? 100), (process.argv[3] ?? "looks") as keyof typeof crew, (process.argv[4] ?? "hard") as Difficulty, Number(process.argv[5] ?? 1)];
+const HANDS = 4;
+
+function run(seed: number): End {
+  const { rules } = game, next = crew[who](seed);
+  let s = rules.newRun({ seed, difficulty: hard });
+  for (let n = 0; rules.ended(s) === null && n < 20_000; n++) {
+    const r = rules.step(s, next(s));
+    if (!r.ok) throw new Error(`seed ${seed}: ${r.why}`);
+    s = r.state;
+  }
+  const won = rules.ended(s) === "won";
+  return { floor: s.path.length, won, lift: s.path.length > 12, to: won ? "" : (s.tally.lostTo ?? "a stop"), deck: s.deck.map((c) => c.id), minutes: s.gold };
+}
+const count = (of: readonly string[], least = 1): string =>
+  [...of.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).filter(([, n]) => n >= least).map(([x, n]) => `${x} ${n}`).join(", ");
+
+if (!isMainThread) {
+  for (let i = workerData as number; i < runs; i += HANDS) parentPort!.postMessage(run(first + i));
+} else {
+  const all: End[] = [];
+  await Promise.all(Array.from({ length: Math.min(HANDS, runs) }, (_, i) => new Promise<void>((done, fail) => {
+    new Worker(new URL(import.meta.url), { workerData: i, argv: process.argv.slice(2) }).on("message", (e: End) => void all.push(e)).on("error", fail).on("exit", () => done());
+  })));
+  const floors = all.map((e) => e.floor).sort((a, b) => a - b), at = (p: number): number => floors[Math.floor(p * (floors.length - 1))]!;
+  const [won, lift] = [all.filter((e) => e.won), all.filter((e) => e.lift)], share = (n: number, of: number): string => `${Math.round((100 * n) / Math.max(1, of))}%`;
+  console.log(`${who}, ${hard}, ${all.length} runs: the middle run ends on floor ${at(0.5)} (a quarter by ${at(0.25)}, three quarters by ${at(0.75)}); at the lift ${share(lift.length, all.length)}, past it ${share(won.length, all.length)} (${share(won.length, lift.length)} of those who met it)`);
+  console.log(`  lost to: ${count(all.filter((e) => !e.won).map((e) => e.to))}`);
+  // A key counts once for each deck it stands in, and the first ten not at all.
+  const kept = won.flatMap((e) => [...new Set(e.deck)].filter((id) => !book.starter.includes(id)));
+  if (won.length > 0) console.log(`  in the ${won.length} decks that won: ${count(kept, Math.max(1, won.length * 0.12))}`);
+}

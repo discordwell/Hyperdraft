@@ -2,8 +2,8 @@
 // the last four with commas: `12 plain,rock near party,lift oil,cage`. What one key more does is in keys.ts.
 // `ahead` weighs whole turns by the door's value, and the best few of them a turn further with cards dealt again. The lazy ones have a plan.
 
-import { type Fight, ENDS, clone, over, slope } from "../fight/beam.ts";
-import { door } from "../fight/door.ts";
+import { type End, type Fight, ENDS, broken, clone, over, people, slope } from "../fight/beam.ts";
+import { door, readKey } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
@@ -65,12 +65,48 @@ const bare: Player = (f) => turns({ ...f, hand: [] }, 6)[0]!.keys;
  * What five strangers did on every floor: the end opposite to where they stand goes down first, and the rest as well as may be. Where this
  * one comes out as well as `near`, a group asks nothing that the floor before it has not asked.
  */
-const recipe: Player = (f) => {
-  const at = f.who.reduce((n, w) => n + (w.place < 0 ? (w.side === 1 ? 4 : -4) : w.place - 4), 0), low = at >= 0 ? 0 : 1;
-  const all = turns(f, 6), first = (l: Line): RegExpMatchArray | null => l.keys.map((k) => k.key.match(/^lift:(\d)=(\d+)$/)).find((m) => m !== null) ?? null;
-  return (all.find((l) => ((m) => m !== null && Number(m[1]) === low && Number(m[2]) < f.h[low])(first(l))) ?? all[0]!).keys;
+const low = (f: Fight): End => (people(f).reduce((n, w) => n + (w.place < 0 ? (w.side === 1 ? 4 : -4) : w.place - 4), 0) >= 0 ? 0 : 1);
+const opens = (f: Fight, l: Line): boolean => {
+  const first = l.keys.map((k) => readKey(k.key)).find((m) => m !== null && "end" in m);
+  return first !== undefined && first !== null && "end" in first && first.end === low(f) && first.to < f.h[first.end];
 };
-export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, bare, recipe, near: near(), ahead: ahead() };
+const recipe: Player = (f) => {
+  const all = turns(f, 6);
+  return (all.find((l) => opens(f, l)) ?? all[0]!).keys;
+};
+
+/**
+ * A stranger in his first run, as the real ones played it (12-23). Tried by hand till a middle run of his on Hard ended where theirs did, on floors 10 to 13
+ * (floors.ts), and not to be moved for a floor's sake. What a rung that goes red is worth to him against the numbers over their heads; one who gets on,
+ * for only who is on it can be slid; how he minds an end that hangs low, and a rung more; how far out he is; how fond he is of his opening; how many ways he has in his head at once.
+ */
+const HE = { rung: 28, on: 28, low: 7, high: 2, off: 10, fond: 10, wide: 3 };
+/** What the page shows him at a glance. */
+function glance(f: Fight): number {
+  if (over(f) === "won") return 1000;
+  if (f.down !== null) return -1000;
+  const lies = Math.min(f.h[0] - f.floor[0], f.h[1] - f.floor[1]);
+  return -people(f).reduce((n, w) => n + 8 + w.want - (w.place >= 0 ? HE.on : 0), 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) - HE.low * Math.max(0, 4 - lies) ** 2 + HE.high * (f.h[0] + f.h[1]);
+}
+/**
+ * He tries an act, looks at the pale board of END TURN after it, and tries the next on top of it; what a later turn brings he never asks. The opening
+ * every one of them had found by the second fight he takes wherever it looks nearly as good as the best he sees. `d`: a roll of his own, 0 to 1.
+ */
+export const newcomer = (d: () => number): ((f: Fight) => readonly FightAct[]) => (f) => {
+  const all = turns(f, HE.wide, 8, (g) => glance(g) + (d() - 0.5) * HE.off), his = all.find((l) => opens(f, l)), best = all[0]!;
+  return (his !== undefined && his.worth + HE.fond >= best.worth ? his : best).keys;
+};
+/** A roll of one's own, 0 to 1. */
+export function dice(seed: number): () => number {
+  let a = (seed * 7919) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, bare, recipe, looks: (f, seed) => newcomer(dice(seed))(f), near: near(), ahead: ahead() };
 
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {

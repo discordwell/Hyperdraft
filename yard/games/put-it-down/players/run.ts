@@ -1,28 +1,18 @@
-// The two players of a whole run (loops/heads.ts). `looks` has done the lesson and nothing more: he takes what looks big. `knows` plays whole
+// The two players of a whole run (loops/heads.ts). `looks` is a stranger in his first run, and is held against real ones (floors.ts). `knows` plays whole
 // turns, and between the floors he weighs keys, rungs and minutes against each other in one coin, rungs. A person lies between the two.
 // `pnpm yard heads --game put-it-down`, or `node packages/run/bin/runs.ts --game put-it-down` for who stopped them.
 
 import type { Act, CardInDeck, RunState } from "../../../packages/run/src/index.ts";
 import { type Mine, TURN_MINUTES, book, game } from "../content/index.ts";
-import { type Fight, broken } from "../fight/beam.ts";
+import type { Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
-import { ahead, turns } from "./fights.ts";
+import { ahead, dice, near, newcomer } from "./fights.ts";
 import { TUNED, WORTH } from "./worth.ts";
 
 type S = RunState<Mine>;
 type Player = (s: S) => string;
 
-/** A roll of his own, 0 to 1. */
-function dice(seed: number): () => number {
-  let a = (seed * 7919) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 const most = <T>(from: readonly T[], worth: (x: T) => number): T => from.reduce((a, b) => (worth(b) > worth(a) ? b : a));
 
 /** Plays a turn that was thought out to its end, and thinks again where a draw changed it. */
@@ -37,31 +27,20 @@ function inTurn(think: (f: Fight) => readonly string[]): (f: Fight) => string {
 }
 
 // ---------------------------------------------------------------------------
-// He who looks.
+// He who looks: his fights are `newcomer` in fights.ts. Between them he takes a key nearly every time, the one that looks biggest, and sits down when he is under half.
 
-/** What the page shows him at a glance: the numbers over their heads, the rungs that go red, and that an end hangs so low that the lesson comes back to him. */
-function glance(f: Fight): number {
-  if (door.over(f) === "won") return 1000;
-  if (f.down !== null) return -1000;
-  const low = Math.min(f.h[0] - f.floor[0], f.h[1] - f.floor[1]);
-  return -f.who.reduce((n, w) => n + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - 9 * broken(f) - (low <= 1 ? 30 : low === 2 ? 12 : 0) + (f.h[0] + f.h[1]);
-}
-/** Tries a thing, looks what the page shows for it, tries the next on top of it, and never thinks of two ways at once by more than that. */
-function looksFight(d: () => number): (f: Fight) => string {
-  // He is out by some either way, and never by so much that he overlooks an end on the floor.
-  const worth = (g: Fight): number => glance(g) + (d() - 0.5) * 10;
-  return inTurn((f) => turns(f, 2, 5, worth)[0]!.keys.map((a) => a.key));
-}
+const PASSES = 0.1;
 const RARE = ["common", "uncommon", "rare"];
 function looksRoad(s: S, acts: readonly Act<Mine>[], d: () => number): string {
   const kind = (a: Act<Mine>): string => (a.do === "go" ? (s.chart.stops.find((x) => x.id === a.stop)?.kind ?? "") : "");
   const hurt = s.health * 2 < s.healthMax;
   return most(acts, (a) => {
     switch (a.do) {
+      case "pass": return d() < PASSES ? 99 : 0;
       case "take": return 10 + 10 * RARE.indexOf(CARDS[a.card]!.rarity) + (CARDS[a.card]!.cost ?? 0) + d();
       case "hold": return 10 + d();
       case "go": return (hurt ? ["hard", "fight", "unknown", "find", "shop", "rest"] : ["rest", "fight", "hard", "unknown", "shop", "find"]).indexOf(kind(a)) + d();
-      case "rest": return a.id === "cake" ? 9 : a.id === "down" ? (s.health <= s.healthMax - 3 ? 8 : 0) : s.gold > 90 ? 5 : 0;
+      case "rest": return a.id === "cake" ? 9 : a.id === "down" ? (s.health * 4 < s.healthMax * 3 ? 8 : 0) : s.gold > 90 ? 5 : 0;
       case "buy": return a.ware === "artifacts" ? 6 : s.gold > 120 ? 4 + d() : 0;
       case "choose": return 2 + d();
       case "pick": return 1 + d();
@@ -168,14 +147,16 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
 const player = (fight: (f: Fight) => string, road: (s: S, acts: readonly Act<Mine>[]) => string): Player => (s) =>
   s.place.at === "fight" && s.asks.length === 0 ? fight(s.place.fight as Fight) : road(s, game.rules.legal(s));
 
+const thinks = (think: ReturnType<typeof ahead>) => (seed: number): Player => {
+  let n = 0;
+  return player(inTurn((f) => think(f, seed * 31 + n++).map((a) => a.key)), knowsRoad);
+};
 export const pilots = {
   looks: (seed: number): Player => {
-    const d = dice(seed);
-    return player(looksFight(d), (s, acts) => looksRoad(s, acts, d));
+    const d = dice(seed), think = newcomer(d);
+    return player(inTurn((f) => think(f).map((a) => a.key)), (s, acts) => looksRoad(s, acts, d));
   },
-  knows: (seed: number): Player => {
-    const think = ahead();
-    let n = 0;
-    return player(inTurn((f) => think(f, seed * 31 + n++).map((a) => a.key)), knowsRoad);
-  },
+  knows: thinks(ahead()),
 };
+/** And one between them for the counts of floors.ts: he thinks a turn through and no further, and knows what things are worth. */
+export const crew = { ...pilots, near: thinks(near()) };
