@@ -80,6 +80,12 @@ function Stage(props: StageProps) {
       told = clock.now();
       latest.current.onPresent(here);
     };
+    // What belongs to one that goes to another place goes along with it: each picture says how far it has still to go, and once more that nobody has.
+    let carried = false;
+    const carry = (away: ReturnType<Company["away"]>): void => {
+      if (away.size > 0 || carried) latest.current.onAway?.(away);
+      carried = away.size > 0;
+    };
     const draw = (): void => {
       end.drew();
       const p = latest.current, now = time.now();
@@ -110,6 +116,7 @@ function Stage(props: StageProps) {
           return { id: l.who, pose: l.pic, x: l.x, y: l.y, place: l.x, skew: l.s.lean, rotation: l.s.rot, rise: l.s.y * l.tall, flash: l.flash > 0, alpha: 1, box: { x: l.x - wide / 2, y: l.y - high, w: wide, h: high } };
         }),
       } as unknown as StageProbe;
+      carry(company.away(now));
       tell(now);
     };
     const safely = (): void => {

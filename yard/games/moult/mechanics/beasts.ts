@@ -5,7 +5,7 @@
 
 import type { ActionDef, ActionId, CardUid, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FoeAttack, FoeTrait, IncomingHit, Json, LandedOnYou, Mechanic, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionId, addBlock, applyStatus, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, toExhausted,
+  actionId, addBlock, applyStatus, changeStacks, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, toExhausted,
 } from "../../../packages/core/src/index.ts";
 import type { HaspRule } from "./beasts/hasp.ts";
 import { GRUB, HASP, HASP_DEEDS } from "./beasts/hasp.ts";
@@ -165,9 +165,23 @@ function strapsUp(s: S): number {
   return undone;
 }
 
-/** She has climbed out: what the beasts make of it beside the smell. */
-function climbed(es: EncSim, s: S): void {
+/** Who takes how much of the Might a moult gives her, one after another as long as there is any. */
+function sips(es: EncSim, s: S, might: number): readonly { readonly uid: EnemyUid; readonly n: number }[] {
+  let left = might;
+  return es.enc.enemies.flatMap((e) => { const a = seen(es, s, e), n = Math.min(left, total(a, (rule, r) => rule.sips?.(a, r))); left -= n; return n > 0 ? [{ uid: e.uid, n }] : []; });
+}
+/** What is left to her of the Might a moult would give her now. */
+export const keptOf = (es: EncSim, might: number): number => sips(es, es.enc.mech![MOULT] as unknown as S, might).reduce((left, x) => left - x.n, might);
+
+/** She has climbed out: what the beasts make of it beside the smell. `gave`: the Might it gave her. */
+function climbed(es: EncSim, s: S, gave: number): void {
   strapsUp(s);
+  for (const { uid, n } of sips(es, s, gave)) {
+    const e = enemyByUid(es, uid)!;
+    changeStacks(es, PLAYER, "grit", -n);
+    might(es, e, n);
+    emitMech(es, MOULT, "drinksDeep", n, () => `Takes ${n} of your Might.`, { foe: uid });
+  }
   s.beasts.glued = [];
   delete s.beasts.gluesNext;
   for (const { uid } of [...es.enc.piles.hand]) if ((defOf(es.game, es.run, uid).id as string) === GRUB) toExhausted(es, uid);
@@ -180,7 +194,7 @@ function climbed(es: EncSim, s: S): void {
 const CLIMBS: ReadonlySet<string> = new Set(["moult", "moultAt", "moultAgain", "halfMoult"]);
 /** Runs what may be a moult: what cannot smell her is passed over, and the beasts hear of it. `climbs`: it is one, if she can. */
 function hearing<T>(es: EncSim, s: S, climbs: boolean, body: () => T): T {
-  const before = s.moults;
+  const before = s.moults, had = es.enc.player.statuses.grit;
   const shut = es.enc.enemies.flatMap((e) => (e.intent !== null && !e.intent.hesitate && dataOf(es, e.enemy).blind.includes(e.intent.action as string) ? [e.intent] : []));
   for (const i of shut) i.hesitate = true;
   const undone = climbs ? strapsUp(s) : 0;
@@ -188,7 +202,7 @@ function hearing<T>(es: EncSim, s: S, climbs: boolean, body: () => T): T {
     return body();
   } finally {
     for (const i of shut) i.hesitate = false;
-    if (s.moults > before) climbed(es, s);
+    if (s.moults > before) climbed(es, s, es.enc.player.statuses.grit - had);
     else if (undone > 0) Object.assign(s, { holds: s.holds - undone, beasts: Object.assign(s.beasts, { undone }) });
   }
 }
@@ -344,6 +358,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
       reach: (es, s, uid) => { const e = foeAt(es, uid); return (m.foes?.reach?.(es, s, uid) ?? true) && !barred(es, s, uid) && (e === null || dataOf(es, e.enemy).rules.every((r) => answers(r).open?.(seen(es, s, e), r) ?? true)); },
       takes: (es, s, uid, amount, source) => {
         const e = foeAt(es, uid);
+        // The first hit of a blow at everybody has shut the door: the rest of it does not get past.
+        if (source?.src === "card" && whose(es, s, (rule, r, a) => a.e.uid !== uid && rule.shutNow?.(a, r)) !== null) return 0;
         let n = m.foes?.takes?.(es, s, uid, amount, source) ?? amount;
         if (e !== null) { const a = seen(es, s, e); ask(a, (rule, r) => void (n = rule.takes?.(a, r, n) ?? n)); }
         return n;
@@ -365,7 +381,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     // A throw takes what she wears: outside a fight that has no number yet. And while she has no cast there is none to go past.
     hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing cast" : flag === BANG ? "as the bang" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, hit: IncomingHit) => {
-      const slips = s.slip, moults = s.moults, found = es.enc.player.block;
+      const slips = s.slip, moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
       // What stands before her is not there for a blow that goes over it.
       const { stand } = s, over = hit.flags.includes(OVER);
       if (over) s.stand = null;
@@ -375,7 +391,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       s.beasts.missed = s.slip < slips;
       // A hit that never came to her found nothing on her.
       if (hit.source.src === "enemy") s.beasts.found = answer.pass > 0 && answer.to === undefined ? found : 0;
-      if (s.moults > moults) climbed(es, s);
+      if (s.moults > moults) climbed(es, s, es.enc.player.statuses.grit - had);
       return hit.flags.includes(PAST) || hit.flags.includes(FALL) ? { ...answer, block: false } : answer;
     },
     afterHit: (es, s, hit: LandedOnYou) => {
@@ -400,6 +416,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,
     playing: (es, s, card, cost, effect) => {
+      if (!isFavor(es.run, card)) askAll(es, s, (rule, r, a) => rule.plays?.(a, r, card));
       const plays = m.playing?.(es, s, card, cost, effect) ?? effect, by = isFavor(es.run, card) ? null : eater(es, s);
       s.beasts.eaten = by === null ? null : card;
       if (by === null) return plays;

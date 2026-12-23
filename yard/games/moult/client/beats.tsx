@@ -187,13 +187,14 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     // He is there and back in it before anybody strikes.
     case "dresses": return poses(uid, at, 800);
     case "shuts": case "opens": case "climbs": case "halfCast": case "staysOn": case "shedOff": case "headless": return poses(uid, at, 160);
-    // The jaws go off in the middle of her turn: no block of the foe's own says that it strikes.
-    case "springs": {
+    // The jaws go off in the middle of her turn, or the guards are on her: no block of the foe's own says that it strikes.
+    case "springs": case "disobeys": {
       const it = uid === undefined ? null : foeAt(uid, at);
-      if (foe === null || it === null) return [];
-      const move: Move = { foe: it.enemy as string, move: "jaws", hits: 1, most: e.n, through: false };
-      return [...poses(uid, at, 0), own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
+      if (foe === null || it === null || e.n === 0) return [];
+      const move: Move = { foe: it.enemy as string, move: e.ev === "springs" ? "jaws" : "guards", hits: 1, most: e.n, through: false };
+      return [...(e.ev === "springs" ? poses(uid, at, 0) : []), own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
     }
+    case "eatsShell": return foe === null ? [] : [own("eats", foe, still ? 0 : 760)];
     case "pullsOn": {
       const into = uid === undefined ? null : ((fightOf(at.obs)?.enemies ?? []).find((x) => x.uid === uid)?.enemy ?? null);
       return foe === null || into === null ? [] : [own(`puts:${into as string}`, foe, still ? 0 : 860, (into as string) === "loy_cast" ? { to: CAST } : {})];

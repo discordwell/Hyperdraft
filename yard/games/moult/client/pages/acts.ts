@@ -24,7 +24,7 @@ export type Part = {
 };
 /** `same`: it is the same place as the picture before, so only who is in it changes. */
 /** `heard`: what strikes when, ms after the picture comes up: for the sounds. */
-export type Act = { readonly heard: readonly (readonly [ms: number, what: "door" | "lock" | "step" | "reach" | "bow" | "crack" | "stone"])[]; readonly same?: true; /** What all of it does together. */ readonly all?: Pick<Part, "pin" | "does">; readonly under: readonly Part[]; readonly parts: readonly Part[] };
+export type Act = { readonly heard: readonly (readonly [ms: number, what: "door" | "lock" | "step" | "reach" | "bow" | "crack" | "stone" | "cart"])[]; readonly same?: true; /** What all of it does together. */ readonly all?: Pick<Part, "pin" | "does">; readonly under: readonly Part[]; readonly parts: readonly Part[] };
 
 const box = (x0: number, y0: number, x1: number, y1: number): readonly At[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const goes = (x: number, y = 0): string => `translate(${x}u, ${y}u)`;
@@ -68,7 +68,7 @@ const cart = (c: Cart): Act => {
   const behind = ([x]: At, dx: number): Part => ({ cut: box(x - c.spoke, c.side[0], x + c.spoke, c.side[1]), from: [dx, 0] }), legs = box(c.legs[0], c.legs[1], 1972, y);
   const ground = (x: number, w: number): Part => ({ cut: box(x, y - 12, x + w, y), from: [clear - x, 0] });
   return {
-    heard: [[ROLLED.after + 40, "stone"], [ROLLED.after + 220, "step"], [ROLLED.after + 470, "step"], [ROLLED.after + 720, "step"]],
+    heard: [[ROLLED.after + 40, "cart"], [ROLLED.after + 220, "step"], [ROLLED.after + 470, "step"], [ROLLED.after + 720, "step"]],
     under: [ground(1972 - ROLLS - 8, ROLLS + 8), ...(c.foot > y ? [one, two].map(([x], i): Part => ({ cut: box(x - 44, y, x + 44, c.foot), from: [i === 0 ? 93 : -98, 0] })) : [])],
     parts: [
       {

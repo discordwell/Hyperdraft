@@ -31,7 +31,7 @@ export const beasts3: EnemyDef[] = [
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
     moves: [move("hooks", "Hooks", "hook", strikes(11))],
-    rules: [{ is: "drinks", heals: 10, might: 3 }],
+    rules: [{ is: "drinks", might: 2 }],
   }),
   beast("courser", "Courser", {
     acts, hp: 160,
@@ -41,7 +41,6 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    lunge: move("lunge", "Opens, and butts", "club", strikes(35)),
     rules: [{ is: "doors", on: "shut", shell: 25 }],
   }),
   beast("master_gunner", "Master Gunner", {
@@ -130,7 +129,7 @@ export const beasts3: EnemyDef[] = [
   ...SIZES.map(([hp, stick, shell, skirts, lunge], i) => beast(`dowager_${i + 1}`, "The Dowager", {
     acts, hp, role: "elite" as const,
     moves: [move("stick", "Stick", "club", strikes(stick, 2)), move("draws_up", "Draws itself up", null, plates(shell)), move("skirts", "Skirts", "club", strikes(skirts, 4))],
-    put: [move("steps_out", "Steps out", null, does("still"))],
+    put: [move("steps_out", "Steps out", null, does("eats"))],
     lunge: move("lunge", "Stick", "club", strikes(lunge, 3)),
     rules: [{ is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }],
   })),
