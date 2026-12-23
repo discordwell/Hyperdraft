@@ -88,7 +88,7 @@ import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
-import { NOW_MARK } from "./phone/marks.tsx";
+import { FRESH_GROUND, NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
@@ -888,7 +888,7 @@ export function Copies(props: { readonly n: number; readonly small?: boolean }) 
 function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) {
   const { x, small } = props;
   return (
-    <span data-card-number={x.glyph} data-now={x.now} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+    <span data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: x.fresh ? FRESH_GROUND : "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
       {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}
