@@ -132,11 +132,12 @@ export function closes(b: Bench, take: number, g: AudioNode): void {
   thud(b, 0.62 + take * 0.014, 104, 52, 0.2, 0.42, g);
   thud(b, 0.96 + take * 0.012, 98, 43, 0.3, 0.95, g);
 }
-/** And presses: a tendon at the end of what it can do. */
+/** And presses: a tendon at the end of what it can do, for a fifth of a second (`GIVES`), and then what is in the hand gives, all at once. */
+export const GIVES = 0.19;
 export function presses(b: Bench, take: number, g: AudioNode): void {
-  thud(b, 0.02, 104, 50, 0.24, 0.55, g);
-  stretch(b, 0, 0.66, [[0, 150 + take * 14], [0.42, 250 + take * 20], [0.66, 215]], [[0, 40], [0.3, 120], [0.66, 20]], 0.6, g);
-  thud(b, 0.55, 110, 58, 0.18, 0.5, g);
+  thud(b, 0.01, 104, 56, 0.14, 0.35, g);
+  stretch(b, 0, 0.5, [[0, 150 + take * 14], [GIVES, 268 + take * 20], [0.24, 230], [0.5, 190]], [[0, 60], [GIVES - 0.02, 175], [GIVES + 0.02, 36], [0.5, 8]], 0.6, g);
+  thud(b, GIVES, 116, 44, 0.3, 0.95, g);
 }
 
 // ---------------------------------------------------------------------------

@@ -1055,6 +1055,14 @@ export class Stage {
     const q = this.pos.get(on), a = this.p(hand), p = this.p(on), long = Math.hypot(a.x - p.x, a.y - p.y) || 1, v = this.view as Fight, f = foeOf(v, on); if (q === undefined || isWound(on) || handOf(v, on) !== undefined) return;
     const how = (f === undefined ? 240 : HEAVY.has(f.kind) ? 140 : 760) * this.z; q.vx += ((a.x - p.x) / long) * how; q.vy += ((a.y - p.y) / long) * how; if (f !== undefined) q.shake = Math.max(q.shake, 0.55);
   }
+  /** Of the playing turn: all hands on a ship draw together, and it gives in `lead` seconds. */
+  presses(id: string, lead: number): void { if (!this.o.calm) this.clasps.press(id, this.now, lead); }
+  /** The hull has given: it shakes, and splinters come out from under every palm. */
+  yields(id: string): void {
+    const p = this.p(id), z = this.z; this.shake(id, 0.8);
+    handsOn(this.view as Fight, id).forEach((a, i) => { const q = this.p(a.id), x = p.x + (q.x - p.x) * 0.5, y = p.y + (q.y - p.y) * 0.5, long = Math.hypot(q.x - p.x, q.y - p.y) || 1; this.add({ k: "chips", x, y, way: { x: (q.x - p.x) / long, y: (q.y - p.y) / long }, n: 8, size: 10, color: "#66727f", from: this.now, life: 1, seed: this.now * 5 + i * 3.1 + x }); this.add({ k: "bits", x, y, n: 8, color: "#dfe8f0", from: this.now, life: 0.5, seed: this.now * 3 + i + y }); });
+    if (handsOn(this.view as Fight, id).length === 0) this.add({ k: "bits", x: p.x, y: p.y, n: 7, color: "#8da0b3", from: this.now, life: 0.75, seed: this.now * 7 + p.x * z });
+  }
   get her(): Her { return this.o.her; }
   get unit(): number { return this.z; }
   /** The fight a playing turn is on its way to. */
