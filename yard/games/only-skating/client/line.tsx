@@ -945,7 +945,7 @@ const LEAST = 11;
 /**
  * The sizes a landing button writes its numbers at, so that they stay inside it however many figures they have (`wide`:
  * the button's own width). `word`: there is room for "Land" beside what it deals. `before`: there is room for the foe's
- * health now, and not only what is left of it; a flat sign says it at its full size or not at all, as it stands right over it.
+ * health now, and not only what is left of it; on a desk that is said at its full size or not at all, as it stands right over it.
  */
 export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean, also = 0, twice = false): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean } {
   const figures = (n: number): number => String(n).length * EM.digit;
@@ -963,7 +963,7 @@ export function landSizes(wide: number, deals: number, from: number, to: number,
   const rest = flat ? room - FLAT_GAP - size * em - (word ? beside : 0) : room;
   const fits = (wants: number): number => Math.min(most, Math.floor((rest - marks) / wants));
   const both = fits(figures(from) + after);
-  const before = both >= (flat ? most : LEAST);
+  const before = both >= (phone ? LEAST : most);
   return { deals: size, word, leaves: before ? both : Math.max(LEAST, fits(after)), before };
 }
 
@@ -1168,7 +1168,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
         </span>
       )}
       {tags.length > 0 && (
-        <span style={phone ? { position: "absolute", left: 0, right: 0, bottom: `calc(100% + ${Math.max(0, (props.tagsOver ?? 0) - more)}px)` } : { position: "absolute", left: 0, right: 0, top: `calc(100% + ${UNDER_OFF}px)`, display: "flex", justifyContent: "center", gap: 4 }}>
+        <span style={phone ? { position: "absolute", left: 0, right: 0, bottom: `calc(100% + ${Math.max(0, (props.tagsOver ?? 0) - more)}px)` } : { position: "absolute", left: 0, right: 0, top: `calc(100% + ${UNDER_OFF}px)`, display: "flex", justifyContent: "center", alignItems: "center", gap: 4 }}>
           {tags.includes("ultimate") && <EdgeWord word={ULTIMATE} over={tags.indexOf("ultimate")} {...edge} />}
           {e.trick !== undefined && tags.includes("trick") && <EdgeWord word={e.trick.name} trick over={tags.indexOf("trick")} {...edge} goes={then?.trick === false} />}
           {tags.includes("best") && <BestLine end={e} then={then} over={tags.indexOf("best")} {...edge} />}
