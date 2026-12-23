@@ -330,6 +330,9 @@ export type FallFoe = {
  * - `sleeps`: it does nothing until one hit takes `from` of its health or more, or until turn `until`; then come its `turns`
  *   waking turns, round and round.
  * - `cap`: each hit on it takes `most` of its health at the most.
+ * - `cuts`: each of hers that took health off it, once its strikes of the moment are done, is hit for as many as struck this
+ *   turn, itself too: a hit as a Rake is, and no strike.
+ * - `jets`: it loses `most` health a turn at the most. Then it is out of reach of everything until her next turn starts.
  * - `tires`: its strikes are weaker each turn, as its turns are written.
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
  * - `barrels`: each of hers that it sinks stands with it as a kin, `kin`, while there is room.
@@ -371,6 +374,8 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
   | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number }
   | { readonly word: "cap"; readonly most: number }
+  | { readonly word: "cuts" }
+  | { readonly word: "jets"; readonly most: number }
   | { readonly word: "tires" }
   | { readonly word: "holds"; readonly at: number }
   | { readonly word: "barrels"; readonly kin: string }
@@ -381,7 +386,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`

@@ -361,7 +361,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 
-/** So much of its toughness is gone for the fight. */
+/** So much of its power and of its toughness is gone for the fight. */
 const holes = (f: Follower, n: number): void => void (n > 0 && (f.holes = (f.holes ?? 0) + n));
 
 /** A kin's strike of `n` that nobody met lands on `f`, by the hunter's own rule: `f` is no guard, and does not hit it back. */

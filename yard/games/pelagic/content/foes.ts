@@ -100,7 +100,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // It strikes every turn, so it never blocks.
   "kin-gannet": { name: "Gannet", family: "teeth", bodies: [[3, 1], [3, 2], [4, 2]], moves: ["strike", "strike"] },
   // It strikes every turn, so it never blocks, and the smallest guard is worth one of them. What it bites off is gone for the fight.
-  "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 1], [3, 1]], moves: ["strike", "strike"] },
+  "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 2], [3, 2]], moves: ["strike", "strike"] },
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
@@ -214,10 +214,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
     turns: [[grow(1)], [heavy(8, "beckon"), light(3)], [light(5), heavy(5)], [heavy(11), light(2)], [light(6), light(2)]],
     frenzy: [[light(5), light(2), heavy(9, "beckon")]] },
-  // Do not count on your dead: they leave nothing.
-  "a2-first-teeth": { name: "Daggertooth", health: 58,
-    turns: [[grow(1)], [light(5), light(2)], [heavy(11, "gape"), light(2)], [light(6), light(2)], [heavy(12, "gape"), light(2)]],
-    frenzy: [[light(6), heavy(11, "gape")]] },
+  // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
+  "a2-first-teeth": { name: "Daggertooth", health: 70,
+    own: { word: "cuts", says: "However many strike it, each takes that much damage." },
+    turns: [[grow(1)], [light(6), light(4)], [heavy(11, "gape"), light(5)], [light(7), light(5), light(3)], [heavy(12, "gape"), light(6)]],
+    frenzy: [[light(7), light(3), heavy(11, "gape")]] },
   // Use your food in your own turn, or drop none: what lies there as it ends is theirs before it is yours.
   "a2-first-cold": { name: "Cold Squid", health: 51, how: "reach",
     own: { word: "races", says: "Its Squids eat before your followers do." },
@@ -235,10 +236,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(3)], [heavy(10), light(4)], [light(7), light(4)], [heavy(11), light(4)], [light(7), light(5)]],
     frenzy: [[light(7), heavy(10)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
-  "a2-cookies": { name: "Cookiecutters", health: 50,
+  "a2-cookies": { name: "Cookiecutters", health: 62,
     own: { word: "bites", says: "Cookiecutters bite your biggest, not you, and the holes never close." },
-    turns: [[grow(1)], [light(6)], [light(5)], [heavy(9), light(3)], [light(6), light(3)]],
-    frenzy: [[light(6), heavy(9)]] },
+    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(6)], [heavy(12), light(6)]],
+    frenzy: [[light(9), heavy(10)]] },
   // Whether to pay now or later: it strikes hardest first. Its frenzy is the same run again, once it has its breath back. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 54,
     own: { word: "tires", says: "It tires: each turn its strikes are weaker." },
@@ -252,10 +253,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-red": { name: "Stoplight Loosejaw", health: 75, dark: true,
     turns: [[grow(1)], [heavy(9, "beckon"), light(3)], [light(6), light(2)], [heavy(12), light(2)], [light(6), heavy(8, "beckon")], [heavy(13, "through"), light(2)]],
     frenzy: [[light(7), heavy(12)]] },
-  // Many guards: one wall is not enough.
-  "a2-giant": { name: "The Long Arms", health: 80, dark: true, how: "reach",
-    turns: [[grow(1)], [light(4), light(3), light(2)], [light(4), light(3), light(2)], [heavy(11), light(2)], [light(4), light(4), light(2)], [heavy(12), light(2)]],
-    frenzy: [[light(4), light(4), light(3), light(3)]] },
+  // Just enough of a strike and no more: who is over guards its many arms.
+  "a2-giant": { name: "The Long Arms", health: 86, how: "reach",
+    own: { word: "jets", most: 20, says: "It takes 20 damage a turn at most, then jets away." },
+    turns: [[grow(1)], [light(4), light(4), light(2)], [heavy(9), light(4), light(2)], [light(5), light(4), light(3), light(2)], [heavy(11), light(4), light(3)], [light(6), light(5), light(4), light(3)]],
+    frenzy: [[heavy(10), light(5), light(4), light(3)]] },
   // Who is to be the biggest when it comes: it takes one and guards with it are gone, and three big ones send it away.
   "a2-swallower": { name: "Swallower", health: 80,
     own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },
