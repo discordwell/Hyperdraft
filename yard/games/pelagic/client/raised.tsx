@@ -169,7 +169,7 @@ function Raised(props: { readonly card: OneCard; readonly rect: Rect; readonly u
       {/* Its words stand clear of where it comes to stand: a tooltip that opened while it still grew lay on its name and its price. */}
       <span data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />
       {pace > 0 && (
-        <div key={card.uid} aria-hidden="true" data-grains="" style={{ position: "absolute", left: rect.x, top: rect.y + rect.h - 5, width: rect.w, height: 0, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
+        <div aria-hidden="true" data-grains="" style={{ position: "absolute", left: rect.x, top: rect.y + rect.h - 5, width: rect.w, height: 0, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
           <style>{`@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`}</style>
           {grainsOf(card.uid).map((g, i) => (
             <i key={i} style={{ position: "absolute", left: `${g.x * 100}%`, top: 0, width: g.r, height: g.r * 0.8, borderRadius: "50%", background: g.lit ? lit : heap, "--gx": `${g.dx}px`, "--gy": `${g.dy}px`, opacity: 0, animation: `pg-grain ${g.ms * pace}ms ${g.late * pace}ms cubic-bezier(.4, 0, .9, .7)` } as CSSProperties} />
@@ -228,7 +228,7 @@ export function InSand(props: {
       {cards.map((c, i) => { const r = seen(i); return r === undefined ? null : <span key={c.uid} {...SPARED} aria-hidden="true" style={placed(r, { pointerEvents: "none" })} />; })}
       {drawn}
       {!phone && <Places uids={uids} reading={reading} rises={rises} pace={pace} />}
-      {card !== null && read !== undefined && <Raised card={read} rect={card.rect} up={props.up === read.uid || read.picked === true} playable={canPlay(read)} backdrop={backdrop} pace={pace} />}
+      {card !== null && read !== undefined && <Raised key={read.uid} card={read} rect={card.rect} up={props.up === read.uid || read.picked === true} playable={canPlay(read)} backdrop={backdrop} pace={pace} />}
       <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={pace} />
       {first !== undefined && (phone ? <PhoneFaces w={first.w} /> : <Names w={first.w} least={wordsAt(first)} />)}
       {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}

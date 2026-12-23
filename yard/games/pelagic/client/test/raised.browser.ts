@@ -42,7 +42,7 @@ const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ..
 const start = busyTurn(engine);
 for (const [w, h] of [[1728, 934], [1440, 900]] as const) {
   const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
-  page.on("pageerror", (e) => fault("page error", e.message));
+  page.on("pageerror", (e) => fault("page error", (e.stack ?? e.message).split("\n").slice(0, 7).join(" | ")));
   // Its animals drawn flat: with no graphics card the 3D ones take seconds a frame.
   await page.goto(`${o.url}index.html?hooks=1&nowebgl`);
   await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 });
