@@ -1,0 +1,206 @@
+// A census of pairs on a hosted build, on any commit, or on this tree: every two things a run can own together, tried in
+// fights with one foe and at the bosses, for the pairs that do together what neither does alone (src/pairs.ts says what
+// is looked for and how). Two lists come out: the pairs that play themselves, and those that are absurd and fun.
+//
+//   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --out FILE.jsonl [--page FILE.md]
+//   node packages/sim/bin/pairs.ts --game ID [--commit SHA | --tree] --show "card:ID + relic:ID" --case ID [--base start|N] [--who quick|patient|eager]
+//
+//   --game ID        the game, by its manifest's id
+//   --commit SHA     the build; --tree: this checkout as it stands. With neither, the build origin/main hosts
+//   --out FILE       the fights, a line for each pair in each round, written as they are played. A stopped command goes on
+//                    where it was
+//   --page FILE      the two lists, for the game's builders
+//   --shuffles N     other shuffles with another number (default 0): the same command on others says how sure a list is
+//   --rows FILE,...  rows of bin/play-build.ts on the game: the health a run comes to a hard fight with is read from them
+//                    (without: four fifths of it)
+//   --workers W      processes at once (default: the machine's worker slots)
+//   --show A + B     one fight of a pair, turn by turn, and the same fight without it
+//
+// A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
+
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { gitTry } from "../../../harness/run/lanes.ts";
+import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
+import { capacity } from "../../lock/src/index.ts";
+import { HELD, holdFile } from "../src/hold-file.ts";
+import { mendBuild } from "../src/kit-mend.ts";
+import { readRows } from "../src/kit-row.ts";
+import { page } from "../src/pairs-page.ts";
+import type { Fight, FightJob, Who } from "../src/pairs-play.ts";
+import { CannotPlay, Pool, layPairs, pairsHash } from "../src/pairs-pool.ts";
+import type { Unit } from "../src/pairs-worker.ts";
+import type { CensusResult, Play } from "../src/pairs.ts";
+import { census } from "../src/pairs.ts";
+import { seedsOf } from "../src/seeds.ts";
+
+const YARD = resolve(import.meta.dirname, "../../..");
+const REPO = dirname(YARD);
+const HOSTED = "origin/main";
+
+class Say extends Error {}
+
+const TAKES = ["game", "commit", "out", "page", "shuffles", "rows", "workers", "show", "case", "base", "who", "turns", "long"];
+type Args = Readonly<Record<string, string>>;
+
+function argsOf(argv: readonly string[]): Args {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const name = argv[i]!.replace(/^--/, "");
+    if (name === "tree" || name === "help") out[name] = "yes";
+    else if (TAKES.includes(name) && argv[i]!.startsWith("--")) {
+      const v = argv[++i];
+      if (v === undefined) throw new Say(`--${name} needs a value`);
+      out[name] = v;
+    } else throw new Say(`unknown flag ${argv[i]}`);
+  }
+  return out;
+}
+
+function count(a: Args, k: string, otherwise: number, least = 0): number {
+  const v = a[k];
+  if (v === undefined) return otherwise;
+  if (!/^\d+$/.test(v) || Number(v) < least) throw new Say(`--${k} needs a whole number of ${least} or more, not ${v}`);
+  return Number(v);
+}
+
+type Build = { readonly commit: string; readonly yard: string; readonly dir: string };
+
+function buildOf(a: Args, game: string): Build {
+  if (a["tree"] !== undefined && a["commit"] !== undefined) throw new Say("--commit and --tree name two builds: give one");
+  if (a["tree"] !== undefined) return { commit: treeBuild(REPO), yard: YARD, dir: join(YARD, "packages/sim/src") };
+  const hosted = gitTry(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`]);
+  if (a["commit"] === undefined && hosted.code !== 0) throw new Say(`${HOSTED} hosts no game '${game}'; name a build with --commit or --tree`);
+  const kept = keptBuild({ repo: REPO, commit: a["commit"] ?? (JSON.parse(hosted.out) as { commit: string }).commit, yard: YARD });
+  if ("why" in kept) throw new Say(kept.why);
+  mendBuild(kept.yard);
+  return { ...kept, dir: layPairs(kept.yard) };
+}
+
+function openPool(a: Args, game: string, build: Build): Pool {
+  const manifest = [build.yard, YARD].map((y) => join(y, "games", game, "game.json")).find(existsSync);
+  if (manifest === undefined) throw new Say(`the build has no game '${game}'`);
+  const { pack } = JSON.parse(readFileSync(manifest, "utf8")) as { pack: { module: string; export: string } };
+  const table = join("games", game, "players/run-policy.json");
+  const quick = ["--game", game, "--bot", "greedy"];
+  const flags = [...(existsSync(join(build.yard, table)) ? [[...quick, "--policy", table]] : []), [...quick, "--policy", "prior"], quick];
+  return new Pool({ yard: build.yard, dir: build.dir, pack, flags, workers: count(a, "workers", capacity(), 1) });
+}
+
+/** The runs whose decks are the usual ones. */
+const USUAL_RUNS = 6;
+const usualSeeds = (shuffles: number): readonly number[] => seedsOf("dev", USUAL_RUNS, USUAL_RUNS * shuffles);
+
+/** The middle share of its health a run came to a hard fight or a boss with, by act; a row's own player played it. */
+function healthOf(files: readonly string[]): Record<number, number> {
+  const by = new Map<number, number[]>();
+  for (const f of files) for (const r of readRows(readFileSync(f, "utf8"))) for (const x of r.fights) if (x.tier !== "normal") by.set(x.act, [...(by.get(x.act) ?? []), x.hpIn / x.maxHp]);
+  return Object.fromEntries([...by].map(([act, xs]) => [act, Math.round(100 * xs.sort((p, q) => p - q)[Math.floor(xs.length / 2)]!) / 100]));
+}
+
+type Row =
+  | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number }
+  | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; readonly fights: readonly Fight[] }
+  | { readonly v: 1; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
+
+const unitKey = (round: string, u: Unit): string => `${round}/${u.pair.join("+")}/${createHash("sha256").update(JSON.stringify(u.jobs)).digest("hex").slice(0, 12)}`;
+
+async function run(a: Args): Promise<void> {
+  const [game, file] = [a["game"], a["out"]];
+  if (game === undefined || file === undefined) throw new Say("--game and --out are needed; the flags are listed at the top of packages/sim/bin/pairs.ts");
+  const began = performance.now();
+  const out = resolve(file);
+  const build = buildOf(a, game);
+  const shuffles = count(a, "shuffles", 0);
+  const head: Row = { v: 1, row: "census", game, commit: build.commit, pairs: pairsHash(), shuffles };
+  mkdirSync(dirname(out), { recursive: true });
+  const holds = holdFile(out);
+  if (holds !== null) throw new Say(`${out} ${HELD} (process ${holds.heldBy})`);
+  const played = new Map<string, readonly Fight[]>();
+  const before = existsSync(out) ? readFileSync(out, "utf8") : "";
+  if (before === "") appendFileSync(out, `${JSON.stringify(head)}\n`);
+  else {
+    if (!before.endsWith("\n")) appendFileSync(out, "\n");
+    before.split("\n").forEach((line, i) => {
+      let row: Row;
+      try {
+        row = JSON.parse(line) as Row;
+      } catch {
+        return;
+      }
+      if (i === 0 && JSON.stringify(row) !== JSON.stringify(head)) throw new Say(`${file} holds another census (${line.slice(0, 200)}): write to a new file`);
+      if (row.row === "unit") played.set(row.key, row.fights);
+    });
+  }
+  const say = (line: string): void => console.error(`${Math.round((performance.now() - began) / 1000)} s: ${line}`);
+  const pool = openPool(a, game, build);
+  try {
+    const cases = await pool.open();
+    const usual = await pool.usualRuns(usualSeeds(shuffles));
+    say(`${game} ${build.commit.slice(0, 9)}: ${usual.length} usual decks`);
+    const things = await pool.things(usual);
+    const play: Play = async (round, units) => {
+      const keys = units.map((u) => unitKey(round, u));
+      const todo = units.flatMap((u, i) => (played.has(keys[i]!) ? [] : [{ u, key: keys[i]! }]));
+      let n = 0;
+      await pool.play(todo.map((t) => t.u), (i, fights) => {
+        const { key, u } = todo[i]!;
+        played.set(key, fights);
+        const bare = fights.map(({ log: _, ...f }) => f);
+        appendFileSync(out, `${JSON.stringify({ v: 1, row: "unit", round, key, pair: u.pair, fights: round === "watch" ? fights : bare } satisfies Row)}\n`);
+        if (++n % 2000 === 0) say(`${round}: ${n} of ${todo.length}`);
+      });
+      say(`${round}: ${units.length} played, ${Math.round(units.reduce((s, _, i) => s + played.get(keys[i]!)!.reduce((x, f) => x + f.seconds, 0), 0))} s of one processor`);
+      return keys.map((k) => played.get(k)!);
+    };
+    const health = a["rows"] === undefined ? {} : healthOf(a["rows"].split(","));
+    const result = await census({ things, cases, usual, health, salt: shuffles, say }, play);
+    const seconds = Math.round((performance.now() - began) / 1000);
+    appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds, result } satisfies Row)}\n`);
+    const text = page({ game, commit: build.commit, things, cases, result, seconds, workers: count(a, "workers", capacity(), 1) });
+    if (a["page"] !== undefined) writeFileSync(resolve(a["page"]), text);
+    else console.log(text);
+    say("done");
+  } finally {
+    pool.close();
+  }
+}
+
+async function show(a: Args): Promise<void> {
+  const game = a["game"];
+  if (game === undefined || a["case"] === undefined) throw new Say("--show needs --game and --case");
+  const pair = a["show"]!.split("+ ").map((s) => s.trim());
+  const build = buildOf(a, game);
+  const pool = openPool({ ...a, workers: "1" }, game, build);
+  try {
+    const cases = await pool.open();
+    const c = cases.find((x) => x.id === a["case"]);
+    if (c === undefined) throw new Say(`the game has no fight ${a["case"]}`);
+    const base = a["base"] === undefined || a["base"] === "start" ? "start" : count(a, "base", 0);
+    const usual = base === "start" ? [] : await pool.usualRuns(usualSeeds(0));
+    await pool.things(usual);
+    const board = { case: c.id, act: c.act, base, seed: count(a, "shuffles", 1040), health: 0.8, long: count(a, "long", 4, 1), turns: count(a, "turns", 16, 1) } as const;
+    const who = (a["who"] ?? "quick") as Who;
+    const jobs = [pair, ...new Set(pair)].map((p): FightJob => ({ things: typeof p === "string" ? [p] : p, board, who, watch: true }));
+    await pool.play([{ pair, jobs }], (_, fights) => {
+      fights.forEach((f, i) => {
+        console.log(`\n${jobs[i]!.things.join(" + ")} at ${c.name}, foe ${f.foe} health times ${board.long}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`);
+        for (const [n, t] of f.log!.entries()) console.log(`  ${n + 1}. ${t.did.join(", ")} | ${t.foes} | health ${t.hp}, foe ${t.left} (${t.good} of ${t.ways} ways as good)`);
+      });
+    });
+  } finally {
+    pool.close();
+  }
+}
+
+try {
+  const a = argsOf(process.argv.slice(2));
+  if (a["help"] !== undefined) console.log(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
+  else if (a["show"] !== undefined) await show(a);
+  else await run(a);
+} catch (e) {
+  if (!(e instanceof Say || e instanceof CannotPlay)) throw e;
+  console.error(e instanceof CannotPlay ? `this build cannot be played: ${e.message}` : e.message);
+  process.exitCode = 1;
+}
