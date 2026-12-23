@@ -45,10 +45,15 @@ export function plan(t, f, idle = new Map()) {
   taken.clear()
 
   // what each does to its foe. late: the match is over before she has it (the lead, 2026-12-23: what comes to nothing is seen beforehand)
+  /** A Guard Flight stops a hit on the one it is with: a pale bar lies across that blow where it would land, as before whoever stands in the way of a shot, and a thin line says whose bar it is. It was an arrow like that of a blow, red, at his own ship, and nobody saw why two blows of a Corvette did nothing. (Act 1 by hand, 2026-12-23.) */
+  const wards = (q, w, ward) => {
+    const near = (a) => ward.cells.map(at).sort((b, c) => Math.hypot(b[0] - a[0], b[1] - a[1]) - Math.hypot(c[0] - a[0], c[1] - a[1]))[0], by = [...new Set(turn.events.filter((e) => e.t === 'work' && e.how === 'guard' && e.id === q.id).map((e) => e.by))].map((id) => ships.find((p) => p.id === id)?.cell ?? (['me', 'him'].includes(id) ? null : body.get(id)?.at)).filter(Boolean)
+    for (const c of by.length ? by : [q.cell]) { const a = at(c), b = near(a), d = Math.atan2(b[1] - a[1], b[0] - a[0]), r = sc.S * 0.4, big = ['me', 'him'].includes(w.to), k = sc.S * (big ? -0.06 : 0.28) /* at the edge of the hull, past the button that lies on the blow */, m = [b[0] - Math.cos(d) * k, b[1] - Math.sin(d) * k], g = at(q.cell), y = big ? sc.UP + 0.6 : 1.6; high.line([[m[0] - Math.sin(d) * r, m[1] + Math.cos(d) * r], [m[0] + Math.sin(d) * r, m[1] - Math.cos(d) * r]], 7, PALE, 1, { y }); if (c !== q.cell) (big ? high : low).line([short(g, m, 12)[0], big ? sc.flat(sc.cellUnder(...sc.px(m, sc.UP))) : m], 2.2, q.mine === false ? THEIRS : HERS, 0.9, { dash: 5, y: 1.1 }); if (looks(q.id)) t.tag(m, big ? sc.UP + 14 : 4, `stops ${w.n}`, 'work over stops') }
+  }
   const late = (w) => w.how === 'board' && t.seen.left != null && w.of - w.n > t.seen.left - 1
   for (const q of ships) {
     const works = []; for (const w of [q.work ?? []].flat()) { const was = works.find((o) => o.to === w.to && o.how === w.how && (o.n === w.n || w.how === 'board')); if (!was) works.push({ ...w, times: 1 }); else if (w.how === 'board') was.n = w.n /* it tells how far it is by now */; else was.times++ }
-    if (q.cell) for (const w of works) { const foe = body.get(w.to); if (!foe) continue
+    if (q.cell) for (const w of works) { const foe = body.get(w.to); if (!foe) continue; if (w.how === 'guard') { wards(q, w, foe); continue }
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
     const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0, own = t.seen.ships?.find((p) => p.id === q.id), twice = !theirs && w === works[0] && own?.canTwice, asked = looks(q.id) || t.focus === w.to && w.to !== 'him' && w.to !== 'me', half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     if (burn) { blaze(low, [a, b]); continue }
