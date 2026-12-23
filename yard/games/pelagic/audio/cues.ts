@@ -46,6 +46,10 @@ export const ONES = [
 ] as const;
 export type One = (typeof ONES)[number];
 
+/** A hunter's end (client/ends.ts `heardAs`): the blow that fells it, the way its body goes, and what lies down at last, hard or softly. */
+export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.lands", "end.settles"] as const;
+export type EndSound = (typeof ENDS)[number];
+
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
 export type Gather = (typeof GATHERS)[number];
@@ -58,12 +62,12 @@ export const HANDS = [
 export type Hand = (typeof HANDS)[number];
 
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | Gather | Hand;
+export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | Gather | Hand;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...rungs(RUNGS.slice(3)), ...GATHERS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
