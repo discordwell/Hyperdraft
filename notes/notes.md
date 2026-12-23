@@ -322,3 +322,5 @@
 - 15:28 w2 and w3 released (15:25, 15:28); their small files are in ~/coordinator/from-w2, from-w3.
 - 15:48 Typeface: Arima chosen by letters out of four (stills/letters-four-faces.jpg), I agree: the title's own pen, one file for two weights. Asked for heavier numbers, more weight on dark, a plain arrow, no lone last word.
 - 15:54 Link 48 = 435069e7bd. Suites before naming, on w1 alone: client 697/0, rules 1734/0 (19 minutes with the waits). look.test mended by me (it asked for the brief strip in the old way).
+- 16:02 DEAD END found by the stranger (B1 to B9): Fishing Float (a common keepsake) in Act 2 or 3 asks for a card while her mana stone is asked for too; a stone pressed first was lost and the hunt locked (only title and CONTINUE freed it). Mended by me in 61780769c1: stones wait till no other question is open, and one the page did not take is asked for again. Regression test in offered.test. Played by mouse (ends/two-questions.json).
+- 16:18 Link 49 = 61780769c1. Suites before naming: client 698/0, rules 1734/0. players told: second thirty may begin.
