@@ -1,21 +1,57 @@
 // The numbers over the water: how large each is, how it goes up, and how those there make room for one that comes, so that
 // none ever lies over another, however fast blow follows on blow (client/test/numbers.test.tsx).
 
-import { clamp, lerp } from "./measure.ts";
-import type { Drop } from "./scene.ts";
+import { clamp, lerp, letter } from "./measure.ts";
+import { marksOf, tagOf, tagged } from "./pins.ts";
+import type { Drop, Scene } from "./scene.ts";
 import { late } from "./skin-paint.ts";
+import { byHunter } from "./stand.ts";
+import { markSize } from "./stings.ts";
 
 /** How long one stands, in seconds. */
 export const STANDS = 1.1;
 /** How much larger than any other number the one that beat the hunter is. */
 const LAST = 2.8;
-/** The water they stand over: the px of one that no blow took, how wide it is, and the line above which none is seen. */
-export type Over = { readonly px: number; readonly wide: number; readonly top: number };
+/** What is written on the water there, by its middle: the number of a strike still to come. */
+export type Written = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** The water they stand over: the px of one that no blow took, how wide it is, the line above which none is seen, and what is written there. */
+export type Over = { readonly px: number; readonly wide: number; readonly top: number; readonly written?: readonly Written[] };
+
+/** The room each strike's number that is seen now takes up on the water (water.tsx `LaneNumbers`). */
+export const writtenNow = (s: Scene): readonly Written[] =>
+  [...s.lanes].flatMap(([ref, l]) => {
+    const { lane } = l.way;
+    const at = tagOf(s.board, s.m, l.way, l);
+    if (!lane.comes || at.fade === 0 || !tagged(s.board, lane)) return [];
+    const size = (byHunter(ref) ? letter(s.m, 20, 13) * 1.16 : markSize(s.m)) / s.m.k;
+    return [{ x: at.x, y: at.y, w: size * (0.8 + 0.6 * String(lane.amount).length + 0.95 * marksOf(lane).length), h: size * 1.42 }];
+  });
 
 export const sizeOf = (d: Pick<Drop, "last" | "hard">, px: number): number => px * (d.last === true ? LAST : 1 + 0.7 * (d.hard ?? 0));
 /** How high one stands that is `age` old: it goes up as it stands, but never higher than it can be read. */
-export const heightOf = (d: Pick<Drop, "y" | "last" | "hard">, age: number, o: Over): number => Math.max(sizeOf(d, o.px) * 0.8, Math.max(o.top, d.y) - 58 * late(clamp((age / STANDS) * 1.2)));
+export const heightOf = (d: Pick<Drop, "y" | "last" | "hard" | "under">, age: number, o: Over): number => Math.max(d.under ?? 0, sizeOf(d, o.px) * 0.8, Math.max(o.top, d.y) - 58 * late(clamp((age / STANDS) * 1.2)));
 export const wideOf = (d: Pick<Drop, "s" | "last" | "hard">, px: number): number => d.s.length * 0.6 * sizeOf(d, px);
+
+/** Whether it comes over `w` between now and its end. */
+const meets = (d: Drop, w: Written, o: Over): boolean => {
+  const high = 0.42 * sizeOf(d, o.px) + w.h / 2;
+  return Math.abs(d.x - w.x) < (wideOf(d, o.px) + w.w) / 2 && heightOf(d, d.age, o) > w.y - high && heightOf(d, STANDS, o) < w.y + high;
+};
+/**
+ * One that comes up under what is written there goes no higher than that, and one that would come up on it does so beside it.
+ * The lead, 2026-12-23: what the topmost kin lost lay under the number of the hunter's own strike.
+ */
+function clearOf(d: Drop, o: Over): Drop {
+  if (d.last === true) return d;
+  let at = d;
+  for (const w of o.written ?? []) {
+    if (!meets(at, w, o)) continue;
+    const under = w.y + w.h / 2 + 0.42 * sizeOf(d, o.px);
+    const aside = (wideOf(d, o.px) + w.w) / 2 + 2;
+    at = under - at.y < sizeOf(d, o.px) * 0.3 ? { ...at, under: Math.max(at.under ?? 0, under) } : { ...at, x: w.x + (at.x < w.x || w.x + aside * 2 > o.wide ? -aside : aside) };
+  }
+  return at;
+}
 
 /** Whether `a` lies clear of `b`, which came after it, now and until both are gone. */
 function clear(a: Drop, b: Drop, o: Over): boolean {
@@ -26,16 +62,17 @@ function clear(a: Drop, b: Drop, o: Over): boolean {
 }
 
 /**
- * `now` comes up among `all`: each that lies in its way moves aside, the newest first and the least far; over the hunter
+ * One comes up among `all`: each that lies in its way moves aside, the newest first and the least far; over the hunter
  * along its body, over one of hers up out of the way first. One that finds no room any more is over.
  */
-export function makeRoom(all: readonly Drop[], now: Drop, o: Over): Drop[] {
+export function makeRoom(all: readonly Drop[], comes: Drop, o: Over): Drop[] {
+  const now = clearOf(comes, o);
   /** The newest first: where each will stand. */
   const stand = [now];
   const stay = [now];
   for (const d of [...all].reverse()) {
     let at: Drop | undefined = { ...d, ...d.to };
-    const free = (q: Drop): boolean => stand.every((b) => clear(q, b, o));
+    const free = (q: Drop): boolean => stand.every((b) => clear(q, b, o)) && !(o.written ?? []).some((w) => meets(q, w, o));
     if (d.last !== true && !free(at)) {
       const was = at;
       const inside = (q: Drop): boolean => q.x > wideOf(q, o.px) / 2 && q.x < o.wide - wideOf(q, o.px) / 2;
