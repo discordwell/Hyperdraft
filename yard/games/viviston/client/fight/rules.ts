@@ -202,7 +202,7 @@ export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   can: (f, key) => can(door.known, state(f), key),
   ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
-  power: (f, a) => ask(f).power(a.id),
+  power: (f, a, on) => ask(f).power(a.id, on),
   gripOn: (f, id) => ask(f).gripOn(id),
   // A foe that nothing holds says so with a pull no hands can reach.
   pull: (f, x) => { const p = ask(f).pull(x.id); return p >= 90 ? null : p; },

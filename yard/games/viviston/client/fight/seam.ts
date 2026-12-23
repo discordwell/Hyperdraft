@@ -36,7 +36,8 @@ export interface Rules {
   can(f: Fight, key: string): boolean;
   /** The end of this turn, up to where the next begins. */
   ends(f: Fight): Tried;
-  power(f: Fight, hand: Hand): number;
+  /** The grip of a hand on what it holds, or on this one of several. */
+  power(f: Fight, hand: Hand, on?: string): number;
   gripOn(f: Fight, id: string): number;
   /** The grip that catches a foe; null when nothing does. */
   pull(f: Fight, foe: Foe): number | null;

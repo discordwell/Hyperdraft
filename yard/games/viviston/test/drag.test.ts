@@ -94,6 +94,9 @@ test("a hand that goes over to something else says before it is let go what it l
   }
   expect(looked).toBeGreaterThan(20);
   expect(does(s, "move:a0:f2")).toBe("Frees the Raider. Holds: 8 of 9.");
+  // One that is caught already is not caught again.
+  const more = board({ ...FULL, on: { a0: "f1", a1: "w1" } });
+  expect(does(more, "move:a1:f1")).toBe("Lets go of the wound. Holds: 8 of 4.");
   // Whoever holds this hand loses it, and that is said as well.
   expect(does(board({ ...FULL, on: { a0: "f1", a1: "a0" } }), "move:a0:w1")).toMatch(/^Frees the Raider\. The hand on it lets go too\. Holds/);
   // Of two of a kind it says which one it takes.
