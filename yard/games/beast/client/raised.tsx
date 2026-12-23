@@ -1,4 +1,4 @@
-// A card's raised face, anywhere a card is drawn (the G2 architect, 2026-12-17; harness/stages/G2.md, standing
+// A card's raised face, anywhere a card is drawn (the G2 architect, 2026-12-17; standing
 // affordances: "Any card anywhere shows its upgraded face"; screens.json "Card reward": "the raised face shows wherever
 // a card is inspected (L118)", "Deck view": "its raised face on a toggle"). The owner, 2026-12-06 (core observe.ts
 // `CardFaceView.upgrade`): "when I right-click on a card, I should be able to see the upgraded version or what it would

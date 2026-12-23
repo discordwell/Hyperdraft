@@ -24,7 +24,7 @@
 //   python3 yard/tools/art/codex_image.py batch <art run>/catalog/<style>/sheets.json
 //   python3 yard/tools/art/codex_image.py batch <art run>/catalog/<style>/jobs.json
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Content, Game } from "../../packages/core/src/index.ts";
@@ -33,7 +33,7 @@ import { ManifestError, gameArg, packUrl, readManifest, withoutGame } from "../.
 import { scaffoldIn } from "../../harness/scaffold/mark.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { Volume } from "../../harness/run/disk.ts";
-import { measuredInputs, planFits, planFor, planLines, volumeAt } from "../../harness/run/disk.ts";
+import { bytesText, duBytes, fits, volumeAt } from "../../harness/run/disk.ts";
 import type { Amendment, Amendments, ArtCatalog, ArtPaths, ArtTables, BriefCount, Drawn, Job, Need, Picture, Skip, Status, Subjects } from "./jobs.ts";
 import { NEEDS, NO_SUBJECTS, buildArtCatalog, cap, cardPicture, countBriefs, isSkip, logoPicture, relicPicture, sentence, skipAs } from "./jobs.ts";
 import type { FinalsData } from "./finals.ts";
@@ -478,12 +478,10 @@ export function formatPlan(p: ArtPlan): string {
 }
 
 // ---------------------------------------------------------------------------
-// The disk plan at the art plan's figure (DESIGN 2.5, 7.2). A run's disk plan was sized when it started, before the
-// game had content (the second game's at 100 pictures, `yard new --pictures`); the art plan counts what the game will
-// make. So the catalog, which every art stage runs before it generates, sizes the plan again at the art plan's figure
-// and refuses to write a batch's jobs when this volume does not hold it with the floor.
+// The pictures' room on disk, at the art plan's figure: the catalog, run before any picture is generated, refuses to
+// write a batch's jobs when this volume does not hold the pictures with the floor left free.
 
-/** The figure the disk plan is sized at, and where it comes from. */
+/** How many pictures the room is sized for, and where the figure comes from. */
 export type DiskFigure = { readonly pictures: number; readonly why: string };
 
 /**
@@ -498,11 +496,20 @@ export function diskFigure(plan: ArtPlan, making: number | null): DiskFigure | n
   return { pictures: making + redo, why: `the content is the scaffold's, so the pictures this catalog makes: ${making}, and the redo allowance of ${redo}` };
 }
 
-/** The disk plan at a figure, and whether the volume holds it with the floor: the lines to print, and the verdict. */
+/** The bytes of one finished picture: measured from the game's own art run where it has finals, else from an earlier run. */
+function pictureBytes(m: Manifest): { readonly bytes: number; readonly how: string } {
+  const run = m.art === undefined ? null : join(m.root, m.art.run);
+  const finals = run === null || !existsSync(join(run, "final")) ? [] : readdirSync(join(run, "final"), { recursive: true, encoding: "utf8" }).filter((f) => /\.(png|jpe?g|webp)$/.test(f));
+  if (finals.length < 20) return { bytes: 4.06e9 / 458, how: "an earlier art run: 4.06 GB for 458 finished pictures" };
+  const all = duBytes(run!);
+  return { bytes: all / finals.length, how: `measured: the art run's ${bytesText(all)} over ${finals.length} finished pictures` };
+}
+
+/** The room the figure's pictures take, and whether the volume holds it with the floor: the lines to print, and the verdict. */
 export function diskAt(m: Manifest, figure: DiskFigure, volume: Volume = volumeAt(m.root)): { readonly ok: boolean; readonly lines: readonly string[] } {
-  const plan = planFor(m.id, measuredInputs(m.root, m.id, { pictures: figure.pictures, artRun: m.art === undefined ? null : join(m.root, m.art.run) }));
-  const fit = planFits(plan, volume);
-  return { ok: fit.ok, lines: [`disk: the plan at ${figure.pictures} pictures (${figure.why})`, ...planLines(plan), ...fit.lines] };
+  const each = pictureBytes(m);
+  const fit = fits(volume, 2 * figure.pictures * each.bytes, `disk: the pictures, ${figure.pictures} of them, held twice (the tree and the art store)`);
+  return { ok: fit.ok, lines: [`disk: ${figure.pictures} pictures (${figure.why}) at ${bytesText(each.bytes)} each (${each.how})`, ...fit.lines] };
 }
 
 /** Builds a game's catalog for one style: its packet, its tables, its paths. */
@@ -547,7 +554,7 @@ async function main(argv: readonly string[]): Promise<number> {
     console.log(formatPlan(plan));
     if (built !== null) console.log(`  ${built}`);
     const figure = diskFigure(plan, null);
-    if (figure === null) console.log("  disk: the art plan counts no picture yet, so the run's disk plan stands; each art stage's catalog sizes it again");
+    if (figure === null) console.log("  disk: the art plan counts no picture yet, so its room is not sized yet");
     else for (const line of diskAt(m, figure).lines) console.log(`  ${line}`);
     return 0;
   }
@@ -564,12 +571,11 @@ async function main(argv: readonly string[]): Promise<number> {
   const { cat, tables } = catalogFor(l, style, paths);
   const only = flag("--only")?.split(",");
   const jobs = only === undefined ? cat.jobs : cat.jobs.filter((j) => only.includes(j.kind));
-  // Each art stage sizes the disk plan again at the art plan's figure before it generates (2.5): no jobs are written
-  // for a batch this volume cannot hold with the floor.
+  // No jobs are written for a batch this volume cannot hold with the floor left free.
   const disk = diskAt(m, diskFigure(artPlan(l, { style, recipe: null, paths }), cat.sheets.length + cat.jobs.length)!);
   if (!disk.ok) {
     for (const line of disk.lines) console.error(line);
-    console.error(`${m.id}: no jobs written: this volume does not hold the disk plan at the art plan's figure with the floor (pnpm yard reap disk --game ${m.id}; pnpm yard reap output)`);
+    console.error(`${m.id}: no jobs written: this volume does not hold the pictures with the floor left free: make room first`);
     return 2;
   }
   mkdirSync(paths.jobsDir, { recursive: true });

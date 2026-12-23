@@ -154,8 +154,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   if (props.frame !== undefined && props.frame !== null)
     return (
       <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
-        {props.level !== "off" && <style>{KEYFRAMES}</style>}
-        <SceneWindow key={at} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} rows={Math.max(...screens.map((s) => s.lines.length))} words="story" by={{ words: "screen", attrs: { "data-intro-by": "" } }} pictureRegion="intro-picture" style={IN_MS[props.level] > 0 ? { animation: `yard-intro-in ${IN_MS[props.level]}ms ease-out both` } : undefined}>
+        <SceneWindow turn={{ n: at, ms: IN_MS[props.level] }} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} rows={Math.max(...screens.map((s) => s.lines.length))} words="story" by={{ words: "screen", attrs: { "data-intro-by": "" } }} pictureRegion="intro-picture">
           <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
             {controls}
           </div>
@@ -246,9 +245,9 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
         {/* The lines' column scrolls; its lines stand in the middle by their auto margins, from their first once they do not fit. */}
         <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
           <div className="col" style={{ gap: LINE_GAP, margin: "auto 0" }}>
-            {screen.lines.map(introLine).map((l, i) => (
+            {screen.lines.map(introLine).map((l, i, said) => (
               <div key={i} className="col" style={{ gap: 2 }}>
-                {l.by !== null && (
+                {l.by !== null && l.by !== said[i - 1]?.by && (
                   <span className="display" data-words="screen" data-intro-by="" style={{ fontSize: "var(--fs-sm)", opacity: 0.85 }}>
                     {l.by}
                   </span>

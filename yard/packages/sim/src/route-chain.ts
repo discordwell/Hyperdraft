@@ -215,11 +215,14 @@ export function routeChain(inputs: ChainInputs): RouteChain {
 // ---------------------------------------------------------------------------
 // Reading the run
 
+/** What a won fight of an act heals. An engine from before an act could state its own (23 December 2026) lacks the name, and there every act heals the economy's. */
+const fightHeal: typeof core.fightHeal = (core as { readonly fightHeal?: typeof core.fightHeal }).fightHeal ?? ((content) => content.economy.healAfterCase);
+
 /** The economy's numbers the chain reads, for the run the observation shows. */
 export function chainEconomy(game: Game, obs: Observation): Pick<ChainInputs, "maxHp" | "restHeal" | "healAfterFight"> {
   const eco = game.content.economy;
   const relics = obs.run.relics.map((r) => r.relic);
-  return { maxHp: obs.run.maxHp, restHeal: mulBps(obs.run.maxHp, eco.restHeal), healAfterFight: withRelics(game, relics, "healAfterCase", eco.healAfterCase[obs.run.difficulty]) };
+  return { maxHp: obs.run.maxHp, restHeal: mulBps(obs.run.maxHp, eco.restHeal), healAfterFight: withRelics(game, relics, "healAfterCase", fightHeal(game.content, obs.run.act)[obs.run.difficulty]) };
 }
 
 /** An economy number with the owned relics' changes, as core's `adjusted` reads them off the run state the observation does not carry. */

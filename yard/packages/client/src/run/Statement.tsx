@@ -110,7 +110,7 @@ export function StatementDays(props: { readonly run: RunView; readonly journal: 
   const fatal = props.won ? null : ([...account].reverse().find((l) => l.kind === "case") ?? null);
   const cases = account.filter((l) => l.kind === "case" && l.result === "closed").length;
   return (
-    <div data-region="account" className="over-days" aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
+    <div data-region="account" className="over-days" data-acts={account.length > 12 ? "true" : undefined} aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
       {account.map((l, i) => (
         <DayTile key={i} l={l} fatal={l === fatal} act={props.run.act} />
       ))}

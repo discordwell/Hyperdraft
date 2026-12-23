@@ -6,8 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, Game } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { idleBosses } from "../../../harness/plants/fights/idle-boss.plant.ts";
-import { overridesOf } from "../../../harness/checks/fights/run.ts";
+import { idleBosses, overridesOf } from "./idle-boss.ts";
 import { encounterState } from "@yard/sim";
 import type { BossFight, BossMeasured, BossTurn, SetKind } from "../src/index.ts";
 import { BOSS_READING, BossBook, Pool, bareTurn, gameRefOf, judgeBoss, measureBoss, turnReads } from "../src/index.ts";

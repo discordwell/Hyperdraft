@@ -27,8 +27,8 @@ const LOOKS_SHARE = 0.35;
 const HEADS: readonly Head[] = ["looks", "knows"];
 
 /**
- * What each is held to. `knows`: the harness's band for a whole run on Hard (harness/targets.ts `hard.band`). `looks`: its
- * first act, proposed from the one game whose strangers were counted beside such a player (HOLD FAST, 71 of 100).
+ * What each is held to. `knows`: a whole run on Hard, won 25 to 50 times in 100. `looks`: its first act, proposed from the
+ * one game whose strangers were counted beside such a player (HOLD FAST, 71 of 100).
  */
 const AIM: Readonly<Record<Head, { readonly at: "act 1" | "the run"; readonly from: number; readonly to: number }>> = { looks: { at: "act 1", from: 60, to: 85 }, knows: { at: "the run", from: 25, to: 50 } };
 

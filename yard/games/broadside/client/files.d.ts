@@ -16,5 +16,5 @@ declare module "*?worker&url" {
   export default url;
 }
 interface ImportMeta {
-  readonly env: Readonly<Record<string, unknown>>;
+  readonly env: Readonly<Record<string, unknown>> & { readonly DEV: boolean };
 }

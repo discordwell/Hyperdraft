@@ -9,7 +9,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, legalActions, newRun, relicPool, seed, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, legalActions, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -17,14 +17,17 @@ import type { ActionKey, Clock, GameShape } from "../../../../packages/shell/src
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { STOP } from "../../content/keys.ts";
+import { FIGHTS, STOP } from "../../content/keys.ts";
+import { beaten } from "../../skin/stops/beaten.ts";
+import { stopArt } from "../../skin/stops/index.ts";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { STOP_WORDS, stopLayout, unknownNow } from "../stops.tsx";
+import { paysOf, wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 
@@ -106,6 +109,7 @@ const PAGES: readonly { readonly name: string; readonly state: () => GameState; 
   { name: "an Unknown", state: () => atStop(STOP.unknown), region: "unknown" },
   { name: "a fight's reward", state: () => onReward({ choice: "card", options: cardsOffered() }), region: "reward" },
   { name: "a boss's keepsake", state: () => onReward({ choice: "bossRelic", options: bossKeepsakes() }), region: "reward" },
+  { name: "a hard hunter's keepsakes", state: () => wonAt("a1-long"), region: "reward" },
 ];
 
 /** Three cards the pack offers (the cleaners' first), as a reward offers them. */
@@ -116,10 +120,10 @@ function cardsOffered(): { card: string; tier: number }[] {
   return o.screen.cards.slice(0, 3).map((c) => ({ card: c.card.card, tier: 0 }));
 }
 
-/** The first act's boss keepsakes, as the pack's pool lists them. */
+/** Broadbill's own keepsakes, as his fight pays them. */
 function bossKeepsakes(): string[] {
-  const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
-  return [...relicPool(game, s.run, ["boss"])];
+  const [c] = paysOf("boss-1");
+  return c?.choice === "bossRelic" ? [...c.options] : [];
 }
 
 describe("each stop's page", () => {
@@ -170,6 +174,17 @@ describe("a boss's keepsake (LN2045)", () => {
       }
       expect(buttonOf(markup, "leaveRelic")).toContain(STOP_WORDS.leave);
     }
+  });
+});
+
+describe("the place a keepsake lies in", () => {
+  it("is where the hunter of the hunt just won went down, each hard one's and each boss's its own", () => {
+    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toContain(`data-art="stop/fallen-${key}"`);
+  });
+
+  it("is drawn for a hunt that says nothing of how its hunter lies, and every row that does is a hunt's", () => {
+    for (const name of ["a1", "a2-new", "boss-2-new"]) expect(stopArt(`fallen-${name}`)?.({ w: 1440, h: 900 }).body, name).toContain("<use");
+    expect(Object.keys(beaten).filter((key) => !FIGHTS.some((f) => f.key === key))).toEqual([]);
   });
 });
 

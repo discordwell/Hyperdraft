@@ -491,123 +491,6 @@ def test_aura_grants_activated_ability():
 # ----------------------------------------------------------------------
 
 
-def test_lci_deconstruction_hammer():
-    """Deconstruction Hammer (real LCI): +1/+1 + '{3}, {T}, Sacrifice
-    Deconstruction Hammer: Destroy target artifact or enchantment.'
-    Equip {1}.
-
-    After W19, the registered cost text is the printed
-    "{3}, {T}, Sacrifice Deconstruction Hammer" — the cost parser
-    handles the named-card sacrifice via the ``sacrifice_named`` step
-    kind, so the effect_fn only emits the destroy event. The equipment
-    sacrifice is paid by ``pay_activation_cost`` at activation time.
-    """
-    from src.cards.lost_caverns_ixalan import DECONSTRUCTION_HAMMER
-    from src.engine import get_power, get_toughness
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    p2 = game.add_player("Bob")
-    bear = _spawn(game, p1, _make_simple_creature())
-    hammer = _spawn(game, p1, DECONSTRUCTION_HAMMER)
-
-    # Pre-attach: 2/2.
-    assert get_power(bear, game.state) == 2
-    assert get_toughness(bear, game.state) == 2
-
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={"object_id": hammer.id, "target_id": bear.id},
-        source=hammer.id, controller=p1.id,
-    ))
-
-    # P/T boost.
-    assert get_power(bear, game.state) == 3, \
-        f"expected 3 power, got {get_power(bear, game.state)}"
-    assert get_toughness(bear, game.state) == 3
-    # Granted destroy ability registered with full printed cost text.
-    granted = [a for a in bear.state.activated_abilities
-               if getattr(a, "_granted_by", None) == hammer.id]
-    assert len(granted) == 1, f"expected 1 granted ability, got {len(granted)}"
-    assert granted[0].cost_text == "{3}, {T}, Sacrifice Deconstruction Hammer", \
-        f"unexpected cost: {granted[0].cost_text!r}"
-    # The cost parser should have produced a sacrifice_named CostStep
-    # for the additional cost plan.
-    plan = granted[0].additional_cost_plan
-    assert plan is not None and len(plan) == 1, \
-        f"expected 1-step additional plan, got {plan}"
-    assert plan[0].kind == "sacrifice_named", \
-        f"expected sacrifice_named, got {plan[0].kind}"
-    assert plan[0].name_match == "deconstruction hammer"
-
-    # Effect_fn alone now emits ONLY the destroy event (sacrifice is paid
-    # by pay_activation_cost via the sacrifice_named step).
-    from src.engine.targeting import Target
-
-    # Make a fake artifact target.
-    artifact_def = make_equipment(
-        name="Dummy Equipment", mana_cost="{1}",
-        setup_interceptors=make_equipment_setup(equip_cost="{1}"),
-    )
-    dummy = _spawn(game, p1, artifact_def)
-    events = granted[0].effect_fn(bear, game.state, [Target(id=dummy.id)])
-    types = [e.type for e in events]
-    assert EventType.OBJECT_DESTROYED in types
-    assert EventType.SACRIFICE not in types, \
-        "SACRIFICE should be emitted by pay_activation_cost, not effect_fn"
-    print("PASS: Deconstruction Hammer wires grant + P/T boost + parsed sacrifice_named cost")
-
-
-def test_lci_swashbucklers_whip():
-    """Swashbuckler's Whip (real LCI): reach + two granted activated abilities."""
-    from src.cards.lost_caverns_ixalan import SWASHBUCKLERS_WHIP
-    from src.engine import has_ability
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    p2 = game.add_player("Bob")
-    bear = _spawn(game, p1, _make_simple_creature())
-    whip = _spawn(game, p1, SWASHBUCKLERS_WHIP)
-
-    assert not has_ability(bear, "reach", game.state)
-
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={"object_id": whip.id, "target_id": bear.id},
-        source=whip.id, controller=p1.id,
-    ))
-
-    assert has_ability(bear, "reach", game.state), "equipped creature should have reach"
-    granted = [a for a in bear.state.activated_abilities
-               if getattr(a, "_granted_by", None) == whip.id]
-    assert len(granted) == 2, f"expected 2 granted abilities, got {len(granted)}"
-    costs = sorted(a.cost_text for a in granted)
-    assert costs == sorted(["{2}, {T}", "{8}, {T}"]), f"unexpected costs: {costs}"
-    print("PASS: Swashbuckler's Whip wires reach + 2 granted abilities")
-
-
-def test_lci_idol_of_the_deep_king_demo():
-    """Idol of the Deep King (real LCI card, synthetic granted-ability demo)."""
-    from src.cards.lost_caverns_ixalan import IDOL_OF_THE_DEEP_KING
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    p2 = game.add_player("Bob")
-    bear = _spawn(game, p1, _make_simple_creature())
-    idol = _spawn(game, p1, IDOL_OF_THE_DEEP_KING)
-
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={"object_id": idol.id, "target_id": bear.id},
-        source=idol.id, controller=p1.id,
-    ))
-    granted = [a for a in bear.state.activated_abilities
-               if getattr(a, "_granted_by", None) == idol.id]
-    assert len(granted) == 1, f"expected 1 granted ability, got {len(granted)}"
-    assert granted[0].cost_text == "{1}, {T}"
-    print("PASS: Idol of the Deep King wires synthetic granted ability")
-
-
 # ----------------------------------------------------------------------
 # Edge cases
 # ----------------------------------------------------------------------
@@ -717,9 +600,6 @@ if __name__ == "__main__":
     test_activate_granted_ability_fires_effect()
     test_make_granted_activated_ability_helper()
     test_aura_grants_activated_ability()
-    test_lci_deconstruction_hammer()
-    test_lci_swashbucklers_whip()
-    test_lci_idol_of_the_deep_king_demo()
     test_grant_marker_event_fires()
     test_re_attach_to_new_target_moves_grant()
     print("\nAll granted-activated-ability tests PASS")

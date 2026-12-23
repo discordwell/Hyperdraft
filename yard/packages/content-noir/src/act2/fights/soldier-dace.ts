@@ -38,14 +38,14 @@ export const soldierDace: Fight = {
     id: SOLDIER_DACE, name: "Soldier Dace", act: 2, tier: "elite", street: false,
     mech: says(`After your first hit on him in a turn, every other hit does ${AFTER}.`, "He feels one hit a turn", { rule: { id: "one_blow", enemy: DACE, after: AFTER, until: TELL_HIM } }),
     place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: DACE }, says: "One at a time. That's the rules." },
+    opening: null,
     people: [],
     enemies: [slot(DACE), slot(SWEETS)],
     waves: [],
     scene: { name: "Kessler's Gym", pattern: null },
     beats: inOrder(
       step("the_water_bottle", "What's in the water bottle", [symbols(3, "lens", "book"), defeat(DACE)], { at: 0.18, pose: "lens" }),
-      step(TELL_HIM, "Tell him so", [symbols(4, "lips", "boot"), defeat(DACE)], { at: 0.3, pose: "lips", names: DACE, line: { who: { by: "enemy", enemy: DACE }, says: "Sweets? You said it was vitamins." } }),
+      step(TELL_HIM, "Tell him so", [symbols(4, "lips", "boot"), defeat(DACE)], { at: 0.3, pose: "lips", names: DACE }),
       step("beat_soldier_dace", "Beat Soldier Dace", [defeat(DACE)], { at: 0.36, names: DACE }),
     ),
     optional: null, rival: null, onClose: [eliteTake], followUps: [],
@@ -62,7 +62,7 @@ export const soldierDace: Fight = {
   spot: { district: "flats", spot: [0.1, 0.18] },
   story: {
     speaker: "bust/vendor", head: "bust/soldier_dace", knows: ["flats", "precinct"],
-    cracked: ["He sat down and said ow. He looked real pleased about it."],
+    cracked: [],
     hands: {},
   },
 };

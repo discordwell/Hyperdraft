@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ownOf } from "../run/own.ts";
+import { ownOf, worldOf } from "../run/own.ts";
 
 const page = readFileSync(new URL("../starter/own.md", import.meta.url), "utf8");
 
@@ -11,6 +11,7 @@ describe("a game's own answers", () => {
   it("are all open in the starter's page", () => {
     const o = ownOf(page);
     expect(o.tension).toBeNull();
+    expect(worldOf(page)).toBeNull();
     expect(o.open).toHaveLength(o.rows);
     expect(o.rows).toBeGreaterThan(6);
   });

@@ -33,7 +33,7 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
+import { ON_BOARD, applyHub, hubOffers, hubStarts, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
 import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
@@ -87,7 +87,8 @@ export function startDay(sim: Sim): void {
   // module's act does it now (`RowScene.does`), before the row's stops are chosen.
   if (onMap(game)) {
     const map = ensureMap(sim);
-    if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
+    // After what the step that ended the day before still shows (a stop's own way out).
+    if (scenes.length > 0) map.scenes = [...(map.scenes ?? []), ...scenes.map((x) => x.scene)];
     for (const x of rowScenes(game, run.act, run.day - 1)) playSceneAct(sim, x);
     const next = openStops(game, run);
     sim.log.close();
@@ -164,6 +165,10 @@ export function endDay(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   run.day += 1;
+  // On a map a day is its row's, so a stop whose every way on leads past the next row passes that row's day too (a module may
+  // jump a row: its stop's `to`).
+  const ahead = run.map === undefined ? [] : (stopAt(run.map)?.to ?? []).map((id) => run.map!.stops.find((s) => s.id === id)!.row);
+  if (ahead.length > 0) run.day = Math.max(run.day, Math.min(...ahead) + 1);
   // A run on a map: the act ends once its last fight's rewards are done.
   const actOver = run.map !== undefined && onMap(game) ? stopAt(run.map)?.kind === LAST_STOP : run.day > game.content.economy.daysPerAct;
   if (actOver) {
@@ -315,7 +320,7 @@ export function boardAction(sim: Sim, action: Action): void {
     case "follow":
       return followLead(sim, action.lead, action.route);
     case "offDuty":
-      if (action.what === "rest") return rest(sim);
+      if (action.what === "rest") return rest(sim, choosingAt(sim.game, sim.state.run)?.includes("study") === true);
       if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null && boardActions(sim.game, sim.state).length > 1);
       return openFence(sim);
     case "walkBeat":
@@ -328,6 +333,9 @@ export function boardAction(sim: Sim, action: Action): void {
       const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
       applyHub(sim, action.id, action.payload);
       if (atStop) markActed(sim.state.run.map!, here.stop);
+      // A fight the act starts (mechanic.ts `HubActs.starts`).
+      const fight = sim.state.screen.screen === "board" ? hubStarts(sim.game, sim.state.run) : null;
+      if (fight !== null) return playCase(sim, fight, false, { byDay: true });
       return chosen ? endDay(sim) : goOnFromBoard(sim);
     }
     case "travel":

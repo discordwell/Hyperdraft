@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";

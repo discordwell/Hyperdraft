@@ -59,7 +59,7 @@ export const gloam: Build = (kit) => {
   });
   kit.moves(({ time, wind, strike, hit, tell }) => {
     const held = clamp(tell("light") / 3), fallen = tell("fallen"), draw = 0.5 + 0.5 * sin(time * 0.85), wide = clamp(draw * 0.7 + wind * 0.8 - strike * 0.9 - 0.3 * held);
-    kit.thin.value = clamp(0.36 * held + 0.12 * hit + 0.9 * fallen, 0, 0.98);
+    kit.thin.value = clamp(0.36 * held + 0.12 * hit + 0.9 * fallen + 0.18 * tell("down"), 0, 0.98);
     drapes.forEach(({ drape, side }) => {
       drape.scale.set(1 - 0.5 * wide + 0.1 * strike - 0.12 * held, 1 + 0.02 * sin(time * 0.85), 1);
       drape.position.x = side * (19 + 5 * wide - 3 * held);

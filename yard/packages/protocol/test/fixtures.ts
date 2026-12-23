@@ -236,7 +236,7 @@ export function encounterObservation(): Observation {
       bothSpends: [],
       floorOff: false,
       energyCarry: null,
-      incoming: { total: 3, afterBlock: 3, bySource: [{ actor: euid(1), total: 2, afterBlock: 2 }, { actor: euid(2), total: 1, afterBlock: 1 }], unknown: [] },
+      incoming: { lost: 3, total: 3, afterBlock: 3, bySource: [{ actor: euid(1), total: 2, afterBlock: 2 }, { actor: euid(2), total: 1, afterBlock: 1 }], unknown: [] },
     },
     legal: LEGAL,
     endTurnNames: { "endTurn::": "end turn", "endTurn:2,3:": "spend Snoop #2 + Shot of Rye #3" },

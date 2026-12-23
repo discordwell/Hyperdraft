@@ -74,12 +74,19 @@ describe("the map's pins on a phone", () => {
     expect(tangles(at, []).filter((t) => t.includes("on pin"))).toEqual([]);
   });
 
-  // Regression (a player's log, 2026-12-22): a tag was taken for 136 wide and drawn 158, over the pay of the pin beside it.
-  it("parts the pins by how wide each one's tag is drawn", () => {
+  // Regressions (a player's log, 2026-12-22): a tag was taken for 136 wide and drawn 158, over the pay of the pin beside
+  // it; and one with a second row, on a pin hanging loose, leaned over a district's name.
+  it("parts the pins by each one's tag as it is drawn: its width, its rows and its lean", () => {
     const pins = [{ x: 520, y: 300 }, { x: 640, y: 302 }, { x: 380, y: 296 }];
-    const tags = [158, 118, 171];
+    const tags = [{ w: 158, h: 42, loose: true }, { w: 118, h: 21, loose: false }, { w: 171, h: 37, loose: true }];
     const at = pinSpots(pins, fixed, bounds, tags);
-    const box = (i: number) => ({ x: at[i]!.x - tags[i]! / 2, y: at[i]!.y - PIN_BOX.top, w: tags[i]!, h: PIN_BOX.h });
+    // A tag begins 27 px under its pin's middle, and a loose one is turned 14 degrees about it: the box its corners span.
+    const box = (i: number) => {
+      const t = tags[i]!, turn = t.loose ? (14 * Math.PI) / 180 : 0;
+      const corners = [[-t.w / 2, -23], [t.w / 2, -23], [-t.w / 2, 27 + t.h], [t.w / 2, 27 + t.h]].map(([x, y]) => ({ x: at[i]!.x + x! * Math.cos(turn) - y! * Math.sin(turn), y: at[i]!.y + (y === -23 ? -23 : x! * Math.sin(turn) + y! * Math.cos(turn)) }));
+      const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
+      return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    };
     const over = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     expect([[0, 1], [0, 2], [1, 2]].filter(([i, j]) => over(box(i!), box(j!)))).toEqual([]);
     expect([0, 1, 2].filter((i) => fixed.some((f) => over(box(i), f)))).toEqual([]);

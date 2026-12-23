@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import { parseFlags } from "../src/cli.ts";
+import { boldOf } from "../src/road.ts";
 import { readRouteNumbers } from "../src/route-price.ts";
 import type { Strongest, Tried } from "../src/strongest.ts";
 import { draftTakenUp, flagsTakenUp, routeTakenUp, strongestOf, wonMore } from "../src/strongest.ts";
@@ -23,7 +24,7 @@ describe("the strongest players", () => {
     expect(() => parseFlags(["--game", "stub-map", ...flags])).not.toThrow();
     for (const t of s.tried ?? []) {
       if (t.numbers !== undefined) expect(readRouteNumbers(readFileSync(join(YARD, "packages/sim/players", t.numbers), "utf8"))).toMatchObject({ game: id, difficulty: "hard" });
-      else if (t.laid.startsWith("--route ")) expect(wonMore(t), `${t.laid} on ${t.build} won more: its numbers are kept, or nobody can play by it`).toBe(false);
+      else if (t.laid.startsWith("--route ") && boldOf(t.laid.slice("--route ".length)) === null) expect(wonMore(t), `${t.laid} on ${t.build} won more: its numbers are kept, or nobody can play by it`).toBe(false);
     }
   });
 
@@ -48,6 +49,21 @@ describe("the strongest players", () => {
       expect(routeTakenUp(yard, "stub-map", { player: "strongest", build: "abc" })).toBeNull();
       expect(draftTakenUp(yard, "stub-map", "strongest")).toBeNull();
     }
+  });
+
+  it("goes by the bold road on every build of a game where that very player won more by it, until a later trial says otherwise; a route priced on the build goes first", () => {
+    const yard = testDir("yard-strongest-");
+    const won: Tried = { laid: "--route bold", on: "strongest --bot t2", build: "abc", pairs: 30, own: 20, with: 28, points: 26.7, interval: [6.1, 47.2], p: 0.039 };
+    const at = (tried: readonly Tried[], player = "strongest --bot t2") => {
+      mkdirSync(join(yard, "packages/sim/players"), { recursive: true });
+      writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { toy: { player: "strongest", build: "abc", wins: { won: 28, of: 30 }, tried } } }));
+      return routeTakenUp(yard, "toy", { player, build: "next" });
+    };
+    const lost: Tried = { ...won, build: "later", with: 21, points: 3.3, interval: [-15, 21.6], p: 1 };
+    expect(at([won])).toEqual({ name: "bold" });
+    expect(at([lost, { ...won, laid: "--route bold:0.5,0.4" }])).toEqual({ name: "bold:0.5,0.4" });
+    expect(at([won, { ...won, laid: "--route priced-rests", build: "next", numbers: "route/toy.json" }])).toMatchObject({ name: "priced-rests" });
+    expect([at([won, lost]), at([won], "strongest"), at([{ ...won, laid: "--ahead 4,4,600" }])]).toEqual([null, null, null]);
   });
 
   it("goes by a route on the build where that player won more by it, and on no other build, by no other player, by no unsure trial", () => {

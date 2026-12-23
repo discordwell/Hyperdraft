@@ -13,11 +13,15 @@ export function atFoot(r: Rect, boxH: number, extra?: CSSProperties): CSSPropert
 }
 
 /**
- * A plate's place: at its rect, at least its height, growing down as its statuses wrap. On a phone it stands on the
- * rect's foot and grows up over the figure's legs instead: grown down, a plate whose statuses took a second line lay
- * over the hand's tabs and the spend clip under it (verify r1: the Peacoat's covered Spend 1 and a tab).
+ * A plate's place: at its rect, at least its height, on the rect's foot, so that one whose marks take a second line grows
+ * up over the figure's shoes: grown down, it lay on the hand under it and hid what the cards cost.
  */
-export function plateAt(l: { readonly phone?: true; readonly backdrop: Rect }, r: Rect, extra?: CSSProperties): CSSProperties {
-  if (l.phone === true) return atFoot(r, l.backdrop.h, { maxHeight: undefined, minHeight: r.h, ...extra });
-  return at(r, { height: undefined, minHeight: r.h, ...extra });
+export function plateAt(l: { readonly backdrop: Rect }, r: Rect, extra?: CSSProperties): CSSProperties {
+  return atFoot(r, l.backdrop.h, { maxHeight: undefined, minHeight: r.h, ...extra });
+}
+
+/** The width a man's marks may take: his plate's and on past it, up to the next man's or the screen's edge, the least of all of theirs. */
+export function marksRoom(plates: readonly Rect[], screenW: number, u: number): number {
+  const row = [...plates].sort((a, b) => a.x - b.x);
+  return Math.min(...row.map((r, i) => (row[i + 1] === undefined ? screenW - 8 : row[i + 1]!.x - 6 * u) - r.x));
 }

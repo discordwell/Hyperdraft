@@ -211,10 +211,13 @@ describe("the parts and blessings the ride reads", () => {
     expect(blockAtEnd(["patchwork_deck"], { spin: 1, grind: 1 })).toBe(0);
   });
 
-  it("Foresight gives a Grip at every turn's start, and under Loophole they close in two turns late", () => {
+  it("Foresight gives a Grip at every turn's start and Block for each at its end, and under Loophole they close in two turns late", () => {
     const sight = fightOf(G, FX.wall, STARTER, { debt: paid("foresight") });
     const grip = lineIn(G, sight).grip;
     expect(lineIn(G, endTurn(G, sight, "ride").state).grip).toBe(grip + (DEBT_TUNING.blessings.foresight?.["grip"] ?? 0));
+    const bare = fightOf(G, FX.wall, STARTER);
+    const heard = (s: GameState): number => flat(endTurn(G, s, "ride").events as never).reduce((n, e) => n + (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? e.delta : 0), 0);
+    expect(heard(sight) - heard(bare)).toBe(grip * (DEBT_TUNING.blessings.foresight?.["block"] ?? 0));
     const late = DEBT_TUNING.blessings.loophole?.["late"] ?? 0;
     const t = lineTuning(G);
     let s = fightOf(G, FX.wall, STARTER, { debt: paid("loophole") });

@@ -78,7 +78,7 @@ export function EventPage(props: { readonly at: EventAt; readonly phone: boolean
   const size = props.phone ? PHONE : DESK;
   return (
     <>
-      {props.heading(def.name, <span data-words="story">{def.says}</span>)}
+      {props.heading(def.name, def.says === undefined ? undefined : <span data-words="story">{def.says}</span>)}
       <div data-region="choices" className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
         {def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} size={size} />)}
       </div>

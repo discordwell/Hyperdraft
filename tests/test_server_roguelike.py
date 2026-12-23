@@ -96,7 +96,8 @@ def test_an_unknown_game_is_the_sites_own_page(tmp_path):
 
 
 def test_serves_exactly_the_live_games_and_the_list(tmp_path):
-    beast = put(tmp_path, "beast", note="Early access", hook="Out.")
+    news = {"said": "It has its music.", "at": "2026-12-22T07:00:00Z"}
+    beast = put(tmp_path, "beast", note="Early access", news=news, hook="Out.")
     put(tmp_path, "delve")
     # A build on the disk that nothing names is not served.
     published.off(tmp_path, "delve")
@@ -106,7 +107,7 @@ def test_serves_exactly_the_live_games_and_the_list(tmp_path):
 
     listed = client.get("/roguelike/games.json")
     assert listed.headers["cache-control"] == "no-cache"
-    assert [(g["id"], g["version"], g["title"], g["note"], g["hook"]) for g in listed.json()["games"]] == [("beast", beast, "Beast", "Early access", "Out.")]
+    assert [(g["id"], g["version"], g["title"], g["note"], g["news"], g["hook"]) for g in listed.json()["games"]] == [("beast", beast, "Beast", "Early access", news, "Out.")]
     assert client.get("/roguelike/beast/").status_code == 200
     assert client.get("/roguelike/delve/").text == client.get("/roguelike/pelagic/").text == "spa"
 
@@ -197,7 +198,7 @@ def test_a_live_json_that_cannot_be_read_leaves_the_games_up(tmp_path):
 # The folder beside a game's build holds the lock, the other games and the versions' own records.
 @pytest.mark.parametrize("name", [
     "..%2fversion.json", "..%2f..%2f..%2flive.json", "%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fsecret.txt", "assets/..%2f..%2f..%2f..%2f..%2fsecret.txt", "%2f{secret}", "/{secret}",
-    "art/B/..%2f..%2f..%2f..%2fsecret.txt", "art/B/%2f{secret}", "art/..%2f..%2fB/status.json", "art/B/link.webp", "link.txt", "wiki%00.html", pytest.param("a" * 5000, id="too long"),
+    "assets/..%2findex.html", "art/B/..%2f..%2f..%2f..%2fsecret.txt", "art/B/%2f{secret}", "art/..%2f..%2fB/status.json", "art/B/link.webp", "link.txt", "wiki%00.html", pytest.param("a" * 5000, id="too long"),
 ])
 def test_no_address_reaches_a_file_outside_the_build_and_its_art(tmp_path, name):
     secret = tmp_path / "secret.txt"
@@ -356,6 +357,46 @@ def test_a_picture_already_seen_is_shown_at_once_and_asked_for_behind(tmp_path):
         seen = client.get(f"/roguelike/four-dollars/{name}")
         assert (seen.status_code, seen.headers["cache-control"]) == (200, "public, max-age=0, stale-while-revalidate=2592000"), name
         assert client.get(f"/roguelike/four-dollars/{name}", headers={"if-none-match": seen.headers["etag"]}).status_code == 304
+
+
+def test_a_script_that_keeps_its_name_is_asked_for_before_it_is_used(tmp_path):
+    """The first visit after a publish drew the new wiki page with the old wiki's script: it went out as pictures do,
+    shown from the browser's copy while a newer one is asked for behind (cards/main's reading, 2026-12-22)."""
+    _game(tmp_path, {"wiki/assets/site.js": "one", "wiki/assets/site.css": "a", "core.wasm": "w"})
+    client = _app(tmp_path)
+    old = client.get("/roguelike/four-dollars/wiki/assets/site.js")
+    for name in ("wiki/assets/site.js", "wiki/assets/site.css", "core.wasm"):
+        assert client.get(f"/roguelike/four-dollars/{name}").headers["cache-control"] == "no-cache", name
+    assert client.get("/roguelike/four-dollars/wiki/assets/site.js", headers={"if-none-match": old.headers["etag"]}).status_code == 304
+    _game(tmp_path, {"wiki/assets/site.js": "two, longer"})
+    assert client.get("/roguelike/four-dollars/wiki/assets/site.js", headers={"if-none-match": old.headers["etag"]}).text == "two, longer"
+
+
+def test_a_script_goes_out_pressed_to_a_browser_that_takes_it(tmp_path):
+    """The proxy pressed each game's first script at its fastest while the player waited, larger than gzip makes it. The
+    build presses it once (build-yard.sh), and the version, the year it is kept and the 304 are as they were."""
+    version = _game(tmp_path, {"assets/index.js.br": b"pressed", "wiki/ask.json": "{}", "wiki/ask.json.br": b"asked"})
+    client = _app(tmp_path)
+
+    def ask(name: str, accepts: str, **more: str):
+        with client.stream("GET", f"/roguelike/four-dollars/{name}", headers={"accept-encoding": accepts, **more}) as answer:
+            return answer, b"".join(answer.iter_raw())
+
+    plain, body = ask("assets/index.js", "gzip")
+    assert (body, plain.headers.get("content-encoding"), plain.headers["vary"]) == (b"console.log('yard')", None, "Accept-Encoding")
+    answer, body = ask("assets/index.js", "gzip, deflate, br, zstd")
+    assert (answer.status_code, body, answer.headers["content-encoding"]) == (200, b"pressed", "br")
+    for header in ("content-type", "cache-control", "x-game-version"):
+        assert answer.headers[header] == plain.headers[header], header
+    assert answer.headers["x-game-version"] == version
+    again, body = ask("assets/index.js", "br", **{"if-none-match": answer.headers["etag"]})
+    assert (again.status_code, body) == (304, b"")
+    answer, body = ask("wiki/ask.json", "br")
+    assert (body, answer.headers["cache-control"], answer.headers["etag"]) == (b"asked", "no-cache", f'"{version}-br"')
+    # Each copy its own tag: a browser that held the first half of the plain one must not be sent the rest of the pressed.
+    assert ask("wiki/ask.json", "gzip")[0].headers["etag"] == f'"{version}"'
+    assert ask("wiki/ask.json", "br", **{"if-none-match": f'"{version}-br"'})[0].status_code == 304
+    assert ask("wiki/ask.json", "br", **{"if-none-match": f'"{version}"'})[1] == b"asked"
 
 
 # The look, defect 9: behind Caddy the server sees http://, so an absolute redirect sent visitors to http.
