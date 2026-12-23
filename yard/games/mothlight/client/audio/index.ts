@@ -94,6 +94,8 @@ export const audio: GameAudio<Shape> = {
       case "lift":
         return { sound: "touch.lift" };
       case "back":
+        // The sounds' own lamp in the lamp room is heard at each notch as loud as it is turned (lamp-room.tsx).
+        if (on.kind === "control" && on.id === "wick") return { sound: "touch.press" };
         // In the lesson Pip's lantern goes out, and is lit again (lesson/page.tsx).
         return { sound: on.kind === "control" && on.id === "lesson-out" ? "lantern.out" : on.kind === "control" && on.id === "lesson-lit" ? "lantern.carried" : "card.drop" };
       case "refused":
