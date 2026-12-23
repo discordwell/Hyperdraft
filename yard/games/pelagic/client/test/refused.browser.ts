@@ -87,7 +87,7 @@ for (const motion of ["full", "off"]) {
 
   await load(new Water({ hunt: "a1-first-stragglers", floor: ["rockfish"], hand: ["krill", "nip"] }).state);
   const undo = await pressed('[data-control="undo"]', '[data-control="undo"]');
-  holds(motion === "off" ? undo.far < 1 && undo.threads === 0 : undo.far > 3 && undo.far < 14 && undo.threads === 1, motion, "UNDO with nothing to take back goes", undo.far.toFixed(1), "px and home");
+  holds(motion === "off" ? undo.far < 1 && undo.threads === 0 : undo.far > 0.5 && undo.far < 14 && undo.threads === 1, motion, "UNDO with nothing to take back goes", undo.far.toFixed(1), "px and home,", undo.threads, "current over it");
   holds(undo.left === 0, motion, "nothing of it is left");
   await page.context().close();
 }

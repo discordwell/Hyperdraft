@@ -29,10 +29,11 @@ function current(a: Point, b: Point, wide: number, ms: number): void {
   svg.style.cssText = `position:fixed;left:${x - pad}px;top:${y - pad}px;width:${w}px;height:${h}px;pointer-events:none;z-index:900;overflow:visible`;
   // Beside its word, and not through it.
   const wave = Math.min(9, 3 + wide * 0.05);
+  const thick = Math.min(4.4, 2.2 + wide * 0.014);
   const runs = [-0.5, 0.34, 0.56].flatMap((side, i) => {
     const at = (s: number, off: number): string => `${a.x + ux * s - uy * (wide * side + off)} ${a.y + uy * s + ux * (wide * side + off)}`;
     const d = `M${at(0, 0)}C${at(long * 0.3, wave)} ${at(long * 0.65, -wave)} ${at(long, 0)}`;
-    return ([["var(--ink)", 6, 0.35], ["#f1ffe9", 2.6, 0.9]] as const).map(([stroke, width, opacity]) => {
+    return ([["var(--ink)", thick + 3.4, 0.35], ["#f1ffe9", thick, 0.9]] as const).map(([stroke, width, opacity]) => {
       const p = document.createElementNS(SVG, "path");
       p.setAttribute("d", d);
       p.setAttribute("pathLength", "1");
