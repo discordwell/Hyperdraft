@@ -123,6 +123,8 @@ export const sound = {
   beat: (how?: How): void => { sound.blood(null); sound.open(0); say("heart", how); },
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
+  /** Dead, she goes away from whoever hears it. */
+  drifts: (how?: How): void => say("drifts", how),
   // Her hands.
   arm: (how?: How): void => say("arm", how),
   /** One finger of hers, or the pointer, lies on something: hardly there. `hand`: it is a hand of hers that it lies on. */

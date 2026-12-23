@@ -17,7 +17,7 @@ import type { Origin, Part } from './part.ts';
 import { STEPS } from './pace.ts';
 import { pace } from './watch.ts';
 import type { Dead } from './dead.ts';
-import { falls } from './dead.ts';
+import { drifts } from './dead.ts';
 import type { Sway } from './struck.ts';
 import { DENTS, Struck, gives, hop } from './struck.ts';
 export type { Origin, Part } from './part.ts';
@@ -74,7 +74,7 @@ export type Options = {
 };
 export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
 
-const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1], ALONG = new THREE.Vector3(1, 0, 0), NOWHERE = new THREE.Vector3(), NO_HOPS = [0, 0, 0, 0] as const;
+const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1], ALONG = new THREE.Vector3(1, 0, 0), UPWARD = new THREE.Vector3(0, 1, 0), NOWHERE = new THREE.Vector3(), NO_HOPS = [0, 0, 0, 0] as const;
 /** what hangs under her from the start: it folds away with her own arms, and is seen while it is pointed at */
 const REACH: ReadonlySet<string> = new Set(['greatArm', 'palm']);
 /** the kinds that hang and have hands: they fold away with her own arms */
@@ -238,8 +238,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, beatAt = -99, gone = false, dirty = true, shadowAge = 99;
   /** The blows that are on her, and what they do to her in this picture. */
   const struck = new Struck(); let swayed: Sway | null = null;
-  /** Since when she does not breathe, and since when she goes down; how much of the way down is still seen. */
-  let dead: Dead | null = null, stopped = 0, went = 0, sank = 1;
+  /** Since when she does not breathe, and since when she drifts off; how much of that way is still seen. */
+  let dead: Dead | null = null, stopped = 0, went = 0, off = 1;
   let folded = 0, foldTo = 0, holds: { arm: number; x: number; y: number }[] = [];
   /** its age as the skin needs it: how far it has grown out, how raw it still is, how near the flying metal is */
   const stage = (l: Life | undefined) => { if (!l || l.age >= HEALED) return { grow: 1, age: HEALED, fly: 1 }; const wait = l.flies ? 0.2 : 0, a = Math.max(0, l.age - wait) / (1 - wait); return { grow: Math.min(1, a), age: a, fly: l.flies ? clamp((l.age * l.long) / 0.42) : 1 }; };
@@ -286,13 +286,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   }
   /** `sway`: a blow has moved all of her. It is the eye that goes the other way, so every place of hers that is asked for goes with her. */
   function point(e: Eye, aspect: number, c: THREE.PerspectiveCamera, sway: Sway | null = null): void {
-    const turn = new THREE.Quaternion().setFromAxisAngle(ALONG, -(sway?.roll ?? 0));
-    c.aspect = aspect; c.position.copy(e.dir).applyQuaternion(turn).multiplyScalar(e.dist).add(e.look); c.up.set(0, 1, 0).applyQuaternion(turn); c.lookAt(e.look); c.near = Math.max(0.2, e.dist - 16); c.far = e.dist + 22; c.updateProjectionMatrix();
+    const turn = new THREE.Quaternion().setFromAxisAngle(ALONG, -(sway?.roll ?? 0)).multiply(new THREE.Quaternion().setFromAxisAngle(UPWARD, -(sway?.yaw ?? 0))), far = e.dist * (1 + (sway?.far ?? 0));
+    c.aspect = aspect; c.position.copy(e.dir).applyQuaternion(turn).multiplyScalar(far).add(e.look); c.up.set(0, 1, 0).applyQuaternion(turn); c.lookAt(e.look); c.near = Math.max(0.2, far - 16); c.far = far + 22; c.updateProjectionMatrix();
     c.projectionMatrix.elements[8] = -2 * e.x; c.projectionMatrix.elements[9] = 2 * e.y;
     if (sway !== null) {
       // Tipped about her middle on the glass, and then down.
-      const k = Math.cos(sway.tilt), s = Math.sin(sway.tilt), x = 2 * e.x, y = -2 * e.y, down = (2 * sway.down * dot()) / Math.max(1, size.h);
-      c.projectionMatrix.premultiply(new THREE.Matrix4().set(k, s / aspect, 0, x - k * x - (s / aspect) * y, -s * aspect, k, 0, y + s * aspect * x - k * y - down, 0, 0, 1, 0, 0, 0, 0, 1));
+      const k = Math.cos(sway.tilt), s = Math.sin(sway.tilt), x = 2 * e.x, y = -2 * e.y, down = (2 * sway.down * dot()) / Math.max(1, size.h), aside = (2 * (sway.aside ?? 0) * dot()) / Math.max(1, size.w);
+      c.projectionMatrix.premultiply(new THREE.Matrix4().set(k, s / aspect, 0, x - k * x - (s / aspect) * y + aside, -s * aspect, k, 0, y + s * aspect * x - k * y - down, 0, 0, 1, 0, 0, 0, 0, 1));
     }
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
     const m = c.matrixWorld, X = new THREE.Vector3().setFromMatrixColumn(m, 0), Y = new THREE.Vector3().setFromMatrixColumn(m, 1), Z = new THREE.Vector3().setFromMatrixColumn(m, 2);
@@ -374,7 +374,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     if (!eyeNow) eyeNow = want ?? aim(wanted, hull.plan, size.w / Math.max(1, size.h));
     if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
     point(eyeNow, size.w / Math.max(1, size.h), calmly); swayed = struck.moves(now) ? struck.sway(now) : null;
-    if (dead === 'goes' || dead === 'lies') { if (dead === 'lies') sank *= Math.exp(-dt * 5.5); swayed = falls(swayed, opts.still ? 99 : now - went, opts.still && dead === 'lies' ? 0 : sank); }
+    if (dead === 'goes' || dead === 'lies') { if (dead === 'lies') off *= Math.exp(-dt * 5.5); swayed = drifts(swayed, opts.still ? 99 : now - went, opts.still && dead === 'lies' ? 0 : off, opts.still === true); }
     point(eyeNow, size.w / Math.max(1, size.h), cam, swayed);
     { const one = 1 / long(); (common['dents']!.value as THREE.Vector4[]).forEach((v, i) => { const d = swayed?.dents[i]; if (d === undefined) v.set(0, 0, 0, 0); else v.set(d.x, d.deep * one, 1 / d.wide, d.runs); }); (common['hops']!.value as THREE.Vector4).set(...(swayed?.hops ?? NO_HOPS)).multiplyScalar(one); common['hopsAt']!.value = swayed?.hopsAt ?? 0; }
     frame(now, dt);
@@ -567,7 +567,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       // Another one sets out, and has no wounds.
       if (how === null) open.fill(0);
       // Who comes upon her later finds her as she lies.
-      if (how === 'goes') { went = now; sank = 1; } else if (how === 'lies' && dead !== 'goes') { went = now - 99; sank = 0; }
+      if (how === 'goes') { went = now; off = 1; } else if (how === 'lies' && dead !== 'goes') { went = now - 99; off = 0; }
       dead = how; dirty = true;
     },
     wound(rib, size) { if (rib >= 0 && rib < 5) open[rib] = clamp(size); dirty = true; },

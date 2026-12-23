@@ -131,7 +131,7 @@ export function voice(): Voice {
       // She lets her breath go; not into the chord.
       case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "heart": return sound.beat(n === 0 ? { gain: 4 } : { gain: 1, rate: 0.88 });
-      case "goes": return sound.groan({ gain: 2, rate: 0.82 });
+      case "goes": return sound.drifts();
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

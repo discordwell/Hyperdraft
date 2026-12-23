@@ -196,6 +196,16 @@ export const FLESH = {
       strike(b, 2.78 - take * 0.2, 0.2, { freq: 190, ratios: BAR, ring: 0.12, secs: 0.2, hard: 0.2 }, g);
     },
   },
+  /** She drifts off: one tone of hers that is held and does not fall, and only gets farther away. */
+  drifts: {
+    bus: "effects", takes: 1, ms: 5400, level: -4,
+    draw: (b, _take, out) => {
+      const air = b.filter("lowpass", 1500, 0.5, out), g = b.gain(1, air); g.connect(inside(b, 0.5, out));
+      line(air.frequency, [[0, 1500], [0.9, 1200], [2.6, 420], [5.3, 170]]);
+      moan(b, [[0, 55], [5.3, 55]], [[0, 0], [0.55, 0.7], [1.1, 0.75], [2.4, 0.34], [3.8, 0.13], [5.3, 0]], [[140, 1.6, 0.7], [330, 2.2, 1], [700, 3, 0.35]], g, 0.012);
+      moan(b, [[0.3, 82.4], [5.3, 82.4]], [[0.3, 0], [1.2, 0.22], [2.6, 0.12], [5.3, 0]], [[250, 2, 1], [600, 3, 0.4]], g, 0.012);
+    },
+  },
   /** An arm goes out: the shoulder takes the weight, everything along it draws tight, and it is there. */
   arm: {
     bus: "effects", takes: 3, ms: 1300, level: -5,
