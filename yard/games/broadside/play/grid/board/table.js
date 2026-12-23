@@ -21,6 +21,7 @@ import { longer, raised, rowOf as laidOut } from './row.js'
 import { deck as strip, FORMS, lift, LIFTS, slot } from './lift.js'
 import { title } from './title.js'
 import { presses } from './press.js'
+import { reach } from './reach.js'
 import { foot, plate } from '../pieces/plate.js'
 import { bursts, FRAME, notches, ship as opened } from './frame.js'
 
@@ -251,7 +252,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const rimmed = (e, [x, y]) => {
     const half = phone ? 13 : 22, over = /\bover\b/.test(e.className) ? half * 1.8 : 0, [top, low] = free(x), l = phone ? 14 : 24, r = innerWidth - l, out = x < l || x > r || y - over < top + half || y > low - half, down = y < innerHeight / 2 ? 1 : -1
     if (out && /\bneeds\b/.test(e.className) && x > 0 && x < innerWidth && y > top && y < low) { e.stands = null; e.classList.remove('tight', 'low'); if (/\bquiet\b/.test(e.className)) { delete e.dataset.rim; return [x, y] } e.dataset.rim = 'beside'; return [Math.max(l + 40, Math.min(r - 40, x)), y + down * half * 2.2] } // whoever is in the picture is seen: no arrow lies on a ship, and the name of one that is pointed at stands beside it (the lead, 2026-12-23, letter 43b: the Chaser)
-    let side = null; e.wide ??= e.offsetWidth; let u = Math.max(l, Math.min(r, x)), [t, b] = out ? free(u, phone ? 60 : 90) : [top, low]
+    let side = null; e.wide ??= e.offsetWidth; let u = Math.max(l, Math.min(r, x)); if (out && !e.broad) { e.dataset.rim ??= 'top'; e.broad = e.offsetWidth } const broad = (e.broad ?? 0) / 2; if (out && x >= l && x <= r) for (const q of cover) if ((q.top + q.bottom < innerHeight) === down > 0 && (u < q.left - 8 || u > q.right + 8) && u + broad > q.left - 8 && u - broad < q.right + 8) u = u < q.left ? q.left - 9 - broad : q.right + 9 + broad /* half of its name would lie under the buttons beside it: a little to the side, and it stays at the rim. "Chaser in 2" stood in the middle of the board (act 1 by hand, 2026-12-23) */
+    let [t, b] = out ? free(x > r ? u - broad : x < l ? u + broad : u, broad) : [top, low]
     if (out && b - t < half * 5) { const q = cover.filter((c) => u > c.left - 8 && u < c.right + 8 && c.height > half * 6); if (q.length) { side = u < innerWidth / 2 ? 'left' : 'right'; u = side === 'left' ? Math.max(...q.map((c) => c.right)) + 12 : Math.min(...q.map((c) => c.left)) - 12 } [t, b] = free(u) } // a whole column of buttons lies there: beside it
     let v = Math.max(t + half, Math.min(b - half, y)); if (out) for (const q of tags.children) { if (q === e) break; if (q.stands && Math.abs(q.stands[1] - v) < half * 1.7 && Math.abs(q.stands[0] - u) < (q.wide + e.wide) / 2 + 8) v = q.stands[1] + down * half * 1.8 } // one under the other
     e.stands = out ? [u, v] : null
@@ -711,7 +713,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return onGlass()
     }
     if (lifted && !busy && e.pointerType !== 'touch') { if (!e.target.closest('.tb-left')) { const t = under(e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); tell(t) } return }
-    if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { focus = null; look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
+    if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { if (focus) { focus = null; about() /* the box of whom one pointed at before stood on beside the button of another (act 1 by hand, 2026-12-23) */ } look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
     if (V.ships?.length && !busy && e.pointerType !== 'touch') root.style.cursor = e.target === canvas && sendable(ship(whoAt(e.clientX, e.clientY))) ? 'grab' : ''
     if (V.me.sides && !busy && e.pointerType !== 'touch') { const on = e.target === canvas ? sideAt(e.clientX, e.clientY) : null; if (on) focus = null; warm(on); root.style.cursor = on && legal.some((k) => k.to?.side === on && !k.card) ? 'pointer' : ''; if (on) return }
     if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { const told = e.pointerType !== 'touch' && !busy && !drag && e.target.closest('[data-key="fire"]:disabled') /* ordered: pointed at, it shows what it showed before */; if (told) point('fire'); else if (focus && !busy && e.target !== canvas) point(null); return }
@@ -745,10 +747,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.pointerType !== 'touch') return
     ghost.dataset.to = t?.key ? ((legal.find((k) => k.key === t.key) ?? sending(t.key))?.undo ?? '').split(', ').slice(1).join(', ').replace(/^sent$/, '') : ''
   }
-  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. */
+  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. It lies on no sign: what a place does is read beside its name (the phone, 2026-12-23: "to the Captain, stern" lay on the −4). */
   function onGlass() {
-    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2
-    ghost.style.setProperty('--in', `${Math.round(Math.max(half - x, Math.min(0, innerWidth - half - x)))}px`); ghost.classList.toggle('low', r.y - parseFloat(w.height) - 2 * parseFloat(w.paddingTop) - 6 < top.offsetHeight)
+    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), high = parseFloat(w.height) + 2 * parseFloat(w.paddingTop) + 6, half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2, low = r.y - high < top.offsetHeight, y = low ? r.bottom : r.y - high, glass = (u) => Math.max(half, Math.min(innerWidth - half, u))
+    let at = glass(x); const signs = [...tags.children].filter((e) => !e.matches('.fly, .aim')).map((e) => e.getBoundingClientRect()).filter((q) => q.width && q.top < y + high && q.bottom > y), on = (u) => signs.filter((q) => q.left < u + half - 4 && q.right > u - half + 4)
+    if (on(at).length) { const free = on(at).flatMap((q) => [q.right + half - 2, q.left - half + 2]).filter((u) => glass(u) === u && !on(u).length).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); at = free[0] ?? at }
+    ghost.style.setProperty('--in', `${Math.round(at - x)}px`); ghost.classList.toggle('low', low)
   }
   function point(id, side = null) { if (id === focus && side === flank) return; focus = id; flank = side; about(); draw() }
   /** Whom it is pointed at, and of him which side: `options.flank`. */
@@ -824,6 +828,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick; sc.voice.paces(quick ? QUICK : 1) }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or no button was: that makes no sound of its own, but from now on she may be heard. */ wakes, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
   const api = { esc, account, balks: hit.balks, get review() { return match() ? review : null }, felled: killed, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, get begins() { return giving() }, costs: cost, get busy() { return busy }, get fell() { return fell() }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
+  /** Where a hand goes next for an order, for whoever plays this page from outside (reach.js). */
+  api.hand = reach({ root, canvas, scene: sc, under, ways, ship, who: whoAt, takes: (x, y) => ((lifted || sendable(ship(sc.bodyUnder(x, y)?.id)) ? null : behind(x, y)) ?? ship(whoAt(x, y)))?.id, get held() { return lifted }, get guided() { return !!guide }, get road() { return road }, get asks() { return !panel.hidden },
+    get moves() { return fronts || sc.flying || !!lastly || !!closing || root.matches('.enters,.flies,.leads') || (road?.on && road.state.place !== 'fight' ? road.moves : busy || plays > 0 || !!gives || !sc.still || cardsOf.moves || (panel.hidden && !!rules.over(S))) } })
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {

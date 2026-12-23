@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cell } from '../shadow/core.mjs'
+import { cell, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
@@ -394,6 +394,31 @@ const CASES = {
   'a picture that is wanted at once is one, also while another is on its way': async (page) => {
     const n = await page.evaluate(async () => { const C = window.table.scene.cards, bare = () => !C.stand('frigate', 120, 60).getContext('2d').getImageData(0, 0, 120, 60).data.some((v) => v); let on = true, tries = 0, empty = 0; const other = C.stand('gun', 120, 60, {}, true).then(() => { on = false }); while (on && tries < 200) { await new Promise((go) => setTimeout(go)); tries++; if (bare()) empty++ } await other; return [tries, empty] })
     return (n[0] > 0 && !n[1]) || `${n[1]} of ${n[0]} were empty`
+  },
+  // (Act 1 by hand, 23 December: Fighters sent to a Gunship took the cell with rubble in it, and nothing of them was to be seen but an arrow that came out of the rock.)
+  'who waits in rubble is seen between the blocks': async (page) => {
+    const seen = async (rocks) => { const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s, 0, 4); Object.assign(s, { rubble: rocks ? [[0, 4], [0, 5], [1, 4], [1, 5]].map((q) => cell(s, ...q)).map(([a, b]) => b * W + a) : [], ships: [], torps: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 8); shipIn(s, 'fighters', [x, y]); await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.mouse.move(500, 60); await page.waitForTimeout(300)
+      const at = await page.evaluate(() => { const { scene, seen } = window.table; return scene.px(scene.flat(seen.ships[0].cell)) }), shot = (await page.screenshot({ clip: { x: at[0] - 14, y: at[1] - 12, width: 28, height: 24 } })).toString('base64')
+      return page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 215 && d[k] - d[k + 2] > 8) n++; return n }, shot) }
+    const free = await seen(false), among = await seen(true); return (free > 20 && among > free * 0.4) || `${among} of the ${free} points of its hull`
+  },
+  // (A profile of the turn, 23 December: the shaders were made under the first page, but what is seen first in a turn, a plate torn off a hull, was first asked there whether it is sound, and the picture waited up to half a second for the answer.)
+  'a turn asks nothing of a shader that was made before it': async (page) => {
+    await page.addInitScript(() => { const P = WebGL2RenderingContext.prototype, { linkProgram, getProgramInfoLog } = P, made = window.made = new Set(); window.asked = 0; P.linkProgram = function (p) { if (!window.turns) made.add(p); return linkProgram.call(this, p) }; P.getProgramInfoLog = function (p) { if (window.turns && made.has(p)) window.asked++; return getProgramInfoLog.call(this, p) } })
+    await page.reload(); await page.waitForFunction(() => window.table?.state); await page.evaluate((s) => new Promise((go) => window.table.front(s, go)), struck); await page.waitForTimeout(1500)
+    await page.evaluate((s) => { window.table.goes(); window.table.begin(s) }, struck); await stands(page); const made = await page.evaluate(() => { window.turns = true; return window.made.size })
+    await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForFunction(() => window.table.busy); await page.waitForFunction(() => !window.table.busy); const n = await page.evaluate(() => window.asked); return made < 20 ? `only ${made} were made` : !n || `${n} of ${made} were asked in it`
+  },
+  // (The harness plays runs in a browser, 23 December, and asks the page where a hand goes: `table.hand`, reach.js.)
+  'an order of each kind is given by a hand that goes where the page says': async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
+    for (const s of full.slice(0, 2)) for (const key of new Map(duel.legal(s).map((k) => [k.key.replace(/\d+/g, '#'), k.key])).values()) {
+      await page.evaluate((s) => window.table.begin(s), s); let now = null
+      for (let i = 0; i < 6 && !now; i++) { const does = await page.evaluate((k) => window.table.hand(k), key); if (!does) break; const [from, to] = does.drag ?? [does.press]; await page.mouse.move(...from); await page.mouse.down(); if (to) await page.mouse.move(...to, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(60); now = await page.evaluate((was) => { const is = JSON.stringify(window.table.state); return is === was ? null : is }, JSON.stringify(s)) }
+      if (!now && await page.evaluate((c) => { const sc = window.table.scene, [x, y] = c ? sc.px(sc.flat(c)) : [0, 0]; return x < 0 || y < 0 || x > innerWidth || y > innerHeight }, key.match(/:c(-?\d+),(-?\d+)$/)?.slice(1).map(Number))) continue // a space outside the picture is in nobody's reach
+      if (!now || (key !== 'end' && now !== JSON.stringify(duel.step(s, key).state))) wrong.push(`${key}: ${now ? 'another was given' : 'none was'}`)
+    }
+    return !wrong.length || wrong.join('; ')
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
