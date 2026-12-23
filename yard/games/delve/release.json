@@ -1,14 +1,14 @@
 {
- "commit": "849c546bae877b08aef7a575619fd85f2a47ac4c",
+ "commit": "d4608579aa308a4273d6c862f12d5ab0107d18e0",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-23T14:10:51Z",
+ "moved": "2026-12-23T15:33:52Z",
  "news": {
-  "said": "Fixed: its title stands at once",
-  "at": "2026-12-23T14:10:51Z"
+  "said": "Wide cards for wide digs",
+  "at": "2026-12-23T15:33:52Z"
  }
 }

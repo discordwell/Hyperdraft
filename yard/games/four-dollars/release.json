@@ -1,14 +1,14 @@
 {
- "commit": "c8abeb374a0473ec0f85ab2a1fc4309055938092",
+ "commit": "403b2fc57a9fb2792943cdc2bbc18ce81e402288",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T14:04:52Z",
+ "moved": "2026-12-23T15:27:46Z",
  "news": {
-  "said": "Everybody draws back to strike",
-  "at": "2026-12-23T14:04:52Z"
+  "said": "Cards you scry are turned over",
+  "at": "2026-12-23T15:27:46Z"
  }
 }

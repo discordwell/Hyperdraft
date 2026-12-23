@@ -8,6 +8,7 @@ import { BACK_MS, travel, wayIn } from './camera';
 import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
+import { DARK_MS, Fallen } from './Fallen';
 import type { Glow } from './glow';
 import { House, HouseLight, wonBy } from './House';
 import { Filters, Sign } from './marks';
@@ -15,6 +16,7 @@ import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
+import { Sends, useSent } from './Sent';
 import { HallLight } from './Stretch';
 import { known, placeNumber, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN } from './tempo';
@@ -139,7 +141,7 @@ function useEnd(won: SideName | null, crew: number) {
       say('door-set', { after: 0.53, gain: -5, pan: -0.5 });
       say('away', { after: 0.78, gain: 4, pan: -0.4 });
     }
-    if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: 0.75 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
+    if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: DARK_MS / 1000 + 0.35 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
     // Once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [won]);
@@ -149,6 +151,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
+  const { seen, flight } = useSent(board);
   const arrived = useArrived(board.run, table);
   const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : arrived, BACK_MS), veil = useLeaving(reveal, 470);
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
@@ -173,10 +176,12 @@ export function Table({ board, table }: BoardProps<Scp>) {
     <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
-        <HouseLight s={s} flame={flame ?? pyre} on={!inside} />
+        <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
-          <House s={s} lit={flame !== null} />
+          <House s={s} seen={seen} flight={flight} lit={flame !== null} />
           <Near s={s} onFlame={onFlame} away={inside} />
+          <Sends s={s} flight={flight} />
+          {won === 'guards' && <Fallen s={s} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}

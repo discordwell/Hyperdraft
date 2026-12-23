@@ -20,6 +20,7 @@
 .mx-face { position: relative; width: 100%; aspect-ratio: 488 / 680; container-type: inline-size; }
 .mx-face > .t-painting { position: relative; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
 /* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
+.t-read .mx-face > .t-painting { border-radius: 5.4cqw; } /* as round as the oldest cards are: no white corners */
 .mx-face-pt { display: none; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
@@ -128,7 +129,7 @@
 .mx[data-fight] .mx-row > [data-side=left] { right: calc(100% - var(--edge-left) + (var(--off) + .04) * var(--w)); }
 .mx-row[data-who=you] { top: calc(var(--far) + var(--row) + var(--mid)); }
 .mx-unit { position: relative; width: var(--w); aspect-ratio: var(--a, 1.34); flex: none; border-radius: 11px; }
-.mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s, filter .25s; }
+.mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s; }
 .mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, min(6.6cqw, 104cqw / var(--chars, 16)))/1.15 var(--t-font); text-wrap: balance; } /* the whole name: a long one is smaller, and in a small one it takes two lines */
 :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { color: var(--mx-ink); }
 .mx-pt { position: absolute; right: -1px; bottom: -1px; display: flex; align-items: baseline; justify-content: center; min-width: 30cqw; padding: .1em .32em .06em; border-radius: .36em 0 0 0; background: var(--mx-paper); color: var(--mx-ink); font: 900 max(17px, 14.5cqw)/1 var(--t-font); letter-spacing: -.01em; }
@@ -141,7 +142,7 @@
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
-.mx-unit[data-tapped] > .mx-unit-in { transform: rotate(5deg) scale(.95); filter: saturate(.55) brightness(.74); }
+.mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); } .mx-unit[data-tapped] > .mx-unit-in::after { content: ''; position: absolute; inset: 0; background: rgb(64 60 78 / .42); } /* a veil, and not a filter: that is worked out again whenever anything moves */
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
@@ -252,19 +253,17 @@
 .mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
 .mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
-/* On the line between the two sides, where it covers nothing that can be the answer; in a fight, just over the hand. */
-.mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
-.mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
+/* At the hand's side, over the buttons, where the first hand is kept too: nobody stands there, and nobody walks home over it. */
+.mx-asked { right: 14px; bottom: 154px; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: 344px; padding: 9px 16px 10px 10px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); animation: mx-asks .26s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+@keyframes mx-asks { from { opacity: 0; translate: 40px 0; } }
 [data-busy] :is(.mx-asked, .ty-offer) { pointer-events: none; } /* answered: it only stands there until what comes of it does */
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx :is(.mx-unit, .mx-other) > .t-chosen { right: 5px; top: 5px; } /* the question lies over the edge */
 .mx-count { display: inline-flex; gap: 5px; margin-left: 10px; vertical-align: -.05em; } .mx-count i { width: .72em; height: .72em; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--t-aim); } .mx-count i[data-got] { background: var(--t-aim); }
-@media (min-width: 701px) { .mx-asked:not(.mx-ends, [data-kind=mulligan]) > div { display: flex; align-items: center; gap: 4px 16px; } .mx-asked:not([data-kind=mulligan]) .mx-answers { margin-top: 0; } }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
-@media (min-width: 701px) { .mx-ends { left: calc(100% - 210px); } }
-.mx-ends { flex-direction: column; width: max-content; padding: 14px 16px; } .mx-ends .mx-face { width: min(230px, 30cqh); } .mx-ends .mx-answers { flex-wrap: nowrap; margin: 0; }
-.mx-ends:has(.mx-seen) { left: auto; right: 14px; transform: none; } .mx-seen { display: flex; gap: 16px; } .mx-seen > div { display: grid; justify-items: center; gap: 8px; }
+.mx-ends { flex-direction: column; width: max-content; max-width: none; padding: 14px 16px; } .mx-ends .mx-face { width: min(230px, 30cqh); } .mx-ends .mx-answers { flex-wrap: nowrap; margin: 0; }
+.mx-seen { display: flex; gap: 16px; } .mx-seen > div { display: grid; justify-items: center; gap: 8px; }
 .mx-comes-to { padding: 1px 12px; border-radius: 99px; background: var(--mx-ink); color: #fff; font-size: 15px; } .mx-comes-to[data-at='1'] { background: #6b6a63; } .mx-comes-to[data-at='-1'] { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentcolor; }
 .mx-seen .t-button { width: 100%; min-height: 44px; font-size: 18px; background: #ece7da; color: var(--mx-ink); } .mx-ends:has(.mx-seen) > .mx-answers { width: 100%; } .mx-ends:has(.mx-seen) > .mx-answers .t-button { flex: 1; }
 .t-choice-one .mx-face { width: 158px; }
@@ -314,12 +313,12 @@
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
-  .mx-asked { width: max-content; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx .mx-asked:not([data-kind=mulligan]) { translate: none; bottom: 88px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
+  .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); } @keyframes mx-asks { from { opacity: 0; translate: 0 18px; } } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
   .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { font-size: 14px; line-height: 17px; }
   .mx-again { --w: 50px; --room: 190px; bottom: 60px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
-  .mx-ends:has(.mx-seen) { right: 50%; transform: translateX(50%); padding: 10px 12px; gap: 8px; } .mx-seen { gap: 12px; } .mx-ends .mx-seen .mx-face { width: 158px; } .mx-seen .t-button { font-size: 16px; padding: 0 6px; }
+  .mx-ends:has(.mx-seen) { padding: 10px 12px; gap: 8px; } .mx-seen { gap: 12px; } .mx-ends .mx-seen .mx-face { width: 158px; } .mx-seen .t-button { font-size: 16px; padding: 0 6px; }
 }
 
 /* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */

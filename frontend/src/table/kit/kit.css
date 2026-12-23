@@ -159,12 +159,12 @@
 .t-whole { white-space: nowrap; }
 .t-read-words p { margin: 0; white-space: pre-line; }
 .t-read-name { font: 700 20px/1.08 var(--t-display); }
-.t-read-line { margin-top: -4px; font-size: 14px; opacity: .72; }
+.t-read-line { margin-top: -4px; font-size: 16px; opacity: .72; }
 .t-read-why { color: var(--t-bad); font-weight: 700; } .t-read-why[data-again] { animation: t-no .34s; }
-.t-read-terms { display: grid; gap: 4px; margin: 0; font-size: 14px; line-height: 1.26; opacity: .86; }
+.t-read-terms { display: grid; gap: 4px; margin: 0; font-size: 16px; line-height: 1.26; opacity: .86; }
 .t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
-.t-read-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
-.t-read-wiki { font-size: 14.5px; color: inherit; }
+.t-read-flavour { font-style: italic; opacity: .72; font-size: 16px; }
+.t-read-wiki { font-size: 16px; color: inherit; }
 .t-read .t-close { position: absolute; z-index: 1; top: 4px; right: 4px; color: inherit; }
 .t-read[data-pinned] .t-read-name { padding-inline-end: 26px; }
 /* The place it came up from: seen no more, but all of what stands there is still the card. */
@@ -174,28 +174,12 @@
 @keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }
 
-/* ---- a card held up to be read, in the games that do not do it themselves yet */
-.t-inspect-shade { z-index: 69; }
-.t-inspect { position: fixed; z-index: 70; display: flex; gap: 0; width: max-content; max-width: min(620px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; border-radius: 14px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 18px 60px rgb(0 0 0 / .45); pointer-events: none !important; animation: t-in .12s; }
-.t-inspect[data-pinned] { pointer-events: auto !important; }
-.t-inspect-face { flex: none; width: 290px; padding: 10px; }
-.t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
-.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
-.t-inspect-name { font: 700 21px/1.1 var(--t-display); }
-.t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
-.t-inspect-why { color: var(--t-bad); font-weight: 700; }
-.t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
-.t-inspect dt { font-weight: 700; }
-.t-inspect-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
-.t-inspect > .t-close { position: absolute; top: 4px; right: 4px; }
+.t-announce-words { white-space: pre-line; }
 .t-term { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; }
 button.t-term { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 @media (max-width: 700px) {
   .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
-  .t-inspect { flex-direction: column; align-items: center; width: min(330px, calc(100vw - 16px)); }
-  .t-inspect-face { width: 230px; padding-bottom: 0; }
-  .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
   .t-undo small { display: none; }

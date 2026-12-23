@@ -105,6 +105,12 @@ declare global {
   interface HTMLElementEventMap { 't-lands': CustomEvent<Lands>; 't-blow': CustomEvent<Blow> }
 }
 
+/** It moves by the clock that its sound and its numbers go by, and not from whenever the browser has drawn it first: a large card came 0.1 s after its own blow (2026-12-23). */
+export const fromNow = (moves: Animation): Animation => {
+  if (document.timeline?.currentTime) moves.startTime = performance.now();
+  return moves;
+};
+
 /** One thing goes at another: it draws back, drives, stays a moment where the two touch, and goes home; the other is knocked
  * away along the blow. Both have the way of it as `--blow-x` and `--blow-y`, its weight as `--blow-heavy`, and
  * `data-striking` and, from the contact on, `data-struck`. `t-blow` is sent at the contact. For a game to call, too. `has`: how long the beat lasts. */
@@ -114,8 +120,8 @@ export function strike(source: HTMLElement, target: HTMLElement, { by, at, heavy
   const a = centre(from), b = centre(to), far = Math.hypot(b.x - a.x, b.y - a.y) || 1, dx = (b.x - a.x) / far, dy = (b.y - a.y) / far, goes = reach(from, to);
   for (const el of [source, target]) for (const [name, v] of [['x', dx], ['y', dy], ['heavy', heavy]] as const) el.style.setProperty(`--blow-${name}`, v.toFixed(3));
   source.dataset.striking = '';
-  source.animate(strikes(goes.x, goes.y, heavy, swing).map((frame) => ({ ...frame, zIndex: 45 })), { duration: swing.ms, composite: 'add' });
-  target.animate(recoils(dx, dy, heavy), { duration: RECOILS_MS, delay: swing.lands, composite: 'add' });
+  fromNow(source.animate(strikes(goes.x, goes.y, heavy, swing).map((frame) => ({ ...frame, zIndex: 45 })), { duration: swing.ms, composite: 'add' }));
+  fromNow(target.animate(recoils(dx, dy, heavy), { duration: RECOILS_MS, delay: swing.lands, composite: 'add' }));
   setTimeout(() => {
     target.dataset.struck = '';
     const half = { x: (a.x + goes.x + b.x) / 2, y: (a.y + goes.y + b.y) / 2 };

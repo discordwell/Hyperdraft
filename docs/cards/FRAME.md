@@ -16,7 +16,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   Picture, DeckFace, DoorTop,                 // the door: its picture, a deck's face card, something above the decks
   Art,                                        // a card's picture in the wiki, for a game that draws its own (its `art` is "cat:tabitha")
   Run, after,                                 // a page over several matches (`/draft/<id>/run/<run>`), and where a match of one leads back to
-  terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
+  terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, now, line, flavour, terms }), says: (card, where) => ['name'], wiki: true,   // see The card under the pointer
   spoken: { Bed: 'You wake in it.' },   // only where a card's text is not to be read for `terms`: keywords that are everyday verbs ("it burns the first thing")
   signs: (text) => withSigns(text),           // how "{2}{W}" in a text or a cost is drawn in the wiki
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
@@ -53,11 +53,29 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
 
+## The card under the pointer
+
+`kit/Inspect.tsx` does it for every game, under 100 ms, and a finger that rests on a card gets the same. One picture, never two:
+
+- **A card of the hand** comes up itself: your `Face` at `large`, standing on the window's lower edge, its neighbours aside (`makesWay` in `kit/read.ts`). It can be taken from there.
+- **A thing on the table** stays as it is. Beside it, never over it, stands what cannot be seen on it. One smaller than about 84 px is held up with its picture, unless its words are printed on its face and would be too small there.
+- **One of several to choose from** (`data-look` on its element, or anything in a `Choice`, a pack, an open pile) stays where it lies, and what is told stands at its foot or head and covers none of the others.
+
+What is told is on a strip of your game's own stuff, in `games/<id>/read.css`: `.t-read-words` is the strip, with `-name`, `-line`, `-why` (it cannot be played), `-text`, `-terms`, `-flavour` in it; `.t-read[data-up]` has the card over it, `[data-side]` says where it stands, `[data-pinned]` that it is held open. `--t-read-w` is how wide a card of the hand comes up, `--t-read-words` how wide the strip may be, `--t-read-small` the picture of a small thing. At a desk no letter under 16 px.
+
+What the module says:
+
+- `about(card, id, board)`: `text` (what is printed), `now` (what is on it now), `line` (its kind), `terms` (words it has that its text does not say), `made` (what it is made of, drawn by you).
+- `says(card, where)`: what the face says already in the `hand`, in a `row`, on the `table`: any of "name", "line", "text". That is not told again.
+- `plain`: words of `terms` that the first two pages explain and the table shows. They are told only when somebody touches them in a card held open.
+
+On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
+
 ## What moves by itself
 
 Every `Thing`, and every card of a `<Hand>`, has this without asking; a game that draws its own hand has it too, as soon as its cards are `Thing`s.
 
-- **A card in the hand** rises under the pointer and its neighbours make room. Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
+- **A card in the hand** comes up large under the pointer and its neighbours make room (see The card under the pointer). Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
 - **Let go**: over its place it goes down there; not played it goes home, refused it shakes its head first. The thing itself has `data-carried` as long as it is with the pointer.
 - **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
 - **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
