@@ -12,6 +12,7 @@ import { fight } from "../content/keys.ts";
 import { boards } from "../deals/index.ts";
 import { ENCORE, HOLD_TIMES, NO_SKIN, NO_TIMES, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, TEN_BETTER, godsMayShow } from "../mechanics/line/boards.ts";
 import { cardLineOf, lineHeld } from "../mechanics/line/data.ts";
+import { numberWord } from "../mechanics/line/words.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { LineView } from "../mechanics/types.ts";
 import { endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
@@ -22,6 +23,29 @@ const BOARDS = boards(game.content);
 const under = (id: string): Game => gameForRun(game, { tuning: `deal-${id}` });
 const RAIL = "a1-first-boots";
 const LINE_CARDS = ["kickflip", "kickflip", "kickflip", "fifty_fifty", "ollie", "stomp", "tail_grab"];
+
+/** What the run's map says of its stops of this kind. */
+const stopSays = (g: Game, kind: string): string[] => {
+  const s = newRun(g, { seed: seed(40), difficulty: "hard" });
+  return [...new Set((observe(g, s).run.map?.stops ?? []).filter((x) => x.kind === kind).map((x) => x.says as string))];
+};
+/** A run walked to its end or `steps` in, every fight's foes at 1 health and every page answered by the seed: the state after each step. */
+function* walked(g: Game, n: number, steps = 900): Generator<GameState> {
+  let s = newRun(g, { seed: seed(n), difficulty: "hard" });
+  for (let i = 0, r = n * 7919; i < steps && s.screen.screen !== "over"; i++) {
+    r = (r * 1103515245 + 12345) & 0x7fffffff;
+    if (s.screen.screen === "encounter") {
+      s = structuredClone(s);
+      s.run.hp = s.run.maxHp;
+      for (const e of read(g, s).enc.enemies) Object.assign(e, { hp: 1, block: 0 });
+    }
+    const legal = legalActions(g, s);
+    const fighting = s.screen.screen === "encounter" ? (legal.find((l) => l.action.t === "play") ?? legal.find((l) => (l.key as string).startsWith("endTurn:land"))) : undefined;
+    const done = step(g, s, (fighting ?? legal[r % legal.length]!).action);
+    if (!done.ok) throw new Error(JSON.stringify(done.rejected));
+    yield (s = done.state);
+  }
+}
 
 /** A fight on a board with this hand, against one foe; more energy than it can spend. */
 function table(g: Game, hand: readonly string[], opts: Parameters<typeof fightOf>[3] = {}): GameState {
@@ -44,6 +68,19 @@ describe("the boards", () => {
     const src = readdirSync(join(ROOT, "mechanics"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(join(ROOT, "mechanics", f), "utf8")).join("\n");
     const asked = [...src.matchAll(/playsDeal\([^"()]*"([^"]*)"\)/g)].map((m) => m[1]!);
     expect(asked.filter((id) => !(id in BOARDS))).toEqual([]);
+  });
+
+  it("each says the number its rule plays", () => {
+    const says = Object.fromEntries(dealsOf(game).map((d) => [d.id, d.face]));
+    const by = (n: number): string => ({ 2: "double", 3: "triples" })[n] ?? "";
+    expect(says).toMatchObject({
+      "hold-it": expect.stringContaining(by(HOLD_TIMES)),
+      no: expect.stringContaining(by(NO_TIMES)),
+      encore: expect.stringContaining(by(ENCORE.times)),
+      "all-the-skin": expect.stringContaining(`costs ${numberWord(SKIN_COSTS)},`),
+      "the-same-ten": expect.stringContaining(`gets ${TEN_BETTER} better`),
+      "one-trick-pony": expect.stringContaining(`${numberWord(PONY_TIMES)} times`),
+    });
   });
 
   it.each(dealsOf(game))("$name starts a run that names it, and an earlier build's save of it goes on", (deal) => {
@@ -98,6 +135,8 @@ describe("No.", () => {
     expect(lineIn(g, landed).trickPoints).toBe(flip!.points[0] * NO_TIMES);
     expect(lineIn(g, landed).plainPoints).toBe(ollie!.points[0] * NO_TIMES);
     expect(lineHeld(g, flip!, 0, { relics: [], spot: null, notches: {} }).d.points[0]).toBe(flip!.points[0] * NO_TIMES);
+    const says = (id: string): string => (observe(g, s).screen as { readonly hand: readonly { readonly card: string; readonly text: string }[] }).hand.find((c) => c.card === id)!.text;
+    expect([says("kickflip"), says("ollie")]).toEqual([expect.stringContaining(`+${lineIn(g, landed).trickPoints} to the line`), expect.stringContaining(`+${lineIn(g, landed).plainPoints} to the line`)]);
     expect(view(g, s).board).toMatchObject({ on: "no", refused: null });
   });
 
@@ -190,6 +229,7 @@ describe("All the Skin You've Got", () => {
     const heals = [...Object.values(cards), ...Object.values(relics)].filter((x) => /\bheals?\b|most health|get \d+ health/i.test(JSON.stringify(x))).map((x) => x.id as string);
     expect(heals.filter((id) => !left.has(id))).toEqual([]);
     expect([godsMayShow(g, "regrowth"), godsMayShow(game, "regrowth")]).toEqual([false, true]);
+    expect([stopSays(g, "rest"), stopSays(game, "rest")]).toEqual([["make 1 card better"], [expect.stringContaining("heal 21")]]);
   });
 });
 
@@ -270,5 +310,13 @@ describe("The Same Ten", () => {
   it("offers no card, sells none and takes none out", () => {
     expect(rewardCards(g)).toEqual([]);
     expect(g.content.economy.fence.removal).toBe("none");
+  });
+
+  it("keeps the deck it started with to the end of a run, and no stop says otherwise", () => {
+    const size = (s: GameState): number => Object.values(s.run.deck).filter((c) => c.lifetime === "run").length;
+    const acts = new Set<number>();
+    for (const n of [1, 2, 3]) for (const s of walked(g, n)) (acts.add(s.run.act), expect(size(s)).toBe(11));
+    expect([...acts]).toEqual([1, 2, 3, 4]);
+    expect([stopSays(g, "stash"), stopSays(g, "shop")]).toEqual([["one of 2: 2 cards made better or 120 coin"], ["spend coin on parts"]]);
   });
 });

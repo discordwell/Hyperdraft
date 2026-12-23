@@ -669,9 +669,12 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
   return listed.filter((c) => drawn.has(c));
 }
 
+/** Whether a prize stop of this game ever gives this: a card where it offers any, and work on the deck where a deck changes (`Economy.deck`). */
+export const everGiven = (game: Game, t: PrizeThing): boolean => (t.gives === "card" ? rewardCards(game).length > 0 : t.gives !== "deck" || t.does === "upgrade" || game.content.economy.deck !== "stays");
+
 /** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck or could be spent nowhere, its card dealt. */
 function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choice: "thing" }>): ThingOffer[] {
-  const useful = roll.of.filter((t) => (t.gives === "deck" ? workable(game, run, t.does).length > 0 : t.gives !== "gold" || shopAhead(game, run)));
+  const useful = roll.of.filter((t) => everGiven(game, t) && (t.gives === "deck" ? workable(game, run, t.does).length > 0 : t.gives !== "gold" || shopAhead(game, run)));
   const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
   return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
     const thing = useful.find((t) => name(t) === n)!;

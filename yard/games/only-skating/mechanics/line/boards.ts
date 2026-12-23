@@ -74,7 +74,7 @@ export const encoreTimes = (game: Game, s: LineState): number => (isEncore(game)
 // ---- All the Skin You've Got: every trick costs her health, and nothing gives it back ------------------------------------------------
 
 /** What a trick costs as it is played. One that happens again costs no more. */
-export const SKIN_COSTS = 4;
+export const SKIN_COSTS = 3;
 /** Why a trick that would take the last of it is not played. */
 export const NO_SKIN = "That's all the skin you've got.";
 export const isSkin = (game: Game): boolean => playsDeal(game, "all-the-skin");

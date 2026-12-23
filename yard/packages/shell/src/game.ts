@@ -388,7 +388,7 @@ export type DealDress = {
      */
     readonly closed?: string;
   };
-  /** The widest one lies on a page, in design px; 300 where the game does not say. */
+  /** The widest one lies on a page, in design px, and the way on with none is drawn as one of them; 300, and none of it, where the game does not say. */
   readonly widest?: number;
   /** What the game remembers of the runs won with one, for its mark on the wall; null, or left out, and the shell says how often. */
   readonly told?: (mark: DealMark) => string | null;

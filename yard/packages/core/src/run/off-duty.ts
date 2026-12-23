@@ -69,7 +69,8 @@ export const practisable = (def: CardDef): boolean => def.type !== "junk" && def
 export function workable(game: Game, run: RunState, does: DeckWork, of?: readonly CardUid[]): CardInstance[] {
   if (of !== undefined) return workable(game, run, does).filter((c) => of.includes(c.uid));
   if (does === "remove") return removable(game, run);
-  return does === "copy" ? deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk") : upgradable(game, run);
+  if (does === "upgrade") return upgradable(game, run);
+  return game.content.economy.deck === "stays" ? [] : deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk");
 }
 
 const WORK_ACTION = { upgrade: "upgrade", remove: "removeCard", copy: "copyCard" } as const satisfies Record<DeckWork, Action["t"]>;

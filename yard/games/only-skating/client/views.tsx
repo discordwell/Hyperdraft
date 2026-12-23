@@ -561,7 +561,13 @@ function Shop(props: Props) {
   const shop = shopOf(m);
   const r = under(props);
   const size = shopCard(r);
-  const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
+  /** A group of a shelf; nothing at all, its word included, where a run is sold none of them (deals/the-same-ten.ts). */
+  const cards = (of: readonly ShelfCard[], look: (name: string) => void, word?: string) =>
+    of.length > 0 && (
+      <ShelfGroup {...(word === undefined ? {} : { word })}>
+        <Offered zone={ZONE.shop} size={size} onLook={look} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
+      </ShelfGroup>
+    );
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />
@@ -574,22 +580,22 @@ function Shop(props: Props) {
           page={(open, look) => (
             <Body region="fence" rect={r} style={{ gap: SHELF.gap }}>
               <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
-              <Shelf>
-                <ShelfGroup>
-                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.offered)} />
-                </ShelfGroup>
-                <ShelfGroup word={SHELF_WORDS.only}>
-                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.only)} />
-                </ShelfGroup>
-              </Shelf>
-              <Shelf>
-                <ShelfGroup word={SHELF_WORDS.fixed}>
-                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.fixed)} />
-                </ShelfGroup>
-                <ShelfGroup>
-                  <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
-                </ShelfGroup>
-              </Shelf>
+              {shop.offered.length + shop.only.length > 0 && (
+                <Shelf>
+                  {cards(shop.offered, look)}
+                  {cards(shop.only, look, SHELF_WORDS.only)}
+                </Shelf>
+              )}
+              {(shop.fixed.length > 0 || shop.takesOut) && (
+                <Shelf>
+                  {cards(shop.fixed, look, SHELF_WORDS.fixed)}
+                  {shop.takesOut && (
+                    <ShelfGroup>
+                      <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
+                    </ShelfGroup>
+                  )}
+                </Shelf>
+              )}
               <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
             </Body>
           )}

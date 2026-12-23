@@ -5,7 +5,7 @@ import type { Content, DealFile } from "../../../packages/core/src/index.ts";
 
 export const allTheSkin = (base: Content): DealFile => ({
   name: "All the Skin You've Got",
-  face: "Four hundred health. Every trick costs four, and nothing gives it back.",
+  face: "Four hundred health. Every trick costs three, and nothing gives it back.",
   sets: {
     "economy.maxHp": 400,
     "economy.restHeal": 0,
