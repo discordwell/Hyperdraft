@@ -17,6 +17,8 @@ export type Painted = {
   readonly down?: true;
   /** So high is a picture whose hand is of this size, where this one is higher or lower than that. */
   readonly like?: number;
+  /** Down to here it is her hand, and below it only forearm. */
+  readonly heel?: number;
 };
 /** How high a picture is by which the size of its hand is reckoned. */
 export const highOf = (hand: Painted): number => hand.like ?? hand.h;

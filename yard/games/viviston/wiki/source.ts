@@ -24,9 +24,9 @@ const lastGroup = Object.values(book.groups).find((g) => g.rank === "boss" && g.
 const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroup?.foes[0] === id : besideLast(id);
 export const besideLast = (id: string): boolean => lastGroup !== undefined && lastGroup.foes[0] !== id && lastGroup.foes.includes(id) && Object.values(book.groups).every((g) => g === lastGroup || !g.foes.includes(id));
 
-/** The acts a ship is met in: where its groups stand, or where whoever calls it does. */
+/** The acts a ship is met in: where its groups stand, or where whoever calls it does. A group of no act (0) is on no chart. */
 export function actsOf(id: string): number[] {
-  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.foes.includes(foe)).map((g) => g.act), own = where(id);
+  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.act > 0 && g.foes.includes(foe)).map((g) => g.act), own = where(id);
   return [...new Set(own.length > 0 ? own : calledBy(id).flatMap(where))].sort();
 }
 /** The act its page speaks of: the first it is met in. */
