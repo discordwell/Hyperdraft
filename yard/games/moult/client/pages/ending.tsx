@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type { EndingPanel } from "../../../../packages/core/src/index.ts";
+import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -13,7 +13,7 @@ import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
 import { groundOf } from "../stage/scene.ts";
-import { Cards } from "./deck.tsx";
+import { faceOf } from "../table.tsx";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
 import { beast, painted } from "./figures.tsx";
@@ -27,9 +27,6 @@ import { Scene, tells } from "./scene.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
-
-/** How high a row of relics is, px. */
-const RELIC = 46;
 
 export function Ending(props: Props) {
   const store = useStore();
@@ -45,11 +42,8 @@ export function Ending(props: Props) {
   if (scene !== undefined) return <Scene box={props.box} shown={scene} at={at} of={told.length} onGo={() => setAt(at + 1)} onSkip={() => setAt(told.length)} />;
   const { last, tally } = moreOf(o);
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
-  const deck = (o?.run.deck ?? []) as unknown as Parameters<typeof Cards>[0]["cards"];
+  const deck = o?.run.deck ?? [];
   const relics = o?.run.relics ?? [];
-  // A few stand beside the count of her cards; more have rows of their own under it, and the cards the rest.
-  const beside = relics.length <= (phone ? 4 : 6), shelf = beside ? 0 : Math.ceil(relics.length / (phone ? 7 : 13)) * RELIC;
-  const kept = <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>;
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
@@ -66,12 +60,9 @@ export function Ending(props: Props) {
         <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
       </nav>
       <section className="m-end-deck">
-        <header>
-          <h2>{deck.length} cards</h2>
-          {beside && kept}
-        </header>
-        {!beside && kept}
-        <Cards cards={deck} box={props.box} zone="ending" least={phone ? 0.5 : 0.62 * u} room={phone ? { w: 396, h: props.box.size.h - 62 - shelf } : { w: 610 * u, h: props.box.size.h - 150 * u - shelf }} />
+        <h2>{deck.length} cards</h2>
+        {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
+        <ul>{pilesOf(deck).map(({ card, n }) => <Named key={`${card.card} ${card.tier}`} card={card} n={n} />)}</ul>
       </section>
     </div>
   );
@@ -112,6 +103,26 @@ const withCard = ({ card }: Blow): string => {
   const name = card === null ? undefined : game.content.cards[card.id]?.name;
   return name === undefined ? "" : `, with ${name}${card!.tier > 0 ? "+" : ""}`;
 };
+
+type Card = Observation["run"]["deck"][number];
+const KINDS = ["attack", "skill", "habit"];
+/** The deck in few rows: the same card once with how many there were of it; blows first, then by what they cost. */
+function pilesOf(deck: readonly Card[]): readonly { readonly card: Card; readonly n: number }[] {
+  const piles = new Map<string, { readonly card: Card; n: number }>();
+  for (const card of deck) {
+    const pile = piles.get(`${card.card} ${card.tier}`);
+    if (pile === undefined) piles.set(`${card.card} ${card.tier}`, { card, n: 1 });
+    else pile.n++;
+  }
+  const kind = (c: Card): number => (KINDS.indexOf(c.type) + KINDS.length + 1) % (KINDS.length + 1);
+  return [...piles.values()].sort((a, b) => kind(a.card) - kind(b.card) || (a.card.cost ?? 9) - (b.card.cost ?? 9) || a.card.name.localeCompare(b.card.name));
+}
+
+/** One of her cards by its name, its cost in the initial of its kind. */
+function Named({ card, n }: { readonly card: Card; readonly n: number }) {
+  const face = faceOf(card), tip = useTipOn({ title: face.title, line: face.text }, face.text);
+  return <li {...tip} data-kind={face.kind}><i>{card.cost ?? ""}</i><span>{face.title}{face.upgraded ? "+" : ""}</span>{n > 1 && <b>×{n}</b>}</li>;
+}
 
 function Kept(props: { readonly id: string; readonly name: string; readonly says: string }) {
   const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: `r:${props.id}` });

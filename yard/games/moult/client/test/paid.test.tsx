@@ -1,5 +1,5 @@
 // The page after a fight names the jar that lay in its litter. It never did: the jar was hers before what she had was
-// counted, and a player found it in the bar (2026-12-23).
+// counted, and a player found it in the bar (2026-12-23). Nor did it say what the won fight had given back of her health.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -22,7 +22,7 @@ vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), sta
 /** Her first fight won with one blow, with these jars on her and the Creel, for which there is a jar in every fight. */
 function won(jars: readonly string[]): GameState {
   const state = newRun(game, { seed: seed(2), difficulty: "regular", relics: ["creel"], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
-  Object.assign(state.run, { favors: jars });
+  Object.assign(state.run, { favors: jars, hp: 40 });
   startEncounter({ game, state, log: createLog(false) }, { caseId: "a1_watchman" as CaseId, soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   state.screen.enc.enemies[0]!.hp = 1;
@@ -40,4 +40,5 @@ it.each([0, 1, 2])("with %i jars on her", (n) => {
   if (!box.ok) throw new Error("no box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: box.box })));
   expect(page).toContain(`And a jar: ${game.content.favors![found]!.name}`);
+  expect(page).toContain(`Healed ${game.content.economy.healAfterCase.regular}`);
 });

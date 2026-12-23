@@ -103,10 +103,12 @@ type Doing =
   | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "ground" | "rolls" | "back" | "grows" | "again"; readonly far?: number; readonly high?: number }
   | { readonly is: "fall"; readonly t: number; readonly from: Sample }
   | { readonly is: "leave"; readonly t: number; readonly ms: number; readonly to?: number; readonly how?: "walks" }
-  /** Thrown over on its back, off what it ran into, and home. */
+  /** What `by` has climbed out of and is now `as`: it stands there till it is set aside, and is then one of the row. */
+  | { readonly is: "left"; readonly t: number; readonly by: FigureId; readonly as: string }
   /** A shell he has fallen out of: it stands there empty, and leans; and then it comes down, `far` before where it stood. */
   | { readonly is: "leans"; readonly t: number; readonly from: Sample }
   | { readonly is: "comes"; readonly t: number; readonly blow: Blow; readonly far: number }
+  /** Thrown over on its back, off what it ran into, and home. */
   | { readonly is: "over"; readonly t: number; readonly ms: number; readonly from: Sample }
   | { readonly is: "turn"; readonly t: number; readonly ms: number };
 
@@ -215,6 +217,8 @@ const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.57, "hero/jab":
 /** The painted picture; of a foe that is not painted at all, the outline. */
 const picOf = (key: string) => PICTURES[key] ?? (key.startsWith("foe/") && PICTURES[`${key.slice(0, key.lastIndexOf("/"))}/rest`] !== undefined ? undefined : outlineOf(key));
 const has = (key: string): boolean => picOf(key) !== undefined;
+/** Whom one leaves standing that climbs out a size larger, where that is painted. */
+const emptyOf = (foe: string): string | null => { const left = foe.replace(/_(\d)$/, "_empty_$1"); return left !== foe && has(`foe/${left.replaceAll("_", "-")}/rest`) ? left : null; };
 /** Where a foe's pictures are. Loy in the shell of a boss has that boss's own. */
 const dirOf = (foe: string): string => {
   // What she left him he wears as he wore her old one.
@@ -310,7 +314,7 @@ export class Company {
       if (!playing || was === undefined) this.adopt(a, f, now, was === undefined);
     }
     // Who the scene has no more went down (and lies there), or was never told of: it is not there.
-    for (const a of this.actors.values()) if (!here.has(a.who) && !a.fallen && a.doing?.is !== "leave" && !leaning(a) && !playing) a.gone = true;
+    for (const a of this.actors.values()) if (!here.has(a.who) && !a.fallen && a.doing?.is !== "leave" && !leaning(a) && !playing && !(a.doing?.is === "left" && this.actors.get(a.doing.by)?.foe === a.doing.as)) a.gone = true;
     if (!playing) this.leftStanding();
   }
   /** The empty shell stands there as long as it has still to come down, and no longer; on a page opened after it broke too. */
@@ -368,12 +372,17 @@ export class Company {
     this.numbers = [];
   }
 
+  /** One that somebody has just climbed out of comes from there, not from the edge. */
+  private leftBy(foe: string, x: number): { readonly far?: number } {
+    const h = [...this.actors.values()].find((a) => a.doing?.is === "left" && a.foe === foe && !a.gone);
+    return h === undefined ? {} : { far: h.x - x };
+  }
   private enter(f: StageFigure, now: number, k: number): Actor {
     const foe = f.art.startsWith("enemy/") ? f.art.slice(6) : "";
     const a: Actor = {
       who: f.id, kind: f.id === HERO ? "hero" : "foe", foe, beast: foe === "" ? null : beastOf(foe),
       x: f.feet.x, y: f.feet.y, tall: f.height, face: f.faces === "right" ? 1 : -1,
-      doing: this.still ? null : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side" },
+      doing: this.still ? null : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side", ...this.leftBy(foe, f.feet.x) },
       knocks: [], swells: [], pose: "", put: null, next: 0, stands: 0, kin: f.mood?.["kin"] ?? 0, fallen: false, gone: false, leaves: Number.POSITIVE_INFINITY, rank: f.weight, slid: { from: 0, t: Number.NEGATIVE_INFINITY }, lit: Number.NEGATIVE_INFINITY, shut: false, cracked: false, numb: false, leaking: false, seed: seedOf(f.id + foe),
     };
     this.actors.set(f.id, a);
@@ -459,7 +468,7 @@ export class Company {
       case "status": return b.delta > 0 ? this.status(b.who, b.glyph, t) : undefined;
       case "arrive": {
         const a = this.actors.get(b.who);
-        if (a !== undefined && !this.still) a.doing = { is: "enter", t, ms: Math.max(ENTER_MS, dur), how: a.foe === "grub" ? "ground" : "side" };
+        if (a !== undefined && !this.still) a.doing = { is: "enter", t, ms: Math.max(ENTER_MS, dur), how: a.foe === "grub" ? "ground" : "side", ...this.leftBy(a.foe, a.x) };
         return;
       }
       case "defeat": {
@@ -523,8 +532,12 @@ export class Company {
     }
     if (tallOf(foe) > tallOf(a.foe)) {
       // One that stands up larger out of what it was.
-      const less = tallOf(a.foe) / tallOf(foe);
-      this.burst({ kind: "chips", t, x: a.x, y: a.y - was * 0.6, dir: 1, force: 0.9, size: was, of: pic, floor: a.y, n: 10, big: true });
+      const less = tallOf(a.foe) / tallOf(foe), left = emptyOf(a.foe);
+      if (left !== null) {
+        // It stays on its feet with nobody in it, before her, till it is set aside to its own place.
+        const h = this.husk(a);
+        Object.assign(h, { foe: left, beast: beastOf(left), doing: { is: "left", t, by: a.who, as: foe } });
+      } else this.burst({ kind: "chips", t, x: a.x, y: a.y - was * 0.6, dir: 1, force: 0.9, size: was, of: pic, floor: a.y, n: 10, big: true });
       this.changes(a, foe);
       if (!this.still) a.doing = { is: "enter", t, ms: 760, how: "grows", far: less };
       return this.feel(t + 380, 6, 0.01, 0, a.x, a.y);
@@ -1041,7 +1054,7 @@ export class Company {
         const k = part(u, 0, d.ms);
         return { ...stay, gx: (d.to ?? 900) * ease.in(k), smear: 40 * k };
       }
-      case "turn": return stay;
+      case "turn": case "left": return stay;
       case "leans": {
         // Off its balance, toward her, and it creaks.
         const k = part(u, 0, 700);
@@ -1187,7 +1200,9 @@ export class Company {
     const over = [...this.actors.values()].filter((a) => a.doing?.is === "comes" && t >= a.doing.t + a.doing.blow.wind && t < a.doing.t + lead(a.doing.blow) + 520 + SCRAPES_MS[2] && !a.gone);
     const up = [...[...this.actors.values()].filter((a) => a.doing?.is === "leave" && !a.fallen && !a.gone && t < a.doing.t + a.doing.ms), ...seq.filter((a) => !a.fallen && a.kind === "foe" && a.doing?.is !== "leave" && !(a.doing?.is === "enter" && t < a.doing.t))];
     const active = this.last?.who ?? null;
-    up.sort((p, q) => (p.who === active ? 1 : 0) - (q.who === active ? 1 : 0));
+    // Who strikes is before the others, and what is set aside before whoever climbed out of it.
+    const before = (a: Actor): number => (a.doing?.is === "enter" && a.doing.how === "side" && a.doing.far !== undefined ? 2 : a.who === active ? 1 : 0);
+    up.sort((p, q) => before(p) - before(q));
     for (const a of down) looks.push(this.look(a, t));
     const front = active === HERO || this.last === null;
     if (hero !== undefined && !hero.gone) {
@@ -1203,6 +1218,7 @@ export class Company {
       if (!front) for (const a of up) looks.push(this.look(a, t));
     } else for (const a of up) looks.push(this.look(a, t));
     for (const a of over) looks.push(this.look(a, t));
+    for (const h of this.actors.values()) if (h.doing?.is === "left" && !h.gone && !seq.some((a) => a.foe === h.foe && !(a.doing?.is === "enter" && t < a.doing.t))) looks.push(this.look(h, t));
     return { looks, shove: this.shoved(t, clock), bursts: this.bursts, numbers: this.numbers.filter((n) => clock >= n.t && clock < n.t + STANDS_MS), t };
   }
 
@@ -1428,6 +1444,7 @@ export class Company {
         if (t < a.leaves + SINKS_MS) return true;
         a.gone = true;
       }
+      if (d?.is === "left") continue;
       if (d?.is === "leans") { if (t < d.t + 700) return true; continue; }
       if (d?.is === "comes") { if (t < d.t + lead(d.blow) + 520 + SCRAPES_MS[2]) return true; a.gone = true; continue; }
       if (d !== null && !(d.is === "fall" && t > d.t + a.beast!.falls.ms + 800)) {

@@ -9,6 +9,8 @@ import type { Fight } from "./moult.ts";
 
 /** One hit on a foe, its Shell counted, and the card it was struck with, if it was a card. */
 export type Blow = { readonly n: number; readonly card: { readonly id: CardId; readonly tier: number } | null };
+/** Her purse, how many jars, and her health; a run begun before 2026-12-23 kept no health here. */
+type Had = { readonly gold: number; readonly jars: number; readonly hp?: number };
 export type Tally = {
   readonly fights: number; readonly turns: number; readonly moults: number; readonly might: number; readonly blow: Blow;
   /** The cast that was hers as the last fight ended: one that stood, one that lay there, or none. */
@@ -16,9 +18,9 @@ export type Tally = {
   /** Whose blow she died of, and the move it was. */
   readonly by?: { readonly foe: string; readonly move: string | null };
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
-  readonly had?: { readonly gold: number; readonly jars: number; readonly stop: string | null };
+  readonly had?: Had & { readonly stop: string | null };
 };
-type InFight = { might: number; blow: Blow; by?: Tally["by"]; had?: { readonly gold: number; readonly jars: number }; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number> };
+type InFight = { might: number; blow: Blow; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number> };
 const NO_BLOW: Blow = { n: 0, card: null };
 const NONE: Tally = { fights: 0, turns: 0, moults: 0, might: 0, blow: NO_BLOW, cast: null };
 
@@ -47,6 +49,7 @@ export function withTally(inner: Mechanic): Mechanic {
     const c = uid === null ? undefined : es.run.deck[uid as never];
     return c === undefined ? null : { id: c.card, tier: c.tier };
   };
+  const has = (es: EncSim): Had => ({ gold: es.run.gold, jars: favorsOf(es.run).length, hp: es.run.hp });
   return {
     ...inner,
     init: (es, run) => of(inner.init!(es, run)) as unknown as Json,
@@ -79,7 +82,7 @@ export function withTally(inner: Mechanic): Mechanic {
     cleared: {
       most: inner.cleared!.most,
       say: (es, s, heard) => {
-        of(s).tally.had ??= { gold: es.run.gold, jars: favorsOf(es.run).length };
+        of(s).tally.had ??= has(es);
         inner.cleared!.say(es, s, heard);
       },
     },
@@ -90,7 +93,7 @@ export function withTally(inner: Mechanic): Mechanic {
         const next = (inner.run!.close!(es, s, r) ?? r) as { readonly tally?: Tally };
         if (next.tally === undefined || s === null) return next as Json;
         const { tally: was } = next, { tally: now, moults, cast, stand } = of(s);
-        const had = { ...(now.had ?? { gold: es.run.gold, jars: favorsOf(es.run).length }), stop: es.run.map?.at ?? null };
+        const had = { ...(now.had ?? has(es)), stop: es.run.map?.at ?? null };
         return {
           ...next,
           tally: {

@@ -18,7 +18,7 @@ import type { Shape } from "../engine.tsx";
 type Jar = JarOnShelf & { readonly sold: boolean };
 /** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what. */
 export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null } | null };
-export type Paid = { readonly gold: number; readonly jars: readonly string[] };
+export type Paid = { readonly gold: number; readonly jars: readonly string[]; /** The health a won fight gave back. */ readonly healed: number };
 export type More = {
   readonly jars: readonly Jar[];
   /** None in a fight: there they are on her already. */
@@ -26,7 +26,7 @@ export type More = {
   /** Null for a run begun before the rules kept one: nobody knows then, and the page leaves its numbers out. */
   readonly tally: Tally | null;
   readonly last: Last | null;
-  /** What the fight at this stop paid beside its choice, while the choice is on the page: gold, and the jars left in its litter, by id. */
+  /** What the fight at this stop paid beside its choice, while the choice is on the page: gold, the jars left in its litter, by id, and health. */
   readonly paid: Paid | null;
   /** The last fight, by its id, while the page after it is open: it stands on the same ground. */
   readonly fought: string | null;
@@ -58,7 +58,7 @@ function lastOf(run: RunState): Last | null {
 
 function paidBy(run: RunState): Paid | null {
   const had = tallyOf(run)?.had;
-  return had === undefined || had.stop !== (run.map?.at ?? null) ? null : { gold: run.gold - had.gold, jars: favorsOf(run).slice(had.jars) };
+  return had === undefined || had.stop !== (run.map?.at ?? null) ? null : { gold: run.gold - had.gold, jars: favorsOf(run).slice(had.jars), healed: Math.max(0, run.hp - (had.hp ?? run.hp)) };
 }
 
 export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
