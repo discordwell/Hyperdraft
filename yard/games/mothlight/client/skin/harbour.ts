@@ -1,4 +1,4 @@
-/** The shell's way to the rules and the plan, at the corner of a page with no run bar: on the title from its first frame. */
+/** The shell's way to the rules and the plan, at the corner of a page with no quay: on the title from its first frame. */
 export const cornerStyle = `.left-corner { display: flex; gap: 8px; }
 :is([data-region="page-rules"], .left-corner) button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(7, 13, 34, 0.5); border-color: rgba(214, 236, 246, 0.3); }
 :is([data-region="page-rules"], .left-corner) button::first-letter { text-transform: uppercase; }
