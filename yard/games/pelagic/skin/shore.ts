@@ -160,7 +160,7 @@ export function bank(act: Act, w: number, h: number, open: boolean): string {
   const [top,foot] = loose[act], b = bed[act]
   const art = inked(act,() => gradient('bank-sands',[top,foot]) + path(land,'url(#bank-sands)',outline[act],2.6)
     + `<clipPath id="bank-land"><path d="${land}"/></clipPath><g clip-path="url(#bank-land)">${ripples(r,w,h,b.heap,b.lit,round(w/70))}</g>`
-    + put(w-run*.92,h*.8,pebble(act === 'blue' ? '#6f8078' : act === 'sparks' ? '#6b5a7a' : '#8b7d96','#cfd3c6'),-12,.55*k)
-    + (act === 'sparks' ? put(w-run*.6,h*.82,cups('#a06f9d','#f0c6de'),4,.7*k) : act === 'bottom' ? put(w-run*.6,h*.84,scallop('#e9dde6','#b49bb4'),20,.6*k) : put(w-run*.62,h*.8,weed(r,3,190,['#3f7d5a','#6b8f3a','#2f6650']),0,.8*k)))
+    + put(w-run*.74,h*.82,pebble(act === 'blue' ? '#6f8078' : act === 'sparks' ? '#6b5a7a' : '#8b7d96','#cfd3c6'),-12,.55*k)
+    + (act === 'sparks' ? put(w-run*.46,h*.86,cups('#a06f9d','#f0c6de'),4,.7*k) : act === 'bottom' ? put(w-run*.46,h*.88,scallop('#e9dde6','#b49bb4'),20,.6*k) : put(w-run*.46,h*.86,weed(r,3,190,['#3f7d5a','#6b8f3a','#2f6650']),0,.8*k)))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" stroke-linejoin="round" aria-hidden="true" style="display:block;overflow:visible">${art}</svg>`
 }

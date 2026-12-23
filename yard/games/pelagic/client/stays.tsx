@@ -102,7 +102,7 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
             </span>
           </span>
         </span>
-        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: lay.name, marginTop: phone ? 2 : 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
+        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: Math.min(lay.name, every / 7), marginTop: phone ? 2 : 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
       </ActionButton>
     </span>
   );
@@ -152,10 +152,12 @@ export function placeOfRow(box: DesignBox, view: string): Place {
     return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
   }
   const x = byHerCards(view).left + (map ? 14 : 34);
-  const every = Math.min(lay.every, Math.floor((w * 0.72 - x - lay.ask) / 4));
+  // Left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
+  const every = Math.min(lay.every, Math.floor(((map ? w * 0.72 : w - 190) - x - lay.ask) / 4));
+  const high = h < 860 ? lay.high - 8 : lay.high;
   const from = map ? 0 : x - 60;
-  const y = h - lay.high + 14;
-  return { bank: { x: from, y: h - lay.high, w: x + lay.ask + 4 * every + 72 - from, h: lay.high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
+  const y = h - high + 14 - (lay.high - high);
+  return { bank: { x: from, y: h - high, w: x + lay.ask + 4 * every + 72 - from, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
 }
 
 /** How much of the page's foot the bank takes, hers or the note's (deck.tsx): on a phone the map ends above it. */
