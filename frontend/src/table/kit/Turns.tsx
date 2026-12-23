@@ -5,9 +5,10 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 import type { GameModule } from '../module';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import type { Board, Who } from '../types';
 import type { Table } from '../useTable';
+import { still } from './motion';
 
 const GOES_MS = 620;
 const OPENING = /^(mulligan|deal|setup)/;
@@ -31,15 +32,15 @@ function useLit(table: Table, game: GameModule): { lit: Who | null; turn: Who | 
 export function Turns() {
   const { table, game } = usePlay();
   const { lit, turn } = useLit(table, game), was = useRef(turn), way = useRef<HTMLElement>(null);
-  const still = table.lookingBack;
+  const back = table.lookingBack;
   useLayoutEffect(() => {
     const from = was.current;
     was.current = turn;
-    if (still || !turn || !from || from === turn || document.querySelector('.t-board [data-own-light]') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (back || !turn || !from || from === turn || document.querySelector('.t-board [data-own-light]') || still()) return;
     // Both ways it leaves one edge and is gathered at the other.
     const [a, b] = turn === 'you' ? ['-70%', '150%'] : ['150%', '-70%'];
     way.current?.animate?.([{ translate: `0 ${a}`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1, offset: 0.7 }, { translate: `0 ${b}`, opacity: 0 }], { duration: GOES_MS, easing: 'cubic-bezier(.45, .05, .35, 1)' });
-  }, [turn, still]);
+  }, [turn, back]);
   return (
     <div className="t-turns" data-lit={lit ?? undefined} aria-hidden>
       <i data-side="foe" /><i data-side="you" /><b ref={way} data-to={turn ?? undefined} />

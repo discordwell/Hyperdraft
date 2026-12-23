@@ -50,7 +50,7 @@ export interface About {
 /** CSS variables of the frame (`table.css` lists them with their defaults), and whatever else the game's own CSS reads. */
 export type Theme = Partial<Record<
   | '--t-ground' | '--t-ink' | '--t-ink-2' | '--t-panel' | '--t-panel-ink' | '--t-line' | '--t-accent' | '--t-accent-ink'
-  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
+  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-turn' | '--t-turn-foe' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
   string
 >> & Record<`--${string}`, string>;
 

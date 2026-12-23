@@ -128,9 +128,16 @@
 .t-menu-ways { display: grid; gap: 8px; }
 
 .t-intro { width: min(680px, 100%); }
-.t-intro-picture { display: grid; place-items: center; height: min(340px, 44vh); overflow: hidden; border-radius: var(--t-radius); background: var(--t-ground); color: var(--t-ink); animation: t-in .3s; }
+.t-intro-picture { display: grid; place-items: center; height: min(340px, 44vh); overflow: hidden; border-radius: var(--t-radius); background: var(--t-ground); color: var(--t-ink); }
+.t-intro-pictures { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; }
+.t-intro-pictures > * { grid-area: 1 / 1; isolation: isolate; }
+.t-intro-pictures > * + *:not([data-ahead]) { animation: t-in .25s; }
+.t-intro-pictures > [data-ahead] { visibility: hidden; }
 .t-intro h2 { font-size: 26px; }
 .t-intro p { font-size: 17px; line-height: 1.5; }
+.t-intro .t-intro-text { display: grid; }
+.t-intro-text > *, .t-intro-text::after { grid-area: 1 / 1; }
+.t-intro-text::after { content: attr(data-room); visibility: hidden; }
 .t-intro .t-intro-term { min-height: 1.5em; font-size: 15px; opacity: .8; }
 .t-intro-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .t-dots { display: flex; gap: 7px; margin-right: auto; }
@@ -245,7 +252,7 @@
   .t-seat-deck { flex: 0 0 82px; }
   .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--t-ground); } /* it takes its own room, so nothing stays under it */
   .t-lesson { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; height: 64px; padding: 0 6px 6px; }
-  .t-lesson > p { align-self: stretch; display: grid; align-items: center; padding: 14px 10px 3px 12px; font-size: 16.5px; line-height: 1.1; text-align: left; }
+  .t-lesson > p { align-self: stretch; align-content: center; padding: 14px 10px 3px 12px; font-size: 16.5px; line-height: 1.1; text-align: left; }
   .t-lesson-steps { position: absolute; z-index: 1; left: 19px; top: 6px; gap: 6px; }
   .t-lesson-steps i { width: 7px; height: 7px; background: color-mix(in srgb, var(--t-panel-ink) 25%, transparent); }
   .t-lesson-steps i[data-is=done] { background: var(--t-panel-ink); }
