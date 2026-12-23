@@ -3,7 +3,7 @@
 //
 // 2026-12-23, as asked: a handcart of wares under a cloth roof, a price tag on each thing, an honesty box with a slot for
 // the gold, and an old stone crusher that takes one card out of the deck for its price. Nobody stands there and nothing on
-// the page speaks: with the words covered it is plain what each thing does. skin/stall.ts paints the two, `stallLayout`
+// the page speaks: with the words covered it is plain what each thing does. A dog lies by the box (stall-life.tsx). skin/stall.ts paints the two, `stallLayout`
 // says where they stand, and the page's wares stand on the painted shelves.
 //
 // 2026-12-22 (BRIEF 5.103; own.md): cards are traded. A card of the pack, dragged onto a ware of the same rarity, pays for
@@ -54,6 +54,7 @@ import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
+import { UnderCart } from "./stall-life.tsx";
 import { faceFor, faceOf, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
@@ -409,7 +410,7 @@ function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<
   const { card, gold } = props.ways;
   const says = gold === 0 ? "A card for a card" : `${card ? "A common card, or a" : "A"} starting card and ${gold} gold`;
   return (
-    <span data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
+    <span data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
       <Glyph name="card" size={18} />
       {gold === 0 && (
         <>
@@ -744,6 +745,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <Slot cart={l.cart} h={props.box.size.h - BAR} />
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
+        <UnderCart cart={l.cart} h={props.box.size.h - BAR} />
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} style={placed(l.first[i]!)}>

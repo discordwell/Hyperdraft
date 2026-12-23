@@ -274,6 +274,17 @@ export const PATCHES = {
     push(s, 0.32, 150, 82, 0.08, 0.7);
   }),
 
+  // The way to a boss's gate (client/turns.ts `GATE`). The street's radio loses its song and is gone; one shove, and her
+  // wheels run out alone on the stone, a joint later each time, until they stand. Then nothing.
+  "gate.quiet": fx(1420, -13, (s) => {
+    band(s, { at: 0, dur: 0.42, freq: [[0, 1900], [0.1, 2700], [0.42, 1500]], q: 1.3, loud: [[0, 0], [0.015, 0.5], [0.12, 0.32], [0.42, 0]], shake: { hz: 43, depth: 0.9 } });
+    band(s, { at: 0, dur: 0.16, freq: [[0, 430], [0.09, 880], [0.16, 520]], q: 0.9, loud: [[0, 0], [0.06, 1], [0.16, 0]], shake: { hz: 60, depth: 0.6 } });
+    push(s, 0.01, 120, 80, 0.07, 0.6);
+    wheels(s, [[0.05, 0], [0.16, 1.15], [0.5, 0.85], [0.9, 0.42], [1.2, 0.1], [1.23, 0]], [0.2, 0.33, 0.49, 0.7, 0.99]);
+    // The trucks give a little as she stands.
+    truck(s, 1.25, s.vary(430, 0.04), 0.07, 0.09);
+  }),
+
   // ---- The four kinds, each a thing of its own: air going round, iron singing, cloth and a breath, wood turning over.
   "trick.spin": fx(470, -13, (s) => whir(s, 0, [0.17, 0.13, 0.1], 1)),
   "trick.grind": fx(460, -14, (s) => {
@@ -674,9 +685,16 @@ export const PATCHES = {
     s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(980, 0.05), q: 1.1, attack: 0.0008, peak: 1 });
     struck(s, { at: 0, f: s.vary(420, 0.03), peak: 0.4, ring: 0.022, modes: DECK, dull: 1.3 });
   }),
-  "ui.no": fx(120, -20, (s) => {
-    for (const t of [0, 0.055]) s.burst({ at: t, dur: 0.026, type: "lowpass", freq: s.vary(620, 0.05), q: 0.9, attack: 0.001, peak: 1 });
-    push(s, 0, 150, 110, 0.05, 0.4);
+  // Not to be had: it rolls off, the wheels lock and drag over the stones, and the tail knocks down again (client/sheet.ts `yard-refused`).
+  "ui.no": fx(270, -19, (s) => {
+    wheels(s, [[0, 0], [0.012, 0.7], [0.055, 0.8], [0.066, 0]]);
+    s.burst({ at: 0.06, dur: 0.02, type: "bandpass", freq: s.vary(1500, 0.05), q: 1.1, attack: 0.0008, peak: 1.1 });
+    band(s, { at: 0.06, dur: 0.145, freq: [[0.06, s.vary(1180, 0.05)], [0.205, 690]], q: 5, loud: [[0.06, 0], [0.068, 2], [0.15, 1.3], [0.205, 0]] });
+    band(s, { at: 0.06, dur: 0.145, freq: [[0.06, 420], [0.205, 260]], q: 1.4, loud: [[0.06, 0], [0.07, 1], [0.205, 0]] });
+    // They catch as they drag, slower and slower.
+    for (const [t, k] of [[0.082, 0.7], [0.102, 0.62], [0.127, 0.5], [0.158, 0.4]] as const) s.burst({ at: t, dur: 0.012, type: "bandpass", freq: s.vary(960, 0.1), q: 1.2, attack: 0.0008, peak: k });
+    ply(s, 0.205, s.vary(330, 0.04), 0.55);
+    push(s, 0.205, 150, 105, 0.05, 0.4);
   }, 2),
   // A page of the zine goes over.
   "page.turn": fx(330, -18, (s) => {

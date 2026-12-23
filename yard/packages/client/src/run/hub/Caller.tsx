@@ -12,7 +12,7 @@ import { CALLER_ART } from "../../shared/assets/hub-art.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
-import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { HisThings } from "../../shared/ui/His.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
@@ -51,7 +51,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
       <div className="caller-room" data-there={there} aria-hidden="true">
         {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
-      <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 5 }} />
+      <HisThings />
       <div className="caller" data-there={there} data-words-at={words}>
         <div className="caller-who">
           {there === undefined && <Face art={by} act={act} className="caller-face" />}

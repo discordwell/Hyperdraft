@@ -267,7 +267,8 @@ function TileGlyph(props: { readonly name: string; readonly size: number; readon
  * the top of the ladder ringed in that metal's ink.
  */
 const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties => ({
-  background: box.on,
+  // Named only where it has one: set to nothing it took the button's own see-through ground away, and the tile was a yellow block.
+  ...(box.on === undefined ? {} : { background: box.on }),
   width: box.w,
   height: box.h,
   boxSizing: "border-box",
@@ -1542,7 +1543,7 @@ export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "va
  */
 export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> }) {
   return (
-    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
+    <span className="display" data-price-tag="" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
       <span>{props.price}</span>
     </span>
