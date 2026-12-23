@@ -456,6 +456,13 @@ export const PATCHES = {
     s.grains({ at: 0.05, span: 0.13, count: 12, dur: [0.006, 0.02], freq: [380, 1300], q: 2.6, db: [-12, -3], type: "bandpass" });
     push(s, 0, 130, 60, 0.1, 0.8);
   }),
+  // Plates of horn rubbed over each other, faster and faster: a Crawler calls.
+  "foe.rattles": fx(620, -10, (s0) => {
+    const s = pressed(s0, 1.5);
+    for (let i = 0, t = 0; t < 0.46; i++, t += Math.max(0.017, 0.034 - i * 0.0011)) knock(s, s.vary(t, 0.02), s.vary(2300 + 34 * i, 0.08), 0.55 * Math.sin(Math.PI * Math.min(1, (t + 0.06) / 0.5)), 0.007, 1.7);
+    s.grains({ at: 0.02, span: 0.42, count: 26, dur: [0.005, 0.014], freq: [1500, 3600], q: 3, db: [-20, -9], type: "bandpass" });
+    band(s, { at: 0.02, dur: 0.46, freq: [[0.02, 420], [0.3, 640], [0.48, 520]], q: 2.2, loud: [[0.02, 0], [0.14, 0.5], [0.36, 0.45], [0.48, 0]], shake: { hz: 31, depth: 0.85 } });
+  }),
   // It gets through to her; and it does not.
   "her.hurt.1": fx(320, -7, (s) => hurts(s, 0.1)),
   "her.hurt.2": fx(480, -5, (s) => hurts(s, 0.5)),

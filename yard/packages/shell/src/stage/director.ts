@@ -256,6 +256,8 @@ const STEPS_IN = 0.14;
 const SHOWN_MS = 380;
 /** One that drew back before it set out (game.ts Beat "attack" `raises`) strikes in the last of its way, ms at Normal. */
 const STRIKES_MS = 90;
+/** When in a move that comes out of the dark (game.ts `OwnMove` `dark`) it comes into the light, and for how long, as shares of the move. */
+const OUT_OF_DARK = { from: 0.25, over: 0.5 } as const;
 /** How far one that draws back on its own spot goes back, as a share of its height, and leans back, and how it leans into its way out. */
 const DRAWS = { back: 0.07, lean: 0.1, into: 0.16 } as const;
 /** How far one whose blow a figure's Block threw off is thrown back (game.ts `StageLook.blocks`), as a share of its height, and leans with it. */
@@ -1286,6 +1288,7 @@ export class Director {
     // Its figure is built as it is first drawn, after this, so the stage cannot say yet that it has the move.
     this.act(r.who, by.pose, t, by.ms, by.at ?? [], [], "goes");
     r.slot.to(t, by.ms, x, ease.out);
+    if (by.dark === true) r.value.set(t, VALUE.waiting).to(t + by.ms * OUT_OF_DARK.from, by.ms * OUT_OF_DARK.over, r.bright, ease.inOut);
     if (r.kind === "fighter") r.pool.set(t, 0).to(t + by.ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 

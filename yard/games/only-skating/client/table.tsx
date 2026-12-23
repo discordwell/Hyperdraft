@@ -46,6 +46,7 @@ import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
+import { REACHES } from "./reaches.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
 import { kerbFalls } from "./kerb.tsx";
@@ -189,10 +190,10 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
-/** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
+/** A figure's reach either side of its feet, as shares of its height: a drawing's (spans.ts, measured as the stage measures it), or what one with a body out of a file has of his (reaches.ts, bodies.ts). */
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
-export const spanOf = (art: string): Reach => whoseBody(art)?.reach ?? SPANS[figureId(art) ?? ""] ?? WIDEST;
+export const spanOf = (art: string): Reach => whoseBody(art)?.reach ?? REACHES[figureId(art) ?? ""] ?? SPANS[figureId(art) ?? ""] ?? WIDEST;
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
@@ -202,9 +203,11 @@ export function crestOf(enemy: string): number {
 export const mayAsk = (enemy: string): boolean => whoseBody(look.figureArt(enemy))?.body === "bailiff";
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
+/** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
+const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
 export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
-  const span = spanOf(look.figureArt(f.enemy));
+  const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */

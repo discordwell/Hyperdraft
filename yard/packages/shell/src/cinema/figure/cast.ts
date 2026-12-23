@@ -60,6 +60,8 @@ export type Stands = {
   readonly copies?: ((name: string) => Copy | null) | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
+  /** How far out the rear rings of one on many feet stand, as a share of what its file has (crawl.ts): it has eaten. */
+  readonly swells?: number | undefined;
 };
 
 /** How a body strikes, by a word of its game's or by the stage's (`Swing`). */

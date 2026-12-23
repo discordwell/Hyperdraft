@@ -252,7 +252,9 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
   if (b.who === HERO) {
     const e = cue.event.e === "hit" ? cue.event : null, most = (at.before ?? at.obs)?.run.maxHp ?? 60;
     const by = attackAt(base, cue, at), claps = by !== null && foeAt(at, by.who) === "mummer" ? (CLAPS[by.with ?? "club"] ?? []).map((ask): Ask => ({ ...ask, after: (b.after ?? 0) + (ask.after ?? 0) })) : [];
-    if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }, ...claps];
+    // It has bitten, and the plates on its back rattle for the others.
+    const rattles: readonly Ask[] = by?.swing === "bite" && by.with === "order" ? [{ sound: "foe.rattles", after: (b.after ?? 0) + 130 }] : [];
+    if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }, ...claps, ...rattles];
     const size = hurtOf(b.amount, most);
     // However little it is, the one that ends her is the hardest there is; and then she is down.
     if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: GONE, ...after }, ...claps, ...hushed((b.after ?? 0) + DIPPED, 1000), ...herEnd(b.after ?? 0)];
@@ -261,6 +263,7 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
       ...((e?.absorbed ?? 0) > 0 ? [{ sound: `her.block.${hurtOf(e!.absorbed, most)}`, gain: -5, ...after } satisfies Ask] : []),
       ...claps,
       ...(by?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
+      ...rattles,
     ];
   }
   const block: readonly Ask[] = b.blocked ? [{ sound: "foe.block", ...after }] : [];

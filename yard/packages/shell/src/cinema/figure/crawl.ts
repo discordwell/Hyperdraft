@@ -39,11 +39,20 @@ const REARS = 52, CLIMBS = 44;
 const LUNGES = 0.42, LEAPS = { over: 0.18, most: 1.25 } as const;
 /** How wide its jaw goes for a bite, degrees, for the next of several, and as it calls. */
 const GAPES = { bite: 38, again: 26, call: 46 } as const;
-/** Half its width, for the ground under it as it rolls. */
+/**
+ * Its own way in (game.ts `OwnMove`): up out of a hole behind its place, over the lip of it and down on to its feet there.
+ * From how far up the picture and how far back, in its heights, how big it is there, and how far its legs run on the way.
+ */
+export const SURFACES = "surfaces";
+const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3 } as const;
+/** How much of the swelling (cast.ts `Stands.swells`) each of its rings has, by how far back it is, 0 to 1: none in its neck, most before its tail. */
+const SWOLLEN = (s: number): number => smooth((s - 0.2) / 0.42) * (1 - 0.5 * smooth((s - 0.8) / 0.2));
+/** As long as it lies there, ms. */
 const LIES_MS = 1e4;
 
 /** `n`: the how-manieth of its kind it is; `own`: its own number, 0 to 1; `size`: a length of its file on the stage; `front`: how it is turned there, degrees. */
-export function crawler(figure: Figure, as: Stands, { own, size, front }: { readonly own: number; readonly size: number; readonly front: number }): Cast {
+export function crawler(figure: Figure, as: Stands, { own, size: built, front }: { readonly own: number; readonly size: number; readonly front: number }): Cast {
+  let size = built;
   const toward = as.turn <= 0 ? -1 : 1, model = copyOf(figure, as), root = new THREE.Group(), round = new THREE.Group();
   root.add(round);
   round.add(model);
@@ -72,8 +81,31 @@ export function crawler(figure: Figure, as: Stands, { own, size, front }: { read
   const keeps = Math.min(N - 1, figure.crawl!.root - 1);
   const over = feet.map(({ rest }) => rings.reduce((best, ring, k) => (k > 0 && Math.abs(along(ring.rest.at) - along(rest.at)) < Math.abs(along(rings[best]!.rest.at) - along(rest.at)) ? k : best), 1));
   const aside = feet.map(({ rest }, i) => rest.at.clone().sub(rings[over[i]!]!.rest.at).dot(near));
+  // One that has eaten its fill: its rear rings and what is under them stand out as far as `swells` says, each its own part of that, and push
+  // the others apart; its feet stay on the ground, further out and thicker.
+  if (as.swells !== undefined) {
+    const was = rings.map(({ rest }) => rest.at.clone()), by = rings.map((_, k) => 1 + (as.swells! - 1) * SWOLLEN(k / (N - 1)));
+    for (let k = 1; k < N; k++) {
+      const gap = was[k]!.clone().sub(was[k - 1]!).multiplyScalar((by[k - 1]! + by[k]!) / 2);
+      rings[k]!.rest.at.copy(rings[k - 1]!.rest.at).add(gap).setY(was[k]!.y * by[k]!);
+    }
+    const moved = rings[0]!.rest.at.clone().add(rings.at(-1)!.rest.at).sub(was[0]!).sub(was.at(-1)!).setY(0).divideScalar(2);
+    const carries = (joint: Joint, k: number, wide: number, high: number): void => {
+      const from = joint.rest.at.clone().sub(was[k]!), out = from.dot(near);
+      joint.rest.at.copy(rings[k]!.rest.at).add(from.addScaledVector(near, out * (wide - 1)).setY(0)).setY((joint.rest.at.y) * high);
+      joint.bone.scale.multiplyScalar(high);
+    };
+    feet.forEach((foot, i) => {
+      const k = over[i]!, y = foot.rest.at.y;
+      carries(foot, k, by[k]!, 1 + (by[k]! - 1) * 0.55);
+      foot.rest.at.y = y * (1 + (by[k]! - 1) * 0.55);
+    });
+    for (const [name, k] of [["body", keeps - 1], ["hips", keeps]] as const) if (joints.has(name)) carries(at(name), k, by[k]!, by[k]!);
+    rings.forEach(({ bone }, k) => bone.scale.multiplyScalar(by[k]!));
+    for (const { rest } of joints.values()) rest.at.sub(moved);
+  }
   const hangs = hanging(model, round, figure.hangs), under = new THREE.Vector3();
-  const pace = 0.88 + 0.24 * chance(own, 1), late = own * TURN;
+  const pace = (as.swells === undefined ? 1 : 0.6) * (0.88 + 0.24 * chance(own, 1)), late = own * TURN;
 
   const P = rings.map(() => new THREE.Vector3()), R = rings.map(() => new THREE.Quaternion());
   /** Where something at rest at `p` is, that ring `k` has taken with it. */
@@ -216,8 +248,18 @@ export function crawler(figure: Figure, as: Stands, { own, size, front }: { read
   }
   const points = figure.points.map(({ mesh, at: i, leg }) => ({ mesh: model.getObjectByName(mesh) as THREE.Mesh, at: i, leg })), plates = points.filter(({ leg }) => leg === null);
 
+  // One that is swollen stands as high as it is to with all of that on it.
+  if (as.swells !== undefined) {
+    pose(STILL);
+    draw(null);
+    settle(root);
+    const p = new THREE.Vector3(), high = plates.reduce((most, { mesh, at: i }) => Math.max(most, cornerOf(mesh, i, p).y), as.ground) - as.ground;
+    size *= (figure.tall * built) / high;
+    round.scale.setScalar(size);
+  }
+
   const goes = GOES[as.goes], falls = FALLS[as.falls];
-  let walked: Told["steps"] | null = null, lies = 0;
+  let walked: Told["steps"] | null = null, lies = 0, calls = 0, toldAt = 0;
   /** A rush ends: its feet are heard. */
   function footfalls(steps: Told["steps"] | null): void {
     const was = walked;
@@ -240,23 +282,36 @@ export function crawler(figure: Figure, as: Stands, { own, size, front }: { read
     strikes: true,
     answers: true,
     reach: () => reach,
-    animate(time, _attack, hit, _act, told) {
+    // Those on the side that is seen; on its back it has a shadow wherever a plate of it lies.
+    feet: () => feet.filter((_, i) => i % 2 === 0).map(({ rest, now }) => [now.at.x * tall * size * root.scale.x, lies !== 0 ? 0 : (now.at.y - rest.at.y) * tall * size + root.position.y, 0.16 * tall * size] as const),
+    plays: (name) => (name === SURFACES ? "goes" : false),
+    animate(time, _attack, hit, act, told) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       footfalls(steps);
       let does: Does = { ...STILL, time };
       round.rotation.y = stands;
+      const out = act?.name === SURFACES && !felled ? smooth(act.at / 0.8) : 1;
+      root.position.set(0, HOLE.up * (1 - out) * tall * size, -HOLE.back * (1 - out) * tall * size);
+      root.scale.setScalar(mix(HOLE.big, 1, out));
       if (felled) {
         const { over: rolls, close: shuts } = falls.at(Math.min(LIES_MS, felled.ms), own);
         does = { ...does, down: felled.left > 0.02, rolls: rolls * felled.left, shuts: shuts * felled.left, drops: clamp((felled.ms - 40) / 260) * felled.left, hurt: Math.max(0, 1 - felled.ms / 160) };
       } else {
-        const u = swing ? clamp(swing.at * 2 - 1) : 0, left = swing ? smooth(swing.left) : 0, again = swing?.again === true, called = swing?.with === "order" && swing.at >= 1 ? clamp((1 - swing.left) * 2.2) * smooth(swing.left * 2.4) : 0;
+        const u = swing ? clamp(swing.at * 2 - 1) : 0, left = swing ? smooth(swing.left) : 0, again = swing?.again === true;
+        // It has bitten, and calls the others: up on its hind feet, and so backwards on its way home.
+        if (swing) calls = swing.with === "order" && swing.at >= 1 ? clamp((1 - swing.left) * 2.2) : 0;
+        else if (steps) calls = steps.way === toward ? 0 : Math.min(calls, 1 - smooth(((steps.gone ?? 0) / Math.max(0.01, steps.all ?? 1) - 0.45) / 0.35));
+        else if (time - toldAt > 0.25) calls = 0;
+        if (swing || steps) toldAt = time;
         // From one bite to the next it stays up at her board, and only its jaw opens.
         const throws = swing ? (swing.at >= 1 ? left : again ? 1 - 0.18 * sin(Math.PI * u) : u ** 1.6) : 0, rears = swing && !again && swing.at < 1 ? (swing.at <= 0.5 ? smooth(swing.at * 2) : 1 - smooth(u * 1.4)) : 0;
         const gapes = swing === null ? 0 : swing.at >= 1 ? 0 : again ? GAPES.again * (1 - smooth((u - 0.72) / 0.28)) * smooth((1 - swing.at) * 6) : GAPES.bite * rears + GAPES.bite * (1 - rears) * (1 - smooth((u - 0.8) / 0.2));
         const { held = 0 } = swing ?? {}, worries = swing && swing.at >= 1 ? sin(held * 9 + swing.left * 14) * left : 0;
         const way = steps ? { gone: ((steps.gone ?? 0) * 1) / (tall * size), all: (steps.all ?? 0) / (tall * size), dir: steps.way === toward ? (1 as const) : (-1 as const) } : null;
         if (steps) round.rotation.y = stands * (1 + goes.turns * smooth(Math.min(steps.at, steps.of - steps.at) * 1.6) * (steps.way === toward ? 1 : 0.4));
-        does = { ...does, way, throws, rears, calls: called, gapes: gapes + GAPES.call * called, worries, rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : smooth(clamp(hit)) * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
+        // Out of its hole its head comes first, high over the lip, and its feet run until it is down.
+        const climbs = act?.name === SURFACES ? sin(Math.PI * clamp(act.at / 0.92)) ** 1.5 : 0, runs = act?.name === SURFACES ? { gone: HOLE.runs * out, all: HOLE.runs, dir: 1 as const } : null;
+        does = { ...does, way: way ?? runs, throws, rears: Math.max(rears, 0.62 * climbs), calls, gapes: gapes + GAPES.call * calls + 24 * climbs, worries, rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : smooth(clamp(hit)) * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
       }
       pose(does);
       lies = felled ? smooth(does.rolls * 1.4) * -toward * 0.45 : 0;

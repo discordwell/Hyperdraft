@@ -702,8 +702,9 @@ export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly u
  * of a walk to or from the edge: it runs for `ms` from its own place, aimed `at` another, and is drawn from its first
  * moment to its last. The replay goes on after `waits` of it (absent: all of it). With motion off it is there, or gone.
  * `behind`: the turn it is in goes on after `waits` of it too, and the next one begins under it; only a cut waits for all of it.
+ * `dark`: it comes out of the dark, all of it in the light only toward the end of the move.
  */
-export type OwnMove = { readonly pose: string; readonly ms: number; readonly at?: readonly FigureId[]; readonly waits?: number; readonly behind?: true };
+export type OwnMove = { readonly pose: string; readonly ms: number; readonly at?: readonly FigureId[]; readonly waits?: number; readonly behind?: true; readonly dark?: true };
 /** How a figure goes down (Beat "defeat"). */
 export type FallHow = "fall" | "flee" | "down";
 

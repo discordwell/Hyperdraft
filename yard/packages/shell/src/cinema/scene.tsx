@@ -41,6 +41,11 @@ export interface Cast {
   becomes?(key:string): boolean;
   /** How it stands, for a stage with a shadow under each foot (keyed.ts); measured where it does not say. */
   readonly footing?:Footing;
+  /**
+   * Where each foot of its that is to have a shadow is now, always as many: how far right of its middle, how high off the
+   * floor and how wide a shadow, in its own units (keyed.ts). Without it the shadows lie where it stood at rest.
+   */
+  feet?():readonly (readonly [at:number, high:number, wide:number])[];
   /** It goes down by itself: the shell leaves out its topple and tells it since when it falls (`Told.felled`). */
   readonly falls?:{ readonly knocks:readonly Knock[] };
   /** How far it lies over by that now, 0 to 1, below 0 to the left. */
@@ -93,7 +98,7 @@ export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
   /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
   makeShots?():Shots;
-  /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
+  /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller, darker and further up the ground, so none goes through another; and of two who stand close the right one is before the left. */
   clears?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
   ground?:number;
@@ -348,7 +353,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
