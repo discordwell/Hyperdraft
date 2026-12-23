@@ -109,12 +109,19 @@ const FIELD_BED: AudioBed = {
 };
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
+  /** What the pointer came to last. */
+  let ticked: string | null = null;
   return {
     sounds: SOUND_TABLE,
     beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
-    touch: (what, on) => asked(touchSound(what, on.kind)),
+    touch: (what, on) => {
+      // Never twice for one thing: the pointer that leaves it and comes back has been told.
+      if (what === "over" && on.id === ticked) return null;
+      if (what === "over") ticked = on.id;
+      return asked(touchSound(what, on.kind));
+    },
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);

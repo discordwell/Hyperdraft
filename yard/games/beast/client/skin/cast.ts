@@ -21,6 +21,7 @@ import type { Stance } from './foe-acts.ts';
 import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
+import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -67,7 +68,12 @@ export type Figure = {
   readonly plays?: (name: string) => boolean | 'goes';
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
+  /** Looks at a point (the shell's cinema/sight.ts). */
+  readonly sees?: (at: Sight) => void;
 };
+
+/** How far to the side and up a look goes, each from -1 to 1: most of it for what is near, never all. */
+export const turned = ({ x, y }: Sight): readonly [aside: number, over: number] => [x / (Math.abs(x) + .3), y / (Math.abs(y) + .3)];
 
 /** Since when one built behind a shut door has been behind it, in the stage's seconds: a page opened on it does not see it shut. */
 const STOOD = -10;
@@ -138,17 +144,20 @@ export function makeCast(key: string, close = false): Figure {
       open.scale.set(1 + .16 * wide, 1 + .42 * wide, 1);
     });
   };
+  // What it looks at (2026-12-23): one that sleeps, hides or plays an act of its own takes no notice.
+  let sight = NOTHING;
   const line: Kit['line'] = (parent, color, [left, up, depth], wide, thick = wide * .13) => {
     parent.cord(color, thick, [left - wide / 2, up + wide * .1, depth], [left, up - wide * .16, depth + wide * .08], [left + wide / 2, up + wide * .1, depth]);
   };
   function eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry = false, lid = slate) {
-    const pair = joint(parent, 0, up, depth), shut = joint(parent, 0, up, depth), brows = joint(parent);
+    // The pupils lie on a joint of their own, to go about the whites after what it looks at, and never past their edge.
+    const pair = joint(parent, 0, up, depth), pupils = joint(pair), shut = joint(parent, 0, up, depth), brows = joint(parent);
     for (const side of sides) {
       const left = side * spread;
       pair.ball(ink, left, 0, 0, size * 1.16, size * 1.19, size * .84);
       pair.ball(white, left, 0, size * .29, size, size * 1.06, size * .83);
-      pair.ball(ink, left + facing * size * .29, 0, size * 1.04, size * .43, size * .58, size * .25);
-      pair.ball(white, left + facing * size * .15, size * .24, size * 1.29, size * .16);
+      pupils.ball(ink, left + facing * size * .29, 0, size * 1.04, size * .43, size * .58, size * .25);
+      pupils.ball(white, left + facing * size * .15, size * .24, size * 1.29, size * .16);
       shut.ball(lid, left, 0, size * .3, size * 1.18, size * 1.2, size * 1.08);
       line(shut, ink, [left, -size * .22, size * 1.32], size * 1.7);
       if (!angry) continue;
@@ -163,6 +172,8 @@ export function makeCast(key: string, close = false): Figure {
     }
     lids(pair, shut);
     motions.push((time, attack, hit) => {
+      const { here } = sight, [aside, over] = turned(sight);
+      pupils.position.set(here * size * (.45 * aside - .29 * facing), here * size * .4 * over, -here * size * .06 * (aside ** 2 + over ** 2));
       brows.visible = pair.visible;
       // Snapped open (`lids`), they neither blink nor squint.
       if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
@@ -579,7 +590,9 @@ export function makeCast(key: string, close = false): Figure {
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
-    body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
+    // One he points at turns from the Beast to him.
+    const [aside, over] = turned(sight), looks = hero === null ? sight.here : 0;
+    body.rotation.set(.1 * leant - .16 * looks * over, facing * (turn * (1 - .7 * looks) + .04 * sin(idle * 1.7)) + .5 * looks * aside, facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(idle, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
@@ -623,7 +636,8 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? foePlays : actGoes };
+  const sees = (at: Sight): void => { sight = ways.get('sleeps')?.on === true || mood.down > 0 ? NOTHING : at; };
+  return { root, animate, becomes, sees, plays: hero === null ? foePlays : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

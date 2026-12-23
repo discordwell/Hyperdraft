@@ -261,7 +261,7 @@ describe("the mechanic's own sounds", () => {
   // card's play; the cage's bars and its door as a turn ends; the show's Hype and its trophies; a dare and what pays it;
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
-    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.shut"],
+    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
