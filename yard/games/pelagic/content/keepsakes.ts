@@ -70,7 +70,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- fire ------------------------------------------------------------------------------------------------------
 
-  kettle: keepsake("Kettle", "common", "Your first Vent each turn burns 1 food more than there is.", "static kettle: 1"),
+  kettle: keepsake("Kettle", "common", "Your first Vent each turn burns as if there were 1 more food in the fall.", "static kettle: 1"),
   "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
   pumice: keepsake("Pumice", "uncommon", "When you Vent, each kin takes 1 for every two food burned, at least 1.", "vents: hit(kins,max(1,n//2))"),
   "ash-tray": keepsake("Ash Tray", "uncommon", "For every three food you Vent at once, drop 1.", "vents: drop(n//3)"),
@@ -114,14 +114,14 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "rent-book": waits(4, keepsake("Rent Book", "rare", "A follower with two guests strikes once more.", "static two_guests: 1")),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
   ambergris: keepsake("Ambergris", "uncommon", "The first time each turn a follower hits the hunter for 6 or more, draw two cards.", "hurts yours if n>=6 and it is hunter once: draw(2)"),
-  "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 5 or more joins with a twin.", "static twin: 5"),
+  "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 5 or more joins with a twin. Its printed cost counts, also when you cast it young.", "static twin: 5"),
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
   // `sails` and `dazzles_kin` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
   "bill-chip": boss(1, "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
   "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
-  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
+  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
   "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
 };
 

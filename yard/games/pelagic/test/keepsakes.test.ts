@@ -82,7 +82,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "crossed-spines": [[{ floor: ["rockfish", "goatfish"], food: 4 }, (w) => w.end([["rockfish", "e"], ["goatfish", "e"]]), { dealt: 2 }]],
 
   // ---- fire
-  // Your first Vent each turn burns 1 food more than there is. (Boil Up drops 1 and Vents 1, twice.)
+  // Your first Vent each turn burns as if there were 1 more food in the fall. (Boil Up drops 1 and Vents 1, twice.)
   kettle: [[{ hand: ["krill", "hot-light", "hot-light"] }, (w) => w.cast("krill").cast("hot-light"), { dealt: 3, food: 0 }], [{ hand: ["krill", "hot-light", "hot-light"] }, (w) => w.cast("krill").cast("hot-light").cast("hot-light"), { dealt: 3 }]],
   // As your turn ends, drop 1 food for each mana you leave unspent.
   "cracked-jar": [[{ hand: ["scraps"] }, (w) => w.cast("scraps").end(), { food: 2 + 19 }]],
@@ -177,7 +177,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "leather-trunk": [[{ hand: ["wreckfish"], food: 1 }, (w) => w.cast("wreckfish", { young: true }).end().end([["wreckfish", "e"]]), { floor: ["wreckfish 4/4"], food: 2 }]],
   // The first time each turn a follower hits the hunter for 6 or more, draw two cards.
   ambergris: [[{ floor: ["wreckfish^2", "wreckfish^2"] }, (w) => w.end([["wreckfish", "s"], ["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{ floor: ["wreckfish^1"] }, (w) => w.end([["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2) }]],
-  // The first follower you cast each fight that costs 5 or more joins with a twin.
+  // The first follower you cast each fight that costs 5 or more joins with a twin. Its printed cost counts, also when you cast it young.
   "twin-pearl": [[{ hand: ["coelacanth", "moray"] }, (w) => w.cast("coelacanth"), { floor: ["coelacanth 7/6", "coelacanth 7/6"], paid: 6 }], [{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish"), { floor: ["wreckfish 4/4"] }]],
 
   // Your biggest follower keeps half of what it has grown for the next fight it joins. (Of 5 that is 2.)
@@ -194,7 +194,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
   "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
-  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
+  // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
   "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
     // Regression (who played a run by hand, 2026-12-23): an Isopod that came over lost its shell, and nothing said so.
     [{ hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["kin-isopod-1", "g>h"]]), { floor: ["bomber-worm 1/2", "kin-isopod-1 1/4"], hurt: 0 }]],
