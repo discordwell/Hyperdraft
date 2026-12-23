@@ -106,6 +106,9 @@ describe('what a hand may do with the legal moves', () => {
     const moves = [move('end', { kind: 'end_turn' }), move('a', { source: 'a' }), move('b', { source: 'gone' }), move('c', { source: 'a', targets: ['far'] }), move('yes'), move('off', { why_not: 'no' })];
     const stands = new Set(['thing:a', 'move:end']);
     expect(outOfReach(moves, (k) => stands.has(k)).map((m) => m.id)).toEqual(['b', 'c', 'yes']);
+    // SCP's Rewritten Report puts a stolen monster into a cell: the cell stands and the monster does not, and twelve buttons lay over the hand all turn (2026-12-23).
+    const back = [move('d', { source: 'a', placement: 'cell', targets: ['far'] }), move('e', { source: 'a', placement: 'gone', targets: ['far'] })];
+    expect(outOfReach(back, (k) => stands.has(k) || k === 'place:cell').map((m) => m.id)).toEqual(['e']);
     expect(endMoveOf(moves)?.id).toBe('end');
     // "Attack first" stands on the end: the big button is the attack.
     expect(endMoveOf([move('end', { kind: 'end', why_not: 'Attack first' }), move('fight', { kind: 'fight' }), move('s', { source: 'a' })])?.id).toBe('fight');
