@@ -22,3 +22,4 @@ clankers plays: 0
 scp plays: 1
 pokemon plays: 0
 mtg plays: 0
+873 passed, 6 skipped in 98.60s (0:01:38)

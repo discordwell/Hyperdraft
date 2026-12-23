@@ -1,0 +1,2 @@
+finance phone: "moves": 40, "over": null, "pressed": 18, "previews": 38, "preview_ms": { "median": 76, "worst": 91 }, "wrong": {}}
+finance desk: "moves": 60, "over": null, "pressed": 84, "previews": 62, "preview_ms": { "median": 81, "worst": 117 }, "wrong": {}}
