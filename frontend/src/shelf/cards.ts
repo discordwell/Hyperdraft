@@ -42,14 +42,14 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'A patch shows each cat’s kind', at: '2026-12-22T15:20:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Hard sinks you when it can', at: '2026-12-22T18:10:00Z' } },
+    news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Regular puts doors in your way', at: '2026-12-22T15:12:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Groundhog may leave the Rate be', at: '2026-12-22T23:58:00Z' } },
+    news: { said: 'The six decks are closer now.', at: '2026-12-23T01:35:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
