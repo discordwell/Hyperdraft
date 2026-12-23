@@ -107,8 +107,8 @@ async function begin(left: boolean): Promise<void> {
   await rest(800);
   await press('[data-control="new-run"]');
   await page.waitForSelector('[data-control="start"]', { timeout: 60_000 });
-  await rest(500);
-  await press('[data-control="start"]');
+  // A page just turned to takes no press at first, and on a loaded machine that lasts: START is pressed until it is gone.
+  for (let n = 0; n < 40 && (await at('[data-control="start"]')) !== null; n++) (await rest(500), await press('[data-control="start"]'), await rest(1500));
   await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 240_000 }).catch(async (e: unknown) => (await shot("stuck"), Promise.reject(e)));
   for (const c of ['[data-control="intro-continue"]', '[data-control="scene-continue"]']) for (let n = 0; n < 9 && (await at(c)) !== null; n++) (await press(c), await rest(600));
   const bucks = await page.evaluate(() => [...document.querySelectorAll("[data-action-key]")].map((e) => e.getAttribute("data-action-key")!).filter((k) => k.includes(":buck:")));
