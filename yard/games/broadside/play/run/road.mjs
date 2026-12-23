@@ -67,10 +67,12 @@ export function road(toy) {
   }
   /** Which signal, or which captain, stands where. There are fewer of them than marks, so the same one stands twice, but as seldom as can be on one way or abreast. */
   function spread(c, die, kind, who) {
-    const at = c.rows.flatMap((row, r) => row.map((q, l) => (q.kind === kind ? `${r}.${l}` : null)).filter(Boolean)), abreast = c.rows.map((_, r) => at.map((k, i) => (k.startsWith(`${r}.`) ? i : -1)).filter((i) => i >= 0)), together = [...ways(c)].map((way) => way.map((l, r) => at.indexOf(`${r}.${l}`)).filter((i) => i >= 0)).concat(...Array(9).fill(abreast)).filter((q) => q.length > 1)
+    const at = c.rows.flatMap((row, r) => row.map((q, l) => (q.kind === kind ? `${r}.${l}` : null)).filter(Boolean)), abreast = c.rows.map((_, r) => at.map((k, i) => (k.startsWith(`${r}.`) ? i : -1)).filter((i) => i >= 0)), together = new Map() // those that lie on one way or abreast, and how often: many ways pass the same ones
+    for (const q of [...ways(c)].map((way) => way.map((l, r) => at.indexOf(`${r}.${l}`)).filter((i) => i >= 0)).concat(...Array(9).fill(abreast))) if (q.length > 1) { const k = q.join(); together.set(k, { q, n: (together.get(k)?.n ?? 0) + 1 }) }
+    const those = [...together.values()]
     let best = null, least = Infinity
     for (let i = 0; i < 400; i++) {
-      const bag = Array.from({ length: Math.ceil(at.length / who.length) }, () => die.shuffle(who)).flat(), all = at.map((_, k) => bag[k]), twice = together.reduce((sum, q) => sum + q.length - new Set(q.map((k) => all[k])).size, 0)
+      const bag = Array.from({ length: Math.ceil(at.length / who.length) }, () => die.shuffle(who)).flat(), all = at.map((_, k) => bag[k]), twice = those.reduce((sum, { q, n }) => sum + n * (q.length - new Set(q.map((k) => all[k])).size), 0)
       if (twice < least) { least = twice; best = all }
     }
     return best
