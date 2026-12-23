@@ -11,7 +11,7 @@ import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { FELT_MS } from "../fell.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say, lingers } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
 import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
@@ -208,4 +208,13 @@ it("draws less of the sea only on a machine that misses frames by drawing it", (
   expect(after(60, 16.7)).toBeGreaterThan(0.45);
   // A page left in the background is not a slow one.
   expect(after(400, 16.7)).toBe(1);
+});
+
+// Filmed 2026-12-23: Red Tide's moon was white again in the frame the next card was let go in.
+it("lets what a card did to the sky go out of it over some frames, and holds back nothing that comes", () => {
+  const seen: number[] = [1];
+  for (let t = 16; t <= 960; t += 16) seen.push(lingers(seen.at(-1)!, 0, 16));
+  for (let i = 1; i < seen.length; i++) expect(seen[i - 1]! - seen[i]!).toBeLessThan(0.13);
+  expect(seen.at(-1)).toBe(0);
+  expect(lingers(0.2, 0.9, 16)).toBe(0.9);
 });

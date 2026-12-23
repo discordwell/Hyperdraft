@@ -9,7 +9,7 @@ import { url } from "./leather.ts";
 const { fillet, initial } = MANNER.book;
 const WIDE = 320, HIGH = 44, MID = WIDE / 2;
 
-function hangs(): string {
+export function hangs(): string {
   const half = `M6 8.5L${MID - 34} 7.5C${MID - 16} 7.4 ${MID - 1} 8 ${MID} 17`, both = `${half}M${WIDE - 6} 8.5L${MID + 34} 7.5C${MID + 16} 7.4 ${MID + 1} 8 ${MID} 17`;
   const cusps = [-1, 1].flatMap((to) => [44, 96].map((off) => `<path d="M${MID + to * off - 5} 9.5L${MID + to * off} 17L${MID + to * off + 5} 9.5Z" fill="${fillet.gold}" stroke="${INK.iron}" stroke-width="1.2" stroke-linejoin="round"/>`)).join("");
   return url(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDE}" height="${HIGH}" viewBox="0 0 ${WIDE} ${HIGH}">${cusps}<g fill="none" stroke-linecap="round"><path d="${both}" stroke="${INK.iron}" stroke-width="5.6"/><path d="${both}" stroke="${initial.skill}" stroke-width="3"/></g><path d="${IVY}" transform="translate(${MID} 15) scale(1.2)" fill="${fillet.gold}" stroke="${INK.iron}" stroke-width="1.3" stroke-linejoin="round"/></svg>`);

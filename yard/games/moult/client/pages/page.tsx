@@ -55,6 +55,8 @@ export function figureOf(foe: string): string {
 export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
 
 export const actNow = (m: Model): number => pageObs(m)?.run.act ?? 1;
+/** The relics she has, by their ids. */
+export const relicsOf = (m: Model): readonly string[] => pageObs(m)?.run.relics.map((r) => r.relic) ?? [];
 /** A picture a page has, by its key. */
 export const pictureOf = (key: string): string | undefined => PLATES[key];
 

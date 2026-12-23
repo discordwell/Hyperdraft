@@ -256,6 +256,16 @@ export function cancelDrags(): void {
   for (const c of [...live]) c();
 }
 
+/**
+ * The page a press was held on has gone, or something lies over it now: a card in the air is put down, and the release still
+ * to come presses nothing on the page that came. Regression (a player, 2026-12-23): a card dragged as the last foe fell was
+ * still in the air over the reward, and could be dropped there.
+ */
+export function putDown(): void {
+  if (drags.get() !== null) swallowReleaseClick();
+  cancelDrags();
+}
+
 /** The part of an element that scrolls along which the hand's slide reads and writes. */
 export type Row = Pick<HTMLElement, "scrollLeft" | "scrollWidth" | "clientWidth">;
 
