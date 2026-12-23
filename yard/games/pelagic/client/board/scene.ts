@@ -176,7 +176,7 @@ export type RunNow = Moving & {
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
-export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null };
+export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** A mote of what happens. */
@@ -573,9 +573,10 @@ export class Scene {
     if (!b.playing && !telling) {
       for (let i = live.length + this.owed; i < n; i++) {
         const p = heapAt(i, n, 11);
-        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null, falls: null });
+        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null, falls: null, hot: false, heat: 0 });
       }
       for (const p of live.slice(Math.max(0, n - this.owed))) p.gone = true;
+      this.simmer();
     }
   }
 
@@ -594,6 +595,14 @@ export class Scene {
     const n = Math.max(0, b.food.now - this.owed);
     this.shed(this.m.food.x, this.m.food.y - 60, Math.max(0, n - this.loose().length));
     for (const p of this.loose().slice(n)) p.gone = true;
+    this.simmer();
+  }
+
+  /** Her Kettle burns the food that fell this turn, and it is seen which that is: the newest, where it was not seen to fall. */
+  private simmer(): void {
+    const loose = this.loose();
+    const more = this.board.food.simmers - loose.filter((p) => p.hot).length;
+    for (const p of more < 0 ? loose.filter((q) => q.hot).slice(0, -more) : more > 0 ? loose.filter((q) => !q.hot).slice(-more) : []) p.hot = more > 0;
   }
 
   measure(m: Measure): void {
@@ -2327,7 +2336,7 @@ export class Scene {
   shed(x: number, y: number, n: number): readonly Pearl[] {
     // Under what is spoken for: what one has at its mouth stays there (2026-12-23: it left for the next one's as more fell).
     const first = this.pearls.findIndex((p) => !p.gone && p.by === null && p.of !== null);
-    const all = Array.from({ length: n }, (_, j): Pearl => ({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null, falls: null }));
+    const all = Array.from({ length: n }, (_, j): Pearl => ({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null, falls: null, hot: this.board.food.simmers > 0, heat: 0 }));
     this.pearls.splice(first < 0 ? this.pearls.length : first, 0, ...all);
     return all;
   }
@@ -2890,7 +2899,9 @@ export class Scene {
 
   /** `n` food is burned, that which lies deepest first: where each lay. Of what is still on its way down with a body, where it would lie. */
   burns(n: number): readonly Pt[] {
-    const all = this.loose().sort((a, z) => z.y - a.y).slice(0, n);
+    // Her cards burn what lay there before what fell this turn; as her turn ends her Kettle burns just that.
+    const last = this.board.food.simmers === 0 ? -1 : 1;
+    const all = this.loose().sort((a, z) => last * (Number(a.hot) - Number(z.hot)) || z.y - a.y).slice(0, n);
     for (const p of all) p.gone = true;
     const short = Math.min(n, 3) - all.length;
     return [...all.map(({ x, y }) => ({ x, y })), ...Array.from({ length: Math.max(0, short) }, (_, i) => ({ x: this.m.food.x + 24 * (i - (short - 1) / 2), y: this.m.food.y }))];
@@ -2898,7 +2909,9 @@ export class Scene {
 
   /** The food nobody has in its mouth. */
   private loose(): Pearl[] {
-    return this.pearls.filter((p) => !p.gone && p.by === null);
+    // What is eaten is taken from the end: first what lay there before what fell this turn, where that is to be burnt.
+    const all = this.pearls.filter((p) => !p.gone && p.by === null);
+    return all.some((p) => p.hot) ? [...all.filter((p) => p.hot), ...all.filter((p) => !p.hot)] : all;
   }
 
   private claimed(id: FigureId): Pearl[] {
@@ -3148,6 +3161,7 @@ export class Scene {
     const stay = Math.max(0, loose.length - claims.length);
     const pull = hand !== null && this.may(hand.id, { kind: "e" }) ? hand : null;
     this.mood.heap = stay;
+    const hot = Math.min(stay, loose.filter((p) => p.hot).length);
     for (const p of this.pearls) if (p.by !== null) {
       const e = this.actor(p.by);
       if (e === undefined) continue;
@@ -3170,7 +3184,8 @@ export class Scene {
       }
       if (this.clock < p.hop && !this.calm && dt < 1) return;
       if (i < stay) {
-        const q = heapAt(i, stay, 11);
+        // What simmers lies on top.
+        const q = heapAt(hot === 0 ? i : i < hot ? stay - hot + i : i - hot, stay, 11);
         let x = m.food.x + q.x;
         let y = m.food.y + q.y;
         if (pull !== null) {
@@ -3193,6 +3208,7 @@ export class Scene {
         follow(p, "y", to.y, p.w, dt, 0.8);
       }
       follow(p, "r", 11, 10, dt, 0.6);
+      follow(p, "heat", p.hot ? 1 : 0, 6, dt);
     });
     for (const p of this.pearls) if (p.gone) {
       p.alpha -= dt * 7;

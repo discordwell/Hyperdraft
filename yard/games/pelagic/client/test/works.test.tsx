@@ -371,3 +371,20 @@ describe("who joins", () => {
     expect(at[0]!.y).toBeGreaterThan(s.m.food.y - 60);
   });
 });
+
+describe("the food her Kettle will burn", () => {
+  // The lead, 2026-12-23: nothing on the page said which food that was.
+  it("is what fell this turn, simmers from then on, and is what goes up as the turn ends; what lay there stays cold", () => {
+    const t = played({ hand: ["settle", "boil-up"], food: 4, keepsakes: ["kettle"] });
+    const fell = mechOf(engine.observe(t.after))!.fall.simmers;
+    expect(fell).toBeGreaterThan(0);
+    const hot = (s: Scene): number => s.pearls.filter((p) => p.hot && !p.gone).length;
+    const { s } = tell(t, 1)!;
+    expect([hot(s), s.pearls.filter((p) => !p.gone).length]).toEqual([fell, 4 + fell]);
+    // A card of hers burns what lay there first.
+    const next = playedOn(t.after, 2, null);
+    expect(hot(tell(next, 1)!.s)).toBe(mechOf(engine.observe(next.after))!.fall.simmers);
+    const ends = playedOn(t.after, engine.legal(engine.observe(t.after)).find((l) => (l.key as string).startsWith("endTurn"))!.key as ActionKey, null);
+    expect(hot(tell(ends, 1)!.s)).toBe(0);
+  });
+});
