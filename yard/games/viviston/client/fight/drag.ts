@@ -1,8 +1,8 @@
 // What a drag means. For whoever plays, a hand and what it holds are one: pulling at either does whatever either can do
 // where it is brought. A hand lets go only at its own place under her, or by the other button.
 
-import type { Ev, Fight, Foe, Move, Rules, Tried } from "./seam.ts";
-import { foeOf, handOf, handsOn, isWound, thingOf } from "./seam.ts";
+import type { Ev, Fight, Foe, Hand, Move, Rules, Tried } from "./seam.ts";
+import { foeOf, handOf, handsOn, holds, isWound, thingOf } from "./seam.ts";
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
 export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
@@ -57,6 +57,12 @@ function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
   return (freed !== undefined ? `Frees ${the(freed)}.` : `Lets go of ${all.length === 1 ? the(all[0] as string) : "all it holds"}.`) + (loses ? " The hand on it lets go too." : "");
 }
 
+/** The grip a hand has once this is done, as the fight itself reckons it there: a part can be worth more where others hold with it (asked for so by the lead, 2026-12-22: one of 3 that would have 7 on the ship it was held over still said 3). A hand that holds nothing any more, or has nothing to do with it, keeps its own. */
+export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rules): number {
+  const b = handOf(then, a.id), gone = b === undefined || (b.on === null && (a.on !== null || a.id === m.who));
+  return gone ? rules.power(before, a) : rules.power(then, b, m.to !== null && b.id === m.who && holds(b, m.to) ? m.to : undefined);
+}
+
 /** `instead`: the hand holds something else until then. */
 /** What letting go here will do, in a word or two at the pointer: "Throw: 36 to 28", "Lets go", "Holds" (asked for so, 2026-12-22). */
 export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, instead = false): string {
@@ -82,7 +88,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
       const one = instead ? "this one" : "it", the = instead ? "this" : "the";
       // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (player five, 2026-12-22).
       if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the rib" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
-      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) ? `Catches ${one}` : pull === null ? `Holds ${the} ship` : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
+      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) && !rules.caught(before, was) ? `Catches ${one}` : pull === null ? `Holds ${the} ship` : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : `Holds ${one} shut`; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
       const thing = m.to === null ? undefined : thingOf(before, m.to), kind = THINGS[thing?.kind ?? ""], stands = thing?.home != null && m.to !== null && thingOf(it.state, m.to)?.rib != null;

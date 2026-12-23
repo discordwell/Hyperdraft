@@ -10,8 +10,8 @@ import { actText, tell, type Told } from "./words.ts";
 
 /** What stands on the board, asked of the rules. */
 export type Asked = {
-  /** The grip of a hand on what it holds, with everything that adds to it. */
-  power(hand: string): number;
+  /** The grip of a hand on what it holds, or on this one of several, with everything that adds to it. */
+  power(hand: string, on?: string): number;
   gripOn(id: string): number;
   /** The grip that catches this foe now. */
   pull(foe: string): number;
@@ -75,7 +75,7 @@ export function door(book: FightBook): Door {
     ask(s) {
       const f = new Fight(k, s);
       return {
-        power: (id) => { const a = f.hand(id); return a ? f.power(a) : 0; },
+        power: (id, on) => { const a = f.hand(id); return a ? f.power(a, on) : 0; },
         gripOn: (id) => f.gripOn(id),
         pull: (id) => { const x = f.foe(id); return x ? f.pullOf(x) : 0; },
         caught: (id) => { const x = f.foe(id); return x !== undefined && f.caught(x); },
