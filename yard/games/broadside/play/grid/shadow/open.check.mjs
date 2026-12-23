@@ -26,6 +26,9 @@ try {
     for (let i = 0, on = 40; i < 600 && on; i++) { if (met) on--; sc.tick(0.04, false); await new Promise((go) => setTimeout(go)); const now = ['him', 'me'].map((id) => sc.where(id)); met ||= was && now[1][1] - was[1][1] > 1; /* she is pushed */ far = Math.max(far, now[0][1]); if (far - now[0][1] > sc.S * 1.2) out.push(`he stands ${((far - now[0][1]) / sc.S).toFixed(1)} spaces back at step ${i}`); was = now }
     return met ? out.slice(0, 3) : ['he never reached her'] }, ram)
   if (jumps.length) throw new Error(`a great ship jumps: ${jumps.join(', ')}`)
+  // A bow shows the plates it has left, on every turn after the one that took one. (23 December: the rules said `plates` and the ship asked for `left`, so each that was torn off stood there again.)
+  const worn = start(5, 'match.fuse'); worn.worn = 1; worn.him.worn = 3; const stand = await page.evaluate((s) => { const T = window.table; T.begin(s); return ['me', 'him'].map((id) => T.scene.plates(id)) }, worn)
+  if (stand.join() !== '3,1') throw new Error(`plates on her bow and on his: ${stand}, and not 3,1`)
   // What is small never goes back either. (23 December: his torpedo came as far as her side, was back where it had set out, and came once more before it struck.)
   const comes = start(5, 'match.fuse'); Object.assign(comes, { rubble: [], ships: [], waits: 0, torps: [{ id: 101, kind: 'torpedo', x: comes.x + 1, y: comes.y + 4, face: 3, mine: 0, card: 'torpedo', n: 4, run: 3, turns: 0, hull: 1 }] }); Object.assign(comes.him, { ships: [], x: comes.x + 4, y: comes.y + 12 })
   const twice = await page.evaluate(async (s) => { const T = window.table, sc = T.scene; T.begin(s); for (let i = 0; i < 400 && (T.busy || !T.keys().includes('end')); i++) await new Promise((go) => setTimeout(go, 50)); const [, z0] = sc.where('s101'); T.press('end'); let near = z0, back = 0
