@@ -9,10 +9,9 @@ import { useMemo, useSyncExternalStore } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
-import type { Act } from "../skin/palette.ts";
 import { depthOf } from "../skin/places.ts";
-import { LIP, bed, shore } from "../skin/shore.ts";
-import { inWater, waterOf } from "../skin/waters.ts";
+import { LIP, bedIn, shore } from "../skin/shore.ts";
+import { waterOf } from "../skin/waters.ts";
 import { DARK_WATER } from "./ends.ts";
 
 /** `backdrop`: the water's key (table.tsx `backdropOf`). */
@@ -27,10 +26,7 @@ export function Ground(props: { readonly backdrop: string; readonly top: number;
 }
 
 /** The bed's colours in a hunt's water. */
-const bedOf = (backdrop: string): (typeof bed)[Act] => {
-  const [own, of] = [waterOf(backdrop), bed[depthOf(backdrop)]];
-  return { heap: inWater(own, of.heap), lit: inWater(own, of.lit), hollow: inWater(own, of.hollow) };
-};
+const bedOf = (backdrop: string): ReturnType<typeof bedIn> => bedIn(depthOf(backdrop), waterOf(backdrop));
 
 /** Numbers of a card's own that never change, 0 to 1: `nth` apart from one another. */
 const own = (uid: number, nth: number): number => {

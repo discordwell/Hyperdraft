@@ -52,25 +52,14 @@ const tuft = (act: Act, x: number, y: number, h: number, lean: number, n = 3, se
   return Array.from({ length: n },(_,i) => weed(round(x+(i-(n-1)/2)*h*.26),y,round(h*(.72+.42*r())),round(lean+(i-(n-1)/2)*h*.3),i%2 ? [stem,light] : [stem,leaf])).join('')
 }
 
-/** A hole in the rock, and who looks out of it. */
+/** A hole in the rock with weed about it, and who looks out of it. */
 function hole(act: Act, seed: number): Layers {
-  const e = eyes(act,27,-5,18,false), deep = dens[act]
-  const empty = crag(act,hump,seed) + path(blob([[-70,-2],[-52,-36],[2,-46],[54,-36],[72,-2],[56,30],[0,38],[-58,30]]),deep,line(),6) + stroke('M-54 26Q0 42 54 26',rocks[act][0],5,.55)
+  const e = eyes(act,27,-5,18,false), side = seed%2 ? 1 : -1, high = seed > 1
+  const empty = tuft(act,side*58,-8,high ? 74 : 52,side*18,3,seed+7) + crag(act,hump,seed) + path(blob([[-70,-2],[-52,-36],[2,-46],[54,-36],[72,-2],[56,30],[0,38],[-58,30]]),dens[act],line(),6) + stroke('M-54 26Q0 42 54 26',rocks[act][0],5,.55)
   return {
     back: empty + e.whites, gone: empty,
     pupils: e.pupils, lids: e.lids,
-    front: tuft(act,-84,62,54,-10,3,seed+1) + tuft(act,86,62,42,10,2,seed+2),
-  }
-}
-/** A clump of weed, and who looks out of it. */
-function thicket(act: Act, seed: number): Layers {
-  const e = eyes(act,27,-8,18,false), [stem,leaf,light] = weeds[act]
-  const empty = crag(act,flat,seed) + [[-66,128,-26],[-36,142,-10],[0,150,4],[38,140,14],[68,122,28]].map(([x,h,lean]) => weed(x!,58,h!,lean!,[stem,leaf])).join('') +
-      path(blob([[-70,2],[-58,-30],[-30,-40],[-6,-52],[26,-38],[54,-34],[72,0],[58,44],[0,56],[-58,44]]),dens[act]) + [[-58,96,-30],[62,92,30]].map(([x,h,lean]) => weed(x!,48,h!,lean!,[stem,leaf])).join('')
-  return {
-    back: empty + e.whites, gone: empty,
-    pupils: e.pupils, lids: e.lids,
-    front: [[-76,104,-8],[-50,74,12],[-22,50,-8],[4,42,6],[28,54,-6],[54,78,-12],[80,100,12]].map(([x,h,lean],i) => weed(x!,66,h!,lean!,i%2 ? [stem,leaf] : [stem,light])).join(''),
+    front: tuft(act,-side*84,64,high ? 58 : 74,-side*10,3,seed+1) + tuft(act,side*88,62,44,side*10,2,seed+2),
   }
 }
 /** The same hole, wider, and one in it who shows its teeth. */
@@ -146,7 +135,7 @@ function clam(act: Act, seed: number): Layers {
 }
 
 const draws: Readonly<Record<Look,(act: Act, seed: number) => Layers>> = {
-  fight: (act,seed) => (seed%2 ? thicket : hole)(act,seed), hard: jaws, shop: station, rest: den, treasure: hoard, unknown: clam,
+  fight: hole, hard: jaws, shop: station, rest: den, treasure: hoard, unknown: clam,
 }
 const made = new Map<string,Layers>()
 /** What lives at a stop of its kind, drawn; two of one kind are not alike. */

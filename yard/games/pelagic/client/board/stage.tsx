@@ -15,7 +15,9 @@ import { LOOM } from "../../audio/touch.ts";
 import type { Act } from "../../skin/palette.ts";
 import { depthOf } from "../../skin/places.ts";
 import { coast, svg } from "../../skin/sea.ts";
+import { bedIn } from "../../skin/shore.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
+import { waterOf } from "../../skin/waters.ts";
 import type { Cast } from "./cast.ts";
 import { cast3d, castFlat, learnCast, onSheet, readyCast } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
@@ -138,6 +140,7 @@ export function WaterStage(props: StageProps) {
       s.spot = animals.spot;
       s.slice = animals.slice;
       s.box = animals.box;
+      s.bed = bedIn(act, waterOf(backdrop));
       if (s.calm && level === "off") {
         s.step(Math.max(0, now - at) / 1000);
         if (replay.progress() === null) s.settle();

@@ -34,10 +34,11 @@ import { gameAt, ruthHeld } from "../acts.ts";
 import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
+import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead } from "../stop-moves.ts";
+import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "../stop-moves.ts";
 import { InHerHands, studyPlace } from "../study.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -335,7 +336,7 @@ export function PhoneRun(props: Dressed) {
       <button type="button" {...keyTip} data-control="plan-key" aria-label={KEY_TIP.title} style={{ ...box(keyR), padding: 0, minHeight: TAP, minWidth: TAP, display: "grid", placeItems: "center", fontSize: 18 }} className="display">
         ?
       </button>
-      <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} />
+      <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
     </PhonePage>
   );
 }
@@ -893,14 +894,13 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
  * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
  * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
  */
-export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** The picture's height. */ readonly h: number; readonly w?: number }) {
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** How tall the card may be. */ readonly h: number; readonly w?: number; readonly lit: Lit }) {
   const w = props.w ?? PHONE_BLOCK.w;
-  const h = Math.min(PHONE_BLOCK.h, props.h - 2 * PHONE_BLOCK.pad);
-  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
+  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, props.h), "ending-block"), { acts: false });
   return (
     <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: w }}>
       <div style={{ pointerEvents: "none" }}>
-        <BlockCard block={props.block} w={w} h={h} />
+        <BlockCard block={props.block} w={w} h={props.h} lit={props.lit} />
       </div>
     </div>
   );

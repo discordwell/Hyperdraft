@@ -30,7 +30,7 @@ export const lanterns = [
 const firefly: Op = does("firefly");
 export const relics = [
   ...lanterns,
-  relic("fee", "Lamplighter's Fee", "common", "When your lantern would go out, pay 10 gold and it stays lit.", [rule("fee", 10)], true),
+  relic("fee", "Lamplighter's Fee", "common", "When your lantern would go out, pay 1 button and it stays lit.", [rule("fee", 1)], true),
   relic("owl", "Owl Feather", "common", "After a turn you end with no energy, draw 1 more card.", [cards(1, exactly(own("ended"), 0))]),
   relic("stone", "Warm Stone", "common", "Resting puts 3 lights in your lantern.", [rule("stone", 3)], true),
   relic("shell", "Limpet", "common", "On turn 1, gain 10 Block.", [first(block(10))]),
@@ -71,6 +71,6 @@ export const relics = [
   relic("ballast", "Ballast Stone", "boss", "1 more energy each turn. Cards that cost nothing cost 1.", [more(1), rule("ballast")]),
   relic("grate", "Ember Grate", "boss", "Cards left in your hand when your turn ends burn. For each, gain 1 Flame.", [rule("grate")]),
   relic("glass", "Burning Glass", "boss", "Whenever a card gives you Block, gain 1 more for each Flame you have. When your turn starts, lose half your Flame.", [on("cardBlock", [block(just(heat))]), rule("glass")]),
-  relic("wreck", "Wrecker's Lamp", "boss", "Foes come with a fifth of their health gone. Fights pay no gold.", [rule("wreck", 5), { mod: "economy", field: "noFightGold", set: 1 }]),
+  relic("wreck", "Wrecker's Lamp", "boss", "Foes come with a fifth of their health gone. Fights pay no buttons.", [rule("wreck", 5), { mod: "economy", field: "noFightGold", set: 1 }]),
   relic("chain", "Anchor Chain", "boss", "Your Block stays from turn to turn. You cannot rest.", [rule("chain"), { mod: "economy", field: "noRest", set: 1 }]),
 ];

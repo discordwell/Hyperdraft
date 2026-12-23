@@ -42,7 +42,7 @@ import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, f
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
-import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
+import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
@@ -337,7 +337,10 @@ const FOE_RULES: FoeRules = {
   attack: (es, s, foe, as) => {
     if (staysPut(es, cageOf(s), foe)) return { amount: 0, times: 1 };
     const a = askedOf(es, s, foe, "blow");
-    return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
+    const own = a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
+    const who = es.enc.enemies.find((e) => e.uid === foe);
+    const more = who === undefined ? 0 : hardBlowOn(es, who.enemy, { ...as, ...own });
+    return more === 0 ? own : { amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {
     if (staysPut(es, cageOf(s), foe)) return true;

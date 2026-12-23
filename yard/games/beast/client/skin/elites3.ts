@@ -59,6 +59,7 @@ function lengthwise(part: Piece, color: number, sections: Slice[]) {
 
 function skull(kit: Kit, neck: Piece) {
   const head = kit.joint(neck, -31, 30, 2), jaw = kit.joint(head);
+  kit.face(head, .7);
   lengthwise(head, bone, [
     [-63, 7, 0, 0], [-62, 7, 4, 6], [-59, 8, 6, 11], [-54, 8, 8, 13], [-46, 7, 5, 12],
     [-38, 8, 5, 12], [-30, 11, 8, 14], [-20, 13, 12, 18], [-9, 13, 15, 21],
