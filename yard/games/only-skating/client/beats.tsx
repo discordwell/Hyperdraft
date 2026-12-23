@@ -248,7 +248,7 @@ function endsHer(cue: EventCue, at: At): boolean {
 /** From the last blow on everything goes slower until he lies; a press goes on to the page. */
 const LAST = { beat: "pace", rate: 0.6, press: "ends" } as const satisfies Beat;
 /** A boss's name comes over the stage as he comes to a stop, `there` after his fight's first turn is told, stands to be read and goes, ms at Normal. */
-export const BOSS_COMES = { there: 980, comes: 160, stands: 900, goes: 120 } as const;
+export const BOSS_COMES = { there: 360, comes: 160, stands: 900, goes: 120 } as const;
 /** The cards wait for it; a press goes on to them. */
 const BOSS_IN = { beat: "hold", ms: BOSS_COMES.there + BOSS_COMES.comes + BOSS_COMES.stands + BOSS_COMES.goes, press: "ends" } as const satisfies Beat;
 /** Whether a boss comes in with this cue. */
