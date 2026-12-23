@@ -19,7 +19,7 @@ import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { Mark, STOP_MARK } from "./marks.tsx";
+import { StopBadge } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -31,7 +31,7 @@ import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
-import { hullOf, stopName, whoOf } from "./stop.ts";
+import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import { CHART, SAID, STOPS, days } from "./words.ts";
 
 /** How long she falls for each day, in ms. */
@@ -44,8 +44,8 @@ function layout(box: DesignBox) {
   const strip = phone ? 0 : 214;
   const city = phone ? 46 : 84;
   // She can lie to the left of the first stop, where no way is.
-  // The words under the bar have their own band: no stop and no way comes up into it.
-  const [head, foot] = phone ? [44, 34] : [96, 46];
+  // The line under the bar has its own band: no stop and no way comes up into it.
+  const [head, foot] = phone ? [44, 34] : [88, 46];
   return { phone, bar, strip, city, foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
@@ -130,7 +130,7 @@ const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : ki
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
 /** The mark of a kind of stop on its round badge, `size` across. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are. */
-const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <span className="pl-sign" data-whose={whose ?? undefined} style={{ width: size, height: size }}><Mark name={STOP_MARK[kind]} size={size * 0.62} /></span>;
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <StopBadge className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;
@@ -286,13 +286,15 @@ export function ChartPage(props: Props) {
     return s.id !== to?.id && Math.abs(p.x - x) < 100 + half && Math.abs(p.y - y) < 15 + half;
   }).length;
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
+  // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
+  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: 12, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{CHART_CSS}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} drawn={drawn} phone={l.phone} />
       <div className="pl" style={{ top: -l.bar }}>
-        {!l.phone && <header className="pl-head" style={{ left: 40, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span></header>}
-        {local.behind > 0 && <p className="pl-says" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : box.size.w * 0.3, top: l.bar + (l.phone ? 2 : 50) }}>{SAID.behind(local.behind)}</p>}
+        {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
+        {l.phone && told}
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {ways.map((x) => {
             const lit = on(x.a, x.b);
@@ -331,7 +333,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
     return (
       <aside className="pl-told" data-solid="">
         <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"] as const).map((kind) => (
-          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 52 : kind === "boss" ? 52 : 44} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : kind === "boss" ? lastOf(obs) : null} /></span><span><b>{stopName(kind, obs.act)}</b><small>{STOPS[kind].line}</small></span></li>
+          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 52 : kind === "boss" ? 52 : 44} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : kind === "boss" ? lastOf(obs) : null} /></span><span><b>{stopName(kind, obs.act)}</b><small>{stopLine(kind, obs.act)}</small></span></li>
         ))}
           <li className="pl-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
         </ul>
@@ -369,7 +371,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
-        {stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{STOPS[stop.kind].line}</p>}
+        {stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>

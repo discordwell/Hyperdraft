@@ -12,7 +12,7 @@
 - Many cards at once (`fit.ts`, no drawing in it; the widths of the letters in it were measured in the browser, so measure again when a font changes): `below` finds the table whose letters are largest and lets it begin higher when the words need it; a card with more to say has smaller letters of its own; with no room at all they are tiles, and pointing shows the whole card. Equal parts lie as one with "×n" (`face.ts piles`), but apart where the page tells them apart.
 - What a sentence of a signal gives by name (`face.ts named`) is shown as a card beside the pointer and on her. Red is what a record asks for (`asks`), never a guess at the sentence.
 - A container has one colour everywhere: `racks.ts boxPaint` counts out her sixteen berths as `ship/plan.ts` does, and `test/pages.test.ts` holds the two together.
-- Two pictures of the story lie over a page once, before the last fight and after it is won (`local.ts scene`, `say.ts sceneAfter`).
+- The last ship's painting lies over the chart once, before the last fight (`local.ts meeting`, `her-page.tsx LastMeeting`). Pages tell no story: what stands on one is a name, a rule, a cost, a choice, or something true of the run that cannot be seen there (asked for so, 2026-12-23).
 - The tendon from a thing to its place on her lies behind everything written (no z-index), and ends inside the band she is seen in. It goes up only from an edge with no word over it, and to a part that is not far aside: else it would lie across her, and the lit part says it alone. A part of her out of sight does not answer to the mouse.
 - For looking and testing: `?still=1` a calm ship, `?low=1` a coarse one, `?hooks=1` `window.__yard.loadSave(state)` and `&seed=N`.
 # HOLD FAST: decisions on the run's rules, one line each
@@ -69,7 +69,6 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
   - New on the pages: `gets` on a port's deal (the blood she would really get; 0 for all other goods), `gives` on each card of "Who goes home?" (what was promised for it, as it comes out if this one goes; "" when nothing was). `after` on a signal's choice is exact and can replace `willOf` in `client/pages.tsx`.
   - The event `behind` comes after a won fight as well, when what was put on her stacks there finds no rack.
   - `bloodMax` is said "She can hold 10 more blood". `tongue.words(uses)` without `came` says it as it is written, for the wiki.
-- To the pages: `client/say.ts` holds `wilfAboard` false for ever once somebody has gone home; he can come back (`people` has `wilf`), and then it is true again and `wilfHome` is not.
 
 ## The fight (`fight/`)
 - 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
