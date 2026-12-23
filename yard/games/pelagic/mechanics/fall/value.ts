@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { BARE, EATEN, HELD, LOOSE, PACK, SHUT, WOKE, heldArms, ringPlaces, strikesLeft } from "./own.ts";
+import { BARE, EATEN, HELD, IN_DARK, LOOSE, PACK, SHUT, WOKE, heldArms, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -46,8 +46,8 @@ function actOf(a: ActionDef): Act {
   }
   return { strikes, eats: n.eat, grows: n.grow, rakes: n.rake, tails: n.tail > 0, stirs: n.stir, swallows: n.swallow > 0 };
 }
-/** `awake`: of a hunter that sleeps, its turns from the one it wakes on. `turned`: of a boss, its turns once its rule has turned the hunt. */
-type Pattern = { readonly opener: readonly Act[]; readonly cycle: readonly Act[]; readonly awake: readonly Act[]; readonly turned: readonly Act[] };
+/** `awake`: of a hunter that sleeps, its turns from the one it wakes on. `turned`: of a boss, its turns once its rule has turned the hunt; `answers`: what one whose light goes out strikes in that turn, beside its turn as written. */
+type Pattern = { readonly opener: readonly Act[]; readonly cycle: readonly Act[]; readonly awake: readonly Act[]; readonly turned: readonly Act[]; readonly answers: Act["strikes"] };
 const patterns = new WeakMap<object, Map<string, Pattern>>();
 function patternRead(es: EncSim, enemy: string): Pattern {
   let of = patterns.get(es.game.content);
@@ -58,7 +58,7 @@ function patternRead(es: EncSim, enemy: string): Pattern {
     const { pattern } = enemyDef(es.game.content, enemyId(enemy));
     const read = (id: Parameters<typeof actionDef>[1]): Act => actOf(actionDef(pattern, id, es.run.difficulty));
     const then = pattern.then.kind === "cycle" ? pattern.then.order : [];
-    of.set(key, (p = { opener: pattern.opener.map(read), cycle: then.map(read), awake: pattern.actions.filter((x) => x.id.startsWith("turn_2_w")).map((x) => read(x.id)), turned: pattern.actions.filter((x) => x.id.startsWith("turned_")).map((x) => read(x.id)) }));
+    of.set(key, (p = { opener: pattern.opener.map(read), cycle: then.map(read), awake: pattern.actions.filter((x) => x.id.startsWith("turn_2_w")).map((x) => read(x.id)), turned: pattern.actions.filter((x) => x.id.startsWith("turned_")).map((x) => read(x.id)), answers: pattern.actions.filter((x) => x.id === `turn_2_${IN_DARK}`).flatMap((x) => read(x.id).strikes.slice(read(pattern.opener[1]!).strikes.length)) }));
   }
   return p;
 }
@@ -322,6 +322,9 @@ const LOTS: readonly Lot[] = [
   { sources: 0, cards: 0.3, bodies: 0.25, strikes: 1.08 },
   { sources: 0.4, cards: 0, bodies: 0.75, strikes: 0.92 },
 ];
+
+/** A strike of the hunt's in the round that is played: `bites`, `from`: the kin whose it is; `answers`: it comes only if the hunter's light goes out in this turn. */
+type Came = { n: number; readonly through: boolean; readonly sword: boolean; readonly squeeze: boolean; readonly bites: Kin | null; readonly from: Kin | null; readonly answers: boolean };
 
 /** How the rest of the fight goes in this way: the health she ends it on, and the turns it takes. */
 export type Outlook = { readonly health: number; readonly turns: number };
@@ -625,7 +628,13 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       meals.push(...[...kin, ...mine].sort((x, y) => size(x) - size(y)).slice(0, turned !== null && turn >= turned ? own.risen + pack : 1));
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
-    const strikes: { n: number; through: boolean; sword: boolean; squeeze: boolean; bites: Kin | null; from: Kin | null }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : own?.word === "crowds" ? mine.length : 0), through: x.through, sword: x.sword, squeeze: x.squeeze, bites: null, from: null }));
+    const strikes: Came[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : own?.word === "crowds" ? mine.length : 0), through: x.through, sword: x.sword, squeeze: x.squeeze, bites: null, from: null, answers: false }));
+    // Where all of hers can put its light out in this turn, what it does in the dark is reckoned with: they that go are not there to guard.
+    if (own?.word === "mouth" && turned === null) {
+      let all = hits + Math.max(0, sting);
+      for (const b of mine) if (!b.fresh && !b.busy && b.young <= 0) all += strikeOf(b);
+      if (hunter - all <= a.hunter.dims) for (const x of a.hunter.pattern.answers) strikes.push({ n: x.n + growth, through: x.through, sword: false, squeeze: false, bites: null, from: null, answers: true });
+    }
     for (let i = 0; i < Math.min(dimmed, strikes.length); i++) strikes[i]!.n = Math.floor(strikes[i]!.n / 2);
     // Kin that race her for the food have eaten before any of hers does, and those that found none strike.
     if (own?.word === "races")
@@ -640,7 +649,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     for (const x of kin) {
       if (dark.has(x)) continue;
       const does = actAt(x.pattern, x.taken);
-      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false, squeeze: false, bites: own?.word === "bites" ? x : null, from: x });
+      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false, squeeze: false, bites: own?.word === "bites" ? x : null, from: x, answers: false });
     }
     if (k > 1) for (const x of strikes) x.n *= lot.strikes;
     strikes.sort((x, y) => y.n - x.n);
@@ -703,6 +712,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     let through = 0;
     let reached = 0;
     let guarding = 0;
+    /** What of it is by the strikes that come only if its light goes out, and who sinks of them. */
+    let answered = 0;
+    const met: Body[] = [];
     for (const x of strikes) {
       if (x.squeeze) {
         through += x.n;
@@ -728,6 +740,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (x.from === null && (best === null ? x.n : past) >= 0.5) reached += 1;
       if (best === null) {
         const bitten = x.bites === null ? null : biggest();
+        if (x.answers) answered += x.n;
         if (bitten === null) through += x.n;
         else {
           bitten.power = Math.max(0, bitten.power - x.n);
@@ -741,8 +754,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (x.from !== null && (x.bites !== null || lit < Infinity) && best.power >= x.from.health) x.from.health = 0;
       if (buried) hits += best.power;
       through += past;
+      if (x.answers) answered += past;
       gives(best.deeds.guards, 1, best);
-      if (x.n >= best.toughness) fallen.push(best);
+      if (x.n >= best.toughness) (x.answers ? met : fallen).push(best);
       else if (hooks && x.bites === null) best.stunned = true;
       else if (x.sword && turned === null) {
         turned = turn + 1;
@@ -830,7 +844,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (own?.word === "mouth" && turned === null && hunter <= a.hunter.dims) {
       turned = turn + 1;
       for (const b of mouth.splice(0)) joins(b);
-    }
+      fallen.push(...met);
+    } else through -= answered;
     if (own?.word === "keeps" && mouth.length > 0) {
       mouth.sort((x, y) => y.power + y.toughness - x.power - x.toughness);
       loose += hits;
