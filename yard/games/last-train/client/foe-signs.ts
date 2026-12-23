@@ -23,7 +23,7 @@ export const SIGN_SAYS = {
   hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train and holds it." },
   pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that hit hardest in your last pass." },
   light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
-  build: { title: "Builds a model", line: "It builds a model out of its own health. If it can't, it hits you and your back carriage for the number beside it." },
+  build: { title: "Builds a model", line: "It builds a model out of its own health, and hits you and your back carriage for the number beside it." },
   freeze: { title: "Makes a carriage sit out", line: "One of your carriages sits out your next pass." },
   turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
@@ -88,12 +88,13 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
   }));
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "clings" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
-  clings: { glyph: "clings", title: "Clings on" },
+  twice: { glyph: "twice", title: "Two moves a turn" },
+  mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },

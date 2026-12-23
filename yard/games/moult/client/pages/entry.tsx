@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
@@ -67,7 +68,7 @@ export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded 
 export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
 /** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
-export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number }): ReactNode {
+export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string }): ReactNode {
   const face = withArt(props.face), el = useRef<HTMLSpanElement>(null);
   // So that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts).
   useLayoutEffect(() => {
@@ -76,12 +77,12 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
     return () => setCardFace(on, null);
   });
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone={props.zone ?? "reward"} data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
       <b className="m-entry-name">{nameOf(face)}</b>
-      <span className="m-entry-says" data-words="rules"><Words text={face.text} way="mark" /></span>
+      <span className="m-entry-says" data-words="rules">{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}</span>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
     </span>
   );

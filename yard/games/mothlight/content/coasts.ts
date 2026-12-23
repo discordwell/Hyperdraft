@@ -103,8 +103,8 @@ export const acts = [
     plain("mast", "Weathercock", [b.gull], -3, b.leech),
     plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister], 50),
     plain("font", "The Font", [b.leech, b.acolyte], 10),
-    // The dearest room of the act for a player with a person's habits: 16 health in 23 meetings, a sixth of all they lost in it (2026-12-23). The crab begins tucked in, so the two do not strike their hardest together.
-    plain("nave", "The Nave", [b.beadle, [b.barnacle, 1]], -16),
+    // The dearest room of the act for a player with a person's habits: 16 health in 23 meetings, a sixth of all they lost in it (2026-12-23). The crab begins tucked in, so the two do not strike their hardest together. That alone moved nothing (17.6 in 11 meetings, the same day): both are lighter.
+    plain("nave", "The Nave", [b.beadle, [b.barnacle, 1]], -28),
     plain("crypt", "The Crypt", [b.effigy, b.chime]),
     plain("aisle", "Side Aisle", [b.acolyte, b.beadle], -12),
     plain("jetty", "Bell Loft", [b.gull, b.chime], 30),
@@ -113,7 +113,7 @@ export const acts = [
     plain("racks", "Candle Racks", [b.acolyte, b.acolyte], -14),
     plain("vestry", "The Vestry", [b.leech, b.gargoyle]),
     plain("rafters", "The Rafters", [[b.gargoyle, 1], b.chorister, b.chorister], -8),
-    plain("stair", "The Long Stair", [b.effigy], 5, b.gull),
+    plain("stair", "The Long Stair", [b.effigy], -10, b.gull),
     plain("pulpit", "The Pulpit", [b.beadle, b.chime]),
     plain("gate", "Lych Gate", [b.gull, b.barnacle]),
     plain("stoup", "The Stoup", [b.leech, b.chime], 15),

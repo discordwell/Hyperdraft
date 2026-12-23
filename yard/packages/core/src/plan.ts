@@ -184,6 +184,12 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }) };
 }
 
+/** The move an enemy on the board shows, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
+export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
+  const intent = enemyByUid(es, uid)?.intent ?? null;
+  return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null, justIn: false, arrival: null, unknown: false, hits: 0, pastBlock: 0, came: true });
+}
+
 const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
 
 /** The end of an action's words where he has a second move (engine/second.ts): "; hit him and it is Shovel 9 instead". */

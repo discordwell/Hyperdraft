@@ -33,11 +33,11 @@ import { HandCardButton } from "./hand.tsx";
 import { HeldCard } from "./held.tsx";
 import type { PhoneFight } from "./layout.ts";
 import { useCalm } from "./calm.ts";
-import { phoneFight, tapOf } from "./layout.ts";
+import { phoneFight } from "./layout.ts";
 import { AIMED_LOOK, PlayHere, PlayRing, aims, draggedFromHand, playAt, playsOf, useOver } from "./plays.tsx";
-import { Strip } from "./strip.tsx";
+import { Boat } from "../boat.tsx";
+import { LightString } from "../string.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
-import { listed } from "./words.tsx";
 import { KeeperNames, isComing } from "../keeper.tsx";
 
 installPhoneCss();
@@ -46,27 +46,6 @@ type Encounter = NonNullable<ReturnType<typeof encounterOf>>;
 
 /** A card for a foe let go over Pip goes back to the hand; one that needs none is played there as on the rest of the sea. */
 const onPip = (plays: Parameters<typeof aims>[0], target: string | null): string | null => (target === HERO && !aims(plays) ? "stage" : target);
-
-function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof presentedHand>>; readonly l: PhoneFight }) {
-  const tip = useTip(listed("Your piles", "", [
-    { glyph: "draw", name: `Draw ${held.draw ?? 0}.`, line: held.top.length === 0 ? "Cards still to draw." : `Next, in this order: ${held.top.join(", ")}.` },
-    { glyph: "discard", name: `Discard ${held.discard ?? 0}.`, line: "Shuffled back in when the draw pile runs out." },
-    { glyph: "exhausted", name: `Burned ${held.exhausted ?? 0}.`, line: "Cards out of this fight." },
-  ]));
-  const pile = (glyph: "draw" | "discard" | "exhausted", n: number | null) => (
-    <span data-zone={glyph}>
-      <Glyph name={glyph} size={14} />
-      <span data-value-of={glyph}>{n ?? ""}</span>
-    </span>
-  );
-  return (
-    <span {...tip} role="img" aria-label={`Draw pile ${held.draw ?? ""}, discard pile ${held.discard ?? ""}, exhausted ${held.exhausted ?? ""}`} className="ph-piles display" style={at(l.piles)}>
-      {pile("draw", held.draw)}
-      {pile("discard", held.discard)}
-      {(held.exhausted ?? 0) > 0 && pile("exhausted", held.exhausted)}
-    </span>
-  );
-}
 
 /** What winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
 function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight; readonly would: Outcome["won"] }) {
@@ -185,15 +164,16 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const lost = hand.hand.length > 0 && lostToDark(enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   const pip = l.figures[0]!, lamp = { x: pip.feet.x + pip.height * 0.42, y: pip.feet.y - pip.height * 0.36 }, stands = standsOf(hand.hand, slots, l.hand);
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
-  const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
+  const intentsFrom = m.shell.settings.labels ? l.stage.y + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
   const set = setRows(enc);
-  const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
+  const sea = { ...l.stage, x: l.boat.w + 2, w: l.stage.w - l.boat.w - 6 };
   const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? lockedLine(lockOn(m, held.uid)) ?? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.phone}px`, ...scaled(box) } as CSSProperties}>
       <div aria-hidden="true" className="glade" style={{ top: lamp.y, "--lamp-x": `${lamp.x}px` } as CSSProperties} />
-      <Strip o={o} send={send} middle={ask === null ? <span data-fight-name="">{enc.case.name}</span> : <span data-words="prompt" className="ph-says">{ask}</span>} />
+      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
+      <Boat box={box} send={send} gold={o.run.gold} cards={o.owned.length} piles={hand} chart={o.run.map === undefined ? null : { open: false }} top={l.boat.y} />
 
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       <div data-drop={HERO} aria-hidden="true" style={{ ...at(l.columns[0]!.r), pointerEvents: "none" }} />
@@ -228,7 +208,6 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       <div data-region="band">
         {enc.unused?.includes("energy") !== true && <Lights small n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={l.energy} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
-        <Piles held={hand} l={l} />
         <Swell pace={paceOf(m)} />
         <div data-zone="hand" style={at(l.hand)}>
           {hand.hand.map((h, i) => {
@@ -253,7 +232,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         </div>
         <Played played={m.played} small stands={stands} lamp={lamp} pace={paceOf(m)} />
         <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={paceOf(m)} />
-        <Burnt uids={m.burnt} o={o} x={l.piles.x} y={l.bandTop - 46} small />
+        <Burnt uids={m.burnt} o={o} x={l.boat.w + 4} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={(pip.plate.x + pip.plate.w + (l.figures[1]?.plate.x ?? l.stage.w / 2)) / 2} y={l.hand.y - 3} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
@@ -266,7 +245,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         )}
       </div>
 
-      {held !== null && <HeldCard key={held.uid} card={held} live={live(held)} rect={l.sheet} tap={tapOf(box)} />}
+      {held !== null && <HeldCard key={held.uid} card={held} live={live(held)} rect={l.sheet} turns={l.turns} />}
+      {ask !== null && <span role="status" data-words="prompt" className="ph-says display" style={at(l.asks)}>{ask}</span>}
       <DragLayer
         faceOf={(uid) => {
           const h = inHand(uid);
