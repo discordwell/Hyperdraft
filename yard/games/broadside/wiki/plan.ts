@@ -30,7 +30,7 @@ export const STOP_NAMES: Readonly<Record<StopId, string>> = { fight: "Short figh
 const JAMMED = "jammed";
 const face = (id: string) => ({ text: WORDS.cards[id]!.text, figures: { Orders: String(WORDS.cards[id]!.cost), Kind: ROAD.trades[ROAD.cards[run.plain(id)]?.[0] ?? -1] ?? "None" } });
 const CARDS: readonly Thing[] = Object.entries(ROAD.cards).map(([id, [, how]]) => ({ id: cardId(id), kind: "card", name: WORDS.cards[id]!.name, rarity: RARE[how], forms: [id, ...(run.REFITTED[id] === undefined ? [] : [run.REFITTED[id]!])].map(face) }));
-const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${many(HOLD.brings, "one", "of them")} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };
+const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${HOLD.brings === 1 ? "one" : `${HOLD.brings} of them`} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };
 const PARTS: readonly Thing[] = Object.entries(run.PARTS).map(([id, size]) => ({ id: partId(id), kind: "part", name: WORDS.parts[id]!.name, rarity: size, forms: [{ text: WORDS.parts[id]!.text }] }));
 
 const kindPool = (kind: number): string => `cards-${kind}`;
@@ -206,7 +206,7 @@ const STOPS: readonly Stop[] = [
       { how: "choose", chance: chance(WRECK.odds.part), draws: [{ pool: "parts" }] },
     ],
   },
-  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull, refit a card, clear a Jammed card, or break up a ship of yours: ${QUIET.strip.hull} hull, and the card is out of the deck.`] },
+  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull, refit a card, clear a Jammed card, or break up a ship of yours, which mends ${QUIET.strip.hull} hull and takes the card out of the deck.`] },
   {
     id: "yard", name: STOP_NAMES["yard"]!, as: "shop",
     gives: [`${YARD.plates.hull} hull for ${cost(YARD.plates.price)}, as often as you like.`, `Strikes a card out of your deck for ${cost(YARD.strike)}, and ${YARD.more} more each time after.`, `Builds a ship again that was lost for good, for ${cost(YARD.rebuild)}.`],
@@ -240,7 +240,7 @@ export const plan: RunPlan = {
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
-  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}.`, `A won fight mends ${FIGHT.mended} hull, not ${REGULAR.mended}, and a captain's yard crew ${CAPTAIN.crew}, not ${REGULAR.crew}.`],
+  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${CAPTAIN.crew}, not ${REGULAR.crew}.`],
   taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Of a captain with several parts it is always the first you have not that he leaves; the chances take any of them. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 
