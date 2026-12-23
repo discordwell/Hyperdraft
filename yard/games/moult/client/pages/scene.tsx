@@ -13,10 +13,11 @@ import type { Props } from "./page.tsx";
 import type { Stands } from "./figures.tsx";
 import { beast, painted, person } from "./figures.tsx";
 import { Picture, STAGE, hugged, onPhone, pictureOf, sized, unitOf } from "./page.tsx";
-import { SHAPES } from "./pictures.ts";
+import { ACTED_CSS, Acted } from "./acted.tsx";
+import { PAINTED, SHAPES } from "./pictures.ts";
 
-/** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
-const STANDS_MS = 450;
+/** How long a page of the story has been up before a press goes on from it, in ms: a stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. From one picture to the next a press is only kept from counting twice. */
+const STANDS_MS = 450, AGAIN_MS = 180;
 /** The words come in over the picture, and are there within half a second of it (the lead, 2026-12-23); the way on is there from the start. */
 const WORDS_CSS = "@keyframes m-words { from { opacity: 0; } to { opacity: 1; } } .m-told [data-region=scene] > div { animation: m-words .25s .2s both; }";
 
@@ -50,14 +51,14 @@ function staged(picture: string, lines: readonly IntroLine[]): { readonly ground
   return { ground: place === undefined ? null : `ground/${place}`, figures: standing.length > 0 ? standing : figure("her"), withHer: who.includes("her") && who.some((w) => w in PEOPLE) };
 }
 
-function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly children: ReactNode }) {
+function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; /** The picture after this one. */ readonly next?: string | null | undefined; readonly children: ReactNode }) {
   const { box, picture, lines } = props;
   const { ground, figures, withHer } = staged(picture ?? "", lines), phone = onPhone(box), u = phone ? 1 : unitOf(box), edge = (phone ? 8 : 26) * u;
   const said = lines.map(introLine);
   // Her own lines have no name over them, unless somebody stands there with her who could be the one that says it.
   const both = withHer || said.some((l) => l.by !== null);
-  const came = useRef(0);
-  useEffect(() => { came.current = performance.now(); }, [picture, said[0]?.text]);
+  const from = useRef(0), first = useRef(true);
+  useEffect(() => { from.current = performance.now() + (first.current ? STANDS_MS : AGAIN_MS); first.current = false; }, [picture, said[0]?.text]);
   const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
   // Without words the picture has the page to itself, and only the way on lies on it, in the corner.
   const bare = said.length === 0;
@@ -65,9 +66,10 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   // With somebody else in the picture each line stands under whoever says it: she is on the left of them. (The lead, 2026-12-23: "You" was read as the innkeeper's.)
   const two = withHer && !bare ? { left: hugged(at, SHAPES[picture ?? ""] ?? STAGE, 0).x } : undefined;
   return (
-    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
-      <style>{WORDS_CSS}</style>
-      <Picture key={picture} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={at} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} whole />
+    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() < from.current) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
+      <style>{WORDS_CSS + ACTED_CSS}</style>
+      {/* One painted picture after another keeps the frame, and changes what is in it. */}
+      <Picture key={picture !== null && PAINTED.has(picture) ? `painted ${SHAPES[picture]}` : picture} acted={picture === null ? undefined : (url, w) => <Acted of={picture} url={url} w={w} next={pictureOf(props.next ?? "")} />} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={at} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} whole />
       <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined} data-two={two === undefined ? undefined : ""} style={two}>
         {!bare && <div key={`${picture} ${said[0]!.text}`}>{said.map((l, i) => (
           <p key={i} data-words="story" data-by={l.by === null ? "her" : "them"}>{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
@@ -81,8 +83,8 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
 const Dots = (props: { readonly at: number; readonly of: number }): ReactNode => <span className="m-dots" aria-hidden="true">{Array.from({ length: props.of }, (_, i) => <i key={i} data-on={i === props.at ? "" : undefined} />)}</span>;
 
 /** The opening: the shell's own controls (app/Intro.tsx), on our page. */
-export const drawOpening = (one: boolean) => ({ screen, box, skip, dots, go }: IntroDrawn): ReactNode => (
-  <Told box={box} picture={screen.picture} lines={screen.lines}>
+export const drawOpening = (one: boolean, pictures: readonly (string | null)[]) => ({ screen, box, skip, dots, go }: IntroDrawn): ReactNode => (
+  <Told box={box} picture={screen.picture} lines={screen.lines} next={pictures[pictures.indexOf(screen.picture) + 1]}>
     {!one && skip}
     {!one && dots}
     {go}
