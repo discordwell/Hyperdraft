@@ -116,9 +116,10 @@ export const HERO_LEAST = 0.045;
 /**
  * A plate: one row, `row` high (Block, health, its trough, what health will be), and its statuses hanging under it, chips
  * of their own; `h` is the room of both, which a plate keeps whether a chip hangs there or not. Its gap under the feet and
- * under the rail, and the narrowest it is drawn. The owner's keeper asked for one thin row and every hoof seen, 2026-12-23.
+ * under the rail, and the narrowest it is drawn; `whole`: all that three figures of health may ever have beside them stands
+ * in it (ui/plate/PlateParts.tsx `rowFit`). The owner's keeper asked for one thin row and every hoof seen, 2026-12-23.
  */
-export const PLATE = { w: 230, row: 35, h: 35 + 4 + 28, gap: 6, rail: 10, least: 120 } as const;
+export const PLATE = { w: 230, row: 35, h: 35 + 4 + 28, gap: 6, rail: 10, least: 120, whole: 196 } as const;
 /** The row of a plate's room, where its health stands; the rest is its chips'. */
 export const plateRow = (plate: Rect, row: number = PLATE.row): Rect => ({ ...plate, h: row });
 /** The hand's rack: how far the tickets she can pay for stand `up` over the band's edge (the rest sink, cardwords.ts), and its `lip`, which their feet stand behind. */
@@ -492,9 +493,9 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   })();
   const centres = [...(ahead?.centres ?? []), ...alongCentres.slice(0, alongside.length)];
   // Each plate under its foe's middle, held inside the ground and clear of the next: one on the line ahead no wider than
-  // its foe, nor than the step to the next leaves.
+  // its foe or than its row needs, nor than the step to the next leaves.
   const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)));
-  const groundPlates = spread(centres.map((c, i) => ({ centre: c, w: i < inLine.length ? Math.min(PLATE.w, step, groundW[i]!) : alongPlateW })), ahead === null ? from : LO, plateTo, PLATE_GAP);
+  const groundPlates = spread(centres.map((c, i) => ({ centre: c, w: i < inLine.length ? Math.min(PLATE.w, step, Math.max(PLATE.whole, groundW[i]!)) : alongPlateW })), ahead === null ? from : LO, plateTo, PLATE_GAP);
 
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
   const intentAt = (x: number, bottom: number): Rect => ({ x: x - INTENT.w / 2, y: bottom - INTENT.h, w: INTENT.w, h: INTENT.h });
