@@ -694,7 +694,7 @@ export type Debt = { readonly id: number; readonly god: Kind; readonly blessing:
 /** A feat the gods have seen let a debt go in Act 1 (2.6, promise 21): an Ultimate of a kind, or the Hat Trick. */
 export type Seen = "hatTrick" | `ultimate-${Kind}`;
 
-/** Where the gods' offer stands (2.7): an act's stash, after its first fight, a Rest, the pump room; by the map's stop id. */
+/** Where the gods' offer stands (2.7): an act's stash, after its first fight or in Act 1 its second, a Rest, the pump room; by the map's stop id. */
 export type OfferPlace = { readonly at: "stash" | "rest" | "pump"; readonly stop: string };
 
 /** The offer under way: the blessings shown, those taken, and whether it is ended (Walk on, moving on, or the act's cap). */
@@ -850,6 +850,8 @@ export type LineView = {
   readonly stale: Kind | null;
   /** How much of itself each card of her hand would count for now, by uid, where that is less than the whole (`line/stale.ts`). */
   readonly worn: Readonly<Record<string, number>>;
+  /** Of those, the ones she did earlier in this line and has not done in this turn. */
+  readonly wornBefore: readonly string[];
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */

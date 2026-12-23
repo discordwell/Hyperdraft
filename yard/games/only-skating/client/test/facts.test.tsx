@@ -71,8 +71,8 @@ const plateOf = (f: FrameRecord): string | null => {
  * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
  * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
  * Bailiff, the counter under the bar, the 720 before and as it lands, and the debt let go; Grabbed, Whistled, Roped;
- * a trick seized; the sand; the Unbending Captain; the cold open's reward, the opening stash with the gods' offer, the
- * map; a Rest with the offer, its rest and its fix; a Stash; the Shop; the map with the harder way and the part it pays;
+ * a trick seized; the sand; the Unbending Captain; the cold open's reward, the first parts, the first map, the map with
+ * the gods' first offer and with a gift of theirs taken; a Rest with the offer, its rest and its fix; a Stash; the Shop; the map with the harder way and the part it pays;
  * a scene by row (a1-home); Act 1's boss; the ending won and lost.
  */
 const NAMED = [
@@ -110,6 +110,8 @@ const NAMED = [
   "stash",
   "run",
   "run-deck",
+  "run-offer",
+  "run-owing",
   "rest-offer",
   "rest",
   "fix",
@@ -224,9 +226,11 @@ describe("the scripted frames", () => {
     for (const [field, text] of shown) expect(Number(text), field).toBe(truth[field]);
   });
 
-  it("draw the gods' offer where it stands: beside the opening stash's parts, and blessings and a way past at a Rest", () => {
+  it("draw the gods' offer where it stands: on the map once a fight is won past the first parts, never beside them, and blessings and a way past at a Rest", () => {
     const takes = (id: string) => offerOf(obsOf(byId(id))).filter((h) => readHub(h.key as string)?.t === "take").length;
-    expect(takes("stash")).toBeGreaterThanOrEqual(1);
+    expect(takes("stash")).toBe(0);
+    expect(takes("run")).toBe(0);
+    expect(takes("run-offer")).toBeGreaterThanOrEqual(1);
     expect(takes("rest-offer")).toBeGreaterThanOrEqual(1);
     expect(offerOf(obsOf(byId("rest-offer"))).some((h) => readHub(h.key as string)?.t === "walk")).toBe(true);
   });

@@ -13,7 +13,7 @@ import { firstsOf } from "../content/act1.ts";
 import * as pack from "../content/index.ts";
 import { FIRST_PARTS, PACK_NAME, PEBBLE, SHOP_ONLY, STATUSES, game } from "../content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FOES, FOE_KEYS, PART_KEYS, STARTER, STATUS, card, fight, foe, part } from "../content/keys.ts";
-import { AT_THE_STASH, MAP } from "../content/map.ts";
+import { MAP } from "../content/map.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";
@@ -124,7 +124,7 @@ describe("the probe pack", () => {
   });
 
   it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page", () => {
-    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3, scene: AT_THE_STASH });
+    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 });
     expect(FIRST_PARTS.length).toBeGreaterThan(3);
     for (const r of FIRST_PARTS) expect(c.relics[r]?.rarity).not.toBe("boss");
     expect(c.map).toBe(MAP);
