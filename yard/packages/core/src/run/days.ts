@@ -88,7 +88,7 @@ export function startDay(sim: Sim): void {
   if (onMap(game)) {
     const map = ensureMap(sim);
     if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
-    for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
+    for (const x of rowScenes(game, run.act, run.day - 1)) playSceneAct(sim, x);
     const next = openStops(game, run);
     sim.log.close();
     state.screen = { screen: "board" };
