@@ -120,10 +120,10 @@ export function lapsOf(turn: Turn, round: number): readonly Gains[] {
   });
 }
 
-/** What a turn still adds past the plays `from`: each count that has grown since, by how much. Empty for one that ended before it. */
-export function addsPast(turn: Turn, from: number): Partial<Gains> {
-  const [a, b] = [turn.gains[from], turn.gains.at(-1)!];
-  return a === undefined ? {} : (Object.fromEntries(GAINS.filter((g) => b[g] > a[g] + 1e-9).map((g) => [g, b[g] - a[g]])) as Partial<Gains>);
+/** What a turn still adds from one play to another: each count that has grown, by how much. Empty for one that ended before. */
+export function addsPast(turn: Turn, from: number, to: number): Partial<Gains> {
+  const [a, b] = [turn.gains[from], turn.gains[to]];
+  return a === undefined || b === undefined ? {} : (Object.fromEntries(GAINS.filter((g) => b[g] > a[g] + 1e-9).map((g) => [g, b[g] - a[g]])) as Partial<Gains>);
 }
 
 /** The Styles, and the parts that do something in a fight. */
@@ -135,8 +135,8 @@ export type Asked = { readonly cards: readonly string[]; readonly parts: readonl
 export function ask({ cards, parts }: Asked, plays = 90): { readonly on: boolean; readonly adds: Partial<Gains>; readonly turn: Turn } {
   const deck = [...ENGINE, ...cards];
   const turn = goOn(loopFight(deck, parts), plays);
-  // Four laps, and one more for whatever waited in the pile.
-  return { on: turn.on, adds: addsPast(turn, Math.min(plays - 1, deck.length * 5)), turn };
+  // Four laps, and one more for whatever waited in the pile; and not the last, where a card that ends the turn stands.
+  return { on: turn.on, adds: addsPast(turn, deck.length * 5, plays - deck.length), turn };
 }
 
 /** Every card fixed, alone and with each Style and part (`pairs`), and the Styles and parts by themselves. */
