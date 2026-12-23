@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.devil_desk.png",
+ "prompt": "The reference images show the people in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows the Devil, a very tall gentleman in shirtsleeves and a wide hat. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nThe second picture of the story, the foot of the road down. Night, under a violet sky paling to a cold blue low down. At the bottom of the canyon road a tall plain wooden clerk's desk stands in the open dust under one hanging lantern, a huge open ledger on it. Behind the desk, a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, writes in the ledger with a long pen, looking up politely. In front of the desk stands a brown-and-white dairy cow with a lemon-yellow ear tag, side-on, looking at him. Behind her, the line of cattle waits on the road, nose to tail. Nothing in the sky is pink or rose. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.villain.idle.png",
+   "sha256": "94c1fae297f9734f0d4b11fee0e0b71bf840f74d63d2f9b1a339308d887f787e"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "6bc7a22f838294ade443d530c0c6b023ec301b5f4f4f088a73904bdbf2e07724"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "1890440802a25547de68116845f33805451531c4239726f3d1ecd67eb2408c98",
+ "generation_id": "0b6d9c2f-f12c-46ab-a52c-893228c14baa",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T01-57-18-01a29cf8-27f5-74c0-8910-14bd34389732.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29cf8-27f5-74c0-8910-14bd34389732/exec-9ef20992-6e82-4a1e-8ab3-b6fc543a4be0.png",
+ "wall_seconds": 129.3,
+ "tool_seconds": 79.1
+}

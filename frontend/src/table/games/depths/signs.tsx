@@ -68,7 +68,7 @@ function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, tube?
   const tail = kind === 'torpedo' ? `<path d="M22 8L13 1.5H5.5L11.5 14V26L5.5 38.5H13L22 32Z" fill="#86612a" stroke="${rim}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="6" cy="20" rx="2.4" ry="9" fill="#3a2a10"/>` : '';
   const body = tube === 'spent'
     ? `<path d="${d}" fill="#1c2b31" fill-opacity=".72" stroke="#b98a78" stroke-width="2.4" stroke-dasharray="5 3.2" stroke-linejoin="round"/>`
-    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath><path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
+    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath>${tube === 'fires' ? `<path d="${d}" fill="none" stroke="${form.rim}" stroke-width="7" stroke-linejoin="round"/>` : ''}<path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><defs>${INKS}</defs><g${foe ? ` transform="translate(${w} 0) scale(-1 1)"` : ''}>${body}</g></svg>`;
   const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   made.set(key, url);

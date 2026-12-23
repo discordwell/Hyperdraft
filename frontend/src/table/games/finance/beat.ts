@@ -16,6 +16,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     const c = [board.cards[String(of)], step.board.cards[String(of)]].find((one) => typeof (one as Card | undefined)?.name === 'string') as Card | undefined;
     return !c ? 'somebody' : `${c.side === 'you' ? 'your ' : ''}${c.called ?? c.name}`;
   };
+  const both = (ids: string[]) => ids.map(named).join(', ').replace(/, (?=[^,]*$)/, ' and ');
   const line = (said: string) => said[0].toUpperCase() + said.slice(1);
   /** A number of a Trader that stands there, and what it has become. */
   const more = (of: string, key: 'attack' | 'health' | 'debt', by: number) => {
@@ -79,10 +80,18 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
       return { kind: 'come', by: seat, says: `gets ${((now as Card).called ?? now.name).replace(/^their /, '')}`, set: { [`cards.${id}`]: now, [`${seat}.floor`]: [...board[seat].floor, id] } };
     }
     case 'leave': {
-      if (!home || raw.to === 'hand') return null;
+      if (!home) return null;
+      const debts = (ids: string[]) => ids.flatMap((c) => { const due = -Number(all.slice(at).find((r) => r.what === 'capital' && r.why === 'due' && r.by === c)?.n ?? 0); return due ? [{ id: c, n: due }] : []; });
+      if (raw.to === 'hand') { // all that one card sends back go together; a token and a card that a full hand drops are gone
+        const go = all.slice(at).flatMap((r) => (r.what === 'leave' && r.to === 'hand' && board[home].floor.includes(r.id!) ? [r.id!] : []));
+        const lost = go.filter((c) => (board.cards[c] as Card).token || SIDES.some((s) => step.board[s].discard.includes(c))), back = go.filter((c) => !lost.includes(c));
+        const said = [back.length && `${both(back)} ${back.length > 1 ? 'go' : 'goes'} back to hand`, lost.length && `${both(lost)} ${lost.length > 1 ? 'are' : 'is'} gone`];
+        const owes = debts(go);
+        return { kind: 'home', targets: back, words: 'Back to hand', burst: lost, owes, to: home, lasts: owes.length ? 1.25 : 1, says: line(said.filter(Boolean).join('; ')), set: { [`${home}.floor`]: board[home].floor.filter((c) => !go.includes(c)) } };
+      }
       if (raw.into) return { kind: 'join', joins: id, into: raw.into, says: line(`${named(id)} becomes one with ${named(raw.into)}`), lasts: 1.1 }; // it goes in there; the board of the next beat is without it
-      const due = -Number(all.slice(at).find((r) => r.what === 'capital' && r.why === 'due' && r.by === id)?.n ?? 0);
-      return { kind: 'burst', burst: [id], owes: due ? [{ id, n: due }] : [], to: home, lasts: due ? 1.25 : 1, says: line(`${named(id)} dies`), set: { [`${home}.floor`]: board[home].floor.filter((c) => c !== id) } };
+      const owes = debts([id]);
+      return { kind: 'burst', burst: [id], owes, to: home, lasts: owes.length ? 1.25 : 1, says: line(`${named(id)} dies`), set: { [`${home}.floor`]: board[home].floor.filter((c) => c !== id) } };
     }
     case 'take':
       if (!home || home === seat) return null;

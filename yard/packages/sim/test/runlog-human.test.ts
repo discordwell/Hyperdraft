@@ -3,8 +3,7 @@
 // a chosen use the strategy file lacks is a claim; C0 is "n = k, not a measurement" and moves no flag under its least;
 // a run's tuning and schema are read from the file, never assumed.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -33,6 +32,7 @@ import {
   tuningOfLog,
 } from "../src/index.ts";
 import { scriptedRun } from "./scripted-human.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** Every card a reward can offer, in the content's order: the script takes the first offered of them, so it drafts at every reward. */
 const pool = Object.values(noir.content.cards)
@@ -169,7 +169,7 @@ describe("the shapes the retune brings: a tuning in the setup, another schema", 
   });
 
   it("a save of another schema is refused, naming the schema and the tuning the file holds; a log of another schema names both builds'", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-shape-"));
+    const dir = testDir("yard-runlog-shape-");
     const state = newRun(noir, { seed: seed(5), difficulty: "hard" });
     const next = SCHEMA + 1;
     writeFileSync(join(dir, "run-later.json"), JSON.stringify({ v: 1, schema: next, contentHash: "0000000000000000", state: { ...state, schema: next, contentHash: "0000000000000000", run: { ...state.run, tuning: "extra-loose" } }, journal: [] }));
@@ -186,7 +186,7 @@ describe("the shapes the retune brings: a tuning in the setup, another schema", 
   // The one tuning (2026-12-08, BRIEF 5.19): a save of a tuning this build no longer has, at this build's schema, threw
   // "the game has no named tunings" out of loadLogs (runLogFromSave's gameForRun); it is skipped with its reason.
   it("a save of a tuning this build does not have is skipped with its reason, never thrown", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-tuning-"));
+    const dir = testDir("yard-runlog-tuning-");
     const state = newRun(noir, { seed: seed(5), difficulty: "hard" });
     const old = { ...state, contentHash: "585e444188bcfbd9", run: { ...state.run, tuning: "extra-loose" } };
     writeFileSync(join(dir, "run-old.json"), JSON.stringify({ v: 1, schema: SCHEMA, contentHash: "585e444188bcfbd9", state: old, journal: [] }));

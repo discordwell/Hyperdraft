@@ -1,6 +1,6 @@
 /** Pictures outside a match, built from the same sea, boats and plates: the door, and the two of the introduction. */
 import { useEffect, useRef } from 'react';
-import { hullOf, hullUrl } from './scene/hulls';
+import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
 import { measure } from './scene/layout';
 import { grainOf, seaOf } from './scene/paint';
 import { Guard, Loss, Plate } from './signs';
@@ -22,6 +22,7 @@ export function DoorSea() {
       copy.height = sea.height;
       copy.getContext('2d')?.drawImage(sea, 0, 0);
       if (live) own.current?.prepend(copy);
+      fetchHulls(); // the match and the introduction find them there
     });
     return () => { live = false; };
   }, []);

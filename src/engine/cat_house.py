@@ -2,7 +2,8 @@
 
 Two sides (0 and 1), each with a house of three places, a deck and a cat at the head of the house. Ten rounds. In each
 round one side LEADS a cat and names the PLACE at stake, the other ANSWERS with a cat, and the winner takes both cats
-home to that place on its own side. The lead alternates, unless a cat or a head says otherwise. Five cats to a hand; the second five come after round 5.
+home to that place on its own side. The lead alternates, unless a cat or a head says otherwise. Six cats to begin with, five
+more after round 5: one more than there are rounds, so that the last cat of a hand is still a choice.
 
     couch     every cat on it makes your cats 1 better
     sunbeam   2 points a cat
@@ -24,7 +25,8 @@ from typing import Any, Iterator, Optional
 from src.engine import faults
 
 ROUNDS = 10
-HAND = 5
+HAND = 6  # cats dealt at the start
+HALF, MORE = 5, 5  # after this round so many more
 COUCH, SUNBEAM, BOWL = 0, 1, 2
 PLACES = ("couch", "sunbeam", "bowl")
 
@@ -468,9 +470,9 @@ def draw(h: House, side: int, n: int) -> None:
 
 
 def _round_over(h: House) -> None:
-    if h.round == HAND:
-        draw(h, 0, HAND)
-        draw(h, 1, HAND)
+    if h.round == HALF:
+        draw(h, 0, MORE)
+        draw(h, 1, MORE)
     _look(h)
     h.round += 1
     winner = h.trick.winner
@@ -553,7 +555,7 @@ def play(h: House, move: int) -> None:
 
 
 def deal(decks: tuple[tuple[Head, tuple[Cat, ...]], tuple[Head, tuple[Cat, ...]]], seed: int, first: int = 0) -> House:
-    """Both decks shuffled from ``seed``, five cats to a hand, ``first`` to lead."""
+    """Both decks shuffled from ``seed``, a hand dealt to each side, ``first`` to lead."""
     h = House()
     h.cats = {SIDE * side + i: cat for side, (_, cats) in enumerate(decks) for i, cat in enumerate(cats)}
     h.heads = (decks[0][0], decks[1][0])

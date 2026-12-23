@@ -62,16 +62,23 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   );
 }
 
-/** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), and a skull when that is enough. */
+/** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), beside it what a
+ * card lying open in the enemy's fire adds, and a skull when that is enough. Pointed at or touched, it says so in words. */
 function Threat({ who, side }: { who: Who; side: Side }) {
-  const { preview, board } = usePlay<Hearthstone>();
-  const will = preview?.board[who] as Side | undefined, then = will && typeof will.threat === 'number' ? will : side;
-  if (board.phase !== 'main' || (!side.threat && !then.threat)) return null;
-  const kills = then.threat >= Number(then.life) + Number(then.armor), says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat} with what is in play`;
+  const { preview, board, card, hold, standing, bind, note } = usePlay<Hearthstone>();
+  const fire = (s: Side) => s.threat_from_their_hearth ?? 0, all = (s: Side) => s.threat + fire(s);
+  const will = preview?.board[who] as Side | undefined, then = will && typeof all(will) === 'number' ? will : side;
+  if (board.phase !== 'main' || (!all(side) && !all(then))) return null;
+  const kills = all(then) >= Number(then.life) + Number(then.armor), by = then.threat_from_their_hearth_by, from = `with ${(by && card(by)?.name) || 'a card'} from their fire`;
+  const says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat || !fire(then) ? `${then.threat} with what is in play${fire(then) ? `, and ${fire(then)} more ${from}` : ''}` : `${fire(then)} ${from}`}`;
+  const at = `threat:${who}`, own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
   return (
-    <span className="hs-threat" title={says} aria-label={says} data-kills={kills ? '' : undefined}
-      data-change={then.threat === side.threat ? undefined : (then.threat < side.threat) === (who === 'you') ? 'good' : 'bad'}>
-      <Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b>
+    <span ref={bind(at)} className="hs-threat" aria-label={says} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
+      data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}
+      onPointerEnter={(e) => own && e.pointerType === 'mouse' && note(says, at)} onPointerLeave={(e) => own && e.pointerType === 'mouse' && note(null)}
+      onPointerDown={() => own && note(says, at)}>
+      {(then.threat > 0 || !fire(then)) && <><Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b></>}
+      {fire(then) > 0 && <i><Mark sign={kills && !then.threat ? 'skull' : 'flame'} /><b>+{fire(then)}</b></i>}
     </span>
   );
 }

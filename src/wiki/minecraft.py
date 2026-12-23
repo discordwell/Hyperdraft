@@ -95,7 +95,7 @@ MANUAL = (
         ("What happens to folk when it gets dark around them?", "They stay, and can strike. They cannot mine until there is light."),
         ("What happens to monsters in the light?", "Nothing, unless they burn or their card says so."),
         ("Does anything in my base keep monsters out?", "Each thing keeps them off its own square, lit or not."),
-        ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it."),
+        ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it. Some monsters put it out as they come, guard or no guard."),
     ), "test_light_as_the_wiki_tells_it"),
     ("base", "Your base", (
         "Your base is {SQUARES} squares, three behind each lane. What stands on them takes the strikes that come down that lane before you do.",
@@ -128,7 +128,7 @@ MANUAL = (
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",
         "In your turn you draw a card. Then play cards, craft, act yourself and use your mobs, in any order.",
-        "A deck is {DECK} cards, {COPIES} of each.",
+        "A deck is {DECK} cards, and at most {COPIES} are the same.",
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
     ), "test_a_turn_as_the_wiki_tells_it"),

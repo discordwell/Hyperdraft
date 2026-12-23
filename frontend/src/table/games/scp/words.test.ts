@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { played } from '../../beats';
 import type { Step } from '../../types';
-import { beat, type Shown } from './words';
-import type { Scp } from './types';
+import { beat, span, spanOf, type Shown } from './words';
+import type { Lie, Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
 const board = (hand: string[]) => ({ cards: { k1: { name: 'A lie' } }, you: side('thieves', hand), foe: side('guards', []), cells: [{ heat: 2 }], office: {}, run: null }) as unknown as Scp;
@@ -26,4 +26,12 @@ it.each([
   expect(shown).toHaveLength(1);
   expect(shown[0].beat as Shown).toMatchObject({ outcome, n: 1, burns: 2, burned: ['a', 'b'] });
   expect(shown[0].board.you.hand_size).toBe(2);
+});
+
+// The curtain said 1 as if it were exact, and The Answer Box took 3 (2026-12-23).
+it('says from the least to the most a lie may take, and on a board from before the lies were listed the most', () => {
+  const lies: Lie[] = [{ name: 'The Answer Box', left: 2, burns: 3, money: 0 }, { left: 9, burns: 1, money: 0 }];
+  expect(span(spanOf(lies, 'burns', 3))).toBe('1–3');
+  expect(span(spanOf([lies[1]], 'burns', 1))).toBe('1');
+  expect(span(spanOf(undefined, 'burns', 2))).toBe('2');
 });

@@ -1,119 +1,79 @@
-// Delve's one skin, the voxel (docs/yard/delve/style/packet-voxel.md; the T7 unit "look", round 9, 2026-12-11): flat
-// colour, one deep indigo keyline round every figure and near thing, dark flat slabs for the furniture, and no black and
-// no flame (packet section 1). Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts):
-// the shell's tokens, the game's own as `--game-<name>`, and the inks the drawings made in code take theirs from (art.tsx,
-// glyphs.tsx). The inks are the style's own: the furniture's from `compose/screens.py` (`INK`, `METAL`, `GROUND`) and the
-// cast's from the built palette (`yard/games/delve/art/built/voxel/palette.vox`), each moved only where the look test
-// names why.
+// The owner, 2026-12-19 (LN471). Real voxels with pixel textures. All ramps, including
+// the world and its cast, start here. One step is the same change on any material.
 
 import type { CSSProperties } from "react";
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 
-/**
- * The packet's inks. A warm ink is an accent and never a lead: Wren's mustard (Work), the coin's gold and the roses
- * (health, a strike, a rare card). None sits in the red and orange band at strong colour, and none is near-black (LN9):
- * where the style's own ink fell there (the built keyline #2B295E at L* 19.7, the crown's and a lit eye's gold at a hue
- * of 43), it is lifted a step, named on its line.
- */
+// LN9 (retained by LN48). The large fills come from stone, water and
+// reflected sky. Coal and heated metal are confined to details.
 export const INK = {
-  // ---- the furniture (packet section 8) ----
-  /** The keyline round every figure and near thing: the built renders' (0.17, 0.16, 0.37) lifted from L* 19.7 to 21.4. */
-  key: "#2E2C66",
-  /** Words on paper. */
-  text: "#2C3470",
-  /** A slab's face: a chip, a plate, a pile. A dark ink of low colour, so the furniture never sets a screen's hue. */
-  panel: "#36374A",
-  panelHi: "#4C4D62",
-  /** The run bar and the page's own ground. */
-  bar: "#2F3044",
-  /** A health bar's empty trough. */
-  trough: "#3A2F66",
-  paper: "#F3F1FF",
-  paperDim: "#C9C6EA",
-
-  // ---- the marks ----
-  /** Health, a foe's health bar, the noise's rings. */
-  rose: "#E0558C",
-  /** A strike: the falling pick-head. */
-  hit: "#FF8FB4",
-  guard: "#7FB2FF",
-  /** A coin, a rare card's mark, the King's horn: the style's #F0C64E moved from a hue of 44 to 47. */
-  gold: "#F0CC4E",
-  /** Work, in Wren's mustard (L61: the control touched most, in the game's own character). */
-  work: "#EFD04F",
-  /** Its foot: the style's #C49A2A moved from a hue of 44 to 46. */
-  workDeep: "#CAA835",
-  /** Lampstone's pale green-white light. */
-  lamp: "#C8FFE0",
-  moss: "#6FF0C8",
-  rime: "#E4F2FF",
-  /** A block the dark hides: an unread intent's face. */
-  unread: "#3A3F86",
-
-  // ---- the ladder's metals (packet section 6: a card's frame is its metal) ----
-  wood: "#C9B99C",
-  stone: "#8D9FC4",
-  bluesilver: "#A9C4F2",
-  lakeIron: "#56AC9B",
-  rootsMetal: "#D283A5",
-
-  // ---- rarity ----
-  uncommon: "#5F9EE8",
-  rare: "#E07AA8",
-
-  // ---- names the other files read (`--game-ink-azure`, `-rose-light`, `-gem-light`, `-slate-light`) ----
-  azure: "#5F9EE8",
-  roseLight: "#F0A0C4",
-  gemLight: "#B094E6",
-  slateLight: "#8AA0CF",
-
-  // ---- the cast, for the stand-ins (palette.vox) ----
-  /** Skin: the palette's #EFCAB0 at C* 20.1 sits in the orange band; this is C* 15.3. */
-  skin: "#EFD2BE",
-  hair: "#403C6C",
-  coat: "#EBD06F",
-  scarf: "#CE648B",
-  trouser: "#405081",
-  pack: "#4A9B87",
-  fur: "#9A80C8",
-  furDeep: "#7A5CB0",
-  furPale: "#C8BFF0",
-  mane: "#6A4EA0",
-  /** A beast's or a crawler's lit eye. */
-  eye: "#E8FFF8",
-  shell: "#E1A7CF",
-  shellDeep: "#B784AD",
-  folk: "#6E6282",
-  folkDeep: "#5C5170",
-  mask: "#D7DCF2",
-  /** A folk's or the King's lit eye: the palette's #FBE29E moved from a hue of 44 to 46. */
-  litEye: "#FBE6A0",
-  mantle: "#4C977C",
-  mantleDeep: "#2C7963",
-  /** The King's crown: the palette's #EBC76C moved from a hue of 43 to 45. */
-  crown: "#EDCE6E",
-  beard: "#E6E2F2",
-  dress: "#83558F",
-  apron: "#318C7E",
-  greyHair: "#C9C6D8",
-  iron: "#9FB0D0",
-  slate: "#5F78AD",
-  slateDeep: "#4B6197",
-  turf: "#3F9F6A",
-  turfLit: "#5CC07E",
-  ice: "#B8E4F4",
-  water: "#3F9A98",
+  key: "#17496F", text: "#183852", panel: "#2D495B", panelHi: "#46637C", bar: "#304553", trough: "#193951",
+  paper: "#ECF6F5", paperDim: "#C3DEE9",
+  health: "#ABDC5C", hot: "#85405B", rose: "#FF8976", hit: "#FFA861", guard: "#87D9F2", gold: "#FFDA60",
+  work: "#FFD544", workDeep: "#987329", lamp: "#FFF6AC", moss: "#CDE857", rime: "#F2FAFF", unread: "#345875",
+  wood: "#B39363", stone: "#94A7AB", bluesilver: "#76CFFF", lakeIron: "#1EC598", rootsMetal: "#F36745",
+  uncommon: "#168BD6", rare: "#8543BE", azure: "#3396C7", roseLight: "#8BD4C2", gemLight: "#F0A74F", slateLight: "#C2D7DB",
+  skin: "#E7A36A", hair: "#593F42", coat: "#E7AE23", scarf: "#D64638", trouser: "#344867", pack: "#577F71",
+  fur: "#92938A", furDeep: "#615251", furPale: "#EBE2CB", mane: "#443843", eye: "#FFF9DE",
+  shell: "#CB5866", shellDeep: "#84435E", folk: "#729190", folkDeep: "#374357", mask: "#DDD1AD", litEye: "#FFDF69",
+  mantle: "#396579", mantleDeep: "#225958", crown: "#F6B92E", beard: "#EFE1C4", dress: "#A73422", apron: "#278078",
+  greyHair: "#B8AC97", iron: "#AFC5CF", slate: "#6693B0", slateDeep: "#2B6390", turf: "#568F52", turfLit: "#9BC751",
+  ice: "#79D4FF", water: "#177DBA",
+  // Air, distant ridges, water, cut timber and local light.
+  coal: "#13293B", peat: "#3F4051", oak: "#71614E", bark: "#51475A", ash: "#DEC684",
+  brass: "#C7A04B", amber: "#FF9325", flame: "#FFE048", soot: "#201F20",
+  moon: "#FFF6CD", cloud: "#BAE5E8", mist: "#8EB7B9", hill: "#338171", pine: "#22665A",
+  lake: "#196280", deep: "#163E64", drip: "#76F7F6", jade: "#25ADAE",
+  granite: "#577086", basalt: "#3D4B64", copper: "#287773", wine: "#49477B", tile: "#776293",
 } as const;
 
-/**
- * Each place's inks for what is drawn in code (packet section 4; `compose/screens.py` GROUND and `flat_ground`): the
- * air of its plate's stand-in (`sky` overhead to `skyLow` at the horizon), a far shape, the floor's top; the course's
- * lit stone; the lip of the floor's front; the strata of the cut face under the stage, each an ink and its rows; and
- * `under`, the last stratum, which runs to the screen's foot, so it is the ink under the hand. No two places share it:
- * deep green under the meadow, deep teal under the Stair, deep violet under the Old Country.
- */
+export const SHADE_STEPS = Array.from({ length: 16 }, (_, i) => i - 10);
+/** How much of `INK.coal` is in an ink a step darker. */
+export const DARKER = .09;
+const ramps = new Map<string, string[]>();
+export function ramp(ink: string): readonly string[] {
+  let values = ramps.get(ink);
+  if (!values) {
+    values = SHADE_STEPS.map(step => {
+      if (!step) return ink;
+      const target = step < 0 ? INK.coal : INK.paper;
+      return "#" + [1, 3, 5].map(i => {
+        const a = parseInt(ink.slice(i, i + 2), 16);
+        const b = parseInt(target.slice(i, i + 2), 16);
+        return Math.round(a + (b - a) * Math.abs(step) * (step < 0 ? DARKER : .105)).toString(16).padStart(2, "0");
+      }).join("").toUpperCase();
+    });
+    ramps.set(ink, values);
+  }
+  return values;
+}
+
+export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
+
+/** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
+export type Lighting = number | "flash" | "stone" | `${"eyes" | "lamps"}-${number}`;
+/** What gives light of its own in the dark: gold and lit eyes on a figure, a lamp's glass in a room. */
+const GLOWS = { eyes: [INK.gold, INK.litEye], lamps: [INK.lamp, INK.flame] } as const;
+const glowing = new Map<string, ReadonlySet<string>>();
+export function stageInk(ink: string, light: Lighting): string {
+  if (light === 0) return ink;
+  if (typeof light === "string" && light !== "flash" && light !== "stone") {
+    // So many steps darker, but for what glows.
+    const [what, steps] = light.split("-") as ["eyes" | "lamps", string];
+    if (!glowing.has(what)) glowing.set(what, new Set(GLOWS[what].flatMap(ramp)));
+    return glowing.get(what)!.has(ink) ? ink : tone(ink, -Number(steps));
+  }
+  if (light === "flash") return INK.rime;
+  if (light === "stone") {
+    const v = parseInt(ink.slice(1), 16);
+    const value = ((v >>> 16) + 2*((v >>> 8) & 255) + (v & 255))/4;
+    return tone(INK.stone, Math.round((value-140)/18));
+  }
+  return tone(ink, light);
+}
+
 export type PlaceInks = {
   readonly sky: string;
   readonly skyLow: string;
@@ -126,30 +86,16 @@ export type PlaceInks = {
 };
 
 export const GROUND: { readonly [P in Place]: PlaceInks } = {
-  // The Long Meadow at night: a blue night, green turf on violet soil on deep green.
-  fell: { sky: "#2A3A92", skyLow: "#6F9CD8", far: "#4F6AAA", top: "#2F8F5E", course: "#8AA0CF", lip: "#26774F", strata: [["#6F5796", 3]], under: "#2B7D58" },
-  // The King's Stair: the caves' teal under a blue wall, the King's violet stair climbing. G1 (2026-12-11): under the
-  // caves' green stone a row of the Old Country's violet, the next place's ink below this one (packet section 6, "Go
-  // deeper"), because a fight on the Stair with one foe read 3.75 to 3.81 hues at 1280 wide against the accepted
-  // screens' 3.83 with the cut face all teal and green.
-  salt: { sky: "#2F6A96", skyLow: "#2B7F86", far: "#8F7CC8", top: "#2F8A8A", course: "#56AEA2", lip: "#22706F", strata: [["#2A7F68", 2], ["#6A4CB4", 1]], under: "#107A8C" },
-  // The Old Country: violet paving under an indigo stone sky, orchid walls.
-  hall: { sky: "#34488C", skyLow: "#4468B0", far: "#A855BA", top: "#7A4FC0", course: "#B094E6", lip: "#623E9E", strata: [["#6A4CB4", 2], ["#5450A8", 2]], under: "#5C3A98" },
+  fell: { sky: "#205278", skyLow: "#377592", far: "#347D86", top: "#52996F", course: "#A2AE9E", lip: "#386D65", strata: [["#506F68", 2], ["#345567", 1]], under: "#215648" },
+  salt: { sky: "#203D79", skyLow: "#36679D", far: "#234872", top: "#558FBC", course: "#9FC9D0", lip: "#316D94", strata: [["#375783", 2], ["#324866", 1]], under: "#1E4768" },
+  hall: { sky: "#3C3656", skyLow: "#64516D", far: "#584B74", top: "#8A76AC", course: "#B6A2AD", lip: "#715E88", strata: [["#5B4969", 2], ["#493C5F", 1]], under: "#503D68" },
 };
 
-/**
- * The run's layer (packet section 4, `bg.run.section`; `compose/screens.py` OPEN and SHUT): its sky, the meadow's turf,
- * and each band of rock open (the lamp has reached it) and shut (it has not, the same ink darker), from the top: the
- * violet soil, the blue stone, the caves' teal at the foot; a dug tunnel, lamp-lit.
- */
 export const RUN = {
-  sky: "#7AB2EC",
-  skyLow: "#D6EAF8",
-  turf: "#3F9F6A",
-  turfDeep: "#2F8458",
-  open: ["#7A5C9A", "#6270C8", "#3F9A98"],
-  shut: ["#574076", "#464E8C", "#2C6C74"],
-  dug: "#5AA89A",
+  sky: "#529FC5", skyLow: "#B7E1DF", turf: INK.turf, turfDeep: INK.pine,
+  open: ["#548977", "#577D97", "#23536C"],
+  shut: ["#56766B", "#475B73", "#35485E"],
+  dug: "#A69658",
 } as const;
 
 /** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`): the ink a card's frame, a seam's vein and the run bar's ore take. */
@@ -179,6 +125,7 @@ function addRound(fonts: FontFaceSet): void {
 
 /** The words' face: Avenir Next, the composed screens' face for names and words. */
 export const SANS = { family: "Avenir Next", fallbacks: ["Avenir", "Seravek", "Segoe UI", "Trebuchet MS", "sans-serif"] } as const;
+const DISPLAY = `"${ROUND.family}", "Arial Rounded MT Bold", "Nunito", "Varela Round", "${SANS.family}", sans-serif`;
 
 export const voxel: Skin = {
   id: "voxel",
@@ -191,27 +138,24 @@ export const voxel: Skin = {
     line: INK.paperDim,
     shadow: INK.key,
     focus: INK.moss,
-    hot: { fill: INK.rose, text: INK.paper },
+    hot: { fill: INK.hot, text: INK.paper },
     // Every button in Wren's mustard, as Work and "Dig on" are on the composed screens (L61), its word in the text ink.
     button: { fill: INK.work, text: INK.text, frame: INK.workDeep },
     tip: { fill: INK.paper, text: INK.text },
     chip: { fill: INK.panel, text: INK.paper, frame: INK.panel },
     // A plate is a flat slab one step off the page's ground, its frame its fill and its trough within the art check's
     // edge step of it, so it draws no box in the figures' band (T7 r7 fixer, 2026-12-10, looker-screen 1). Every health
-    // bar is the style's rose, as the composed screens draw it.
-    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, health: { hero: INK.rose, enemy: INK.rose, boss: INK.rose, villain: INK.rose } },
-    // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare rose.
+    // bar uses the same spring green against the stone trough.
+    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, health: { hero: INK.health, enemy: INK.health, boss: INK.health, villain: INK.health } },
+    // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare amethyst.
     card: { fill: INK.paper, text: INK.text, frame: INK.key, back: { fill: INK.unread, text: INK.bluesilver }, rarity: { starter: INK.key, common: INK.key, uncommon: INK.uncommon, rare: INK.rare, special: INK.stone } },
-    // A struck figure flashes toward pale rime, never red (packet section 7); a figure past the light is the dark's
-    // block ink with a bluesilver rim.
-    // No keyline of the stage's own: the built renders and the code-drawn stand-ins carry the style's one keyline
-    // (packet section 1, "One keyline"), and the stage's second one round them doubled it, so at 2560 by 1440 a figure's
-    // edge was all keyline on the dark plates and lost its outline (T7 r9 integrator, 2026-12-11, art.screens: Wren's
-    // median 12.4 against 14.5 on the meadow).
+    // Darkness is a lower step of the actor's own skin. No enclosing line.
     stage: { keyline: null, flash: INK.rime, pool: INK.lamp, dark: INK.unread, rim: INK.bluesilver, shade: INK.key },
   },
   fonts: {
-    faces: { display: `"${ROUND.family}", "Arial Rounded MT Bold", "Nunito", "Varela Round", "${SANS.family}", sans-serif`, body: `"${SANS.family}", ${SANS.fallbacks.map((f) => (f === "sans-serif" ? f : `"${f}"`)).join(", ")}`, mono: "Menlo, Consolas, monospace" },
+    // One face for a card's rules wherever it stands (2026-12-22): they took the button's in an offer and the page's in the
+    // hand. The rounded one: at a card's 9 to 13 px its numbers hold beside the drawn signs, where the thin ones fade.
+    faces: { display: DISPLAY, body: `"${SANS.family}", ${SANS.fallbacks.map((f) => (f === "sans-serif" ? f : `"${f}"`)).join(", ")}`, card: DISPLAY, mono: "Menlo, Consolas, monospace" },
     load: (fonts) => {
       addRound(fonts);
       return loadFaces(fonts, [`400 20px "${ROUND.family}"`, `700 20px "${ROUND.family}"`, `400 16px "${SANS.family}"`, `600 16px "${SANS.family}"`]);
@@ -254,6 +198,9 @@ export function cardFrame(tier: number): CSSProperties {
   const name = names[Math.max(0, Math.min(names.length - 1, Math.floor(tier)))]!;
   return { "--card-frame": `var(--game-metal-${name})` } as CSSProperties;
 }
+
+/** The ring round a thing of the King's keepers' kit on the run bar (bar.tsx `KitThing`; A4 r3, LN470): the gold ink. */
+export const KIT_RING: CSSProperties = { outline: `1px solid ${INK.gold}` };
 
 /** The template's drawing inks, by its names, in the voxel's: what a file of the client that draws in code may read. */
 export const DRAW = { ground: GROUND.fell.course, wall: RUN.shut[1], line: INK.key, paper: INK.paper, ink: INK.key, hero: INK.coat, enemy: INK.rose, boss: INK.rose, light: INK.lamp } as const;

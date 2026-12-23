@@ -2,7 +2,7 @@
 // cannot end for either player; a fight a narrow search cannot finish and a wider one can is the player's.
 
 import { describe, expect, it } from "vitest";
-import { actionId, caseId, cloneState, enemyId, indexById } from "@yard/core";
+import { actionId, caseId, cloneState, enemyId, indexById, loseHp } from "@yard/core";
 import type { CaseDef, EnemyDef, Game, GameState, Mechanic } from "@yard/core";
 import type { EncounterSetup } from "../src/index.ts";
 import { encounterState, faultOf, judgeFightEnds, judgeLongFight, makeBot, playFightLog, stallWhy, turnFence } from "../src/index.ts";
@@ -77,6 +77,29 @@ describe("a fight that cannot end", () => {
     expect(faultOf(narrow.play, wide.play, 10)).toBe("player");
     const reasons = stallWhy(narrow.log, 10);
     expect(reasons.find((w) => w.why === "count-resets")).toMatchObject({ count: "the Sponge's health" });
+  });
+
+  // Ask last-train A1-pass-read-as-heal: a loss at a turn's start (the train's pass, after the draw) is in that turn's
+  // opening count, and was also read as a move of that turn, so a turn with no loss after it read as health come back.
+  it("reads a loss at a turn's start as the turn before's move: a foe that only falls is no count that comes back", () => {
+    const tick: Mechanic = {
+      ...upward,
+      hooks: {
+        ...upward.hooks,
+        turnStart: (es, s) => {
+          upward.hooks.turnStart?.(es, s);
+          const foe = es.enc.enemies[0];
+          if (es.enc.turn % 2 === 0 && foe !== undefined) loseHp(es, { unit: "enemy", uid: foe.uid }, 1);
+        },
+      },
+    };
+    const ticked: Game = { ...game, rules: { ...game.rules, mechanics: { defining: tick } } };
+    const s0 = encounterState(ticked, { caseId: caseId("scaffold_walled"), difficulty: "regular", soured: false, deck: [GUARD, GUARD, GUARD].map((card) => ({ card: card as never, upgraded: false })), relics: [], flags: [], hp: 60 }, 7);
+    const played = playFightLog(ticked, s0, bot(1), 12);
+    const wall = played.log.map((t) => t.counts["the Wall's health"]);
+    // It falls by 1 at every even turn's start and never rises.
+    expect(wall.slice(0, 5)).toEqual([30, 29, 29, 28, 28]);
+    expect(stallWhy(played.log, 0).map((w) => w.why)).not.toContain("count-resets");
   });
 
   // Ask beast T5-loss-read-as-lock: the cage's push falls to none at every shut door, by rule, so a lost fight where a

@@ -86,6 +86,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   cardGained: () => one("card.slide"),
   cardRemoved: () => one("card.rip"),
   cardUpgraded: () => one("ui.stamp"),
+  favor: (e) => one(e.how === "used" ? "step.foot" : "ui.stamp"),
   hit: (e) => {
     const through = e.amount - e.absorbed;
     const blocked = e.absorbed > 0 ? one("hit.blocked") : none;
@@ -125,11 +126,16 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   ending: "silent",
   beatOpened: "silent",
   stepWorked: "silent",
+  stoodUp: () => one("step.foot"),
+  keptOut: "silent",
+  moved: "silent",
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
   triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
   // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.
   intent: () => one("paper.flick"),
   spent: "silent",
+  // Gold has its own event and its coins.
+  answered: (e) => (e.card === null ? none : one("case.place")),
   hunch: () => one("case.hunch"),
   floor: () => one("case.floor"),
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
@@ -152,6 +158,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   relic: () => one("relic.set"),
   piece: () => one("relic.set"),
   pieceRefused: "silent",
+  relicWorn: "silent",
   day: () => one("paper.tear"),
   leadArrived: () => one("card.pin"),
   leadGone: (e) => {

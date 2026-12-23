@@ -33,6 +33,12 @@ export function pushTrigger(es: EncSim, effect: Effect, ctx: EffectCtx, gate: No
   es.stack.push({ effect, next: 0, ctx, done: null, gate });
 }
 
+export function runPushed(es: EncSim, push: () => void): void {
+  const floor = es.stack.length;
+  push();
+  driveDownTo(es, floor);
+}
+
 export function drive(es: EncSim): void {
   driveDownTo(es, 0);
 }
@@ -52,7 +58,7 @@ function driveDownTo(es: EncSim, floor: number): void {
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();
-      if (frame.done !== null) {
+      if (frame.done?.done === "cardPlayed") {
         if (finishCardPlay === null) throw new Error("fake interpreter: setFinishCardPlay first");
         finishCardPlay(es, frame.done.card, frame.ctx);
       }

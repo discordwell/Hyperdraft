@@ -141,7 +141,9 @@
 
 .dp-face { --s: calc(100cqw * .235); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 10px 22px rgb(1 5 9 / .7); background: #0f2a35; color: var(--dp-salt); }
 .dp-face .t-painting { position: absolute; inset: 0; border-radius: 1px; filter: brightness(1.55) contrast(.94); }
-.dp-face-hull { position: absolute; left: 6%; top: 50%; width: 88%; translate: 0 -50%; }
+.dp-face-behind { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 1px; background: linear-gradient(#2d7a80, #0c2f40); }
+.dp-face-behind img { width: 88%; }
+.dp-face-behind svg { height: 46%; }
 .dp-face-price, .dp-face-worth, .dp-face .dp-reach { --s: 23.5cqw; position: absolute; }
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
 .dp-face-worth { right: -5cqw; top: 22cqw; display: flex; flex-direction: column; align-items: flex-end; gap: 1.5cqw; }
@@ -166,7 +168,8 @@
 .dp-controls .t-undo small { display: none; }
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
-/* Over Undo, where neither the hand nor the hint lies. */
+/* Over Undo, where neither the hand nor the hint lies; while a move is shown, the hand lies lower. */
+.t-play[data-watching] .dp-controls .t-reminder { display: none; }
 .dp-controls .t-reminder { right: calc(100% + 4px); bottom: 88px; max-width: 126px; padding: 0; background: none; font: 400 20px/1.05 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; }
 
 .dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
@@ -203,6 +206,13 @@
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
 .dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
+/* they ride in it, each in a time of its own */
+@media (prefers-reduced-motion: no-preference) {
+  .dp-door .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
+  .dp-door .dp-pic-hull[data-dark] { animation: dp-drift 13s ease-in-out infinite alternate; }
+}
+@keyframes dp-ride { from { translate: 0 -5px; rotate: -.7deg; } to { translate: 0 6px; rotate: .6deg; } }
+@keyframes dp-drift { from { translate: 22px 5px; rotate: .5deg; } to { translate: -22px -5px; rotate: -.4deg; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }

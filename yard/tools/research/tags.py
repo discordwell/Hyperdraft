@@ -24,7 +24,7 @@ file's is listed.
 
 An address is anything holding "://" or starting "www.", or a dotted name ending in a common top-level domain. Every
 line is searched, References rows, code spans and fenced code included: a source is named by what it is, never by
-an address (yard/harness/stages/T1.unit.md). With --dir and no FILE, every .json and .txt file under the folder,
+an address. With --dir and no FILE, every .json and .txt file under the folder,
 nested folders included, is searched too: references/sources.json, belongs/*.json, a census (asks T1-sources-address,
 T1-data-address).
 
@@ -135,7 +135,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--repo", type=Path)
     p.add_argument("files", nargs="*", type=Path)
-    args = p.parse_args(argv)
+    args = p.parse_intermixed_args(argv)
     if not args.files and args.dir is None:
         print("tags.py: give --dir, a FILE, or both", file=sys.stderr)
         return 2

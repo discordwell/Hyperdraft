@@ -46,5 +46,5 @@ export default defineGame<KinBoard>({
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
-  dies: (from, to) => /front|bench/.test(from) && (to === null || /ghosts$/.test(to)),
+  dies: (from, to, card) => /front|bench/.test(from) && (to === null ? card.form !== 'jack' : /ghosts$/.test(to)), // Jack of Knives goes back to their hand by himself, and leaves a ghost when he falls
 });
