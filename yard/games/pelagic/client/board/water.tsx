@@ -177,7 +177,7 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
 }
 
 /**
- * A life: the heart, what it is, and what this turn leaves of it ("62 → 54"), the piece about to go already loose in the
+ * A life: on hers an arm's curl, what it is, and what this turn leaves of it ("62 → 54"), the piece about to go already loose in the
  * bar. `after` equal to `now` says the one number. What a dark strike will take is not known and says so: "90 −?", or
  * "90 → 88 −?" with what is known before it, never an arrow to the same number (Pelagic's screen, 2026-12-22: "90 → 90"
  * stood there, and the strike took 14).
@@ -198,7 +198,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
   return (
     <div {...props.tip} data-plate-of={props.fig} data-after-of={props.fig} data-tip-clear={props.hers ? undefined : ""} style={{ position: "absolute", left, top: props.at.y * u.k - h / 2, width: w, minHeight: h, display: "flex", alignItems: "center", gap: Math.round(size * 0.3), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.hers ? "var(--line)" : "var(--game-hunt)"}`, borderRadius: Math.round(h * 0.32), pointerEvents: "auto" }}>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.24), fontSize: size, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", flex: "none", whiteSpace: "nowrap" }}>
-        <span style={{ color: col, display: "inline-flex" }}><Glyph name="health" size={Math.round(size * 0.82)} /></span>
+        {props.hers && <span style={{ color: col, display: "inline-flex" }}><Glyph name="health" size={Math.round(size * 0.82)} /></span>}
         <span data-value-of={valueField.hp(props.fig)}>{now}</span>
         {after !== now && (
           <span data-after="after" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2), color: after < now ? LOSS : "var(--paper)" }}>
@@ -1330,7 +1330,6 @@ function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>;
   return (
     <span {...tip} data-region="second-body" data-rises={props.rises ? "" : undefined} className="display" style={{ ...ROW, position: "absolute", boxSizing: "border-box", height: "1.7em", gap: ".4em", padding: "0 .7em 0 .6em", fontSize: props.size, background: "var(--ink)", color: "var(--paper)", borderStyle: "solid", borderColor: edge, borderWidth: "0 1.6px 1.6px", borderRadius: "0 0 .7em .7em", pointerEvents: "auto", ...props.style }}>
       <span style={{ fontWeight: 650, opacity: 0.9 }}>then</span>
-      <span style={{ display: "inline-flex", color: "var(--game-hunt)" }}><Glyph name="health" size={Math.round(props.size * 0.95)} /></span>
       <span data-second-now="">{now}</span>
       <span aria-hidden="true" style={{ flex: "1 1 20px", minWidth: 20, height: ".62em", display: "flex", gap: 2 }}>
         <span style={{ flex: `${health} 0 0`, borderRadius: "99px 2px 2px 99px", border: `1.4px solid ${edge}`, background: PLATE.bar, opacity: 0.75 }} />
