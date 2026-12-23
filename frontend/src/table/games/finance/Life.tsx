@@ -7,7 +7,7 @@ import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { picture } from './art';
 import { fly, spray } from './bits';
-import { blowOf, pumped } from './blow';
+import { landsIn, pumped } from './blow';
 import { cheer } from './Blows';
 import type { Layout } from './layout';
 import type { FinanceBoard } from './types';
@@ -59,7 +59,7 @@ export function Bell({ rung }: { rung: number }) {
 export function useStruck(board: FinanceBoard, beat: Beat | null, beatMs: number, key: string): FinanceBoard {
   const before = useRef(board);
   const [landed, setLanded] = useState('');
-  const wait = still() ? 0 : blowOf(beat, beatMs)?.lands ?? 0;
+  const wait = still() ? 0 : landsIn(beat, beatMs) ?? 0;
   const flies = wait > 0 && landed !== key;
   useLayoutEffect(() => {
     if (!flies) before.current = board;
@@ -99,7 +99,7 @@ export function Coins() {
 function coins(box: HTMLElement | null, purse: HTMLElement | null, by: number, small: boolean) {
   if (!by || !box || !purse) return;
   const n = Math.min(COINS_MOST, Math.abs(by)), r = purse.getBoundingClientRect(), base = box.getBoundingClientRect(), quick = small ? 55 : 75;
-  for (let i = 0; i < n; i++) say('coin', { after: (by > 0 ? 0.2 : 0) + i * quick / 1000, gain: (small ? -7 : 0) - i, pan: small ? 0.5 : -0.7 });
+  for (const i of small || n < 2 ? [0] : [0, n - 1]) say('coin', { after: (by > 0 ? 0.2 : 0) + i * quick / 1000, gain: small ? -7 : i && -2, pan: small ? 0.5 : -0.7 }); // heard so often: the first and the last of yours, one of theirs
   if (still() || !r.width) return;
   const x = r.left + r.width / 2 - base.left, y = r.top + r.height / 2 - base.top, up = r.height * 1.5;
   for (let i = 0; i < n; i++) {

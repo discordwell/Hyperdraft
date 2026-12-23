@@ -145,10 +145,10 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
 
 /** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. */
 function useTurned({ id, where, tag = null, turns = 0, couch, ghost }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
-  const { table, el } = usePlay<CatsBoard>(), now = where === 'hand' && !ghost ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
+  const { table, el } = usePlay<CatsBoard>(), now = where === 'hand' && !ghost ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now }), wasBack = useRef(table.lookingBack);
   useEffect(() => {
     if (shown.tag === now) return;
-    if (now === null || shown.tag == null || table.lookingBack || still()) {
+    if (now === null || shown.tag == null || table.lookingBack || wasBack.current || still()) {
       show({ tag: now });
       return;
     }
@@ -158,6 +158,7 @@ function useTurned({ id, where, tag = null, turns = 0, couch, ghost }: Spot, at:
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);
+  useEffect(() => void (wasBack.current = table.lookingBack), [table.lookingBack]);
   return now === null || shown.tag == null ? { tag } : shown;
 }
 

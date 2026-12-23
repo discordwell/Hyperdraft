@@ -23,24 +23,24 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'The rules on cards have their own letters', at: '2026-12-23T12:10:00Z' } },
+    news: { said: 'Every blow says its own number', at: '2026-12-23T13:55:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Spells fly at their victims, and fire is woven', at: '2026-12-23T13:25:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'The end stands in the carriage windows', at: '2026-12-23T11:14:00Z' } },
+    news: { said: 'Who dies in a fight falls where it stood', at: '2026-12-23T13:59:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Attackers draw breath, swords of light stand', at: '2026-12-23T12:10:00Z' } },
+    news: { said: 'Their face-down cards stir before they answer', at: '2026-12-23T13:58:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'A blow says what it took, where it hit', at: '2026-12-23T13:16:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'A hare in the meadow, and evenings that fall', at: '2026-12-23T12:14:00Z' } },
+    news: { said: 'An evolution glows, opens and stands there large', at: '2026-12-23T14:05:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'The Warden roars; a kill has its moment', at: '2026-12-23T12:01:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'You choose your deck in the room itself now', at: '2026-12-23T13:15:00Z' } },
+    news: { said: 'A cat on your couch makes your hand jump', at: '2026-12-23T13:42:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'You watch a Flagship break up from close by', at: '2026-12-23T13:22:00Z' } },
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'After a fight the robots walk home in turn', at: '2026-12-23T12:01:08Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'The end is written in balloons', at: '2026-12-23T11:02:00Z' } },
+    news: { said: 'Their Trader lands and fills, and only then acts', at: '2026-12-23T13:36:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

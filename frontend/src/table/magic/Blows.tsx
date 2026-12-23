@@ -5,7 +5,7 @@ import { usePlay } from '../kit';
 import { heavyOf } from '../kit/carry';
 import { copyOf, still } from '../kit/motion';
 import { Bits, burst, ring, scrap } from './bits';
-import { clockOf, isLast } from './clock';
+import { clockOf, isLast, useFallen } from './clock';
 import { flares, gives, jolts, weigh } from './felt';
 import { RIP } from './rip';
 import { doesOf, goes, strikeOf, type Hit, type Mark } from './strikes';
@@ -94,7 +94,7 @@ export function Blows() {
   // A blow: everybody in the lane goes at the first it hits, and each leaves its mark.
   useLayoutEffect(() => {
     if (beat?.kind !== 'blow') return;
-    const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set(board.combat?.result?.dies ?? []);
+    const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set((beat.falls as string[] | undefined) ?? []);
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
     draw(hits.flatMap(([from, to, n], nth) => {
       const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to);
@@ -127,6 +127,23 @@ export function Blows() {
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
+
+  // Who dies of a blow is torn by it, there where it was hit, along the line it was cracked by.
+  const fallen = useFallen(), lay0 = useRef(fallen);
+  useLayoutEffect(() => {
+    const fresh = [...fallen].filter((id) => !lay0.current.has(id));
+    lay0.current = fallen;
+    fresh.forEach((id, nth) => {
+      const thing = el(`thing:${id}`), at = lay(id), by = (beat?.blows as Hit[] | undefined)?.find(([, to]) => to === id)?.[0], from = by ? lay(by) : null;
+      if (!thing || !at) return;
+      say('tear', { after: (nth * 60) / 1000, pan: pan(at.x) });
+      if (still()) return;
+      const x = from ? at.x - from.x : 0, y = from ? at.y - from.y : 0, far = Math.hypot(x, y) || 1;
+      tears(thing, nth * 60, { x: x / far, y: y / far });
+    });
+    // Those who have fallen, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fallen]);
 
   // A spell or an ability happens. The spell goes to what it is aimed at, the creature whose ability it is reaches out from where it
   // stands; the end of the beat is when it gets there, and then the board changes: a card is torn, a blind runs up, a number falls.
@@ -183,11 +200,12 @@ export function Blows() {
     const there = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
     was.current = { n, there, lands, stack: new Set(board.stack.map((i) => i.id)), active: board.active };
     let nth = 0;
-    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .mx-unit[data-gone=dies]:not([data-torn])')) {
+    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .mx-unit[data-gone=dies]:not([data-torn], [data-down])')) {
       const r = gone.getBoundingClientRect(), home = own.current?.getBoundingClientRect(), after = nth++ * 90;
       gone.dataset.torn = '';
       say('tear', { after: after / 1000, pan: pan(r.left + r.width / 2) });
       if (!home || still()) continue;
+      gone.dataset.torn = 'on';
       tears(gone, after);
       bits.current?.add(burst(scrap, { x: r.left + r.width / 2 - home.left, y: r.top + r.height / 2 - home.top, dx: 0, dy: -1, wide: 1.4, n: 14, speed: 420, colours: ['#fff6e2', getComputedStyle(gone).getPropertyValue('--edge').trim() || '#98a5b5'], after: after + 60, falls: 1300 }));
     }
@@ -257,18 +275,19 @@ function startles(player: HTMLElement | null, dx: number, n: number, after: numb
   ], { duration: 480, delay: after });
 }
 
-/** Two halves of a card, along the line it was cracked by when it was foreseen (`RIP`), each falling to its side. */
-function tears(gone: HTMLElement, after: number): void {
+/** Two halves of a card, along the line it was cracked by when it was foreseen (`RIP`), each falling to its side from where it is just now. `way`: that of the blow that tears it, one long. */
+function tears(gone: HTMLElement, after: number, way = { x: 0, y: 0 }): void {
   const whole = gone.querySelector<HTMLElement>('.mx-unit-in');
   if (!whole) return;
-  const line = RIP.map(([x, y]) => `${x}% ${y}%`);
+  const line = RIP.map(([x, y]) => `${x}% ${y}%`), from = getComputedStyle(whole).transform || 'none', is = from === 'none' ? '' : `${from} `;
   for (const side of [-1, 1]) {
     const half = document.createElement('span'), piece = copyOf(whole);
     half.className = 'mx-half';
     piece.style.clipPath = `polygon(${side < 0 ? `-4% -4%, ${line.join(', ')}, -4% 104%` : `104% -4%, ${line.join(', ')}, 104% 104%`})`;
     half.append(piece);
     gone.append(half);
-    half.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${side * 9}px, -6px) rotate(${side * 3}deg)`, opacity: 1, offset: 0.22, easing: 'cubic-bezier(.4,0,.9,.7)' }, { transform: `translate(${side * 46}px, 96px) rotate(${side * 24}deg)`, opacity: 0 }], { duration: 560, delay: after, fill: 'both' });
+    const goes = (x: number, y: number, turn: number) => `translate(${x + way.x * 34}px, ${y + way.y * 26}px) ${is}rotate(${turn}deg)`;
+    half.animate([{ transform: `${is}rotate(${side * 4}deg)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: goes(side * 13, -6, side * 9), opacity: 1, offset: 0.24, easing: 'cubic-bezier(.4,0,.9,.7)' }, { transform: goes(side * 50, 100, side * 26), opacity: 1, offset: 0.82 }, { transform: goes(side * 58, 128, side * 31), opacity: 0 }], { duration: 560, delay: after, fill: 'both' })
+      .onfinish = () => half.remove();
   }
-  gone.dataset.torn = 'on';
 }
