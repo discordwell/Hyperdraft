@@ -12,14 +12,14 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
-import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, type Doing } from './doing';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import * as acts from './paint/acts';
 import type { Rect, Spot } from './paint/acts';
 import { drawBlow, drawThrown, GLASS, HIT_MS, LONG, type Blow, type Look, type Thrown } from './paint/blow';
-import { Sheet } from './sheet';
+import { Sheet, type Act } from './sheet';
 import { dealt, known, type Hearthstone } from './types';
 
 const THROWS: ReadonlySet<Look> = new Set<Look>(['Mage', 'Priest', 'Shaman', 'Warlock', 'Hunter', 'Dragon']);
@@ -167,12 +167,14 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   const isHero = (id: string) => id === board.you.hero || id === board.foe.hero;
   const tint = (id: string) => { const c = cardIn(d, id), mine = before.you.minions.includes(id); return c ? tintsOf(c.art, baked(jobOf(c.art, isHero(id) ? 'hero' : 'pane', mine || id === board.you.hero ? 'warm' : 'cool', k, isHero(id) ? [l.hero.you.w, l.hero.you.h] : l.pane))?.small) : []; };
 
+  const melted = new Set((['you', 'foe'] as const).flatMap((who) => meltedOf(d, who)));
   // ---- what is gone: a likeness of it stands in its place until it breaks
   const gone = new Map<string, HTMLElement>();
   let card: DOMRect | null = null; // the copy of a card that was cast
   for (const copy of over?.querySelectorAll<HTMLElement>('[data-gone]:not([data-seen])') ?? []) {
     copy.dataset.seen = '';
     if (copy.classList.contains('hs-stone') && throws) copy.remove(); // it is in the air
+    else if (copy.classList.contains('hs-stone') && d.melts && melted.has(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: d.melts });
     else if (copy.classList.contains('hs-minion') && copy.dataset.gone === 'dies' && copy.dataset.own && copy.querySelector<HTMLCanvasElement>('.hs-on')?.width) {
       const rect = copy.getBoundingClientRect(), like = copyOf(copy);
       copy.style.visibility = 'hidden';
@@ -319,12 +321,22 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- stones that leave their beds: back into the hand, or melted for something
   if (!throws && !d.threw) for (const who of ['you', 'foe'] as const) for (const [i, id] of before[who].hearth.entries()) {
-    if (board[who].hearth.includes(id) || (d.kind === 'trap' && id === d.source)) continue;
+    if (board[who].hearth.includes(id)) {
+      // Those behind one that melts move up when its bed is empty.
+      const e = d.melts && before[who].hearth.slice(0, i).some((x) => melted.has(x)) ? el(`thing:${id}`) : null, stood = came(e), there = stood && `${stood.x}px ${stood.y}px`, holds = d.melts + 200;
+      if (there) go(e, [{ translate: there }, { translate: there, offset: holds / (holds + 240), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: holds + 240 });
+      continue;
+    }
+    if (d.kind === 'trap' && id === d.source) continue;
     const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
-    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', t0, 420), acts.embers(from, 12, u * small, t0, { up: 260, wide: 1.2, ms: 640, cool: cold }));
+    const goes = t0 + (melted.has(id) ? d.melts : 0);
+    if (melted.has(id) && who !== by && source && d.melts) drawn(lookOf(source), origin(d.source!) ?? from, from, id, 1, true, d.melts);
+    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', goes, 420), acts.embers(from, 12, u * small, goes, { up: 260, wide: 1.2, ms: 640, cool: cold }));
     if (hand) {
-      sheet.add(acts.motes([from, from, from], hand, u, t0, cold, 260), acts.glow(hand, 120 * u * small, '#ffe2a0', t0 + 230, 420, 0.7));
-      go(el(`thing:${id}`)?.querySelector('.hs-glass'), [{ filter: 'brightness(2)' }, { filter: 'brightness(1)' }], { duration: 460, delay: 200, fill: 'backwards' });
+      const carried = who === 'you' && letGo; // it is in the hand already
+      if (!carried) sheet.add(acts.motes([from, from, from], hand, u, t0, cold, 260));
+      sheet.add(acts.glow(carried ? centre(carried) : hand, 120 * u * small, '#ffe2a0', t0 + (carried ? 0 : 230), 420, 0.7));
+      go(el(`thing:${id}`)?.querySelector('.hs-glass'), [{ filter: 'brightness(2)' }, { filter: 'brightness(1)' }], { duration: 460, delay: carried ? 0 : 200, fill: 'backwards' });
     }
   }
 
@@ -438,10 +450,18 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const b = body(id), e = b && !b.gone ? b.e : null, starts = Math.max(0, at - GROWS * slow), hard = Math.min(10, more), small = l.phone ? 0.7 : 1;
     if (!b || !e) continue;
     const foot = { x: b.at.x, y: b.at.y + b.h * 0.48 };
+    // It swells, and may be closing a gap meanwhile: what lies on it goes with it.
+    const on = (act: Act): Act => ({ ...act, draw(x, t, s) {
+      const r = e.getBoundingClientRect(), at = centre(r), size = r.width / b.w;
+      x.translate(at.x, at.y);
+      x.scale(size, size);
+      x.translate(-b.at.x, -b.at.y);
+      act.draw(x, t, s);
+    } });
     sheet.add(
-      acts.gilds({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, pane, t0 + starts, at - starts, hard / 5),
+      on(acts.gilds({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, pane, t0 + starts, at - starts, hard / 5)),
       acts.embers(foot, 5 + hard * 2, pane * small, t0 + starts, { up: 300 + hard * 24, wide: 0.7, from: b.w * 0.42 / (pane * small), ms: 760 }),
-      acts.glow(b.at, (90 + hard * 14) * pane, '#ffcf6a', t0 + at - 20, 340, 0.5 + hard * 0.05),
+      on(acts.glow(b.at, (90 + hard * 14) * pane, '#ffcf6a', t0 + at - 20, 340, 0.5 + hard * 0.05)),
     );
     go(e, [{ transform: 'none', easing: 'ease-in' }, { transform: `translateY(${-(2 + hard) * pane}px) scale(${1.03 + hard * 0.014})`, offset: 0.52, easing: 'cubic-bezier(.3,.6,.4,1)' }, { transform: `translateY(${hard * 0.2 * pane}px) scale(.99)`, offset: 0.8 }, { transform: 'none' }], { duration: (at - starts) * 1.9, delay: starts, composite: 'add' });
     go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 320, delay: at });

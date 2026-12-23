@@ -99,8 +99,10 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
   const box = () => document.querySelector('.pk-front[data-who=you] .pk-power')!;
   it('that has no target is pointed out by a press, and used by a second one', async () => {
     await sit('fight');
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now()); // however slow the machine
     press(box(), by);
     press(box(), by); // a double click is one press
+    clock.mockRestore();
     await later(400);
     expect(sent).toEqual([]);
     expect(screen.getByText('Use Tandem Unit').closest('button')).toBeTruthy();

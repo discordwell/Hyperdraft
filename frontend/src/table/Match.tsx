@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT, doorOf } from '../routes';
-import { useTurning } from '../turning';
+import { useCovered, useTurning } from '../turning';
 import { table as server, type TableError } from './api';
 import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
@@ -106,7 +106,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const over = !!table.over;
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   const { wait } = table;
-  const covered = empty || panel === 'intro';
+  const turned = !useCovered(), covered = empty || panel === 'intro' || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
   useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
@@ -136,11 +136,12 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       game={game} table={table}
       over={(
         <>
+          {covered && <i className="t-covered" hidden />}
           <Turns />
           <Motion />
           <Sounds covered={covered} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
+          {!covered && <YourTurn table={table} game={game} />}
           <Announce />
           <Held />
           <AskedChoice />
