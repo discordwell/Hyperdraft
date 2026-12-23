@@ -383,6 +383,8 @@ export type Rig = {
   walk: Walk | null;
   /** When it leaves the stage (fallen or fled), or null while it stays. */
   leaveAt: number | null;
+  /** Falling, until when its plate stays where it stood (`StageTable.looks` `plateStays`). */
+  plateUntil: number;
   /** Until when it lies where it went over, or is getting up from there: it turns about its feet, and never idles. */
   lowUntil: number;
   /** When one that lies there began to go over, or null for one on its feet. */
@@ -552,6 +554,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     flash: null,
     walk: null,
     leaveAt: null,
+    plateUntil: Number.NEGATIVE_INFINITY,
     hits: 0,
     blows: 0,
     approach: 0,
@@ -1439,8 +1442,10 @@ export class Director {
     r.flies = r.throws === "shot" && !this.reduced ? (b.flies ?? 0) : 0;
     // Struck in a move of its own that goes there: the move is its step out, its wind-up and its lunge.
     const move = this.moveAt(r, t);
-    r.carried = move?.plays === "goes";
+    r.carried = move?.plays === "goes" || b.own === true;
     if (move !== undefined && move.blows.length === 0 && move.aim.length === 0) move.aim = b.at;
+    // Its picture stands from the moment what it strikes with leaves it.
+    if (b.own === true && r.flies > 0 && r.pictured.has(this.strikePose(r, 1))) r.pose.cut(Math.max(t, blow - r.flies), this.strikePose(r, 1));
     if (r.carried) return;
     if (r.throws === null) {
       if (this.reduced) return;
@@ -1774,7 +1779,7 @@ export class Director {
         // Its weapon goes up for the blow's last 220 ms at most, stepping out or winding up.
         if (r.throws === "raise") r.pose.cut(Math.max(c.raise, c.blow - RAISE_MS), this.raisePose());
         // A pictured attack is held through the wind-up into the blow, where the figure has one (`pictureAttack`).
-        else this.pictureAttack(r, c.raise);
+        else if (r.looks.bursts === undefined) this.pictureAttack(r, c.raise);
         if (up !== 0 && springs(r)) {
           this.spring(r, t, c.blow, up, over ? reach : toward);
           return;
@@ -2119,7 +2124,7 @@ export class Director {
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(), Math.min(this.blendMs(a, "contact", this.raisePose()), Math.max(60, dur - hs - 60)));
       // Home in its rest pose, blended from the blow's by how far its head goes (BRIEF 5.16).
       if (this.reduced) a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
-      else if (a.throws !== "sweep" || !more) a.pose.cut(t + dur, a.rest, this.blendMs(a, a.pose.final(), a.rest));
+      else if (a.throws !== "sweep" || !more) a.pose.cut(t + (a.looks.bursts === undefined ? dur : Math.min(dur, Math.max(hs, a.looks.bursts))), a.rest, a.looks.bursts === undefined ? this.blendMs(a, a.pose.final(), a.rest) : 0);
     }
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
     if (a !== undefined && a.boards !== null && a.strikes === 0) this.ride(a.boards, t, true);
@@ -2568,6 +2573,7 @@ export class Director {
     for (const [who, at] of this.standing) {
       const r = this.rigs.get(who);
       if (r === undefined) this.standing.delete(who);
+      else if (t < r.plateUntil) continue;
       else if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5) this.standing.set(who, r.slot.final());
       // A hair's shift (the page laid out again) is not a new place.
       else if (Math.abs(r.slot.final() - at) > HAIR_PX * this.scale()) this.standing.delete(who);
@@ -2680,6 +2686,7 @@ export class Director {
       return;
     }
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") {
+      r.plateUntil = t + (r.looks.plateStays ?? 0);
       // Left behind: off the stage's right edge in the pose it was in, as a train runs on past it. A killing blow's
       // knock lands first and holds where it took it, so the slide never stutters back.
       const k = r.took;

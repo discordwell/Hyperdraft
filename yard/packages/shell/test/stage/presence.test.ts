@@ -109,6 +109,22 @@ describe("a fight's start on the stage", () => {
     for (let t = 9000; t < 11000; t += 16) expect(d.present(t), `at ${t} ms`).toContain("hero");
   });
 
+  it("keeps the plate of a foe carried off as it falls where it stood for as long as its look asks, and no longer", () => {
+    const until = (plateStays?: number): number => {
+      const d = new Director({ ...tableEnv(), looks: () => ({ hit: "flash", defeat: "tumbles", ...(plateStays === undefined ? {} : { plateStays }) }) });
+      d.enters = true;
+      d.place(fight(), 0);
+      for (let t = 0; t < 5000; t += 16) d.present(t);
+      d.beat({ beat: "defeat", who: "e2", how: "fall", weight: "medium" }, 5000, 0);
+      let t = 5000;
+      while (t < 6000 && d.present(t).includes("e2")) t += 10;
+      expect(d.present(t + 10)).not.toContain("e2");
+      return t - 5000;
+    };
+    expect(until()).toBeLessThan(120);
+    expect(until(355)).toBe(360);
+  });
+
   // Regression (filmed in the fourth game, 2026-12-23): at every kill the plates and the intents of the foes who closed up
   // went out for 0.7 to 1.1 s, for they waited at the new place while the figure walked there.
   it("says how far a fighter on its way from one place to another still is from it, until it counts as standing there", () => {
