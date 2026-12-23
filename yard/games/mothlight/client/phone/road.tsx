@@ -38,7 +38,7 @@ import { Mark, Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
-import { Hung, Laid, Rail, Shade } from "../road/trader.tsx";
+import { Hung, Laid, Rail, Shade, litOf } from "../road/trader.tsx";
 import type { AnswerView, ChoiceView, WayView } from "../road/view.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { faceOf } from "../table.tsx";
@@ -134,7 +134,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
       wide
       strip
       ground={
-        <Aboard box={box} act={act} stop={stop} seen={hold.ref} past={hold.past}>
+        <Aboard box={box} act={act} stop={stop} lit={litOf(stock.cards, gold)} seen={hold.ref} past={hold.past}>
           {stock.cards.map((c, i) => (
             <Hung key={i} i={i} form="phone" tag={low} act={act} out={c.price > gold} sold={c.sold} price={<><Glyph name="gold" size={px(17)} />{c.price}</>}>
               <DealCard at={FACE.phone} size={card.w / FACE.phone.w} zone="shop" face={faceOf(c.card, 2000 + i)} k={c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card)} deed={<>Buy <Gold n={c.price} /></>} />

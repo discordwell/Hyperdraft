@@ -91,7 +91,7 @@ function useLeft(ref: RefObject<HTMLElement | null>, sold: boolean, pace: number
  * Her place on a page: `scale` of her own px, her upper left corner at (`x`, `y`), so that the page lays her out as it lays
  * its picture.
  */
-export function Trader(props: { readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; readonly scale: number; readonly x: number; readonly y: number; readonly children: ReactNode }) {
+export function Trader(props: { readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; /** How many of the lamps on her line burn, of one: so much of their light falls on her. */ readonly lit: number; readonly scale: number; readonly x: number; readonly y: number; readonly children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null), pace = paceOf(useStore().getSnapshot()), [hull, light, fire] = traderLayers(props.act);
   useAlongside(root, pace, props.stop);
   useGutters(root, pace);
@@ -103,7 +103,7 @@ export function Trader(props: { readonly act: number; /** Which of the run's sto
           <div className="trader-rides">
             {props.y > 0 && <Svg className="trader-tops" of={topsArt(props.act)} />}
             <Painted of={hull} />
-            <div className="trader-layer" data-lamp="5"><Painted of={light} /></div>
+            <div className="trader-layer" data-lamp="5"><div className="trader-layer" style={{ opacity: 0.35 + 0.65 * props.lit, transition: "opacity .3s" }}><Painted of={light} /></div></div>
             <div className="trader-layer" data-lamp="7"><Painted of={fire} /></div>
             <span aria-hidden="true" className="road-flare" style={{ left: FIRE.x - 130, top: FIRE.y - 170 }} />
             {props.children}
@@ -113,6 +113,9 @@ export function Trader(props: { readonly act: number; /** Which of the run's sto
     </div>
   );
 }
+
+/** Of `cards`, how many hang there with their lamps lit. */
+export const litOf = (cards: readonly { readonly price: number; readonly sold: boolean }[], gold: number): number => cards.filter((c) => !c.sold && c.price <= gold).length / Math.max(1, cards.length);
 
 /** Card `i`'s place on the line: its cloth, its pegs and its price, and `children`, the card's own button. */
 export function Hung(props: { readonly i: number; readonly form: Form; readonly act: number; /** Too dear: its lamp is out. */ readonly out: boolean; readonly sold: boolean; readonly price: ReactNode; /** Its price is a tag on its picture: the window ends above the foot of the cloth. */ readonly tag?: boolean; readonly children: ReactNode }) {

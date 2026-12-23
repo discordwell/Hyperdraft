@@ -14,7 +14,7 @@ import { HIGH, Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { SELL } from "./sale.ts";
 import type { LightSale } from "./sale.ts";
 import { roadStyle } from "./skin/look.ts";
-import { Hung, Laid, Rail, Shade, Trader } from "./trader.tsx";
+import { Hung, Laid, Rail, Shade, Trader, litOf } from "./trader.tsx";
 
 /** How far from its place's middle a find's words reach, and what stands at her bow and under her fire: in her own px. */
 const WORDS = 152, SELLS = { left: 82, top: 706, width: 214 } as const, BURNS = { left: 1448, top: 652, width: 214 } as const;
@@ -33,7 +33,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   return (
     <Place box={props.box} region="fence" picture={pictureOf("shop", props.act)}>
       <style>{roadStyle}</style>
-      <Trader act={props.act} stop={props.stop} scale={scale} x={left} y={top}>
+      <Trader act={props.act} stop={props.stop} lit={litOf(stock.cards, gold)} scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (
           <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
             <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} {...words(c.card.name, c.price > gold)} style={{ left: 0, top: 0, width: card.w, height: card.h }}>

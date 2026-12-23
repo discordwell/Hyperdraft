@@ -35,7 +35,7 @@ const Sea = ({ act, scale, x, y }: { readonly act: number; readonly scale: numbe
 );
 
 /** Her line and her hold, one over the other: `seen` is told what scrolls; `past`: some of it is behind the strip, whose numbers are to be read. */
-export function Aboard(props: { readonly box: DesignBox; readonly act: number; readonly stop: string; readonly seen: (el: HTMLElement | null) => void; readonly past: boolean; readonly children: ReactNode }) {
+export function Aboard(props: { readonly box: DesignBox; readonly act: number; readonly stop: string; readonly lit: number; readonly seen: (el: HTMLElement | null) => void; readonly past: boolean; readonly children: ReactNode }) {
   const at = aboard(props.box);
   return (
     <>
@@ -43,7 +43,7 @@ export function Aboard(props: { readonly box: DesignBox; readonly act: number; r
         <style>{roadStyle}</style>
         <div style={{ position: "relative", overflow: "hidden", width: at.w, height: at.h }}>
           <Sea act={props.act} {...at} />
-          <Trader act={props.act} stop={props.stop} {...at}>{props.children}</Trader>
+          <Trader act={props.act} stop={props.stop} lit={props.lit} {...at}>{props.children}</Trader>
         </div>
       </div>
       <i aria-hidden="true" className="ph-aboard-veils" data-past={props.past ? "" : undefined} />
@@ -58,7 +58,7 @@ export function Stern({ box, act, stop }: { readonly box: DesignBox; readonly ac
     <div aria-hidden="true" style={{ ...overWindow(box), overflow: "hidden" }}>
       <style>{roadStyle}</style>
       <Sea act={act} {...at} />
-      <Trader act={act} stop={stop} {...at}>{null}</Trader>
+      <Trader act={act} stop={stop} lit={1} {...at}>{null}</Trader>
       <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at ${at.x + (FIRE.x + 40) * scale}px ${h - 40}px, transparent 60px, ${night(0.72)} 210px)` }} />
     </div>
   );
