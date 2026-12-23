@@ -112,7 +112,7 @@ const HOLD = {
   /** The Mason has the course in tow: his blow comes as its things lie where he dragged them (2026-12-22). */
   hauls: 340,
   /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
-  bossFalls: 2600,
+  bossFalls: 2500,
   bossFallsLeast: 1200,
   leaves: 350,
   /** She lies there and nothing stirs, before the page turns (2026-12-23, as asked of a lost run: "the blow, the fall, a beat of quiet"); a press skips it. */
@@ -602,14 +602,16 @@ function felledBy(list: Log<DelveEvent>, i: number, foe: number): readonly Delve
   const fell = soon.findIndex((x) => x.e === "defeated" && x.how !== "fled" && (x.enemy as unknown as number) === foe);
   return fell < 0 ? null : soon.slice(fell + 1);
 }
-/** A foe goes down as the blow that fells it lands: `n` of its last act, how long that goes on once it has fallen; one that has none falls (2026-12-23: it stood up again from the blow, and then lay there from one frame to the next). */
+/** A foe goes down as the blow that fells it lands: `n` of its last act, how long that goes on once it has fallen; one that has none falls, a boss in his own way (2026-12-23: it stood up again from the blow, and then lay there from one frame to the next; a boss stood there whole for 300 ms and more). */
 function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
   if ("level" in at && at.level === "off") return [];
   const { list, i } = placeOf(cue), after = felledBy(list, i, foe);
   if (after === null) return [];
   const last = lastActOf(after, foe), beat = last === null ? null : lastBeat(last);
-  return beat !== null ? [{ ...beat, n: beat.ms, ms: 0 } as LastBeat] : bossOf(foe, at) ? [] : [{ beat: "own", move: FELLED, who: foeFigure(foe), ms: 0 }];
+  return beat !== null ? [{ ...beat, n: beat.ms, ms: 0 } as LastBeat] : [fall(foe, at)];
 }
+/** One goes down from where it stands. */
+const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
   const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => !isBlock(x) && isFoeHit(x) && x.amount > 0 && (x.target.uid as unknown as number) === foe);
@@ -804,9 +806,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== null) return [lastBeat(last)];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls];
-      if (!bossOf(e.enemy as unknown as number, at)) return wentDown(cue, e.enemy as unknown as number) ? [falls] : [falls, { beat: "own", move: FELLED, who: falls.who, ms: 0 }];
+      const down = wentDown(cue, e.enemy as unknown as number) ? [falls] : [falls, fall(e.enemy as unknown as number, at)];
+      if (!bossOf(e.enemy as unknown as number, at)) return down;
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [falls, { beat: "own", move: BOSS_FALLS, who: falls.who, ms: 0 }, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
+      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);

@@ -162,9 +162,9 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
 };
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
-function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard, boss: boolean): readonly Ask[] {
+function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard): readonly Ask[] {
   if (b.beat === "defeat" && b.how === "flee") return [ask("foe.flee")];
-  if (b.beat === "defeat" && !h.off && !boss) return [];
+  if (b.beat === "defeat" && !h.off) return [];
   const after = h.off ? 0 : b.beat === "own" ? Math.round(FALLS.ms * FALLS.down) : FALL_MS;
   return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
 }
@@ -175,7 +175,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h));
-    if (b.beat === "defeat" || (b.beat === "own" && b.move === FELLED)) out.push(...fallsAs(b, h, own?.move === BOSS_FALLS));
+    if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (h.off) continue;
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {

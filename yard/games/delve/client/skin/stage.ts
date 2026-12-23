@@ -569,7 +569,9 @@ export class FightStage {
       if (!this.moving()) this.boss.paints(hall, rw, rh);
     }
     const his = [...director.rigs.values()].find(r => this.boss.is(r.who)), bossAt = his === undefined ? 0 : his.slot.at(now)+this.boss.off(now);
-    const stands: Stands = (art, height, pose, body, x, y, light, ground) => void this.blow(stamp, art, { height, under: 0 }, pose, body, x, y, unit, light, 1, ground);
+    // He falls from the blow that fells him, lit by it as whoever is hit is.
+    const lit = his !== undefined && his.flash !== null && now >= his.flash.t0 && now < his.flash.t1;
+    const stands: Stands = (art, height, pose, body, x, y, light, ground) => void this.blow(stamp, art, { height, under: 0 }, pose, body, x, y, unit, lit ? "flash" : light, 1, ground);
     if (his !== undefined && !this.boss.down(his.who)) this.boss.behind(view, bossAt, his.feetY, his.height);
     if (!reduced) this.boss.fallen(view, stands, false);
     if (lively) drawPieces(view, actor, "back");
