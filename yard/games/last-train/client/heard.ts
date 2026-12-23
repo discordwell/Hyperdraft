@@ -15,6 +15,7 @@ import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
+import { UP_AGAIN_MS } from "./arrival.ts";
 import { LAYS_MS, sizeOf, sizeTold } from "./blow.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
@@ -103,6 +104,18 @@ export const FOES: Readonly<Record<string, Foe>> = {
   her_hook: { voice: "voice.crane", on: "iron", falls: "falls.machine", by: "by.hook", rate: 1.12 },
   devil: { ...RIDER, voice: "voice.devil" },
   devil_aboard: { voice: "voice.devil", on: "flesh", falls: "falls.devil", by: "by.whip" },
+};
+
+/**
+ * How an act's boss goes, part by part (rail/falls.ts), each so many ms of the stage from his fall on; and what is heard
+ * where the page stands still and he only lies there. The music stops with the Devil's horse, and comes back with his hat.
+ */
+const GOES_BY: Readonly<Record<string, { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] }>> = {
+  hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
+  hook_car: { lies: "falls.machine", parts: [["train.couple", 180, { rate: 0.8 }], ["falls.machine", 270], ["goes.ploughs", 650, { gain: -6, rate: 1.2 }]] },
+  company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
+  devil_rider: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
+  devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 };
 
 /** How a foe's hits are done (content `how`), heard. */
@@ -273,10 +286,13 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm"));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
-      out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
+      const goes = b.by === undefined ? undefined : GOES_BY[foeOf(b.who, at)?.enemy ?? ""];
+      if (goes === undefined) out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
+      else out.push(...(at.level === "off" ? [ask(goes.lies, { dip: 14 })] : goes.parts.map(([sound, after, how]) => ask(sound, { after, ...how }))));
     }
     // A boss is heard as he stands beside her, which the page knows (board.tsx).
-    if (b.beat === "arrive" && isFoe(b.who) && !(at.view.inner.encounter?.turn === 0 && BOSSES.has(caseOf(at)))) out.push({ beat: "sound", ...voiceOf(foeOf(b.who, at)?.enemy ?? "", { gain: -4 }) });
+    // One who comes by a move of his own is heard at the end of it.
+    if (b.beat === "arrive" && isFoe(b.who) && !(at.view.inner.encounter?.turn === 0 && BOSSES.has(caseOf(at)))) out.push({ beat: "sound", ...voiceOf(foeOf(b.who, at)?.enemy ?? "", { gain: -4, ...(b.by === undefined ? {} : { after: b.by.ms }) }) });
     if (b.beat === "scenery" && b.cue === "highball") out.push(ask("train.clatter", { after: (b.after ?? 0) + 60, real: true }));
     if (b.beat === "scenery" && b.cue === "wide") out.push(ask("train.roar", { after: 260, real: true }));
   }
