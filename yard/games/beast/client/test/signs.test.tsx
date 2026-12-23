@@ -417,6 +417,25 @@ describe("SCP-079's full memory", () => {
   });
 });
 
+// SCP-106 (2026-12-23; mechanics/cage/foes/scp_106.ts): the hand shows the card he is behind and the one he goes to next
+// before the first card is let go, and a card held shows where it would send him, on a phone too.
+describe("SCP-106 behind a card", () => {
+  const f = foeFight(["scp_106"], ["duck", "surprise", "encore", "surprise", "duck"], { bars: 14, pile: ["duck", "duck"] });
+  const marks = (markup: string) => Object.fromEntries(["rot-here", "fingers-here", "rot-next", "rot-leaves", "rot-would", "fingers-would", "caught"].flatMap((k) => { const on = [...markup.matchAll(new RegExp(`data-${k}="([^"]*)"`, "g"))].map((x) => (x[1] === "" ? 0 : Number(x[1]))); return on.length === 0 ? [] : [[k, on]]; }));
+  const at = (i: number) => [f.hand[i] as unknown as number];
+
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("shows both cards, and where the card held would send him, on %s", (_, w, h) => {
+    const on = (g: FoeFight, held: number | null = null) => marks(page(g, held, w, h));
+    expect(on(f)).toEqual({ "rot-here": at(0), "fingers-here": at(0), "rot-next": at(1) });
+    expect(on(f, 4)).toEqual({ "rot-leaves": at(0), "rot-would": at(1), "fingers-would": at(1) });
+    const moved = playIn(f, 4);
+    // The card he is behind now frightens him, so it says how many times over.
+    expect(on(moved)).toEqual({ "rot-here": at(1), "fingers-here": at(1), "rot-next": at(2), caught: [0] });
+    // Caught, he is behind none of them until the next turn.
+    expect(on(playIn(moved, 1, 0))).toEqual({});
+  });
+});
+
 describe("the card Sticky Note keeps", () => {
   const opts = { bars: 8, trophies: ["sticky_note"] } as const;
   /** The cards that wear the note, by their place in the hand as it was given. */

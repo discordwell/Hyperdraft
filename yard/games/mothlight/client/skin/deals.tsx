@@ -6,8 +6,8 @@ import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress } from "../../../../packages/shell/src/game.ts";
 import { dealLetters } from "../../../../packages/shell/src/ui/Deals.tsx";
 import type { Picture, Plan } from "../card-art/kit.ts";
-import { drawn } from "../card-art/kit.ts";
-import { lantern } from "../card-art/things.ts";
+import { drawn, oval } from "../card-art/kit.ts";
+import { lantern, moth } from "../card-art/things.ts";
 
 const LAMP = "255, 207, 120", MOON = "214, 236, 246", NIGHT = "7, 13, 34";
 
@@ -46,6 +46,41 @@ const NIGHTS: Readonly<Record<string, Night>> = {
         p.glow(100, 52, 78, c.glow, 0.95) + p.at(100, 50, lantern(p), 7, 0.86) + p.specks([[142, 30, 1.6], [154, 40, 1.1], [163, 25, 1.3], [148, 58, 1]], c.warm, 0.9);
     },
   },
+  // A hand of cards, and the fire has all of them by the top.
+  "all-to-ash": {
+    plan: "ash", at: 100,
+    paint: (p) => {
+      const { c } = p;
+      const edge = "M-15-50L-11-46-7-51-3-45 2-49 6-44 10-48 15-45";
+      const leaf = (turn: number, tall: number) => p.at(100, 118, p.at(0, -tall, p.solid(`${edge}V30H-15Z`, p.lin(0, -50, 0, 26, [0, c.warm], [0.16, c.glow], [0.4, c.hot], [1, c.haze])) + p.line("M-9-24H9M-9-15H9M-9-6H4", c.own, 1.8, 0.55) + p.line(edge, c.ink, 5) + p.line(edge, c.warm, 2.4)), turn);
+      return p.sky(100, [0, c.ink], [0.5, c.top], [1, c.sky]) + p.glow(100, 38, 104, c.glow, 0.95) + p.flame(48, 46, 34) + p.flame(152, 46, 34) + p.flame(74, 32, 40) + p.flame(126, 32, 40) + p.flame(100, 28, 46) +
+        leaf(-42, 34) + leaf(42, 34) + leaf(-21, 38) + leaf(21, 38) + leaf(0, 40) + p.flame(62, 40, 18) + p.flame(138, 41, 16) + p.flame(88, 30, 15) + p.flame(113, 31, 18) +
+        p.specks([[30, 22, 1.8], [44, 8, 1.5], [66, 5, 1.3], [128, 4, 1.4], [158, 12, 1.8], [172, 26, 1.4], [20, 40, 1.2], [182, 44, 1.2]], c.glow);
+    },
+  },
+  // What hung before those teeth is on its way up, in the arms of a moth.
+  "stolen-light": {
+    plan: "tide", at: 112,
+    paint: (p) => {
+      const { c } = p;
+      const teeth = "M58 62L62 73 67 61 72 74 78 61 83 72 88 60Z", under = "M50 90L56 80 61 90 67 79 73 90 79 80 85 91 90 82 94 92Z";
+      return p.sky(100, [0, c.sky], [0.5, c.top], [1, c.deep]) + p.glow(142, 36, 86, c.warm, 0.95) + p.glow(142, 40, 34, c.hot, 0.9) +
+        p.solid("M-8 34C14 26 46 32 66 46C80 54 90 57 95 59C84 63 70 63 58 63C46 65 40 72 44 82C50 90 72 91 98 92C84 102 40 108-8 106Z", c.ink, { rim: c.rim, from: [-2, 1.2] }) + p.fill(teeth, c.rim) + p.fill(under, c.rim) + p.fill(oval(44, 49, 5.6), c.low) + p.fill(oval(46, 48, 2.6), c.ink) +
+        p.line("M34 34C38 8 66 2 86 18", c.ink, 3.4) + p.line("M34 33C38 7 66 1 86 17", c.rim, 1, 0.8) + p.line("M86 18L92 14M86 18L93 20M86 18L90 25", c.ink, 1.8) +
+        p.at(144, 32, moth(p, { wing: c.haze, under: c.low, body: c.ink, vein: c.own, eye: c.body }), 24, 0.98) + p.fill(oval(136, 56, 7.5), p.rad(136, 56, 8, [0, c.hot], [0.6, c.hot], [1, c.warm])) + p.glow(136, 56, 26, c.hot, 0.8) + p.specks([[122, 62, 1.6], [112, 60, 1.3], [104, 52, 1.2], [98, 42, 1.4], [94, 32, 1.1]], c.warm, 0.95);
+    },
+  },
+  // The stars have gone a long way round, and there is one small light under them.
+  "the-long-night": {
+    plan: "start", at: 100,
+    paint: (p) => {
+      const { c } = p;
+      const arc = (r: number, from: number, long: number) => { const at = (a: number) => `${(100 + r * Math.cos(a)).toFixed(1)} ${(30 + r * 0.92 * Math.sin(a)).toFixed(1)}`; return `M${at(from)}A${r} ${(r * 0.92).toFixed(1)} 0 0 1 ${at(from + long)}`; };
+      const trails = (color: string, width: number, opacity: number, nth: number) => p.line(Array.from({ length: 17 }, (_, i) => (i % 3 === nth ? arc(9 + i * 6.4, 2.1 + ((i * 2.4) % 1.7), 1.5 + ((i * 1.3) % 0.8)) + arc(9 + i * 6.4, 4.7 + ((i * 1.9) % 1.5), 1.1 + ((i * 0.9) % 0.7)) : "")).join(""), color, width, opacity);
+      return p.sky(76, [0, c.ink], [0.6, c.top], [1, c.sky]) + trails(c.rim, 1.5, 0.85, 0) + trails(c.haze, 1.1, 0.6, 1) + trails(c.warm, 1.2, 0.6, 2) + p.fill(oval(100, 30, 2.4), c.hot) +
+        p.sea(76) + p.fill("M0 76C20 70 38 72 52 76ZM150 76C164 69 184 68 200 71V76Z", c.ink) + p.glow(100, 70, 34, c.glow, 0.95) + p.glitter(100, 78, 100, 26, c.glow, 0.95) + p.at(100, 80, p.solid("M-17 0H19C15 7 10 10 3 10H-8C-13 10-16 6-17 0Z", c.body), 0) + p.at(101, 68, lantern(p), 0, 0.24);
+    },
+  },
 };
 
 const pictures = new Map<string, string>();
@@ -70,7 +105,7 @@ function DealCard({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
   };
   return (
     <span style={box}>
-      {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 0 28%" : "0 0 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
+      {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 0 38%" : "0 0 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
       <span style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "start", justifyItems: "center", gap: phone ? 3 : 10, padding: phone ? "5px 8px 0" : "18px 18px 0", textAlign: "center" }}>
         <span className="display" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.05 }}>
           {deal === null ? DEALS_DRESS.words.none.title : deal.name}

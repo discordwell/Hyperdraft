@@ -36,7 +36,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "vent-empty", q: "Does a Vent with no food still set off what waits for a Vent?", a: "No. With no food it is no Vent at all.", also: ["Does venting zero count?"] },
     { id: "vent-or-eat", q: "Who gets the food first, a follower told to eat or a Vent as the turn ends?", a: "The follower. Everything told to eat has eaten before anything that happens as your turn ends.", also: ["Can Ventworm burn the food before my followers eat it?"] },
   ],
-  "t:drop": [{ id: "dead-dropped", q: "Does the food my dead leave count as food I dropped?", a: "Yes. A card that counts the food you dropped this turn counts what your followers left when they sank.", also: ["Does sinking count as dropping?"] }],
   // ---- what happens to a follower
   "t:join": [
     { id: "join-back", q: "Does a follower that comes back do what it does as it joins again?", a: "Yes. Cast again, brought back or made to leave and join, it does it every time.", also: ["Does it trigger again when I replay it?"] },
@@ -52,7 +51,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "growth-back", q: "Does a follower that comes back keep what it had grown?", a: "No, unless its card says so. It joins with the body printed on it.", also: ["Does it keep its size when I replay it?"] },
   ],
   "t:floor": [
-    { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then a fry sinks to make room, or your smallest follower if there is no fry.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
+    { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then your smallest follower sinks to make room. Of two as small, a fry goes first.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
     { id: "room-food", q: "Does a follower that sinks to make room leave food?", a: "Yes. It sank like any other, so it leaves food, and everything that waits for a sinking hears it." },
   ],
   // ---- strikes and guards

@@ -91,6 +91,15 @@ describe("the map's pay ahead", () => {
     expect(ahead(m)).toBe("  Ahead: Stores, a relic.");
     expect(ahead(m, { relic: "trophy" })).toBe("  Ahead: Stores, a trophy.");
   });
+  // Regression (test players of Mothlight's, 2026-12-23): a blow and a stop's whole choice stood in the line with no word of which stop.
+  it("tells the stops of a kind by their places where they differ", () => {
+    const stop = (id: string, kind: string, says: string) => ({ id, kind, row: 0, col: 0, says });
+    const m = {
+      stops: [stop("0a", "fight", "a card; 20 damage on turn 1"), stop("0b", "fight", "a card"), stop("0c", "fight", "a card"), stop("0d", "water", "Answer her: Lose 12 health.\nSail on: nothing."), stop("0e", "water", ""), stop("0f", "rest", "heal 20 at most")],
+      paths: [], kinds: { fight: "Fight", water: "Dark water", rest: "Rest" }, at: null, next: [], rows: 0, hidden: 0,
+    } as never;
+    expect(mapLines(m).slice(2)).toEqual(["  Ahead: Rest, heal 20 at most.", "  Fight 0a: a card; 20 damage on turn 1.", "  Fight 0b, 0c: a card.", "  Dark water 0d: Answer her: Lose 12 health. Sail on: nothing."]);
+  });
 });
 
 // Regression (ask beast T5-clear-line): every ordinary fight said "Clear the room and the fight is won." beside "The last

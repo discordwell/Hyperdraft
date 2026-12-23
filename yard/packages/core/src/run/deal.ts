@@ -31,6 +31,13 @@ export function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
   return t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
 }
 
+/** Every case a run of the game can deal, in any act. */
+export function casesDealt(game: Game): readonly CaseId[] {
+  const leads = (Object.keys(game.content.leads) as LeadId[]).flatMap((id) => casesOfLead(game, id));
+  const placed = game.content.acts.flatMap((a) => [...a.coldOpens, ...lateCasesOf(a), ...bossesOf(a).flatMap(casesOfBoss)]);
+  return [...new Set([...leads, ...placed])];
+}
+
 /** `all` with the one met longest ago first and, among those met alike, in an order the seed rolls. */
 function pile<T>(seed: Seed, act: ActNo, place: string, all: readonly T[], idsOf: (x: T) => readonly string[], met: MetCases): T[] {
   const key = rngKeys.deal(act, place);

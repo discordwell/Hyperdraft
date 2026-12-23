@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { gameForRun, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
@@ -18,16 +18,17 @@ import { shopCard } from "../views.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
-/** Plays a new run by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
-function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal, o: Observation) => boolean = () => false): GameState {
+/** Plays a new run (on Hard, on a board, where `tuning` names one) by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
+function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal, o: Observation) => boolean = () => false, tuning: string | null = null): GameState {
   const r = rand(n);
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
+  let s = newRun(game, { seed: seed(n), difficulty: tuning === null ? "regular" : "hard", ...(tuning === null ? {} : { tuning }) });
+  const played = gameForRun(game, s.run);
   for (let i = 0; i < 3000; i++) {
-    const o = observe(game, s);
+    const o = observe(played, s);
     if (want(s, o)) return s;
-    const legal = legalActions(game, s);
-    const pick = legal.find((l) => prefer(l, o)) ?? greedyPolicy(r, legal, s, game);
-    const out = step(game, s, pick.action, { events: false });
+    const legal = legalActions(played, s);
+    const pick = legal.find((l) => prefer(l, o)) ?? greedyPolicy(r, legal, s, played);
+    const out = step(played, s, pick.action, { events: false });
     if (!out.ok) break;
     s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
   }
@@ -90,6 +91,19 @@ describe("the Shop", () => {
         expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(paid ? 0 : 1);
         if (paid) expect(tagsWith(html, { "data-control": CLOSER.at(l.key as string) }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
       }
+    }
+  });
+
+  it("has no empty shelf on The Same Ten, which is sold parts alone", () => {
+    const ten = playTo(7, (_, x) => x.screen.view === "fence", toShop, "deal-the-same-ten");
+    for (const size of [
+      [1440, 900],
+      [1024, 768],
+    ] as const) {
+      const html = renderState(client, ten, size);
+      expect(tagsWith(html, { "data-region": "parts-for-sale" }), size.join("x")).toHaveLength(1);
+      expect([SHELF_WORDS.fixed, SHELF_WORDS.only, TAKE_OUT.open].filter((w) => html.includes(w))).toEqual([]);
+      expect(tagsWith(html, { "data-sold": "" })).toEqual([]);
     }
   });
 

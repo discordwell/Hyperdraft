@@ -11,7 +11,7 @@ import { story } from "../bible/story.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STOP } from "../content/keys.ts";
-import { HARD_A_PAGE, KINDS, MAP, UNKNOWNS_A_PAGE } from "../content/map.ts";
+import { HARD_A_PAGE, SHOPS_A_PAGE, KINDS, MAP, UNKNOWNS_A_PAGE } from "../content/map.ts";
 
 const SEEDS = seedsOf("dev", 200);
 const ACTS = [1, 2, 3] as const;
@@ -116,6 +116,10 @@ describe("a page of the map", () => {
     }
     const c = census(MAPS);
     expect(c.unknownMost).toBe(UNKNOWNS_A_PAGE);
+  });
+
+  it(`holds ${SHOPS_A_PAGE.least} shop a page or more, so that no act's catch is good for nothing`, () => {
+    for (const [at, map] of MAPS) expect(map.stops.filter((s) => s.kind === STOP.shop).length, at).toBeGreaterThanOrEqual(SHOPS_A_PAGE.least);
   });
 
   it("break: the Unknowns' count taken off, caught by the census above: a page holds three", () => {

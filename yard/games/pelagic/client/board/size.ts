@@ -16,6 +16,12 @@ const BODY: Readonly<Record<Role, { readonly body: number; readonly w: number; r
   boss: { body: 268, w: 410, h: 246 },
 };
 
+/** Those whose drawing is not all body: Broadbill's sword is as long again as he is, and Glim's lamp stands off her. */
+const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[Role]>>>> = {
+  broadbill: { boss: { body: 330, w: 560, h: 246 } },
+  glim: { boss: { body: 330, w: 410, h: 276 } },
+};
+
 const known = new Map<string, Size>();
 
 export function sizeOf(art: string, role: Role): Size {
@@ -24,7 +30,7 @@ export function sizeOf(art: string, role: Role): Size {
   if (size === undefined) {
     const subject = subjectOf(art);
     const { w, h } = subject === null ? { w: 2, h: 1 } : profile(subject.id, "blue", true);
-    const b = BODY[role];
+    const b = OF_THEIR_OWN[subject?.id ?? ""]?.[role] ?? BODY[role];
     const k = Math.min(b.body / Math.sqrt(w * h), b.w / w, b.h / h);
     known.set(key, (size = { w: w * k, h: h * k }));
   }

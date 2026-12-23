@@ -358,7 +358,7 @@ describe("the acts' cases", () => {
 describe("the scenes by row (story 7.1)", () => {
   // A4 r1 (ask T5-gus-early): Gus is met in a scene of his own on the row after the middle room, and the Counting Man's
   // "Ninety." is said on the Rest row, where it had been Cell Nine's close, a line no screen plays.
-  it("play Cell One as he comes to the first row he chooses on, Shut Out to the bible's row 3, the middle room's and the guard post's to their rows, the end locker after the middle room and Ninety on the Rest row", () => {
+  it("stand Cell One after the first fight, Shut Out to the bible's row 3, the middle room's and the guard post's to their rows, the end locker after the middle room and Ninety on the Rest row", () => {
     expect(SCENES.filter((s) => s.act === 1).map((s) => [s.id, s.row])).toEqual([
       ["a1-home", 1],
       ["a1-shut-out", 2],

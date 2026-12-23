@@ -357,6 +357,8 @@ function keyText(a: Action): string {
       return `takeThing:${a.at}`;
     case "letGo":
       return `letGo:${a.favor}`;
+    case "leavePiece":
+      return `leavePiece:${a.kind}`;
     case "removeCard":
     case "copyCard":
     case "upgrade":
