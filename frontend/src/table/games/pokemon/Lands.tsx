@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, energyCame, monCame, type Came } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, DOWN_MS, energyCame, handCame, monCame, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -81,6 +81,24 @@ export function dust(layer: HTMLElement, foot: { x: number; y: number }, w: numb
   }
 }
 
+/** Several cards at once are dealt: each leaves the deck in its turn. The frame would slide them all as one. */
+function deal(play: Play<PokemonBoard>, came: string[]) {
+  const deck = play.el('zone:you.deck')?.getBoundingClientRect();
+  const cards = came.map((id) => play.el(`thing:${id}`)).filter((e): e is HTMLElement => !!e?.classList.contains('t-hand-card') && typeof e.animate === 'function')
+    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  if (!deck?.width) return;
+  queueMicrotask(() => cards.forEach((card, i) => { // after the frame has set them moving
+    for (const a of card.getAnimations()) if (!('animationName' in a) && !('transitionProperty' in a)) a.cancel();
+    const to = card.getBoundingClientRect(), a = mid(deck), b = mid(to), face = card.firstElementChild as HTMLElement | null;
+    face?.animate([
+      { transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) rotate(-14deg) scale(.55)`, opacity: 0 },
+      { opacity: 1, offset: 0.12 },
+      { transform: 'translate(0, -10px) rotate(1.5deg) scale(1.03)', offset: 0.82 },
+      { transform: 'none' },
+    ], { duration: 330, delay: i * DEAL_EVERY_MS, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+  }));
+}
+
 export function Lands() {
   const play = usePlay<PokemonBoard>();
   const { board, table } = play;
@@ -94,6 +112,8 @@ export function Lands() {
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
     const held = play.landed.current;
     energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
+    const dealt = handCame(prev.board, board);
+    if (dealt.length >= DEALT) deal(play, dealt);
     for (const id of monCame(prev.board, board)) {
       const mon = play.el(`thing:${id}`);
       if (mon) comeDown(layer.current, mon, board.cards[id]?.type ?? 'Colorless');

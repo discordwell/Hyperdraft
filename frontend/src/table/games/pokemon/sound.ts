@@ -5,7 +5,7 @@
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DOWN_MS, energyCame, monCame } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, DOWN_MS, energyCame, monCame } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -128,7 +128,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
     case 'ko': return [{ voice: 'fall', pan }];
     case 'prize': return [{ voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
-    case 'draw': return Array.from({ length: Math.min(b.n ?? 1, 5) }, (_, i) => ({ voice: 'draw', after: i * 0.06, gain: -i }));
+    case 'draw': return Array.from({ length: Math.min(b.n ?? 1, 7) }, (_, i) => ({ voice: (b.n ?? 1) >= DEALT ? 'deal' : 'draw', after: (i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
     case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread' }];
     case 'discard': return [{ voice: 'spread', gain: -3 }];
     case 'nothing': return [{ voice: 'refuse' }];

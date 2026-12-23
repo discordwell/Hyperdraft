@@ -3,6 +3,9 @@ import type { PokemonBoard, Type } from './types';
 
 export const BEAD_MS = 270;
 export const DOWN_MS = 250;
+/** So many cards at once are dealt, one after another. */
+export const DEALT = 3;
+export const DEAL_EVERY_MS = 65;
 
 export interface Came { id: string; type: Type; on: string; from: 'hand' | 'discard' | 'deck' }
 
@@ -23,3 +26,6 @@ export function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
   const had = new Set(standing(was));
   return standing(now).filter((id) => !had.has(id));
 }
+
+/** Your cards that were not in your hand before, as they lie there. */
+export const handCame = (was: PokemonBoard, now: PokemonBoard): string[] => now.you.hand.filter((id) => !was.you.hand.includes(id));
