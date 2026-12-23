@@ -7,6 +7,7 @@ import type { Move, Step, Who } from '../../types';
 import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { ENDS_MS } from './arrive';
+import { Ending } from './Ending';
 import { Cheer, Fx } from './Fx';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
@@ -16,6 +17,7 @@ import { decksAhead } from './pictures';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
+import { Toss, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
@@ -152,12 +154,13 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
     return () => clearTimeout(soon);
   }, [mine, theirs]);
   const won = table.over && !table.lookingBack ? table.over.won : null;
+  const toss = useToss();
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
-    <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-won={won === null ? undefined : String(won)}>
-      <Court stadium={name} />
+    <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
+      <Court stadium={name} glad={!!won && !still()} />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
         <Prizes who="you" side={board.you} />
@@ -176,6 +179,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
       <Asked board={board} />
       <Lands />
       <Fx />
+      {toss?.up && <Toss who={toss.who} />}
       {won && table.over?.cause !== 'prizes' && !still() && <Cheer /> /* the last Prize card brings its own */}
     </div>
   );
@@ -306,5 +310,6 @@ export default defineGame<PokemonBoard>({
     return over.cause;
   },
   ends: () => ENDS_MS,
+  Ending,
   dies: (from, to) => /\.(active|bench)$/.test(from) && (to === null || /discard/.test(to)),
 });
