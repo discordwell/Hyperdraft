@@ -539,14 +539,14 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   return out.length + back.length + grew.length > 0 ? { out, back, grew } : act === "travel" ? null : was;
 }
 
-/** The note's width: the map's key stands in the same column on a desk (views.tsx `runLayout`). `mark`: from the page's right to the deck's mark on the bar. */
+/** The note's width on the slope. `mark`: from the page's right to the deck's mark on the bar. */
 const NOTE = { w: 168, edge: 16, mark: 204 } as const;
 /** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
 const ON_ITS_WAY = 820;
 
 /**
  * The word under the bar, at `top`. On a desk's stops it hangs from the bar in one line, by the deck's mark, and leaves the
- * place under it in sight; on the slope it stands at the page's right, over the map's key; on a phone at its foot, at the right, and at a stop over LEAVE.
+ * place under it in sight; on the slope it stands at the page's right; on a phone at its foot, at the right, and at a stop over LEAVE.
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox; readonly top: number }) {
   const went = props.m.local.went;

@@ -1,15 +1,13 @@
 // The run layer on the slope's map (packages/shell/src/game.ts `Views.layer`; BRIEF 5.27, LN22): the act's map as the
 // engine shows it (the observation's `run.map`, core run/map.ts `MapView`), the stops taken, and the stops open now,
-// each by the legal action that goes there. The page draws it with the shell's RunMap (views.tsx), so every stop ahead
-// is drawn with its kind's mark and word and every path is drawn (`screen.map-shows-ahead`), and a harder fight says
+// each by the legal action that goes there. The page draws it (map.tsx) under the shell's RunMap, so every stop ahead
+// is drawn as what lives there with its kind's word and every path is drawn (`screen.map-shows-ahead`), and a harder fight says
 // its pay in its tooltip before it is chosen (`screen.harder-way`). Pelagic travels on a map alone, so the template's
 // dig grid and its lead board's view ahead are gone.
 
 import type { MapView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
-import { keyKinds } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../content/index.ts";
 import { mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, Shape, Stop, StopKind } from "./shape.tsx";
@@ -60,21 +58,3 @@ export function mapGlyphs(): Readonly<Record<string, string>> {
 
 /** The map's rows, the last fight's own among them: what its height is laid out by. */
 export const mapRows = (map: MapFacts): number => Math.max(1, ...map.stops.map((s) => (s.row ?? 0) + 1));
-
-/**
- * The key to the map's marks: each kind of stop by its mark and the map's own word for it ("Hard fight", "Boss"), in the
- * content's order of its kinds (the shell's `keyKinds`), in a column beside the map. It names marks, not things: each
- * stop still says its kind in its label and tooltip.
- */
-export function MapKey(props: { readonly map: MapFacts }) {
-  return (
-    <div data-region="map-key" className="col" style={{ gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: "var(--radius)", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
-      {keyKinds(props.map).map((k) => (
-        <span key={k} className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", fontSize: "var(--fs-md)" }}>
-          <Glyph name={isStopKind(k) ? stopGlyph(k) : k} size={22} />
-          <span>{props.map.kinds[k] ?? k}</span>
-        </span>
-      ))}
-    </div>
-  );
-}

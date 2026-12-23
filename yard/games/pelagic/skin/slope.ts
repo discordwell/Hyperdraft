@@ -1,5 +1,6 @@
 import { alive, flat, living, moves, part, still, type Piece } from './alive.ts'
 import { foot } from './foot.ts'
+import { HIGH, footAt } from './foot-at.ts'
 import { p, sequence, type Act } from './palette.ts'
 import { bottomPlate, plateKind } from './places.ts'
 import { portrait } from './profile.ts'
@@ -11,9 +12,7 @@ import { standHer } from './unknowns/kit.ts'
 // reaches farther out the deeper it is, and in the open water beside its foot waits the one the act ends on. A drawing 1400
 // high and as wide as the window asks: a wider one has longer ledges and more open water, and nothing in it is pulled wide.
 
-export const HIGH = 1400
-/** How wide the drawing is for a window of `w` by `h`; a narrow column (the map's drawer) is the narrowest squeezed. */
-export const wideFor = (w: number, h: number) => Math.max(900,Math.round(HIGH*w/h/10)*10)
+export { HIGH, wideFor } from './foot-at.ts'
 
 const { round, sin, max, min } = Math
 
@@ -124,8 +123,7 @@ export function slopePieces(n: number, act: Act, key?: string, wide = 1024): rea
   const terrain = n === 1 ? basalt() + cliff(114,126,long) : n === 2 ? canyon(long) : vent!.s
   const haze = gradient('haze',[p.ink+'00','#4539612b',n===2 ? '#645971' : '#70578a']) + path(`M0 0H${wide}V1400H0Z`,'url(#haze)')
   const moss = oval(374*long,873,496*long,335,'url(#pool)',.23)
-  // Who waits hangs in the open water beside the rock's foot, larger where there is more of it.
-  const k = min(1.7,max(1,1+(wide-1024)/1000)), y = 1098, x = round(min(wide*.825,wide-226*k))
+  const { x, y, k } = footAt(wide)
   const c = min(1.45,k), whale = portrait('whale',act,round(x-98*k),round(1296-30*(c-1)),(341+n*115)*c,163*c,true,n===3 ? 0 : -4,'#403654')
   const light = gradient('rim',[p.core,p.glow+'88',p.light+'00'],true) + oval(x,y,338*k,164*k,'url(#rim)')
   return [
