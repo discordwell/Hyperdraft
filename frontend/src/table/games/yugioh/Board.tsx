@@ -1,10 +1,11 @@
 /** The court at noon: their side in green stone, yours in pale stone, water between. The sun stands behind whoever's turn it is. */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { Controls, Hand, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
 import { Chain, Question, Tray, useAnswers } from './Asked';
+import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
@@ -12,9 +13,10 @@ import { fetchPaintings } from './paintings';
 import { courtOf, type Court } from './layout';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
-import { Life, Piles, Theirs } from './Sides';
+import { Felt, Life, Piles, Theirs } from './Sides';
 import { MOMENTS, Sign } from './signs';
 import { Place3 } from './Slab';
+import { Turns, Water } from './Turns';
 import noon from './court.webp';
 import low from './court-phone.webp';
 import grain from './stone.webp';
@@ -44,13 +46,15 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const picks = !!hold || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
   return (
     <div
-      className="yg-court" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-own-blow="" data-own-light="" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
+      <Water />
       <div className="yg-dusk" />
       <svg className="yg-defs" aria-hidden><defs><pattern id="yg-grain" width="180" height="180" patternUnits="userSpaceOnUse"><image href={grain} width="180" height="180" /></pattern></defs></svg>
       <div className="yg-grit" data-of="dust" aria-hidden />
+      <Turns />
       <Ruin />
       <Life side="foe" /><Life side="you" />
       <Theirs />
@@ -68,12 +72,38 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
           <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>
         </>
       )}
+      <Sinks asked={asked} />
       <Tray />
+      <Felt />
       <div className="yg-grit" data-of="chips" aria-hidden />
       <Shards />
       <Thrown />
+      <Dealt />
     </div>
   );
+}
+
+/** When you are asked, your hand sinks out of the way of the question: a picture of it does, for the hand itself is gone by then. */
+class Sinks extends Component<{ asked: boolean }> {
+  getSnapshotBeforeUpdate(before: { asked: boolean }) {
+    const hand = !before.asked && this.props.asked && !still() ? document.querySelector<HTMLElement>('.yg-hand') : null;
+    return hand && typeof hand.animate === 'function' ? hand.cloneNode(true) as HTMLElement : null;
+  }
+
+  componentDidUpdate(_props: unknown, _state: unknown, hand: HTMLElement | null) {
+    const court = hand && document.querySelector('.yg-court');
+    if (!hand || !court) return;
+    for (const e of hand.querySelectorAll('[data-thing], [data-hand]')) for (const name of ['data-thing', 'data-hand', 'data-can']) e.removeAttribute(name);
+    hand.style.pointerEvents = 'none';
+    hand.setAttribute('aria-hidden', 'true');
+    court.append(hand);
+    const goes = hand.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 70%', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .5)' });
+    goes.onfinish = goes.oncancel = () => hand.remove();
+  }
+
+  render() {
+    return null;
+  }
 }
 
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
@@ -134,7 +164,7 @@ export function Table({ board }: BoardProps<DuelBoard>) {
   const { cost } = board.guess;
   useLayoutEffect(() => {
     const table = own.current?.closest<HTMLElement>('.t-table');
-    for (const [name, value] of [['--s', `${court.s}px`], ['--t-card-w', `${court.card[0]}px`], ['--yg-card-h', `${court.card[1]}px`], ['--yg-guess', `"Right: it is destroyed. Wrong: you lose ${cost}."`]]) table?.style.setProperty(name, value);
+    for (const [name, value] of [['--s', `${court.s}px`], ['--t-card-w', `${court.card[0]}px`], ['--yg-card-h', `${court.card[1]}px`], ['--yg-water', `${Math.round((own.current?.getBoundingClientRect().top ?? 0) + court.project(0, 0, 0)[1])}px`], ['--yg-guess', `"Right: it is destroyed. Wrong: you lose ${cost}."`]]) table?.style.setProperty(name, value);
   }, [court, cost]);
   useEffect(() => fetchPaintings(board, court.phone), [board, court.phone]);
   const dull = isDull(table);

@@ -149,9 +149,12 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'relight':
       set[`${who}.candles`] = b.left;
       return { ...raw, kind: b.kind, set };
-    case 'charm':
+    case 'charm': {
       drop(who);
-      return { ...raw, kind: 'charm', set };
+      // Whom it is for: its light goes to them, and is there when the first of it is told.
+      const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
+      return { ...raw, kind: 'charm', reaches: [...new Set(those)].filter((x) => sideOf(board, x)).slice(0, 5), set };
+    }
     case 'place':
       drop(who);
       if (id && known('place')) {

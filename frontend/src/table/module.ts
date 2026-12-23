@@ -50,7 +50,7 @@ export interface About {
 /** CSS variables of the frame (`table.css` lists them with their defaults), and whatever else the game's own CSS reads. */
 export type Theme = Partial<Record<
   | '--t-ground' | '--t-ink' | '--t-ink-2' | '--t-panel' | '--t-panel-ink' | '--t-line' | '--t-accent' | '--t-accent-ink'
-  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
+  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-turn' | '--t-turn-foe' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
   string
 >> & Record<`--${string}`, string>;
 
@@ -119,6 +119,10 @@ export interface GameModule<B extends Board = Board> {
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+  /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
+   * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
+   * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
+  lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
@@ -131,6 +135,9 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
+   * not say it is lit for whoever has to act. */
+  whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
@@ -188,7 +195,14 @@ export function hasModule(id: string): boolean {
   return `./games/${id}/index.tsx` in found;
 }
 
+const here = new Map<string, GameModule>();
+/** A game that has been loaded, at once: a page that knows its game stands with its first picture. */
+export const gameHere = (id: string | null): GameModule | undefined => (id === null ? undefined : here.get(id));
+
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await late(load)()).default : null;
+  if (!load) return null;
+  const game = (await late(load)()).default;
+  here.set(id, game);
+  return game;
 }

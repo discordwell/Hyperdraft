@@ -2,7 +2,8 @@ import { render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Step } from '../types';
-import { Motion } from './motion';
+import { Motion, type Blow } from './motion';
+import { swingOf } from './strike';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,4 +28,32 @@ it('lays a card down once: out of the card held up when it comes, and not again 
   expect(ways.map(([from]) => from.translate)).toEqual(['600px 0px']);
   view.rerender(page(step(2, after), after, null));
   expect(ways).toHaveLength(1);
+});
+
+it('a blow is one moment: who is struck is knocked away, tells it, and dies of it when it lands, and not before', () => {
+  vi.useFakeTimers();
+  const board = (row: string[]): Board => ({ turn: 1, you: { row: ['ox'], life: 20 }, foe: { row, life: 20 }, cards: { ox: { name: 'Ox', health: 4 }, imp: { name: 'Imp', health: 2 } } }) as unknown as Board;
+  const was = board(['imp']), now = board([]), step = (n: number, of: Board, kind: string) => ({ n, kind, by: 'you', source: 'ox', targets: ['imp'], placement: null, beats: [], board: of }) as unknown as Step;
+  const ways: Record<string, { frames: Keyframe[]; options: KeyframeAnimationOptions }[]> = { ox: [], imp: [] }, things = new Map<string, HTMLElement>(), told: Blow[] = [];
+  const thing = (id: string, left: number) => (el: HTMLElement | null) => {
+    if (!el) return void things.delete(`thing:${id}`);
+    el.getBoundingClientRect = () => ({ left, top: 0, width: 100, height: 100, right: left + 100, bottom: 100 }) as DOMRect;
+    el.animate = ((frames: Keyframe[], options: KeyframeAnimationOptions) => { ways[id].push({ frames, options }); return {}; }) as unknown as typeof el.animate;
+    things.set(`thing:${id}`, el);
+  };
+  const [ox, imp] = [thing('ox', 0), thing('imp', 400)];
+  const page = (s: Step, b: Board) => {
+    const play = { game: { Face: () => null }, table: { step: s, steps: [s], beat: null, pace: 1300 }, board: b, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+    return <Here.Provider value={play}><i ref={ox} />{b === was && <i ref={imp} />}<Motion /></Here.Provider>;
+  };
+  const view = render(page(step(1, was, 'play'), was));
+  document.addEventListener('t-blow', (e) => told.push((e as CustomEvent<Blow>).detail));
+  view.rerender(page(step(2, now, 'attack'), now));
+  const { lands } = swingOf();
+  expect(parseFloat(String(ways.ox[0].frames[2].translate))).toBeGreaterThan(200);
+  expect(ways.imp.map((w) => w.options.delay)).toEqual([lands, lands]); // it fades, and it is knocked away
+  expect(told).toEqual([]);
+  vi.advanceTimersByTime(lands + 1);
+  expect(told).toMatchObject([{ by: 'ox', at: 'imp', dx: 1, dy: 0 }]);
+  vi.useRealTimers();
 });
