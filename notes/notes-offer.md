@@ -67,3 +67,14 @@ One bead a turn up to the frenzy, full behind us, this turn's white, then the th
 - Not solved: six that are all held, on a phone. There is no room for twelve numbers in two ranks; the row begins over the ink's last place then.
 - A held play: the others wear the price and the light they will have after it (Nip held: Scraps goes from 0 to 1).
 - MATH writes "11 first + 7" where the Bill Chip makes the first of two the harder; two alike stay "7 x2".
+
+## 14. The ink that waits, and the guard the light sets free (21:09, 2850f7a692)
+- Ink: a sign with the cloud and has/takes at her arms whenever the ink takes more than one (faint where the hand holds too few). The empty arm goes down to the hand, curls twice and goes back, every 2.5 s. The deed of the first card is drawn faint, and solid from below as far as the ink is full: it reads as a gauge. A press while it waits calls the cards (they rise one after another with their drops; MOTION off: each lights up in its place).
+- Guard: the draft was right (`redraft` lets go of an order on a strike that is not shown). The board drew the plan as it was before the card, and after it the guard fell asleep at home as any other. Now `Fish.freed` takes the order of the turn after the key, only for one who guards a strike that goes, and never where the card is held over one of hers (a fish must not swim from under the card). The scene keeps who is awake until he is told something or the turn ends.
+- Tests: the count at both sizes (fight.test), the press on Maren (ink.browser), the guard held, taken back and given (water.test).
+- The camera: `wait 100` after a `roll` before a `load`, or the load waits for ever.
+
+## 15. Tired (21:28, a67abc6e2e)
+- One pose for both sides (`tired` in scene.ts, `TIRED` in stand.ts, `heavy` in skin-paint.ts for the lids). Dim is `limp`: tired and tensed for nothing, so one that will strike keeps its light. Gone with the quarter turn: its taller rows, two ranks for two, numbers at the side.
+- One waiting has its eyes shut and a bubble; one tired has half lids and hangs lower. Seen side by side on desk and phone they are two things.
+- Her own tired follower said nothing of it when pointed at; it does now, and says "can only guard" where it still may.

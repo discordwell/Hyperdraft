@@ -27,3 +27,12 @@ Lists: PRACTISE shows figures with names, no words (M7 fails); pair on top (M8 h
 - Shop: 600, buy card 525, buy keepsake 275, put card back 350; keepsake stays, card on its shelf again. Same at 1728, 1440, 844.
 - audio tests 64 passed, typecheck 79 projects clean.
 - NEXT: node back.ts (reward card back, ctrl z, reload) through film.sh with SCRIPT=back.ts; then the hand when the shared Hand is on yard-trunk.
+
+## Since 18:53
+- 18:53 aedc539086: UNDO arrow and catch sign where a bought thing hung. 20:06 54707305cb: the hand rises out of the sand. 20:22 543a818234: one card raised, not two, after the trunk's merge; the box stands on the row's edge.
+- Then her hand rests on the yard's shared Hand (150750bd08): ours are ground.tsx `Sand` (hole and heap, CSS on `[data-aside]`), raised.tsx (how a raised card is drawn, what its box keeps clear of). 230 lines fewer.
+- Measured on it: 1728: 5 cards 195 wide, raised 245x342; 8: 152; 10: 122 with whole words, raised 200x342; 12: 100, raised 198x342. Neighbours go 6 to 78 px aside, 0 of a cost, a name or a word hidden, 0 cut, every card in order there and back. 1440: 5: 188, raised 236x330; 12: 75, raised 197x330.
+- Stale box found by explains.browser: marked words of a card in the row are drawn anew as it is raised; the browser tells of no leaving a node that is gone; Tips keeps the card in `hovered` and opens its box over another later. Here: `ROW_WORDS` (raised.tsx) takes the row's words out of the pointer's way. Shell need.
+- The box measured while the raised card still grows (frames late, load 17) lies 1 to 17 px off. On a page in time it does not happen (box.ts). Shell need.
+- Sockets over her cup: pool.tsx `Socket`, `laysLine`; told.ts carries `lays`; mana.ts `laysNow`, `laysEach`. Test in fight.test.tsx "the empty places over her cup".
+- Checks: raised.browser (0 faults at 5, 8, 10, 12, both sizes), explains.browser --n 5, 8, 10, --phone.

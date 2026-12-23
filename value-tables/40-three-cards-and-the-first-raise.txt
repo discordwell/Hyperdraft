@@ -1,0 +1,55 @@
+Three cards a turn from turn 2, and the first raise of the hunts. Landed on pelagic/screen c8622c5720 (2026-12-23 21:29 UTC).
+Old: fc5e2b7e24 with mech.fall.draw.perTurn=2, the hunts as they were (8ad4a8d0fe). New, hunts: 3af066e78e, whose strikes in Acts 2 and 3 are the landed ones. New, bosses: the strikes of the landing.
+The searching bot at 6000 steps, Hard. Acts 2 and 3: 57 decks of the middle of Act 2 (full health) and the 28 bold decks of Act 3 (health as they came). Tools: raise.ts, raiseread.py. Rows in 40/.
+Set on seeds 91000 (one draft, one correction); the numbers below are from seeds 92000, 10 fights a hunt, the same decks and seeds for both.
+
+a2-blackfish          10 |  13.5 lost  0 T 6.0 rule   0 |   8.8 lost  0 T 5.3 rule   0  -4.7 +-2.8
+a2-cookies            10 |  15.1 lost  0 T 5.5 rule   0 |  12.4 lost  0 T 4.5 rule   0  -2.7 +-4.9
+a2-fangtooth          10 |  10.9 lost  0 T 6.3 rule  10 |  12.3 lost  0 T 5.6 rule  10  +1.4 +-3.1
+a2-first-cold         10 |   9.7 lost  0 T 5.0 rule   9 |   8.7 lost  0 T 4.7 rule   6  -1.0 +-2.6
+a2-first-lamp         10 |  16.7 lost  0 T 5.4 rule  10 |  13.9 lost  0 T 4.9 rule  10  -2.8 +-3.2
+a2-first-teeth        10 |  11.3 lost  0 T 5.8 rule   0 |   8.2 lost  0 T 5.2 rule   0  -3.1 +-5.5
+a2-giant              10 |  13.1 lost  0 T 6.2 rule   9 |  13.5 lost  0 T 5.8 rule   7  +0.4 +-1.9
+a2-oarfish            10 |  12.1 lost  0 T 6.9 rule   0 |  14.2 lost  0 T 5.3 rule   0  +2.1 +-2.0
+a2-phronima           10 |  24.9 lost  1 T 6.4 rule  10 |  22.3 lost  0 T 6.0 rule  10  -2.6 +-5.1
+a2-red                10 |  24.9 lost  0 T 6.2 rule   0 |  24.4 lost  0 T 5.4 rule   0  -0.5 +-3.0
+a2-seal               10 |   5.9 lost  0 T 6.4 rule  10 |   3.1 lost  0 T 6.1 rule  10  -2.8 +-2.4
+a2-swallower          10 |  14.0 lost  0 T 5.6 rule   8 |  15.8 lost  0 T 5.4 rule  10  +1.8 +-2.9
+a2 ordinary           70 |  12.0 lost  0 T 5.9 rule  29 |   9.9 lost  0 T 5.1 rule  26  -2.1 +-1.3
+a2 hard               50 |  17.6 lost  1 T 6.1 rule  37 |  17.7 lost  0 T 5.6 rule  37  +0.1 +-1.5
+a3-brisinga           10 |  11.6 lost  1 T 6.6 rule   7 |   7.0 lost  0 T 5.3 rule   6  -4.6 +-3.5
+a3-carrier            10 |  12.3 lost  0 T 5.6 rule  10 |  11.2 lost  0 T 4.6 rule   9  -1.1 +-1.8
+a3-first-frozen       10 |   5.5 lost  0 T 4.6 rule   7 |   5.0 lost  0 T 4.1 rule   7  -0.5 +-2.2
+a3-first-shells       10 |   8.9 lost  1 T 5.3 rule   9 |   4.7 lost  0 T 4.4 rule  10  -4.2 +-5.3
+a3-first-slime        10 |  15.9 lost  0 T 5.5 rule  10 |  10.6 lost  1 T 4.6 rule  10  -5.3 +-3.3
+a3-goosebeak          10 |  12.5 lost  0 T 4.9 rule  10 |  21.3 lost  0 T 5.0 rule  10  +8.8 +-4.0
+a3-lizardfish         10 |   1.3 lost  0 T 4.5 rule   0 |   4.7 lost  0 T 3.9 rule   0  +3.4 +-3.4
+a3-phantom            10 |  16.9 lost  0 T 6.6 rule  10 |   9.1 lost  0 T 5.3 rule  10  -7.8 +-3.7
+a3-rattails           10 |   8.0 lost  0 T 5.5 rule   8 |   6.8 lost  0 T 4.9 rule   7  -1.2 +-3.9
+a3-spider             10 |  18.8 lost  1 T 5.5 rule   0 |  20.4 lost  1 T 5.2 rule   0  +1.6 +-4.7
+a3-unfed              10 |  20.6 lost  1 T 6.7 rule  10 |  31.2 lost  0 T 5.6 rule  10 +10.6 +-5.7
+a3-wavers             10 |  11.8 lost  0 T 5.6 rule   0 |  13.2 lost  0 T 4.9 rule   0  +1.4 +-2.3
+a3 ordinary           70 |   9.1 lost  1 T 5.2 rule  44 |   8.0 lost  1 T 4.5 rule  43  -1.1 +-1.3
+a3 hard               50 |  16.1 lost  3 T 6.1 rule  37 |  17.8 lost  1 T 5.3 rule  36  +1.7 +-2.1
+
+BOSSES, new, seeds 93000 (Broadbill's three slashes and Gloves were last changed after 92000):
+boss-1                16 |  15.8 lost  0 T 7.1 rule  16
+boss-1b               16 |  15.4 lost  0 T 7.2 rule  16
+boss-2                12 |  35.9 lost  1 T 8.6 rule  12
+boss-2b               12 |  28.2 lost  0 T 7.0 rule  11
+boss-3                20 |  39.1 lost  2 T 8.7 rule  15
+The starter's cards alone with the keepsakes of runs, new, seeds 93000:
+boss-1                12 |  24.3 lost  0 T 6.6 rule  12
+boss-1b               12 |  38.8 lost  0 T 6.7 rule  12
+boss-2                12 |  71.1 lost  6 T 9.9 rule  12
+boss-2b               12 |  50.4 lost  0 T 6.9 rule  12
+boss-3                12 |  80.0 lost 12 T10.2 rule   0
+Bosses, seeds 91000: old | three cards, not raised
+boss-1                10 |   7.4 lost  0 T 7.5 rule  10 |   2.1 lost  0 T 6.3 rule  10  -5.3 +-2.4
+boss-1b               10 |  15.9 lost  1 T 7.3 rule  10 |   3.3 lost  0 T 6.4 rule  10 -12.6 +-7.5
+boss-2                10 |  30.3 lost  1 T 9.0 rule  10 |  14.8 lost  0 T 8.3 rule  10 -15.5 +-4.6
+boss-2b               10 |  33.6 lost  0 T 7.5 rule  10 |   8.7 lost  0 T 7.5 rule   8 -24.9 +-5.2
+boss-3                14 |  28.9 lost  1 T 8.6 rule   9 |  13.2 lost  0 T 8.4 rule  11 -15.7 +-5.3
+The starter against Act 2's bosses, seeds 91000, old | new (Act 2's numbers did not change after):
+boss-2                10 |  74.5 lost  6 T10.5 rule   9 |  65.7 lost  5 T10.2 rule  10  -8.8 +-5.5
+boss-2b               10 |  49.4 lost  0 T 7.2 rule  10 |  51.2 lost  0 T 7.2 rule  10  +1.8 +-4.9

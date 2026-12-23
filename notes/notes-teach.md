@@ -12,3 +12,9 @@
 - Written and pushed on pelagic/teach: lesson/waters.ts (five steps, two waters), lesson/look.tsx, board/onward.ts, board/slides.ts, live.ts (onward, more, quiet, swims), fight.tsx SWIMS, scene.down (one source for her dark). Tests: test/lesson.test.tsx, test/onward.test.tsx.
 - Filmed once: W1->W2 pan, guard->feed without a cut, squids, ink, last blow, pan into the run's first hunt. All good; mended after it: HUD flash at the pan's start, line at the seam, followers that came back up, hand rises.
 - Still to film: those four, the wrong way back (guard, ink), SKIP at each step, phone 844x390 touch, MOTION off, fast clicks. Camera: ~/play/teach/cam.sh (heavy place; CLOSE after), new.sh (new player), upto.sh STEP, b.sh.
+## 21:25 state
+- LANDED on pelagic/screen f945f52655. Board: ready for a stranger, page (the local page) (my live.ts stands for them).
+- Last water: Rockfish (no colour, too dear) as ink, four squids. Glow: both strike; heat: Bosun is enough; drift: 3 guards for 4, "Press UNDO" or END TURN and see. Text while a card waits in her arm is `inArm` (waters.ts), said by look.tsx; ring round the three colours. Phone: `low: true`, sentence on the sand.
+- From the title with no run: look.tsx `leadsOn` sends newRunPage; turns.ts dresses that turn as going down. A change in the shell would be cleaner: `lift()` to a page the game names.
+- The 2.5 s after her death was Scene.placed (her own had left their places); mended, rehearse.test holds it.
+- NOT seen on film: SKIP in the middle after the dark was made to lift by itself (onward.ts `lit`). ~/play/teach/batch8.sh films it (k1, k2, k3).
