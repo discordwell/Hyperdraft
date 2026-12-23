@@ -7,7 +7,7 @@ import { road } from '../../run/road.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, TAKEN, told, TURNED, WRECK, YARD } from '../../run/table.mjs'
 import { INK, tokens } from '../pieces/palette.js'
 import { after, lays } from './after.js'
-import { brief, cardFace, counted } from './card.js'
+import { brief, cardFace, counted, hisOwn } from './card.js'
 import { hung, plate, plates, said, stand } from './hangs.js'
 import { cards, page, tile } from './list.js'
 import { WELD } from './weld.js'
@@ -229,7 +229,7 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ the sheet
   /** All she has, or a captain: the parts first. */
-  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...part(id, his ? null : s.sits.indexOf(id)) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again`, all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
+  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...(his ? hisOwn(part(id)) : part(id, s.sits.indexOf(id))) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again`, all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
   /** Her deck, or a captain's: every card with its words. */
   const deck = (v) => { const c = view.startsWith('him.') && who(view.slice(4)); return `<div class="over spreads">${c ? page(`${esc(c.name)}: ${c.hull} hull, ${many(c.deck.length, 'card')}`, 'data-road="view:"', view, listed({ parts: c.parts, deck: c.deck }, true)) : page(`Your deck: ${many(v.then.deck.length, 'card')}`, 'data-road="view:"', 'deck', listed(v.then))}</div>` }
   /** The road lets go of the page, and what it had begun there is over with it: its end moves the eye and goes on with the run, and by then a lesson or a fight has both. */

@@ -340,7 +340,7 @@ const CASES = {
     await page.evaluate((s) => window.table.begin(s), s); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters'))
     const [x, y] = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.him.at), t.scene.UP) }), told = async (where, sel) => { const all = await page.evaluate((sel) => document.querySelector(sel)?.innerText ?? '', sel), has = Object.keys(names).filter((id) => all.toLowerCase().includes(names[id].toLowerCase())); return String(has) === 'ram' || `${where}: ${has.map((id) => names[id]).join(', ') || 'no part'}` }
     await page.mouse.move(x, y); await page.waitForTimeout(300); const box = await told('his box', '.tb-info'); if (box !== true) return box
-    await page.click('.tb-him'); await page.waitForTimeout(300); return told('his page', '.tb-panel')
+    await page.click('.tb-him'); await page.waitForTimeout(300); const all = await told('his page', '.tb-panel'); if (all !== true) return all; const of = await page.evaluate(() => [...document.querySelectorAll('.tb-panel *')].filter((e) => !e.children.length && /pushes aside/.test(e.innerText)).map((e) => e.innerText)); return of.length > 0 && of.every((l) => /\bhe\b/.test(l)) || `his Ram is told as hers: "${of}"`
   },
   // (The owner's helper, 2026-12-23: "a Corvette missed, and the next press, meant for the Fighters, sent the Corvette". Pressed or dragged, a ship or a card, by a finger as by the mouse.)
   ...Object.fromEntries([false, true].map((phone) => [`${phone ? 'a finger' : 'the mouse'}: what missed is put down, and a press on another ship of hers takes that one up and sends nothing`, async (page) => {

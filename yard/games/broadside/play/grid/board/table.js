@@ -14,7 +14,7 @@ import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
-import { brief, cardFace, counted } from './card.js'
+import { brief, cardFace, counted, hisOwn } from './card.js'
 import { listens, LISTS, page } from './list.js'
 import { dealer, lifter } from './hand.js'
 import { longer, raised, rowOf as laidOut } from './row.js'
@@ -624,7 +624,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The captain against her: what is bolted to his ship and what his deck holds. */
   function captain() {
     const q = V.him, n = q?.cards ?? 0; if (!q) return
-    const parts = (q.parts ?? []).map((p) => partly(p.id ?? p)), deck = counted(q.deck ?? []).map(([id, n]) => lies(id, n)); open(page(`${esc(q.name ?? '')}: ${q.hull} of ${q.hullMax} ${esc(her)}`, 'data-do="close"', 'him', [...(parts.length ? [{ title: 'On his hull', all: parts }] : []), { title: 'In his deck', note: `${n} ${n === 1 ? 'card' : 'cards'} in hand`, all: deck }], lasts() ? `<p>${esc(lasts().when)} With ${lasts().half} or less by then he is beaten.</p>` : ''), 'spreads')
+    const parts = (q.parts ?? []).map((p) => partly(p.id ?? p)).map((p) => ({ ...p, w: hisOwn(p.w) })), deck = counted(q.deck ?? []).map(([id, n]) => lies(id, n)); open(page(`${esc(q.name ?? '')}: ${q.hull} of ${q.hullMax} ${esc(her)}`, 'data-do="close"', 'him', [...(parts.length ? [{ title: 'On his hull', all: parts }] : []), { title: 'In his deck', note: `${n} ${n === 1 ? 'card' : 'cards'} in hand`, all: deck }], lasts() ? `<p>${esc(lasts().when)} With ${lasts().half} or less by then he is beaten.</p>` : ''), 'spreads')
   }
   function ask(keys) { open(`<h2>Choose one</h2><div class="row take">${keys.map((k) => `<button data-key="${esc(k.key)}"><b>${esc(cards[k.id]?.name ?? k.text)}</b><span>${esc(cards[k.id]?.text ?? '')}</span></button>`).join('')}</div>`) }
   const why = () => (V.me.hull <= 0 ? worst(losses, kinds, some) : away.length && words.left ? words.left(away.map((q) => ({ ...q, name: kinds[q.kind].name }))) : '')
