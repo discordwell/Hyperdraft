@@ -61,9 +61,9 @@ export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "re
 
 const REWARD = `[data-region="reward"]`;
 const from = (took: Took): readonly (Element | null)[] =>
-  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [document.querySelector(`${REWARD} [data-offer="${keepsakeArt(took.relic)}"] [data-art]`)];
-/** What is offered beside it, each a thing of its own, and the button that passes them. */
-const LEFT = [`[data-zone="${ZONE.reward}"]>*`, `[data-region="options"]>*`, `[data-move-on="skip"]`].map((s) => `${REWARD} ${s}`).join(", ");
+  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [document.querySelector(["data-offer", "data-offered"].map((at) => `${REWARD} [${at}="${keepsakeArt(took.relic!)}"] [data-art]`).join(", "))];
+/** What is offered beside it, each a thing of its own (a phone's keepsake is three: phone/views.tsx `RelicRow`), and the button that passes them. */
+const LEFT = [`[data-offered]`, `[data-zone="${ZONE.reward}"]>*`, `[data-region="options"]>*`, `[data-move-on="skip"]`].map((s) => `${REWARD} ${s}`).join(", ");
 
 type Goal = { readonly x: number; readonly y: number; readonly h: number; /** What answers as it lands there. */ readonly answers: Element | null };
 

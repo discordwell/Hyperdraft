@@ -296,14 +296,14 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
   const tip = useTip(takeWords(props));
   return (
     <>
-      <span style={{ ...at(props.pic), borderRadius: 6, overflow: "hidden" }}>
+      <span data-offered={keepsakeArt(props.relic)} style={{ ...at(props.pic), borderRadius: 6, overflow: "hidden" }}>
         <Art artKey={keepsakeArt(props.relic)} w={props.pic.w} h={props.pic.h} fit="contain" />
       </span>
-      <span data-relic-words={props.relic} style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden" }}>
+      <span data-relic-words={props.relic} data-offered="" style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden" }}>
         <b>{props.name}</b> — <Named text={props.text} />
       </span>
       {props.k !== null && (
-        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...at(props.take), minHeight: TAP }}>
+        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP }}>
           Take
         </ActionButton>
       )}
