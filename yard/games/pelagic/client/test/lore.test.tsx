@@ -12,12 +12,14 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FIGHTS, hunterOf } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
-import { idOf } from "../../mechanics/fall/data.ts";
+import { cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foe } from "../../wiki/foes.ts";
+import { KEEPSAKE_WITH } from "../../wiki/keepsakes.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import { Cards, Hunters, Keepsakes, Signs } from "../lore/front.tsx";
 import { FoePage } from "../lore/page.tsx";
+import { CardPage, KeepsakePage } from "../lore/thing.tsx";
 import type { Sign } from "../lore/signs.ts";
 import { GROUPS } from "../lore/signs.ts";
 import type { Shape } from "../shape.tsx";
@@ -26,14 +28,15 @@ import { WIKI_PAGES } from "./wiki-pages.ts";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const drawn = <P extends object>(It: FunctionComponent<P>, props: P): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(It, props)));
 const FOES = Object.keys(game.content.enemies).filter((id) => foe(id) !== null);
-const ALL: WikiIndex = { pages: new Set([...WIKI_PAGES, ...FOES.map((id) => `e:${id}`)]), stood: new Set(FOES.map((id) => `e:${id}`)), tap: 44 };
+const ALL: WikiIndex = { stood: new Set(FOES.map((id) => `e:${id}`)), tap: 44 };
+const PAGES = new Set([...WIKI_PAGES, ...FOES.map((id) => `e:${id}`)]);
 const nameOf = (id: string): string => game.content.enemies[id as keyof typeof game.content.enemies]!.name;
 const pagesIn = (markup: string): string[] => [...markup.matchAll(/data-thing="([^"]+)"/g)].map((m) => m[1]!);
 
 it("holds every word of the game, as a sign or as a word, and leads to no page that is not there", () => {
   const pages = pagesIn(drawn(Signs, ALL));
   expect(terms.terms.map((t) => `t:${t.id}`).filter((id) => !pages.includes(id))).toEqual([]);
-  expect(pages.filter((id) => !ALL.pages.has(id))).toEqual([]);
+  expect(pages.filter((id) => !PAGES.has(id))).toEqual([]);
 });
 
 it("draws no sign twice in one colour", () => {
@@ -52,9 +55,15 @@ it("names no foe before it has been met, nor a sign that is its alone", () => {
 
 it("holds every hunter, every card on offer and every keepsake once", () => {
   expect(pagesIn(drawn(Hunters, ALL)).sort()).toEqual(FOES.map((id) => `e:${id}`).sort());
-  const offered = Object.values(game.content.cards).filter((c) => c.rarity !== "special" && ALL.pages.has(`c:${c.id}`)).map((c) => `c:${c.id}`);
+  const offered = Object.values(game.content.cards).filter((c) => c.rarity !== "special" && PAGES.has(`c:${c.id}`)).map((c) => `c:${c.id}`);
   expect(pagesIn(drawn(Cards, ALL)).sort()).toEqual(offered.sort());
   expect(pagesIn(drawn(Keepsakes, ALL)).sort()).toEqual(Object.keys(game.content.relics).map((id) => `r:${id}`).sort());
+});
+
+it("says of each boss, and of nobody else, that a run meets one of those its act has", () => {
+  const saying = FOES.filter((id) => drawn(FoePage, { id, hard: false }).includes("Each run meets one of them."));
+  const act = (n: number) => FIGHTS.filter((f) => f.tier === "boss" && f.act === n).map((f) => idOf(hunterOf(f.key)));
+  expect(saying.sort()).toEqual([act(1), act(2), act(3)].filter((all) => all.length > 1).flat().sort());
 });
 
 it("draws a page for every foe, with the health it has at that difficulty", () => {
@@ -65,4 +74,19 @@ it("draws a page for every foe, with the health it has at that difficulty", () =
       if (FIGHTS.some((f) => idOf(hunterOf(f.key)) === id)) expect([id, markup.includes(`</svg>${hard ? def.hardBaseHp : def.hp}</span>`)]).toEqual([id, true]);
       expect([id, /data-missing|undefined|NaN/.test(markup)]).toEqual([id, false]);
     }
+});
+
+const pageOf = (id: string, links: readonly string[] = []) => ({ id, kind: id.startsWith("c:") ? ("card" as const) : ("trophy" as const), title: id, text: "", links, questions: terms.questions?.[id] ?? [] });
+
+it("shows a card beside what practice makes of it, and a source, which nobody practises, alone", () => {
+  const forms = (id: string): number => (drawn(CardPage, { page: pageOf(id) }).match(/data-card=/g) ?? []).length;
+  const kinds = Object.values(game.content.cards).filter((c) => c.rarity !== "special").map((c) => [c.id, cardOf(game, c.id)?.kind, forms(`c:${c.id}`)] as const);
+  expect(kinds.filter(([, kind, n]) => n !== (kind === "source" ? 1 : 2))).toEqual([]);
+});
+
+it("shows whom a card and a keepsake are good with as pictures that lead on", () => {
+  const krill = pageOf("c:krill", ["t:join", "c:spawning_run", "c:reef_edge"]);
+  expect(pagesIn(drawn(CardPage, { page: krill })).filter((id) => id !== "c:krill")).toEqual(["c:spawning_run", "c:reef_edge"]);
+  const cork = pageOf("r:cork", ["t:join", ...KEEPSAKE_WITH["cork"]!.map((key) => `c:${idOf(key)}`)]);
+  expect(pagesIn(drawn(KeepsakePage, { page: cork }))).toEqual(KEEPSAKE_WITH["cork"]!.map((key) => `c:${idOf(key)}`));
 });

@@ -20,10 +20,11 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deedSaid } from "../mechanics/fall/say.ts";
-import { DEED_NAME, eatShown, frenzyIsThrough, numberWord, stopSaid } from "../mechanics/fall/words.ts";
+import { DEED_NAME, eatShown, frenzyIsThrough, idleRules, numberWord, stopSaid } from "../mechanics/fall/words.ts";
 import type { FightDeed, KeywordName } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
+import { keepsakeQuestions } from "../wiki/keepsakes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { DECK_CARDS, game } from "./index.ts";
 import { MARK_SAID } from "./statuses.ts";
@@ -155,6 +156,8 @@ const printed = (g: Game, kw: KeywordName): boolean =>
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
   const roles = rolesOf(g, reading);
+  // A word whose first rule is none of the game's is no word of its either: what no foe does now, and a floor that glows, which shows what is dark.
+  const idle = idleRules(g);
   const foes = Object.values(g.content.enemies).filter((d) => d.acts.includes(1));
   const every = (["hunter", "kin"] as const).map((role) => foes.filter((d) => foeOf(g, d.id)?.role === role).map((d) => d.id as string));
   /**
@@ -236,7 +239,7 @@ export function termsOf(g: Game): GameTerms {
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
       "Its Eat tires a kin, so it cannot block in your next turn.",
     ], "hunt-eats hunt-eat-shown hunt-eat-gone tapped"),
-    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, before anything strikes. It grows 1 for each, and is tired.`, [
+    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends. It grows 1 for each, and is tired.`, [
       "Followers eat in the order you told them to, and all of them before any of yours strikes.",
       "A follower that gulps eats too: a card that waits for one to eat hears both.",
     ], "eat fed tapped gulp"),
@@ -293,7 +296,8 @@ export function termsOf(g: Game): GameTerms {
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
-    row(TERM.through, "Through", "keyword", ["Through"], "What the creature in its way does not take goes on: yours to the hunter, a foe's to Maren.", [
+    row(TERM.through, "Through", "keyword", ["Through"], `The strike goes on past whoever is in its way, but loses that one's toughness and ${t.through[0] ?? 0} more.`, [
+      "What gets by with Through hits the hunter where the strike is yours, and Maren where it is a foe's.",
       "A strike without Through stops at the first creature in its way, however big it is.",
     ], "through"),
     row(TERM.shell, "Shell", "term", ["shell"], "Each hit on it is 1 smaller.", ["A shell stops no Sting."], "shell stung"),
@@ -330,10 +334,10 @@ export function termsOf(g: Game): GameTerms {
     ], "source source-again sources-follow"),
     row(TERM.stones, "Mana stones", "term", ["mana stones?", "stones?"], `Each gives you one mana a turn, of a colour you choose, from the start of every fight. You have ${numberWord(t.stones[1] ?? 0)} in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3.`, ["You choose the colours of your mana stones on turn 1, with your hand showing.", "No card sinks or moves a mana stone."], "stones"),
     row(TERM.mana, "Mana", "term", ["mana"], "What sources give and cards cost. What you do not spend is gone as your turn ends.", ["Mana of a colour pays that colour's part of a cost, and any mana pays the rest.", "Mana of any colour pays for every part of a cost.", "When a card of two colours gets so cheap that one of them falls away, any mana pays what is left."], "cost source mana-gone"),
-    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of light: many small followers. In the ink it Dazzles every foe: the hunter's kin do nothing this turn, and a strike of the hunter's is halved.", ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
-    row(TERM.drift, "Drift", "term", ["Drift"], `The colour of the dead and what eats them: food, and followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
-    row(TERM.heat, "Heat", "term", ["Heat"], `The colour of the hot deep: damage that goes past the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
-    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards from your hand, and each does what its colour does: Glow stops the hunter's kin, Drift makes a guard, Heat burns them.", [
+    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of small followers. In the ink it Dazzles: a strike of the hunter's is halved, and its kin do nothing this turn.", idle.has("dark") ? [] : ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
+    row(TERM.drift, "Drift", "term", ["Drift"], `The colour of food, and of followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
+    row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
+    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the hunter's kin, Heat burns them, Drift makes a guard.", [
       "The first ink of a fight takes one card, the second two, and so on.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
@@ -363,9 +367,10 @@ export function termsOf(g: Game): GameTerms {
   // What a sign or a place of the page is, that no text of the game's names: a page, and no word marked in a sentence.
   const pages: OwnPage[] = [
     { id: "health", title: "Health", text: "What Maren has left. Every strike that nobody guards against takes it, and when it is gone the run is over.\nIt carries over from fight to fight. A Rest heals it.", asks: ["health", "hp", "life", "heal", "hit points"] },
-    { id: "boss", title: "Boss", text: "The hunter at the foot of an act's map, which every way down leads to. Win, and you go down to the next act.\nIts own rule changes its turns once in the fight.", asks: ["boss", "bosses", "last fight", "end of the act"] },
+    { id: "boss", title: "Boss", text: "The hunter at the foot of an act's map, which every way down leads to. Win, and you go down to the next act.\nAn act can have more than one boss, and each run meets one of them.\nIts own rule changes its turns once in the fight.", asks: ["boss", "bosses", "last fight", "end of the act"] },
   ];
-  return { game: "pelagic", terms, pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS) } };
+  const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
 }
 
 /** Pelagic's terms, read from the pack. */

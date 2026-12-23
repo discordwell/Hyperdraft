@@ -2,7 +2,8 @@
 
 import { dress } from "./style.ts";
 
-export { Front } from "./front.tsx";
+export { INSIDE } from "./front.tsx";
+export { CardPage, KeepsakePage, KeepsakePicture } from "./thing.tsx";
 export { FoePage, FoePicture, WordSign } from "./page.tsx";
 
 dress();

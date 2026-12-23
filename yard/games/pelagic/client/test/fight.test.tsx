@@ -389,7 +389,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
       const [w, h] = sizes[0]!;
       const { html } = drawn(joined, boxOf(w, h, form));
       expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
-      expect(html, form).toMatch(/It joined this turn, so it may not strike or eat\./);
+      expect(html, form).toMatch(/It joined this turn, so it can only guard\./);
       expect(html, form).toMatch(/aria-label="\d+ cards? still to draw[",]/);
       expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? in the spent pile[",]/);
     }

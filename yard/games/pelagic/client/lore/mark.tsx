@@ -32,5 +32,5 @@ function Drawn(props: { readonly sign: Sign; readonly size: number }) {
 
 /** `size`: how large a mark on it is; the plate is a little higher. */
 export const Mark = (props: { readonly sign: Sign; readonly size: number }) => (
-  <span aria-hidden="true" data-lore-mark="" style={{ height: Math.round(props.size * 1.5), minWidth: Math.round(props.size * 1.9) }}><Drawn {...props} /></span>
+  <span aria-hidden="true" data-lore-mark={"stop" in props.sign.drawn ? "stop" : ""} style={{ height: Math.round(props.size * 1.5), minWidth: Math.round(props.size * 1.9) }}><Drawn {...props} /></span>
 );
