@@ -1888,7 +1888,7 @@ test("a boss comes after a moment of nothing, is there with all that is written 
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
     await opens(stage);
     let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
-    const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t !== "touch"), what).toEqual(cut === 200 ? ["hushed", "pushes"] : ["hushed", "beats", "pushes"]); };
+    const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t !== "touch"), what).toEqual(cut === 200 ? ["hushed", "shadows", "pushes"] : ["hushed", "shadows", "beats", "pushes"]); };
     runs(100);
     expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
     if (cut === null) {

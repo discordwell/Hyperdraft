@@ -14,6 +14,8 @@ const way = (turns: number, pose: (t: number) => Pose, more: Partial<Way> = {}):
 export const BITES = way(0.3, (t) => ({ near: comes(t), open: t < 0 ? up(-0.6, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) : 0.45 * up(WORKS, WORKS + 0.12, t) * (1 - up(0.8, 1.2, t)) }));
 /** It runs along her: bow first and level, and the row of teeth under it goes over the rib from the bow to past its middle. */
 export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21 });
+/** The Flayer runs along her as well: all its spines lie back until it is on her, then turn over at once and go through her against the grain, and lie down again as it leaves. */
+export const FLAYS: Way = { ...SLIDES, pose: (t) => ({ ...SLIDES.pose(t), open: up(-0.22, -0.02, t) * (1 - up(WORKS + 0.05, WORKS + 0.3, t)) }) };
 /** It comes a part of the way and throws its hook the rest: chain taut at 0.15, it hauls until the hook tears free, and winds it in. */
 export const HOOKS = way(0.25, (t) => ({ near: t < 0 ? -0.10 * up(-SETS, -0.5, t) + 0.50 * up(-0.52, -0.06, t) : (0.40 - 0.14 * up(0.02, 0.15, t) - 0.05 * up(0.15, WORKS, t) + 0.012 * Math.sin(t * 70) * up(0.12, 0.18, t)) * (1 - up(WORKS, WORKS + HOME, t)), out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(WORKS, WORKS + 0.5, t), turn: t < 0 ? 0.5 * Math.sin((t + 0.34) * 16) * up(-0.34, -0.2, t) * (1 - up(-0.14, 0, t)) : 0.05 * Math.sin(t * 60) * up(0.12, 0.2, t) * (1 - up(0.5, 0.6, t)), bite: up(0, 0.05, t) * (1 - up(0.5, 0.6, t)) }));
 /** It comes down with its cutters open, they touch, and it presses them in. */

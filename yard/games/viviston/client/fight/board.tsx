@@ -13,7 +13,9 @@ import { body } from "../ship.ts";
 import { sound } from "../sound/mouth.ts";
 import { barOf, isPhone } from "../parts.tsx";
 import type { Mounted } from "./mount.ts";
+import { wayOf } from "../../look/index.ts";
 import { mount } from "./mount.ts";
+import type { Longer } from "./play.ts";
 import { gape, lasts } from "./play.ts";
 import { rules } from "./rules.ts";
 import type { Ev, Fight } from "./seam.ts";
@@ -23,6 +25,8 @@ import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const quick = (): boolean => readSettings(localStorage, namespaceOf("viviston")).speed !== "normal";
+
+const longer = (v: Fight): Longer => (by) => 1000 * (wayOf(v.foes.find((f) => f.id === by)?.kind ?? "")?.longer ?? 0);
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
 export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
@@ -39,7 +43,7 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), brief: quick, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
+      rules, calm: calm(), brief: quick, longer, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
@@ -75,4 +79,5 @@ export function Board(p: BoardProps & Rest) {
   return <div ref={at} className="hff-at" />;
 }
 export const useLifted = (): readonly [readonly string[], (parts: readonly string[]) => void] => useState<readonly string[]>([]);
-export const ms = (step: Fought): number => lasts(step.events as readonly Ev[], quick());
+/** `before`: the fight it was done in. */
+export const ms = (step: Fought, before: BoardProps["see"] | null): number => lasts(step.events as readonly Ev[], quick(), before === null ? undefined : longer(before as Fight));

@@ -7,6 +7,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
+import type { Ev } from "./seam.ts";
 
 /** Seconds since the board was there, at the normal pace. The Harrow follows its shadow so closely that this is still at her tail. */
 const FALLS = 0.15, PASSES = 1.15, PUSHES = 1.35, HEART = FALLS + PASSES / 2;
@@ -41,7 +42,7 @@ export class Entry {
   private readonly quick: number;
   private readonly way: Way;
   private began: number | null = null;
-  private readonly told = new Set<"beats" | "pushes">();
+  private readonly told = new Set<string>();
   /** Its own painted outline, if it has one. */
   private readonly own: () => HTMLImageElement | null;
   constructor(id: string, kind: string, quick: number, own: () => HTMLImageElement | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; this.way = WAYS[kind] ?? SHADOW; }
@@ -50,10 +51,11 @@ export class Entry {
   over(now: number): boolean { return this.t(now) >= OVER; }
   /** What is written on the board may come: it is as good as at rest. */
   written(now: number): boolean { return this.t(now) >= OVER - 0.1; }
-  /** What is heard now, each once: her heart; and the ship with its music, which is owed to whoever cuts it short. */
-  tells(now: number, cut = false): readonly ("beats" | "pushes")[] {
-    const t = this.t(now), all = (cut ? ["pushes"] as const : ["beats", "pushes"] as const).filter((x) => !this.told.has(x) && (cut || t >= (x === "beats" ? HEART : this.way.heard)));
-    for (const x of all) this.told.add(x); return all;
+  /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
+  tells(now: number, cut = false): readonly Ev[] {
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * PASSES * this.quick }], [HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }]] as const)
+      .filter(([at, e]) => !this.told.has(e.t) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at)).map(([, e]) => e);
+    for (const e of all) this.told.add(e.t); return all;
   }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }

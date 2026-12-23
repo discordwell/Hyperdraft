@@ -84,6 +84,10 @@ export type Hulls = {
   hides?(at: Spot, but: string | null): boolean;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
+  /** Where on its plates hands of hers can push against it, while it has her under it; empty: it has not. */
+  pushed?(id: string): readonly Spot[];
+  /** So large that it stands half out of the picture: what is said of it stands together at its bow. */
+  great?(kind: string): boolean;
   /** How long its picture is, in radii of the ship. Without this, as long as the plain one. */
   long?(kind: string): number;
   size(w: number, h: number, dpr: number): void;
