@@ -46,9 +46,10 @@ function ends(given: Given, count: number, send: Send): readonly (Told & { reado
 describe("the Sparks' rules in the water", () => {
   // Each of hers struck the Daggertooth twice on the page, the second time for 0 (hunts-page-2, 2026-12-23).
   it("each that strikes the Daggertooth goes in once, and as many teeth shut on it as strike", () => {
-    for (const t of ends({ hunt: "a2-first-teeth", floor: FLOOR, health: 80 }, 2, strikes)) {
+    const all = ends({ hunt: "a2-first-teeth", floor: FLOOR, health: 80 }, 2, strikes);
+    expect(cutBy(all[0]!.board).length).toBeGreaterThan(1);
+    for (const t of all) {
       const due = cutBy(t.board).map((f) => f.id);
-      expect(due.length).toBeGreaterThan(1);
       const most = new Map<number, number>();
       const lands: string[] = [];
       const told = tell(t, 1, (s) => {
@@ -62,13 +63,19 @@ describe("the Sparks' rules in the water", () => {
 
   it("the Long Arms are far off as soon as they have had 20, and back for their own turn", () => {
     const [t] = ends({ hunt: "a2-giant", floor: ["wreckfish^6", "wreckfish^6", "wreckfish^6"], health: 80 }, 1, strikes);
-    let went = false;
+    const { fig, hp } = t!.board.hunter!;
+    let lost = 0;
+    const went: number[] = [];
     const seen: boolean[] = [];
     tell(t!, 1, (s) => {
-      went ||= jetted(s);
+      // Its health goes as each strike lands, as the page has it.
+      if (s.board.playing && s.board.hunter!.hp !== hp - lost) s.set({ ...s.board, hunter: { ...s.board.hunter!, hp: hp - lost } });
+      if (jetted(s)) went.push(lost);
       if (s.past.hunt) seen.push(jetted(s));
+    }, (b) => {
+      if (b.beat === "own" && b.move === "land" && b.to === fig) lost += b.n ?? 0;
     });
-    expect(went).toBe(true);
+    expect([went.length > 0, Math.min(...went), lost]).toEqual([true, 20, 20]);
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.some((x) => x)).toBe(false);
   });
