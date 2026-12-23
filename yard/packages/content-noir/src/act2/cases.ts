@@ -42,7 +42,7 @@ const A_CRATE = 12;
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
-  mech: says(`Every turn a crate falls on whoever the hook is over: ${A_CRATE}. It goes along them, then to you. A step filled sends it on one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
+  mech: says(`Every turn a crate falls on whoever the hook is over: ${A_CRATE}. It goes along them, then to you. A step filled sends it on one.`, "The hook goes round", { pic: "under_the_hook", n: A_CRATE }, { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: null,
   people: [],
@@ -113,7 +113,7 @@ const A_DRINK = 2;
  */
 export const rosaHearsThings: CaseDef = {
   id: ROSA_HEARS, name: "Rosa Hears Things", act: 2, tier: "normal", street: false,
-  mech: says(`Drinks are on you: $${A_DRINK} a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
+  mech: says(`Drinks are on you: $${A_DRINK} a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { pic: "pour" }, { rule: { id: "rounds", price: A_DRINK } }),
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
@@ -235,7 +235,7 @@ const BURNS = 3;
 /** A buffer elite: Coyle hits every other turn and his Sermon grows everyone around him, so the order of the kills is the case. */
 export const deaconsFurnace: CaseDef = {
   id: DEACONS_FURNACE, name: "Coyle's Furnace", act: 2, tier: "elite", street: false,
-  mech: says(`Put nothing on the pages in a turn, and one more burns. It asks 1 more, up to ${BURNS}.`, "Leave the pages, and one burns", { rule: { id: "burning", step: PAGES, most: BURNS } }),
+  mech: says(`Put nothing on the pages in a turn, and one more burns. It asks 1 more, up to ${BURNS}.`, "Leave the pages, and one burns", { pic: "stove" }, { rule: { id: "burning", step: PAGES, most: BURNS } }),
   // His Sermon grows his choir as it is: with the act's whole growth on him too he cost half as much again as the other hard cases.
   grows: { days: [2, 9], healthBps: [9000, 15000] },
   goesOn: "Coyle's fall doesn't end it: the plant is on fire, and you still have to get out.",
@@ -293,8 +293,8 @@ export const pourNight: CaseDef = {
 // ---------------------------------------------------------------------------
 // A2-7. Benny's Envelope (elite, Hard; hint key)
 
-/** Nothing stays by END TURN: his chips are the gift, the one card of your next turn and his Grit, each with its number. */
-const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: he hits ${grit} harder for good, and next turn you have 1 less energy and spend only 1 card.`, short: "" }, rule: { id: "bought" } });
+/** The envelope with the Grit he has from it: the slow turn is on his chips. */
+const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: 1 less energy and 1 card spent next turn, and he hits ${grit} harder.`, short: `Take it: he hits ${grit} harder`, sign: { pic: "envelope", n: `+${grit}` } }, rule: { id: "bought" } });
 
 /** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon). The Bell's floor again. */
 export const bennysEnvelope: CaseDef = {

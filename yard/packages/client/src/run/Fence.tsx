@@ -138,7 +138,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
 }
 
 /** A relic on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */
-function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number; readonly under: boolean }) {
+function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number }) {
   const { relic: r } = props;
   return (
     <span className="relic-face relic-ware" data-relic-face="true">
@@ -146,7 +146,6 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
         <Art assetKey={`relic/${r.relic}`} act={props.act} fit="contain" />
       </span>
       <span className="relic-tag on-paper">
-        {props.under && <span className="under-counter">UNDER THE COUNTER</span>}
         <span className="nm">{r.name}</span>
         <span className="tx" data-words="rules">
           <Words text={r.text} />
@@ -293,14 +292,14 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
               const short = Math.max(0, r.price - gold);
               const under = keptBack(r.relic);
-              const line = `$${r.price}. ${short > 0 ? `You need $${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
+              const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
               return (
                 <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" now={just.has(r.relic)} />
                   ) : (
                     <Ware actionKey={key} kind="relic" price={r.price} short={short} id={r.relic} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
-                      <RelicWare relic={r} act={act} under={under} />
+                      <RelicWare relic={r} act={act} />
                     </Ware>
                   )}
                 </div>
@@ -314,7 +313,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
       {heldRelic !== undefined && (
         <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)} note={note}>
           <span className="relic-in-hand">
-            <RelicWare relic={heldRelic} act={act} under={keptBack(heldRelic.relic)} />
+            <RelicWare relic={heldRelic} act={act} />
           </span>
         </InHand>
       )}

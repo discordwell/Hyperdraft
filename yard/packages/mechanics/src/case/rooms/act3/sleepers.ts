@@ -40,7 +40,7 @@ export const sleepersRule: RoomRule = {
     acted: (es, s, foe) => keep(es, { ...ward(s), awake: ward(s).awake.filter((uid) => uid !== foe) }),
   },
   // With nobody asleep in the ward there is nobody left to wake.
-  observe: (es, s) => (sleepers(es).length === 0 ? { short: "" } : { left: { n: Math.max(0, numbers(es).quiet - ward(s).played), of: numbers(es).quiet } }),
+  observe: (es, s) => (sleepers(es).length === 0 ? { short: "", sign: { off: true } } : { left: { n: Math.max(0, numbers(es).quiet - ward(s).played), of: numbers(es).quiet } }),
   narrate: (now) => {
     const n = (now as { readonly left?: { readonly n: number } }).left?.n;
     if (n === undefined) return [];

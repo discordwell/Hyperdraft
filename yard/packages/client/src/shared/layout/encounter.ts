@@ -90,8 +90,8 @@ export type EncounterCounts = {
 
 /** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */
 export const OWED = { row: 32, gap: 4, w: 172, head: 22 } as const;
-/** The IN PLAY rail: its heading's height with the gap under it, and a card's. */
-export const RAIL = { head: 22, row: 32 } as const;
+/** The IN PLAY rail: a card's height with the gap under it. */
+export const RAIL = { row: 32 } as const;
 /** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
 const CLEAR_OF_HANDS = 32;
 
@@ -705,19 +705,19 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
   const over = spot.y - augieH - 8 - railTop;
-  const before = overHim && over < RAIL.head + RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
+  const before = overHim && over < RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
-  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.head + RAIL.row) : playerPlate.y - 8 - y0);
+  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
   // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);
   const inHisPlace = ip.x + ow - 12 * u > augieBack && ahead.to - ahead.from >= ow + CLEAR_OF_HANDS * u;
   const owedFoot = playerPlate.y - 8;
   // A judge's six in a low window are each a little lower, so the rail over them keeps a row.
-  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.head - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
+  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
   const favors = favorRects(inHisPlace ? ahead.from + CLEAR_OF_HANDS * u : ip.x, owedFoot, ow, owedRow, owed, 1);
   const favorsHead = headOver(favors);
-  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.head + RAIL.row, favorsHead.y - 8 - rail.y) };
+  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.row, favorsHead.y - 8 - rail.y) };
 
   // Past 1440 what lies left and right of the hand is larger with the page, and the hand has the rest.
   const ends = Math.min(WIDER_ENDS, W_ / Math.min(W_, W.runBar.w));

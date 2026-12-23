@@ -13,6 +13,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
+import { Strike } from "../shared/ui/Sym.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { aimedFace } from "../shared/ui/card/words.ts";
 import { paced } from "../shared/app/pace.ts";
@@ -141,7 +142,6 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
-  const playLabel = options.length === 0 ? "CANNOT BE PLAYED NOW" : "PLAY";
   const page = drawn();
   const panel = page.panel ?? { x: l.band.x, y: l.band.y, w: l.band.h * 3, h: l.band.h };
   const frame = { x: panel.x - 4, y: panel.y - 4, w: panel.w + 8, h: panel.h + 8 };
@@ -152,7 +152,9 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     <div data-region="drag" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {!targeted && (
         <div className="enc-zone enc-zone-play" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          <span className="enc-zone-label">{playLabel} ▲</span>
+          <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
+            PLAY ▲{options.length === 0 && <Strike />}
+          </span>
         </div>
       )}
       {d.zone === "answer" && d.target !== null && <StopLabel m={m} uid={d.target} />}

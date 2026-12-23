@@ -41,16 +41,16 @@ const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 
 export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
   const { told, since, panel, room, fit, u } = props;
-  // The right edge and height of what it comes out from under: the band, or the list of what the case pays where that hangs
-  // beside it (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
+  // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
+  // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
   const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean } | null>(null);
   const measure = () => {
     const el = panel.current;
     if (el === null) return;
-    const pays = el.querySelector<HTMLElement>("[data-region=pays]");
-    const beside = pays !== null && pays.offsetLeft >= el.offsetWidth;
-    const x = room.x + (beside ? pays.offsetLeft + pays.offsetWidth : el.offsetWidth) * fit;
-    const h = (beside ? Math.min(el.offsetHeight, pays.offsetHeight) : el.offsetHeight) * fit;
+    // What stands beside it, one after another: the sign of the fight's rule, and the list.
+    const beside = [...el.querySelectorAll<HTMLElement>("[data-region=rule-sign], [data-region=pays]")].filter((e) => e.offsetLeft >= el.offsetWidth - 1);
+    const x = room.x + Math.max(el.offsetWidth * fit, ...beside.map((e) => e.offsetLeft * fit + e.getBoundingClientRect().width));
+    const h = Math.min(el.offsetHeight, ...beside.map((e) => (e.dataset["region"] === "pays" ? e.offsetHeight : el.offsetHeight))) * fit;
     // The yellow slip with the fight's rule (Says.tsx), while it is out: this one keeps clear of it, under it or under the band.
     const rule = el.querySelector<HTMLElement>("[data-region=says][data-out]");
     const ruled = rule?.dataset["beside"] === "true";
