@@ -70,7 +70,7 @@ export function make(kind, { side: whose = 'you', square = S } = {}) {
   p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel()); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false
   p.moves = { lid: set(g.lid, 6), gate: set(g.gate, 6), besides: set(g.besides, 6), great: set(g.great, 6) }; p.sway.add(hull, ...Object.values(p.moves))
   Object.assign(p, { kind, side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, out: 0, gun: 0, back: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), body: { pipes: [] }, blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), dark: [], house: [0, 0], slot: 0, laid: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
-  p.scale.setScalar(p.u); she = p; return p
+  p.scale.setScalar(p.u); if (whose !== 'them') she = p; return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
 export function drop(p) { if (she === p) she = null; p.removeFromParent() }
@@ -121,6 +121,7 @@ export function frame(camera, seconds) {
   for (const q of scene.children) {
     if (!q.kind || q === she || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) } if (q.visible && !q.boat && !q.rides?.turn) light.disc(V(q.position.x + 5, 0, q.position.z + 7), S * 0.30, '#000008', 0.8)
   }
+  for (const q of scene.children) if (q.kind === 'her' && q !== she && q.moves) { step(q); sway(q, late(q, dt), dt); doors(q, dt) } // the other great ship of a match
   if (she) { live(she, dt); shadows(she) } field.frame(camera); light.end(seconds)
 }
 /** her shadows are painted again when she, the light, a lid or a gun has moved */
