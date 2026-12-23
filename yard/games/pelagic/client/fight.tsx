@@ -44,7 +44,7 @@ import { packOf } from "./gestures.tsx";
 import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
-import { LessonLook } from "./lesson/look.tsx";
+import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
 import { useAway } from "./offered.tsx";
@@ -376,6 +376,7 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
 
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
+  useFirst(props.model);
   const said = useStore().lesson();
   const page = <Hunt {...props} />;
   const kept = useRef(page);

@@ -153,7 +153,7 @@ class Live {
   private was: Scene | null = null;
   /** The next board is a water of its own, whatever hunt it says it is of (lesson/look.tsx). */
   anew(): void {
-    this.was = this.scene;
+    this.was = this.scene ?? this.was;
     this.scene = null;
   }
 

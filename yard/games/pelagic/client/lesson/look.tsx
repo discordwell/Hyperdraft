@@ -3,8 +3,10 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Said } from "../../../../packages/shell/src/lesson/lead.ts";
+import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
@@ -14,7 +16,7 @@ import { useHeld } from "../board/water.tsx";
 import { useCardHeld } from "../hand.tsx";
 import type { Model } from "../shape.tsx";
 import { dives } from "../turns.ts";
-import { misses } from "./waters.ts";
+import { lesson, misses } from "./waters.ts";
 
 type At = { readonly x: number; readonly y: number };
 
@@ -47,6 +49,18 @@ const MOVES: Readonly<Record<string, { readonly take: string; readonly to: strin
   Ink: { take: CARD, to: '[data-region="ink"]' },
 };
 const ENDS = { take: null, to: '[data-control="end-turn"]' };
+
+/**
+ * The lesson of one who has never had it, as its first hunt comes on the page. The shell begins it once that hunt has
+ * come in whole (packages/shell/src/lesson/lesson.tsx): a hunter was met, and a hand dealt, that were gone the next moment.
+ */
+export function useFirst(m: Model): void {
+  const store = useStore();
+  const due = m.shell.mode === "run" && m.obs !== null && (lesson.at(m.obs)?.turn ?? 2) <= 1 && store.lesson() === null && !("__yard" in globalThis) && !lessonLeft(store);
+  useLayoutEffect(() => {
+    if (due) playLesson(store);
+  }, [due, store]);
+}
 
 /** How long what came of a turn is looked at before it goes on. */
 const SEEN_MS = { good: 450, wrong: 650 };
@@ -98,6 +112,11 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const plays = m.shell.busy;
   const still = levelOf(m.shell.settings.motion) === "off";
   useTide(said);
+  // Over, or skipped: the run's hunt comes in as any other.
+  useLayoutEffect(() => () => {
+    dives();
+    live.anew();
+  }, []);
   const [at, setAt] = useState<{ readonly take: Rect | null; readonly to: Rect } | null>(null);
   const move = said.waits === null || plays ? null : said.waits === "end" ? ENDS : (MOVES[said.over] ?? null);
   useLayoutEffect(() => {
