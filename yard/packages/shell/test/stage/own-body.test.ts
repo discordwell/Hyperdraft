@@ -33,7 +33,11 @@ describe("a body that goes and falls by itself", () => {
           expect(s.at).toBeLessThanOrEqual(s.of);
           expect(Number.isInteger(s.of)).toBe(true);
         }
-        expect(all.some((t) => (t?.swing?.at ?? 0) > 0.8)).toBe(true);
+        // It winds up, is held in its blow where it landed, and lets go of it bit by bit, not at a stroke.
+        const swing = all.map((t) => (t?.swing === undefined ? 0 : t.swing.at < 1 ? -t.swing.at : t.swing.left)), landed = swing.indexOf(1);
+        expect(Math.min(...swing)).toBeLessThan(-0.8);
+        expect(swing.slice(landed, landed + 5)).toEqual([1, 1, 1, 1, 1]);
+        for (let i = landed + 1; i < swing.length; i++) expect(swing[i - 1]! - swing[i]!, `at ${i * 8} ms`).toBeLessThan(0.1);
       } else expect(steps).toEqual([]);
       return m.cues.map((c) => Math.round(c.t));
     });

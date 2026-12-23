@@ -1823,15 +1823,18 @@ export class Director {
     if (falls !== null && r.fellAt !== null) return t < r.fellAt ? null : { felled: { ms: this.reduced ? Number.POSITIVE_INFINITY : t - r.fellAt, left: 1 } };
     if (falls !== null && r.rose !== null && t < r.rose.t + GETS_UP_MS) return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut((t - r.rose.t) / GETS_UP_MS) } };
     if (gait === null || this.reduced) return null;
-    const { walk: w, coil: c } = r, by = r.throws ?? "blow";
-    if (w !== null && w.own === true && t >= w.t0 && t < w.t1) {
-      const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
-      return { steps: { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? -1 : 1 } };
-    }
-    if (c === null || t < c.from) return null;
-    if (t < c.blow) return { swing: { at: (t - c.from) / (c.blow - c.from), left: 1, by } };
-    const since = t - (r.landed !== null && r.landed.t >= c.blow - 1 ? r.landed.t + r.landed.hs : c.blow);
-    return since >= SWING_LEFT_MS ? null : { swing: { at: 1, left: 1 - Math.max(0, since) / SWING_LEFT_MS, by } };
+    const { walk: w } = r, swing = this.swingOf(r, t);
+    if (w === null || w.own !== true || t < w.t0 || t >= w.t1) return swing === null ? null : { swing };
+    const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
+    return { steps: { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? -1 : 1 }, ...(swing === null ? {} : { swing }) };
+  }
+
+  /** How far its blow is: winding up, held where it landed, and then less and less on it, on its way home too. */
+  private swingOf(r: Rig, t: number): NonNullable<Told["swing"]> | null {
+    const { coil: c, landed } = r, by = r.throws ?? "blow";
+    if (c !== null && t >= c.from && t < c.blow) return { at: (t - c.from) / (c.blow - c.from), left: 1, by };
+    const until = Math.max(c !== null && t >= c.blow ? c.blow : Number.NEGATIVE_INFINITY, landed === null ? Number.NEGATIVE_INFINITY : landed.t + landed.hs);
+    return t - until >= SWING_LEFT_MS ? null : { at: 1, left: 1 - Math.max(0, t - until) / SWING_LEFT_MS, by };
   }
 
   /**
