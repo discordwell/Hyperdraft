@@ -39,6 +39,8 @@ export interface Card {
   sonar?: number;
   /** In a hand: Torpedoes and Sonar. */
   price?: [number, number];
+  /** Of a boat in a hand: what it will be at each depth, by the rules; null where it cannot go. */
+  there?: ({ power: number; left: number; loaded: boolean } | null)[];
   // in the water
   depth?: number;
   seen?: boolean;
