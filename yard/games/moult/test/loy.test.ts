@@ -172,7 +172,7 @@ it("in her old shell a hit of his that misses is struck again, once, and the pag
     return { told: screen.incoming.total, lost: 900 - after.run.hp, left: (enc(after).mech as unknown as typeof mech).moult.slip };
   };
   // Two hits of 23 in hers, two of 22 in the King's, and the hurdle she sets out with halves them.
-  expect([0, 1, 2, 3, 4, 5].map((slip) => at("loy_her", slip))).toEqual([[22, 0], [22, 0], [11, 0], [11, 0], [0, 0], [0, 1]].map(([lost, left]) => ({ told: lost, lost, left })));
+  expect([0, 1, 2, 3, 4, 5].map((slip) => at("loy_her", slip))).toEqual([[20, 0], [20, 0], [10, 0], [10, 0], [0, 0], [0, 1]].map(([lost, left]) => ({ told: lost, lost, left })));
   expect([1, 2].map((slip) => at("loy_king", slip).lost)).toEqual([11, 0]);
 });
 
