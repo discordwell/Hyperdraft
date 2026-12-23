@@ -93,7 +93,7 @@ function Called(props: Props) {
   const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, stand); if (page === null || obs === null || lay === undefined) return null;
   const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1;
   return (
-    <Page {...props} at="signal" bare rest={rest} stand={stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
+    <Page {...props} at="signal" made="call" bare rest={rest} stand={stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
       <article ref={root} className="lk-call">
         <header style={{ width: lay.words }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
         {page.choices.map((c) => {
