@@ -367,7 +367,8 @@ export type FallFoe = {
  * - `mouth`: each of hers that takes health off her is in her mouth from then on. With `at` health left (Hard's number) her
  *   light goes out and all of them swim out; that turns it. `holds`: the card of hers that is in there from the start.
  * - `smallest`: as the hunt's turn begins he eats the smallest creature, and each strike of that turn has its power. Rising
- *   turns it: he eats `risen` a turn from then on, and one more for each kin he ate as he fell.
+ *   turns it: nothing hurts him for the rest of the turn he fell in, and from then on he eats `risen` a turn, and one more for
+ *   each kin he ate as he fell.
  * - `blood`: a kin's strike goes for whoever has lost health this turn: Maren, the hunter himself, both or neither. With `at`
  *   health left (Hard's number) his pack goes mad: `more` of `kin` come on the next turn, and all go for both from then on;
  *   that turns it.
