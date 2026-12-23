@@ -216,7 +216,7 @@ const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "sh
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 
-type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
+export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
 const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 /** What she has to meet first: what they do as they step in, where they do something. */
 const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
@@ -225,16 +225,18 @@ const doesMuch = ({ next, nextDoes: d }: NextLine): number => (d === null || !CO
 
 /** How large who steps in is drawn, those who come after them, what they do, and what is between two of those, in px. */
 const NEXT = { desk: { first: 34, then: 26, glyph: 22, gap: 8, sides: 16, digit: 10 }, phone: { first: 20, then: 16, glyph: 15, gap: 4, sides: 10, digit: 7 } } as const;
-/** How many of the lots after the first are drawn in `room` px, the others counted. */
-export function lotsIn(l: NextLine, room: number, phone: boolean): number {
+/** How wide who is next in is with `k` of the lots after the first drawn, the others counted. */
+export function nextWide(l: NextLine, k: number, phone: boolean): number {
   const n = NEXT[phone ? "phone" : "desk"];
   const wide = (lot: Lot, size: number): number => lot.reduce((w, x) => w + n.gap / 2 + size + (x.n === 1 ? 0 : 2 + String(x.n).length * n.digit), n.gap / 2);
   const marked = (x: number): number => n.gap + n.glyph + (x === 0 ? 0 : 2 + (String(x).length + 1) * n.digit);
   const first = n.sides + n.glyph + wide(l.next, n.first) + (meetsFirst(l) > 0 ? marked(meetsFirst(l)) : 0) + (l.nextDoes === null ? 0 : marked(doesMuch(l)));
-  for (let k = l.nextThen.length; k > 0; k--) {
-    const rest = heads(l.nextThen.slice(k));
-    if (first + l.nextThen.slice(0, k).reduce((w, lot) => w + n.gap + 2 + wide(lot, n.then), 0) + (rest === 0 ? 0 : n.gap + (String(rest).length + 1) * n.digit) <= room) return k;
-  }
+  const rest = heads(l.nextThen.slice(k));
+  return first + l.nextThen.slice(0, k).reduce((w, lot) => w + n.gap + 2 + wide(lot, n.then), 0) + (rest === 0 ? 0 : n.gap + (String(rest).length + 1) * n.digit);
+}
+/** How many of the lots after the first are drawn in `room` px, the others counted. */
+export function lotsIn(l: NextLine, room: number, phone: boolean): number {
+  for (let k = l.nextThen.length; k > 0; k--) if (nextWide(l, k, phone) <= room) return k;
   return 0;
 }
 
