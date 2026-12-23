@@ -111,6 +111,8 @@ export type Going = {
   readonly rail: number;
   readonly view: SceneryView;
   readonly page: Running["page"];
+  /** `Running.built`. */
+  readonly built: boolean;
   readonly act: 1 | 2 | 3;
   /** The Heat in the boiler, and how that burns: 0 cold to 1, half way at 8. */
   readonly heat: number;

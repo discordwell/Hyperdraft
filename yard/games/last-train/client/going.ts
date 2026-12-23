@@ -342,7 +342,7 @@ export function kindOf(m: Model): "chart" | "reward" | "stop" | "fight" | "other
 }
 
 /** Whether a page is one of those she stands beside (near.ts): what lies there rolls off behind her as she goes on. */
-const besideHer = (o: LtObs): boolean => o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o);
+export const besideHer = (o: LtObs): boolean => o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o);
 
 /** What a reward's page offers now, by name: another offer on the same page comes in as the first did. */
 export function offerOf(o: Observation | undefined): string {

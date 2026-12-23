@@ -33,6 +33,7 @@ import { INK_OF, newRunLayout, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, overCards, shedLay } from "./near.ts";
+import { staysFor } from "./going.ts";
 import { offerUnder } from "./offer.ts";
 import { outOver } from "./outs.tsx";
 import { workOver } from "./shed.tsx";
@@ -90,6 +91,8 @@ export type Running = {
   readonly fight: number;
   /** The fight's turn: when it comes to an earlier one, the train rolls back to it. Absent on any other page. */
   readonly turn?: number;
+  /** Buildings stand along the ground close by: nothing big lies about behind them. */
+  readonly built?: 1;
   /** She stands: the train slows to a halt on this page, and gathers way again on the next. */
   readonly stands?: 1;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
@@ -334,7 +337,7 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   // Regression (a station looked at without WebGL, 2026-12-23): the act's painting has its rail lower than her train stands
   // here, and her wheels hung over it.
   const raised = Math.round(RAIL * box.size.h) - near.rail;
-  return { ...scene, ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1 } };
+  return { ...scene, ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1, ...(atStation(o) ? { built: 1 } : {}) } };
 }
 
 /** Whether the page is the engine shed itself: work a stop on the line gives on her cards is done beside the train. */
@@ -369,7 +372,9 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
     // Come back to later, with no fight seen to end here, she stands on it all the same.
     return land === null ? null : { ...land, figures: land.figures.filter((f) => !foes.has(f.id)), scenery: { ...land.scenery, heat: 0, over: 1 } };
   }
-  if (page === "run" && m.stands === true && m.before !== undefined) return nearScene({ ...m, obs: m.before, shown: null }, box);
+  // On the desk her train goes up to its strip as the page she left goes; on a phone there is no strip, and the land stays
+  // till the chart is over all of it. Regression (a film, 2026-12-23): it was gone at the press, and a station went off over a bare wall.
+  if ((page === "run" || page === "rest") && o !== null && m.stands === true && m.before !== undefined && (box.form === "phone" || staysFor(m.before, o) > 0)) return nearScene({ ...m, obs: m.before, shown: null }, box);
   if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o))) return nearScene(m, box);
   return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0, m.obs !== o ? m.obs : null);
 }

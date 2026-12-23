@@ -8,7 +8,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Model, Shape } from "../shape.tsx";
+import type { PageKind } from "../../../../packages/shell/src/game.ts";
+import { stageScene } from "../scene.tsx";
 import { FIG, atStation, pageObs } from "../shape.tsx";
 import { stationLay, shopLay } from "../near.ts";
 import { PHONES, attr, boxAt, drawnAt, redraw, tagsWith } from "./page-at.tsx";
@@ -102,6 +104,30 @@ describe("a station", () => {
     expect(hers.touch("back", { kind: "control", id: TAGGED_HEARD })?.sound).toBe("hand.tags");
     clock += 5000;
     expect(hers.touch("press", { kind: "control", id: "offDuty:study" })?.sound).toBe("hand.latch");
+  });
+});
+
+describe("a station she goes on from", () => {
+  // Regression (a film, 2026-12-23): on a phone the land was gone at the press, and the station went off over a bare wall.
+  it("keeps its land on a phone until the chart is over it, and on the desk gives it up to her strip", () => {
+    for (const [size, form] of [[PHONES[0]!, "phone"], [DESKS[0], "desk"]] as const) {
+      const s = standing("water", { hp: 49 });
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture({ inner: s, seam: [] });
+      store.settleNow();
+      const land = () => stageScene(store.getSnapshot().model as unknown as Model, boxAt(size, form), route(redraw(store, size, form).model).view as PageKind);
+      const stood = land();
+      expect(stood?.scenery).toMatchObject({ stands: 1, built: 1 });
+      const drink = redraw(store, size, form).model.legal.find((l) => l.key.startsWith("offDuty:rest"))!;
+      store.send({ kind: "act", key: drink.key });
+      store.settleNow();
+      expect(route(redraw(store, size, form).model).view).toBe("rest");
+      if (form === "phone") expect(land()).toEqual(stood);
+      else expect(land()?.scenery).not.toHaveProperty("stands");
+      store.send({ kind: "local", msg: { t: "goes" } });
+      expect(land()?.scenery ?? {}).not.toHaveProperty("stands");
+    }
   });
 });
 
