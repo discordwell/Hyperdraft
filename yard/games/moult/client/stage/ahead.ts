@@ -9,6 +9,7 @@ import { MANNER } from "../book/manner.ts";
 import { PLATES } from "../pages/pictures.ts";
 import { awaited, quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import { LOOK } from "../look.ts";
 import "./bestiary.ts";
 import { imageOf, packedOf } from "./fetched.ts";
 import { PICTURES } from "./pictures.ts";
@@ -63,6 +64,11 @@ async function fetches(): Promise<void> {
   runs = false;
 }
 const plates = (urls: readonly (string | undefined)[]): Wanted[] => urls.filter((u) => u !== undefined).map((u) => ({ plate: u }));
+/**
+ * The drawings the book's sheet has in it, but for the settings'. The browser makes a small page of each the first time
+ * something wears it: the tabs and the frames of the first fight, eleven at once, held it for 70 ms as it opened (2026-12-23).
+ */
+const drawings = (): readonly string[] => LOOK.split("\n").filter((rule) => !rule.includes("drawer-settings")).flatMap((rule) => [...rule.matchAll(/url\("(data:image\/svg\+xml[^"]*)"\)/g)].map((x) => x[1]!));
 /** Pictures of pages that come soon, before what else is in the line. */
 export function soon(urls: readonly (string | undefined)[]): void {
   soonest.push(...plates(urls));
@@ -79,7 +85,7 @@ export function ahead(act: number): void {
   for (const pic of near) had.delete(pic);
   const drawn = (names: readonly string[]): Wanted[] => names.map((n) => ({ drawn: n }));
   const grounds = Object.values(GROUNDS);
-  first = [...plates([MANNER.book?.vellum.url, PLATES["scene/open-1"]]), ...drawn([...OPENS, "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(near.slice(0, 2))];
+  first = [...plates(drawings()), ...plates([MANNER.book?.vellum.url, PLATES["scene/open-1"]]), ...drawn([...OPENS, "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(near.slice(0, 2))];
   line = [
     ...drawn(["hero/jab", "hero/crush", "hero/guard", "hero/hurt"]), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),
     ...drawn([...under("hero/"), "cast/stand", "cast/front", "cast/fallen"]), ...plates(grounds),

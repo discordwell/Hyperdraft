@@ -88,7 +88,9 @@ and its fight a small one on squares, to be thrown away whole:
 help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
-- a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
+- a control that takes an action says so, `data-action-key="<key>"`. What has none (a drag on a canvas, a page in a window of its
+  own) says where a hand goes: `hooks: () => ({ hand: (key) => ({ press: [x, y] }) })`, or `{ drag: [[x, y], [x, y]] }`, in the page's pixels, asked
+  again after each until the run moves (`HandHook`, `packages/shell/src/game.ts`). With neither, the page's hook takes it and no hand is tried;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`packages/run/src/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
 - its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
