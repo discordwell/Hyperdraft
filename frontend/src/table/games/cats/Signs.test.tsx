@@ -5,7 +5,7 @@ import type { House, Who } from './types';
 
 let bet: Bet;
 vi.mock('../../kit', () => ({
-  Thing: () => null,
+  Thing: () => null, useSeen: () => ({ then: null, went: null }),
   usePlay: () => ({
     board: { phase: 'lead', leader: 'you', bets: { bun: { couch: bet, sunbeam: bet, bowl: bet } } },
     hold: { source: 'bun', picked: [] }, bind: () => () => {}, preview: null,
