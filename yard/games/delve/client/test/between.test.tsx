@@ -570,16 +570,20 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   it("says what the night went on: the card at its new tier, or out of the deck, over the ways on", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
-      const pick = nightsAt(store.obs())!.cards[work][0]!;
+      const picks = nightsAt(store.obs())!.cards;
+      const pick = work === "sit" ? picks.sit[0]! : picks.burn.find((c) => c.alike > 1)!;
       press(store, pick.key);
       const m = store.getSnapshot().model;
-      const is = m.obs!.inner.run.deck.find((c) => c.uid === pick.card.uid);
+      const deck = m.obs!.inner.run.deck;
+      const is = deck.find((c) => c.uid === pick.card.uid);
       expect(is?.tier).toBe(work === "sit" ? pick.card.tier + 1 : undefined);
       expect(m.rested).toBe(0);
       expect(route(m)).toEqual({ view: "rest" });
       const page = pageOf(store);
       expect(page).toContain(`data-night-done="${work}"`);
-      expect(page).toContain(html(spentWords(work, is ?? pick.card)));
+      expect(page).toContain(html(spentWords(work, is ?? pick.card, pick.alike)));
+      // The fire takes every copy of the card (2026-12-23).
+      if (work === "burn") expect([deck.filter((c) => c.card === pick.card.card && c.tier === pick.card.tier), tagsWithAttr(page, "data-alike").length]).toEqual([[], 1]);
       expect(page).toContain("data-way=");
     }
   });
@@ -604,6 +608,11 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     const counts = tagsWithAttr(pageOf(store), "data-alike");
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    store.send({ kind: "local", msg: openNight("burn") });
+    const burns = tagsWithAttr(pageOf(store), "data-alike");
+    expect(burns.length).toBeGreaterThan(0);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
   });
 
   // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of

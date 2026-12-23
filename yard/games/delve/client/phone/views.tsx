@@ -210,7 +210,7 @@ function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof s
         <SpentFace spent={spent} o={o} size={card} />
       </div>
       <p className="display" style={{ ...at(shift(rectOf(props.l, "did")!, done)), margin: 0, fontSize: 16, lineHeight: 1.25, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {spentWords(spent.on, spent.card)}
+        {spentWords(spent.on, spent.card, spent.n)}
       </p>
     </div>
   );
