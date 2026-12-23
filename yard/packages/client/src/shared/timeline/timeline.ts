@@ -86,10 +86,11 @@ type LayoutState = {
   /** What each hit comes to (blows.ts), read ahead. */
   readonly blows: ReadonlyMap<GameEvent, Blow>;
   /**
-   * When the case may close: `LAST_CONTACT` after the blow that ends the fight (`felled`; a boss takes longer to go down)
-   * or after its last step's stamp. What a felled man sets off, his step's stamp among it, runs on under that.
+   * When the case may close: `LAST_CONTACT` after the blow that ends the fight (a boss takes longer to go down). What a
+   * felled man sets off, his step's stamp among it, runs on under that. Null where a stamp ends it: the lamps go out on that
+   * stamp (stage/director.ts `stamped`), and nothing is waited for.
    */
-  closes: { readonly at: number; readonly felled: boolean } | null;
+  closes: number | null;
   /** When the last card of the old hand has left it: the new one is not dealt before. */
   handOut: number;
 };
@@ -125,8 +126,7 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   }
   if (tm.runsOn !== true) s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
   if (e.e === "cardMoved" && e.from === "hand" && within.at(-1) === "endTurn") s.handOut = Math.max(s.handOut, at) + HAND_OUT_EVERY;
-  if (blow?.fells === "last") s.closes = { at: e.e === "hit" ? at + LAST_CONTACT : Math.max(s.closes?.at ?? 0, at + tm.gap), felled: true };
-  else if (e.e === "stepFilled" && s.closes?.felled !== true) s.closes = { at: at + LAST_CONTACT, felled: false };
+  if (blow?.fells === "last") s.closes = e.e === "hit" ? at + LAST_CONTACT : Math.max(s.closes ?? 0, at + tm.gap);
   s.view = foldOne(s.view, e, s.statuses);
   push(s, { t: "event", event: e, within, actor, ...(blow === undefined ? {} : { blow }) }, at, tm.dur);
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
@@ -183,7 +183,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   }
   s.stepped += step;
   if (b.block === "encounterStart") s.startMoves = movesOn(b.children);
-  if (b.block === "encounterEnd" && s.closes !== null) s.t = Math.max(s.closes.felled ? (s.cues.at(-1)?.at ?? 0) : s.t, s.closes.at);
+  if (b.block === "encounterEnd" && s.closes !== null) s.t = Math.max(s.cues.at(-1)?.at ?? 0, s.closes);
   const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
   if (b.block === "turnStart") s.t = Math.max(s.t, s.handOut);
   const start = s.t;
@@ -214,7 +214,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
         c.dur *= f;
       }
     }
-    if (s.closes !== null && s.closes.at > childStart) s.closes = { ...s.closes, at: childStart + (s.closes.at - childStart) * f };
+    if (s.closes !== null && s.closes > childStart) s.closes = childStart + (s.closes - childStart) * f;
     end -= natural - cap;
   }
   end = Math.max(end + bt.tail, start + bt.min);
