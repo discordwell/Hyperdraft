@@ -107,6 +107,10 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} health {a.hp} → {max(0, b.hp)}"))
         if b.oil != a.oil:
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} oil {a.oil} → {b.oil}"))
+    unlit = [name for n, name in enumerate(C.LANES) if w.torch[n] and not after.torch[n]] if aim != "torch" else []
+    if unlit:
+        torches = f"torch in the {unlit[0]} goes" if len(unlit) == 1 else f"torches in {'all lanes' if unlit[2:] else f'the {unlit[0]} and the {unlit[1]}'} go"
+        out.append((0, f"the {torches} out"))
     if after.over is not None:
         out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "they win"))
     said = "; ".join(words for _, words in sorted(out, key=lambda x: x[0]))
