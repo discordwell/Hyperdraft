@@ -50,11 +50,11 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
-      gait:who=>scene.gait(who),
+      gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
       falls:who=>scene.falls(who),
       strikes:who=>scene.strikes(who),
       answers:who=>scene.answers(who),
-      front:(who,pose,using=null,by=null)=>{ const reach = pose.startsWith("attack") ? scene.reach(who,using,by) : null, rig = director.rigs.get(who); return reach === null || rig === undefined ? null : reach*UNIT*rig.height; },
+      front:(who,pose,using=null,by=null)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
@@ -186,7 +186,6 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
-      if (style.walks && renders > 0) for (const f of current.scene.figures) if (f.was === undefined && f.kind === "fighter" && !scene.built(f.id)) scene.comes(f.id,f.art);
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
       // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
       if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();

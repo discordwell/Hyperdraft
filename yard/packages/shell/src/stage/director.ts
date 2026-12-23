@@ -166,8 +166,8 @@ const FALLEN_DRAIN = 220;
 const CRUMPLE_MS = 280;
 /** How far over one lies that will get up again, and how much of its light it keeps. */
 const LIES = { turn: 78 * DEG, light: 0.42 } as const;
-/** One lying there that is to go after all lies on this long, then fades in the dark. */
-const LIES_ON = { still: 700, fades: 400 } as const;
+/** One lying there that is to go after all lies on this long, then fades in the dark, or at once and sooner as another comes in. */
+const LIES_ON = { still: 700, fades: 400, clears: 240 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
 const THROWN = { far: 0.6, up: 0.2 } as const;
 /** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there. */
@@ -1250,7 +1250,6 @@ export class Director {
     const gait = strides(steps);
     r.slot.place(start);
     r.slot.to(t, ms, x, gait);
-    this.makesRoom(r, x, t, t + ms);
     // The walk's lean by class: a small figure scurries, a man leans into the walk, a heavy figure lands each step with
     // a squash, a boss with dust.
     const b = CLASS[r.weight].bob;
@@ -1268,15 +1267,6 @@ export class Director {
     // Out of the dark and into the light.
     r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
-  }
-
-  /** Whoever lies where `r` comes to stand has gone by the time it is there (`by`). */
-  private makesRoom(r: Rig, x: number, t: number, by: number): void {
-    for (const o of this.rigs.values()) if (o.fellAt !== null && o.leaveAt !== null && o.leaveAt > by && Math.abs(o.slot.final() - x) < (o.height + r.height) / 2) {
-      const down = Math.max(t, Math.min(by, o.fellAt + this.fallsIn(o)));
-      o.alpha.to(down, by - down, 0, ease.in);
-      o.leaveAt = by;
-    }
   }
 
   /** It comes in by a move of its own (`OwnMove`) from its place, and stands there once that is over, as one that walked in. */
@@ -1336,9 +1326,12 @@ export class Director {
         this.lightUp(b.who, t);
         return;
       case "attack":
-        // One who strikes as he comes in is on the stage with the next frame only.
+        // One who strikes as he comes in is drawn a frame after his cue.
         if (this.rigs.has(b.who)) this.attack(b, t, t + dur);
-        else this.early.set(b.who, () => this.attack(b, t, t + dur));
+        else {
+          this.strikes.attack(b);
+          this.early.set(b.who, () => this.attack(b, t, t + dur));
+        }
         return;
       case "hit":
         this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held);
@@ -2677,6 +2670,7 @@ export class Director {
     // One that had gone by then is another's, though no frame came yet to take it off (the lesson's foe, and his first).
     const gone = r !== undefined && from !== "floor" && r.leaveAt !== null && t >= r.leaveAt;
     if (gone) this.rigs.delete(who);
+    if (from !== "floor") this.clears(t);
     if (r === undefined || gone) {
       this.arrivals.set(who, { t, from, out, by });
       return;
@@ -2688,6 +2682,17 @@ export class Director {
     if (!r.slot.still(t)) return;
     if (by !== undefined) this.comeBy(r, r.slot.final(), t, by);
     else this.walkIn(r, r.slot.final(), t, from, out);
+  }
+
+  /** Whoever lies there and is to go makes room for one who comes in, who else comes to stand in him: at once, or, still going over, as soon as he lies. */
+  private clears(t: number): void {
+    for (const r of this.rigs.values()) {
+      const from = r.fellAt === null ? t : Math.max(t, r.fellAt + this.fallsIn(r));
+      if (r.leaveAt === null || from >= r.lowUntil || r.leaveAt <= from + LIES_ON.clears) continue;
+      r.alpha.set(from, r.alpha.at(from));
+      r.alpha.to(from, LIES_ON.clears, 0, ease.in);
+      r.leaveAt = from + LIES_ON.clears;
+    }
   }
 
   /**
