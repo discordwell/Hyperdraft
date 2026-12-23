@@ -16,7 +16,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { type Painted, figureOf, whole } from "../client/art.tsx";
 import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
 import { HUE, INK } from "../client/skin.tsx";
-import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, heldBy, isLevel, isThing, kindOf, slope, turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, hangs, heldBy, isLevel, isThing, kindOf, slope, turnOver } from "./beam.ts";
 import { door, inHand, readKey } from "./door.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Spot, THICK, type Two, lain, layIn, spotOf, stand, yOf } from "./moves.ts";
 
@@ -161,8 +161,7 @@ export function wayOf(w: Body, ev: Ev | null, gone = false): readonly string[] {
   if (gone) return ["walks", "stands"];
   if (ev?.t === "slide" && ev.uid === w.uid) return ["slides"];
   if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0) return ["hit", "stands"];
-  if (w.plan?.do === "hang") return ["hangs", "stands"];
-  if (ev?.t === "act" && ev.uid === w.uid) return ev.does === "put" ? ["empty", "stands"] : ev.does === "tug" ? ["tugs", "stands"] : ev.does === "walk" || ev.does === "run" ? ["walks", "stands"] : w.place >= 0 ? ["sits", "stands"] : ["stands"];
+  if (ev?.t === "act" && ev.uid === w.uid) return ev.does === "put" ? ["empty", "stands"] : ev.does === "tug" ? ["tugs", "stands"] : ev.does === "hang" ? ["hangs", "stands"] : ev.does === "walk" || ev.does === "run" ? ["walks", "stands"] : w.place >= 0 ? ["sits", "stands"] : ["stands"];
   return w.place >= 0 ? ["sits", "stands"] : ["stands"];
 }
 /** A cut-out stands with its feet in the middle of the box's foot, as large as it is. `flip`: it was painted going to the left. */
@@ -217,10 +216,12 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
 }
 
 const WILL: Readonly<Record<string, string>> = {
-  on: "Gets on.", hang: "It sloped too steeply to get on when the turn began: hangs from it.", put: "Puts a crate on, and goes round to the other end.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
+  on: "Gets on at the end of the turn. If it slopes too steeply then, he hangs from it.", put: "Puts a crate on, and goes round to the other end.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
   settle: "Settles down: 1 heavier.", jump: "Jumps: 2 more weight this turn.", tug: "Goes to the end that hung lower when the turn began, and pulls at it.", rise: "Its floor comes up 1 under her end.", open: "Lets somebody out.",
 };
 
+/** By how it hangs now, he can't get on when the turn ends. */
+const steep = (f: Fight, uid: string): boolean => f.who.some((w) => w.uid === uid && w.place < 0 && w.plan?.do === "on" && hangs(f, w, w.plan.end));
 /** The crate that stands under an end and holds it. `goes`: what is held now would lose it. */
 function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly goes: boolean; readonly glide: string }) {
   const { l, e, goes } = props, top = yOf(l, props.h);
@@ -307,7 +308,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       <Level l={l} f={now} asked={now.stay.near > 0 || now.stay.tune > 0 || now.just.quiet > 0 || now.who.some((w) => w.plays > 0) || inHand(f, "play", "quiet", "tune", "near")} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} counts={(h, gone) => (then !== null && gone && (now.stay.worn > 0 || inHand(f, "worn"))) || (then !== null && inHand(f, "play") && isLevel(now) && h > Math.max(...now.h))} />)}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} />)}
-      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={w.plan?.do === "hang" ? "Too steep to get on!" : f.turn === 1 ? "Put it down!" : null} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
+      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={then !== null && steep(now, w.uid) ? "Too steep!" : f.turn === 1 ? "Put it down!" : null} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && (then.still ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, then.still ? end : now, x)} />)}
       {ev?.t === "go" && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: l.floor - TOP * l.u - 40, transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}

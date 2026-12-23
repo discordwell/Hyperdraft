@@ -19,9 +19,9 @@ export const START = 5;
 export const OWN = 2;
 export const TIRE = 4;
 
-/** What somebody means to do when the turn ends. `on`: gets on at that end. `hang`: it slopes too steeply, and he hangs from it instead. `tug`: goes to that end, stays on the floor and pulls. */
+/** What somebody means to do when the turn ends. `on`: gets on at that end, or hangs from it where it slopes too steeply by then (`hangs`). `tug`: goes to that end, stays on the floor and pulls. */
 export type Plan =
-  | { readonly do: "on" | "hang" | "put" | "walk" | "run" | "tug"; readonly end: End }
+  | { readonly do: "on" | "put" | "walk" | "run" | "tug"; readonly end: End }
   | { readonly do: "settle" | "jump" | "rise" }
   | { readonly do: "open"; readonly who: string };
 export type Body = {
@@ -88,7 +88,7 @@ export type Ev =
   /** `chain`: how many slid before him in this step. `dir`: to him (-1) or to her. */
   | { readonly t: "slide"; readonly uid: string; /** How many places he came, and what each took off him. */ readonly far: number; readonly each: number; readonly dir: -1 | 1; readonly chain: number; readonly off?: End; readonly hit?: string; readonly lost: Readonly<Record<string, number>> }
   /** `far`: how many places he went, and for one who pulls whether he had to go round to the other end. */
-  | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"]; readonly far: number; /** A key of ours has him do it, before the turn ends. */ readonly now?: true }
+  | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"] | "hang"; readonly far: number; /** A key of ours has him do it, before the turn ends. */ readonly now?: true }
   | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true }
   /** `last`: with them the floor is won. */
   | { readonly t: "go"; readonly uids: readonly string[]; readonly last?: true }
@@ -321,7 +321,7 @@ export function plan(f: Fight): void {
   const k = slope(f);
   const low: End | null = k > 0 ? 0 : k < 0 ? 1 : null;
   for (const w of f.who) {
-    const { way, grip } = kindOf(w);
+    const { way } = kindOf(w);
     if (isThing(w)) {
       w.plan = w.place < 0 ? { do: "on", end: w.side } : null;
       continue;
@@ -330,23 +330,26 @@ export function plan(f: Fight): void {
     if (way === "put") w.plan = { do: "put", end: w.side };
     else if (way === "tug" && w.place < 0 && people(f).length > 1) w.plan = { do: "tug", end: low ?? w.side };
     else if (way === "lift") w.plan = w.n % 3 === 1 ? { do: "rise" } : w.n % 3 === 2 ? { do: "open", who: w.n % 6 === 2 ? "boy" : "sitter" } : null;
-    else if (w.place < 0) w.plan = Math.abs(k) >= grip && low === w.side ? { do: "hang", end: w.side } : { do: "on", end: w.side };
+    else if (w.place < 0) w.plan = { do: "on", end: w.side };
     else if (way === "settle") w.plan = { do: "settle" };
     else if (way === "climb" || way === "tug") w.plan = { do: "walk", end: low === null ? (w.place > MID ? 0 : 1) : other(low) };
     else w.plan = w.n % 2 === 0 ? { do: "jump" } : { do: "run", end: w.place > MID ? 0 : 1 };
   }
 }
 
+/** It slopes down to where he stands, and too steeply for him to get on: all he can do is hang from it. */
+export const hangs = (f: Fight, w: Body, end: End): boolean => !isThing(w) && Math.abs(slope(f)) >= kindOf(w).grip && end === (slope(f) > 0 ? 0 : 1);
 function act(f: Fight, w: Body, load: [number, number], log: Log): void {
   const p = w.plan;
   if (p === null) return;
   const [stood, side] = [w.place, w.side];
   switch (p.do) {
     case "on":
+      if (hangs(f, w, p.end)) {
+        load[p.end] += w.weight;
+        return say(f, log, { t: "act", uid: w.uid, does: "hang", far: 0 });
+      }
       w.place = free(f, p.end);
-      break;
-    case "hang":
-      load[p.end] += w.weight;
       break;
     case "tug":
       w.side = p.end;
