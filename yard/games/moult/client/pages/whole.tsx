@@ -84,7 +84,7 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
     const el = list.current;
     if (el !== null && !laid.runs && el.scrollHeight > el.clientHeight + 1 && by > 0.7) setFits({ n, by: by - 0.04 });
   });
-  const { below, on, drags } = useRuns(list, laid.runs, highs);
+  const { below, above, on, back, drags } = useRuns(list, laid.runs, highs);
   const [seen, see] = useState<number | null>(null), [held, hold] = useState<number | null>(null), done = deed?.done ?? null;
   const at = (uid: number | null): One | undefined => cards.find((c) => c.uid === uid), one = at(done) ?? at(held) ?? (phone ? undefined : at(seen) ?? cards[0]), open = phone && one !== undefined;
   // Its edge is level with that of the first in the list.
@@ -144,7 +144,7 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
                 </div>
               ))}
             </div>
-            {laid.runs && <div data-scroll-more={zone} style={{ height: FOOT }}>{below > 0 && <button type="button" data-control="scroll-more" tabIndex={-1} aria-label={`${below} more below`} onClick={on}><b>{below} more</b></button>}</div>}
+            {laid.runs && <div data-scroll-more={zone} style={{ height: FOOT }}>{below > 0 && <button type="button" data-control="scroll-more" tabIndex={-1} aria-label={`${below} more below`} onClick={on}><b>{below} more</b></button>}{below === 0 && above > 0 && <button type="button" data-up="" data-control="scroll-back" tabIndex={-1} aria-label="Back to the first" onClick={back}><b>{above} above</b></button>}</div>}
           </div>
           {one !== undefined && (
             <div ref={place} className="m-place-at" data-takes={takes ? "" : undefined} inert={done !== null} style={{ top: head - lead }} onClick={(e) => { if (takes && (e.target as Element).closest(".m-ask") === null) hold(one.uid); }}>
@@ -176,15 +176,16 @@ function useHighs(list: RefObject<HTMLElement | null>, as: string): readonly num
   return highs;
 }
 
-/** A list that goes on by whole rows: how many are not yet to be seen whole, what brings the next of them up, and what draws it by hand. */
+/** A list that goes on by whole rows: how many are not yet to be seen whole and how many no longer, what brings the next of them up and the first back, and what draws it by hand. At its end nothing led back (a stranger left the page and came again, 2026-12-23). */
 function useRuns(list: RefObject<HTMLDivElement | null>, runs: boolean, highs: readonly number[]) {
-  const [below, setBelow] = useState(0), pace = usePace();
+  const [below, setBelow] = useState(0), [above, setAbove] = useState(0), pace = usePace();
   const each = (): HTMLElement[] => [...list.current!.children] as HTMLElement[], foot = (el: HTMLElement): number => el.offsetTop + el.offsetHeight;
   const read = useCallback(() => {
     const el = list.current;
     if (el === null) return;
     const seen = el.scrollTop + el.clientHeight + 4, feet = each().map(foot);
     setBelow(runs ? feet.filter((y) => y > seen).length : 0);
+    setAbove(runs ? each().filter((c) => c.offsetTop < el.scrollTop - 4).length : 0);
     // What goes out under the foot is the next row alone: the last whole one is read to its last word.
     el.style.setProperty("--whole", `${Math.min(el.clientHeight, Math.max(0, ...feet.filter((y) => y <= seen)) - el.scrollTop)}px`);
   }, [runs]);
@@ -196,6 +197,7 @@ function useRuns(list: RefObject<HTMLDivElement | null>, runs: boolean, highs: r
   }, [runs, highs, read]);
   const to = (top: number): void => list.current!.scrollTo({ top, behavior: pace === 0 ? "instant" : "smooth" });
   const on = (): void => { const el = list.current!; to(each().find((c) => foot(c) > el.scrollTop + el.clientHeight + 4)?.offsetTop ?? 0); };
+  const back = (): void => to(0);
   const drag = useRef<{ readonly y: number; readonly top: number; moved: boolean } | null>(null);
   const drags = {
     onScroll: read,
@@ -215,7 +217,7 @@ function useRuns(list: RefObject<HTMLDivElement | null>, runs: boolean, highs: r
     },
     onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }): void => { if (drag.current?.moved === true) { e.preventDefault(); e.stopPropagation(); } },
   };
-  return { below, on, drags };
+  return { below, above, on, back, drags };
 }
 
 const KINDS = [["attack", "attack", "attacks"], ["skill", "skill", "skills"], ["habit", "habit", "habits"], ["junk", "junk", "junk"]] as const;
