@@ -1019,10 +1019,11 @@ export function useOpens(chart: RefObject<HTMLElement | null>, m: Model): void {
       if (m.stands === true) send({ kind: "local", msg: { t: "goes" } });
     };
     if (el === null || pace === 0 || m.before === undefined || !UNDER_CHART.has(m.before.inner.screen.view) || m.before === pageObs(m)) return void (goes(), covered());
-    // It waits for the page that stands still first, and so does the land under both.
+    // It waits for the page that stands still first, and the land under both till it is up over most of what the shed's
+    // arches show of it. Regression (a film, 2026-12-23): the land changed at the press, behind a page at rest.
     const stays = staysFor(m.before, pageObs(m)!) * pace;
     const opens = el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, delay: stays, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "backwards" });
-    const stands = el.animate([], { duration: stays });
+    const stands = el.animate([], { duration: stays + 0.35 * GOES.opens * pace });
     opening = [opens, stands];
     stands.onfinish = goes;
     opens.onfinish = covered;
