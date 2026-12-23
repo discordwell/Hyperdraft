@@ -140,7 +140,7 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
-  const { zone, preview } = usePlay<Hearthstone>();
+  const { zone, preview, sent } = usePlay<Hearthstone>();
   const doing = useDoing();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
@@ -176,7 +176,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
       <Ask board={board} />
       <Blows l={l} />
-      {then?.answers && <Springs answers={then.answers} phone={l.phone} />}
+      {then?.answers && !sent && <Springs answers={then.answers} phone={l.phone} />}
       {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
     </Scale.Provider></Now.Provider>
   );

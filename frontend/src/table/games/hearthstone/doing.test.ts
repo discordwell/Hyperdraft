@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { createElement, type PropsWithChildren } from 'react';
 import { expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
+import game from './index';
 import { BLOW, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
@@ -18,6 +19,19 @@ it('shows a trade in which both die as one blow, and both numbers with it', () =
   const d = doingOf(was, now, { kind: 'attack', source: 'bear', targets: ['wolf'], by: 'you' }, null, false, false, 1);
   expect([...d.hits]).toEqual([['wolf', { much: 3, at: contact }], ['bear', { much: 2, at: contact }]]);
   expect(d.late.get('wolf.health')).toBe(contact);
+});
+
+it('strikes one that dies into its hearth like any other: the Moon Queen was gone before the blow, and nobody seemed to hit her', () => {
+  const cards = [card('friend', 4, 2), card('queen', 6, 4, { class: 'Mage' })], was = board(side('you', ['friend']), side('foe', ['queen']), cards), now = board(side('you', [], { graveyard: ['friend'] }), side('foe', [], { hearth: ['queen'] }), cards);
+  const d = doingOf(was, now, { kind: 'attack', source: 'friend', targets: ['queen'], by: 'you' }, null, false, false, 1), lies = d.ashes.get('queen')!;
+  expect(d.hits.get('queen')).toEqual({ much: 4, at: contact });
+  expect(d.born).toBeNull();
+  expect(lies).toBeGreaterThan(contact + 300);
+  expect(d.late.get('foe.mana')).toBe(lies); // the mana is there with her stone
+  const heard = new Map(cuesOf(d).map((c) => [c.voice, c.after! * 1000]));
+  expect(heard.has('graze')).toBe(false);
+  expect(heard.get('burnCold')).toBeGreaterThan(contact);
+  expect(game.dies!('foe.minions', 'foe.hearth', was.cards.queen)).toBe(true); // so the preview shows her broken
 });
 
 it('keeps a hero’s old number until the blow is there, in a match that is shown faster too', () => {
