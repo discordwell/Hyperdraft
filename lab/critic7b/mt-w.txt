@@ -1,0 +1,101 @@
+Cast Requiting Hex on their Badgermole Cub ; Play Swamp (1 of 4) ; End turn ; Cast Qarsi Revenant (1 of 2) ; Play Restless Reef ; End turn ; Qarsi Revenant blocks Botanical Sanctum
+guard:c00000db>c0000052 | guard | Qarsi Revenant blocks Llanowar Elves (1 of 2) | src=c00000db place=null to=c0000052
+guard:c00000db>c0000049 | guard | Qarsi Revenant blocks Gene Pollinator | src=c00000db place=null to=c0000049
+guard:c00000db>c0000053 | guard | Qarsi Revenant blocks Llanowar Elves (2 of 2) | src=c00000db place=null to=c0000053
+guard:c00000db>c0000063 | guard | Qarsi Revenant blocks Ouroboroid | src=c00000db place=null to=c0000063
+unguard:c00000db | unguard | Qarsi Revenant does not block | src=c00000db place=home to=
+go:block | block | Declare the blocks: Qarsi Revenant | src=null place=null to=
+hold | hold | Let your own spells resolve by themselves | src=null place=null to=
+[x00] ## Qarsi Revenant blocks Llanowar Elves (1 of 2)
+PROMISE was: ty-through: 4@685,538 ; t-button: Block@1608,868
+ is: ty-through: 4@464,545 ; t-button: Put back@1583,868
+AFTER was: t-strip-decks: Dimir Excruciator@1236,11 ; t-strip-decks: v@1356,11 ; t-strip-decks: Simic Ouroboroid@1367,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; ty-through: 4@685,538 ; ty-pt: 3@432,639 ; ty-pt: /@448,641 ; ty-pt: 3@461,639
+ is: t-strip-decks: Dimir Excruciator@1186,11 ; t-strip-decks: v@1306,11 ; t-strip-decks: Simic Ouroboroid@1317,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11 ; ty-through: 4@462,548 ; ty-pt: 3@678,639 ; ty-pt: /@694,641 ; ty-pt: 3@707,639 ; ty-called: Qarsi Revenant@608,682
+LOG Qarsi Revenant blocks Llanowar Elves
+[x01] ## Declare the blocks: Qarsi Revenant
+PROMISE was: 
+ is: 
+AFTER was: t-strip-said: They attack@609,11 ; ty-num: 11@38,509 ; ty-pt: 4@670,423 ; ty-pt: 3@707,639 ; ty-pt: /@1066,425 ; ty-pt: 4@1079,423 ; ty-more: +@1101,415 ; ty-more: 3@1113,415 ; ty-called: Llanowar Elves@1018,466 ; mx-hidden: Let your own spells resolve by themselves@1435,840 ; t-button: Block@1608,868
+ is: t-strip-said: Combat damage: you take 16@552,11 ; ty-num: 1@97,509 ; ty-pt: 1@671,423 ; ty-pt: -1@702,640 ; ty-pt: 4@1003,438 ; ty-pt: /@1021,440 ; ty-more: +@1055,430 ; ty-more: 3@1067,430 ; ty-called: Llanowar Elves@973,481 ; t-button: Next@1616,868 ; t-float: −4@184,547
+LOG Qarsi Revenant blocks Llanowar Elves ; Combat damage: you take 16 ; life OVER {"won":false,"cause":"life","turns":11,"broke":false}
+OVER {"won":false,"cause":"life","turns":11,"broke":false}
+36,20 39x22 a.t-strip-name "Magic" -> NOTHING
+89,20 40x19 span.t-strip-turn "Turn 6" -> NOTHING
+1328,20 284x19 span.t-strip-decks "Dimir Excruciator v Simic Ouroboroid, Ha" -> NOTHING
+1310,20 8x18 i. "v" -> NOTHING
+1502,20 36x36 button.t-icon "" -> 332ms What happened
+1552,20 36x36 button.t-icon "" -> 336ms How it plays
+1602,20 36x36 button.t-icon "" -> 302ms Sound is on
+1652,20 36x36 button.t-icon.t-air "" -> 303ms The sound of the place: as made
+1702,20 36x36 button.t-icon "" -> 318ms Menu
+280,141 46x46 div.t-thing.ty-land "" on<Breeding Pool> -> NOTHING
+275,137 8x11 svg. "" on<Breeding Pool> -> NOTHING
+285,147 9x10 svg. "" on<Breeding Pool> -> NOTHING
+329,141 46x46 div.t-thing.ty-land "" on<Forest> -> NOTHING
+1432,510 46x46 div.t-thing.ty-land "" on<Swamp> -> NOTHING
+1408,553 46x46 div.t-thing.ty-land "" on<Swamp> -> NOTHING
+280,532 46x46 div.t-thing.ty-land "" on<Watery Grave> -> NOTHING
+275,527 8x11 svg. "" on<Watery Grave> -> NOTHING
+285,537 9x10 svg. "" on<Watery Grave> -> NOTHING
+1457,553 46x46 div.t-thing.ty-land "" on<Swamp> -> NOTHING
+329,532 46x46 div.t-thing.ty-land "" on<Restless Reef> -> NOTHING
+324,536 8x7 svg. "" on<Restless Reef> -> NOTHING
+118,134 94x96 b. "20" on<Simic Ouroboroid: 20 life> -> NOTHING
+118,580 96x77 svg. "" on<You: -2 life> -> NOTHING
+451,350 173x173 div.t-thing.ty-fig "" on<Botanical Sanctum> -> NOTHING
+863,350 152x173 div.t-thing.ty-fig "" on<Gene Pollinator> -> NOTHING
+863,425 110x48 canvas.ty-tuft "" on<Gene Pollinator> -> NOTHING
+1072,354 243x164 div.t-thing.ty-fig "" on<Llanowar Elves> -> NOTHING
+1072,423 177x54 canvas.ty-tuft "" on<Llanowar Elves> -> NOTHING
+1283,350 160x173 div.t-thing.ty-fig "" on<Ouroboroid> -> NOTHING
+1283,428 118x36 canvas.ty-tuft "" on<Ouroboroid> -> NOTHING
+823,60 54x73 svg.ty-back "" -> 314ms 3 cards in their hand
+864,61 50x70 svg.ty-back "" -> 326ms 3 cards in their hand
+905,60 54x73 svg.ty-back "" -> 326ms 3 cards in their hand
+937,64 11x36 span.ty-count "3" -> 305ms 3 cards in their hand
+1519,105 62x87 button.t-pile.ty-library "47" -> 316ms Their library: 47 / Whoever has to draw from an empty library loses.
+1519,165 62x27 span.t-pile-count "47" -> NOTHING
+1595,105 62x87 button.t-pile.ty-grave "3" -> NOTHING
+1595,165 62x27 span.t-pile-count "3" -> NOTHING
+1671,105 62x87 button.t-pile.ty-exile "1" -> NOTHING
+1671,165 62x27 span.t-pile-count "1" -> NOTHING
+1519,605 62x87 button.t-pile.ty-library "45" -> 323ms Your library: 45 / Whoever has to draw from an empty library loses.
+1519,665 62x27 span.t-pile-count "45" -> NOTHING
+1595,605 62x87 button.t-pile.ty-grave "4" -> NOTHING
+1595,665 62x27 span.t-pile-count "4" -> NOTHING
+1671,605 62x87 button.t-pile.ty-exile "1" -> NOTHING
+1671,665 62x27 span.t-pile-count "1" -> NOTHING
+413,448 27x27 i.ty-sign "" -> NOTHING
+413,447 18x18 svg. "" -> NOTHING
+467,448 72x39 span.ty-pt "4 / 4 +4" -> NOTHING
+452,448 16x34 b. "4" -> NOTHING
+483,448 16x34 b. "4" -> NOTHING
+506,430 30x25 em.ty-more "+4" -> NOTHING
+451,481 133x19 span.ty-called "Botanical Sanctum" -> NOTHING
+863,448 72x39 span.ty-pt "4 / 5 +3" -> NOTHING
+848,448 16x34 b. "4" -> NOTHING
+879,448 15x34 b. "5" -> NOTHING
+902,430 30x25 em.ty-more "+3" -> NOTHING
+863,481 110x19 span.ty-called "Gene Pollinator" -> NOTHING
+1072,448 72x39 span.ty-pt "4 / 4 +3" -> NOTHING
+1056,448 16x34 b. "4" -> NOTHING
+1087,448 16x34 b. "4" -> NOTHING
+1111,430 30x25 em.ty-more "+3" -> NOTHING
+1072,481 107x19 span.ty-called "Llanowar Elves" -> NOTHING
+1283,448 72x39 span.ty-pt "4 / 6 +3" -> NOTHING
+1268,448 16x34 b. "4" -> NOTHING
+1299,448 16x34 b. "6" -> NOTHING
+1322,430 30x25 em.ty-more "+3" -> NOTHING
+1283,481 82x19 span.ty-called "Ouroboroid" -> NOTHING
+976,857 92x32 span.mx-cost. "3" on<Deadly Cover-Up> -> NOTHING
+945,856 31x31 i.mx-pip "3" on<Deadly Cover-Up> -> NOTHING
+1006,858 24x24 svg. "" on<Deadly Cover-Up> -> NOTHING
+1122,858 93x35 span.mx-cost. "1" on<Qarsi Revenant> -> NOTHING
+1092,856 31x31 i.mx-pip "1" on<Qarsi Revenant> -> NOTHING
+1153,860 24x24 svg. "" on<Qarsi Revenant> -> NOTHING
+1087,904 19x19 svg. "" on<Qarsi Revenant> -> NOTHING
+1573,775 286x74 div.mg-cord "" -> 299ms LIES-OVER Attack
+1448,775 32x32 span.mg-bead-in "" -> 328ms Untap and upkeep
+1479,775 14x14 span.mg-bead-in "" -> 306ms Draw
+1511,775 32x32 span.mg-bead-in "" -> 306ms First main phase
+1542,775 14x14 span.mg-bead-in "" -> 322ms Beginning of combat

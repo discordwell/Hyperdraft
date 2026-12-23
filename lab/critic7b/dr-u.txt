@@ -1,0 +1,61 @@
+Cloudgoat Ranger blocks their Goblin ; Cloudgoat Ranger does not block ; Cloudgoat Ranger blocks their Goblin ; Block: Cloudgoat Ranger ; OVER {"won":false,"cause":"life ran out","turns":17,"broke":false}
+-pile-count: 24
+1697,112 t-pile-count: 5
+582,291 mx-name: Goblin
+727,275 t-now: 4
+749,277 mx-pt: /
+768,278 t-now: 1
+694,286 t-now: 3
+846,291 mx-name: Goblin
+991,275 t-now: 1
+1013,277 mx-pt: /
+1032,278 t-now: 1
+921,291 mx-name: Goblin
+1066,275 t-now: 1
+1088,277 mx-pt: /
+1107,278 t-now: 1
+246,595 mx-who: You
+27,605 t-now: 0
+246,623 t-now: 1
+1620,648 t-pile-count: 25
+1697,648 t-pile-count: 4
+415,146 t-read-name: Ada
+382,175 t-read-text: At 0 they lose.
+31,655 dr-die: 0
+350,578 dc-end-pane: Y
+488,578 dc-end-pane: O
+643,578 dc-end-pane: U
+850,578 dc-end-pane: L
+978,578 dc-end-pane: O
+1138,578 dc-end-pane: S
+1290,578 dc-end-pane: T
+561,803 dc-end-why: Your life ran out
+393,844 dc-end-why: Goblin hits Cloudgoat Ranger for 1, Goblin hits you for 3, Cloudgoat Ranger hits Goblin for 3, Goblin hits you for 1, Goblin hits you for 1
+825,837 t-end-again: Back to the table
+975,847 t-end-back: Look back
+Draft
+Wiki
+−
++
++
++
++
+−
++
+Ada
+1–0
+Bruno
+1–0
+You
+0–1
+Cleo
+0–1
+23
+17
+1
+1
+Experiment One
+Creature — Human Ooze
+
+Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)
+Remove two +1/+1 counters from this creature: Regenerate it. (The next time this creature would be destroyed this turn, instead tap it, r

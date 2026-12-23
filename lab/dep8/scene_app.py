@@ -20,7 +20,7 @@ def poor(s, foe): s.sides[foe].torpedoes = s.sides[foe].sonar = 0; hand(s, foe, 
 
 def depths(s, me):  # what hangs on the depth
     put(s, me, [("Pack Leader", 2), ("Deep Lurker", 1), ("Snorkel Boat", 0)]); put(s, 1 - me, [("Listening Post", 1, 'known'), ("Triton", 3)])
-    s.flagship(me).depth = 3; hand(s, me, ["Coastal Raider", "Deep Lurker", "Snorkel Boat", "Sea Scout", "Hammerhead"]); poor(s, 1 - me)
+    s.flagship(me).depth = 3; hand(s, me, ["Coastal Raider", "Chart Plot", "Snorkel Boat", "Sea Scout", "Hammerhead"]); poor(s, 1 - me)
 def asked(s, me):  # their turn: they fire, two of mine can step in
     put(s, me, [("Wolf Cub", 1), ("Hammerhead", 2)]); put(s, 1 - me, [("Long Hunter", 0, 'seen'), ("Stalker", 2)])
     s.flagship(me).depth = 3; s.flagship(me).found = True; s.flagship(me).loaded = False; s.flagship(1 - me).depth = 4; s.flagship(1 - me).loaded = False; hand(s, me, ["Sea Scout", "Coastal Raider"]); s.sides[1 - me].hand = []
@@ -60,6 +60,7 @@ def forced(self, sea):
     if sea.turn < 5:
         shots = [m for m in C.moves(sea) if m.kind == 'fire' and sea.boats[m.targets[0]].is_flag]
         silent = [m for m in shots if m.dark]
+        if any(b.card.name == 'Long Hunter' for b in sea.boats.values()): silent, shots = [], [m for m in shots if m.source != '' and sea.boats[m.source].card.name == 'Long Hunter']
         if (silent or shots) and any(b.card.name in ('Long Hunter', 'Stalker') and b.side == me and b.loaded for b in sea.boats.values()): return [(silent or shots)[0]]
     return turn(self, sea)
 B.Bot._turn = forced

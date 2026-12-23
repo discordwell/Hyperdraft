@@ -1,0 +1,65 @@
+id,level,phase,pool,plan,picks,least,round,rounds,take,pack,passing,gone,around,cards,guest take 2 {"made":0,"of":21}
+94,21 49x18 span.dr-sign "1/3" -> 326ms Pack 1 of 3 / Everybody opens three packs, one after the other. This is the first.
+148,21 33x18 span.dr-sign "6" -> 329ms 6 cards / What you have taken so far. Your deck is made of it when the packs are empty.
+1646,20 49x30 a.t-button.dr-wiki "Wiki" -> NOTHING
+112,95 196x109 div.dr-who "Ada 8" -> 331ms Ada has taken 6 cards.
+62,118 96x148 svg.dr-person. "" -> 347ms Ada has taken 6 cards.
+136,111 40x56 span.dr-packet "8" -> 330ms Ada holds a pack of 8 cards. Your pack goes to Ada next.
+474,109 42x55 span.dr-tally "3" -> 349ms 3 cards are white. The more there are of a colour, the more of the window is its country.
+1031,109 42x55 span.dr-tally "1" -> 327ms 1 card is red. The more there are of a colour, the more of the window is its country.
+1328,109 42x55 span.dr-tally "2" -> 347ms 2 cards are green. The more there are of a colour, the more of the window is its country.
+1616,95 196x109 div.dr-who "Bruno 8" -> 346ms Bruno has taken 6 cards.
+1666,118 96x148 svg.dr-person. "" -> 343ms Bruno has taken 6 cards.
+1592,111 40x56 span.dr-packet "8" -> 361ms Bruno holds a pack of 8 cards.
+50,498 21x40 svg.dr-way "" -> 355ms This way the packs go round. With each new pack they turn.
+1678,498 21x40 svg.dr-way "" -> 332ms This way the packs go round. With each new pack they turn.
+66,862 28x28 b.dr-coin "1" -> 328ms None of these cards costs 1 or nothing.
+110,862 28x28 b.dr-coin "2" -> 351ms 2 of these cards cost 2.
+165,862 69x124 div.dr-slice "" -> 131ms FlyingOnly creatures with flying or reach can block it. / IndestructibleDamage and “destroy” do not kill it.
+238,862 69x124 div.dr-slice "" -> 141ms Basic landPlains, Island, Swamp, Mountain or Forest.
+297,862 28x28 b.dr-coin "3" -> 377ms 2 of these cards cost 3.
+352,862 69x124 div.dr-slice "" -> 145ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+425,862 69x124 div.dr-slice "" -> 90ms TrampleWhat is left over after killing the blockers hits the player.
+484,862 28x28 b.dr-coin "4" -> 365ms 1 of these cards costs 4.
+538,862 69x124 div.dr-slice "" -> 104ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+597,862 28x28 b.dr-coin "5" -> 342ms 1 of these cards costs 5.
+652,862 69x124 div.dr-slice "" -> 119ms FlyingOnly creatures with flying or reach can block it.
+711,862 28x28 b.dr-coin "6+" -> 352ms None of these cards costs 6 or more.
+1376,862 124x124 svg.dr-disc "" -> NOTHING
+1490,862 40x21 svg.dr-way "" -> 342ms This way the packs go round. With each new pack they turn.
+1628,863 200x142 div.dr-who "8" -> 322ms Cleo has taken 6 cards.
+1622,906 140x216 svg.dr-person. "" -> 316ms Cleo has taken 6 cards.
+1559,871 62x87 span.dr-packet "8" -> 341ms Cleo holds a pack of 8 cards. It comes to you next.
+id,level,phase,pool,plan,picks,least,deck,suggested,size,table,matches,others,record,won,prize,swap,next,cards,guest
+36,20 39x22 a.t-strip-name "Draft" -> NOTHING
+79,21 19x19 span.dr-round "" -> 358ms Match 1 / The next of three matches, against Ada.
+105,21 19x19 span.dr-round "" -> 352ms Match 2 / The second of three matches.
+131,21 19x19 span.dr-round "" -> 355ms Match 3 / The third of three matches.
+1646,20 49x30 a.t-button.dr-wiki "Wiki" -> NOTHING
+1702,20 36x36 button.t-icon "" -> 361ms How it plays
+364,119 36x51 svg.dr-num "" -> 345ms 8 Plains in your deck. A Plains pays 1 white of what a card costs, every turn.
+728,108 76x117 div.dr-land "+" -> 307ms No Island in your deck. An Island pays 1 blue of what a card costs, every turn.
+826,108 76x117 div.dr-land "+" -> 313ms No Swamp in your deck. A Swamp pays 1 black of what a card costs, every turn.
+924,108 76x117 div.dr-land "+" -> 341ms No Mountain in your deck. A Mountain pays 1 red of what a card costs, every turn.
+1326,119 37x51 svg.dr-num "" -> 314ms 9 Forests in your deck. A Forest pays 1 green of what a card costs, every turn.
+1400,255 50x77 svg.dr-person. "" -> 314ms Ada plays black and red. Matches: 0 won, 0 lost. The next one is against Ada.
+1503,255 50x77 svg.dr-person. "" -> 334ms Bruno plays white and blue. Matches: 0 won, 0 lost.
+1616,255 50x77 svg.dr-person. "" -> 324ms Cleo plays black and red. Matches: 0 won, 0 lost.
+101,219 93x35 span.dr-sign "" -> 310ms 40 cards / Your deck. It takes at least 40 cards to play, lands and all.
+123,219 50x35 svg.dr-num "" -> 305ms 40 cards / Your deck. It takes at least 40 cards to play, lands and all.
+200,219 61x26 span.dr-sign "23" -> 325ms 23 spells / The cards of your deck that are no lands. 23 is usual.
+282,219 61x26 span.dr-sign "17" -> 332ms 17 lands / The lands of your deck, all those in the window. Each turn a land pays 1 of what a card costs.
+155,269 193x34 b.dr-cost-of "1 1" -> 325ms 1 of these cards costs 1 or nothing.
+148,269 28x28 i.dr-coin "1" -> 321ms 1 of these cards costs 1 or nothing.
+358,269 193x34 b.dr-cost-of "2 5" -> 350ms 5 of these cards cost 2.
+350,269 28x28 i.dr-coin "2" -> 324ms 5 of these cards cost 2.
+561,269 193x34 b.dr-cost-of "3 11" -> 325ms 11 of these cards cost 3.
+549,269 28x28 i.dr-coin "3" -> 335ms 11 of these cards cost 3.
+763,269 193x34 b.dr-cost-of "4 2" -> 340ms 2 of these cards cost 4.
+755,269 28x28 i.dr-coin "4" -> 358ms 2 of these cards cost 4.
+966,269 193x34 b.dr-cost-of "5 4" -> 353ms 4 of these cards cost 5.
+957,269 28x28 i.dr-coin "5" -> 426ms 4 of these cards cost 5.
+1169,269 193x34 b.dr-cost-of "6+" -> 337ms None of these cards costs 6 or more.
+1316,307 56x24 span.dr-sign "19" -> 358ms 19 not in the deck / Cards you took and have left out. Press one and it goes into the deck.
+1465,851 138x138 svg.dr-disc "" -> NOTHING
+1621,885 146x226 svg.dr-person. "" -> NOTHING

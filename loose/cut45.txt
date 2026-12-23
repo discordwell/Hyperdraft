@@ -1,0 +1,5 @@
+build 45 = 5b960c602a1bb6de96615109d9a45d35359d264f
+changed on the server: src/engine/depths_core.py src/engine/minecraft_core.py src/table/games/depths.py src/table/games/hearthstone.py src/table/games/minecraft.py src/wiki/depths.py src/wiki/draft.py src/wiki/hearthstone.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: hearthstone phone mtg desk depths phone scp desk minecraft phone draft desk kindling phone cats desk pokemon phone yugioh desk clankers phone finance desk

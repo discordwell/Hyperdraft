@@ -1,0 +1,1 @@
+return page.evaluate(() => JSON.stringify([...document.querySelectorAll('.yg-back,.yg-passed,.yg-river,.yg-back .yg-chip,.yg-let')].map(e=>{const r=e.getBoundingClientRect();return [String(e.className),getComputedStyle(e).fontSize,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)].join(' ')}),null,1))

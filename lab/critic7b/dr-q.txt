@@ -1,0 +1,91 @@
+http://127.0.0.1:9880/draft/draft/run/169efc587a1a41cd
+36,20 39x22 a.t-strip-name "Draft" -> NOTHING
+94,21 49x18 span.dr-sign "1/3" -> 374ms Pack 1 of 3 / Everybody opens three packs, one after the other. This is the first.
+78,21 18x18 svg. "" -> 409ms Pack 1 of 3 / Everybody opens three packs, one after the other. This is the first.
+105,21 26x16 b. "1/3" -> 383ms Pack 1 of 3 / Everybody opens three packs, one after the other. This is the first.
+110,21 16x19 i. "/3" -> 355ms Pack 1 of 3 / Everybody opens three packs, one after the other. This is the first.
+148,21 33x18 span.dr-sign "0" -> 346ms 0 cards / What you have taken so far. Your deck is made of it when the packs are empty.
+140,21 18x18 svg. "" -> 343ms 0 cards / What you have taken so far. Your deck is made of it when the packs are empty.
+159,21 10x16 b. "0" -> 319ms 0 cards / What you have taken so far. Your deck is made of it when the packs are empty.
+1646,20 49x30 a.t-button.dr-wiki "Wiki" -> NOTHING
+1702,20 36x36 button.t-icon "" -> 357ms How it plays
+112,95 196x109 div.dr-who "Ada 14" -> 329ms Ada has taken 0 cards.
+62,118 96x148 svg.dr-person. "" -> 375ms Ada has taken 0 cards.
+138,65 39x21 b. "Ada" -> 350ms Ada has taken 0 cards.
+136,111 40x56 span.dr-packet "14" -> 347ms Ada holds a pack of 14 cards. Your pack goes to Ada next.
+152,133 27x24 b. "14" -> 359ms Ada holds a pack of 14 cards. Your pack goes to Ada next.
+252,96 57x85 canvas. "" -> 341ms No colours yet
+326,96 57x85 canvas. "" -> 355ms No colours yet
+400,96 57x85 canvas. "" -> 359ms No colours yet
+474,96 57x85 canvas. "" -> 339ms No colours yet
+549,96 57x85 canvas. "" -> 337ms No colours yet
+623,96 57x85 canvas. "" -> 325ms No colours yet
+697,96 57x85 canvas. "" -> 322ms No colours yet
+771,96 57x85 canvas. "" -> 371ms No colours yet
+864,75 86x134 svg. "" -> 346ms No colours yet
+957,96 57x85 canvas. "" -> 334ms No colours yet
+1031,96 57x85 canvas. "" -> 339ms No colours yet
+1105,96 57x85 canvas. "" -> 347ms No colours yet
+1179,96 57x85 canvas. "" -> 352ms No colours yet
+1254,96 57x85 canvas. "" -> 360ms No colours yet
+1328,96 57x85 canvas. "" -> 383ms No colours yet
+1402,96 57x85 canvas. "" -> 344ms No colours yet
+1476,96 57x85 canvas. "" -> 323ms No colours yet
+1616,95 196x109 div.dr-who "Bruno 14" -> 352ms Bruno has taken 0 cards.
+1666,118 96x148 svg.dr-person. "" -> 370ms Bruno has taken 0 cards.
+1582,65 57x21 b. "Bruno" -> 357ms Bruno has taken 0 cards.
+1592,111 40x56 span.dr-packet "14" -> 371ms Bruno holds a pack of 14 cards.
+1608,133 27x24 b. "14" -> 358ms Bruno holds a pack of 14 cards.
+50,498 21x40 svg.dr-way "" -> 374ms This way the packs go round. With each new pack they turn.
+1678,498 21x40 svg.dr-way "" -> 368ms This way the packs go round. With each new pack they turn.
+143,210 108x37 b. "Hero of Bladehold" -> 173ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+234,210 62x37 span.mx-cost. "2" -> 126ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+213,202 20x20 i.mx-pip "2" -> 147ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+234,202 15x15 svg. "" -> 140ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+256,202 15x15 svg. "" -> 135ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+177,242 177x17 small. "Creature — Human Knight" -> 151ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+177,340 177x170 p. "Battle cry (Whenever this creature attac" -> 209ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+234,442 62x26 strong. "3/4" -> 159ms Battle cryWhen it attacks, every other attacker gets +1/+0.
+382,210 129x37 b. "Legion Warboss" -> 119ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+474,210 41x37 span.mx-cost. "2" -> 142ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+463,202 20x20 i.mx-pip "2" -> 155ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+485,202 15x15 svg. "" -> 209ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+406,250 177x34 small. "Creature — Goblin Soldier" -> 217ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+406,365 177x188 p. "Mentor (Whenever this creature attacks, " -> 222ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+474,476 41x26 strong. "2/2" -> 277ms MentorWhen it attacks, another attacker with less power gets a +1/+1 counter. / HasteCan attack and tap the turn it comes.
+611,202 129x20 b. "Splinterfright" -> 233ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+703,202 41x20 span.mx-cost. "2" -> 151ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+692,202 20x20 i.mx-pip "2" -> 143ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+714,202 15x15 svg. "" -> 229ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+635,224 177x17 small. "Creature — Elemental" -> 157ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+635,331 177x187 p. "Trample Splinterfright's power and tough" -> 142ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+703,442 41x26 strong. "0/0" -> 125ms TrampleWhat is left over after killing the blockers hits the player. / MillPut cards from the top of a library into the graveyard.
+830,210 108x37 b. "Deadbridge Goliath" -> NOTHING
+921,210 62x37 span.mx-cost. "2" -> NOTHING
+900,202 20x20 i.mx-pip "2" -> NOTHING
+921,202 15x15 svg. "" -> NOTHING
+943,202 15x15 svg. "" -> NOTHING
+864,242 177x17 small. "Creature — Insect" -> NOTHING
+864,340 177x170 p. "Scavenge 4 (4 , Exile this card from you" -> NOTHING
+849,266 17x17 i.mx-pip "4" -> NOTHING
+866,264 13x13 svg. "" -> NOTHING
+884,264 13x13 svg. "" -> NOTHING
+910,266 17x17 i.mx-pip "4" -> NOTHING
+927,264 13x13 svg. "" -> NOTHING
+784,284 13x13 svg. "" -> NOTHING
+921,442 62x26 strong. "5/5" -> NOTHING
+1069,210 129x37 b. "Ajani's Pridemate" -> NOTHING
+1161,210 41x37 span.mx-cost. "1" -> NOTHING
+1150,202 20x20 i.mx-pip "1" -> NOTHING
+1172,202 15x15 svg. "" -> NOTHING
+1093,242 177x17 small. "Creature — Cat Soldier" -> NOTHING
+1093,340 177x170 p. "Whenever you gain life, put a +1/+1 coun" -> NOTHING
+1161,442 41x26 strong. "2/2" -> NOTHING
+1301,202 135x20 b. "Spectral Sailor" -> 93ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1393,202 35x20 span.mx-cost. "" -> 114ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1385,202 15x15 svg. "" -> 84ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1322,224 177x17 small. "Creature — Spirit Pirate" -> 93ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1322,331 177x187 p. "Flash (You may cast this spell any time " -> 121ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1242,317 17x17 i.mx-pip "3" -> 92ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1259,315 13x13 svg. "" -> 121ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.
+1393,442 35x26 strong. "1/1" -> 88ms FlyingOnly creatures with flying or reach can block it. / FlashCan be cast at any time an instant could.

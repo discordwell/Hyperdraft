@@ -1,0 +1,16 @@
+f0 10 Scorching Earth / 140 damage to Grookey, which has 120 HP: Knocked Out. / 40 + 30 (Defiance Band), doubled: Grookey is weak to Fire. / If your opponent has a Stadium in play, discard it. If you do, your opponent can't play any Stadium cards from their hand during their next turn. / Wiki
+f0 30 Smash Kick / Needs 1 Grass Energy more. Then 10 damage to Chi-Yu: 110 → 100 HP. / Wiki
+f0 31 Branch Poke / Needs 2 Grass Energy more. Then 30 damage to Chi-Yu: 110 → 80 HP. / Wiki
+f2 10 Jet Headbutt / 70 damage to Miraidon ex: 220 → 150 HP. / Wiki
+f2 11 Phantom Dive / 200 damage to Miraidon ex: 220 → 20 HP. / Put 6 damage counters on your opponent's Benched Pokémon in any way you like. / damage counter10 damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance. / Wiki
+f2 20 Tandem Unit / Once during your turn, you may search your deck for up to 2 Basic Lightning Pokémon and put them onto your Bench. Then, shuffle your deck. / Wiki
+f2 30 Photon Blaster / Needs 1 Energy more, of any kind. Then 220 damage to Dragapult ex: 320 → 100 HP. / During your next turn, this Pokémon can't attack. / Wiki
+f1 00 Safeguard / Prevent all damage done to this Pokémon by attacks from your opponent's Pokémon ex and Pokémon V. / Wiki
+f1 10 Ghost Eye / 7 damage counters on Charmander, which has 60 HP: Knocked Out. / damage counter10 damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance. / Wiki
+f1 30 Blazing Destruction / Discard a Stadium in play. / Wiki
+f1 31 Steady Firebreathing / Needs 1 Fire Energy more. Then 30 damage to Mimikyu: 70 → 40 HP. / Wiki
+f5 10 Gust / Drifloon can't attack this turn. Needs 1 Energy more, of any kind. Then 10 damage to Flutter Mane: 90 → 80 HP. / Drifloon is Confused. / ConfusedWhen it attacks, a coin is flipped: on tails it hurts itself for 30 instead. / Wiki
+f5 11 Balloon Blast / Drifloon can't attack this turn. Needs 1 Energy more, of any kind. Then 60 damage to Flutter Mane: 90 → 30 HP. / Drifloon is Confused. / This attack does 30 damage for each damage counter on this Pokémon. / ConfusedWhen it attacks, a coin is flipped: on tails it hurts itself for 30 instead. / damage counter10 damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance. / Wiki
+f5 20 Midnight Fluttering / As long as this Pokémon is in the Active Spot, your opponent's Active Pokémon has no Abilities, except for Midnight Fluttering. / Wiki
+f5 30 Hex Hurl / Flutter Mane can't attack next turn. Needs 1 Energy more, of any kind. Then 90 damage to Drifloon, which has 50 HP: Knocked Out. / Put 2 damage counters on your opponent's Benched Pokémon in any way you like. / damage counter10 damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance. / Wiki
+

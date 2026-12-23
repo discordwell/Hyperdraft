@@ -1,0 +1,101 @@
+[s00] ## Bitter Triumph: discard a card
+PROMISE was: 
+ is: 
+AFTER was: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; mx-asked: Choose an additional cost to cast Bitter Triumph@778,323 ; t-button: Discard a card@794,399 ; t-button: Pay 3 life@794,455
+ is: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; mx-asked: Discard a card to cast Bitter Triumph@778,378
+LOG Bitter Triumph: discard a card
+[s01] ## Choose your Qarsi Revenant in hand
+PROMISE was: mx-pip: 1@641,719 ; ty-name: Bitter Triumph@660,892 ; mx-pip: 1@794,713 ; ty-name: Qarsi Revenant@801,893 ; ty-pt: 3@795,850 ; ty-pt: /@810,853 ; ty-pt: 3@822,850 ; ty-name: Wastewood Verge@939,892
+ is: mx-pip: 1@544,719 ; ty-name: Bitter Triumph@563,892 ; ty-name: Wastewood Verge@1047,892 ; mx-blank: Qarsi Revenant@725,259 ; mx-pip: 1@914,262 ; mx-blank: Creature — Vampire@725,326 ; mx-blank: Flying, deathtouch, lifelink@725,359 ; Renew —@0,0 ; mx-pip: 2@837,419 ; mx-blank: , Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only @725,413 ; mx-blank: 3@904,633 ; mx-blank: /@925,633 ; mx-blank: 3@942,633 ; t-read-terms: Flying@716,733 ; t-read-terms: Only creatures with flying or@762,733 ; t-term: reach@940,733 ; t-read-terms: can block it.@716,733 ; t-read-terms: Deathtouch@716,778 ; t-read-terms: Any damage it does to a creature kills it.@716,778 ; t-read-terms: Lifelink@716,824 ; t-read-terms: You gain as much life as the damage it does.@716,824 ; t-read-terms: Renew@716,869 ; t-read-terms: From your graveyard: pay this and exile the card, and it does what stands here.@716,869
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; t-pile-count: 3@1666,645 ; ty-pt: 1@566,640 ; ty-pt: /@582,642 ; ty-pt: 1@595,640 ; ty-called: Llanowar Elves@534,683 ; ty-pt: 1@899,645 ; ty-pt: /@915,647 ; ty-pt: 1@928,645 ; ty-more: +@950,637 ; ty-more: 1@962,637 ; ty-called: Blooming Marsh@845,688 ; ty-pt: 2@1158,640 ; ty-pt: /@1176,642 ; ty-pt: 2@1189,640 ; ty-called: Badgermole Cub@1124,683 ; mx-pip: 1@641,719 ; ty-name: Bitter Triumph@660,892 ; mx-pip: 1@794,713 ; ty-name: Qarsi Revenant@801,893 ; ty-pt: 3@795,850 ; ty-pt: /@810,853 ; ty-pt: 3@822,850 ; ty-name: Wastewood Verge@939,892 ; t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Discard a card to cast Bitter Triumph@778,378
+ is: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; t-pile-count: 6@1665,645 ; ty-pt: 1@684,640 ; ty-pt: /@700,642 ; ty-pt: 1@713,640 ; ty-called: Llanowar Elves@652,683 ; ty-pt: 1@1039,645 ; ty-pt: /@1055,647 ; ty-pt: 1@1068,645 ; ty-more: +@1090,637 ; ty-more: 1@1102,637 ; ty-called: Blooming Marsh@985,688 ; ty-name: Wastewood Verge@798,893 ; t-button: To combat@1499,821 ; mx-hidden: Keep priority after your spells@1693,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+LOG Choose your Qarsi Revenant in hand ; Bitter Triumph: your Badgermole Cub destroyed
+[s02] ## Play Wastewood Verge
+PROMISE was: ty-name: Wastewood Verge@798,893 ; t-button: End turn@1583,868
+ is: t-button: Put back@1583,868 ; ty-name: Wastewood Verge@796,507
+AFTER was: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; ty-name: Wastewood Verge@798,893
+ is: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11
+LOG Play Wastewood Verge
+[s03] ## Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.
+PROMISE was: t-button: End turn@1583,868
+ is: t-button: Put back@1583,868
+AFTER was: ty-pt: 1@684,640 ; ty-pt: /@700,642 ; ty-pt: 1@713,640 ; ty-called: Llanowar Elves@652,683 ; ty-pt: 1@1039,645 ; ty-pt: /@1055,647 ; ty-pt: 1@1068,645 ; ty-more: +@1090,637 ; ty-more: 1@1102,637 ; ty-called: Blooming Marsh@985,688 ; t-button: To combat@1499,821 ; mx-hidden: Keep priority after your spells@1693,840
+ is: ty-pt: 1@590,640 ; ty-pt: /@606,642 ; ty-pt: 1@619,640 ; ty-called: Llanowar Elves@558,683 ; ty-pt: 1@946,645 ; ty-pt: /@962,647 ; ty-pt: 1@975,645 ; ty-more: +@997,637 ; ty-more: 1@1009,637 ; ty-called: Blooming Marsh@892,688 ; ty-pt: 4@1180,640 ; ty-pt: /@1198,642 ; ty-pt: 4@1211,640 ; ty-called: Restless Cottage@1145,683 ; mx-hidden: Keep priority after your spells@1435,840
+LOG Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn. ; Restless Cottage's ability happens
+[s04] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 5@69,11 ; ty-num: 16@77,509 ; ty-count: 2@913,44 ; t-pile-count: 49@1583,145 ; t-pile-count: 49@1583,645 ; ty-pt: 1@731,289 ; ty-pt: /@747,291 ; ty-pt: 1@760,289 ; ty-called: Burnout Bashtronaut@646,332 ; ty-pt: 2@1023,294 ; ty-pt: /@1041,296 ; ty-pt: 2@1054,294 ; ty-called: Hexing Squelcher@969,337 ; ty-pt: 1@590,640 ; ty-pt: /@606,642 ; ty-pt: 1@619,640 ; ty-called: Llanowar Elves@558,683 ; ty-pt: 1@946,645 ; ty-pt: /@962,647 ; ty-pt: 1@975,645 ; ty-more: +@997,637 ; ty-more: 1@1009,637 ; ty-called: Blooming Marsh@892,688 ; ty-pt: 4@1180,640 ; ty-pt: /@1198,642 ; ty-pt: 4@1211,640 ; ty-called: Restless Cottage@1145,683 ; mx-hidden: Keep priority after your spells@1435,840
+ is: t-strip-turn: Turn 6@69,11 ; ty-num: 13@79,509 ; ty-count: 1@895,44 ; t-pile-count: 48@1583,145 ; t-pile-count: 48@1583,645 ; ty-pt: 1@594,289 ; ty-pt: /@610,291 ; ty-pt: 1@623,289 ; ty-called: Burnout Bashtronaut@510,332 ; ty-pt: 2@864,294 ; ty-pt: /@882,296 ; ty-pt: 2@895,294 ; ty-called: Hexing Squelcher@809,337 ; ty-pt: 2@1144,289 ; ty-pt: /@1162,291 ; ty-pt: 3@1175,289 ; ty-more: +@1196,281 ; ty-more: 1@1208,281 ; ty-called: Hired Claw@1112,332 ; ty-pt: 1@684,640 ; ty-pt: /@700,642 ; ty-pt: 1@713,640 ; ty-called: Llanowar Elves@652,683 ; ty-pt: 1@1039,645 ; ty-pt: /@1055,647 ; ty-pt: 1@1068,645 ; ty-more: +@1090,637 ; ty-more: 1@1102,637 ; ty-called: Blooming Marsh@985,688 ; ty-name: Blooming Marsh@800,893 ; t-button: All attack@1437,821 ; t-button: To combat@1563,821 ; mx-hidden: Keep priority after your spells@1693,840
+LOG End turn ; Their turn ;  ; Play Mountain ; Cast Hired Claw ; Hired Claw comes into play ;  ;  ; Attack with Burnout Bashtronaut and Hexing Squelcher ;  ; Combat damage: you take 3 ;  ;  ; Hired Claw: {1}{R}: Put a +1/+1 counter on this creature. ; Hired Claw's ability: a +1/+1 counter on their Hired Claw ;  ;  ; Your turn ; 
+[s05] ## Play Blooming Marsh
+PROMISE was: ty-name: Blooming Marsh@800,893 ; t-button: End turn@1583,868
+ is: t-button: Put back@1583,868 ; ty-name: Blooming Marsh@798,507
+AFTER was: ty-name: Blooming Marsh@800,893
+ is: 
+LOG Play Blooming Marsh
+[s06] ## Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.
+PROMISE was: t-button: End turn@1583,868
+ is: t-button: Put back@1583,868
+(asks first: 2 : This land becomes a 4/4 Horror creature until end of turn. | Tap for | Tap for )
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; ty-pt: 1@684,640 ; ty-pt: /@700,642 ; ty-pt: 1@713,640 ; ty-called: Llanowar Elves@652,683 ; ty-pt: 1@1039,645 ; ty-pt: /@1055,647 ; ty-pt: 1@1068,645 ; ty-more: +@1090,637 ; ty-more: 1@1102,637 ; ty-called: Blooming Marsh@985,688 ; t-button: All attack@1437,821 ; t-button: To combat@1563,821
+ is: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; ty-pt: 1@590,640 ; ty-pt: /@606,642 ; ty-pt: 1@619,640 ; ty-called: Llanowar Elves@558,683 ; ty-pt: 1@946,645 ; ty-pt: /@962,647 ; ty-pt: 1@975,645 ; ty-more: +@997,637 ; ty-more: 1@1009,637 ; ty-called: Blooming Marsh@892,688 ; ty-pt: 4@1180,640 ; ty-pt: /@1198,642 ; ty-pt: 4@1211,640 ; ty-called: Restless Cottage@1145,683 ; t-button: To combat@1499,821
+LOG Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn. ; Restless Cottage's ability happens
+[s07] ## Attack them with Llanowar Elves
+PROMISE was: t-button: End turn@1583,868
+ is: ty-will: 19@147,76 ; ty-if-blocks: If it blocks@812,357 ; ty-could: Yours dies@1103,117 ; t-button: Put back@1583,868
+AFTER was: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; ty-called: Burnout Bashtronaut@510,332 ; ty-called: Hexing Squelcher@809,337 ; ty-called: Hired Claw@1112,332 ; ty-pt: 1@590,640 ; ty-pt: /@606,642 ; ty-pt: 1@619,640 ; ty-called: Llanowar Elves@558,683 ; t-button: To combat@1499,821 ; t-button: End turn@1583,868
+ is: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; ty-will: 19@147,76 ; ty-if: if nobody blocks@53,194 ; ty-pt: 1@590,574 ; ty-pt: /@606,576 ; ty-pt: 1@619,574 ; ty-called: Llanowar Elves@558,617 ; t-button: To combat@1434,821 ; t-button: End turn@1570,821 ; t-button: Attack@1601,868
+LOG Attack them with Llanowar Elves
+[s08] ## Declare the attack: Llanowar Elves
+PROMISE was: ty-will: 19@147,76 ; ty-if: if nobody blocks@53,194
+ is: 
+AFTER was: ty-will: 19@147,76 ; ty-if: if nobody blocks@53,194 ; t-pile-count: 6@1665,645 ; ty-pt: 3@1175,289 ; ty-pt: 1@590,574 ; ty-pt: /@606,576 ; ty-pt: 1@619,574 ; ty-called: Llanowar Elves@558,617 ; ty-pt: 1@946,640 ; ty-pt: /@962,642 ; ty-pt: 1@975,640 ; ty-more: +@997,632 ; ty-more: 1@1009,632 ; ty-called: Blooming Marsh@892,683 ; ty-pt: 4@1180,640 ; ty-pt: /@1198,642 ; ty-pt: 4@1211,640 ; ty-called: Restless Cottage@1145,683 ; t-button: To combat@1434,821 ; t-button: End turn@1570,821 ; mx-hidden: Keep priority after your spells@1693,840 ; t-button: Attack@1601,868
+ is: t-pile-count: 7@1665,645 ; ty-called: Burnout Bashtronaut@510,332 ; ty-called: Hexing Squelcher@809,337 ; ty-pt: 2@1174,289 ; ty-called: Hired Claw@1112,332 ; ty-pt: 1@765,640 ; ty-pt: /@781,642 ; ty-pt: 1@794,640 ; ty-more: +@816,632 ; ty-more: 1@828,632 ; ty-called: Blooming Marsh@711,683 ; ty-pt: 4@999,645 ; ty-pt: /@1017,647 ; ty-pt: 4@1030,645 ; ty-called: Restless Cottage@964,688 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: End turn@1583,868
+LOG Declare the attack: Llanowar Elves ;  ; Attack with Llanowar Elves ;  ; Hired Claw blocks Llanowar Elves ; Combat damage ;  ; 
+[s09] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 6@69,11 ; ty-num: 13@79,509 ; t-pile-count: 48@1583,145 ; t-pile-count: 48@1583,645 ; ty-pt: 2@1143,289 ; ty-pt: 2@1174,289 ; ty-more: 1@1208,281 ; ty-pt: 1@765,640 ; ty-pt: /@781,642 ; ty-pt: 1@794,640 ; ty-more: +@816,632 ; ty-more: 1@828,632 ; ty-called: Blooming Marsh@711,683 ; ty-pt: 4@999,645 ; ty-pt: /@1017,647 ; ty-pt: 4@1030,645 ; ty-called: Restless Cottage@964,688 ; mx-hidden: Keep priority after your spells@1435,840
+ is: t-strip-turn: Turn 7@69,11 ; ty-num: 6@96,509 ; t-pile-count: 47@1583,145 ; t-pile-count: 47@1583,645 ; ty-pt: 3@1144,289 ; ty-pt: 4@1173,289 ; ty-more: 2@1207,281 ; ty-pt: 1@859,640 ; ty-pt: /@875,642 ; ty-pt: 1@888,640 ; ty-more: +@910,632 ; ty-more: 1@922,632 ; ty-called: Blooming Marsh@805,683 ; ty-name: Overgrown Tomb@800,893 ; t-button: To combat@1499,821 ; mx-hidden: Keep priority after your spells@1693,840
+LOG End turn ;  ;  ; Their turn ;  ; Play Mountain ;  ;  ; Attack with Burnout Bashtronaut, Hexing Squelcher and Hired Claw ; Hired Claw's ability goes off ; Hired Claw's ability: 1 damage to you ;  ; First strike: you take 1 ; Combat damage: you take 5 ;  ;  ; Hired Claw: {1}{R}: Put a +1/+1 counter on this creature. ; Hired Claw's ability: a +1/+1 counter on their Hired Claw ;  ;  ; Your turn ; 
+[s10] ## Play Overgrown Tomb
+PROMISE was: ty-name: Overgrown Tomb@800,893 ; t-button: End turn@1583,868
+ is: t-button: Put back@1583,868 ; ty-name: Overgrown Tomb@798,507
+AFTER was: ty-name: Overgrown Tomb@800,893 ; t-button: To combat@1499,821 ; mx-hidden: Keep priority after your spells@1693,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+ is: t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Pay 2 life to keep this land untapped?@778,351 ; t-button: Pay 2 life@794,427 ; t-button: Tapped@910,427
+LOG Play Overgrown Tomb
+[s11] ## Overgrown Tomb: Pay 2 life
+PROMISE was: 
+ is: ty-will: 4@131,522
+AFTER was: ty-num: 6@96,509 ; t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Pay 2 life to keep this land untapped?@778,351 ; t-button: Pay 2 life@794,427 ; t-button: Tapped@910,427
+ is: ty-num: 4@95,509 ; t-button: To combat@1499,821 ; mx-hidden: Keep priority after your spells@1693,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+LOG Overgrown Tomb: Pay 2 life
+[s12] ## Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.
+PROMISE was: t-button: End turn@1583,868
+ is: t-button: Put back@1583,868
+(asks first: 2 : This land becomes a 4/4 Horror creature until end of turn. | Tap for | Tap for )
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; ty-pt: 1@859,640 ; ty-pt: /@875,642 ; ty-pt: 1@888,640 ; ty-more: +@910,632 ; ty-more: 1@922,632 ; ty-called: Blooming Marsh@805,683
+ is: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; ty-pt: 1@765,640 ; ty-pt: /@781,642 ; ty-pt: 1@794,640 ; ty-more: +@816,632 ; ty-more: 1@828,632 ; ty-called: Blooming Marsh@711,683 ; ty-pt: 4@999,645 ; ty-pt: /@1017,647 ; ty-pt: 4@1030,645 ; ty-called: Restless Cottage@964,688
+LOG Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn. ; Restless Cottage's ability happens
+[s13] ## Attack them with Restless Cottage
+PROMISE was: t-button: End turn@1583,868
+ is: ty-will: 16@147,76 ; t-button: Put back@1583,868
+AFTER was: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; ty-called: Burnout Bashtronaut@505,332 ; ty-called: Hexing Squelcher@805,337 ; ty-called: Hired Claw@1112,332 ; ty-pt: 4@999,645 ; ty-pt: /@1017,647 ; ty-pt: 4@1030,645 ; ty-called: Restless Cottage@964,688 ; t-button: To combat@1499,821 ; t-button: End turn@1583,868
+ is: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; ty-will: 16@147,76 ; ty-pt: 4@999,574 ; ty-pt: /@1017,576 ; ty-pt: 4@1030,574 ; ty-called: Restless Cottage@964,617 ; t-button: To combat@1434,821 ; t-button: End turn@1570,821 ; t-button: Attack@1601,868
+LOG Attack them with Restless Cottage
+[s14] ## Keep Restless Cottage home
+PROMISE was: ty-will: 16@147,76 ; t-button: Attack@1601,868
+ is: t-button: Put back@1583,868
+AFTER was: ty-will: 16@147,76 ; ty-pt: 4@999,574 ; ty-pt: /@1017,576 ; ty-pt: 4@1030,574 ; ty-called: Restless Cottage@964,617 ; t-button: To combat@1434,821 ; t-button: End turn@1570,821 ; t-button: Attack@1601,868
+ is: ty-called: Burnout Bashtronaut@505,332 ; ty-called: Hexing Squelcher@805,337 ; ty-called: Hired Claw@1112,332 ; ty-pt: 4@999,645 ; ty-pt: /@1017,647 ; ty-pt: 4@1030,645 ; ty-called: Restless Cottage@964,688 ; t-button: To combat@1499,821 ; t-button: End turn@1583,868
+LOG Keep Restless Cottage home
+[s15] ## Attack them with Restless Cottage
+PROMISE was: t-button: End turn@1583,868
+ is: ty-will: 16@147,76 ; t-button: Put back@1583,868
+AFTER was: ty-called: Burnout Bashtronaut@505,332 ; ty-called: Hexing Squelcher@805,337 ; ty-called: Hired Claw@1112,332 ; ty-pt: 4@999,645 ; ty-pt: /@1017,647 ; ty-pt: 4@1030,645 ; ty-called: Restless Cottage@964,688 ; t-button: To combat@1499,821 ; t-button: End turn@1583,868
+ is: ty-will: 16@147,76 ; ty-pt: 4@999,574 ; ty-pt: /@1017,576 ; ty-pt: 4@1030,574 ; ty-called: Restless Cottage@964,617 ; t-button: To combat@1434,821 ; t-button: End turn@1570,821 ; t-button: Attack@1601,868
+LOG Attack them with Restless Cottage
