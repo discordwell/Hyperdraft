@@ -18,7 +18,7 @@ import { arrivedStyle, useAlong } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { RUN } from "./Fill.tsx";
-import { HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
+import { AfterRoom, HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
 export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
@@ -65,6 +65,7 @@ export function Plate(props: {
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
+  const hung = props.hung === true;
   const hpRow = (
     <>
       {p.mark !== undefined && (
@@ -73,7 +74,7 @@ export function Plate(props: {
         </span>
       )}
       <Shield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} gap={6 * u} then={p.blockThen} />
-      {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />}
+      {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} still={hung} />}
       {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} />}
     </>
   );
@@ -102,14 +103,13 @@ export function Plate(props: {
       )}
     </span>
   );
-  const hung = props.hung === true;
   // A finger's size about a row lower than one, over and under it.
   const reach = phone && props.rect !== undefined ? Math.max(0, (PHONE.tap - props.rect.h) / 2) : 0;
   const oneRow = (
     <span style={{ display: "flex", alignItems: "center", gap: 6 * u, width: "100%", textAlign: "left" }}>
       {reach > 0 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-reach}px 0` }} />}
       {hpRow}
-      {after}
+      <AfterRoom figure={p.figure} max={p.maxHp} after={p.after} u={u} gap={6 * u} />
     </span>
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });

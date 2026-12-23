@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, sheetRoom, signsIn, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh } from "../phone/fight.tsx";
 import { signRows } from "../ticket.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -232,15 +232,15 @@ describe("the fight on a phone", () => {
 });
 
 // Regression (a player's look, 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
-describe("a foe's plate on a phone with its second line up", () => {
+describe("a foe's plate on a phone, with the chips that hang under it", () => {
   it("stands clear of the hand", () => {
     const faults: string[] = [];
     for (const size of PHONE_GRID)
       for (const { name, input } of fights()) {
         const l = phoneTrainLayout(box(size), input, aspectOf);
         for (const f of l.foes) {
-          expect(plateOver(f.plate, l.phone.band, f.plate.h)).toEqual(f.plate);
-          if (plateOver(f.plate, l.phone.band, PLATE_FULL_H).y + PLATE_FULL_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
+          expect(f.plate.h).toBe(PLATE_H);
+          if (f.plate.y + PLATE_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
         }
       }
     expect(faults.slice(0, 20)).toEqual([]);
@@ -274,7 +274,7 @@ describe("the line said as a fight opens, on a phone", () => {
 
   // Regression (played by touch at 844 by 390, 2026-12-22): the room was measured under the plates' first line, and the
   // Slag Run's opening line lay over the foot of Daisy's plate, whose second line is up from the first turn.
-  it("stands clear of the plates with their second line up", () => {
+  it("stands clear of the plates and the chips that hang under them", () => {
     const faults: string[] = [];
     for (const size of PHONE_GRID)
       for (const { name, input } of fights()) {
@@ -282,7 +282,7 @@ describe("the line said as a fight opens, on a phone", () => {
         if (lines.length === 0) continue;
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
-        for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, { ...p, h: PLATE_FULL_H })) faults.push(`${size.w}x${size.h} ${name}`);
+        for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, p)) faults.push(`${size.w}x${size.h} ${name}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
   });

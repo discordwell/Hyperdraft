@@ -9,7 +9,7 @@
 // - every ticket the client draws, at every size of the grid, holds every card's words whole (the slice's gate,
 //   2026-12-15, screen.clipping: the Cash Cow's pick of the deck at 93 by 136 and the shed's at 96 by 146 at 1024 by
 //   768, where the Ash Hopper's words ran 2 to 20 px past their box);
-// - in a hand of five at 1728 by 934 they stand at 16 px on the glass, but for the few still too long (`TOO_LONG`).
+// - in a hand of five at 1728 by 934 they stand at 16 px on the glass.
 //
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/faces.test.tsx --maxWorkers 2
@@ -40,6 +40,12 @@ const M = FIXTURE.metrics;
 /** Every card a run can deal, as its words stand now. */
 const FACES = faceTexts();
 
+/** How tall a card's words stand at `px` in `w`: as the browser drew them where it was asked just that, else as they are read. */
+function high(f: FaceWords, w: number, px: number): number {
+  const i = CHECKS.findIndex((c) => c.w === w && c.px === px);
+  return FIXTURE.faces.find((x) => i >= 0 && x.card === f.card && x.tier === f.tier && x.text === f.text)?.high[i] ?? wordsHigh(M, f, w, px);
+}
+
 /** The size a card's words stand at on a ticket `w` by `h`, `foot` of it behind the rack's lip, or null where they are not whole at any. */
 function sizeOn(f: FaceWords, w: number, h: number, foot = 0): number | null {
   const cut = cutOf(w, false);
@@ -47,7 +53,7 @@ function sizeOn(f: FaceWords, w: number, h: number, foot = 0): number | null {
   const words = f.title.split(" ").map((x) => titleWide(M, x));
   const room = nameWide(cut, w, f.rarity);
   const name = nameAt((px, lines) => (lines === 1 ? wide * px <= room : Math.max(...words) * px <= room && wide * px <= 1.7 * room), nameMost(cut, h, false), words.length > 1);
-  return wordsAt((px) => wordsHigh(M, f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(h, false));
+  return wordsAt((px) => high(f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(h, false));
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
@@ -83,9 +89,6 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
     { where: "the engine shed", ...shedRows(box, STARTER).face },
   ];
 }
-
-/** The cards whose words want more lines than a ticket of five has at the size they are read at: theirs to lose words, not letters. None may join them. */
-const TOO_LONG: readonly string[] = [];
 
 describe("a card's ticket, at every size the client draws one", () => {
   it("is read in the client's own words", () => {
@@ -124,12 +127,12 @@ describe("a card's ticket, at every size the client draws one", () => {
   });
 
   // The Mac, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
-  it("writes a hand of five at 16 px on a window 1728 by 934, but for the few cards still too long", () => {
+  it("writes every card of a hand of five at 16 px on a window 1728 by 934", () => {
     const box = boxOf(1728, 934);
     expect(WORDS_READ.desk * box.scale).toBeGreaterThanOrEqual(16);
     const { w, h } = handFace(5, box);
     const small = FACES.filter((f) => (sizeOn(f, w, h, FOOT) ?? 0) < WORDS_READ.desk).map((f) => f.card);
-    expect([...new Set(small)].filter((c) => !TOO_LONG.includes(c))).toEqual([]);
+    expect(small).toEqual([]);
   });
 
   it("draws the crate and the reward at their full size where the page is wide enough", () => {
