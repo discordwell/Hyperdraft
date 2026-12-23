@@ -15,7 +15,7 @@
 //   second    the few hundred that stand out then, on more boards, two players
 //   again     the better of them on more still
 //   third     the last few dozen at every boss and every hard fight with one foe, three players
-//   fourth    the dozen furthest ahead on as many boards again, and each of their things alone on all of them
+//   fourth    the twenty furthest ahead on as many boards again, and each of their things alone on all of them
 //
 // The things that do it alone are named once and not in their pairs.
 //
@@ -40,7 +40,7 @@ export type Sizes = {
   readonly third: number;
   readonly fourth: number;
 };
-export const SIZES: Sizes = { shuffles: 2, usual: 0.5, more: 1500, second: 320, again: 120, third: 48, fourth: 14 };
+export const SIZES: Sizes = { shuffles: 2, usual: 0.5, more: 1500, second: 320, again: 120, third: 48, fourth: 20 };
 
 /** Plays units of one round and gives their fights in order. */
 export type Play = (round: string, units: readonly Unit[]) => Promise<readonly (readonly Fight[])[]>;
@@ -379,11 +379,15 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   };
   /** The `n` that lead their things the most, by each measure; `least` is the lead that takes one on past the first quarter. */
   const leading = (of: readonly Ranked[], n: number, least: { readonly held: number; readonly once: number; readonly late: number }): Ranked[] => {
+    const held = (x: Ranked): number => (x.shown >= 0.3 ? x.shown : 0) + 0.3 * Math.max(0, x.rate);
     const pick = (by: (x: Ranked) => number, from: number, share: number): Ranked[] => {
       const k = Math.round(n * share);
       return [...of].sort((x, y) => by(y) - by(x)).filter((x, i) => by(x) >= from || (i < k / 4 && by(x) > 0.05)).slice(0, k);
     };
-    return [...new Set([...pick((x) => (x.shown >= 0.3 ? x.shown : 0) + 0.3 * Math.max(0, x.rate), least.held, 0.55), ...pick((x) => x.once, least.once, 0.35), ...pick((x) => x.late, least.late, 0.1)])];
+    const first = new Set([...pick(held, least.held, 0.55), ...pick((x) => x.once, least.once, 0.35), ...pick((x) => x.late, least.late, 0.1)]);
+    // A game full of one kind has room left by the others.
+    const rest = of.filter((x) => !first.has(x) && (held(x) >= least.held || x.once >= least.once)).sort((x, y) => Math.max(held(y), y.once) - Math.max(held(x), x.once));
+    return [...first, ...rest].slice(0, n);
   };
   const better = leading(second.map((pair, i) => rank(pair, [pairs2[i]!], one2)), sizes.again, { held: 0.05, once: 0.05, late: 0.05 });
   const again2 = await play("again", better.map((x) => unitOf(x.pair, 1)));
