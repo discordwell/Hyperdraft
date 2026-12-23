@@ -984,3 +984,17 @@ describe("a second wave", () => {
     expect(flame(2)).toEqual([0, 0]);
   });
 });
+
+// Regression (a trial of 163 runs, 2026-12-23): Candlemas and The Undercroft were written 28 and 33 in 100 lighter, but
+// the engine gave a hard room's share of health only to a foe of the hard kind, and neither room has one.
+it("gives every foe of a room the health the room is written with, in a hard fight too", () => {
+  const wrong: string[] = [];
+  for (const c of Object.values(built.content.cases)) {
+    const s = fight(c.id.replace("moth_", ""), []), share = (c.grows?.healthBps[0] ?? 10_000) / 10_000;
+    for (const f of foes(s)) {
+      const def = built.content.enemies[f.enemy]!, own = (def.hardBaseHp ?? def.hp) * (def.role === "elite" || def.role === "boss" ? built.content.economy.hard.eliteBossHp / 10_000 : 1);
+      if (Math.abs(f.maxHp - own * share) > 1.5) wrong.push(`${c.name}: ${f.name} ${f.maxHp}, not ${own * share}`);
+    }
+  }
+  expect(wrong).toEqual([]);
+});

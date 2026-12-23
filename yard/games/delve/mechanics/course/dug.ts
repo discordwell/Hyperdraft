@@ -5,7 +5,7 @@
 // has won and the map it stands on.
 
 import type { CaseId, EncSim, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, caseAt, caseDef, caseSlots, enemyDef, onSetting } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, caseAt, caseDef, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseState, DugRun, DugStop, Tallied } from "../types.ts";
 import { COURSE } from "../types.ts";
 
@@ -101,7 +101,7 @@ const OPEN = 0, MIDDLE = 3, NIGHT = 5;
 /** Every foe of a case as it is written for the run's setting, its waves' after its first. */
 function foesOf(game: Game, run: RunState, id: CaseId | null): readonly string[] {
   const def = id === null ? undefined : game.content.cases[id];
-  return def === undefined ? [] : caseSlots(onSetting(def, run.difficulty)).map((e) => e.enemy);
+  return def === undefined ? [] : [...def.enemies, ...onDifficulty(def, run.difficulty).waves.flatMap((w) => w.enemies)].map((e) => e.enemy);
 }
 
 /** The stops of the act the run stands in, off its map. */

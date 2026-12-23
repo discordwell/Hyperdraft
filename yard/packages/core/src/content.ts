@@ -664,8 +664,6 @@ export type WaveDef = {
   readonly afterTurnEnd?: true;
   /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
   readonly onItsTurn?: true;
-  /** It comes on Hard alone (run/difficulty.ts `onSetting`): on Regular the case has no such wave. Written after the case's other waves, so a wave has one place on both. */
-  readonly hardOnly?: true;
 };
 
 /**
@@ -715,9 +713,10 @@ export type Jobs = { readonly kinds: Readonly<Record<JobId, JobDef>>; readonly o
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
- * their health, from the second on the second, and as much more each day between.
+ * their health, from the second on the second, and as much more each day between. In an elite's or a boss's fight only he
+ * has it, unless it is `everybody`'s.
  */
-export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps] };
+export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps]; readonly everybody?: true };
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -755,6 +754,8 @@ export type CaseDef = {
   readonly shuffledIn?: readonly CardId[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
+  /** Waves only Hard has, after `waves` (run/difficulty.ts `onDifficulty`). */
+  readonly hardWaves?: NonEmpty<WaveDef>;
   readonly scene: SceneDef;
   /**
    * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is

@@ -5,4 +5,4 @@
 
 import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
 
-export const secondOnHard = (enemies: readonly EnemySlot[]): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn: 2, afterTurnEnd: true, hardOnly: true });
+export const second = (enemies: readonly EnemySlot[]): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn: 2, afterTurnEnd: true });

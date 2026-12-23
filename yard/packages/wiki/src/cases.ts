@@ -223,10 +223,11 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
   // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
   const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
   const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
-  return c.waves.map((w, i) => {
+  const waves = [...c.waves, ...(c.hardWaves ?? [])];
+  return waves.map((w, i) => {
     // Content `WaveDef.afterTurnEnd`.
     const after = w.afterTurnEnd === true ? ", after the turn that cleared it is played out, so nothing in it strikes them" : "";
-    const own = w.turn === null ? null : typeof w.turn === "number" ? `${w.hardOnly === true ? "On Hard alone, turn" : "Turn"} ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
+    const own = w.turn === null ? null : typeof w.turn === "number" ? `${i >= c.waves.length ? "On Hard alone, turn" : "Turn"} ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
     const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
@@ -242,7 +243,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // F13: "the fight is passed" on the third game's pages, which say "won").
     const passed = hasSteps(game) ? "passed" : wordsOf(game).passed;
     // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
-    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
+    const last = i < waves.length - 1 ? "" : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
@@ -281,15 +282,16 @@ export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
     }
     return [...by.values()];
   };
-  const when = ({ turn, hardOnly }: CaseDef["waves"][number]): string => {
+  const when = ({ turn }: CaseDef["waves"][number], onHard = false): string => {
     const at = turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`;
-    return hardOnly === true ? `On Hard, ${at}` : capitalize(at);
+    return onHard ? `On Hard, ${at}` : capitalize(at);
   };
   const slots = caseSlots(c);
   const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));
   return [
     ...(c.enemies.length === 0 ? [] : [{ foes: group(c.enemies) }]),
-    ...c.waves.map((w) => ({ when: when(w), foes: group(w.enemies, w.hardOnly) })),
+    ...c.waves.map((w) => ({ when: when(w), foes: group(w.enemies) })),
+    ...(c.hardWaves ?? []).map((w) => ({ when: when(w, true), foes: group(w.enemies, true) })),
     ...(called.length === 0 ? [] : [{ when: "May be called in", foes: group(called.map((enemy) => ({ enemy, cast: null, ownStep: null }))) }]),
   ];
 }

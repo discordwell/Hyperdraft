@@ -9,7 +9,7 @@
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
-import { actionDef, enemyMaxHp, gameForRun, onSetting } from "../../../packages/core/src/index.ts";
+import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -730,7 +730,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
   const within = typeof by === "number" ? { within: by - enc.turn } : {};
   const kase = playedGame(o.inner).content.cases[enc.case.id];
-  const signed = coming.when === "wave" && kase !== undefined && onSetting(kase, o.inner.run.difficulty).waves.some((w) => w.hardOnly === true && w.turn === enc.turn + 1);
+  const signed = coming.when === "wave" && o.inner.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
   const second = (enemy: string) => (signed ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, enemy)) } } : {});
   const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, ...second(a.enemy), waited: null }));
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
@@ -816,7 +816,7 @@ function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<num
 export function packOf(o: DelveObs, enc: EncounterView): number {
   const def = playedGame(o.inner).content.cases[enc.case.id];
   if (def === undefined) return 0;
-  const c = onSetting(def, o.inner.run.difficulty);
+  const c = onDifficulty(def, o.inner.run.difficulty);
   const written = c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
   return Math.max(written, Math.min(COMMON_PACK, written + 1));
 }

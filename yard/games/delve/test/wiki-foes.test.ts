@@ -33,7 +33,7 @@ describe("what the plan says of an act", () => {
     for (const c of cases) {
       const text = foesSaid("", told.find((w) => w.name === c.name)!.foes!, { health: "health", named: (f) => f.name });
       const both = ["regular", "hard"] as const;
-      const slots = [{ on: both, enemies: c.enemies }, ...c.waves.map((w) => ({ on: w.hardOnly === true ? (["hard"] as const) : both, enemies: w.enemies }))];
+      const slots = [{ on: both, enemies: c.enemies }, ...c.waves.map((w) => ({ on: both, enemies: w.enemies })), ...(c.hardWaves ?? []).map((w) => ({ on: ["hard"] as const, enemies: w.enemies }))];
       for (const { on, enemy } of slots.flatMap((s) => s.enemies.map(({ enemy }) => ({ on: s.on, enemy })))) {
         const foe = game.content.enemies[enemy]!;
         expect(text).toContain(foe.name);

@@ -83,10 +83,10 @@ function steps(game: Game, fights: readonly CaseId[]): string[] {
   return [`${more.length} of the ${all.length} steps ask for ${least === most ? least : `${least} to ${most}`} more ${most === 1 ? "symbol" : "symbols"}, as each ${w.fight}'s own page says.`];
 }
 
-/** How many of the fights bring in more foes there (core content `WaveDef.hardOnly`). */
+/** How many of the fights bring in more foes there (core content `CaseDef.hardWaves`). */
 function joined(game: Game, fights: readonly CaseId[]): string[] {
   const { fight } = wordsOf(game);
-  const more = fights.map((id) => game.content.cases[id]!.waves.flatMap((w) => (w.hardOnly === true ? w.enemies : [])).length).filter((n) => n > 0);
+  const more = fights.map((id) => (game.content.cases[id]!.hardWaves ?? []).flatMap((w) => w.enemies).length).filter((n) => n > 0);
   const [least, most] = [Math.min(...more), Math.max(...more)];
   return more.length === 0 ? [] : [`${more.length} of the ${fights.length} ${fight}s bring in ${least === most ? numberWord(least) : `${numberWord(least)} to ${numberWord(most)}`} more ${most === 1 ? "foe" : "foes"}, as each ${fight}'s own page says.`];
 }

@@ -205,8 +205,7 @@ describe("act three's foes and fights", () => {
   // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.
   it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and The Keystone by turn three", () => {
     const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "The Keystone": 3 };
-    // A hard room's second foe on Hard is hard-rooms.test.ts's.
-    for (const c of ACT3_CASES) for (const w of c.waves.filter((x) => x.hardOnly !== true)) expect(w.turn, c.name).toBe(by[c.name] ?? null);
+    for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBe(by[c.name] ?? null);
   });
 
   it("the act has three cold opens, a middle fight, a late fight no higher than the row before the bunk, four plain fights and two elites", () => {

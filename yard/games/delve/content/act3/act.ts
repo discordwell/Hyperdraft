@@ -3,7 +3,7 @@
 // fight, and its boss; the leads the chassis asks every act for (a run on the map reads none); and the map's parts.
 
 import type { ActDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadKind } from "../../../../packages/core/src/index.ts";
-import { leadId, onSetting } from "../../../../packages/core/src/index.ts";
+import { leadId } from "../../../../packages/core/src/index.ts";
 import { ACT3_CASES, ACT3_PARTS, ACT3_PLACE_NAME } from "./fights.ts";
 import { ACT3_ENEMIES } from "./foes.ts";
 
@@ -13,9 +13,8 @@ const LIFESPAN = 6;
 const caseOf = (id: CaseId): CaseDef => ACT3_CASES.find((c) => c.id === id)!;
 const foeName = (id: string): string => ACT3_ENEMIES.find((e) => e.id === id)?.name ?? id;
 
-/** What a lead holds after its title: each foe once with its count, then the wave (content/acts.ts `holds`), as on Regular. */
-function holds(kase: CaseDef): string {
-  const c = onSetting(kase, "regular");
+/** What a lead holds after its title: each foe once with its count, then the wave (content/acts.ts `holds`). */
+function holds(c: CaseDef): string {
   const named = (slots: readonly EnemySlot[]): string => {
     const counts = new Map<string, number>();
     for (const s of slots) counts.set(foeName(s.enemy), (counts.get(foeName(s.enemy)) ?? 0) + 1);

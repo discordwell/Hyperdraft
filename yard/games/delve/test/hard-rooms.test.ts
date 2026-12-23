@@ -47,7 +47,7 @@ function felled(s: GameState): GameState {
 
 describe("the second foe of a hard room", () => {
   it("is in every hard room of Acts 2 and 3, and in no other fight", () => {
-    const with_ = Object.values(game.content.cases).filter((c) => c.waves.some((w) => w.hardOnly === true));
+    const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
     expect(with_.map((c) => c.name).sort()).toEqual(ROOMS.map(([name]) => name).sort());
     expect(with_.map((c) => c.id).sort()).toEqual(Object.values(game.content.cases).filter((c) => c.tier === "elite" && c.act > 1).map((c) => c.id).sort());
   });
@@ -76,8 +76,8 @@ describe("the second foe of a hard room", () => {
   });
 
   it("a fight saved before there was one ends as its first foe falls", () => {
-    const foreman = caseOf("The Foreman");
-    const old: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [foreman.id]: { ...foreman, waves: [] } } } };
+    const { hardWaves: _, ...foreman } = caseOf("The Foreman");
+    const old: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [foreman.id]: foreman } } };
     expect(felled(open("The Foreman", "hard", old)).run.lastEncounter?.result).toBe("victory");
   });
 });

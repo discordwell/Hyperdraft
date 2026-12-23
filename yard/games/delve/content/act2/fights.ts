@@ -24,7 +24,7 @@ import type { Line as StoryLine } from "../../../../packages/lint/src/story/type
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
-import { secondOnHard } from "../second.ts";
+import { second } from "../second.ts";
 import { bossOpening } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { InActTwo } from "./foes.ts";
@@ -171,14 +171,11 @@ export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
-  const waves: WaveDef[] = [
-    ...(f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true as const } : {}) }]),
-    ...(f.slot === "elite" ? [secondOnHard(slotsTwo([f.sends]))] : []),
-  ];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.turnOne), waves,
+    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(f.slot === "elite" ? { hardWaves: [second(slotsTwo([f.sends]))] } : {}),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

@@ -105,8 +105,8 @@ describe("a fight's foes in a line", () => {
   });
 
   it("says of those who come in on Hard alone that they do, with Hard's health", () => {
-    const waves = [{ ...base.waves[0]!, turn: 2, hardOnly: true, enemies: [slot("victor")] }] as CaseDef["waves"];
-    expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+    const hardWaves = [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] as NonNullable<CaseDef["hardWaves"]>;
+    expect(line({ ...plain, enemies: [slot("sewer_rat")], hardWaves })).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
   });
 
   it("names those a move of the fight calls in, where none of them is there already", () => {
