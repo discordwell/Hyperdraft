@@ -17,7 +17,7 @@ function caption(table, cls) {
 /** Is the order given that this lesson wants? */
 export const given = (l, state) => (l.done ? l.done(state) : state !== l.state)
 /** Which keys are open: the orders of the lesson, and End turn when they are given, as often as it has turns. */
-export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && l.moves.test(key) }
+export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && (l.moves.test?.(key) ?? l.moves(key, state)) }
 
 /** Leads through the lessons. `leave({ skipped })` when they are over; Skip is there at every moment. */
 export function refresher(table, lessons, leave) {
