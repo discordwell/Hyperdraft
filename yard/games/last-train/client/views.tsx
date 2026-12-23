@@ -55,8 +55,9 @@ function fightWaits(m: Model, at: Waiting): boolean {
   return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
 }
 
-/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights. */
+/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights, and never while the opening's paintings may still be on their way. */
 function figuresAhead(m: Model): readonly string[] {
+  if (m.shell.intro) return [];
   const run = pageObs(m)?.inner.run;
   if (run === undefined) return [];
   const foes = Object.values(game.content.enemies).filter((e) => e.acts.includes(run.act)).map((e) => ART.foe(e.id as string));

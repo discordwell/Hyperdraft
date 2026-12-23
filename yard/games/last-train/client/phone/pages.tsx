@@ -256,62 +256,6 @@ export function phoneGiftLayout(size: Size, lines: readonly Said[], n = 3): Page
   return { size, parts, panel, picture, words, go, cards, face, px, namePx: name };
 }
 
-// ---- the run's introduction ------------------------------------------------------------------------------------------
-
-/**
- * The shell's introduction on a phone (packages/shell/src/app/Intro.tsx `PhoneScreen`) as it draws it: the picture's
- * shape, the room round its parts, the row of SKIP and CONTINUE under them with its gap, the gap between the picture and
- * its lines, a line's leading and its speaker's, the gap between lines and under a speaker's name. Here the game stands
- * it under its run bar; the picture's shares and the words' sizes are the act seam's (`PHONE_SCENE`).
- */
-export const PHONE_INTRO = { aspect: 1672 / 941, pad: SIDE, controls: TAP + 8, gap: 16, lineGap: 8, byGap: 2, lead: 1.4, byLead: 1.35, shares: PHONE_SCENE.shares, px: [{ px: 16, name: 14 }, { px: 14, name: 12 }] } as const;
-
-/** A line of the introduction: its words, and who says them (null: the telling's own). */
-export type IntroSaid = { readonly by: string | null; readonly text: string };
-
-/** The height the shell gives `lines` in a column `w` wide, their words at `px` and a speaker's name at `namePx` over the first of the lines they say one after another. */
-export function introNeed(lines: readonly IntroSaid[], w: number, px: number, namePx: number): number {
-  const s = PHONE_INTRO;
-  return lines.reduce((t, l, i) => {
-    const rows = wrap(l.text, px, w);
-    return t + (i > 0 ? s.lineGap : 0) + (l.by === null || l.by === lines[i - 1]?.by ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
-  }, 0);
-}
-
-/** The introduction's parts on a phone, on the page: the room under the bar, the picture, its lines, SKIP and CONTINUE's row. */
-export type PhoneIntroLayout = { readonly room: Rect; readonly picture: Rect; readonly lines: Rect; readonly controls: Rect; readonly px: number; readonly namePx: number; readonly fits: boolean };
-
-/**
- * The run's introduction on a phone of `size`, under the run bar that stands over it (chart.tsx `BAR_LAYER`, LN294: the
- * money on screen at every point of a run): the picture at the left, as large a share as leaves every screen's lines
- * (`screens`, so the picture stands still from screen to screen) whole beside it at 16 px, else 14, as the act seam's;
- * the lines in their column, centred, from their first where they still do not fit (`fits` false: the column scrolls);
- * SKIP and CONTINUE's row along the foot, as the shell draws it.
- * Regression (last-train-phone verify r2, intro.mjs and textcover.mjs in Chromium and WebKit): the shell drew the
- * introduction over the whole box and the run bar over it, so the first line of its second screen stood under the bar
- * at 750 by 340 (two lines at 712 by 300), out of sight and out of reach, and the picture's top with it.
- */
-export function phoneIntroLayout(size: Size, screens: readonly (readonly IntroSaid[])[]): PhoneIntroLayout {
-  const s = PHONE_INTRO;
-  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const inner: Rect = { x: room.x + s.pad, y: room.y + s.pad, w: room.w - 2 * s.pad, h: room.h - 2 * s.pad };
-  const rowH = inner.h - s.controls;
-  const controls: Rect = { x: inner.x, y: inner.y + rowH + (s.controls - TAP), w: inner.w, h: TAP };
-  const at = (share: number, px: number, namePx: number, fits: boolean): PhoneIntroLayout => {
-    const pw = Math.floor(Math.min(inner.w * share, rowH * s.aspect));
-    const ph = Math.floor(pw / s.aspect);
-    const lines: Rect = { x: inner.x + pw + s.gap, y: inner.y, w: inner.w - pw - s.gap, h: rowH };
-    return { room, picture: { x: inner.x, y: inner.y + Math.round((rowH - ph) / 2), w: pw, h: ph }, lines, controls, px, namePx, fits };
-  };
-  for (const share of s.shares)
-    for (const { px, name } of s.px) {
-      const l = at(share, px, name, true);
-      if (screens.every((x) => introNeed(x, l.lines.w, px, name) <= l.lines.h)) return l;
-    }
-  const last = s.px[s.px.length - 1]!;
-  return at(s.shares[s.shares.length - 1]!, last.px, last.name, false);
-}
-
 // ---- the deck's drawer --------------------------------------------------------------------------------------------------
 
 /** The shell's drawer on a phone (ui/Drawer.tsx `drawerWidth`): 64% of the box, 360 at least; its padding and border. */

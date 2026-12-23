@@ -44,6 +44,7 @@ import { Painted, PaintedPlace } from "./night.tsx";
 import { HEALTH } from "./ran.ts";
 import type { Shape } from "./shape.tsx";
 import { StartLink } from "./start.tsx";
+import { expects } from "./telling.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -79,6 +80,7 @@ export function Title(props: Props) {
   const store = useStore();
   const { words } = store.game;
   const { save } = props.model.shell;
+  useEffect(() => expects(!store.story), [store.story]);
   const l = titleLayout(size, form);
   const going = goingOn(save);
   const stands = going?.first === true ? store.goesOnAt() : null;

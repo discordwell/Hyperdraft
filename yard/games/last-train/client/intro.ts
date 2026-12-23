@@ -2,11 +2,11 @@
 // its lines, so a player knows who Daisy is and what she is doing before the first fight, as the bible's opening scene
 // (a1-intro) tells it in three pictures. The pictures are the art run's `panel.intro_road` (the herd on the road down
 // into Cow Hell, Daisy with her ear tag), `panel.devil_desk` (the Devil at his desk at the road's foot) and
-// `panel.devil_rides_up` (the Devil riding up beside the engine she has taken); the fourth is the act's call, `panel.a1_call`.
+// `panel.devil_rides_up` (the Devil riding up beside the engine she has taken); the fourth is the act's call, `panel.a1_call`. How they are
+// drawn is opening.tsx's.
 
 import type { Intro } from "../../../packages/shell/src/game.ts";
 import { story } from "../bible/story.ts";
-import { BAR_H } from "./layout.tsx";
 
 /**
  * The talk aboard as Act 1 begins (bible a1-call): Clinker climbs over the coal and tells a new driver how. It is read
@@ -35,7 +35,6 @@ export const INTRO: Intro = {
     },
     { picture: "panel/a1_call", lines: CALL },
   ],
-  bar: BAR_H,
   who: "a cow called Daisy, dead and sent to Cow Hell",
   doing: "escaping Cow Hell on a train stolen from the Devil",
 };

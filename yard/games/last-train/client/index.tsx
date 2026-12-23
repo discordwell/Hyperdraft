@@ -27,6 +27,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { Opening } from "./opening.tsx";
 import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -53,7 +54,7 @@ export const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
   words: {
-    intro: INTRO,
+    intro: { ...INTRO, draw: (drawn) => createElement(Opening, { ...drawn, screens: INTRO.screens! }) },
     title: env["VITE_YARD_TITLE"] ?? "Last Train",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },

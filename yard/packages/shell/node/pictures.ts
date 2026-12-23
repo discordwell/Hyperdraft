@@ -189,6 +189,14 @@ async function webpAddress(from: readonly string[], as: readonly string[], fed?:
 /** A module's import of a painting by its address or whole (`?url`, `?inline`). */
 const PAINTING = /\/art-runs\/.*\.(webp|png)\?(url|inline)$/;
 
+/**
+ * A module's import of a painting's still (`?still`), for a page a game may turn to before its painting is here: an address
+ * that holds a copy `STILL_ACROSS` wide. Only a build makes one; a page served as it is written gets the painting itself.
+ */
+const STILL = /\/art-runs\/.*\.(?:webp|png)\?still$/;
+const STILL_MODULE = "\0yard-still:";
+const STILL_ACROSS = 240;
+
 /** The copies a build has made, by the painting each was made of. */
 export type Copies = Map<string, Promise<string>>;
 
@@ -206,7 +214,11 @@ export function yardPictures(tableOf: () => Promise<SentTable>, cache: string, m
       able = await run("ffmpeg", ["-hide_banner", "-encoders"]).then((out) => out.toString("utf8").includes("libwebp"), () => false);
       if (!able) this.warn("no ffmpeg that writes WebP here: the page is sent every picture as it was painted");
     },
+    async load(id) {
+      return id.startsWith(STILL_MODULE) ? `export default ${JSON.stringify((await stillFrom(id.slice(STILL_MODULE.length), STILL_ACROSS)) ?? "")};` : null;
+    },
     async resolveId(id, importer) {
+      if (able && importer !== undefined && STILL.test(id.startsWith(".") ? resolve(dirname(importer), id) : id)) return STILL_MODULE + resolve(dirname(importer), id.slice(0, -"?still".length));
       if (!able || importer === undefined || !PAINTING.test(id.startsWith(".") ? resolve(dirname(importer), id) : id)) return null;
       const [path, query] = id.split("?") as [string, string];
       const file = path.startsWith(".") ? resolve(dirname(importer), path) : path;
