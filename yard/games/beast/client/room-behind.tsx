@@ -23,6 +23,7 @@ import { CellOver, DrawnBox, cageNow, cellDrawn } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { Model } from "./shape.tsx";
 import { rodsOf, thingFigure } from "./shape.tsx";
+import { tapeScene } from "./rewind.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -58,6 +59,7 @@ export function wonModel(m: Model): Model | null {
 /** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): CagedScene | null {
   if (page === "fight") return sceneOf(m, box);
+  if (page === "ending") return tapeScene(m, box);
   const won = wonModel(m);
   const scene = won === null ? null : sceneOf(won, box);
   if (won === null || scene === null) return null;
@@ -71,7 +73,7 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
 }
 
 /** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. */
-function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; readonly box: DesignBox }) {
+export function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; readonly box: DesignBox }) {
   const { won } = props;
   const theatre = useOwnStage();
   const l = fightLayout(props.dress, won, props.box);
