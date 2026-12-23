@@ -69,7 +69,7 @@ describe("what lifts a card", () => {
       expect([all(page, "data-gives"), all(page, "data-lifted")], box).toEqual([[String(temper)], [String(pick), String(last)]]);
       expect(page, box).toMatch(new RegExp(`data-gives="${temper}"[^>]*>\\+${lifting.by.get(temper)}<`));
       // No sign to add up: neither the tier of a raised card nor the edges the Temper counted.
-      expect([all(page, "data-fire-mark").length > 0, all(page, "data-scale-of")], box).toEqual([box === "phone", []]);
+      expect([all(page, "data-fire-mark"), all(page, "data-scale-of")], box).toEqual([[], []]);
       expect(page.includes(box === "desk" ? 'class="card-new"' : "data-raised-to"), box).toBe(true);
     }
   });
