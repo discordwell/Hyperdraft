@@ -1,69 +1,79 @@
-// Where a figure looks (2026-12-23, as asked: the title's figure looked past the pointer, and the fight's took no notice of
-// it). The page tells where the pointer is, this keeps a figure's look a little behind it, and the figure turns its own
-// eyes, head and hand (scene.tsx `Cast.sees`). Nothing here draws, and a page held still or with motion off asks nothing.
+// The title's figure looks into the lens (2026-12-23, as asked: at the camera, never after the pointer). It goes about its
+// own business until the pointer first moves, sees that somebody is there and looks straight at him, and does so again now
+// and then, by a clock of its own. The page tells what was done, this says how far it has turned, and the figure turns its
+// own head, eyes and hand (scene.tsx `Cast.sees`). A page held still or with motion off asks nothing.
 
-/** What a figure sees: a point from its own middle, across and up, in its own heights. */
+/** What a figure sees. */
 export type Sight = {
+  /** How far it has turned to the lens: 0 looks as it was built to, 1 straight into it. */
+  readonly lens: number;
+  /** How far it is at its own business, 0 to 1: it looks away from whoever sits there. */
+  readonly away: number;
+  /** How far its other hand is up at the lens itself, 0 to 1, and over 1 as it knocks on it. */
+  readonly taps: number;
+  /** How far its hand is out, 0 to 1, at a point from its own middle, across and up, in its own heights. */
+  readonly points: number;
   readonly x: number;
   readonly y: number;
-  /** How far it has turned to it: 0 looks as it was built to, 1 at the point. */
-  readonly here: number;
-  /** How far its hand is out at it, 0 to 1. */
-  readonly points: number;
 };
-export const NOTHING: Sight = { x: 0, y: 0, here: 0, points: 0 };
+export const NOTHING: Sight = { lens: 0, away: 0, taps: 0, points: 0, x: 0, y: 0 };
 
-/** How far behind the pointer a look is, how long it takes to turn to it and away, and a hand to go out and back, in ms. */
-export const SIGHT = { behind: 150, turns: 220, hand: 250 } as const;
+/**
+ * In ms: how long it takes to turn to the lens, how long it holds that, how long it takes to turn back, and a hand to go
+ * out. The looks after the first each start somewhere in the first `within` of their own `every`, so two are never less
+ * than `every - within` apart. It stands as it was built for `opens` before it goes about its own business.
+ */
+export const LENS = { opens: 700, turns: 260, holds: 1200, back: 450, hand: 250, every: 13_000, within: 4000 } as const;
 
-const toward = (was: number, to: number, by: number): number => (to > was ? Math.min(to, was + by) : Math.max(to, was - by));
+const ease = (u: number): number => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v); };
+/** From 0 to 1, by nothing but `k`. */
+const chance = (k: number): number => { const v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
 
-/** The look `ms` later: after `to`, or away from anything where that is null. */
-export function follow(was: Sight, to: { readonly x: number; readonly y: number; readonly points?: boolean } | null, ms: number): Sight {
-  const here = toward(was.here, to === null ? 0 : 1, ms / SIGHT.turns), points = toward(was.points, to?.points === true ? 1 : 0, ms / SIGHT.hand);
-  if (to === null) return here === 0 ? NOTHING : { ...was, here, points };
-  // One that looked at nothing turns to where the pointer is, not to where it was once.
-  const by = was.here === 0 ? 1 : 1 - Math.exp(-ms / SIGHT.behind);
-  return { x: was.x + (to.x - was.x) * by, y: was.y + (to.y - was.y) * by, here, points };
+/** How far it is at its own business, `open` ms after the page opened, while it looks at nobody. */
+export const ownBusiness = (open: number): number => ease((open - LENS.opens) / LENS.back);
+
+/** How far it has turned to the lens, `since` it saw somebody, in ms; 0 while it has seen nobody. */
+export function intoLens(since: number | null): number {
+  if (since === null || since < 0) return 0;
+  const k = Math.floor(since / LENS.every), at = since - k * LENS.every - (k === 0 ? 0 : LENS.within * chance(k));
+  return ease(at / LENS.turns) * (1 - ease((at - LENS.turns - LENS.holds) / LENS.back));
 }
 
-/** A pointer that rests this long is looked at no more, and a tap is looked at for so long, in ms. */
-const RESTS = 8000, TAPPED = 2000;
+/** In ms: how long it takes to come up to the lens, when it knocks on it, how long it stays and takes to go; `near`: how much larger it is there. */
+export const TAPS = { comes: 520, at: [820, 1120], knock: 110, stays: 1750, goes: 560, near: 0.6 } as const;
 
-/** The pointer on the page, in the window's px: a mouse where it is, a finger where it last tapped. */
-export type Pointer = {
-  /** Where it is now, and the element it is over; null for none. */
-  now(): { readonly x: number; readonly y: number; readonly over: Element | null } | null;
-  stop(): void;
-};
+/**
+ * Every fourth look but the first is a closer one: it comes up to the lens and knocks on it twice, as one who wonders
+ * whether it still records. `near`: how far it has come; `knock`: how far into a knock it is; both 0 to 1.
+ */
+export function atLens(since: number | null): { readonly near: number; readonly knock: number } {
+  const k = since === null || since < 0 ? 0 : Math.floor(since / LENS.every);
+  if (since === null || k % 4 !== 2) return { near: 0, knock: 0 };
+  const at = since - k * LENS.every - LENS.within * chance(k);
+  return {
+    near: ease(at / TAPS.comes) * (1 - ease((at - TAPS.stays) / TAPS.goes)),
+    knock: Math.max(0, ...TAPS.at.map((ms) => 1 - Math.abs(at - ms) / TAPS.knock)),
+  };
+}
 
-/** Watches it. `onPress`: each press as it goes down, with what it is on. */
-export function watchPointer(onPress?: (x: number, y: number, on: Element) => void): Pointer {
-  let at: { x: number; y: number; over: Element | null; until: number } | null = null;
-  const element = (e: Event): Element | null => (e.target instanceof Element ? e.target : null);
+/** Tells the first time a pointer is moved or a finger is put down on the page, and each press as it goes down, with what it is on. */
+export function watchSomebody(told: { readonly comes: () => void; readonly press: (x: number, y: number, on: Element) => void }): () => void {
+  // A page drawn under a pointer at rest is told of it too, so one is moved only once it was somewhere else.
+  let first: { readonly x: number; readonly y: number } | null = null, here = false;
+  const comes = (): void => { if (!here) { here = true; told.comes(); } };
   const onMove = (e: PointerEvent): void => {
-    if (e.pointerType === "mouse") at = { x: e.clientX, y: e.clientY, over: element(e), until: performance.now() + RESTS };
+    if (first === null) first = { x: e.clientX, y: e.clientY };
+    else if (e.clientX !== first.x || e.clientY !== first.y) comes();
   };
   const onDown = (e: PointerEvent): void => {
-    const on = element(e);
-    if (e.pointerType !== "mouse") at = { x: e.clientX, y: e.clientY, over: null, until: performance.now() + TAPPED };
-    if (e.button === 0 && on !== null) onPress?.(e.clientX, e.clientY, on);
-  };
-  const onOut = (e: PointerEvent): void => {
-    if (e.pointerType === "mouse" && e.relatedTarget === null) at = null;
+    comes();
+    if (e.button === 0 && e.target instanceof Element) told.press(e.clientX, e.clientY, e.target);
   };
   const quiet = { capture: true, passive: true } as const;
   window.addEventListener("pointermove", onMove, quiet);
-  window.addEventListener("pointerover", onMove, quiet);
   window.addEventListener("pointerdown", onDown, quiet);
-  window.addEventListener("pointerout", onOut, quiet);
-  return {
-    now: () => (at === null || performance.now() > at.until ? null : { ...at, over: at.over?.isConnected === true ? at.over : null }),
-    stop: () => {
-      window.removeEventListener("pointermove", onMove, quiet);
-      window.removeEventListener("pointerover", onMove, quiet);
-      window.removeEventListener("pointerdown", onDown, quiet);
-      window.removeEventListener("pointerout", onOut, quiet);
-    },
+  return () => {
+    window.removeEventListener("pointermove", onMove, quiet);
+    window.removeEventListener("pointerdown", onDown, quiet);
   };
 }
