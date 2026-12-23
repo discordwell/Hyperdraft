@@ -172,7 +172,7 @@ describe("act three: the kit is a road a player picks (LN54, story 7.4)", () => 
       expect(c.marks).toEqual([PIECE_MARKS[f.gives!]]);
     }
     // No fight on the act's spine gives one, so no road is made to carry a piece.
-    for (const id of [...ACT3_PARTS.coldOpens, ACT3_PARTS.middle, ACT3_PARTS.late, ACT3_PARTS.boss]) expect(game.content.cases[id]!.onClose, id).toEqual([]);
+    for (const id of [...ACT3_PARTS.coldOpens, ...ACT3_PARTS.middles, ACT3_PARTS.late, ACT3_PARTS.boss]) expect(game.content.cases[id]!.onClose, id).toEqual([]);
   });
 
   it("on every map a road reaches the King holding at most one of the four, and on most a road holding two or more", () => {

@@ -32,7 +32,7 @@ const lead = (kase: CaseId, kind: LeadKind, id = leadIdOf(kase)): LeadDef => {
 };
 
 const street = lead(ACT3_PARTS.coldOpens[0], "street", leadId("delve_street_3"));
-const mid = lead(ACT3_PARTS.middle, "midpoint");
+const mid = lead(ACT3_PARTS.middles[0]!, "midpoint");
 const elites = ACT3_PARTS.elites.map((x) => lead(x, "elite"));
 const pool = [...ACT3_PARTS.pool, ACT3_PARTS.late].map((x) => lead(x, "pool"));
 
@@ -54,6 +54,6 @@ export const ACT_THREE = {
   act,
   leads: [street, mid, ...elites, ...pool] as readonly LeadDef[],
   coldOpens: ACT3_PARTS.coldOpens,
-  middle: ACT3_PARTS.middle,
+  middles: ACT3_PARTS.middles,
   caseRows: ACT3_PARTS.caseRows,
 } as const;

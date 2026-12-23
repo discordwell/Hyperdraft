@@ -1478,7 +1478,23 @@ export type AudioMix = {
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
   readonly ringOn?: boolean;
+  /**
+   * How far the beds give way to a heavy blow, dB, and to a lighter one by what it takes, coming back within a second. It
+   * holds for a blow none of whose sounds asks for a dip of its own (`SoundAsk.dip`; one of 0 asks for none). Absent: 6;
+   * 0: never.
+   */
+  readonly giveWay?: number;
+  /** How many of one sound may play over each other, at any pitch: with one more the oldest dies away. Absent: 6. */
+  readonly voices?: number;
 };
+
+/** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
+export type Touch = "over" | "press" | "lift" | "back" | "refused";
+/**
+ * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
+ * uid, with the `zone` it lies in.
+ */
+export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
 
 /**
  * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
@@ -1519,6 +1535,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
    */
   model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
+  /**
+   * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
+   * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
+   * hand picked up, by a press or a drag. `back`: put back, or let go over nothing. `refused`: a control or a card pressed
+   * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
+   */
+  touch?(what: Touch, on: Touched): SoundAsk | null;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.

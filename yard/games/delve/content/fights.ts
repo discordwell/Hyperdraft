@@ -31,8 +31,8 @@ export const CASES: readonly CaseDef[] = [...ACT_ONE.cases, ...ACT_TWO.cases, ..
 /** Each act's cold opens, act by act: a run meets one of each act's, on its map's first row (map.ts). */
 export const COLD_OPENS: readonly (readonly CaseId[])[] = [ACT_ONE.coldOpens, ACT_TWO.coldOpens, ACT_THREE.coldOpens];
 
-/** Each act's middle fight, act by act: the act's row of one every road runs through (map.ts). */
-export const MIDDLES: readonly CaseId[] = [ACT_ONE.middle, ACT_TWO.middle, ACT_THREE.middle];
+/** Each act's middle fights, act by act: a run meets one of each act's, on the row of one every road runs through (map.ts). */
+export const MIDDLES: readonly (readonly CaseId[])[] = [ACT_ONE.middles, ACT_TWO.middles, ACT_THREE.middles];
 
 /** The lowest row of its act's map each case may stand on, where the act sets one (map.ts `caseRows`). */
 export const CASE_ROWS: Readonly<Record<CaseId, number>> = { ...ACT_ONE.caseRows, ...ACT_THREE.caseRows };

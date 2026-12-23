@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
-import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
+import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
@@ -146,7 +146,7 @@ if (start !== null) store.openStart(start);
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
-const audio = installAudio(store, browserWorld(), windowPresses, pageShown);
+const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
 // opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a

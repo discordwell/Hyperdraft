@@ -28,6 +28,18 @@ const fight = (key: string, act: number, day: number, title: string, opening: Li
 const elite = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   ...fight(key, act, day, title, opening, close, more), slot: "elite",
 });
+/** Act 1's middle, where Marl is met: its way in is what has him cornered, and all he says is the same. */
+const meetsMarl = (key: string, title: string, opening: string): Scene => ({
+  key, act: 1, day: 6, slot: "midpoint", group: "a1.middle", title, fight: true,
+  meets: meet(["surveyor", "narrator"]), names: { people: ["boss-1", "villain"] }, states: ["world.under", "boss-1.way"],
+  opening: n(opening),
+  lines: [
+    say("surveyor", "Fifty years I've dug under this meadow, and you're the first company I've had.", { when: "after the fight", dates: [{ since: "surveyor.came", years: 50 }] }),
+    say("surveyor", "Under this meadow are caves, and under the caves is his country.", { when: "after the fight" }),
+    say("surveyor", "The only way down is the hole in the mountain, and that rock stands in it all day like a plug.", { when: "after the fight" }),
+  ],
+  close: n("Marl points down his tunnel, toward the hole."),
+});
 /** A pool piece with nobody to fight. */
 const find = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   key, act, day, title, slot: "pool", opening, close, fight: false, ...more,
@@ -128,17 +140,10 @@ const act1: Scene[] = [
       say("trader", "Never build next to a rock you don't remember."),
     ],
   },
-  {
-    key: "a1.mid", act: 1, day: 6, slot: "midpoint", title: "An Old Tunnel", fight: true,
-    meets: meet(["surveyor", "narrator"]), names: { people: ["boss-1", "villain"] }, states: ["world.under", "boss-1.way"],
-    opening: n("In an old tunnel, a rock has an old man cornered."),
-    lines: [
-      say("surveyor", "Fifty years I've dug under this meadow, and you're the first company I've had.", { when: "after the fight", dates: [{ since: "surveyor.came", years: 50 }] }),
-      say("surveyor", "Under this meadow are caves, and under the caves is his country.", { when: "after the fight" }),
-      say("surveyor", "The only way down is the hole in the mountain, and that rock stands in it all day like a plug.", { when: "after the fight" }),
-    ],
-    close: n("Marl points down his tunnel, toward the hole."),
-  },
+  // The middle: a run sees one (2026-12-23). Marl is met in each, and what has him cornered changes.
+  meetsMarl("a1.mid", "An Old Tunnel", "In an old tunnel, a rock has an old man cornered."),
+  meetsMarl("a1.mid.bear", "Bear and Digger", "A bear has an old man cornered. A digger wants your ore."),
+  meetsMarl("a1.mid.cave", "The Cave-In", "An old man's tunnel is caving in, from above and from below."),
   {
     key: "a1.late", act: 1, day: 10, slot: "late", title: "The Bottom of the Hole", fight: true, names: { people: ["boss-1"] },
     opening: n("At the bottom of the hole, rocks stand round something much bigger."),
