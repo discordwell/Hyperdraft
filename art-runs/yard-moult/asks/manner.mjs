@@ -9,6 +9,7 @@ export const MANNERS = {
     sample: "bestiary",
     hand: `The whole picture is one thing made by one hand in this manner: ${TEMPERA}`,
     ground: "Trees, houses and rocks are patterned ornaments with the same firm contour, few and large, standing apart from each other. Everything between and behind them, where a painter of that time laid gold instead of a sky, is left fully transparent, with clean real alpha: the gold is laid in later. The lower third is one level band of floor from edge to edge, flat colour with a small sparse sprig pattern in a slightly darker tone of the same colour, quiet, never red, so that figures and cards can stand in front of it.",
+    field: "It is a miniature on a leaf of that book. Everything behind the people and things, where a painter of that time laid gold instead of a wall or a sky, is left fully transparent, with clean real alpha: the gold is laid in later. Only what matters is painted, large and few, standing on one narrow level strip of floor.",
   },
   wood: {
     sample: "woodcut",
