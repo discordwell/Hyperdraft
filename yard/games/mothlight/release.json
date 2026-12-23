@@ -1,10 +1,10 @@
 {
- "commit": "230f9984f3ce15d535f5cf04b481bccb3fe25315",
+ "commit": "ec99705b9f02ab0e9df589c40179c716322c9a18",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-23T15:37:25Z",
+ "moved": "2026-12-23T16:42:59Z",
  "news": {
-  "said": "The chart's corner",
-  "at": "2026-12-23T15:37:25Z"
+  "said": "Fixed: your buttons stay yours",
+  "at": "2026-12-23T16:42:59Z"
  }
 }
