@@ -124,8 +124,8 @@ export function floorStatic(es: EncSim, s: FallState, name: string): number {
 export function floorSum(es: EncSim, s: FallState, name: string): number {
   return allMine(s).reduce((n, f) => (wordsNow(es, f).statics === null ? n : n + ownStatic(es, s, f, name)), 0);
 }
-/** What each foe's Sting falls by as it is taken. A Jar of Stings has it stay, a Lion's Mane has it grow by as much instead, the practised one from then on. */
-export const stingWears = (es: EncSim, s: FallState): number => 1 - Math.max(floorStatic(es, s, "stingstays"), keepsakeStatic(es, s, "stingstays"), s.flags[STING_STAYS] ?? 0);
+/** What each foe's Sting falls by as it is taken. A Lion's Mane has it grow by as much instead, the practised one from then on. */
+export const stingWears = (es: EncSim, s: FallState): number => 1 - Math.max(floorStatic(es, s, "stingstays"), s.flags[STING_STAYS] ?? 0);
 /** The flag of a fight in which Sting on foes stays, though the one it is from has gone (Lion's Mane, practised). */
 export const STING_STAYS = "stingstays";
 /** The most any follower, kept trick or keepsake of hers gives this static; 0 where none has it. */

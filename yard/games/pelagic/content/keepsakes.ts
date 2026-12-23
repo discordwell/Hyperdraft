@@ -101,7 +101,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "spiny-shell": keepsake("Spiny Shell", "common", "The first time a follower is hit each round, the hunter takes 2.", "struck yours once: hit(hunter,2)"),
   "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
   "loose-spine": keepsake("Loose Spine", "uncommon", "The first foe to strike one of your guards each round is Stung 1.", "struck yours if not raked once: sting(it,1)"),
-  "jar-of-stings": waits(4, fromActTwo(keepsake("Jar of Stings", "rare", "The first foe a follower hurts each turn is Stung 1. Sting on foes no longer wears off.", "hurts yours once: sting(it,1)", "static stingstays: 1"))),
+  "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "The first foe a follower hurts each turn is Stung 1. Whenever a foe is Stung, it is Stung 1 more.", "hurts yours once: sting(it,1)", "static sting_more: 1")),
 
   // ---- ink and tricks --------------------------------------------------------------------------------------------
 
