@@ -63,7 +63,7 @@ check: try {
     must(!errors.length, errors.join('\n')); writeFileSync(join(import.meta.dirname, '../client/title.webp'), Buffer.from(webp, 'base64')); console.log(`client/title.webp is taken, ${Math.round(webp.length * 0.75 / 1024)} KB: build again`); break check
   }
   const apart = await page.evaluate(async (two) => { const [a, b] = await Promise.all(two.map(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: 432, height: Math.round(432 * i.height / i.width) }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data })); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(...[0, 1, 2].map((k) => Math.abs(a[i + k] - b[i + k]))) > 32) n++; return 400 * n / a.length }, [live, await alone('picture')])
-  console.log(`the picture behind the title differs from the game's in ${apart.toFixed(2)} of 100 points`); must(apart < 0.6, 'the picture behind the title is another one than the game draws: take it anew with --title, and build')
+  console.log(`the picture behind the title differs from the game's in ${apart.toFixed(2)} of 100 points`); must(apart < 1.5 /* two machines draw the same page 0.7 apart; another ship on it is 17 */, 'the picture behind the title is another one than the game draws: take it anew with --title, and build')
   await T(() => { window.requestAnimationFrame = window.halted; window.requestAnimationFrame(window.next) })
   await press(title(begins)); await there(); await page.waitForTimeout(2500); await shot('first')
   const over = async () => { must(!errors.length, errors.join('\n')) }
