@@ -21,11 +21,11 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { paceOf, usePutBack } from "./going.ts";
 import { BerthMark, BillOn } from "./marks.tsx";
 import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
 import { benchLay } from "./near.ts";
-import { usePutBack } from "./going.ts";
 import { NearCar, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf } from "./shape.tsx";
@@ -129,6 +129,15 @@ export function Bench(props: {
     if (byKey.current && going !== null) take.current?.querySelector("button")?.focus({ preventScroll: true });
     byKey.current = false;
   }, [picked]);
+  // Picked where it is cut by the edge, the card comes whole into sight, with the button under it.
+  useEffect(() => {
+    if (at === null || L.rolls === null) return;
+    const { r, along } = L.rolls;
+    const el = list.current!;
+    const [from, to, now, room] = along ? [at.x - 8, at.x + at.w + 8, el.scrollLeft, r.w] : [at.y - 26 * L.s, at.y + at.h + 50 * L.s, el.scrollTop, r.h];
+    const goes = to > now + room ? to - room : from < now ? from : null;
+    if (goes !== null) el.scrollTo?.({ [along ? "left" : "top"]: goes, behavior: paceOf(props.model.shell) === 0 ? "auto" : "smooth" });
+  }, [picked]);
   // The second of two quick presses that took a card, or shut the deck, presses nothing that stands there now.
   const once = (e: MouseEvent<HTMLElement>) => {
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
@@ -169,7 +178,11 @@ export function Bench(props: {
             {things.map(kind)}
             {!L.phone && taking}
           </Rolls>
-          {!L.rolls.along && <ScrollMore list={list} name={props.zone} bare />}
+          {!L.rolls.along && (
+            <div style={{ position: "absolute", left: "50%", top: L.back.y, translate: "-50% 0" }}>
+              <ScrollMore list={list} name={props.zone} bare />
+            </div>
+          )}
         </>
       )}
       {(L.rolls === null || L.phone) && taking}

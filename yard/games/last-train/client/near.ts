@@ -232,8 +232,9 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, feet = false
   const apart = feet ? Math.max(43, 46 * s) : 22 * s;
   const ch = rows === 1 ? one : (598 * s - apart) / 2;
   const face = { w: cw, h: ch };
-  const top = rows === 1 ? deck - ch : deck - 2 * ch - apart;
   const roll = rows > 2;
+  // Rows that roll stand as high in the shed as in the shop: the heads of the third are in sight there too.
+  const top = rows === 1 ? deck - ch : (roll ? 790 * s : deck) - 2 * ch - apart;
   const rowW = (r: number) => Math.min(per, n - r * per) * (cw + gap) - gap;
   const head = 26 * s;
   const cards = Array.from({ length: n }, (_, i): Rect => {
@@ -250,7 +251,8 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, feet = false
     per,
     rows,
     cards,
-    rolls: roll ? { r: { x: 0, y: top - head, w, h: h - top + head }, along: false, length: head + rows * (ch + apart) + 90 * s } : null,
+    // It ends over the row BACK stands in, the heads of the third row in sight; under the last row there is room for the button that takes a card.
+    rolls: roll ? { r: { x: 0, y: top - head, w, h: h - 82 * s - top + head }, along: false, length: head + rows * (ch + apart) + 40 * s } : null,
     title: rows === 1 && what === "shop" ? { x: 40 * u, y: 348 * s, px: Math.round(68 * s) } : { x: 30 * u, y: 58 * s, px: Math.round(62 * s) },
     back: { x: 44 * u, y: h - 70 * s, w: 132 * s, h: 52 * s },
     on: { x: w - 36 * u - 140 * s, y: h - 70 * s, w: 140 * s, h: 54 * s },

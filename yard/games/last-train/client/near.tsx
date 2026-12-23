@@ -68,11 +68,14 @@ export function useArrives(page: RefObject<HTMLElement | null>, m: Model, key: s
   }, [key]);
 }
 
+/** Cards that roll go under the head and over BACK by degrees, and not along a cut. */
+const EDGES = "linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 12px), transparent)";
+
 /** Rows of what is laid out that need more room than the page has: rolled by wheel, by finger, by dragging and by the keys (a control in focus is brought in sight by the browser). */
 export function Rolls(props: { readonly r: Rect; readonly along: boolean; readonly length: number; readonly zone: string; readonly children: ReactNode; readonly list: RefObject<HTMLDivElement | null> }) {
   const { along } = props;
   return (
-    <div ref={props.list} data-lies="" data-rolls-in={along ? "along" : "down"} style={{ ...placed(props.r), overflowX: along ? "auto" : "hidden", overflowY: along ? "hidden" : "auto", overscrollBehavior: "contain", scrollbarWidth: "none", touchAction: along ? "pan-x" : "pan-y" }}>
+    <div ref={props.list} data-lies="" data-rolls-in={along ? "along" : "down"} style={{ ...placed(props.r), overflowX: along ? "auto" : "hidden", overflowY: along ? "hidden" : "auto", overscrollBehavior: "contain", scrollbarWidth: "none", touchAction: along ? "pan-x" : "pan-y", ...(along ? {} : { maskImage: EDGES }) }}>
       <div data-zone={props.zone} style={{ position: "relative", ...(along ? { width: props.length, height: "100%" } : { height: props.length }) }}>
         {props.children}
       </div>
