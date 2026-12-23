@@ -65,7 +65,7 @@ export const act1Callers: readonly CallerDef[] = [
     id: "friday_money", name: "Friday Money", by: "bust/desk_sergeant", at: "dayoff/precinct", says: "It's your cut of the Friday money, Augie. You never came for it.",
     ways: [
       way("take", "Take the envelope", [{ holds: STATEMENT }], [gold(80)]),
-      way("give", "Give it to a family in the book", [], [{ favors: [KID_DONNELLY, MR_PLUMB, SPARROW_QUINN, MRS_SABO, EMIL_OSTROW] }]),
+      way("give", "Give it back to a family that paid it", [], [{ favors: [KID_DONNELLY, MR_PLUMB, SPARROW_QUINN, MRS_SABO, EMIL_OSTROW] }]),
       way("burn", "Burn it on his desk", [], [{ work: "upgrade" }]),
     ],
   }),
@@ -81,7 +81,7 @@ export const act1Callers: readonly CallerDef[] = [
   caller({
     id: "felds_shelf", name: "Feld's Shelf", by: "bust/cobbler", at: "dayoff/cobbler", says: "Forty pairs of shoes, and nobody came back for them.",
     ways: [
-      way("pair", "Take a pair. They pinch", [{ maxHp: 6 }], [{ relics: 2 }]),
+      way("pair", "Take a pair. Something in the toe pinches", [{ maxHp: 6 }], [{ relics: 2 }]),
       way("names", "Pay for three pairs, and hear the names", [gold(40)], [{ heal: 6 }, { exhibit: FELDS_NAMES }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
       way("tea", "Stay for tea", [], [{ heal: 8 }]),
     ],

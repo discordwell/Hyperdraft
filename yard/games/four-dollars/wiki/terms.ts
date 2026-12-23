@@ -167,9 +167,15 @@ const symbol = (id: string, what: string, more: readonly string[] = []): GameTer
 
 const chances = tune.missByDrunk.map((_, d) => d).filter((d) => d >= MISS_FROM);
 
+/** The steps' own names, whole: "Out the window" speaks of a window in a wall, not of the cards on top of the draw pile. "Defeat Gus" is the rule itself. */
+const stepNames = Object.values(noir.content.cases)
+  .flatMap((c) => [...c.beats.flatMap((b) => b.steps), ...(c.optional === null ? [] : [c.optional])])
+  .map((s) => s.name)
+  .filter((n) => /\s/.test(n) && !n.startsWith("Defeat "));
+
 export const terms: GameTerms = {
   game: GAME,
-  names: thingNames(noir),
+  names: [...thingNames(noir), ...stepNames],
   // Who tells the case another way after a win on Hard (content-noir witnesses/), each by what they say of it and its numbers.
   pages: [
     {

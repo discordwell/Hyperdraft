@@ -320,9 +320,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-goes] > :not([data-taken]) { animation: drops-off calc(140ms * var(--pace)) var(--ease-in) calc(25ms * var(--nth, 0) * var(--pace)) forwards; }
 @keyframes drops-off { to { translate: 0 110vh; rotate: 5deg; } }
 [data-goes] button:disabled { background: transparent; border-style: solid; }
-/* Under the pointer the card lifts in its button, which stays where it is, so a press on its lower edge goes on being one. */
-.offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
-@media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
+/* Under the pointer the card comes nearer where it lies: lifted, the word pointed at slid away before its explanation came, and its name went under the paper clip (12-23). */
+.offer .turn-up, .relic-offer .turn-up { transition: scale calc(90ms * var(--pace)) var(--ease-out); }
+@media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { scale: 1.03; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 /* The reward: the case's file lies open (frame.md, part 4). On its left side the sheet with the place's
    picture, the stamp across it, its name and what it paid; on its right side what he may take, under clips; the way out is
