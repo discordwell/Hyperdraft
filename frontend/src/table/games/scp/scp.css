@@ -315,7 +315,6 @@
 .scp-controls .t-end[data-quiet] { background: #cfc9ae; }
 .scp-controls .t-undo { flex: 0 0 auto; }
 .scp-controls .t-end { flex: 1 1 0; min-width: 0; padding: 0 .3em; font-size: calc(17.5 * var(--u)); line-height: 1.08; white-space: normal; text-wrap: balance; }
-.scp-controls .t-undo small { display: none; }
 .scp-near .scp-controls[data-waits] { visibility: hidden; } /* they are on their way in: what can be done there is shown there */
 .scp-reminder { display: block; min-height: 1em; margin-top: calc(8 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); opacity: .85; }
 

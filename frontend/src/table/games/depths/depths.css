@@ -213,7 +213,6 @@
 .dp-controls .t-end { width: 128px; height: 128px; }
 .dp-controls .t-undo { width: 78px; height: 78px; font-size: 20px; flex-direction: column; flex-wrap: nowrap; gap: 0; }
 .dp-controls .t-undo span { font: 700 26px/.8 var(--t-font); }
-.dp-controls .t-undo small { display: none; }
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
 

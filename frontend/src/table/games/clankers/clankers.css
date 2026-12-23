@@ -284,7 +284,6 @@
 .clk-box-of-buttons .t-end[data-quiet] { background: linear-gradient(#cfcabb, #b5b0a1 60%, #8b8778); color: #2b2a22; }
 .clk-box-of-buttons .t-undo { grid-column: 1; padding: 0 calc(var(--s) * 10px); font-size: max(13px, calc(var(--s) * 15px)); flex-direction: column; gap: 0; }
 .clk-box-of-buttons .t-undo > span { font-size: 1.5em; line-height: .8; }
-.clk-box-of-buttons .t-undo small { display: none; }
 .clk-box-of-buttons .clk-all { grid-column: 1 / -1; grid-row: 1; height: calc(var(--s) * 40px); font-size: max(14px, calc(var(--s) * 17px)); }
 .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: calc(var(--s) * 62px); }
 

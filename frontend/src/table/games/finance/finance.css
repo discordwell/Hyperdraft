@@ -285,7 +285,7 @@ button.fi-pin { cursor: pointer; }
 .fi-controls .t-controls { flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: calc(10 * var(--u)); height: 100%; }
 .fi-controls .t-button { min-height: 0; border-radius: 12px; box-shadow: none; color: var(--cream); font: 700 calc(18 * var(--u)) / 1.1 var(--t-display); text-shadow: 0 1px 3px #06302e; }
 .fi-controls .t-undo { width: calc(104 * var(--u)); padding: calc(74 * var(--u)) 0 calc(4 * var(--u)); background: url(./art/spool.0.webp) 50% 0 / auto calc(70 * var(--u)) no-repeat; }
-.fi-controls .t-undo > span, .fi-controls .t-undo small { display: none; }
+.fi-controls .t-undo > span { display: none; }
 .fi-controls .t-undo[aria-disabled=true] { filter: grayscale(.7) brightness(.7); opacity: .8; }
 .fi-controls .t-end { width: calc(150 * var(--u)); padding: calc(110 * var(--u)) 0 calc(4 * var(--u)); background: none; }
 .fi-controls[data-end=end] .t-end:not([data-quiet]) { background: url(./art/bell.0.webp) 50% 0 / auto calc(108 * var(--u)) no-repeat; }
