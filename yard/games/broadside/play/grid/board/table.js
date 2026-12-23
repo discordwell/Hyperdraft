@@ -101,7 +101,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
     for (const k of legal) if (!k.card && !/^(send:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
-    sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
+    sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
     road?.keep(S)
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
@@ -526,7 +526,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { if (focus && !busy && e.target !== canvas) point(null); return }
     point(whoAt(e.clientX, e.clientY))
   })
-  const partAt = (q) => { const [x, z] = sc.flat(V.me.at), f = sc.face(V.me.face), [a, c] = q.on; return [x + (Math.cos(f) * a - Math.sin(f) * c) * sc.S, z + (Math.sin(f) * a + Math.cos(f) * c) * sc.S] }
+  const partAt = (q) => { const [x, z] = sc.flat(V.me.at), f = sc.face(V.me.face), [a, c] = sc.seat(q.bay); return [x + (Math.cos(f) * a - Math.sin(f) * c) * sc.S, z + (Math.sin(f) * a + Math.cos(f) * c) * sc.S] }
   const whoIs = (uid) => (ship(uid) ? uid : null)
   const whoAt = (x, y) => { const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`
     let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } } return best }

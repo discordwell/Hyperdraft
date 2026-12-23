@@ -16,7 +16,7 @@ import { gridOf, rim } from './cells.js'
 import { openField } from './open.js'
 
 // the two great ships are drawn by ../her, all the small ones by ../pieces/boats.js, everything else by ../pieces
-const { bolt, METRES, sound } = pieces, by = (kind) => (ship.has(kind) ? ship : boats.has(kind) ? boats : pieces), make = (kind, o) => by(kind).make(kind, o), pose = (p, o) => by(p.kind).pose(p, o), play = (p, motion, o) => by(p.kind).play(p, motion, o), drop = (p) => by(p.kind).drop(p)
+const { METRES, sound } = pieces, by = (kind) => (ship.has(kind) ? ship : boats.has(kind) ? boats : pieces), make = (kind, o) => by(kind).make(kind, o), pose = (p, o) => by(p.kind).pose(p, o), play = (p, motion, o) => by(p.kind).play(p, motion, o), drop = (p) => by(p.kind).drop(p)
 const FIRE = { torpedo: 'hit', carrier: 'hit', tugs: 'hit', rammer: 'ram', bomber: 'bomb', tow: 'hook' }
 const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
 const LATE = 1.0, AFTER = 0.8 // how many seconds after her the picture begins to come round, and how long after her it is there
@@ -224,12 +224,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const falls = (list = []) => blows.coming(list.map((q) => { const p = on.get(q.by); return { ...q, at: flat(q.at), pts: q.cells.map(flat), from: p ? [p.at0.x, p.at0.z] : null } }))
   /** What leans on her goes where she goes. */
   const aboard = (p) => boats.beside(p, on.get('me'), p.rides)
-  let bolted = ''
-  function parts(list) {
-    const key = JSON.stringify(list), her = on.get('me'); if (!her || key === bolted) return
-    bolted = key; for (const p of her.bolts ?? []) drop(p)
-    her.bolts = list.map(({ piece, on: [a, b] }) => { const p = make(piece); cut(p); bolt(her, p, b + 1, 3 - a); return p })
-  }
+  /** What is bolted to her, each at the bay it has: [{ id, bay }], ../her/fit.js */
+  const parts = (list) => { const her = on.get('me'); if (her) ship.fit(her, list) }
 
   // ------------------------------------------------ a turn, act by act
   const wait = (s) => new Promise((go) => { if (s <= 0) return go(); waits.add({ t: clock + s, go }) })
@@ -371,10 +367,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
-    cards: { ...cards, draw: (...a) => (guest?.apart ? guest.apart(() => cards.draw(...a)) : cards.draw(...a)) }, lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
+    cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, heaps, mass, sound: (name, later) => sound(name, on.get('me'), later), field, open, hold, lean, dies, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, heaps, mass, sound: (name, later) => sound(name, on.get('me'), later), field, open, hold, lean, dies, get aside() { return aside }, deck, resize, settle, arm, parts, seat: ship.seat, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
     arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
