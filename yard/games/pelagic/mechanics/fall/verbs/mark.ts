@@ -6,7 +6,7 @@ import type { EncSim, EnemyUid } from "../../../../../packages/core/src/index.ts
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { foeMark, foeRead, keepsakeStatic, stands, stingWears, topOf } from "../floor.ts";
+import { foeMark, foeRead, stands, stingWears, topOf } from "../floor.ts";
 import { FALL_SOURCE, foeData, foeTakes, holdsStill, showMarks } from "../foes.ts";
 import { happen, tell } from "../queue.ts";
 import { MOST } from "./food.ts";
@@ -25,12 +25,11 @@ export function sting(es: EncSim, s: FallState, who: Follower | EnemyUid, n: num
   }
   const e = enemyByUid(es, who);
   if (e === null || e.hp <= 0) return;
-  const lays = n + keepsakeStatic(es, s, "sting_more");
   const mark = foeMark(s, who);
-  mark.stung = Math.min(MOST, mark.stung + lays);
+  mark.stung = Math.min(MOST, mark.stung + n);
   showMarks(es, s, who);
-  tell(es, s, FALL_EV.sting, lays, { who: { e: who }, cause });
-  happen(es, s, { what: "stung", who: { e: who }, n: lays, cause });
+  tell(es, s, FALL_EV.sting, n, { who: { e: who }, cause });
+  happen(es, s, { what: "stung", who: { e: who }, n, cause });
 }
 
 /** The Sting it has is doubled: no new Sting is put on it, so nothing that waits for one hears it. */
@@ -50,7 +49,7 @@ export function cash(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause, stay
     foeMark(s, uid).stung = 0;
     showMarks(es, s, uid);
   }
-  foeTakes(es, s, uid, (n * (n + 1)) / 2, FALL_SOURCE, { stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
+  foeTakes(es, s, uid, (n * (n + 1)) / 2, FALL_SOURCE, { cause, stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
 }
 
 export function dazzle(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause): void {

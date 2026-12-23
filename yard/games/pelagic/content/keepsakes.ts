@@ -80,11 +80,11 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- fire ------------------------------------------------------------------------------------------------------
 
-  kettle: keepsake("Kettle", "common", "As your turn ends, Vent 1.", "ends: vent(1)"),
+  kettle: keepsake("Kettle", "common", "As your turn ends, Vent the whole fall.", "ends: vent(all)"),
   "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
   pumice: keepsake("Pumice", "uncommon", "When a kin sinks, Vent 1. When you Vent, each kin takes 1 for every two food burned, at least 1.", "sinks kin: vent(1)", "vents: hit(kins,max(1,n//2))"),
   "ash-tray": keepsake("Ash Tray", "uncommon", "If there is no food as your turn starts, drop 2.", "starts if food==0: drop(2)"),
-  "warm-stone": keepsake("Warm Stone", "rare", "When you lay a source, Vent 1. Vent deals 1 more for each food.", "lays: vent(1)", "static vent_more: 1"),
+  "warm-stone": fromActTwo(keepsake("Warm Stone", "rare", "When you lay a source, Vent 1. Each food you Vent deals 1 more for each food you Vented before it this turn.", "lays: vent(1)", "static smoker: 1")),
 
   // ---- the dead --------------------------------------------------------------------------------------------------
 
@@ -101,7 +101,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "spiny-shell": keepsake("Spiny Shell", "common", "The first time a follower is hit each round, the hunter takes 2.", "struck yours once: hit(hunter,2)"),
   "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
   "loose-spine": keepsake("Loose Spine", "uncommon", "The first foe to strike one of your guards each round is Stung 1.", "struck yours if not raked once: sting(it,1)"),
-  "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "The first foe a follower hurts each turn is Stung 1. Whenever a foe is Stung, it is Stung 1 more.", "hurts yours once: sting(it,1)", "static sting_more: 1")),
+  "jar-of-stings": waits(4, fromActTwo(keepsake("Jar of Stings", "rare", "The first foe a follower hurts each turn is Stung 1. Sting on foes no longer wears off.", "hurts yours once: sting(it,1)", "static stingstays: 1"))),
 
   // ---- ink and tricks --------------------------------------------------------------------------------------------
 
@@ -123,7 +123,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "Your guards have +0/+1. A follower with a guest has +0/+2.", "static guard_tough: 1", "static host_tough: 2")),
   "rent-book": waits(4, keepsake("Rent Book", "rare", "Your biggest follower strikes once more if you leave 2 mana unspent. One with two guests does so for nothing.", "static big_strikes: 1 if unspent>=2 else 0", "static two_guests: 1")),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
-  ambergris: keepsake("Ambergris", "uncommon", "The first time each turn a follower hits the hunter for 6 or more, draw two cards.", "hurts yours if n>=6 and it is hunter once: draw(2)"),
+  ambergris: fromActTwo(keepsake("Ambergris", "uncommon", "When the hunter takes exactly 1, draw a card.", "bleeds if n==1: draw(1)")),
   "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 4 or more joins with a twin. Its printed cost counts, also when you cast it young.", "static twin: 4"),
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------

@@ -202,8 +202,8 @@ export const NONE: Cards = {
       rule: ["keep: draws: hit(hunter,1)"],
     },
     practised: {
-      text: "For the rest of the fight, when you draw a card, the hunter takes 1 for each card you drew this turn.",
-      rule: ["keep: draws: hit(hunter,drawn)"],
+      text: "For the rest of the fight, when you draw a card, each foe takes 1.",
+      rule: ["keep: draws: hit(foes,1)"],
     },
     fact: "An octopus has one brain for itself and one for every arm.",
   }),

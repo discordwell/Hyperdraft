@@ -316,12 +316,12 @@ export const GOLD: Cards = {
     name: "Boxer Crab", animal: "boxer crab", rarity: "uncommon", step: 4, builds: ["sting"],
     cost: cost(1, "glow", "heat"), body: [1, 4],
     plain: {
-      text: "When it hurts a foe, that foe's Sting doubles.",
-      rule: ["hurts: double_sting(it)"],
+      text: "When it hurts a foe, that foe is Stung 1, then its Sting doubles.",
+      rule: ["hurts: sting(it,1); double_sting(it)"],
     },
     practised: {
-      text: "When it strikes, the Sting on every foe doubles.",
-      rule: ["strikes: double_sting(foes)"],
+      text: "When it strikes, each foe is Stung 1, then its Sting doubles.",
+      rule: ["strikes: sting(foes,1); double_sting(foes)"],
     },
     fact: "Holds a live anemone in each claw and punches with them.",
   }),
