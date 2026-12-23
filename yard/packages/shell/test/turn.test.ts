@@ -58,6 +58,15 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
 }
 
 describe("a turn of the page", () => {
+  it("names both ends on the page's root only as it changes, so the game's sheet moves nothing of the page that goes before its picture is taken", async () => {
+    // Regression (2026-12-23, filmed): a page that comes in from the side had the page that goes photographed out there too, so an empty window went.
+    const t = turning();
+    t.store.openNewRun();
+    expect([t.store.turning, t.dressed]).toEqual(["goes", []]);
+    await t.picture();
+    expect([t.store.turning, t.dressed]).toEqual(["comes", [`title > newRun ${TURN_MS.page}`]]);
+  });
+
   it("is drawn from the page on the glass until the browser has its picture, then from the newest", async () => {
     const t = turning();
     t.store.openNewRun();
