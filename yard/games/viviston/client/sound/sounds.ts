@@ -25,8 +25,14 @@ export type Near = (typeof NEAR)[keyof typeof NEAR];
 // A signal may be a ship of either of them, and is heard to be.
 const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys(SIGNALS) as (keyof typeof SIGNALS)[])]);
 export const nearOf = (id: Sound): Near => (id === "absolute" ? NEAR.absolute : JOURNEY.has(id) ? NEAR.journey : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : NEAR.start);
+/** What a first fight asks for in its first two turns, in that order. */
+const FIRST: readonly Sound[] = [
+  "closes", "lay", "breath", "comes.melk", "day", "out", "take", "creeps", "through", "grip.melk", "brace", "missile.melk", "wound", "burn", "squeeze.melk", "more", "heart",
+  "guillotine.melk", "weight.melk", "ram.melk", "hammer.melk", "saw.melk", "press.melk", "drill.melk",
+];
+const turnOf = (id: Sound): number => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
 /** In the order they are drawn. */
-export const inTurn = <S extends Sound>(ids: readonly S[]): S[] => [...ids].sort((a, b) => nearOf(a) - nearOf(b));
+export const inTurn = <S extends Sound>(ids: readonly S[]): S[] => [...ids].sort((a, b) => nearOf(a) - nearOf(b) || turnOf(a) - turnOf(b));
 
 const TAKE = 7919;
 export const SAID: Readonly<Record<Sound, AudioSound>> = Object.fromEntries(
