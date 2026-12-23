@@ -20,7 +20,6 @@ import type { Settlement } from "../feats.ts";
 import { featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotMoved, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
-import { away, awayWords } from "../debt/away.ts";
 import { barLanded, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
@@ -78,15 +77,12 @@ const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement
 };
 
 /**
- * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`; with nothing
- * left to count, that the feat the bar holds pays nobody while his Bailiff is away (`debt/away.ts`). No outlines then.
+ * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`.
  */
 export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
   const { settled, owed } = settlementNow(es, s);
   const words = counterWords(settled, owed);
-  if (words !== null) return { words, missing: { ...settled.missing } };
-  const unpaid = away(es, barLanded(es, s.bar))[0];
-  return { words: unpaid === undefined ? null : awayWords(unpaid.god), missing: emptyBar() };
+  return { words, missing: words === null ? emptyBar() : { ...settled.missing } };
 }
 
 // ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
@@ -96,7 +92,7 @@ export function counterOf(es: EncSim, s: LineState): { readonly words: string | 
  */
 function letGoWords(es: EncSim, settled: Settlement, owedBy: (id: number) => Kind | null): string {
   const godsOf = settled.letGo.map((x) => owedBy(x.debt)).filter((k): k is Kind => k !== null);
-  if (godsOf.length === 0) return settled.refused.length > 0 ? "The gods have seen that one." : "";
+  if (godsOf.length === 0) return "";
   const names = [...new Set(godsOf)].map(godName);
   if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.`;
   return `${godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`}`;
@@ -173,8 +169,6 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(es, settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
-  const unpaid = away(es, barLanded(es, s.bar))[0];
-  if (unpaid !== undefined) words.push(awayWords(unpaid.god));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const again = stampsFor(es, s, landing.deals);

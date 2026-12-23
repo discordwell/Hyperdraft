@@ -80,10 +80,10 @@ export function seamFromContent(from: number): readonly SeamPicture[] | null {
 }
 
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
-const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.seen]: "seen", [DEBT_EV.away]: "away", [DEBT_EV.bailiff]: "bailiff" };
+const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.bailiff]: "bailiff" };
 /** The turns of a fight, by the line's event: the last one's, and any fight's when they have had enough. Each changes what the fight asks of her, so its lines stay to be read until she acts. */
 const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver", [LINE_EV.enough]: "enough" };
-const toRead = (said: Said | null): boolean => said !== null && (said.ev === "away" || Object.values(SAID_TO_READ).includes(said.ev));
+const toRead = (said: Said | null): boolean => said !== null && Object.values(SAID_TO_READ).includes(said.ev);
 
 /**
  * What a cue says over the stage (T7 r1 p1 fixer, 2026-12-15; the lookers' found 1, 2 and 7): a moment of the gods
@@ -105,7 +105,7 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;
   // The gods' own lines go as the light moves on. A Bailiff come in stays to be read until her own turn or
   // the page cuts (first-timer 9: each was gone as the next foe acted).
-  const ends = said.ev === "letGo" || said.ev === "seen" ? d.beats.some((b) => b.beat === "turn" || b.beat === "cut") : d.beats.some((b) => b.beat === "cut" || (b.beat === "turn" && b.who === FIG.hero));
+  const ends = said.ev === "letGo" ? d.beats.some((b) => b.beat === "turn" || b.beat === "cut") : d.beats.some((b) => b.beat === "cut" || (b.beat === "turn" && b.who === FIG.hero));
   return ends ? null : said;
 }
 
