@@ -25,6 +25,7 @@ import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
 import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh } from "../phone/fight.tsx";
+import { cardSides } from "../sides.ts";
 import { signRows } from "../ticket.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -439,6 +440,9 @@ describe("a held card's sheet and the bar", () => {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
       for (const f of faceTexts()) {
         const r = sheetRoom(l.phone.sheet, f.title, f.text);
+        // Regression (a picture at 844 by 390, 2026-12-23): Rivet Gun's sheet counted its two parts as one run of words and cut the last line's foot.
+        const parts = cardSides(f.text);
+        if (parts !== null) expect(phoneCardSheet(r).words.h, f.title).toBeGreaterThanOrEqual(lineH(SHEET_TITLE_PX) + parts.length * lineH(12) + (parts.length - 1) * 0.6 * 12);
         const whole = sheetHolds(phoneCardSheet(l.phone.sheet).words, f.title, f.text);
         expect(sheetHolds(phoneCardSheet(r).words, f.title, f.text), `${size.w}x${size.h} ${f.title}`).toBe(whole);
         expect(r.h).toBeGreaterThanOrEqual(BAR_H);

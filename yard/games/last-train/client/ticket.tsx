@@ -131,8 +131,9 @@ export function Signs(props: { readonly row: readonly CardMark[]; readonly px: n
   );
 }
 
-/** What a card gives played, and coupled: the shell's rows, the second begun by the sign of coupling (shape.tsx `marksIn`), which the stub says itself. */
+/** What a card gives played, and coupled: the shell's rows, the second begun by the sign of coupling (shape.tsx `marksIn`), which the stub says itself. A Cinder gives nothing and has no signs. */
 export function signRows(marks: readonly (readonly CardMark[])[]): readonly [readonly CardMark[], readonly CardMark[]] {
+  if (marks.length === 0) return [[], []];
   const more: readonly CardMark[] = [MORE];
   const alone = marks.length === 1 && marks[0]![0]?.glyph === "couple" && marks[0]!.length > 1;
   const [play, couple] = alone ? [undefined, marks[0]] : marks;
@@ -175,7 +176,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   // Held over a foe on a phone it is as low as it can be: its cost beside its name, as on a whole one.
   const column = narrow && !(phone && h < LOW);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, h, phone);
-  const room = column ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity);
+  const room = column ? Math.min(w, props.inSight) - (phone ? 6 : 9) : nameWide(cut, w, face.rarity);
   const key = [face.title, face.text, face.was?.text ?? "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2 });

@@ -27,6 +27,7 @@ import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { reachOf } from "../reach.ts";
+import { cardSides } from "../sides.ts";
 import { ART, FIG, MORE, firstSign } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -758,16 +759,22 @@ export function sheetRoom(room: Rect, name: string, text: string): Rect {
   return room;
 }
 
+/** The room between a card's two parts, and how much wider the names they begin with stand than their sentence, in its ems (cardwords.ts `[data-side-name]`). */
+const PARTS_APART = 0.6;
+const CUT_NAME = 1.5;
+
 /**
  * The px a sheet's words set a card's words at, or null when they do not stand whole at the rules' least (12): its name
- * on one line at 15 px in the display face, then its words broken at spaces, every word whole.
+ * on one line at 15 px in the display face, then its words broken at spaces, every word whole. What it does played and
+ * what it does laid begin a line each, their names in the wide cut letters, `PARTS_APART` between them (cardwords.ts).
  */
 export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
   const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
   if (!title.fits) return null;
   for (const px of [SHEET_RULES_PX, 12]) {
-    const body = wrap(text, px, words.w);
-    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
+    const parts = (cardSides(text) ?? [{ name: "", mark: "", text }]).map((p) => wrap("x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text, px, words.w));
+    const high = parts.reduce((sum, p) => sum + p.lines, 0) * lineH(px) + (parts.length - 1) * PARTS_APART * px;
+    if (parts.every((p) => p.fits) && title.lines * lineH(SHEET_TITLE_PX) + high <= words.h) return px;
   }
   return null;
 }

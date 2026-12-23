@@ -63,6 +63,15 @@ export const CARD_CSS = `
 /* A number the page counts keeps its figures one width: what stands beside it stays where it is. */
 /* What the shell sets small on a desk (a tooltip, a setting's note, who speaks) stands at 16 px on a window 1728 wide, as every sentence does. */
 [data-form="desk"] { --fs-xs: 15.5px; --fs-sm: 15.5px; }
+/* The line a question is typed on is the game's too: its letters, on bone. */
+[data-wiki-question] { font-family: var(--font-body); background: var(--game-ink-bone); color: ${DEEP}; border: 2px solid ${DEEP}; border-radius: 5px; }
+[data-wiki-question]::placeholder { color: color-mix(in srgb, ${DEEP} 72%, var(--game-ink-bone)); opacity: 1; }
+/* PLAN A RUN, wide enough for it: its small print and its tables at the size of its sentences. */
+@media (min-width: 1400px) {
+  :root .pl :is(.pl-gh, .pl-n, .pl-bar-head, .pl-ends small, .pl-step, .pl-chance p, .pl-figs, .pl-only, .pl-crowd b, .pl-met thead th, .pl-src thead th, .pl-gr[data-of] .pl-rh) { font-size: 15.5px; }
+  :root .pl :is(.pl-grid, .pl-rh, .pl-crew, .pl-sum, .pl-paid, .pl-name small, .pl-met th, .pl-tip, .pl-how) { font-size: 16px; }
+  :root .pl :is(.pl-press, .pl-type) { font-size: 16px !important; }
+}
 /* No word of a note stands alone on its last line. */
 .small { text-wrap: pretty; }
 [data-value-of], [data-region="run-bar"] { font-variant-numeric: tabular-nums; }
