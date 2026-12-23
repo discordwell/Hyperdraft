@@ -33,7 +33,7 @@ describe("Act 1's foes", () => {
     bronc_rider: { at: "alongside", hard: ["42", "hit 12, +2", "car:hardest 10, +1"], regular: ["36", "hit 11, +2", "car:hardest 9, +1"] },
     brand_inspector: { at: "aboard", hard: ["100", "board:front, +1", "again", "hit 19, +1", "car:mine 15, +1", "board:front, +1"], regular: ["85", "board:front, +1", "again", "hit 18, +1", "car:mine 14, +1", "board:front, +1"] },
     ramrod: { at: "alongside", hard: ["80", "block 5, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["68", "block 5, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
-    milk_train: { at: "ahead", hard: ["108", "drag 1, hit 6", "hit 7, block 6", "hit 25, +1"], regular: ["92", "drag 1, hit 5", "hit 6, block 6", "hit 24, +1"] },
+    milk_train: { at: "ahead", hard: ["108", "drag 1, hit 6", "hit 7, block 6", "hit 22, +1"], regular: ["92", "drag 1, hit 5", "hit 6, block 6", "hit 21, +1"] },
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
     hook_car: { at: "alongside", hard: ["32", "hook", "hit 6"], regular: ["27", "hook", "hit 5"] },
   });
