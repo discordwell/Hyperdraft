@@ -5,12 +5,13 @@
 // has not built them plays no music.
 
 import { sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
-import type { GameAudio, ModelOf, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { AudioSound, GameAudio, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { AIR, airOf } from "../audio/beds.ts";
 import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { goesAt } from "./heard.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder } from "./shape.tsx";
 import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
@@ -36,23 +37,47 @@ function overTurned(from: string | null, to: string | null, o: SkateObs | null):
   return from?.startsWith("intro:") === true ? { sound: "board.push" } : null;
 }
 
-/**
- * What her hands do that no step tells: a card picked up out of the hand or put back in it (one that is played is heard as
- * it flies), a play taken back, the map, the deck or the rules opened over the page and closed, a setting changed.
- */
-function handled(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
+/** What changes on the page that no step tells and no hand is on: a play taken back, the map, the deck or the rules opened over the page and closed. */
+function changed(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
   const was = from.shell, is = to.shell;
+  goesAt(is.settings.speed);
   if (is.busy) return null;
   if (was.drawer !== is.drawer) return { sound: "page.turn", ...(is.drawer === null ? { rate: 0.88, gain: -3 } : {}) };
-  if (was.settings !== is.settings) return { sound: "ui.press" };
-  if (is.undoDepth === was.undoDepth - 1) return { sound: "card.back", gain: 4 };
-  if (from.aim === to.aim || from.obs !== to.obs) return null;
-  return { sound: to.aim === null ? "card.back" : "card.lift" };
+  return is.undoDepth === was.undoDepth - 1 ? { sound: "card.back", gain: 4 } : null;
+}
+
+/** A hand of cards run over is not a rattle: a fingertip is heard again this long after the last, ms. */
+const TOUCHES = 60;
+let touchedAt = -Infinity;
+
+/** The player's own hand: a fingertip on a card or a control, a card picked up and put back, a control pressed, and one that will not go. */
+function handled(what: Touch, on: Touched): SoundAsk | null {
+  switch (what) {
+    case "over": {
+      const now = performance.now();
+      if (now - touchedAt < TOUCHES) return null;
+      touchedAt = now;
+      return { sound: "card.touch", ...(on.kind === "card" ? {} : { rate: 0.8, gain: -4 }) };
+    }
+    case "press":
+      // One pressed that is not in her hand is picked up to be looked at, or taken.
+      return { sound: on.kind === "card" ? "card.lift" : "ui.press" };
+    case "lift":
+      return { sound: "card.lift" };
+    case "back":
+      return { sound: "card.back" };
+    case "refused":
+      return { sound: "ui.no" };
+  }
 }
 
 /** What the first minute asks for, in its order: the sounds are drawn one after another from the first press on. */
-const FIRST: readonly SkateSound[] = ["page.turn", "ui.press", "board.push", "card.draw", "card.lift", "card.play", "line.note", "board.pop", "board.down", "board.roll", "card.back", "trick.flip", "trick.spin", "trick.grind", "trick.hands", "block.up", "card.slide", "foes.boots", "foe.comes.1", "foe.swing.1", "foe.comes.2", "foe.swing.2", "her.hurt.1", "her.block.1", "land.breath"];
-const sounds = { ...soundsFrom(PATCHES), ...OWN_SOUNDS };
+const FIRST: readonly SkateSound[] = ["page.turn", "ui.press", "card.touch", "board.push", "card.draw", "card.lift", "card.play", "line.note", "board.pop", "board.down", "board.roll", "card.back", "trick.flip", "trick.spin", "trick.grind", "trick.hands", "block.up", "card.slide", "foes.boots", "foe.comes.1", "foe.swing.1", "foe.comes.2", "foe.swing.2", "her.hurt.1", "her.block.1", "land.breath"];
+const drawn = soundsFrom(PATCHES);
+/** What her hand on the page makes is the interface's, which the shell draws before the first press; it stands so much lower as a bus. */
+const HAND = ["ui.press", "ui.no", "page.turn", "card.touch", "card.lift", "card.back"] as const satisfies readonly SkateSound[];
+const UNDER = 16;
+const sounds = { ...drawn, ...Object.fromEntries(HAND.map((id): [string, AudioSound] => [id, { ...drawn[id], bus: "ui", level: drawn[id].level + UNDER }])), ...OWN_SOUNDS };
 
 export const audio: GameAudio<Shape> = {
   sounds: { ...Object.fromEntries(FIRST.map((id) => [id, sounds[id]!])), ...sounds },
@@ -63,5 +88,7 @@ export const audio: GameAudio<Shape> = {
   mix: MIX,
   page: turned,
   over: overTurned,
-  model: handled,
+  model: changed,
+  touch: handled,
+  early: true,
 };

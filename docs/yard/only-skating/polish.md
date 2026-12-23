@@ -1,0 +1,285 @@
+# Only Skating: the polish
+
+How every moment of this game moves and sounds, and in which order it is built. Written from films of the moments a run meets most and from the page itself at 1728 by 934, on 23 December 2026, with the game's own sounds in it.
+
+Times are ms at Normal. Fast halves all of them and leaves no part out. Places are px on that page. The number behind a heading is how often it happens in one whole run. Nothing here is a new rule, card, button, word or painting.
+
+## Good already. Leave it, and measure the rest by it
+
+- Her tricks, each with its own voice. The line gone through again at a landing, the sum climbing with it. The light of a big one.
+- The foes' turn: each draws back, comes and strikes, one after the other. Block sounds hard.
+- The way into a fight: she rolls in, they step up, the cards are dealt.
+- LAND with its number and what it leaves the foe.
+- The title's living picture, and that it stands at once.
+- The painted scenes, the card pictures, the undercity on the map, "Drop in again" in one press.
+
+## The grammar
+
+She never stands still, and the army does. So what is hers rides, and what is theirs is heavy.
+
+1. **A moment is a trick: push, way, landing, roll-out.** What rides goes off fast and stops soft: `cubic-bezier(.15,.75,.3,1)`. What falls goes faster and faster, stops on one frame, `cubic-bezier(.5,0,.9,.4)`, and gives 3 px for 60. Nothing bounces twice. Nothing pops up, and nothing is gone without having gone somewhere.
+2. **Four moves, one for each kind of trick.**
+   - **Flip**: a thing shows its other side. 160, about its long axis, the new side from the middle on. Cards dealt, cards offered, an upgrade.
+   - **Spin**: a thing comes back or counts. One turn in 240, slower towards its end. Energy, coin.
+   - **Grind**: a thing goes along an edge. Even speed, wheels heard, a dead stop. The way over the map, a chip in the line's bar, a boss's name.
+   - **Grab**: the hand has it. Up in 80, back in 120. The pointer, a press, a card held.
+3. **Sides.** Hers comes from the left, theirs from the right. What is over goes off to the left, because she has ridden past it. Going back runs the other way.
+4. **A blow grows with what it does**, by one number, `forceOf` in `playback.ts`. Both are held at the contact, he as long as she.
+
+   | she lands | 6 | 19 | 60 | 113 | 400 |
+   |---|---|---|---|---|---|
+   | force | 0 | .22 | .52 | .68 | 1 |
+   | the stop | 75 | 147 | 197 | 214 | 250 |
+   | he bends back | 20° | 28° | 38° | 44° | 56° |
+   | felled, he is thrown, in his heights | 0 | .1 | .3 | .4 | .6 |
+   | the number | 44 | 70 | 104 | 122 | 160 |
+   | the picture jolts | 0 | 3 | 7 | 10 | 14 |
+   | `land.hit` | 1 | 1 | 3 | 3 | 4 |
+   | the music gives way, dB | 5 | 5 | 12 | 12 | 18 |
+
+   The stops are today's. After the stop he comes back up once, in 240. One who is felled does not come back up.
+5. **A row closes up and climbs.** 70 between two that come, each a step higher. 35 between two that go, each a step lower. A long count gathers speed, then a breath of 120, then the whole.
+6. **No stillness over 250 while he cannot act.** Two are meant: 300 after the last kill, 500 when she is down. What lasts longer than 300 ends on a press, and that press chooses nothing.
+7. **How loud**, in the levels of the game's `audio/patches.ts`: a landing -1 to -7, a blow into her -2 to -7, a body on the stones -5 to -10, their boots and swings -4 to -14, her tricks -11 to -14, a note of the line -15, coin -13 to -15, cards -12 to -20, a page -18, a press -22, the pointer -28. What is struck is louder than what moves, and what moves is louder than what is touched. The music stops with the last blow of a fight and as she falls, and comes back with the next page. The pointer speaks once in 60 at most, and never while a fight plays itself out.
+8. **Reduced motion**: nothing flies, turns or shakes. Numbers and light still tell all of it.
+
+## Before anything else
+
+1. **Take `yard-trunk` into this game's branch.** It merges clean, and the game builds and plays on it. It brings what half of this list stands on: pages that turn (`docs/yard/shell/turns.md`), a lost stretch of the bar that stands pale and then runs out, a card nothing took that flies home, a played card that starts where it was let go, sounds for the pointer and for a press (`GameAudio.touch`, `docs/yard/shell/sound.md`).
+2. **`client/pace.ts`**, made by *fight* in its first commit and read by both: GRAB 80, LET_GO 120, SHORT 120, FLIP 160, WAY 200, PAGE 220, SPIN 240, FALL 320, ROLL 380, KNOCK 60, ROW 70, AWAY 35, BREATH 120, QUIET 300, the two curves, and the same as style variables at the player's speed (`--grab`, `--way` and so on; 0 with motion off).
+3. **`client/ways.ts`**, a door in `beats.tsx`, also in *fight*'s first commit: what `day`, `encounterStarted`, `runEnded`, and coin, cards, parts and health outside a fight show comes from `waysBeats(cue, at)`, which is *ways*' file. A page stands until the replay's `cut`, so a `hold` with `press: "ends"` before the cut is all the time a page needs to show where something goes, and Fast and the press are in it already.
+
+## Who holds which file
+
+- **fight**: `beats.tsx`, `playback.ts`, `pace.ts`, `sum.tsx`, `fight.tsx`, `line.tsx`, `hand-face.tsx`, `spot-board.tsx`, `pops.tsx`, `fallen.tsx`, `table.tsx`, `art.tsx`, `crowd.tsx`, `chipper.tsx`, `spot-play.ts`, `guide.ts`, `slice.tsx`, `shape.tsx`, `phone/fight.tsx`, `phone/line.tsx`, `phone/card.tsx`; in `skin/`: `theatre.tsx`, `cast.ts`, `parties.ts`, `poses.ts`, `plays.ts`, `tricks.ts`, `landing.ts`, `flight.ts`, `receiver.ts`, `shrine.ts`, `teeming.ts`, `below/`. Of the shell `cinema/`, `stage/`, `ui/plate/`.
+- **ways**: `cover.tsx`, `skin.tsx`, `fonts/`, `ways.ts`, `index.tsx`, `bar.tsx`, `grid.tsx`, `views.tsx`, `pick.tsx`, `shop.tsx`, `closer.tsx`, `turn.tsx`, `end.tsx`, `intro.ts`, `phone/pages.tsx`, `phone/bar.tsx`; in `skin/`: `cover.tsx`, `site.tsx`, `map.ts`, `endings.ts`. Of the shell `app/`, `theme/` and the rest of `ui/`. The Stash, the offers and the Rest (`stash.tsx`, `offer.tsx`, `sellers.tsx`, `skin/hide.ts`) are being drawn again by others: their movement is added when they have landed.
+- **sound**: `heard.ts`, `audio.ts`, `sounds.ts`, and `audio/` beside `client/`. `heard.ts` lays every sound on the beat that shows it, so a picture that is moved takes its sound along.
+
+All of it is under `yard/games/only-skating/client`. A file that stands in no list belongs to whoever needs it first, and he tells the other. A test that holds an old number changes with it.
+
+## Fight
+
+**1. A foe is felled (55).**
+Now: the blow throws him flat, 160 later he is upright again with 0 health and his threat over his head, stands for 650 and fades standing.
+Shall be: he goes down with the blow. After the stop he goes over backwards, away from her, in 320, faster and faster, gives once, dust, and lies. A small blow drops him where he stands; a big one lifts his feet off the ground and throws him (table). His threat goes on the contact's frame. His plate goes when its bar has run out. He lies 700 and fades in 400 while the next deed is already running.
+How: in `ownBeats`, a `hit` that fells him (`fells`) and for which he has no end of his own (`endOf`) carries `{ beat: "defeat", how: "down" }` in the same cue. The later `defeated` stays: the shell lets one who lies fade. Three small general mends in the shell, each with a test. `cinema/stage.tsx`: a blow's power stays whole as long as the blow is held, and falls after it; with a force, the bend is .35 + .65 of it. `stage/director.ts`, `goDown`: in the moment of a blow it waits for that blow's pause and goes on from the lean he has. `stage/timeline.ts`: a defeat of one who already lies takes no time. If he goes over like a plank, let the `defeat` pose that `cast.ts` and `parties.ts` draw, and no stage asks for, come in over the same 320.
+Sound: `foe.falls` with his back on the stones, 320 after the stop.
+Why: the best thing she does is taken back 55 times a run.
+
+**2. The contact (75).**
+Now: he is bent for one frame and swings back at once, while she hangs in the air for the whole stop. 6 and 60 bend him alike.
+Shall be: both held for the stop. Then he comes back up once, in 240, slower towards the end. How far he bends is in the table. A blow that Block takes whole: 10°, no light, the ring of the guard.
+How: the first shell mend of 1.
+Why: the stop is what makes a blow a blow, and only half of it is there.
+
+**3. The count and its number (75).**
+Now: every trick has the same 280, the sum follows the last without a breath, stays behind beside the place she left, and a second number, in a serif with a hyphen, lies at his feet.
+Shall be: the first trick has 320, each next one 12 % less, none under 110, the whole 1500 at most. From three tricks on, 120 in which she hangs at the top and nothing moves or sounds. The sum slams on from 1.5 to 1 in 120. The wind after it is 220 + 280 × force. That is never more than 50 longer than today, and 100 shorter for five tricks. In the last 160 before the contact the sum flies with her, faster and faster, and on the contact's frame it is the number at his chest: same letters, same size, 1.25 to 1 in 90. It stands 350, rises 36 and is gone in 140. Block or health lost by her: the same number at her chest, 44, rose with an ink edge. No minus sign anywhere.
+How: `playback.ts` alone gives the times, `beats.tsx`, `sum.tsx` and `heard.ts` read them. The shell puts a figure's numbers on whatever bears `data-numbers-of` with its name: give each foe and her an empty mark at the chest, .62 of the height up, 24 away from the striker. `sum.tsx` takes 44 + 116 × force. `stage/fx/FxLayer.tsx` (fourth shell mend): the display face, the sizes from two style variables with today's as default, and the sign in an element of its own that a sheet can hide.
+Sound: the notes close up by themselves. `land.rise` begins after the breath.
+Why: the count and the hit are to be the best second of the game.
+
+**4. The last blow (22).**
+Now: the page is cut 900 after it, with her still in the air and him on his feet again.
+Shall be, from the contact: the music is gone. Everything runs at .6 of its speed until he lies, so the stop and the fall are longer and he falls alone. Hand, line and plates slide off by the bottom edge in 160. She comes down behind him and rolls to a stop. When he lies, 300 of quiet. Then the page turns, and he is still lying there. In all 1000 after a small one, 1250 after a big one, 500 and 625 at Fast. A press ends it.
+How: on the hit that fells the last one standing, `{ beat: "pace", rate: .6, press: "ends" }`; on the `encounterEnded` after it `pace` 1 and a `hold` of 300 that a press ends, then the `cut`.
+Sound: the landing, then only his body (`foe.last`) as he lies and her wheels. `fight.won` with the page, as now.
+Why: every fight ends here, and today it ends in the middle of a word.
+
+**5. The hand (400 pointed at, 200 played).**
+Now: under the pointer only the edge turns green, and after 230 a tip lies on the line. Dragged, the card is there twice, in the hand and in the air, and the whole stage turns grey-green with a dashed frame. Let go, it is back in the hand, and 100 later a copy sets off from there. The hand closes in one step.
+Shall be:
+- *Pointed at*: it grows from its foot to 1.18 in 80. Its top then just reaches the line's bar and covers nothing (tried on the page). The cards beside it move 14 aside, the next ones 7. Back in 120. The slot takes the pointer, never the card, so nothing flickers. A covered card's whole face rises from its own place in the same 80. The tip "Click it, then click the stage" is for the first fight of a run, until the first card is played. A card that cannot be played goes on saying why.
+- *Picked up by a click*: 14 higher, leaning 3°, its shadow under it.
+- *Dragged*: one card. Its slot stays empty. It leans into its speed, 8° at most, and is upright 120 after it stops. No wash and no dashes. What it can reach answers in 120: for a card without a foe her own light grows to 1.3 and the line shows an empty place at its end, edged in the card's kind; for a card with a foe the rings, as today. Let go over nothing it flies home in 180.
+- *Played*: it sets off on that frame from the pointer, or from where a click had raised it, and shrinks into the empty place in 200. She pops at 60, while it flies. The hand closes in 120.
+How: hide the slot's outer element, not the card, or the shell has nothing to copy. Lay the card's `card` beat on the play's first cue (`playBeats`): the shell knows where it was let go only while the drop is being taken. Give the slots, which are keyed by card, a transition on place and width. The empty place at the line's end bears `data-zone` of the line, so the flight ends in it.
+Sound: `card.over` (new), `card.lift`, `card.back`, `card.play` as it leaves.
+Files: `fight.tsx`, `hand-face.tsx`, `beats.tsx`, `line.tsx`, and the phone's.
+Why: nothing is done more often.
+
+**6. A trick goes on the line (200).**
+Now: 500 after the card is played, its chip, the points, the multiplier and every LAND change in one step.
+Shall be, from the play: at 200 the card is the chip, and knocks. The points roll up in 160. At 260 the multiplier slams from 1.35 to 1 in 120, if it changed, and its kind's pip fills. At 320 the LANDs take their new number, 1.15 to 1 in 120, the nearest first, 40 apart. One that would now fell its foe slams from 1.35 and keeps a thicker edge. Her trick goes on under it, and the next card can be played.
+Sound: `line.note` on the knock. Today it comes 100 too early.
+Files: `line.tsx`, `beats.tsx`, `fight.tsx`.
+Why: building the line is half the game, and today it happens after the fact.
+
+**7. A landing that goes on to the next (20).**
+Now: 840 and 780 from one foe to the next. She hangs in the air between them.
+Shall be: she goes on through the row, 200 from foe to foe. The first has his whole stop, each next one 40. What is left over is her number, smaller each time. Their falls overlap like a row of stones.
+How: the third shell mend of 1, and `pace` 1.7 from the second hit to the last.
+Sound: each `land.hit` a step higher.
+Why: it is the reward for a line too big for one man.
+
+**8. She goes down (1, at the end of a lost run).**
+Now: at 0 of 70 she goes on rolling on the spot, and a second later another page is there.
+Shall be, from the blow: a stop of 214 however small it was, the music gone. At 190 her back is on the stones. Her board rolls on without her, slower and slower, out of the picture by 900. The light goes in to her over 600. Hand, line and plates slide off in 160. She does not get up. The page comes at 1400, 700 at Fast, or on a press.
+How: `{ beat: "defeat", who: HERO, how: "down" }` on the hit that leaves her with nothing, with a move of her own in `skin/tricks.ts` beside `offTheBoard`: its first third, without its way back.
+Sound: `her.hurt.3` and `her.falls`, as they are. `run.lost` from 500 on, over the turn of the page.
+Why: it is the last thing seen of a lost run, and today it is missing.
+
+**9. A new turn (60).**
+Now: energy goes from 0 to 3 in one step.
+Shall be: at the turn's end the hand leaves for the discard, 35 apart, falling in pitch, while the first foe already draws back. When the last one is home the wheel turns once in 240 and its number goes up with each click, 70 apart. 60 later the first card. Each card turns face up on its way, 70 apart. A point lost to a wipe-out goes out alone.
+Files: `fight.tsx` (`Wheel`), `beats.tsx`.
+Sound: the clicks of `energy` are there. A dull one for the point lost.
+Why: getting everything back should feel like it.
+
+**10. The boss (3 come, 3 go).**
+Comes. Now: he rolls in while the hand is dealt, and nobody says who he is. Shall be: he rolls in, 330 to 1280, brakes with his nose 3° down, back in 160, the picture jolts 8, dust. On that frame his name, in letters of 96, grinds in across the lower sky from the right in 160, stands 900, goes in 120. Then the cards. A press ends it.
+Goes. Now: 113 on the Pay Wagon is the best picture of the game, then he stands whole again and fades. Shall be: he keeps the angle of the blow, still for 300. Then he sinks in two jolts, at 700 and 1100, and lies as a wreck while the light goes off him. The page turns at 1500. Two captions of the gods, which today stand for six seconds over an empty stage, become one line that a press ends, and the Bailiff crosses to her while it stands.
+How: his wreck is drawn (`pose` "defeat" in `cast.ts`, `parties.ts`, `receiver.ts`, `shrine.ts`, `teeming.ts`) and no stage asks for it: give each a move of that name, laid on the felling hit as `endOf` does for the undercity. `letGo` and `turned` get `press: "ends"`.
+Sound: `boss.rolls`, `boss.step` on the jolt. `boss.falls` with its two low knocks on the two jolts.
+Why: each act leads up to him.
+
+**11. Their blow into her (120).**
+Good, and three things to add. Her plate jolts 4 for 60. Coin a foe takes (20): three to six coins leave her at the contact and fly to him, 260, 40 apart, instead of a stamp at his plate (`lootOf`; the coins of `PayFlight` are there). On her: Grabbed, Roped, Whistled and Sanded come from the one who does it, 200, and land on her as the stamp.
+Files: `beats.tsx`, `spot-board.tsx`, `fight.tsx`.
+Why: one must see who did it.
+
+**12. RIDE ON (5 to 40, as he plays).**
+Now: nothing for the first 300, and then a blow against her Block from nobody.
+Shall be: on the press she pushes off, and the street runs under her for 300. The foe in front puts his boot forward, 120, and shoves her at 300: small, no light, her board jerks back 20. For each ride since she last landed the row stands 16 nearer, four times at most.
+How: an `attack` of the first foe on `closedIn`, instead of `hold(HOLD.ride)`. The nearer row in `table.tsx`, the figures only.
+Sound: `board.push` on the press. Today it comes 880 later.
+Why: the other half of the one choice this game has.
+
+**13. Low and wide foes (15).**
+Now: her board stops 120 above a crawler and to the left of it.
+Shall be: the end of her flight is the middle of his upper third, whatever his height and width; at a low one she comes down steeper.
+Files: `skin/landing.ts`, `table.tsx`.
+Why: a blow that does not touch is no blow.
+
+**14. Small.**
+- LAND's words (60): 40 of them lie on the foe as soon as the pointer rests there. After 900, beside him, or at once by the right button.
+- The chalk ring of a spot (10) lies over LAND. It goes behind, on the ground, and is gone when a landing begins.
+- An Ultimate (20): instead of a white star the four symbols of the kind light up on the bar one after another, 70 apart, on three rising notes and the blow, and her trail has that colour.
+- Block gained: the shield on her plate slams from 1.25 to 1 in 120. At a blow it counts down.
+
+## Ways
+
+**1. The letters (500).**
+Now: every number, button and title stands in whatever Arial and Georgia the machine has.
+Shall be: League Gothic for names, numbers and buttons, Source Serif 4 for what is told, Courier Prime where a typewriter wrote. They were chosen for this game and lie, cut to size, in `yard/packages/client/src/shared/ui/faces`: 54 kB for all, 6 for League Gothic, which comes with the first page. League Gothic is narrow, so what is set in it grows by a quarter: 24 for a plate's health, 26 for a card's name, 28 for a button. The rule on a card stays as it is, because League Gothic cannot be read at 16.
+How: `client/fonts/` and `loadFaces`, as Broadside's `theme.ts` does it. Then every page once at 1728 and on a phone: nothing cut, nothing under 15.
+Why: one evening's work, and it is on every page.
+
+**2. The title (1, but the first thing anybody sees).**
+Now: ONLY SKATING in one line of plain capitals, a sentence, four grey boxes. The still of her that stands first is half the size of the one who then moves, so for a moment there are two of her.
+Shall be: her name is sprayed on the page by the hand that sprayed the board over the Stash: verdigris, two lines, letters 164 and 184 high, 850 wide, turned by -3°, paint that ran down in three places. Tried on the page; it holds against the cathedral and leaves her the right half. As an SVG of 3 kB it is printed by the build with the rest of the page, so it stands at once.
+Under it the sentence in Source Serif italic, 25. Under that one bone plate, 340 by 74, letters 52: CONTINUE where there is a run, else NEW RUN. The others are bare bone letters of 28 in one row, 34 apart, PLAN A RUN too. All of it from x 100: the name from 66 to 520 down the page, the sentence at 548, the plate at 640, the row at 754.
+The still of her is drawn at the size and place of the living one and fades under her in 160.
+How: a sheet in `cover.tsx` over the shell's `Title`, whose `h1` stays for a screen reader. The strokes are at the end of this page. A blur of 3 for the soft edge; a fine noise takes out pores; a second blur of 15 through a coarse noise gives the mist.
+Sound: her wheels and tricks, quietly, once a press has let the page sound.
+Why: today the name is the only thing on the page that nobody drew.
+
+**3. NEW RUN and START (1).**
+Now: the left side is another in one step, with the name at 20 px, and four small buttons.
+Shall be: the name stays. It goes up to .5 of its size at the top left in 200 (`view-transition-name`). The old choices leave to the left in 120, the new ones ride in from the left in 160, 35 apart. REGULAR and HARD are bare letters of 40, the chosen one with a sprayed stroke under it that is drawn in 120. START is the bone plate, and it does not stand where NEW RUN was, so that a double press starts nothing. On START she pushes off, 120, and rides out of the picture to the right in 420, and the first picture comes from behind her.
+Files: `cover.tsx`, `skin/cover.tsx`, `index.tsx` (`turn`).
+Sound: `board.push`, then wheels that go.
+Why: the picture already rides on from one page to the other. The rest should.
+
+**4. Buttons (200).**
+Now: over, one line changes. Pressed and let go, nothing.
+Shall be, for all of them in one place: over, lighter and 1 px up in 80. Pressed, 2 px down and darker on that frame. Back in 120. One that cannot be pressed says why when it is pressed, and gives 3 px to each side, once, in 120.
+Files: the shell's `theme/css.ts`; the look by the game's sheet.
+Sound: `card.over` at half its loudness, `ui.press`, `ui.no`, through `GameAudio.touch`.
+Why: today one cannot tell whether a press was taken.
+
+**5. Over the map (27).**
+Now: a stop is pressed, and 35 later another page is there. Nobody has gone anywhere.
+Shall be: the stop's ring closes from 1.15 to 1 in 80, the other ways go to .4 of their light. She pushes off, 60, and grinds along the dotted way in 320, her line drawn solid behind her wheels, and stops dead in the ring, which knocks. Then the page opens out of that ring: a hole in the map that grows from there in 300. A press on the way there jumps.
+How: `waysBeats` gives the `day` of a journey a `hold` of 380 that a press ends. The map stands until the cut and knows both ends: where she is (`shown`) and where she is going (`obs`). The hole: a round mask on `::view-transition-old(root)` at `--turn-x`, `--turn-y`.
+Files: `grid.tsx`, `ways.ts`, `index.tsx`.
+Sound: `board.push`, `board.roll` as long as the way is, the ring's knock.
+Why: 27 times a run she could skate, and does not.
+
+**6. From page to page (70).**
+Shall be: forward, the page that goes slides 72 to the left and fades, the one that comes rides in from 40 to the right, both 220. Back (Leave, Back, a drawer shut) runs the other way in 160. The run bar stands still through all of it (`view-transition-name`). A drawer or a panel comes from the right, 160, and goes in 120. Into a lost run's page: 400 of dark.
+Files: `index.tsx` (`turn`), a sheet beside it.
+Sound: `page.turn` once, by the way it goes.
+Why: a plain fade is every game's. This one rides past.
+
+**7. The reward (22).**
+Now: everything stands there in one frame, on the cut, with the gong.
+Shall be, once the page is in: coins fly from "+16" to the purse in the bar, 40 apart, eight at most, and the purse counts with them: 300 for 16, 700 for 100. In the same time three cards slide in face down from the right, 160 each, 70 apart, and flip, 160 each, 70 apart. All of it is over at 700 at the latest. A press before that shows all of it at once and takes nothing.
+Files: `views.tsx`, `bar.tsx`, `ways.ts`.
+Sound: a tick for each coin, a step higher each. A slide for each card, a flick as it turns. `fight.won` under it.
+Why: what was won must be seen to come.
+
+**8. A card is chosen, or none (20).**
+Now: under the pointer the edge changes, and a tip repeats the name over it. Pressed, the card is gone, and the deck says 11 instead of 10.
+Shall be: under the pointer 1.06 in 80, the others at .75 of their light. No tip. Taken: the other two drop off the page, 160, 35 apart. This one lifts, 60, and flies to the deck's button in 240, down to 24 px. The button knocks and counts on that frame. The page turns while it knocks. Skip: all three drop.
+How: `waysBeats` gives `cardGained` a `hold` of 300 that a press ends; `useSince` and `designRect` are there for the flight (`PayFlight` in `spot-board.tsx` does the same for coin).
+Files: `views.tsx`, `pick.tsx`, `bar.tsx`, `ways.ts`.
+Sound: `card.taken` on the knock, `card.gone` as the others go.
+Why: it is the one thing a run is made of.
+
+**9. The bar counts by itself (150).**
+Purse, health and deck roll to a new number in 300, brass when it rises, rose when it falls, and their sign knocks as they stop. In a fight too. At the end of an act the bar shows the new health when the line that says so is on the page, not two pictures before.
+Files: `bar.tsx`, `ways.ts`.
+Why: whatever is gained or spent anywhere is answered in one place.
+
+**10. A part, a gift (10).**
+Shall be: a part flies from where it was offered to its place in the bar, 320, lands with a clink, and its ring glows for 400 (`PartHeld` has the ring). A god's gift: today the closer shuts and for 525 there is nothing. Shall be: it burns into its place in the bar in that time, in violet, and his Bailiff's outline steps up behind her.
+Files: `views.tsx`, `bar.tsx`, `ways.ts`.
+Sound: a clink. For the gift the voices that are there.
+Why: these are the things a run is remembered by.
+
+**11. A closer look (30).**
+Shall be: the thing itself rides from its shelf to the middle in 180 while the page behind it goes to .4 of its light. Back: 120. Bought: from the middle to the deck or the bar, as in 8 and 10, and the coins leave the purse at the same time.
+Files: `closer.tsx`.
+Sound: `card.slide` there, `card.back` back, `coin.spent`.
+Why: today it is a second page that covers the first.
+
+**12. The lost page (1).**
+Now: a trooper alone in a framed picture, or an empty street.
+Shall be: her fall goes on. She sits on the ground where the page before left her, he who beat her stands over her, her board rolls out to the right in the first 900. Drawn live by the title's own picture (`CoverPicture`) with him in it. "Drop in again" can be pressed from the first frame.
+Files: `end.tsx`, `skin/cover.tsx`.
+Sound: `run.lost` runs on from the fight.
+Why: it must show her.
+
+**13. The won page (0.2).** She skates the empty park, live, as on the title: her whole show, once round, wheels heard. Files: `end.tsx`, `skin/cover.tsx`. Why: it is what she wanted.
+
+**14. The intro's pictures (1).** Each comes 4 % closer over 6000 while it stands. A press goes on at once. Files: `intro.ts`, `ways.ts`; if the shell's intro cannot do it, `app/Intro.tsx`. Why: they are good and stand like slides.
+
+**15. The Rest and the Stash (12), when their new pages have landed.** Rest: she lies down, and the bar fills in 500 with her breath. Fix: the card flips once, 160, and is the better one. Double: a second slides out from under it, 160. Take one out: it drops. Then as in 8. Files: theirs, by agreement.
+
+**16. Small.** A stop's tip stands beside it, never over the stop above. Scuff's first hint stands clear of the first trooper's plate. Music comes back in 600 with each page.
+
+## Sounds that are missing, and where they fall
+
+- `card.over`: a fingertip on card, 40 long, -28. Pointer on a card in the hand, on an offered card; at half that on a button.
+- `ui.press` and `ui.no` are drawn: `GameAudio.touch` asks for them.
+- `foe.falls` with the body at 320 after the stop, `foe.last` as he lies (about 780 after the contact, 390 at Fast), `boss.falls` with its knocks at 700 and 1100, `run.lost` 500 after the blow.
+- `land.rise` after the breath. `line.note` on the chip's knock, 200 after the play.
+- A coin's tick that rises. The flick of a card turning over. The clink of a part. A dull click for a point of energy lost.
+- `board.roll` as long as the way over the map, and the ring's knock. `board.push` on RIDE ON's own press.
+- Three rising notes for an Ultimate.
+
+## Left out
+
+- Needs what is not there: music of a won fight, a crowd's voice, a gesture for every card that is no trick, new pictures for the lost page.
+- Taste: a heartbeat under a quarter of her health, foes that stay lying until the fight ends, a card's foil by its rarity, her shadow over the map.
+- In other hands: the look of the Stash, the offers and the Rest; words and legends; what a spot's trick or a boss's rule does; the guns' and the fire's own voices.
+- Already right: a list of what she did at the end of a run, the length of a trick, how fast a fight can be skipped.
+- Not judged: loudness by ear, dropped frames on his machine, the phone beyond its layout, Acts 3 and 4, the zine's end pictures. The same grammar holds there.
+
+## The strokes of the name
+
+Each letter in a box as high as 1: how wide it is, then the strokes of the can, a curve through the points. A letter is set at .72 of that width; the next begins .2 of the height further in ONLY, .165 in SKATING. ONLY is 164 high from (44, 58), a line of 29; SKATING 184 high from (40, 278), a line of 33; each letter up to 3 % higher or lower. In a box of 960 by 520 at (64, 52), colour `#7fd8b8`. The runs: (442, 226) 44 long, (148, 452) 26, (474, 462) 36, a line of 6.
+
+```
+O .74  an ellipse round (.37, .5), .36 by .5, 15 points, from -63 degrees, -27 degrees apart
+N .78  0,1 .02,0 | .02,0 .74,1 | .74,1 .77,-.03
+L .60  .01,-.02 0,.98 | 0,.98 .62,.95
+Y .76  0,0 .36,.5 | .78,-.04 .36,.5 .3,1.02
+S .70  .68,.13 .42,0 .1,.13 .11,.37 .42,.5 .69,.66 .63,.92 .32,1.01 0,.88
+K .70  0,-.02 .02,1 | .68,-.02 .05,.55 | .2,.43 .74,1.02
+A .74  0,1.01 .36,-.02 | .36,-.02 .75,1.01 | .12,.68 .62,.66
+T .70  -.05,.03 .74,-.01 | .34,.02 .35,1.01
+I .05  0,-.01 .02,1.01
+G .74  .69,.14 .4,0 .1,.2 .02,.55 .18,.92 .46,1.01 .71,.85 .72,.57 | .73,.57 .42,.58
+```
