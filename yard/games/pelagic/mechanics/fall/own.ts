@@ -6,7 +6,7 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, enemyByUid, enemyDef, enemyId, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
@@ -21,7 +21,7 @@ import { numberWord } from "./words.ts";
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
 /** What the rule counts, as the plate shows it: 5 of 7 food; 8 food where there is no end to it (`of` null). `each`: how much health one of them is, where they are of its health. */
-export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "damage" | "health to go"; readonly each?: number };
+export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "damage" | "health to go" | "health back" | "off each hit"; readonly each?: number };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -45,6 +45,8 @@ type Moments = {
   readonly swallowed: readonly [n: number, f: Follower];
   /** One of hers has sunk of what the hunter did, and all that set off is done. */
   readonly sank: readonly [f: Follower];
+  /** One of hers has sunk, whoever did it, and all that set off is done. */
+  readonly died: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
   /** The round is over. */
@@ -194,6 +196,34 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (a !== null && strikesIn(a)) tell(es, s, FALL_EV.finds, blotted(es, s) ? 0 : Math.min(own.at, s.fall), { who: { e: e.uid }, cause: ruleCause("own") });
     },
     ate: ({ s }, n) => void (s.flags[EATEN] = (s.flags[EATEN] ?? 0) + n),
+  },
+  feeds: {
+    count: ({ s }) => ({ n: s.flags[FED] ?? 0, of: null, what: "health back" }),
+    // How many it has eaten.
+    figure: ({ s, own }) => Math.ceil((s.flags[FED] ?? 0) / own.each),
+    died: ({ es, s, e, own }, f) => {
+      const n = Math.min(own.each, e.maxHp - e.hp);
+      if (n <= 0 || e.hp <= 0) return;
+      healEnemy(es, e.uid, n);
+      s.flags[FED] = (s.flags[FED] ?? 0) + n;
+      tell(es, s, FALL_EV.feeds, n, { who: { e: e.uid }, foe: { f: f.id }, cause: ruleCause("own") });
+    },
+  },
+  wards: {
+    count: ({ es, own }) => ({ n: own.each * standing(es, own.kin), of: null, what: "off each hit" }),
+    figure: ({ es, own }) => standing(es, own.kin),
+    takes: ({ es, own }, n) => Math.max(0, n - own.each * standing(es, own.kin)),
+  },
+  curls: {
+    count: ({ s, own }) => ({ n: Math.min(own.at, s.flags[COST] ?? 0), of: own.at, what: "damage" }),
+    now: ({ s, own }) => ((s.flags[COST] ?? 0) >= own.at ? "It is curled up." : null),
+    figure: ({ s, own }) => ((s.flags[COST] ?? 0) >= own.at ? 1 : 0),
+    takes: ({ s, own }, n) => ((s.flags[COST] ?? 0) >= own.at ? 0 : n),
+    hurt: ({ es, s, e, own }, lost) => {
+      const was = s.flags[COST] ?? 0;
+      s.flags[COST] = was + lost;
+      if (was < own.at && was + lost >= own.at) tell(es, s, FALL_EV.curls, was + lost, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
   },
   carries: {
     now: ({ es, s, own }) => (holdsOne(es, own.kin) ? null : `It has none, and picks up another as turn ${ownBack(es, s)!.turn} starts.`),
@@ -360,9 +390,15 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
+/** The flag that keeps how much health those of hers that sank have given the hunter back. */
+const FED = "own.fed";
+/** The flag that keeps how much health the turn has cost the hunter. */
+export const COST = "turn.cost";
+/** How many of that kin stand by it. */
+const standing = (es: EncSim, kin: string): number => es.enc.enemies.filter((e) => e.enemy === enemyId(idOf(kin)) && e.hp > 0).length;
 /** The flag that keeps the turn of hers which the hunter began with nothing to hold before it. */
 export const BARE = "own.bare";
-const holdsOne = (es: EncSim, kin: string): boolean => es.enc.enemies.some((e) => e.enemy === enemyId(idOf(kin)) && e.hp > 0);
+const holdsOne = (es: EncSim, kin: string): boolean => standing(es, kin) > 0;
 /** The flag that keeps how much toughness of hers the hunter holds, and one for each it swallowed: which it was, by its card, and its toughness. */
 export const HELD = "own.held";
 const INSIDE = "own.inside ";

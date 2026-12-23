@@ -439,6 +439,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return "the hunter is out of breath, and goes up for air";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
+    case FALL_EV.feeds:
+      return `${who} gets ${n} health back`;
+    case FALL_EV.curls:
+      return "the hunter curls up, and nothing more hurts it this turn";
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.sword:
