@@ -48,10 +48,10 @@ export class Strikes {
   }
   /** What stood in its way was not enough: the same blow goes on, to there in `lead` seconds. */
   goesOn(id: string, to: Spot, now: number, lead: number): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
-  /** Who will strike this turn or the next holds the weapon drawn back. The others put theirs away. */
+  /** Who will strike this turn or the next holds the weapon drawn back, and turns to where it means to strike. The others put theirs away. */
   ready(aims: readonly Aim[], dt: number): void {
-    for (const aim of aims) { const h = this.held.get(aim.id); if (h === undefined) this.held.set(aim.id, { aim, how: 0, back: 0 }); else h.aim = this.strikes(aim.id) ? { ...aim, bow: h.aim.bow } : aim; }
     const armed = new Set(aims.map((a) => a.id)), to = (from: number, goal: number, fast: number): number => from + (goal - from) * (1 - Math.exp(-dt * fast));
+    for (const aim of aims) { const h = this.held.get(aim.id); if (h === undefined) this.held.set(aim.id, { aim, how: 0, back: 0 }); else h.aim = { ...aim, to: { x: to(h.aim.to.x, aim.to.x, 6), y: to(h.aim.to.y, aim.to.y, 6) }, ...(this.strikes(aim.id) ? { bow: h.aim.bow } : {}) }; }
     for (const [id, h] of this.held) { const strikes = this.strikes(id); h.how = to(h.how, armed.has(id) || strikes ? 1 : 0, 5); h.back = to(h.back, armed.has(id) && !strikes ? 1 : 0, strikes ? 9 : 2.5); if (h.how < 0.01 && !armed.has(id)) this.held.delete(id); }
   }
   /** Whether this one is on its way, or on its way back. */

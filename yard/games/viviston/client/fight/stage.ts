@@ -746,7 +746,7 @@ export class Stage {
     }
     for (const g of this.givers.caught(this.now)) this.grows(g);
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
-    this.strikes.ready(this.armed(v), dt); this.astray = this.strikes.away(this.now, this.place, this.z);
+    this.strikes.ready(this.armed(v), this.o.calm ? Infinity : dt); this.astray = this.strikes.away(this.now, this.place, this.z);
     if (pace.ratio() !== this.dots) this.sharp();
     this.draw(v);
     pace.drew();
