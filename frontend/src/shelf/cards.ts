@@ -37,7 +37,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Polish: moved Energy flies, a search opens and closes', at: '2026-12-23T08:38:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'Polish: light falls on whose turn it is', at: '2026-12-23T07:11:00Z' } },
+    news: { said: 'Polish: one blow, and both sides feel it', at: '2026-12-23T08:29:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'Polish: points come home with the cats. New cats, too', at: '2026-12-23T08:30:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
