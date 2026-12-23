@@ -76,7 +76,7 @@ export const HOLD = {
   line: 300,
   /** The spot's trick, done: the thing on the stage moves, and what it pays goes where it goes (spot-board.tsx). */
   trick: 950,
-  /** A trick that ends the fight on its own picture (a new number cut by her name): the picture stays a second and a half after it is made. */
+  /** A trick that ends the fight: what it did stays in view a second and a half after it is done. */
   stays: 2450,
   /** The last man lifts her bag down, and he goes with it: until he has it (`GOES_WITH_IT`). */
   lifted: 1250,
@@ -692,13 +692,11 @@ function closesIn(cue: EventCue): boolean {
 /** How long his whole going takes with her bag in his hand, from the moment he lifts it down. */
 export const GOES_WITH_IT = 1700;
 
-/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. */
+/** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. The man with her bag has his way out still to go. */
 function trickHold(e: Mech, at: At): Beat {
-  const thing = (e.about?.own as SpotDone | undefined)?.thing;
-  const over = at.obs !== null && at.obs.screen.view !== "encounter";
-  if (over && thing === "wall") return { beat: "hold", ms: HOLD.stays, press: "ends" };
-  if (over && thing === "bag" && at.level !== "off") return { beat: "hold", ms: HOLD.lifted, press: "ends" };
-  return hold(HOLD.trick, at.level);
+  if (at.obs === null || at.obs.screen.view === "encounter") return hold(HOLD.trick, at.level);
+  const goes = (e.about?.own as SpotDone | undefined)?.thing === "bag" && at.level !== "off";
+  return { beat: "hold", ms: goes ? HOLD.lifted : HOLD.stays, press: "ends" };
 }
 
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
