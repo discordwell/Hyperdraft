@@ -106,7 +106,7 @@ const SCALES_SAID = {
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
   "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b|\ball Creeped Out lands\b/i,
+  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b|\ball Creeped Out lands\b|\bCreeped Out doubles\b/i,
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
@@ -162,7 +162,8 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-22: Selfie's better face
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 84 scalers (2026-12-23: Nightmare Fuel doubles
+ * Creeped Out; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
  * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
@@ -174,7 +175,7 @@ export const WAITING = {
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 83 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 84 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

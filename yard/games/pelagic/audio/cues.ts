@@ -130,6 +130,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
+  fed: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
   // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
@@ -138,12 +139,15 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   away: "hunt.away",
   ring: "hunt.ring",
   smells: "hunt.smells",
+  // What it finds it eats, and that is heard; finding too little it strikes, and that is.
+  finds: "silent",
   arms: "hunt.arms",
   // It stirs up mud and comes back with nothing.
   unfound: "hunt.mud",
   air: "hunt.air",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
+  bitten: "hurt",
   sword: "boss.sword",
   mouth: "boss.jaws",
   "light-out": "boss.dark",
