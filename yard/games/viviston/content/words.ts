@@ -13,7 +13,7 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
   unseen: "In the next fight they do nothing on the first turn",
   rested: "In the next fight we have one hand more on the first turn",
   wounded: `The next fight starts with a wound of ${RULES.wounded} already open`,
-  weak: "We know where the ship at the way out is thin: the first hand on it counts double",
+  weak: "We know where the ship at the way out is thin: the first hand on it has twice its grip",
 };
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
@@ -25,7 +25,7 @@ const KNOW_WORDS: Readonly<Record<Known, string>> = {
 
 const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${one} is` : `${n} ${more} are`);
 /** What is cut loose for it, once she is asked. */
-const goes = (n: number): string => `${n === 1 ? "one thing is" : `${n} things are`} cut loose, and we say what`;
+const goes = (n: number): string => `${n === 1 ? "one container or part is" : `${n} containers or parts are`} cut loose, and we say which`;
 /** How it comes out, when that is known; null while it hangs on a later press, or nobody asked. */
 const now = (came: Came | "then" | undefined): Came | null => (came === undefined || came === "then" ? null : came);
 

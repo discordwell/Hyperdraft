@@ -298,7 +298,7 @@ test("a Duellist that has had its one hand this turn says so, to a hand and to w
   const s = board({ hand: ["palm", "palm", "palm:9"], foes: [{ kind: "duellist" }, { kind: "boom", caught: true }], on: { a2: "f2" }, turn: 3 }), f = (x: object): Fight => x as unknown as Fight;
   expect(rules.refuses(f(s), "a1", "f1")).toBe(null);
   const met = f(step(K, s, "grab:a0:f1").state);
-  for (const who of ["a1", "f2"]) expect(rules.refuses(met, who, "f1")?.text).toBe("One hand a turn, and a hit counts. It has had its one.");
+  for (const who of ["a1", "f2"]) expect(rules.refuses(met, who, "f1")?.text).toBe("One hand a turn, whether it holds, throws or hits. It has had its one.");
 });
 
 test("once a hand has done something and another nothing, the end of the turn says what becomes of that one, and only once", () => {

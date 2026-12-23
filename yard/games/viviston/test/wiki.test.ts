@@ -254,14 +254,14 @@ describe("the wiki", () => {
 
   it("leads from a word only where it is the game's word, not where it is only spelled the same", () => {
     const to = (text: string) => leadsTo(text, undefined, true);
-    expect(to("It hits the next foe.")).toContain("t:next");
+    expect(to("It hits the next ship.")).toContain("t:next");
     for (const other of ["Caught through the next turn.", "Filled at the next draw.", "It stays so until the next."]) expect(to(other), other).not.toContain("t:next");
     expect(to("Grow one part further.")).toContain("t:further");
     expect(to("Of two as large, the one further left.")).not.toContain("t:further");
     expect(to("A wound gets smaller.")).toContain("t:number");
     for (const other of ["Can't be hurt while a smaller one stands.", "It makes its shots 2 larger."]) expect(to(other), other).not.toContain("t:number");
-    expect(to("The thing drifts.")).toContain("t:thing");
-    expect(to("First thing when the turn ends.")).not.toContain("t:thing");
+    expect(to("Throws a container, wreck or slug high.")).toContain("t:thing");
+    expect(to("A container breaks.")).not.toContain("t:thing");
   });
   it("finds a thing by its name first", () => {
     for (const e of ENTRIES.filter((x) => !x.later)) expect(lookUp(e.title.toUpperCase()).map((x) => x.title)[0], e.title).toBe(e.title);
@@ -623,6 +623,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const ship = end(board({ hand: ["palm:9"], foes: ["bumboat", { hull: 40, pull: 5 }, {}], on: { a0: "f2" } }));
     expect(press(ship, "throw:f2:f3").foes.find((f) => f.id === "f3")?.hull).toBeLessThan(100);
   },
+  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"); expect(s.foes.map((f) => f.max - f.hull)).toEqual([3, 3]); },
   cable: () => {
     const t = board({ hand: ["palm:1", "palm:9", "palm", "palm+metal"], foes: ["cable"], on: { a0: "f1", a1: "f1" }, things: [{ kind: "crate", in: "a2" }] });
     expect(hullOf(end(t))).toBe(hullOf(t) - 2);

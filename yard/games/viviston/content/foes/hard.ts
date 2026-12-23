@@ -114,9 +114,9 @@ const freeOn = (turn: number, n: { readonly free: number; readonly every: number
 /** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
   act: 2, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 13, free: 2, every: 2, graze: 3 },
-  text: "Fires once, and once more for everything we do in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Burns us for {graze} a turn, even caught.",
+  text: "Fires once, and once more for each act of ours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Burns us for {graze} a turn, even caught.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }, graze(n.graze)],
-  does: { ...GRAZES, queue: { text: "One more shot for everything we do after the first {n:word}. Letting go is free.", run: () => {} } },
+  does: { ...GRAZES, queue: { text: "One more shot for each act of ours after the first {n:word}. Letting go is free.", run: () => {} } },
   on: {
     // Where the others would go is settled as the turn begins, so that nothing is thrown while she acts.
     turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
@@ -165,7 +165,7 @@ export const lightsOutAtNine = foe({
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 13, big: 19, small: 11, more: 4, graze: 3 },
-  text: "Caught or not, it burns us for {graze} a turn, and every second turn passes over everything: every hand lets go, and our containers go back. Each hand that did makes its next shot {more:hits} larger.",
+  text: "Caught or not, it burns us for {graze} a turn, and every second turn passes over us: every hand lets go, and our containers go back. Each hand that did makes its next shot {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }, graze(n.graze)];
@@ -174,7 +174,7 @@ export const wipeYourFeet = foe({
   does: {
     ...GRAZES,
     tidy: {
-      text: "Passes over everything.",
+      text: "Passes over us.",
       run: (c, f) => {
         c.memo(f, "opened", c.s.arms.filter((a) => a.on !== null).length);
         const crates = c.s.things.filter((x) => x.kind === "crate" && x.home === null);
@@ -188,7 +188,7 @@ export const wipeYourFeet = foe({
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
   act: 3, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 11, big: 17, small: 9, rules: 3, graze: 3 },
-  text: "Caught or not, it burns us for {graze} a turn and forbids one thing, in this order: throwing, taking hold of it, squeezing it.",
+  text: "Caught or not, it burns us for {graze} a turn and forbids one act, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     const notice: Act = { t: turn % n.rules === 1 ? "noThrowing" : turn % n.rules === 2 ? "noHolding" : "noSqueezing", always: true };

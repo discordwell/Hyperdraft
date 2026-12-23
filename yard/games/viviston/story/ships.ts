@@ -224,7 +224,7 @@ export const HARD = {
   },
   thankYouForWaiting: {
     name: "Patience", act: 2, prisoner: "sixtieth",
-    looks: "A wall with a row of deep pores. Everything we do lights one.",
+    looks: "A wall with a row of deep pores. Each act of ours lights one.",
     does: "It fires once. We can do two things a turn, and then it fires again for each one more. The longer it goes on, the fewer we get.",
     asks: "What gets worse if you hurry?",
     parts: ["oneWithButtons", "letterbox", "sorryGun"],

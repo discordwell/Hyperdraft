@@ -37,12 +37,6 @@ function hidden(before: State, after: State): State {
   const drawn = new Set(before.deck.map((c) => c.id)), blind = new Set(before.foes.filter((x) => x.acts.some((a) => a.rib === null)).map((x) => x.id));
   return { ...after, arms: after.arms.filter((a) => !drawn.has(a.id)), foes: after.foes.map((x) => (blind.has(x.id) ? { ...x, acts: x.acts.map((a) => (a.rib === undefined ? a : { ...a, rib: null })) } : x)) };
 }
-const faces = ({ card, way }: Arm): readonly string[] => {
-  if (way !== "both") return [tongue.card(card, way).text];
-  // Grown both ways it still says once what it said before it grew.
-  const one = tongue.card(card, "own").text, said = new Set(one.split(/(?<=[.!?])\s+/));
-  return [one, tongue.card(card, "metal").text.split(/(?<=[.!?])\s+/).filter((q) => !said.has(q)).join(" ")].filter((q) => q !== "");
-};
 
 /** Whether some ship keeps every hand off this one, and every throw. A plain hand asks: what a hand has of its own is said by that hand. */
 function barred(s: State, id: string): { readonly grab: boolean; readonly hit: boolean } {
@@ -73,7 +67,7 @@ function flings(f: Fight, id: string): boolean {
 const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
 /** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
-const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, and a hit counts. It has had its one.", cable: "Only hands haul it in." };
+const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whether it holds, throws or hits. It has had its one.", cable: "Only hands haul it in." };
 function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = may(f).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
@@ -274,7 +268,7 @@ export const rules: Rules = {
     });
     return said.length === 0 ? null : said.join(" ");
   },
-  words: (_f, a) => faces(a as unknown as Arm).join(" "),
+  words: (_f, a) => { const { card, way } = a as unknown as Arm; return tongue.card(card, way).text; },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {
