@@ -79,7 +79,6 @@ const SHEET = [
   "@keyframes pelagic-nears{54%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
   "@keyframes pelagic-she-goes{0%,12%,24%,36%{animation-timing-function:linear}12%{translate:var(--her-1x) var(--her-1y)}24%{translate:var(--her-2x) var(--her-2y)}36%{translate:var(--her-3x) var(--her-3y)}48%,to{translate:var(--her-dx) var(--her-dy)}}",
   "@keyframes pelagic-she-dives{25%{transform:rotate(var(--her-turn)) scale(1.18,.82)}48%{transform:rotate(var(--her-turn)) scale(.86,1.08);opacity:1}66%,to{transform:rotate(var(--her-turn)) scale(1.5);opacity:0}}",
-  each("into", " [data-her]", `view-transition-name:${HER}`),
   each("into", OLD, "transform-origin:var(--turn-x) var(--turn-y);animation:pelagic-nears var(--turn-ms) cubic-bezier(.5,.1,.7,.6) both"),
   each("into", `::view-transition-group(${HER})`, "animation:pelagic-she-goes var(--turn-ms) cubic-bezier(.3,.1,.3,1) both"),
   each("into", `::view-transition-old(${HER})`, "animation:pelagic-she-dives var(--turn-ms) cubic-bezier(.3,.2,.5,1) both"),
@@ -166,7 +165,11 @@ export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (fro
   if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");
-    if (her !== null) aimed(her);
+    if (her !== null) {
+      aimed(her);
+      // Named here and not by the sheet: the root has the names of both ends only after the browser has its picture of the page that goes.
+      (her as HTMLElement).style.setProperty("view-transition-name", HER);
+    }
   }
   say(to !== "run" ? null : { how: move === "down" ? "whole" : "back" });
   if (typeof document !== "undefined" && document.getElementById(SHEET_ID) === null) {
