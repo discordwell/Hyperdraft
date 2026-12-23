@@ -136,6 +136,7 @@ export function page(o: PageOf): string {
     "",
     "- Lock: nothing is lost after the third turn, however long the fight. At once: the fight is won in a turn or two. For ever: health or damage comes back or grows without end.",
     "- Each pair is played in the starting deck and in decks that runs of the build's quick player come to hold, at bosses and hard fights with one foe, both things in the first hand. For a lock a foe is given four times its health, or as much as the deck cannot take in fourteen turns, so an ordinary pair is beaten first.",
+    "- What the first round can miss: every pair had one fight of up to eight turns, in the starting deck, in Act 1, and about a third of them went on. A pair that does nothing in a starting deck, or had bad luck in that one shuffle, is not here.",
     "- The players look one turn ahead. A pair that needs three turns of building before it does anything, or a third thing beside it, is not seen.",
     "- Not tried: cards made better, fights with several foes that are not a boss's or an act's only hard ones, and what is owned outside the deck and the relics.",
   ].join("\n")}\n`;
