@@ -85,7 +85,7 @@ from src.engine.types import Event, EventType, ZoneType
 
 CURSOR = "_mtg_port"
 MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
-MAX_TRIED = 4 * MAX_LISTED  # the most blocks or selections looked at for that list, those the rules refuse included
+MAX_TRIED = 2 * MAX_LISTED  # the most blocks or selections looked at for that list, those the rules refuse included
 # How often a listing met MAX_LISTED, by what was listed: a measure for the ladder's runs (the
 # process's own count, not game state).
 CAPPED: collections.Counter = collections.Counter()

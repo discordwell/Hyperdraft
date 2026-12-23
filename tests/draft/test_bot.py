@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 
+from src.ai.draft.bot import SWAPS
 from src.ai.draft.player import Player
 from src.engine import draft_core as D
 from tests.draft.scene import Scene
@@ -60,3 +61,21 @@ def test_hard_stays_home_when_its_attack_leaves_it_dead():
         s.g.obj[i].tapped = s.g.obj[i].ctl == 1
     _turn(s)
     assert not s.g.obj[s.id("Glorybringer")].tapped
+
+
+def test_a_handful_of_ninjas_takes_a_fixed_number_of_positions(monkeypatch):
+    """After each swap the next ninja may come, and the one sent home too: with five of them and fourteen lands one move
+    took half a million copies of the game, forty seconds in which every other match on the server stood still."""
+    s = Scene(hand=("Ninja of the Deep Hours", "Prosperous Thief", "Moon-Circuit Hacker", "Moonsnare Specialist", "Mist-Syndicate Naga"),
+              mine=("Faerie Seer", "Goblin", "Goblin+1", "Goblin+2", "Soldier", "Soldier+1", "Soldier+2", "Thopter"),
+              theirs=("Penumbra Spider",), colours="UB", lands=14, their_life=30)
+    copies, clone = [0], D.clone
+
+    def counted(g: D.Game) -> D.Game:
+        copies[0] += 1
+        return clone(g)
+    monkeypatch.setattr(D, "clone", counted)
+    bot = Player(0, "regular", random.Random(3))
+    bot.clock = lambda: 0.0         # nothing but the count holds it
+    assert bot.move(s.g) in D.moves(s.g)
+    assert copies[0] < 3 * SWAPS
