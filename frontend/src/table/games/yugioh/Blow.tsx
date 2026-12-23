@@ -151,7 +151,7 @@ export function Sky() {
   const court = useCourt(), { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: Side } | null;
   const [now, setNow] = useState<{ kind: Weather; key: string; by: Side; ms: number; spots: { x: number; y: number }[] } | null>(null);
   /** Where the three points go into the floor: before the monsters they hold. */
-  const swordsAt = (side: Side) => [-1, 0, 1].map((i) => ({ x: court.W / 2 + i * court.W * 0.2, y: court.project(0, 0, court.monster(side, 0, [], 'atk', 0).z)[1] + 104 * court.s }));
+  const swordsAt = (side: Side) => [-1, 0, 1].map((i) => ({ x: court.W / 2 + i * court.W * (court.phone ? 0.31 : 0.2), y: court.project(0, 0, court.monster(side, 0, [], 'atk', 0).z)[1] + 104 * court.s }));
   const water = court.project(0, 0, -14)[1], middle = { x: court.W / 2, y: water };
   const own = useRef<HTMLDivElement>(null), kind = beat?.what === 'works' && beat.card ? weatherOf(board.cards[beat.card]?.name) : null, key = kind ? `${table.coming?.n}.${table.beats.length}` : null;
   useEffect(() => {

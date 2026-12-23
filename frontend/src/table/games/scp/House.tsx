@@ -14,16 +14,18 @@ import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { Share, Suspects, Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS, spanOf } from './words';
+import { laidWidth } from './ahead';
 import { breaksIn, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
 /** The canvas behind the board that light is put on. */
 /** `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`; `Glow` takes it away). */
-export function Light({ make, lit, s, on, awaited }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; awaited?: boolean }) {
+export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; awaited?: boolean; ready?: (glow: Glow | null) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), key = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
-    own.load().catch(() => canvas.current?.removeAttribute('data-arriving')); // the page's own colours stay
+    own.load().then(() => glow.current === own && ready?.(own), () => canvas.current?.removeAttribute('data-arriving')); // the page's own colours stay
     return () => {
+      ready?.(null);
       own.stop();
       glow.current = null;
     };
@@ -116,7 +118,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
       >
         {office ? <Office who={who} /> : id !== null && (
           <Thing id={id} className="scp-laid" label={sees ? card.name : `What lies in cell ${place}`} data-monster={monster ? '' : undefined}>
-            {sees && <Painting art={card.art} width={s.phone ? 240 : 270} focus={focusOf(card)} />}
+            {sees && <Painting art={card.art} width={laidWidth()} focus={focusOf(card)} />}
             {sees && <span className="scp-laid-name">{card.name}</span>}
             {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
           </Thing>

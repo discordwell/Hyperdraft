@@ -243,19 +243,22 @@ const voices: Record<string, Voice> = {
     horn(s, 0, 0.26, ['D4', 'F#4', 'A4'], 0.8);
     horn(s, 0.42, 0.62, ['D4', 'F#4', 'A4', 'C5']);
   }), 1),
-  win: v(3200, -3, (s) => s.hall(1.6, 1900, -12, () => {
-    horn(s, 0, 0.2, ['D4', 'A4']);
-    horn(s, 0.3, 0.2, ['D4', 'G4', 'B4']);
-    horn(s, 0.6, 1, ['D4', 'F#4', 'A4', 'D5'], 1.2);
-    for (const [i, name] of (['D6', 'F#6', 'A6', 'D7'] as const).entries()) glass(s, 0.62 + i * 0.07, note(name), 0.8, 0.35);
-    thud(s, 0.6, 104, 0.3, 0.7);
+  // The last page, to its picture: the blinds run (each says `pane`) until 0.35 s, then the guard's green disc is up.
+  win: v(2700, -4.5, (s) => s.hall(0.9, 1900, -12, () => { // a short one and a long one, and the wheels take the joints of the rail
+    china(s, 0, 0.32, 0.3);
+    horn(s, 0.3, 0.12, ['D4', 'A4']);
+    horn(s, 0.55, 0.85, ['D4', 'F#4', 'A4', 'D5'], 1.2);
+    for (const [i, name] of (['D6', 'F#6', 'A6'] as const).entries()) glass(s, 0.57 + i * 0.07, note(name), 0.7, 0.32);
+    thud(s, 0.55, 104, 0.26, 0.6);
+    for (const [i, at] of [1.2, 1.32, 1.72, 1.83].entries()) struck(s, { at, f: i % 2 ? 330 : 294, ring: 0.09, peak: 0.34 - i * 0.05, modes: MODES.steel, dull: 1.3 });
   }), 1),
-  loss: v(3200, -5, (s) => s.hall(1.6, 900, -10, () => { // it comes to a stand
-    thud(s, 0, 90, 0.4, 0.8);
-    horn(s, 0.05, 0.5, ['D4', 'F4', 'A3'], 0.7);
-    horn(s, 0.75, 0.9, ['C4', 'E4', 'G3'], 0.6);
-    steam(s, 1.2, 1.4, 0.9);
-    creak(s, 0.9, 0.5, 130, 0.3);
+  loss: v(2700, -6, (s) => s.hall(0.9, 900, -10, () => { // it comes to a stand
+    slats(s, 0, 0.34, 7, 0.45);
+    thud(s, 0.38, 90, 0.36, 0.8);
+    china(s, 0.4, 0.3, 0.35);
+    horn(s, 0.42, 0.75, ['D4', 'F4', 'A3'], 0.7);
+    steam(s, 0.95, 1.3, 0.75);
+    creak(s, 0.8, 0.45, 130, 0.28);
   }), 1),
 };
 
