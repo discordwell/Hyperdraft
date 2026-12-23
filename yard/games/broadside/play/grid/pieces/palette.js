@@ -12,6 +12,7 @@ export const INK = {
   craft: '#3a78a8', escort: '#2c5d86', ordnance: '#6d7682', order: '#74589e', // her cards, by their trade: what flies is blue, light or deep; what is loaded is steel; what is ordered is violet. None is his red, none is orange
   bay: '#4d4c49', himBay: '#4a3230', himWay: '#6b4742', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay, of one of his, of a lit way on his deck, and the lamps round it; an engine that burns, a shot
   hersShot: '#cfeaff', foeShot: '#ff8d79', // what they fire: the color of the side it comes from
+  coal: '#332e30', coalToo: '#1f1c20', track: '#1c2029', // the dark mass of act 3: its two lit steps, and the dust it has caught
   ice: '#93b2c6', rock: '#a39480', // rubble, and what drifts far off
 }
 /** how much of its color a face keeps: in a shadow, where it does not look up, where it looks at the sun, and where it slopes away from it; and where the sun stands, for the eye: right, up, near */
