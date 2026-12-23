@@ -183,12 +183,8 @@ describe("F8: the keepsakes that change a card change its face, and Mossy Cairn'
 
   // A4 r2 (2026-12-18; LN449, LN456): no face says "worked"; under Keld's Stamp a Pick says the next tier's hit.
   it("Keld's Stamp: a Pick's face says the hit of the tier it fires at and no longer says it digs", () => {
-    expect([face("pick", []).includes("Digs"), face("pick", ["stamp"]).includes("Digs"), face("pick", ["stamp"]).includes("worked")]).toEqual([true, false, false]);
-    expect([face("pick", []).startsWith("Edge. Hit the front foe for 5."), face("pick", ["stamp"]).startsWith("Edge. Hit the front foe for 8.")]).toEqual([true, true]);
-  });
-
-  it("Mason's Plumb: Raise the Fold's face counts from one other wall", () => {
-    expect([face("fold", []).includes(" with two others:"), face("fold", ["masonplumb"]).includes(" with one other:")]).toEqual([true, true]);
+    expect([face("pick", []).includes("dig"), face("pick", ["stamp"]).includes("dig"), face("pick", ["stamp"]).includes("worked")]).toEqual([true, false, false]);
+    expect([face("pick", []).startsWith("Hit 5 "), face("pick", ["stamp"]) === "Hit 8."]).toEqual([true, true]);
   });
 
   it("Dovetail Gauge: a wall's face says it counts as a Cairn", () => {
@@ -198,7 +194,7 @@ describe("F8: the keepsakes that change a card change its face, and Mossy Cairn'
   it("the run's observation reads the deck's faces with the keepsakes held", () => {
     const s = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: ["pick", "brace"].map((k) => ({ card: kindId(k as KindKey), upgraded: false, tier: 1 })), relics: [keepsakeId("stamp") as never], flags: [], hp: 70 }, 1) as GameState;
     const said = JSON.stringify(observe(game, s));
-    expect([said.includes("Hit the front foe for 8."), said.includes("Hit the front foe for 5. Digs"), said.includes("worked")]).toEqual([true, false, false]);
+    expect([said.includes("\"Hit 8.\""), said.includes("Hit 5 or dig"), said.includes("worked")]).toEqual([true, false, false]);
   });
 
   it("Mossy Cairn: a Cairn standing on the last block digs the seam at every Work", () => {

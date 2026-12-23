@@ -12,11 +12,11 @@ const FRAME_MS = 100;
 const stages = new Set<() => void>();
 
 /**
- * Paints a canvas that is painted once, and again each time the browser gives it back empty: a phone takes a canvas's
+ * Paints a canvas that is drawn once, and again each time the browser gives it back empty: a phone takes a canvas's
  * picture away as well while another app is in front (`contextlost`, `contextrestored`). `paint` finds the pen as new
  * each time, its transform too, and paints the whole of it. A stage may have drawn itself from the empty canvas by then, so it is drawn again.
  * Regression (filmed 2026-12-23): a page's lockers went white and then stayed away. Returns what ends it, for a canvas that
- * is painted from something else next; one that is let go needs none.
+ * is drawn from something else next; one that is let go needs none.
  */
 export function keepPainted(canvas: HTMLCanvasElement, paint: (pen: CanvasRenderingContext2D) => void): () => void {
   const pen = canvas.getContext("2d");
@@ -37,7 +37,7 @@ export type Graphics = {
   stop(): void;
 };
 
-/** `back`: they came back, and the canvas is blank until it is drawn again; or what the stage is drawn from has been painted again (`keepPainted`). */
+/** `back`: they came back, and the canvas is blank until it is drawn again; or what the stage is drawn from has been drawn again (`keepPainted`). */
 export function graphicsOf(canvas: Pick<HTMLCanvasElement, "addEventListener" | "removeEventListener">, clock: Pick<Clock, "now">, back: () => void): Graphics {
   let away = -1;
   let seen = clock.now();

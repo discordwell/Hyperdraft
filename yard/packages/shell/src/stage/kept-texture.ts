@@ -1,6 +1,6 @@
 import { Texture } from "pixi.js";
 
-/** A canvas that is kept painted (graphics.ts `keepPainted`) as a texture, which takes its picture over again each time it is painted anew. */
+/** A canvas that is kept drawn (graphics.ts `keepPainted`) as a texture, which takes its picture over again each time it is drawn anew. */
 export function textureOf(canvas: HTMLCanvasElement): Texture {
   const texture = Texture.from(canvas);
   const { source } = texture;
