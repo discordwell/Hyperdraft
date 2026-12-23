@@ -15,13 +15,15 @@ const TAIL = 260;
 /** How much quicker than usual the blows of a turn may follow each other, at most. */
 const BRISK = 0.72;
 /** A scratch is short: there is one for every ship, every turn. */
-const takes = (e: Ev): number => (e.t === "act" && e.act === "graze" ? 80 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
+const ofItself = (e: Ev): number => (e.t === "act" && e.act === "graze" ? 80 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
 /** What happens where nothing has to be watched: it is there at once. */
 const QUIET = new Set(["grab", "put", "letgo", "draw", "gone"]);
 
 type Beat = { readonly at: number; readonly e: Ev };
 export function beats(events: readonly Ev[]): { readonly list: readonly Beat[]; readonly ms: number } {
-  if (events.every((e) => QUIET.has(e.t) || TAKES[e.t] === undefined)) return { list: [], ms: 0 };
+  // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
+  const given = new Set(gifts(events).map((g) => g.grows)), takes = (e: Ev): number => (given.has(e) ? 0 : ofItself(e));
+  if (events.every((e) => QUIET.has(e.t) || TAKES[e.t] === undefined || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it.
   const own = (e: Ev): number => (e.t === "won" ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));
   // The first blow needs its time to come in, and what follows makes good most of that: a turn is hardly longer for it.
@@ -101,7 +103,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
       const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7); s.breaks(id, e.wreck ?? null);
       v.foes = v.foes.filter((f) => f.id !== id);
       if (e.wreck !== undefined && e.wreck !== null) {
-        if (thingOf(v, e.wreck) === undefined) v.things.push(aThing(e.wreck, "wreck", n || (thingOf(next, e.wreck)?.n ?? 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
+        if (thingOf(v, e.wreck) === undefined) v.things.push(aThing(e.wreck, "wreck", n || (thingOf(next, e.wreck)?.n ?? 0) - later.reduce((m, q) => m + (q.e.t === "grow" && q.e.id === e.wreck ? (q.e.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
         stands(p, e.wreck);
       }
       let first = true;
@@ -117,7 +119,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
       break;
     }
     case "drink": case "heal": v.blood = Math.min(v.max, v.blood + n); break;
-    case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) foe.hull += n; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
+    case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) foe.hull += n; if (s.owes(id)) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
     case "change": if (thing !== undefined) { thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
@@ -155,7 +157,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;
     case "slip": setHand(v, e.arm, { limp: true }); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); break;
-    case "person": for (const g of gifts([e, ...later.slice(0, 1).map((b) => b.e)])) s.gives(g.who, g.thing); break;
+    case "person": for (const g of gifts([e, ...later.slice(0, 2).map((b) => b.e)]).slice(0, 1)) s.gives(g); break;
     case "give": { const a = v.arms.find((q) => q.id === e.arm); if (a !== undefined && e.to != null && !holds(a, e.to)) setHand(v, a.id, { on: e.to }); break; }
     case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; break;
     case "stow": if (thing !== undefined) { thing.home = ribAt; thing.rib = null; thing.left = null; } break;

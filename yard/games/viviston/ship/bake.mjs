@@ -3,6 +3,8 @@
 //   node bake.mjs palm hullIron      only these
 // They go to ../art/part/<card>.webp (and <card>-own.webp, <card>-metal.webp for the two ways of growing further), ../art/arm/<kind>.webp; and
 // ../art/ship/start.webp is all of her as she sets out, with nothing behind her (`node bake.mjs start`).
+//   node bake.mjs organ <folder> [ids]   what she took off their ships, each by itself on nothing with the flesh that holds it, as <folder>/organ/<card>.png:
+//                                        `node client/art/bring.mjs <folder> organ` puts them where the paintings of parts are
 // CHROME names the browser, PAGES how many pages work at once. Needs no graphics card.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -13,7 +15,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), art = resolve(here, '../art'), store = resolve(here, '../../../node_modules/.pnpm');
-const W = 640, H = 520, MOST = 40 * 1024, only = process.argv.slice(2);
+const W = 640, H = 520, MOST = 40 * 1024, organs = process.argv[2] === 'organ' ? process.argv[3] : null, only = process.argv.slice(organs === null ? 2 : 4);
 const kit = readdirSync(store).filter((d) => d.startsWith('playwright-core@')).sort().at(-1);
 const { chromium } = createRequire(join(store, kit, 'node_modules/playwright-core/package.json'))('playwright-core');
 
@@ -29,18 +31,24 @@ const open = async () => {
   await page.goto(`http://127.0.0.1:${server.address().port}/bench.html?still&bare&n=0`); await page.evaluate(() => window.ready);
   return page;
 };
-const first = await open(), names = await first.evaluate(() => ({ things: Object.keys(window.THINGS), arms: window.ARMS_OF_HER }));
-const jobs = [
+const first = await open(), names = await first.evaluate(() => ({ things: Object.keys(window.THINGS), taken: Object.keys(window.THINGS).filter((id) => window.THINGS[id].metal), arms: window.ARMS_OF_HER }));
+/** Turned a little towards the eye, what is long and thin: from straight beside it, it would be a line. */
+const TURN = { longNose: 0.8, looseOne: 0.55, goodSilver: 0.25, somebodysAnchor: 0.15, bigLoudOne: -0.5, hatStand: -0.4 };
+const jobs = organs !== null ? names.taken.map((id) => ['organ', id, '']).filter(([, id]) => only.length === 0 || only.includes(id)) : [
   ...names.things.flatMap((id) => [['part', id, ''], ['part', id, 'own'], ['part', id, 'metal']]),
   ...names.arms.map((id) => ['arm', id, '']),
   ['ship', 'start', ''],
 ].filter(([, id]) => only.length === 0 || only.includes(id));
-for (const d of ['part', 'arm', 'ship']) mkdirSync(join(art, d), { recursive: true });
+if (organs !== null) mkdirSync(join(organs, 'organ'), { recursive: true }); else for (const d of ['part', 'arm', 'ship']) mkdirSync(join(art, d), { recursive: true });
 
 let bytes = 0, done = 0, heavy = 0;
 const work = async (page) => {
   for (let j = jobs.shift(); j; j = jobs.shift()) {
     const [where, id, way] = j;
+    if (where === 'organ') {
+      const data = await page.evaluate(([id, turn]) => window.ship.still([{ id: 'one', what: id, kind: 'gland', size: 1.6, at: 0.47 }], { from: 'close', part: 'one', bare: true, alone: true, zoom: 0.84, turn }, 1800, 1560), [id, TURN[id] ?? 0]);
+      writeFileSync(join(organs, 'organ', `${id}.png`), Buffer.from(data.slice(data.indexOf(',') + 1), 'base64')); done++; continue;
+    }
     const data = await page.evaluate(async ([where, id, way, W, H, MOST]) => {
       if (where === 'ship') {
         const image = new Image(); image.src = await window.ship.still(window.start, { from: 'side' }, 2800, 1040); await image.decode();

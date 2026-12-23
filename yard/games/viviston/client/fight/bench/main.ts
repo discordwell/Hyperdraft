@@ -54,7 +54,7 @@ function cut(hands: number): { readonly parts: number; readonly short: readonly 
     parts++;
     const name = rules.name({ card, way } as unknown as Hand);
     if (!(small ? named(g, name, room.name, NAMES_PHONE, 1) : named(g, name, room.name, NAMES, z)).fits) wider.add(name);
-    if (shown !== text) (shown === "…" ? none : short).push(`${card} ${way}: ${shown}`);
+    if (it.more) (it.lines.length === 0 ? none : short).push(`${card} ${way}: ${shown}`);
   }
   return { parts, short, none, wider: [...wider] };
 }

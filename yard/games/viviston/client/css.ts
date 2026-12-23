@@ -25,7 +25,7 @@ export const CSS = `
 [data-place="dark"] .hf-sky { filter: brightness(.7); }
 /* The two of her stand on clear night at the end, whatever lies behind them. */
 :is([data-place="end"], [data-place="arrived"], [data-place="dark"]) .hf-shade { background: radial-gradient(38% 52% at 74% 38%, ${T("night", 88)} 45%, transparent), linear-gradient(180deg, transparent 12%, ${T("night", 78)} 44%, ${T("night", 86)}); }
-.hf-place .star { fill: #dfe6ea; } .hf-place .hulk { filter: brightness(.62); } .hf-place .call { fill: var(--game-chalk); animation: hf-call 4s steps(1) infinite; } .hf-place .call.halo { fill: url(#hf-halo); } @keyframes hf-call { 0%, 12%, 24%, 60% { opacity: .2; } 6%, 18%, 30% { opacity: 1; } }
+.hf-place .star { fill: #dfe6ea; } .hf-place .hulk { filter: brightness(.4) saturate(.45); } .hf-place .call { fill: var(--game-chalk); animation: hf-call 4s steps(1) infinite; } .hf-place .call.halo { fill: url(#hf-halo); } @keyframes hf-call { 0%, 12%, 24%, 60% { opacity: .2; } 6%, 18%, 30% { opacity: 1; } }
 
 .hf { position: absolute; inset: 0 auto auto 0; font-family: var(--font-body); font-size: 15px; line-height: 1.34; color: var(--game-bone); user-select: none; -webkit-user-select: none; }
 .hf h1, .hf h2, .hf h3 { margin: 0; font-family: var(--font-display); font-weight: 600; text-transform: none; letter-spacing: 0; line-height: 1.08; }
@@ -92,9 +92,12 @@ export const CSS = `
 /* She comes near when a part of her is pointed at, and must not lie under these words. */
 .hf[data-form="desk"] .hf-head::before { content: ""; position: absolute; z-index: -1; left: -52px; top: -22px; width: 160%; height: calc(var(--rest) - var(--bar)); background: linear-gradient(90deg, ${T("night", 96)} 58%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .hf-head h1 { font-size: 38px; }
+.hf-do { display: block; margin-bottom: 5px; color: var(--game-bone); }
 .hf-head p { font-size: 17px; margin-top: 10px; color: var(--game-ash); } .hf-promised { display: block; margin-top: 4px; color: var(--game-gain); }
 .hf-foot { position: absolute; z-index: 4; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; align-items: center; gap: 14px; pointer-events: none; }
 .hf-foot > * { pointer-events: auto; }
+/* Where a part pointed at shows its two ways along the foot, the page's own button stands at the right of them, always. */
+.hf:not([data-form="phone"]):is([data-page="parts"], [data-page="further"], [data-page="port"], [data-page="quiet"], [data-page="graveyard"], [data-page="wrecks"]) .hf-foot { left: auto; right: 34px; }
 /* The two answers stay where they are when the next one steps up. */
 .hf[data-page="lifeboat"] .hf-foot button { min-width: 244px; }
 .hf .hf-go, .hf .hf-plain, .hf .hf-undo { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 4px 24px; font-size: 18px; border-radius: 2px; border: 1px solid transparent; transition: background .12s, border-color .12s; }
@@ -146,7 +149,7 @@ export const CSS = `
 .hf-card-name > i { display: block; font-size: .8em; font-weight: 400; color: var(--game-ash); } .hf-times { font-family: var(--font-body); font-size: .84em; color: var(--game-ash); white-space: nowrap; }
 .hf-kin { display: flex; align-items: center; gap: 8px; font-size: max(12px, .82em); line-height: 1.2; color: var(--game-rose); } .hf-card[data-family="taken"] .hf-kin { color: var(--game-cold); }
 .hf-wide > .hf-kin { position: absolute; left: .9em; bottom: .6em; }
-.hf-further { position: absolute !important; z-index: 30; bottom: 12px; pointer-events: none; font-size: 15px; background: rgb(12 16 23 / .97); animation: hf-in .16s; } .hf-further[data-side="left"] { left: 226px; } .hf-further[data-side="right"] { right: 34px; } .hf-further .hf-words { left: 62px; right: 18px; top: 7px; bottom: 7px; justify-content: center; } .hf-further .hf-words > b { font-size: 17px; } .hf-further .hf-grip-of { left: 18px; top: 26px; }
+.hf-further { position: absolute !important; z-index: 30; bottom: 12px; pointer-events: none; font-size: 15px; background: rgb(12 16 23 / .97); animation: hf-in .16s; } .hf-further .hf-words { left: 62px; right: 18px; top: 7px; bottom: 7px; justify-content: center; } .hf-further .hf-words > b { font-size: 17px; } .hf-further .hf-words > b > small { font: 400 14px var(--font-body, inherit); opacity: .72; } .hf-further .hf-grip-of { left: 18px; top: 26px; }
 .hf:has(.hf-further) .hf-says { visibility: hidden; }
 .hf-swap { display: inline-flex; align-items: center; gap: 10px; pointer-events: auto; } .hf-swap[data-overboard="true"] { color: var(--game-cost); } .hf-swap .hf-rack { flex: none; } .hf-swap[data-overboard="true"] .hf-box { animation: hf-tip 1.6s ease-in-out infinite; } @keyframes hf-tip { 0%, 55%, 100% { transform: none; } 78% { transform: translate(3px, -5px) rotate(13deg); } }
 .hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--game-cost); }

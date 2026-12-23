@@ -2,7 +2,7 @@
 
 import { expect, test, vi } from "vitest";
 import { called, effect, taken } from "../client/fight/drag.ts";
-import { LEAST, pitch, under, whole } from "../client/fight/ink.ts";
+import { LEAST, pitch, spread, under, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
 import { known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
@@ -51,10 +51,19 @@ test.each([[1728, 934], [1280, 720], [1024, 640]])("the words under a hand are r
     for (const id of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"] as const) {
       const text = rules.words({} as Fight, { card: id, way } as unknown as Hand), it = whole(text, under(85, z), lines), shown = it.lines.join(" ");
       expect(it.px * z, `${id} ${way}`).toBeGreaterThanOrEqual(LEAST - 1e-9);
-      if (shown !== text) expect(shown, `${id} ${way}`).toMatch(/(^|[.!?] )\u2026$/);
+      if (it.more && it.lines.length > 0) expect(shown, `${id} ${way}`).toMatch(/[.!?] \u2026$/);
+      expect(it.more, `${id} ${way}: ${shown}`).toBe(shown !== text);
       expect(text.startsWith(shown.replace(/ ?\u2026$/, "")), `${id} ${way}: ${shown}`).toBe(true);
     }
   }
+});
+
+test("words that have no room at their own place go over half the place of a neighbour who has none, and not under a name or what stands at the ends", () => {
+  expect(spread(500, 100, 120, null, null, 0, 1000)).toEqual({ x: 500, wide: 100 });
+  expect(spread(500, 100, 120, 0, null, 0, 1000)).toEqual({ x: 470, wide: 160 });
+  expect(spread(500, 100, 120, null, 30, 0, 1000)).toEqual({ x: 520, wide: 140 });
+  expect(spread(500, 100, 120, null, 90, 0, 1000)).toEqual({ x: 500, wide: 100 });
+  expect(spread(500, 100, 120, 0, 0, 440, 560)).toEqual({ x: 500, wide: 120 });
 });
 
 test("a hand whose act is put off to the next turn says so when it is pulled at", () => {

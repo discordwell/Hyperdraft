@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { painted } from "./art.ts";
-import { Craft } from "./craft.tsx";
+import { craftOf } from "./craft.tsx";
 import { under } from "./her-layer.tsx";
 import { dealt } from "./shapes.ts";
 
@@ -23,13 +23,13 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
     const some = <T,>(n: number, of: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => of(i));
     // In the drift nothing is lit but the stars: there are more of them.
     if (place === "quiet") return some(420, (i) => <circle key={i} cx={r() * 1600} cy={r() * 900} r={0.35 + r() ** 5 * 1.3} className="star" style={{ opacity: 0.2 + r() * 0.7 }} />);
-    if (place === "graveyard" || place === "wrecks") {
-      const dead = place === "graveyard" ? 11 : 4;
+    if (place === "graveyard") {
+      const dead = 11;
       return some(dead, (i) => {
         const near = i / dead;
         const w = 90 + near ** 2 * 420 + r() * 80;
         const [x, y] = [((i * 0.618 + 0.1) % 1) * 1700 - 50 - w / 2, 60 + r() * 620 - w * 0.1];
-        return <g key={i} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 300} ${w / 2} ${w * 0.4})`} className="hulk" style={{ opacity: 0.35 + near * 0.4 }}><Craft id={DEAD[(i * 5 + act) % DEAD.length] as string} w={w} dead /></g>;
+        return <g key={i} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 300} ${w / 2} ${w * 0.4})`} className="hulk" style={{ opacity: 0.35 + near * 0.4 }}><image href={craftOf(DEAD[(i * 5 + act) % DEAD.length] as string) ?? undefined} width={w} height={w * 0.6} /></g>;
       });
     }
     if (place === "signal") return <g><defs><radialGradient id="hf-halo"><stop offset="0" stopColor="var(--game-chalk)" stopOpacity=".55" /><stop offset=".2" stopColor="var(--game-cold)" stopOpacity=".16" /><stop offset="1" stopColor="var(--game-cold)" stopOpacity="0" /></radialGradient></defs><circle cx="1290" cy="168" r="46" className="halo call" /><circle cx="1290" cy="168" r="1.9" className="call" /></g>;

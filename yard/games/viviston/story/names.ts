@@ -51,7 +51,7 @@ export const GROWN = {
 
   goodKnees: { name: "Buffer Joints", is: "two joints under the racks that take the shock" },
   spareElbow: { name: "Third Elbow", is: "an arm that bends once more than it should" },
-  coldShoulder: { name: "Fat Shield", is: "a hump of hard fat she turns to the blow" },
+  coldShoulder: { name: "Hard Fat", is: "a hump of hard fat she turns to the blow" },
   funnyBone: { name: "Reflex Node", is: "a knob of bone: strike it and every arm jumps" },
   otherLung: { name: "Lift Bladder", is: "a sack that raises the racks when it fills" },
   sweetTooth: { name: "Wreck Tooth", is: "one tooth out on its own, for wrecks" },
