@@ -32,6 +32,10 @@ export const candle = (top: number): string => m("ochre", 48, top - 25, 56, top 
   + [36, 50, 64].filter((y) => y > top + 6).map((y) => l(35, y, 48, y + 2, 61, y)).join("") + m("umber", 12, 74, 12, 74, 84, 74, 84, 74, 74, 90, 74, 90, 22, 90, 22, 90);
 export const drop = (paint: Paint, x: number, y: number, size: number): string => at(x, y, size, 0, m(paint, 0, -34, 0, -34, 14, -10, 21, 8, 14, 25, 0, 31, -14, 25, -21, 8, -14, -10));
 
+/** A drug jar with its cover tied down. */
+export const pot = (glaze: Paint): string => m("bone", 28, 26, 28, 26, 68, 26, 68, 26, 64, 34, 80, 44, 80, 76, 74, 92, 74, 92, 22, 92, 22, 92, 16, 76, 16, 44, 32, 34)
+  + k(glaze, 17, 78, 79, 78, 75, 91, 21, 91) + m("ochre", 24, 24, 24, 24, 30, 8, 48, 4, 66, 8, 72, 24, 72, 24) + l(26, 20, 48, 23, 70, 20);
+
 export const OWN: Readonly<Record<string, string>> = {
   // Two halves of a claw, shutting.
   hit: sign(both(jaw("red", "red2"))),
@@ -95,6 +99,13 @@ export const OWN: Readonly<Record<string, string>> = {
   dig: sign(at(48, 36, 0.76, 90, nudge("umber")), m("green", 5, 91, 5, 91, 10, 78, 30, 76, 48, 83, 66, 76, 86, 78, 91, 91, 91, 91)),
   // The sole of a foot.
   left: sign(m("umber", 40, 34, 62, 34, 70, 50, 62, 64, 62, 80, 50, 92, 36, 82, 38, 66, 28, 50), dot("ink", 26, 29, 6), dot("ink", 37, 19, 6), dot("ink", 50, 14, 6.5), dot("ink", 64, 14, 7.5), dot("ink", 79, 22, 9)),
+  potion: sign(pot("blue"), z("blue", 9, 26, 56, 70, 56)),
+  // The key of the house: the settings.
+  key: sign(w("ochre", 15, 46, 34, 90, 78), w("ochre", 13, 66, 56, 54, 72), w("ochre", 13, 80, 68, 68, 84), o("ochre", 29, 27, 23), o("bone", 28, 26, 8)),
+  // It goes back.
+  undo: sign(at(48, 48, 1, 0, `<g transform="scale(-1 1)">${hand("blue")}</g>`)),
+  // The shell with room on it for a number.
+  worn: sign(m("blue", ...BACK), fold("blue2", 84, 40, 82, 60, 72, 74, 50, 86, 66, 66, 72, 42)),
   // A candle, and its hours.
   waits: sign(candle(28)),
 };

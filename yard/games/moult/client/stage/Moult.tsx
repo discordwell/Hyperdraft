@@ -12,7 +12,9 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { coming } from "../../../../packages/core/src/index.ts";
 import { RULES, TUNING } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
+import { MANNER } from "../book/manner.ts";
 import type { Shape } from "../engine.tsx";
+import { paintOf } from "../signs/signs.ts";
 import { castNow } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -84,7 +86,9 @@ function Limbs(props: { readonly v: MoultView }) {
   const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` });
   return (
     <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "inline-flex", gap: 4 }}>
-      {Array.from({ length: limbs + lost }, (_, i) => (
+      {Array.from({ length: limbs + lost }, (_, i) => MANNER.id === "book" ? (
+        <svg key={i} width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") }} />
+      ) : (
         <svg key={i} width="18" height="22" viewBox="0 0 18 22" aria-hidden="true">
           <path d="M5 21 3 13 8 8 8 3Q9 1 11 3L12 7 15 4 15 9 11 13 10 21Z" fill={i < limbs ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" opacity={i < limbs ? 1 : 0.5} />
         </svg>

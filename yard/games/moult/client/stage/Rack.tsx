@@ -10,6 +10,8 @@ import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard, Way } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { jar } from "../art.tsx";
+import { MANNER } from "../book/manner.ts";
 import { useMeanings } from "../pages/meaning.tsx";
 import { faceOf } from "../table.tsx";
 
@@ -35,6 +37,7 @@ export function jarCard(r: RackView, ways: readonly Way[]): HandCard {
 const RAG = new Set(["ammonia", "guts", "meat"]);
 const SKIN = new Set(["spirit", "broth", "glue"]);
 function Vessel(props: { readonly id: string; readonly size: number }) {
+  if (MANNER.id === "book") return <span aria-hidden="true" style={{ flex: "none", display: "block", width: props.size, height: props.size }} dangerouslySetInnerHTML={{ __html: jar(`jar/${props.id}`)({ w: props.size, h: props.size }) }} />;
   const body = RAG.has(props.id)
     ? "M12 2.4L15 7.4L20.6 10.6C22 15.6 19 21.6 12 21.6S2 15.6 3.4 10.6L9 7.4ZM8.4 9.4L12 11L15.6 9.4L12 8Z"
     : SKIN.has(props.id)
@@ -93,7 +96,7 @@ export function EmptyPlaces(props: { readonly rack: Rect; readonly places: reado
   return (
     <span {...tip} data-region="rack" role="img" aria-label={`Jars, ${props.full} of ${PLACES}`} className="plate" style={{ ...at(props.rack), boxSizing: "border-box", padding: 0 }}>
       {props.places.slice(props.full).map((p) => (
-        <span key={p.y} style={{ ...at({ x: p.x - props.rack.x, y: p.y - props.rack.y, w: p.w, h: p.h }), display: "grid", placeItems: "center", opacity: 0.16 }}>
+        <span key={`${p.x},${p.y}`} style={{ ...at({ x: p.x - props.rack.x, y: p.y - props.rack.y, w: p.w, h: p.h }), display: "grid", placeItems: "center", opacity: 0.16 }}>
           <Vessel id="" size={26} />
         </span>
       ))}
