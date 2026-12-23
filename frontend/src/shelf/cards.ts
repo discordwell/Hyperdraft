@@ -27,10 +27,10 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: the card you read becomes the creature', at: '2026-12-23T11:05:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Polish: in a fight your creatures step forward and grow', at: '2026-12-23T10:30:00Z' } },
+    news: { said: 'Polish: spells fly at their victims and tear them', at: '2026-12-23T10:58:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Polish: guess right, and you see what it was', at: '2026-12-23T10:12:00Z' } },
+    news: { said: 'Polish: a direct attack runs into the life itself', at: '2026-12-23T10:55:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'Polish: every hurt flies from whoever deals it', at: '2026-12-23T10:56:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
@@ -49,7 +49,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: the crane lets the last page down', at: '2026-12-23T10:57:41Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Polish: the gavel flies out of its card at you', at: '2026-12-23T10:42:00Z' } },
+    news: { said: 'Polish: the end is written in balloons', at: '2026-12-23T11:02:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
