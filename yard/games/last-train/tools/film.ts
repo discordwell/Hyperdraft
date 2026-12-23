@@ -137,6 +137,9 @@ async function apart(a: string, b: string, w: number, h: number, n = Infinity): 
   return out;
 }
 
+/** A frame of which more than this is new shows another page. */
+const TURNED = 0.5;
+
 const pad = (x: string | number, n: number): string => String(x).padStart(n);
 
 function soundsText(f: Film): string {
@@ -221,14 +224,18 @@ async function film(browser: Browser, url: string, m: Moment, dir: string, crop:
       drawHand(p, own.take.frames[i++]!.hand, { finger: view === "phone", scale });
       await out.add(p);
     }
+    await still?.return(undefined);
     await out.end();
     const [changes, sounds] = [reading.changes(), soundsOf(own.take)];
     if (changes.length !== own.take.frames.length) throw new Error(`${own.take.frames.length} pictures were taken and ${changes.length} came back of ${w} by ${h}`);
+    // The untouched film tells the scenery from the moment for as long as both are of one scene. From a page that stood
+    // still, and past a turn to another page, what changes while the page writes nothing and no figure moves is scenery.
+    let oneScene = alone !== null;
     const frames = own.take.frames.map(({ at, busy, easing, stirs, did, cursor, hand }, k): FilmFrame => {
       const c = changes[k]!;
-      // From a page that stood still into one that moves by itself there is no untouched film to tell by: what changes
-      // while the page writes nothing and no figure moves is the scenery's.
-      return { ...c, fresh: alone === null && !stirs ? 0 : c.fresh, at, busy, easing, did, cursor, hand, sounds: sounds[k]! };
+      const fresh = oneScene || stirs ? c.fresh : 0;
+      oneScene &&= c.fresh < TURNED;
+      return { ...c, fresh, at, busy, easing, did, cursor, hand, sounds: sounds[k]! };
     });
     const f: Film = { id: m.id, says: m.says, view, speed, frameMs: FRAME, w, h, scale, rested: own.take.rested, errors: [...own.take.errors, ...trouble], waited: own.take.waited, dead: deadStretches(frames), frames };
     said(dir, f);

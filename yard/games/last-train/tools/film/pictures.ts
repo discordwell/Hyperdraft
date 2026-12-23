@@ -44,17 +44,22 @@ export async function* pictures(file: string, w: number, h: number): AsyncGenera
   const size = w * h * 3;
   let rgb = new Uint8Array(size);
   let at = 0;
-  for await (const chunk of run.stdout as AsyncIterable<Buffer>) {
-    for (let from = 0; from < chunk.length; ) {
-      const n = Math.min(size - at, chunk.length - from);
-      rgb.set(chunk.subarray(from, from + n), at);
-      [at, from] = [at + n, from + n];
-      if (at < size) continue;
-      yield { w, h, rgb };
-      [rgb, at] = [new Uint8Array(size), 0];
+  try {
+    for await (const chunk of run.stdout as AsyncIterable<Buffer>) {
+      for (let from = 0; from < chunk.length; ) {
+        const n = Math.min(size - at, chunk.length - from);
+        rgb.set(chunk.subarray(from, from + n), at);
+        [at, from] = [at + n, from + n];
+        if (at < size) continue;
+        yield { w, h, rgb };
+        [rgb, at] = [new Uint8Array(size), 0];
+      }
     }
+    await done;
+  } finally {
+    // Whoever stops before the last picture leaves nothing running.
+    run.kill();
   }
-  await done;
 }
 
 /** Writes pictures as an mp4 any player shows, with the sound beside them where there is one (`pcm`: two channels of 16 bits at 48,000). */

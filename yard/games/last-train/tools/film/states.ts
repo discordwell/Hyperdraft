@@ -104,8 +104,8 @@ export function atBoss(n: ActNo, o: Stand): GameState {
   return stood(take(s, way.key).state, o);
 }
 
-/** The last act's boss a second time: the Devil beaten beside the train, and come aboard it. */
-export function devilAboard(o: Stand): GameState {
+/** The last act's boss a second time: the Devil beaten on his horse, and come back on foot. */
+export function devilOnFoot(o: Stand): GameState {
   const beside = atBoss(3, { ...o, foes: [1] });
   const blow = observe(game, beside).legal.find((l) => l.action.t === "play" && /:e\d+$/.test(l.key));
   if (blow === undefined) throw new Error("no card of the hand can fell the Devil");
