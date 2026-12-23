@@ -524,6 +524,7 @@ export class Fight implements C {
 
   /** A hand takes hold, with no act and nothing said. */
   private attach(a: Arm, id: string): void {
+    if (a.memo["stowed"] !== undefined) { const { stowed: _, ...memo } = a.memo; a.memo = memo; }
     if (a.on === null) {
       a.on = id;
       a.turns = 0;
@@ -1829,7 +1830,7 @@ export class Fight implements C {
         this.detach(hand, who);
         if (hand.on === null) {
           hand.turns = 0;
-          hand.memo = { ...hand.memo, stowed: 1 };
+          hand.memo = { ...hand.memo, stowed: Number(to), stays: 1 };
           for (const b of s.arms.slice()) if (holds(b, hand.id)) this.release(b, [hand.id], "gone");
         }
         this.stow(this.thing(who) as Thing, Number(to), hand);
@@ -2236,14 +2237,14 @@ export class Fight implements C {
       if (!this.inPlay(a)) continue;
       if (a.fresh) a.fresh = false;
       else if (a.on === null && a.stuck === null && a.out <= 0 && a.waits === null && !this.isHeld(a.id)) {
-        const stays = a.memo["stowed"] === 1 || this.defs(a).some((d) => d.on.stays?.(this, a, d.n)) || this.crew.some((m) => m.d.on.stays?.(this, a, m.d.n)) || s.arms.some((b) => b !== a && this.defs(b).some((d) => d.on.staysOther?.(this, b, d.n, a)));
+        const stays = a.memo["stays"] === 1 || this.defs(a).some((d) => d.on.stays?.(this, a, d.n)) || this.crew.some((m) => m.d.on.stays?.(this, a, m.d.n)) || s.arms.some((b) => b !== a && this.defs(b).some((d) => d.on.staysOther?.(this, b, d.n, a)));
         if (!stays) {
           this.away(a, "gone");
           continue;
         }
       }
       a.acted = a.threw = a.limp = false;
-      if (a.memo["stowed"] === 1) { const { stowed: _, ...memo } = a.memo; a.memo = memo; }
+      if (a.memo["stays"] === 1) { const { stays: _, ...memo } = a.memo; a.memo = memo; }
       if (a.out > 0) a.out--;
     }
     for (const x of s.things.slice()) if (x.card !== null && !x.stands && !this.isHeld(x.id)) this.vanish(x);

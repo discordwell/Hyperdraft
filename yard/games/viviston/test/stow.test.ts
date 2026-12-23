@@ -29,6 +29,9 @@ test("it is in the cubicle at once, and the hand is empty, has had its act, and 
   // The other one was empty and went; as many come as there are places without the one that stayed.
   expect([next.arms.some((a) => a.id === "a1"), next.arms.length]).toEqual([false, Math.min(places, 1 + 4)]);
   expect(keys(K, next).some((k) => k.startsWith("grab:a0:"))).toBe(true);
+  // The board knows over which cubicle it hangs, until it takes hold of something.
+  expect(arm(next, "a0")?.memo["stowed"]).toBe(to);
+  expect(arm(press(next, "grab:a0:f1"), "a0")?.memo["stowed"]).toBeUndefined();
   // It stays for that one turn alone.
   expect(arm(end(next), "a0")).toBeUndefined();
 });
