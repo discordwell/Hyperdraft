@@ -62,6 +62,9 @@ export const MAP: MapRules = {
     from: { vein: 2, bunk: 2, bench: 1, door: 1 },
     notTwice: ["vein", "bunk", "bench", "door"],
   },
+  // No fight comes right after one with the same foes, nor stands beside one. Not "foe": then Act 3, whose rooms nearly all
+  // hold the King's miners, shows one of its rooms on every map, and four rooms of Act 2 come a third as often (2026-12-23).
+  apart: true,
   // Each act's harder fights stand on its map at least once, and at most twice.
   counts: { vein: { least: 1, most: 2 } },
   // A4 (2026-12-18): a piece of an act's story stands no higher than its own row (act1/index.ts, act3/fights.ts): one
