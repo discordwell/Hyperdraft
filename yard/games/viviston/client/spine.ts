@@ -76,5 +76,5 @@ export const SPINE_CSS = `${CHART_CSS}${HAND.css}
 /* What is pressed is bone-white on either ground, as the stops are. */
 .hf .pl-feed .hf-plain { color: var(--game-ink); background: var(--press); border-radius: 5px; box-shadow: 0 0 0 1.5px var(--edge), 4px 5px 0 var(--under); } .hf .pl-feed .hf-plain:hover:not(:disabled) { background: var(--game-raised); }
 .pl-city { background: var(--game-bone); border: 1.5px solid var(--edge); color: var(--game-ink); transform: none; box-shadow: 5px 6px 0 var(--under); }
-.pl-sign { overflow: visible; } .pl-stop[data-open="false"] .pl-sign, .pl-stop[data-off="true"] .pl-sign { filter: none; } .pl-stop[data-open="false"] .pl-ships { opacity: 1; } .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign > g) { opacity: .4; } .pl-stop[data-off="true"] .pl-sign > circle { stroke-opacity: .4; fill: color-mix(in srgb, var(--disc) 40%, var(--space)); }
+.pl-sign { overflow: visible; } .pl-stop[data-open="false"] .pl-sign, .pl-stop[data-off="true"] .pl-sign { filter: none; } .pl-stop[data-open="false"] .pl-ships { opacity: 1; } .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign > g) { opacity: .4; } .pl-stop[data-off="true"] .pl-sign > circle { stroke-opacity: .4; fill: color-mix(in srgb, var(--disc, var(--game-chalk)) 40%, var(--space)); }
 `;
