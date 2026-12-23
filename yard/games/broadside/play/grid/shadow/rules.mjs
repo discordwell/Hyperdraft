@@ -1,6 +1,6 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, NOTES, WORDS } from './words.mjs'
-import { ACTS, FIGHTS, MATCHES } from './road.mjs'
+import { ACTS, BY_ACT, FIGHTS, MATCHES } from './road.mjs'
 import { B, CARDS, FOES, PARTS, ROWS, RULES, W, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
@@ -24,7 +24,7 @@ function about({ foes, captain: him }) {
 export const FOES_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.foes])), PLACE_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.ridge]))
 const lineups = [...FIGHTS, ...MATCHES].map((f) => ({ id: f.id, name: f.name, about: about(f) })), ids = (l) => l.map((f) => f.id)
 /** The menu of the toy by itself: three to begin with, and all the matches. */
-export const LINEUPS = [...ACTS[0].first, ...MATCHES].map((f) => lineups.find((l) => l.id === f.id))
+export const LINEUPS = [...ACTS[0].first, ...BY_ACT.flat()].map((f) => lineups.find((l) => l.id === f.id))
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
 /** The matches: who sits in the other chair. */
 export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; CAPTAIN_OF[f.id] = f.captain }
@@ -259,11 +259,11 @@ export function losses(from, far = 3) {
   const out = []; let s = unsealed(from)
   for (let i = 0; i < far && !over(s); i++) {
     const kind = new Map([...s.chains.map((c) => [`f${c.by}`, c.kind]), ...s.foes.map((f) => [fid(f), f.kind]), ...(s.him?.ships ?? []).map((p) => [sid(p), p.kind])]), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map()
-    const named = new Set(), names = (side, by) => !named.has(side + by) && named.add(side + by) /* a Gunship fires twice and is one Gunship */; let r = step(s, 'end'); const lost = r.state.over === 'lost'; if (lost) r = step(afloat(s), 'end')
+    const named = new Set(); let r = step(s, 'end'); const lost = r.state.over === 'lost'; if (lost) r = step(afloat(s), 'end')
     for (const e of r.events) if (e.t === 'ram' && (e.to !== 'him' || e.cost)) { const n = e.to === 'him' ? e.cost : e.dmg, side = e.to === 'him' ? 'bow' : e.side, q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += n; q.by.push('ram') }
     else if (e.t === 'hit' && e.to === 'me') {
       const side = e.past === 'falls' ? `falls.${kind.get(e.by)}` : e.bay >= 0 ? (e.bay < 3 ? 'port' : 'starboard') : (e.cell[0] - me[0]) * dx + (e.cell[1] - me[1]) * dy > 0 ? 'bow' : 'stern'
-      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg && names(side, e.by)) q.by.push(kind.get(e.by) ?? (CARDS[e.by]?.gun ? 'gun' : 'torpedo')); if (e.lost) q.out.push(e.card)
+      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg && !named.has(side + e.by)) { named.add(side + e.by); q.by.push(kind.get(e.by) ?? (CARDS[e.by]?.gun ? 'gun' : 'torpedo')) } /* a Gunship fires twice and is one Gunship */ if (e.lost) q.out.push(e.card)
     }
     const all = [...sides.values()]; out.push({ sides: all, n: all.reduce((a, q) => a + q.n, 0), lost }); s = r.state
   }

@@ -58,10 +58,18 @@ const act3 = {
   }],
 }
 const list = (o = {}) => Object.entries(o).map(([id, f]) => ({ id: `road.${id}`, ridge: [], ...f }))
-/** The matches: a captain in the other chair, by the same rules (../../../duel.md). part: the first of his own, and what the map shows. */
-export const MATCHES = CAPTAINS.flatMap((l, act) => l.map(({ id, name, foes = [], ...captain }) => ({ id: `match.${id}`, act, name, part: captain.parts[0], foes, ridge: [], captain: { name, ...captain } })))
+/** The matches, act by act: a captain in the other chair, by the same rules (../../../duel.md). Whoever `stays` is the end of the act. part: the first of his own, and what the map shows. */
+export const BY_ACT = CAPTAINS.map((l) => l.map(({ id, name, foes = [], ridge = [], ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ridge, captain: { name, ...captain } })))
+/** Two matches for the tests: a plain captain with a plain deck. at: ahead of her, to her starboard, face against hers. */
+const d = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id))
+const PLAIN = [
+  { id: 'match.first', name: 'The First Match', about: 'A captain with the same ship and the same cards.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 3, bombers: 1, torpedo: 3, gun: 3 }), parts: [], temper: 'plain', at: [17, 5, 2] }, foes: [], ridge: [] },
+  { id: 'match.crossing', name: 'Across the Bow', about: 'A captain crosses her way, and a Chaser is behind her.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 2, frigate: 1, bombers: 2, boat: 1, tug: 1, torpedo: 2, gun: 2 }), parts: ['magazine'], temper: 'plain', at: [15, -8, 1] }, foes: [[2, 'chaser', -7, 4, 0]], ridge: [] },
+]
+/** Every match by itself, for `start`. */
+export const MATCHES = [...PLAIN, ...BY_ACT.flat()]
 /** In every act the hard ones and the end are matches. */
-export const ACTS = [act1, act2, act3].map((a, act) => ({ first: list(a.first), kinds: a.kinds.map(list), hard: MATCHES.filter((m) => m.act === act && !m.captain.stays), end: MATCHES.filter((m) => m.act === act && m.captain.stays) }))
-/** The hard ones and the end of act 1 without a captain: in the menu, and for the counts. */
+export const ACTS = [act1, act2, act3].map((a, act) => ({ first: list(a.first), kinds: a.kinds.map(list), hard: BY_ACT[act].filter((m) => !m.captain.stays), end: BY_ACT[act].filter((m) => m.captain.stays) }))
+/** The hard ones and the end of act 1 without a captain: for the counts. */
 export const OTHERS = [...list(act1.hard), ...list(act1.end)]
 export const FIGHTS = [...ACTS.flatMap((a) => [...a.first, ...a.kinds.flat()]), ...OTHERS]
