@@ -155,7 +155,7 @@ const CASES = {
   },
   'a run that opens in a fight has the pictures of its hand at once': async (page) => { // (the lead, 2026-12-23: Frigate, Boarding Pod and Fighters had none on two stills; the last of five stood 12 seconds after the hand)
     await page.evaluate(() => { window.table.road.state = window.table.road.rules.step(window.quay(), 'sail').state }); await page.waitForTimeout(300)
-    await page.addInitScript(() => { const look = () => { const all = [...document.querySelectorAll('.tb-hand .card [data-pic], .tb-hand .card[data-pic]')]; if (all.length) window.bare = all.filter((e) => getComputedStyle(e).getPropertyValue('--there').trim() !== '1').map((e) => e.dataset.pic); else requestAnimationFrame(look) }; requestAnimationFrame(look) })
+    await page.addInitScript(() => { const look = () => { const all = [...document.querySelectorAll('.tb-hand .card[data-thing]:not(.plate)')]; if (all.length) window.bare = all.filter((e) => !getComputedStyle(e).getPropertyValue('--thing').trim()).map((e) => e.dataset.thing); else requestAnimationFrame(look) }; requestAnimationFrame(look) })
     await page.reload(); await page.waitForFunction(() => window.bare, null, { timeout: 40000 }); const bare = await page.evaluate(() => window.bare); return !bare.length || `without a picture: ${bare.join(', ')}`
   },
   'a road whose fight is over goes on at its stop': async (page) => {
