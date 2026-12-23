@@ -13,6 +13,7 @@
 import { parseArgs } from "node:util";
 import { launch } from "../../../packages/shell/gfx/browser.ts";
 import type { ShellHooks } from "../../../packages/shell/src/page.ts";
+import { AGAIN_MS } from "../../../packages/shell/src/ui/again.ts";
 import { onChart } from "../test/helpers/on-chart.ts";
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launch>>["newPage"]>>;
@@ -115,7 +116,7 @@ for (const { hand, w, h } of HANDS) {
       const [a, b] = (window as unknown as { pressedAt: number[] }).pressedAt.slice(-2);
       return b! - a!;
     });
-    if (apart < 300) break;
+    if (apart < AGAIN_MS) break;
   }
   marked.push(await isMarked());
   const named = await page.locator('[data-region="stop-asked"]').count();
