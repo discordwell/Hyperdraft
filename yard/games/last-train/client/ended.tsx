@@ -152,12 +152,12 @@ function Won(props: Props & { readonly o: Observation }) {
           <LastRuns named />
         </div>
       )}
-      <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.back, back: l.px.back }} won style={comes("press", 900)} />
+      <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.back, back: l.px.back }} won style={comes("press", 420)} />
       <AgainButton
         label={AGAIN}
         difficulty={o.run.difficulty}
         send={props.send}
-        style={{ ...at(l.again), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.again, whiteSpace: "nowrap", ...comes("press", 900) }}
+        style={{ ...at(l.again), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.again, whiteSpace: "nowrap", ...comes("press", 420) }}
       >
         <span style={{ display: "block", lineHeight: 1 }}>
           {AGAIN}
