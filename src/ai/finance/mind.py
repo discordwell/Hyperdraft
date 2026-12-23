@@ -1,8 +1,7 @@
 """How the bot decides: one ``Mind`` a seat, asked for its next move on the true floor.
 
-Regular looks through its turn a few steps at a time, on from where they have brought it until nothing betters its place, and
-never past the turn's end; and what it holds dear is a little off, in another way each match. So it is as far from its best
-with a deck of many small steps as with one of a few large ones. Hard first looks for a win that is sure (``win``), whatever is
+Regular looks through its turn some steps at a time, and on from where they have brought it until nothing betters its place;
+it never looks past the turn's end, and it blocks by a simple rule. Hard first looks for a win that is sure (``win``), whatever is
 hidden and whatever the other side does. Where there is none it plays its best few turns on, in many deals of what is hidden
 and for the next turns of both sides, and takes the one that leaves it best and does not leave them such a win.
 
@@ -16,20 +15,19 @@ from dataclasses import replace
 from typing import Callable, Optional
 
 from src.ai.finance import search as S, win as W
-from src.ai.finance.judge import JUDGE, WON, Judge, chance, moody
+from src.ai.finance.judge import JUDGE, WON, Judge, chance
 from src.engine import finance_core as C
 from src.engine.finance_core import Floor, Move
 
 LEVELS = {
-    "regular": S.Level(width=5, nodes=120, looks=20, mood=0.25),
+    "regular": S.Level(width=5, nodes=120, looks=20),
     "hard": S.Level(width=6, nodes=500, lines=8, tries=240, ahead=4, worlds=3, sure=8000),
 }
 
 
 class Mind:
     def __init__(self, seat: int, level: S.Level, rng: random.Random, judge: Judge = JUDGE, no_debt: bool = False):
-        self.seat, self.level, self.rng, self.no_debt = seat, level, rng, no_debt
-        self.judge = moody(judge, level.mood, rng) if level.mood else judge
+        self.seat, self.level, self.rng, self.judge, self.no_debt = seat, level, rng, judge, no_debt
         self.queue: list[Move] = []
         self.turn, self.looked = 0, 0                  # the turn it is in, and how often it has looked in it
 
