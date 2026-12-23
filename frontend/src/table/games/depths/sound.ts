@@ -119,12 +119,10 @@ const voices = { // drawn in this order: what is heard first comes first
     paper(s, 0, 0.1, 2500, 900);
     slap(s, 0.075, 210, 0.3);
   }),
-  deal: v(760, -10, (s) => {
-    for (let i = 0; i < 5; i++) {
-      paper(s, i * 0.115, 0.07, 2500, 1100, 0.7);
-      slap(s, i * 0.115 + 0.055, s.vary(170, 0.08), 0.5);
-    }
-  }, 1),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the chart table
+    paper(s, 0, 0.07, 2500, 1100, 0.7);
+    slap(s, 0.05, s.vary(170, 0.08), 0.6);
+  }),
 
   // the match begins, and goes from one side to the other
   begin: v(2700, -4, (s) => s.hall(0.8, 1200, -11, () => { // tanks open, and the water closes over her
