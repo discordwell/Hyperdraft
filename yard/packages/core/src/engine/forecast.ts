@@ -46,7 +46,7 @@ import type { ActionDef, Mark } from "../content.ts";
 import type { GameEvent } from "../events.ts";
 import type { SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
-import type { EffectCtx, ShownIntent } from "../state.ts";
+import type { EffectCtx, EnemyState, ShownIntent } from "../state.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
@@ -107,6 +107,9 @@ export function arriving(es: EncSim, op: SummonOp): number {
  */
 export type NothingWhy = "falls" | "closes" | "noEffect";
 
+/** One a told wave brings in, and the move he comes in to make where that is told ahead, with the encounter it is read in. */
+export type ComesIn = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly first?: { readonly intent: ShownIntent; readonly at: EncSim } };
+
 /** One actor in the forecast. */
 export type ActorForecast = {
   readonly actor: IntentActor;
@@ -130,6 +133,8 @@ export type ActorForecast = {
   /** Its hits on you on the copy, before Block and past it. */
   readonly hits: number;
   readonly pastBlock: number;
+  /** Its move in the turn after, where it is one shown ahead (content ActionDef.ahead) and it stands to make it, and the encounter that move is read in. */
+  readonly next?: { readonly intent: ShownIntent; readonly at: EncSim };
   /** It was on the board as its turn came on the copy (an enemy that fell or fled first, or a case closed first, never comes). */
   readonly came: boolean;
 };
@@ -173,15 +178,18 @@ export type TurnForecast = {
    * adds more (`then`); null when the encounter ends before your next turn.
    */
   readonly drunk: { readonly next: number; readonly then: number } | null;
-  /** Rule 179: each enemy the waves due next turn bring in at the end of the enemy turn, in the order they come; empty when none is due. */
-  readonly comes: readonly EnemyId[];
+  /**
+   * Rule 179: each enemy the waves due next turn bring in at the end of the enemy turn, in the order they come; empty when
+   * none is due. `first`: what he comes in to do, where it is a move shown ahead (content ActionDef.ahead).
+   */
+  readonly comes: readonly ComesIn[];
   /** Rule 154 by source: each actor's hits on you (null: the Scene), in the order they first land, and what of them gets past your Block. */
   readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
   /** What the cards you still hold do to you as your turn ends (engine/held.ts), in hand order: part of `hits` and `pastBlock`. */
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
   /** The hits on you as your turn ends, before any enemy comes to act, that no held card deals (a module's own: the car in Taken for a Ride, the beast's Third Chair): not in `hits` or `pastBlock`. */
   readonly early: { readonly hits: number; readonly pastBlock: number };
-  /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
+  /** Rule 39 (or a pass, rule 181): the encounter is won at the end of your turn, before anyone acts but those who land a last blow (content CaseDef `lastBlows`), whose hits are in `hits`. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -255,12 +263,13 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   const now = (actor: IntentActor, intent: ShownIntent | null, justIn = false): Entry => ({ actor, intent, at: es, ran: false, didNothing: false, justIn, arrival: null, unknown: false, hits: 0, pastBlock: 0, came: false });
   const enemies = new Map<EnemyUid, Entry>(es.enc.enemies.map((e) => [e.uid, now({ actor: "enemy", uid: e.uid }, e.intent, e.justIn)]));
   const arrivals = new Map<EnemyUid, Entry>();
+  const coming = new Map<EnemyUid, NonNullable<ActorForecast["next"]>>();
   let scene: Entry = now({ actor: "scene" }, es.enc.scene.intent);
   let hits = 0;
   let pastBlock = 0;
   let taken = 0;
   let drunk: TurnForecast["drunk"] = null;
-  const comes: EnemyId[] = [];
+  let comes: readonly ComesIn[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   const early = { hits: 0, pastBlock: 0 };
@@ -329,7 +338,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if (e.e === "stepFilled" && !enemyTurn) filled = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
-        else if (e.e === "arrived" && wave) comes.push(e.def);
+        else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
         else wave = false;
       },
       open(block) {
@@ -393,12 +402,14 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     if (sim.enc.outcome === "loss") fell = "turn";
     else for (const [e, theirs] of unheard) opts.listen?.(e, theirs);
     unheard = null;
-    // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
-    closes = !enemyTurn && sim.enc.outcome === "victory";
+    // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn), or as
+    // soon as those with a blow ready have landed it (content CaseDef `lastBlows`).
+    closes = sim.enc.outcome === "victory" && (!enemyTurn || sim.enc.closing === true);
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.
-    const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn)) ? encSim({ game: sim.game, state: cloneState(sim.state), log: quiet }) : null;
+    const tells = (e: EnemyState): boolean => (comes.some((c) => c.uid === e.uid) || (enemies.get(e.uid)?.justIn === false && !hiddenNow.has(e.uid))) && enemyDef(sim.game.content, e.enemy).pattern.actions.some((a) => a.ahead === true);
+    const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn === true || tells(e))) ? encSim({ game: sim.game, state: cloneState(sim.state), log: quiet }) : null;
     if (later !== null) {
       decayStatuses(later, "player");
       mechTurnAhead(later);
@@ -423,6 +434,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         enemies.set(e.uid, { ...entry, intent: hidden(later!, e.uid) ? null : move, at: later! });
         continue;
       }
+      // One who acts this turn, or comes in with the told wave, shows what he does in the next as well, where it is a
+      // move that wants time to answer.
+      if (tells(e) && fell === null && next.enc.outcome === null && move !== null && !move.hesitate && enemyByUid(sim, e.uid) !== null && !hidden(later!, e.uid) && !pickedLast(sim, e.uid) && intentAction(later!, { actor: "enemy", uid: e.uid }, move).def.ahead === true) coming.set(e.uid, { intent: move, at: later! });
       if (!brought.has(e.uid) || entry !== undefined) continue;
       // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no intent shows.
       const unknown = hidden(later!, e.uid) || pickedLast(later!, e.uid);
@@ -476,14 +490,14 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     falls: fell !== null,
     foes: then,
     unknown,
-    enemies: new Map([...enemies].map(([uid, x]) => [uid, shown(x)])),
+    enemies: new Map([...enemies].map(([uid, x]) => [uid, coming.has(uid) ? { ...shown(x), next: coming.get(uid)! } : shown(x)])),
     arrivals: [...arrivals.values()].map(shown),
     scene: shown(scene),
     hits,
     pastBlock,
     taken,
     drunk,
-    comes,
+    comes: comes.map((c) => (coming.has(c.uid) ? { ...c, first: coming.get(c.uid)! } : c)),
     bySource,
     fromHand,
     early,

@@ -59,9 +59,6 @@ export function deskPair(w: number): PairBox {
  */
 const SLAB: CSSProperties = { position: "absolute", inset: 0, width: "100%", fontFamily: "var(--font-body)", letterSpacing: "normal", color: "inherit" };
 
-/** A marked word's reach under a finger, in the line of a phone's pair: 44 px high for a line of 16. */
-const WORDS_CSS = `[data-pair-says="finger"] [data-term] { position: relative; pointer-events: auto; } [data-pair-says="finger"] [data-term]::after { content: ""; position: absolute; inset: -14px -7px; }`;
-
 /** One pair on its slab. */
 export function OfferedPair(props: { readonly pair: Paired; readonly o: Observation; readonly box: PairBox }) {
   const { pair, o, box } = props;
@@ -72,13 +69,12 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
     if (e.pointerType === "mouse") setLit(on);
   };
   const onFocus = (e: FocusEvent) => setLit((e.target as Element).matches(":focus-visible"));
-  // On a phone the line lies on the slab and not in its button, and only its marked words take a finger, a finger's size
-  // each: a tap on one says what it means. Regression (the first act by finger, 2026-12-23): in the button, a tap on
+  // On a phone the line lies on the slab and not in its button, and only its marked words take a finger (phone/bar.tsx
+  // `WORD_CSS`): a tap on one says what it means. Regression (the first act by finger, 2026-12-23): in the button, a tap on
   // "Work" took the pair and the first fight began, with no way back. Beside the words the slab still takes the pair.
   const byFinger = useForm() === "phone";
   const line = (
     <span data-pair-says={byFinger ? "finger" : ""} data-words="rules" style={{ ...at(box.says), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: box.px, lineHeight: 1.25, ...(byFinger ? { pointerEvents: "none", zIndex: 2 } : {}) }}>
-      {byFinger && <style>{WORDS_CSS}</style>}
       <span style={{ textWrap: "balance" }}>
         <Words text={pair.says} />
       </span>

@@ -35,11 +35,15 @@ function going(was: Observation, is: Observation): readonly Going[] {
   ];
 }
 
+/** What an entry's sheet goes by (entry.tsx): a copy of it takes them along. */
+const SIZES = ["--e", "--name", "--title", "--apart", "--mini"];
 /** A copy of `el` on the page's top, where `el` stands; and how far from there to the middle of `to`, all in the page's own px. */
 export function lift(page: HTMLElement, el: Element, to: Element): { readonly copy: HTMLElement; readonly by: readonly [x: number, y: number]; readonly small: number } {
   const p = page.getBoundingClientRect(), k = p.width / page.offsetWidth || 1, a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), copy = document.createElement("span");
   copy.className = "m-lifted";
   copy.style.cssText = `left:${(a.left - p.left) / k}px;top:${(a.top - p.top) / k}px;width:${a.width / k}px;height:${a.height / k}px`;
+  const as = getComputedStyle(el);
+  for (const name of SIZES) copy.style.setProperty(name, as.getPropertyValue(name));
   copy.append(el.cloneNode(true));
   page.append(copy);
   return { copy, by: [((b.right + b.left) / 2 - (a.left + a.right) / 2) / k, ((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2) / k], small: Math.min(1, (30 * k) / a.height) };

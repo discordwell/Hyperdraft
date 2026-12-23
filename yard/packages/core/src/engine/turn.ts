@@ -1,8 +1,8 @@
 // The player's turn. Unit: engine (U1).
 
 import type { Action } from "../actions.ts";
-import type { CardUid } from "../ids.ts";
-import { cardUid } from "../ids.ts";
+import type { CardUid, StepKey } from "../ids.ts";
+import { cardUid, stepKey } from "../ids.ts";
 import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
@@ -14,7 +14,7 @@ import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
-import { runEnemyTurn } from "./enemy-turn.ts";
+import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
 import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
@@ -185,9 +185,11 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   const left = room - ((enc.turnState.spentNow?.length ?? 0) - before);
   if (left > 0) enc.roomLeft = left;
   closeLines(es);
-  if (enc.outcome === null) runHeld(es);
+  // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
+  if (closesAfterBlows(es)) enc.closing = true;
+  if (enc.outcome === null && enc.closing !== true) runHeld(es);
   if (enc.outcome === null) {
-    discardHandAtEndOfTurn(es);
+    if (enc.closing !== true) discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
     endDrunkMarks(es);
     // Rule 17: unused energy is lost, but for what energyCarry keeps.
@@ -225,30 +227,43 @@ export function spendLimit(es: EncSim): number {
   return Math.max(0, mechSpendLimit(es, Math.max(1, limit)) - (es.enc.turnState.answered ?? 0));
 }
 
+/** Which of the open steps a spent card was put on, by its uid, where he said so; the rule places the others (27). */
+export type SentTo = { readonly [uid: number]: StepKey };
+const NOWHERE: SentTo = {};
+
 /**
- * The spend as an end-turn payload (mechanic.ts): the cards spent as a set, ascending uids joined by commas, and
- * ":opt" when an open optional step takes symbols first (rule 42): "4,9", "4,9:opt", "". The first game's defining
- * module reads it; the examples' spend form and its tests write it.
+ * The spend as an end-turn payload (mechanic.ts): the cards spent as a set, ascending uids joined by commas, each with
+ * "@" and the step it was put on, if any, and ":opt" when an open optional step takes symbols first (rule 42): "4,9",
+ * "4,9:opt", "4@the_night_gate,9", "". The first game's defining module reads it; the examples' spend form and its tests
+ * write it.
  */
-export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean): string {
-  return `${[...spend].sort((a, b) => a - b).join(",")}${optionalFirst ? ":opt" : ""}`;
+export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE): string {
+  const cards = [...spend].sort((a, b) => a - b);
+  return `${(sent === NOWHERE ? cards : cards.map((c) => (sent[c] === undefined ? c : `${c}@${sent[c]}`))).join(",")}${optionalFirst ? ":opt" : ""}`;
 }
 
 /** The end of the turn with this spend. */
-export function spendAction(spend: readonly CardUid[], optionalFirst = false): Action {
-  return { t: "endTurn", payload: spendPayload(spend, optionalFirst) };
+export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE): Action {
+  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent) };
 }
 
 const UID_TEXT = new RegExp("^[1-9][0-9]{0,8}$");
 
 /** A spend payload read back, in any order of its uids, or null when the text is not one. */
-export function parseSpendPayload(payload: string): { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean } | null {
+export function parseSpendPayload(payload: string): { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo } | null {
   const optionalFirst = payload.endsWith(":opt");
   const body = optionalFirst ? payload.slice(0, -":opt".length) : payload;
-  if (body === "") return { spend: [], optionalFirst };
-  const parts = body.split(",");
+  if (body === "") return { spend: [], optionalFirst, sent: NOWHERE };
+  let parts = body.split(",");
+  let sent = NOWHERE;
+  if (body.includes("@")) {
+    const to = parts.map((p) => p.split("@"));
+    if (to.some((p) => p.length > 2 || p[1] === "")) return null;
+    parts = to.map((p) => p[0]!);
+    sent = Object.fromEntries(to.flatMap(([uid, step]) => (step === undefined ? [] : [[uid!, stepKey(step)]])));
+  }
   // One to nine digits, the first not 0 (read at every leaf of a search, so a pattern, not a spread of each text).
   if (!parts.every((p) => UID_TEXT.test(p))) return null;
   const spend = parts.map((p) => cardUid(Number(p)));
-  return new Set(spend).size === spend.length ? { spend, optionalFirst } : null;
+  return new Set(spend).size === spend.length ? { spend, optionalFirst, sent } : null;
 }

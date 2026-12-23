@@ -23,21 +23,21 @@ const water = (x: number, y: number) => ({ x, y, into: "water" as const });
 
 export const SPOTS: Readonly<Record<string, Spots>> = {
   // Glass Harbour
-  falselight: { gives: water(330, 806), from: { x: 628, y: 430 }, flame: { x: 486, y: 196 }, out: ["take"] },
+  falselight: { gives: water(470, 716), from: { x: 630, y: 232 }, flame: { x: 600, y: 192 }, out: ["take"] },
   window: { gives: water(800, 800), from: { x: 452, y: 392 }, flame: { x: 484, y: 436 }, out: ["candle"] },
   gap: { gives: water(476, 800), from: { x: 540, y: 600 } },
-  fire: { gives: { x: 520, y: 640, into: "fire" }, from: { x: 520, y: 560 } },
+  fire: { gives: { x: 508, y: 756, into: "fire" }, from: { x: 500, y: 690 } },
   cat: { gives: water(430, 806), from: { x: 590, y: 404 } },
-  net: { gives: water(410, 806), from: { x: 520, y: 560 } },
+  net: { gives: water(300, 744), from: { x: 520, y: 826 } },
   // The Drowned Choir
   loft: { gives: water(330, 822), from: { x: 640, y: 590 } },
-  oil: { gives: water(330, 806), from: { x: 566, y: 470 }, flame: { x: 292, y: 418 }, takes: { sell: { x: 566, y: 470 } } },
-  hermit: { gives: water(420, 836), from: { x: 420, y: 610 } },
-  burnt: { gives: water(290, 836), burns: { x: 560, y: 690, into: "fire" }, from: { x: 602, y: 610 } },
+  oil: { gives: water(252, 640), from: { x: 540, y: 354 }, flame: { x: 554, y: 445 }, takes: { sell: { x: 554, y: 445 } } },
+  hermit: { gives: water(424, 686), from: { x: 738, y: 330 } },
+  burnt: { gives: { x: 270, y: 730, into: "fire" }, from: { x: 544, y: 690 } },
   moths: { gives: water(520, 824), from: { x: 560, y: 340 }, takes: { give: { x: 560, y: 330 } } },
   rope: { gives: water(420, 800), from: { x: 560, y: 700 }, takes: { tie: { x: 560, y: 560 } } },
   // Midnight Sound
-  shark: { gives: water(400, 836), burns: { x: 236, y: 716, into: "mouth" }, from: { x: 250, y: 712 } },
+  shark: { gives: water(236, 196), burns: { x: 338, y: 296, into: "mouth" }, from: { x: 338, y: 296 } },
   keeper: { gives: { x: 860, y: 806, into: "stone" }, from: { x: 732, y: 566 }, flame: { x: 732, y: 566 }, out: ["take"], takes: { give: { x: 500, y: 560 } } },
   slack: { gives: water(700, 560), from: { x: 540, y: 720 } },
   voice: { gives: water(600, 570), from: { x: 560, y: 700 } },

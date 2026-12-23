@@ -533,7 +533,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       pages.push(page());
       for (const [i, p] of pages.entries()) {
         expect(p, `${box.form}, page ${i}`).not.toContain('data-art="bust/');
-        const read = [textOf(p), ...[...p.matchAll(/(?:data-tip-line|data-tip|aria-label)="([^"]*)"/g)].map((x) => x[1]!)].join("\n").replace(/Keld(?:'|&#x27;)s [A-Z]/g, "").replaceAll("the hits on Wren after her Guard", "");
+        const read = [textOf(p), ...[...p.matchAll(/(?:data-tip-line|data-tip|aria-label)="([^"]*)"/g)].map((x) => x[1]!)].join("\n").replace(/Keld(?:'|&#x27;)s [A-Z]/g, "");
         expect(read.match(/.*\b(?:Keld|Tansy|Marl|[Ss]he|[Hh]er|[Hh]e|[Hh]is)\b.*/g), `${box.form}, page ${i}`).toBeNull();
       }
     }

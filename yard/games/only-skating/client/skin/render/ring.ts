@@ -17,8 +17,6 @@ const CASES = game.content.cases as unknown as Readonly<Record<string, { readonl
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** The page's sizes the ring has to be whole at: the owner's desk, the smallest one, a phone held sideways. */
 export const PAGES = [[1728, 934], [1024, 768], [844, 390]] as const;
-/** The strip, the plates and the line stand from here down on a desk, in the page's own measure. */
-const KERB = 534;
 
 /** A fight's stage at a page's size: its set fitted to it, everybody where he stands, and what the page lays over it. */
 export async function stageOf(fight: string, w: number, h: number) {
@@ -34,7 +32,7 @@ export async function stageOf(fight: string, w: number, h: number) {
     g.position.set((f.feet.x-r.x-r.w/2)*unit, (r.h/2-(f.feet.y-r.y)+f.height*.53)*unit, 0); g.updateMatrixWorld(true); return g;
   });
   const share = (b: Rect): Rect => ({ x: (b.x-r.x)/r.w, y: (b.y-r.y)/r.h, w: b.w/r.w, h: b.h/r.h });
-  const page = [...[l.hero.plate, ...l.foes.map((f) => f.plate), l.line].map(share), { x: 0, y: phone ? (l.bandTop-r.y)/r.h : (Math.min(KERB, l.bandTop)-r.y)/r.h, w: 1, h: 1 }];
+  const page = [...[l.hero.plate, ...l.foes.map((f) => f.plate), l.line].map(share), { x: 0, y: (l.kerb.y-r.y)/r.h, w: 1, h: 1 }];
   return { spot, wide, set: root.getObjectByName('spot')!, figures, page };
 }
 export type Stage = Awaited<ReturnType<typeof stageOf>>;

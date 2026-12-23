@@ -121,19 +121,17 @@ describe("the story's coverage", () => {
     expect(story.intro).toHaveLength(4);
   });
 
-  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act, so they hand on nothing; the
-  // Fence's host still can. The words table (2026-12-09) leaves a day off's close a picture with no words (BUILD-WORDS
-  // W4: the desk at two, the cot with his shoes on).
-  it("rests and studies at home in every act, with no words, handing on nothing", () => {
+  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act. The words table (2026-12-09)
+  // leaves a day off's close a picture with no words (BUILD-WORDS W4: the desk at two, the cot with his shoes on). None
+  // hands on a lead: under the shopkeeper, who says nothing, its name read as the way there, and the press went home.
+  it("ends every day off with no words, handing on nothing", () => {
     for (const act of [1, 2, 3] as const) {
       const drawn = story.leads.filter((l) => l.circles !== undefined && leadAct(l.lead) === act).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
-      for (const off of ["rest", "study"] as const) {
+      for (const off of ["rest", "study", "fence"] as const) {
         const told = tell(story, { kind: "dayOff", off }, drawn, [], act, DAY);
-        expect(told.scene?.speaker, `Act ${act} ${off}`).toBe("augie");
         expect(told.scene?.handed, `Act ${act} ${off}`).toBeUndefined();
         expect(told.scene?.lines, `Act ${act} ${off}`).toEqual([]);
       }
-      expect(tell(story, { kind: "dayOff", off: "fence" }, drawn, [], act, DAY).scene?.handed, `Act ${act}'s Fence`).toBeDefined();
     }
   });
 
@@ -176,10 +174,7 @@ describe("the joining rules (section 11.2)", () => {
   it("gives every pool and street lead a speaker in its act who could hand it on", () => {
     const lonely = story.leads.filter((l) => l.circles !== undefined).filter((l) => {
       const act = leadAct(l.lead);
-      const speakers = [
-        ...story.cases.filter((c) => caseAct(c.case) === act && c.hands !== undefined),
-        ...story.daysOff.filter((d) => d.act === act && d.hands !== undefined),
-      ];
+      const speakers = story.cases.filter((c) => caseAct(c.case) === act && c.hands !== undefined);
       return !speakers.some((s) => (l.circles ?? []).some((c) => s.knows.includes(c)) && !(l.about ?? []).includes(s.speaker));
     });
     expect(lonely.map((l) => l.lead)).toEqual([]);

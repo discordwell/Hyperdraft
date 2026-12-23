@@ -4,18 +4,17 @@
 // says why. Once one is taken, what it gave stands where the thing stood, and Go on is the road. The desk's page and the
 // phone's both draw it; the other events keep the page of views.tsx `EventPage`.
 
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { EventChoiceView, EventPage } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
-import { Named, heldBy, namedIn } from "./named.tsx";
+import { Named, heldBy, namedIn, readsFirst } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
 import type { Dug } from "./place-times.ts";
 import type { DelveObs, PaidNow } from "./shape.tsx";
@@ -146,20 +145,6 @@ function tinAt(page: Size, rooms: Rooms): CSSProperties {
 const pressed = (at: Spots): CSSProperties => ({ ...CARD_BUTTON, width: at.w, height: at.h, minHeight: at.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 });
 const slab = (at: Spots): CSSProperties => ({ ...ON_SLAB, width: "100%", height: at.words, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, padding: "4px 6px", textAlign: "center" });
 
-/**
- * A finger's tap on a marked word in a choice's line opens what a hold on the choice says, the card it names drawn in it,
- * and chooses nothing. Regression (the first act by finger, 2026-12-23): at the stonecutter's a tap on "Cairn", to read
- * what one is, paid 45 gold for it. `WORDS_CSS`: such a word's reach under a finger, up to the choice's name over it.
- */
-export const readsFirst = (words: TipWords) => (e: MouseEvent<HTMLElement>): void => {
-  const button = e.currentTarget.closest("button");
-  if (button === null || (e.nativeEvent as Partial<globalThis.PointerEvent>).pointerType !== "touch" || (e.target as Element).closest(".kw") === null) return;
-  e.preventDefault();
-  e.stopPropagation();
-  tips.hold({ id: tips.id(), words, el: button, from: button, page: null }, "touch");
-};
-const WORDS_CSS = `[data-form="phone"] [data-choice] .kw { position: relative; } [data-form="phone"] [data-choice] .kw::after { content: ""; position: absolute; inset: -10px -5px -18px; }`;
-
 /** One choice: its name, and under it what it costs and gives, as rules words. */
 function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {
   const { c, at, held } = props;
@@ -172,8 +157,7 @@ function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey 
           {c.label}
         </span>
         {says !== null && (
-          <span data-words="rules" onClickCapture={readsFirst(words)} style={{ fontSize: f.line, lineHeight: 1.32, textWrap: "balance" }}>
-            <style>{WORDS_CSS}</style>
+          <span data-words="rules" {...readsFirst(words)} style={{ fontSize: f.line, lineHeight: 1.32, textWrap: "balance" }}>
             <Named text={says} held={held} />
           </span>
         )}

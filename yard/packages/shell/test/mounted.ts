@@ -11,6 +11,7 @@ class Knot {
   parentNode: Knot | null = null;
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
+  readonly dataset: Record<string, string> = {};
   readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
@@ -74,7 +75,12 @@ export async function mounted(node: ReactNode) {
     createRange: () => ({ selectNodeContents() {}, getClientRects: () => [] }),
     createTextNode: (words: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: words }),
   });
-  const body = new Knot(doc, 1, "body"), win = { document: doc, HTMLIFrameElement: class {}, addEventListener() {}, removeEventListener() {} };
+  const hears = new Map<string, Set<(e: unknown) => void>>();
+  const body = new Knot(doc, 1, "body"), win = {
+    document: doc, HTMLIFrameElement: class {},
+    addEventListener: (kind: string, on: (e: unknown) => void) => void hears.set(kind, (hears.get(kind) ?? new Set()).add(on)),
+    removeEventListener: (kind: string, on: (e: unknown) => void) => void hears.get(kind)?.delete(on),
+  };
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
   vi.stubGlobal("document", doc);
@@ -89,6 +95,12 @@ export async function mounted(node: ReactNode) {
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
+    /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */
+    tells: async (kind: string, e: object) => {
+      const all = [...(hears.get(kind) ?? [])];
+      await act(async () => all.forEach((on) => on(e)));
+      return all.length;
+    },
   };
 }
 

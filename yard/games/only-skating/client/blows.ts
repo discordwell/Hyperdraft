@@ -16,3 +16,15 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
 const SHELL = 150;
 const BULLET = 70;
 export const flightOf = (enemy: string | undefined): number => (enemy === "pay_wagon" ? SHELL : BULLET);
+
+/**
+ * The last boss hits her with her own cards (the line's `thrown`), in ms at Normal: its arm goes back, each flies so long,
+ * and they come closer and closer behind one another. `lands`: when each strikes her, from the cue's start; `all`: until the
+ * last of them has, and she has taken it.
+ */
+export const THROWN = { back: 170, fly: 230, apart: 92, sooner: 7, closest: 34, taken: 240 } as const;
+export function volley(n: number): { readonly lands: readonly number[]; readonly all: number } {
+  const lands: number[] = [];
+  for (let i = 0, t: number = THROWN.back + THROWN.fly; i < n; t += Math.max(THROWN.closest, THROWN.apart - THROWN.sooner * i), i++) lands.push(t);
+  return { lands, all: (lands.at(-1) ?? 0) + THROWN.taken };
+}
