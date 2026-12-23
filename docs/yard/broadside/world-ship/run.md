@@ -28,7 +28,7 @@ The three are one lane, once round the planet: out at the front of the harbor an
 
 ## The chart
 
-- **Lanes.** Straight on is always open. Between two lanes there is sometimes a crack wide enough for her to cross over by, one way or the other, and never both. So a way can be read with the eye from the first stop to the wall. Where she has been, the chart shows it black.
+- **Lanes.** Straight on is always open. Between two lanes there is mostly a crack wide enough for her to cross over by, one way or the other, and never both. An order with one answer is a click and no order: no way has two of them running, and none more than three (`ALONE`). In the Harbor two of the eight orders after her quay are such for whoever goes blindly, and none for whoever looks ahead. So a way can be read with the eye from the first stop to the wall. Where she has been, the chart shows it black.
 - **What it holds is dealt, not rolled:** each road has the same number of every kind of stop in every run, and only their places change. "How many hard fights are there?" has one answer.
 
 | On the chart | Harbor | Cracks | Last Mile | Marked with |

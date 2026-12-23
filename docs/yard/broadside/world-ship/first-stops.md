@@ -44,7 +44,7 @@ A tug is crossing under the bow with six small ones behind her on a line. The la
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Put the wheel over, and let them cross** | The next fight: she starts with the wheel over, and it cannot be taken back. | A promise, kept at the first stop on the Last Mile: a Tug comes along, and 3 districts back. | Una: "Three thousand on the chain, for a rowing boat. Yes. Go on." |
-| **Take all seven aboard** | A petition: a card for the deck that does nothing. | A Tug comes along. | Sabine: "Seven aboard. The youngest is asleep. Their grandmother has asked us to send them back." |
+| **Take all seven aboard** | A petition: a card that does nothing until quiet water answers it. | A Tug comes along. | Sabine: "Seven aboard. The youngest is asleep. Their grandmother has asked us to send them back." |
 | **Hold her as she goes** | Nothing. | Nothing. | Kit: "They've let go of the line. She's going round picking them up. Four. Five. Six." |
 
 ## 3. The Breaker's Yard
@@ -79,7 +79,7 @@ A grain ship and a ferry lie across the way out with their bows locked. There is
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Say it was the grain ship** | The next fight: one more of them, already astern. | 25 goodwill. | The ferry gives three cheers. The grain ship has brothers in the harbor, and they have cast off. |
-| **Say it was us** | A petition: a card for the deck that does nothing. | A small ship comes along. | The ferry wants that in writing. The grain ship's mate rows over. "Nobody up there ever spoke to us before," he says, and asks if there is a place aboard. |
+| **Say it was us** | A petition: a card that does nothing until quiet water answers it. | A small ship comes along. | The ferry wants that in writing. The grain ship's mate rows over. "Nobody up there ever spoke to us before," he says, and asks if there is a place aboard. |
 | **Say nothing, and lie still until they are done** | Nothing. | 1 district back. | By evening they have worked loose, and nobody is hurt. Una has used the day. |
 
 ## 5. The Chain
@@ -202,7 +202,7 @@ The ice here is swept into two banks that still show the broom. A mooring buoy h
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Tie up for the night** | The next fight: she starts stopped, and the wheel answers a turn later. | 4 districts back. | Una: "The line fits. They kept our measurements." By morning she and the buoy lie side by side, and it is the buoy that has moved. |
-| **Sign for it** | A petition: a card for the deck that does nothing. | 30 goodwill. | Sabine: "I've read out that we were expected. People are standing in the street." The clerk leaves the bill. |
+| **Sign for it** | A petition: a card that does nothing until quiet water answers it. | 30 goodwill. | Sabine: "I've read out that we were expected. People are standing in the street." The clerk leaves the bill. |
 | **Go by slowly, so that they can see her** | Nothing. | 10 goodwill. | The clerk stands up in his boat until all of her has gone by. It takes four hours. |
 
 ## 11. Adrift
@@ -216,7 +216,7 @@ An old ship lies across the way with all her flags up and her engines cold. Her 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Send hands over in the night, and say nothing** | 2 districts. | A promise, kept at the last stop on the Last Mile: one of them fewer in the last fight. | Una: "It was a washer. Forty of us went over in our socks. Nobody saw us. They'd left out soup." |
-| **Send a line, and wish them a loud good evening** | A petition: a card for the deck that does nothing. | A Tug comes along. | They protest, in writing. The boat that brings it asks if it can stay. |
+| **Send a line, and wish them a loud good evening** | A petition: a card that does nothing until quiet water answers it. | A Tug comes along. | They protest, in writing. The boat that brings it asks if it can stay. |
 | **Look the other way** | Nothing. | Nothing. | Kit: "She's moving. They're rowing her. They've got everybody rowing." |
 
 ## 12. The Prompt

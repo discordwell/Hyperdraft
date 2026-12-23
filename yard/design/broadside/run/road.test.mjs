@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { fresh, road } from './road.mjs'
-import { choice, DISTRICTS, FIGHT, HARD, QUIET, STOPS, TAKEN_BACK, told, WALL, WRECK } from './table.mjs'
-import { WHO, WORDS as SAID } from './words.mjs'
-import { heard, meets, unheard } from '../grid/board/voices.mjs'
+import { choice, DISTRICTS, FIGHT, HARD, QUIET, REFUSED, STOPS, TAKEN_BACK, told, WALL, WRECK } from './table.mjs'
+import { ALONG, WHO, WORDS as SAID } from './words.mjs'
+import { along, heard, meets, unheard } from '../grid/board/voices.mjs'
 
 const TOYS = ['fullside', 'sixsides', 'shadow'], ROADS = 200, MOST = 6000
 const toys = await Promise.all(TOYS.map(async (id) => ({ id, rules: await import(`../grid/${id}/rules.mjs`), words: (await import(`../grid/${id}/words.mjs`)).WORDS })))
@@ -15,17 +15,19 @@ const standIn = (toy) => ({ ...toy, over: (f) => (f.ended === undefined ? toy.ov
 const ends = (R, s, lights) => R.stands(s, { ...s.fight, ended: lights }, true)
 const press = (R, s, ...keys) => keys.reduce((q, key) => R.step(q, key).state, s)
 const has = (R, s, start) => R.legal(s).map((k) => k.key).filter((k) => k.startsWith(start))
-/** To the next stop of this kind, the fights won without a scratch, taking nothing. `see`: told every state. */
-function to(R, kind, seed0 = 1, hard = 'hard') {
-  for (let seed = seed0; seed < seed0 + 60; seed++) {
-    let s = R.start(seed, hard); const die = dice(seed, 'to')
-    for (let n = 0; !R.over(s) && n < MOST; n++) {
-      if (s.place === 'fight') { if (R.see(s).stop.kind === kind) return s; s = ends(R, s, s.districts); continue }
-      if (R.see(s).stop.kind === kind) return s
-      const keys = R.legal(s), go = keys.find((k) => k.key === 'sail'), free = keys.filter((k) => /^(card:none|part:leave|answer:(leave|hold|on)|leave:|next:|after:)/.test(k.key))
-      s = R.step(s, go ? 'sail' : die.of(free.length ? free : keys).key).state
-    }
+/** From here to the next stop of this kind, or null: the fights won without a scratch, nothing taken. `sees`: told of every stop. */
+function goes(R, from, kind, die, sees = () => {}) {
+  let s = from
+  for (let n = 0; !R.over(s) && n < MOST; n++) {
+    if (R.see(s).stop.kind === kind) return s
+    if (s.place === 'fight') { s = ends(R, s, s.districts); sees(s); continue }
+    const keys = R.legal(s), go = keys.find((k) => k.key === 'sail'), free = keys.filter((k) => /^(card:none|part:leave|answer:(leave|wait|on)|leave:|next:|after:)/.test(k.key))
+    s = R.step(s, go ? 'sail' : die.of(free.length ? free : keys).key).state
   }
+  return null
+}
+function to(R, kind, seed0 = 1, hard = 'hard') {
+  for (let seed = seed0; seed < seed0 + 60; seed++) { const s = goes(R, R.start(seed, hard), kind, dice(seed, 'to')); if (s) return s }
   assert.fail(`no ${kind} in sixty roads`)
 }
 
@@ -153,7 +155,7 @@ test('no style of the road reaches past its own sheet', () => {
   assert.ok(all.length > 200); assert.deepEqual(all.filter((q) => !/\.road\b|\.on-road\b|\.ends\b|\.sailed\b/.test(q)), [])
 })
 test('an offer after a fight is two cards of the trade the chart has promised, and one of another', () => {
-  for (const { id, rules } of toys) { const R = road(standIn(rules)); for (let seed = 1; seed <= 30; seed++) { const s = to(R, 'fight', seed * 60), { trade } = R.see(s).stop, won = s.place === 'fight' ? ends(R, s, s.districts) : s; assert.equal(won.here.offer.filter((c) => rules.ROAD.cards[c][0] === trade).length, 2, `${id}, road ${seed}`) } }
+  for (const { id, rules } of toys) { const R = road(standIn(rules)); for (let seed = 1; seed <= 30; seed++) { const s = to(R, 'fight', seed * 60), { trade } = R.see(s).stop, won = s.place === 'fight' ? ends(R, s, s.districts) : s; assert.equal(won.here.offer.map(R.plain).filter((c) => rules.ROAD.cards[c][0] === trade).length, 2, `${id}, road ${seed}`) } }
 })
 // The first fresh player, 23 December, on what he met at the Chain and in the fights.
 test('no answer gives what only a road that is not built can use, and the box of one that gives nothing says so', () => {
@@ -164,7 +166,7 @@ test('at the Chain: the boilers keep one of them away, what was promised comes a
     const T = rules.ROAD, toy = standIn(rules), R = road(toy), s = to(R, 'chain', 1), coming = (f) => (f.late ?? f.due).length, plain = press(R, s, 'answer:on', 'sail').fight, fewer = press(R, s, 'answer:boilers', 'sail')
     assert.equal(coming(fewer.fight), coming(plain) - 1, id); assert.equal(fewer.fewer, 0)
     const base = Object.fromEntries(Object.entries(T.drilled).map(([a, b]) => [b, a])), trade = (c) => T.cards[base[c] ?? c]?.[0], count = [0, 1, 2].map((t) => s.deck.filter((c) => trade(c) === t).length); assert.equal(count[trade(s.here.card)], Math.max(...count), id); if (Object.keys(T.drilled).length) assert.ok(base[s.here.card], `${id}: ${s.here.card}`)
-    const quiet = to(R, 'quiet', 1), last = (q) => { let t = q; while (R.see(t).stop.kind !== 'chain') { if (t.place === 'fight') { t = ends(R, t, t.districts); continue } const keys = R.legal(t).map((k) => k.key); t = R.step(t, keys.includes('sail') ? 'sail' : keys.find((k) => /^(card:none|answer:(leave|on|wait)|leave:|after:)/.test(k))).state } return t }
+    const quiet = to(R, 'quiet', 1), last = (q) => goes(R, q, 'chain', dice(1, 'last'))
     const came = last({ ...quiet, promises: ['six'], districts: 5 }), tug = T.ships.tug, tugs = (q) => q.deck.filter((c) => c === tug).length; assert.deepEqual(came.promises, []); assert.equal(came.here.kept[0].ship, tug)
     assert.equal(tugs(press(R, came, 'answer:on', 'sail')) - tugs(press(R, came, 'kept:leave', 'answer:on', 'sail')), 1, id)
   }
@@ -172,4 +174,27 @@ test('at the Chain: the boilers keep one of them away, what was promised comes a
 test('whoever speaks first is named once, and a line that has been heard waits for the others', () => {
   const who = Object.keys(WHO)[0]; assert.equal(meets(who, 'a'), WHO[who]); assert.equal(meets(who, 'a'), WHO[who]); assert.equal(meets(who, 'b'), ''); assert.equal(meets('The tug', 'a'), '')
   const lines = ['one', { says: 'two' }, 'three'], said = []; for (const n of [0, 0, 0, 2, 2, 2]) { const l = unheard(lines, n); said.push(l.says ?? l) } assert.equal(new Set(said.slice(0, 3)).size, 3); assert.equal(new Set(said.slice(3)).size, 3); heard.clear()
+})
+// The second fresh player, 23 December: the same three refused cards came twice more, a hard fight taught a card of no use to her, goodwill had no use, and he heard nothing of the story before stop 8.
+test('no offer shows a card refused at the last two, and where there is nothing else it comes back drilled', () => {
+  for (const { id, rules } of toys) {
+    const T = rules.ROAD, R = road(standIn(rules)); let again = 0, all = 0
+    for (let seed = 1; seed <= 40; seed++) { const s = R.start(seed), lay = [s.here.offer.map(R.plain)]; goes(R, s, 'chain', dice(seed, 'offers'), ({ here }) => {
+      const now = here?.offer; if (!now) return; const plain = now.map(R.plain), late = lay.slice(-REFUSED).flat(); lay.push(plain); all += now.length
+      for (const [i, c] of plain.entries()) if (late.includes(c)) { again++; assert.ok(Object.keys(T.cards).every((q) => T.cards[q][0] !== T.cards[c][0] || late.includes(q) || plain.includes(q)), `${id}, road ${seed}: ${c} came again, and there were others`); assert.equal(now[i], R.drilled(c), `${id}: ${c}`) }
+    }) }
+    assert.ok(all > 400); if (id === 'fullside') assert.equal(again, 0)
+  }
+})
+test('three others for goodwill: asked for they are paid at once, none of them lay there before, and the next ask is dearer', () => {
+  const s = { ...to(R, 'fight', 7) }, won = { ...ends(R, s, s.districts), goodwill: FIGHT.again.price * 2 + FIGHT.again.more }, asks = press(R, won, 'again'); assert.equal(asks.goodwill, won.goodwill); assert.deepEqual(R.legal(asks).filter((k) => k.kind === 'go').map((k) => k.key), ['ask']); assert.equal(press(R, asks, 'again').want.again, false)
+  const more = press(R, asks, 'ask'); assert.equal(more.goodwill, won.goodwill - FIGHT.again.price); assert.equal(more.here.offer.length, 3); assert.ok(!more.here.offer.some((c) => won.here.offer.includes(c))); assert.equal(R.see(more).again, FIGHT.again.price + FIGHT.again.more); assert.equal(more.deck.length, won.deck.length)
+  assert.deepEqual(has(R, { ...more, goodwill: FIGHT.again.price }, 'again'), [])
+})
+test('the captain of a hard fight teaches a card of the trade she has most of', () => {
+  for (const { id, rules } of toys) { const R = road(standIn(rules)), trade = (c) => rules.ROAD.cards[R.plain(c)]?.[0]; for (let seed = 1; seed <= 20; seed++) { const s = to(R, 'hard', seed * 60), won = s.place === 'fight' ? ends(R, s, s.districts) : s, n = [0, 1, 2].map((t) => won.deck.filter((c) => trade(c) === t).length); assert.equal(n[trade(won.here.offer[0])], Math.max(...n), `${id}, road ${seed}`) } }
+})
+test('under way somebody says one line, none twice on a road, and three roads in a row share none', () => {
+  const told = { road: 0 }, all = []; for (let seed = 1; seed <= 3; seed++) { const s = goes(R, R.start(seed), 'chain', dice(seed, 'told')), kinds = Array.from({ length: s.at }, (_, at) => R.stopAt(s, at).kind); assert.equal(kinds.length, 10); kinds.forEach((_, i) => all.push(along(kinds.slice(0, i + 1), told)[1])); told.road++ }
+  assert.equal(new Set(all).size, 30, all.filter((l, i) => all.indexOf(l) !== i).join('; ')); for (const thread of ALONG.threads) assert.deepEqual(Object.keys(thread), ['1', '5', '9'])
 })
