@@ -671,16 +671,20 @@ export type Beat =
    * A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after
    * its last blow waits for it to be back. `past`: its last blow ends the fight, so it does not go home: it goes on past
    * whom it struck and comes to a stop behind them.
+   * `flies`: how long what a shot sends off is on its way, in ms at Normal: it leaves that much before its first blow lands, and
+   * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `jolt`: how far the whole picture jolts for it on a 3D stage (cinema/stage.tsx), figures and place together, in px at 1440
+   * wide, in place of the figures' own small shake. Absent: the stage reckons that shake by the blow.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1 }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly jolt?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
@@ -1181,6 +1185,11 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
+   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
+   */
+  readonly blockThen?: ReactNode;
+  /**
    * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
    * draws that part striped. Absent: none.
    */
@@ -1572,6 +1581,9 @@ export type AudioMix = {
   readonly voices?: number;
 };
 
+/** How a page's tunes are heard where she stands (`GameAudio.heard`): nothing under `from` Hz nor over `to` Hz, and `gain` dB beside their own level. */
+export type HeardAs = { readonly from: number; readonly to: number; readonly gain: number };
+
 /** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
 export type Touch = "over" | "press" | "lift" | "back" | "refused";
 /**
@@ -1613,6 +1625,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   bed(page: PageKind, at: BedAt): string | readonly string[] | null;
   /**
+   * How the page's tunes are heard there: out of a small radio, through a wall; null for as they were made. A tune that
+   * goes on from page to page goes on where it is and only opens or closes, within half a second; the page's ground and
+   * its sounds are heard as ever. Absent: every page hears them as they were made.
+   */
+  heard?(page: PageKind, at: BedAt): HeardAs | null;
+  /**
    * The drawn beds the pages ahead will want from here: drawn beforehand, one at a time, once the page's own play, so a
    * boss's music is there as he is. Absent: each is drawn as it is wanted.
    */
@@ -1647,6 +1665,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
   touch?(what: Touch, on: Touched): SoundAsk | null;
   /** Given once, as the game's sound is installed, to a game whose own board says when the beds give way or are over. */
   bedHand?(hand: BedHand): void;
+  /**
+   * Given once, as the game's sound is installed, to a game with something to be heard that no cue, page or touch asks
+   * for: a thing of the place, now and then, by itself. What it is given plays a sound of the table; nothing before the
+   * player's first press nor while the page is hidden. `now`: the page that is up, the place it is in (`at`), and whether
+   * a replay plays on it.
+   */
+  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.

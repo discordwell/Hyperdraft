@@ -22,6 +22,7 @@ import type { CloseUp } from "./closer.tsx";
 import { BARE, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
+import { PageLife } from "./living-page.tsx";
 import { GODS_INK, GiftCell, GodsHead, TRAY_HEAD, TrayHead, blessingCloser, deckTricks, offerParts } from "./offer.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART, offerOf } from "./shape.tsx";
@@ -119,6 +120,7 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
         <div data-region="reward" style={{ position: "absolute", left: 0, top, width: w, height: h, overflow: "hidden" }}>
           <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
             <Art artKey={ART.home} w={w} h={h} fit="cover" />
+            <PageLife on="reward" />
             <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + partsW * 0.56} feet={phone ? h - 14 : trayY + 6} h={tall} />
             <Person who={HOME_PEOPLE.velvet} x={phone ? w - HAND.seller * 0.52 : right + giftsW * 0.5} feet={phone ? h - 14 : trayY + 6} h={tall} />
           </div>
