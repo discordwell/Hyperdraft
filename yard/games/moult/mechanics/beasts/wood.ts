@@ -272,15 +272,22 @@ export const WOOD_DEEDS = {
     },
   },
   front: {
-    says: (n) => `gains ${n} Might, eats the half and your cast, and heals`,
+    says: (n) => `gains ${n} Might`,
     now: (a) => Math.floor(a.e.block / TUNING.per),
     does(a, now) {
+      say(a, "halfCast", now, "The front half comes off, and it eats it.");
+      might(a.es, a.e, now, "halves");
+    },
+  },
+  // What the front half was worth is counted before this eats it: it stands after `front` in the move.
+  feeds: {
+    says: (n) => `eats the half and your cast${n > 0 ? `, and heals ${n}` : ""}`,
+    now: (a) => Math.min(a.e.maxHp - a.e.hp, a.e.block + Math.floor(a.s.cast / 2)),
+    does(a) {
       const { cast } = a.s, eats = loseBlock(a.es, unit(a.e), a.e.block) + Math.floor(cast / 2);
       a.s.cast = 0;
-      say(a, "halfCast", now, "The front half comes off, and it eats it.");
       if (cast > 0) say(a, "eatsCast", cast, null);
       mends(a.es, a.e, eats, "halves");
-      might(a.es, a.e, now, "halves");
     },
   },
   strips: {

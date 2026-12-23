@@ -9,7 +9,7 @@ import { SHEET } from "./pages.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 
-const SMALL = "calc(12px * var(--k, 1))", TAP = "calc(44px * var(--k, 1))";
+const SMALL = "calc(12px * var(--k, 1))", WORDS = "calc(13px * var(--k, 1))", TAP = "calc(44px * var(--k, 1))";
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
@@ -55,7 +55,6 @@ const CSS = `
 .ph-chips [data-status="grit"] svg, .ph-chips [data-status="grit"] { color: rgb(${LAMP}); }
 .ph-chips [data-status="bleeding"] svg { color: #ff8a96; }
 .ph-column { touch-action: manipulation; }
-.ph-ringed { border: 2px dashed rgb(${LAMP}) !important; border-radius: 14px; background: rgba(${LAMP}, 0.07) !important; }
 .ph-away { touch-action: manipulation; }
 
 /* The hand */
@@ -75,7 +74,8 @@ const CSS = `
 .ph-marks [data-mark="guard"] svg { color: #2b72a8; }
 .ph-marks [data-mark="grit"] svg { color: #c06a12; }
 .ph-marks [data-mark="bleeding"] svg { color: #b3254a; }
-.ph-name { flex: none; display: block; font-size: ${SMALL}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
+.ph-name { flex: none; display: block; font-size: ${WORDS}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
+.ph-name[data-wide] { font-size: calc(14px * var(--k, 1)); }
 
 /* The card held */
 .ph-held { pointer-events: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); animation: ph-held 110ms ease-out; }
@@ -90,10 +90,10 @@ const CSS = `
 /* Under the left thumb */
 
 /* Under the right thumb */
-.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
+.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${WORDS} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
-.ph-on-one { display: grid; justify-items: end; font: 600 ${SMALL}/1.15 var(--font-body); white-space: nowrap; color: var(--paper); }
+.ph-on-one { display: grid; justify-items: end; font: 600 ${WORDS}/1.15 var(--font-body); white-space: nowrap; color: var(--paper); }
 .ph-on-one b { font-weight: 400; font-size: calc(14px * var(--k, 1)); line-height: 1.1; }
 .ph-on-one > span { display: flex; align-items: center; gap: 2px; }
 .ph-on-one :is(b, [data-now]) { color: rgb(${LAMP}); }
@@ -101,7 +101,7 @@ const CSS = `
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
-.ph-end small { font: 500 ${SMALL} var(--font-body); white-space: nowrap; color: var(--line); }
+.ph-end small { font: 500 ${WORDS} var(--font-body); white-space: nowrap; color: var(--line); }
 .ph-end[data-tight] { gap: 0; line-height: 1; }
 .ph-end[data-tight] b { font-size: 16px; }
 .ph-end[data-tight] span { font-size: 13px; }
@@ -114,7 +114,7 @@ const CSS = `
 .ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
-[data-form="phone"] .card-kind { font-size: ${SMALL} !important; }
+[data-form="phone"] .card-kind { font-size: ${WORDS} !important; }
 [data-form="phone"] .deck-pile > .count { min-width: 32px; height: 24px; right: -8px; bottom: -10px; font-size: 15px; }
 [data-form="phone"] button.ph-card { display: block; padding: 0; border: none; background: none; min-height: 0; }
 .ph-becomes { flex: none; width: 58px; display: grid; justify-items: center; gap: 4px; color: rgb(${LAMP}); font-size: 13px; }
@@ -122,10 +122,8 @@ const CSS = `
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-becomes small { font-size: 13px; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
-.ph-sheet button { width: 100%; min-height: ${TAP}; border-radius: 999px; font-size: 17px; line-height: 1; transition: opacity 140ms; }
-.ph-sheet button.go { min-height: 58px; background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
-.ph-sheet button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
-.ph-sheet button:disabled { opacity: 0.5; }
+.ph-sheet button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
+.ph-sheet button.go { min-height: 58px; }
 /* A second tap in haste, meant for the card, finds no button under it yet. */
 .ph-deeds { animation: ph-wake 250ms; }
 @keyframes ph-wake { from, to { pointer-events: none; } }
@@ -142,10 +140,9 @@ const CSS = `
 .ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px var(--boat); ${RIM} }
 .ph-foot::before { content: ""; position: absolute; pointer-events: none; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
 .ph-foot { isolation: isolate; }
-.ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); border-radius: 999px; font-size: 19px; line-height: 1; }
-.ph-foot > button.go, .ph-dark button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 20px rgba(${LAMP}, 0.32); }
-.ph-foot > button.quiet, .ph-dark button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); margin-left: auto; }
-.ph-dark button.quiet { border-radius: 999px; margin: 0; }
+.ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); font-size: 19px; line-height: 1; }
+.ph-foot > button.quiet { margin-left: auto; }
+.ph-dark button.quiet { margin: 0; }
 .ph-key { flex: 1.7 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: calc(13px * var(--k, 1)); }
 .ph-key > span { display: inline-flex; align-items: center; gap: 4px; }
 .ph-light { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; text-align: right; text-wrap: balance; font-size: calc(13px * var(--k, 1)); line-height: 1.25; color: var(--line); }
@@ -172,18 +169,16 @@ const CSS = `
 .ph-aboard:has([data-picked]) .trader-pick:not([data-picked]) { opacity: 0.55; }
 /* Clear of the moon. */
 [data-form="phone"] .shore[data-region="cove"] .shore-head { padding-right: 24%; }
-[data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 8px 14px; text-align: left; border: 1.5px solid rgba(${MOON}, 0.26); border-radius: 14px; background: rgba(${NIGHT}, 0.74); color: var(--paper); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
+[data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 9px 16px 8px; text-align: left; color: var(--pale); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
 .ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
-.ph-answer small { display: block; font-size: 13px; color: var(--line); }
+.ph-answer small { display: block; font-size: 13px; color: var(--soft); }
 .ph-answer em { font-size: 13px; }
 .ph-answer > i { position: absolute; right: 10px; top: 6px; }
-[data-form="phone"] button.ph-answer[data-picked] { border-color: rgb(${LAMP}); background: rgba(${NIGHT}, 0.9); box-shadow: 0 0 16px rgba(${LAMP}, 0.3); }
 .ph-answer[data-picked] b { color: rgb(${LAMP}); }
-[data-form="phone"] button.ph-answer:disabled { opacity: 1; }
 .ph-answer > :not(em) { transition: opacity 140ms; }
-.ph-answer:disabled > :not(em) { opacity: 0.55; }
+.ph-answer:disabled > i { opacity: 0.55; }
 .ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
-.ph-line[data-cost] { color: #ffb0a6; }
+.ph-line[data-cost] { color: var(--danger); }
 .ph-answer:has(> i) > :not(i) { padding-right: 58px; }
 .ph-three > div { position: relative; display: grid; }
 [data-form="phone"] .shore .ph-three button.go { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); min-width: 150px; min-height: 50px; font-size: 18px; }
@@ -195,9 +190,9 @@ const CSS = `
 .shore .ph-dark-gives :is(button.go, button.quiet) { min-height: 50px; min-width: 180px; max-width: 100%; font-size: 18px; }
 .ph-scrolls { position: relative; min-width: 0; min-height: 0; display: grid; }
 .ph-scrolls > [data-below] { -webkit-mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); }
-[data-form="phone"] .shore button.ph-more { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: ${TAP}; min-width: 0; height: ${TAP}; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(${MOON}, 0.45); background: rgba(${NIGHT}, 0.92); color: var(--paper); }
+[data-form="phone"] .shore button.ph-more { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: ${TAP}; min-width: 0; height: ${TAP}; min-height: 0; padding: 0; display: grid; place-items: center; }
 /* The shop's relics, in the hold under its cards; and back up. */
-[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 12px; border-color: rgba(${LAMP}, 0.6); }
+[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 16px; }
 .ph-finds > svg { transition: transform 200ms; }
 .ph-finds[data-seen] > svg { transform: rotate(180deg); }
 .ph-dark-asks { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px 0; }
@@ -213,8 +208,8 @@ const CSS = `
   .ph-dark-asks { gap: 6px; padding: 0 12px 4px 0; }
   .ph-dark-asks h2 { font-size: 21px; line-height: 1; }
   .ph-dark-asks p { margin: -3px 0 0; line-height: 1.2; }
-  [data-form="phone"] .ph-dark-asks button.ph-answer { gap: 0; padding: 4px 14px 5px; line-height: 1.25; }
-  [data-form="phone"] .ph-dark-asks button.ph-answer:has(> i) { min-height: 62px; }
+  [data-form="phone"] .ph-dark-asks button.ph-answer { gap: 0; padding: 7px 14px 6px; line-height: 1.25; }
+  [data-form="phone"] .ph-dark-asks button.ph-answer:has(> i) { min-height: 64px; }
 }
 .ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 0 24px 20px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
 .ph-last > * { flex: none; }
@@ -274,7 +269,7 @@ const CSS = `
 [data-form="phone"] .harbour .before { grid-auto-flow: column; align-items: center; min-height: 0; gap: 14px; white-space: nowrap; }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
-[data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 64px; min-height: 48px; }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }
