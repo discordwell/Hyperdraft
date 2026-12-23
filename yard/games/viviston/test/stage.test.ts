@@ -2331,9 +2331,9 @@ test("in the new look the missiles a ship is about to let go are one sign at it,
 });
 
 // "One swing along her side that lands in each bay in turn, not one swing for the first. Strewn: each its own" (asked for so, 2026-12-23).
-test("blows on bays side by side are one swing along her, from the last to the first for a ship that runs bow first; strewn ones are each its own", () => {
-  const told = (ribs: readonly number[]): readonly Ev[] => ribs.map((rib) => ({ t: "wound", by: "f1", rib, n: 5 })), of = (ribs: readonly number[], back: boolean): readonly (readonly [number, boolean])[] => { const { events, sweeps } = gathered(told(ribs), Object.assign(() => 0, { back: () => back })); return events.map((e) => [e.rib as number, sweeps.has(e)]); };
-  expect(of([1, 2, 3], false)).toEqual([[1, false], [2, true], [3, true]]); expect(of([1, 2, 3], true)).toEqual([[3, false], [2, true], [1, true]]); expect(of([3, 0, 2], false)).toEqual([[0, false], [2, false], [3, false]]);
+test("blows on bays side by side are one swing along her, that lands in each of them in turn; strewn ones are each its own", () => {
+  const told = (ribs: readonly number[]): readonly Ev[] => ribs.map((rib) => ({ t: "wound", by: "f1", rib, n: 5 })), of = (ribs: readonly number[]): readonly (readonly [number, boolean])[] => { const { events, sweeps } = gathered(told(ribs)); return events.map((e) => [e.rib as number, sweeps.has(e)]); };
+  expect(of([1, 2, 3])).toEqual([[1, false], [2, true], [3, true]]); expect(of([3, 0, 2])).toEqual([[0, false], [2, false], [3, false]]);
 });
 
 // "Its place among the ships is kept: there stands its outline, far back, small and unlit, coming nearer with each turn" (asked for so, 2026-12-23).
