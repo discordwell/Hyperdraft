@@ -13,8 +13,9 @@
 //   --best PLAYER      the strongest player, as play-build.ts takes one (default "strongest")
 //   --simple PLAYER    the simple one (default "blind": a first evening's, that plays the hand as it lies)
 //   --runs N           runs of the strongest (default 24); --simple-runs N (default 24); --from K: the first seed
-//   --boards N         fights each thing is tried in, with it and with a blank (default 48); the best twenty and five
-//                      middling ones are tried in three times as many more, and the best eight two by two
+//   --boards N         fights a thing is tried in, with it and with a blank (default 48): every thing in half as many, the
+//                      better third in all, the best twenty and five middling ones in three times as many, and the best
+//                      eight two by two
 //   --only runs|fights the one half
 //   --workers W        processes at once (default: the machine's worker slots)
 //   --read DIR         the page of what DIR holds, played nowhere
@@ -215,17 +216,20 @@ async function playFights(a: Args, file: string): Promise<void> {
     const { things } = f;
     const say = (what: string): void => console.error(`${new Date().toISOString().slice(11, 19)} ${what}`);
     say(`${things.length} things, ${f.usual.length} usual decks`);
-    await f.play([BLANK, NOTHING, ...things.map((t) => t.key)], 0, boards);
-    const first = gains(rowsOf(file), namesIn(rowsOf(file)));
-    const middle = Math.floor(first.length / 2);
-    const again = [...first.slice(0, BEST), ...first.slice(middle, middle + MIDDLING)].map((t) => t.thing.key);
-    say("each thing once round; the best again");
-    await f.play([BLANK, NOTHING, ...again], boards, 4 * boards);
+    const list = (): string[] => gains(rowsOf(file), namesIn(rowsOf(file))).flatMap((t) => (t.thing.key.includes(" + ") ? [] : [t.thing.key]));
+    await f.play([BLANK, NOTHING, ...things.map((t) => t.key)], 0, Math.ceil(boards / 2));
+    const first = list();
+    const middling = first.slice(Math.floor(first.length / 2)).slice(0, MIDDLING);
+    say("each thing once round; the better third again");
+    await f.play([BLANK, NOTHING, ...first.slice(0, Math.max(BEST, Math.ceil(first.length / 3))), ...middling], Math.ceil(boards / 2), boards);
+    const again = [...new Set([...list().slice(0, BEST), ...middling])];
+    say(`the best ${BEST} once more`);
+    await f.play([BLANK, NOTHING, ...again], boards, 3 * boards);
     const best = gains(rowsOf(file), namesIn(rowsOf(file))).filter((t) => again.includes(t.thing.key) && !t.thing.key.includes(" + ")).slice(0, PAIRED).map((t) => t.thing.key);
     const pairs = best.flatMap((x, i) => best.slice(i + 1).map((y) => `${x} + ${y}`));
     const blanks = [...new Set(pairs.map(blankFor))].filter((k) => k !== BLANK && k !== NOTHING);
     say(`the best two by two: ${pairs.length}`);
-    await f.play([...blanks, ...pairs], 0, 2 * boards);
+    await f.play([...blanks, ...pairs], 0, boards);
     say("the fights are played");
   } finally {
     f.close();
