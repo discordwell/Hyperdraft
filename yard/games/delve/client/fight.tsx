@@ -35,6 +35,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { keepsakeId } from "../mechanics/course/keepsakes.ts";
+import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
@@ -52,7 +53,7 @@ import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, 
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
-import { foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -370,8 +371,9 @@ function FoeHead(props: HeadProps) {
         // On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20).
         <IntentRow figure={props.figure} intent={props.intent} u={u} {...(phone ? { style: { gap: 0 } } : {})} />
       )}
-      {/* What this Work makes of him, beside his move: a call, a light shaken loose, a foe he gets up (signs.tsx). */}
-      {props.sign != null && <SignTag sign={props.sign} phone={phone} style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 6 }} />}
+      {/* What this Work makes of him, beside his move: a call, a light shaken loose, a foe he gets up (signs.tsx). On a
+          phone the next foe's move stands there and covered it, so it hangs under his (2026-12-23). */}
+      {props.sign != null && <SignTag sign={props.sign} phone={phone} style={{ position: "absolute", ...(phone ? { left: "50%", top: "100%", transform: "translateX(-50%)", marginTop: 2 } : { left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 6 }) }} />}
     </div>
   );
 }
@@ -611,9 +613,9 @@ const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
  * laid fells every foe standing, and the fight goes on.
  */
 // 2026-12-22 (Brace the Door): `held`, the Work as laid puts a told arrival off a turn.
-// `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts).
-export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null): string {
-  if (won && t.from === "noise" && ahead !== null) return `The course as laid ends the fight first, so it goes on ahead and waits with ${ahead}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
+// `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts); `joins`: what it makes of one who waits there already.
+export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null, joins: Heavier | null = null): string {
+  if (won && t.from === "noise" && ahead !== null) return `The course as laid ends the fight first, so it goes on ahead${aheadWords(ahead, joins, `, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}`)}`;
   if (won) return "The course as laid ends the fight, so it never comes in.";
   if (t.from === "wave") return `It comes in at the end of this turn, once the foes have acted, with ${t.hp} health.`;
   // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2), and what
@@ -691,7 +693,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
     const mine = t.from === "noise" ? k - waiting.filter((x) => x.from !== "noise").length : -1;
     const then = mine < 0 || won ? undefined : props.after?.noise?.told[mine];
     const held = then !== undefined && then.turns > t.turns;
-    const line = waitingWords(held ? { ...t, turns: then.turns } : t, won, clears, came, held, noise?.ahead ?? null);
+    const line = waitingWords(held ? { ...t, turns: then.turns } : t, won, clears, came, held, noise?.ahead ?? null, noise?.joins[mine] ?? null);
     return [{ t, f, came, line, held, figure: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }];
   });
   const rows: Listed[] = !phone ? [] : told.map((x): Listed => ({ glyph: "arrive", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.figure }));
@@ -1394,8 +1396,9 @@ export function Fight(props: Props) {
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid));
-        // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22).
-        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks, folded: [] };
+        // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22). A phone's line leaves
+        // out the sign its foe's move wears over it: a rock of Bluesilver's five covered the rock (2026-12-23).
+        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };
         const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid);
         const cut = cutOf(own, plate.maxHp);

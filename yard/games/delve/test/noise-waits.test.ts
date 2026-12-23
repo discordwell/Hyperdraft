@@ -92,6 +92,25 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     expect(viewOf(enter(7, { act: 1, count: 0 })).ahead).toBeNull();
   });
 
+  // Regression (a fresh player, 2026-12-23): with a Lake Eel waiting for the Mason, a winning Work's tip promised a Crawler
+  // beside him ("goes on ahead and waits with the Mason"), and what came was the Eel, heavier: the view named the boss alone.
+  it("the page says what each who goes on makes of him who waits, and that is who waits once the fight is won", () => {
+    const [one, two, three] = [1, 2, 3].map((level) => waitsView(game, enter(2, { act: 1, count: 0, waits: wolf(level) }).run)!) as [NonNullable<ReturnType<typeof waitsView>>, NonNullable<ReturnType<typeof waitsView>>, NonNullable<ReturnType<typeof waitsView>>];
+    const won = (run: NoiseRun, ...levels: number[]) => {
+      const s = told(enter(2, run), ...levels);
+      const es = read(s, game);
+      const then = noise.run!.close!(es, es.enc.mech![NOISE]!, runOf(s) as unknown as Json) as unknown as NoiseRun;
+      return { joins: viewOf(s).joins, waits: waitsView(game, { ...s.run, mech: { ...s.run.mech, [NOISE]: then as unknown as Json } }) };
+    };
+    const first = won({ act: 1, count: 0 }, 1);
+    expect([first.joins, first.waits]).toEqual([[null], one]);
+    const heavier = won({ act: 1, count: 0, waits: wolf(1) }, 1, 1);
+    expect(heavier.joins).toEqual([{ was: one, who: two }, { was: two, who: three }]);
+    expect(heavier.waits).toEqual(three);
+    expect(won({ act: 1, count: 0 }, 1, 1).joins).toEqual([null, { was: one, who: two }]);
+    expect(viewOf(told(enter(7, { act: 1, count: 0 }), 1)).joins).toEqual([]);
+  });
+
   it("a test player pays for him at a won fight's leaf what he costs standing, for a level more the difference, and nothing in the boss's own", () => {
     const s = told(enter(2, { act: 1, count: 0 }), 1);
     expect(valueWon(s)).toBe(0 - arrivalCost(game, s.run, WOLF, 1));

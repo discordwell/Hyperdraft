@@ -74,7 +74,7 @@ describe("a save of an old tuning", () => {
           expect(r.ok).toBe(true);
         }
         const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as { contentHash: string; variant?: string; state: GameState };
-        expect([saved.contentHash, saved.state.contentHash, saved.variant, "tuning" in saved.state.run]).toEqual([now, now, undefined, false]);
+        expect([saved.contentHash, saved.state.contentHash, saved.variant, "tuning" in saved.state.run]).toEqual([now, now, "as-told", false]);
         expect(readSave(storage, noir).kind).toBe("ok");
       });
     }
@@ -156,7 +156,7 @@ describe("a save of the build hosted before the doubled pool", () => {
         expect(r.ok).toBe(true);
       }
       const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as Saved;
-      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, undefined]);
+      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, "as-told"]);
       expect(readSave(storage, noir).kind).toBe("ok");
     });
   }
@@ -255,7 +255,7 @@ describe("a save of the build the site serves, the content where the doubled poo
         expect(r.ok).toBe(true);
       }
       const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as Saved;
-      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, undefined]);
+      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, "as-told"]);
       expect(readSave(storage, noir).kind).toBe("ok");
     });
   }

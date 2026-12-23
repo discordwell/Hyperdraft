@@ -36,8 +36,12 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 const SHIP_RAIL = wayId("ship_rail");
 const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
 
+/** What a crate does to whoever is under it. */
+const A_CRATE = 12;
+
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
+  mech: says(`A crate comes off the hook every turn: ${A_CRATE} to whoever it is over. Fill a step, and it swings to the next one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: { who: { by: "enemy", enemy: BOOTLEGGER, cast: "the dock boss" }, says: "It's fish. Keep walking." },
   people: [],
@@ -94,13 +98,20 @@ export const steward: CaseDef = {
 const PEEPHOLE = wayId("peephole_door");
 const backRoom: Place = { plate: "bg/case/rosa_hears_things", mirror: false, ways: [{ id: PEEPHOLE, at: { x: 0.94, lift: 0.15 } }] };
 
+/** What a drink in Rosa's back room is. */
+const A_DRINK = 2;
+
 /**
+ * The drinks are on you: whoever is standing as a turn of yours ends has one, and a man with a drink in him talks. So the
+ * more of them you leave on their feet the sooner it is over, and the more it hurts and costs until then.
+ *
  * Rosa pours every other turn, the jungle's bottle made a person (2026-12-04, drinking's third design: "a choice and
  * not a tax"). Beat 3's line is Hale on the radio behind Rosa's bar (run-whole.md R3): the third plant of "Hale is one man",
  * and the words his Act 3 intents are named from.
  */
 export const rosaHearsThings: CaseDef = {
   id: ROSA_HEARS, name: "Rosa Hears Things", act: 2, tier: "normal", street: false,
+  mech: says(`Drinks are on you: ${A_DRINK} gold a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
@@ -114,9 +125,9 @@ export const rosaHearsThings: CaseDef = {
   },
   // In order: he drinks to sit in, reads the man once he is drunk enough, and then takes the figure off him.
   beats: [
-    together(step("keep_up_with_him", "Drink with him", [symbols(2, "lips")], { at: 0.18, pose: "drink" })),
-    { steps: [step("read_his_tell", "Read his tell", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look" })] },
-    { steps: [step("the_payroll_figure", "The payroll figure", [symbols(3, "book")], { at: 0.3, pose: "book" })] },
+    together(step("keep_up_with_him", "Drink with him", [symbols(4, "lips")], { at: 0.18, pose: "drink" })),
+    { steps: [step("read_his_tell", "Read his tell", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look" })] },
+    { steps: [step("the_payroll_figure", "The payroll figure", [symbols(5, "book")], { at: 0.3, pose: "book" })] },
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; Rosa hears where the act's next elite
   // will be, and tells it for one day only (the hot tip, ops/tip.ts).

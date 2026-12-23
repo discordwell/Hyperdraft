@@ -107,7 +107,6 @@ describe("the page of what a won fight pays", () => {
   it("leaves the room as the run goes on, and stands in the corridor where the page was opened from a save", () => {
     const { store } = storeOf(nearlyWon("encounter-beast_moths"));
     win(store);
-    const kept = structuredClone(store.currentSession()!.state) as GameState;
     // Past the card there is a trophy, still in that room; then the run goes on.
     for (const way of ["skipCard", "leaveRelic"]) {
       expect(modelOf(store).won, way).not.toBeNull();
@@ -115,7 +114,7 @@ describe("the page of what a won fight pays", () => {
     }
     expect(store.obs()?.screen.view).not.toBe("reward");
     expect(modelOf(store).won).toBeNull();
-    const again = storeOf(kept).store;
+    const again = storeOf(saved("reward")).store;
     expect(again.obs()?.screen.view).toBe("reward");
     expect(stageScene(modelOf(again), DESK, "reward")).toBeNull();
     expect(pageOf(again)).toContain('data-behind="place"');

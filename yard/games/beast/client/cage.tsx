@@ -417,7 +417,10 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
     seen.set(key, (seen.get(key) ?? 0) + 1);
     return seen.get(key) === 1 ? key : `${key}-${seen.get(key)}`;
   };
-  return signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  // A door the held card brings down on it in the middle of the turn.
+  const shut: readonly SignMark[] = pv?.shutsIn.includes(uid) === true ? [{ key: "shut-in", glyph: "shut", n: null, tip: { title: "With this card", line: SHUT_IN } }] : [];
+  const ruled = signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  return [...ruled, ...shut];
 }
 
 /** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
@@ -428,6 +431,10 @@ const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid:
 /** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
 export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
 
+const SHUT_IN = "The door shuts on it as soon as this card is done.";
+/** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */
+export const shutInSays = (x: Pick<CageThing, "inCage">): TipWords => ({ title: "Shut in at once", line: x.inCage ? SHUT_IN : `It runs in. ${SHUT_IN}` });
+
 /**
  * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression
  * (2026-12-22, looked at on the page): an Office Chair said "Exact break" with 14 of the card's Fright rolling on, and
@@ -435,7 +442,9 @@ export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: 
  */
 export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): { readonly misses: boolean; readonly line: string } {
   const here = (s: FoeSign): boolean => (s.to !== undefined ? s.to.includes(uid) : s.foe === uid || ("thing" in s.on && s.on.thing === uid));
-  const signs = (pv?.does ?? []).filter((s) => here(s) || ON_CARD.includes(s.kind));
+  // That it walks straight out is its outcome (`breakPreview`).
+  const said = (s: FoeSign): boolean => s.kind === "walksOut" && "thing" in s.on && s.on.thing === uid;
+  const signs = (pv?.does ?? []).filter((s) => (here(s) && !said(s)) || ON_CARD.includes(s.kind));
   return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
 }
 
@@ -505,6 +514,10 @@ export function picksOn(cage: CageView, by: CardPick | null): readonly number[] 
  */
 export function playNow(cage: CageView | null, pick: CardPick | null, preview: PlayPreview | null): string | null {
   if (cage !== null && (pick === "brawl" || pick === "brawlOn") && picksOn(cage, pick).length === 0) return cageLine("build:noBrawl", cage.things.filter((x) => x.inCage).length);
+  // The Night Guard shuts the door on them as the card is done, or they walk straight out of it (2026-12-23).
+  const out = preview?.does.filter((s) => s.kind === "walksOut") ?? [];
+  if (out.length > 0) return `The door is ${out[0]!.n} ${out[0]!.n === 1 ? "bar" : "bars"} short, so ${numberWord(out.length)} of them ${out.length === 1 ? "walks" : "walk"} straight out.`;
+  if (preview?.does.some((s) => s.kind === "shutsDoor") === true) return `It gets ${numberWord(preview.shutsIn.length)} of them shut in at once.`;
   const n = preview?.runsIn.length ?? 0;
   return n === 0 ? null : `It runs ${numberWord(n)} of them into your cage.`;
 }
@@ -574,6 +587,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
 
 function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean) {
   if (pv === null) return null;
+  if (pv.walks !== undefined) return { mark: "fright", title: "Walks straight out", line: `It runs in and the door shuts ${pv.walks} ${pv.walks === 1 ? "bar" : "bars"} short, so it walks straight out, loose at ${pv.fright} Fright.` };
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;
   if (pv.atLeast === true) return { mark: "fright", title: `${pv.fright} Fright or more`, line: "Its move is hidden. This card also gives it, as Fright, all that move would have hit you for." };
@@ -1265,11 +1279,11 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
  * back: lit while something is in the cage to lose. Where no card is left to come up, only its place. `small`: a phone's tab.
  */
 export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; readonly risks: boolean; readonly box: Rect; readonly small?: boolean }) {
-  const { of, stops } = props.next;
+  const { of, stops, safe } = props.next;
   const small = props.small === true;
   const tip = useTip({ title: of === 0 ? "No next card" : "The next card", line: `${nextSaid(props.next)}${of === 0 ? "" : " It comes up as you play the one you hold."}${stops > 0 ? " Buffering ends your turn, and the cage bursts." : ""}` });
   const hot = props.risks && stops > 0;
-  const [odds, on] = of === 0 ? ["LAST CARD", null] : stops === 0 ? ["SAFE", `NEXT ${of}`] : [`${stops} IN ${of}`, "BUFFERING"];
+  const [odds, on] = of === 0 ? ["LAST CARD", null] : stops === 0 ? ["SAFE", `NEXT ${safe}`] : [`${stops} IN ${of}`, "BUFFERING"];
   return (
     <div {...tip} data-next-card={`${stops}/${of}`} role="img" aria-label={nextSaid(props.next)} style={{ position: "absolute", left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", ...(of === 0 ? { border: "var(--stroke-hair) dashed var(--line)" } : { border: "var(--stroke) solid var(--card-frame)", background: "var(--back)" }) }}>
       <span className="display" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: small ? 1 : 4, padding: small ? "2px 6px" : "8px 10px", borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1, ...(of === 0 ? { color: "var(--paper)" } : hot ? { background: "var(--hot)", color: "var(--on-hot)" } : { background: "var(--card)", color: "var(--on-card)" }) }}>

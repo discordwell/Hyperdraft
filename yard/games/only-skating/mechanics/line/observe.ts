@@ -13,7 +13,7 @@
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
 import type { AmountNow, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -23,13 +23,14 @@ import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
+import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, stampOf, stampsFor, takesNow } from "./company.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
-import { growing } from "./grows.ts";
+import { growing, hitsOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
-import { FOE_EV } from "./foes.ts";
+import { FOE_EV, oathsNow } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
@@ -129,6 +130,7 @@ function sumWords(l: Landing): string {
       after.push(`${i.what === "sand" ? "Sand" : "The mark"} takes ${i.n}: ${shown(sum)}`);
     } else {
       close();
+      if (i.what === "board") sum = Math.floor(sum + 1e-9);
       sum = times ? sum * i.n : sum + i.n;
       after.push(`${capitalize(i.words.trim())}: ${shown(sum)}`);
     }
@@ -203,11 +205,20 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
-/** The wave a cleared room brings, each kind of foe once with its count, or nobody. */
-function nextIn(es: EncSim): LineView["next"] {
+/** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
+function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
-  const names = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
-  return [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length }));
+  const slots = es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? [];
+  const names = slots.map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
+  const hits = slots.map((x) => {
+    const { pattern } = enemyDef(es.game.content, x.enemy);
+    const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
+    return first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
+  });
+  return {
+    next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
+    nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
+  };
 }
 
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
@@ -330,6 +341,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const free = !s.deathGrip.spent && after.deathGrip.spent;
   const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
+  // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
+  if (s.cards.length > 0 && rideTimes(es.game) > 1) words.push(`Your line triples: ${s.trickPoints + s.plainPoints} points to ${(s.trickPoints + s.plainPoints) * rideTimes(es.game)}.`);
   if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `You tear loose and wipe out${fell.n > 0 ? `: ${fell.n} of that` : ""}.`);
   if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
@@ -368,11 +381,12 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     management: managementNow(es, s),
-    next: nextIn(es),
+    ...nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
+    board: boardView(es, s),
     chipper: chipperView(es, s),
-    lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
+    lands: open && s.cards.length > 0 && !mustRide(es, s) ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
     skate: skate === null ? null : payloadText({ t: "skate", foe: skate as number }),
@@ -426,6 +440,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   const c = v.crowd;
   if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${crowdCards(x.tricks)} in your deck)`).join(", ")}. Each card of that kind in a landing adds ${figure(c.step)} more than the last.`);
   if (c !== null && c.called !== null) out.push(`  The crowd wants ${KIND_WORD[c.called].many}: ${c.n === 0 ? "none" : crowdCards(c.n)} in the line, +${figure(c.adds)}. The next adds ${figure(c.next)}.`);
+  out.push(...boardSays(v.board).map((x) => `  ${x}`));
   if (v.tricksThisTurn > 0) out.push(`  Tricks this turn: ${v.tricksThisTurn}.`);
   if (v.ride.words !== "") out.push(`  ${v.ride.words}`);
   if (v.skate !== null) out.push("  You can skate with her.");

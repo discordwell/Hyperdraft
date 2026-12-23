@@ -5,7 +5,7 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "under" | "n" | "holds">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -60,6 +60,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "gnawer": return said(told.will, "gnaws") > said(told.done, "gnaws") ? "gapes" : null;
     // Cold hangs at its mouth while it has a block to freeze that struck it.
     case "thaw": return said(told.will, "frost") > said(told.done, "frost") ? "cold" : null;
+    // The vein in a rock of Bluesilver, a run of blue for each ore in it.
+    case "pebble": return f.as === "veined" && (f.n ?? 0) > 0 ? `vein-${f.n}` : null;
     // The ore on its back, a lump each.
     case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
@@ -74,6 +76,17 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     }
     default: return null;
   }
+}
+
+/** The Hall Miners on her course, by their uids: the block each stands on, whether he came onto it in the turn being replayed, and whether he has been felled in it. */
+export function menOn(course: Pick<CourseView, "foes">, signs: readonly FoeSign[]): ReadonlyMap<number, { readonly block: number; readonly came: boolean; readonly gone: boolean }> {
+  const men = new Map<number, { readonly block: number; readonly came: boolean; readonly gone: boolean }>(course.foes.flatMap((f) => (f.ask === "hallminer" && f.at !== undefined ? [[f.uid, { block: f.at, came: false, gone: false }] as const] : [])));
+  for (const s of signs) {
+    if (s.kind === "steps" && "block" in s.on) men.set(s.foe, { block: s.on.block, came: true, gone: false });
+    const his = s.kind === "topples" ? men.get(s.foe) : undefined;
+    if (his !== undefined) men.set(s.foe, { ...his, gone: true });
+  }
+  return men;
 }
 
 /** A figure's art key with what it does. */

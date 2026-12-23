@@ -54,6 +54,7 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
+import { BackIn, PhoneBackIn, useCaughtPictures } from "./back_in.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
@@ -1213,7 +1214,7 @@ export const takenOutWords = (gone: string | null): string => (gone === null ? "
 // ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
 
 /** What the page does to the cards on it: Ruth makes them better, and a room one hand long may pay one out of his deck or a second one of a card (core `StudyView.does`). */
-export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "study" && o.screen.does !== undefined && o.screen.does !== "letGo" ? o.screen.does : "upgrade");
+export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "study" && o.screen.does !== undefined && o.screen.does !== "letGo" && o.screen.does !== "leavePiece" ? o.screen.does : "upgrade");
 /** The page's picture word, and what a card on it says a press does; Ruth's says what the card is now in its place. */
 export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; readonly press: string; readonly act: string; readonly says: (title: string) => string }>> = {
   upgrade: { glyph: "page", press: "Click it to see it made better.", act: "MAKE BETTER", says: (title) => title },
@@ -1506,6 +1507,11 @@ function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: 
   );
 }
 
+/** No cells: a run that is not won draws nobody back in. */
+const NOBODY: BeastObs["block"] = [];
+/** About how much of a phone's window a scene's picture takes, until it is measured (the shell's PhoneScene). */
+const PHONE_PICTURE = 0.6;
+
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
   const o = pageObs(props.model);
@@ -1532,10 +1538,15 @@ function Ending(props: Dressed) {
   const end = useStore().ended()?.end ?? null;
   const row = end === null ? null : endLine(end);
   const lines: readonly Said[] = wonCard ? (under ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
-  const blocked = last && o !== null && o.block.length > 0 && !under;
+  // The last of a won run's pictures is his whole block with everybody in it, so no card of it is pinned over that.
+  const backIn = won && page.picture === ART.endCard;
+  useCaughtPictures(won ? o.block : NOBODY);
+  const blocked = last && o !== null && o.block.length > 0 && !backIn;
   const beside = !won && !(phone && blocked);
+  const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
+      {backIn && <Everybody block={o.block} game={gameAt(o)} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
       {beside && <PinnedRun />}
       {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
     </>

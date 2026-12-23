@@ -20,7 +20,7 @@ import client from "../index.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
-import { signsListed } from "../signs.tsx";
+import { namesOn, signsAt, signsListed, signsOf, signsOn } from "../signs.tsx";
 import { intentOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
@@ -207,6 +207,21 @@ describe("the Shield-bearer on the page", () => {
     // What an empty block under it says of itself, on its hover and in a phone's list.
     const named = { thing: () => "", foe: () => "Shield-bearer" };
     expect(signsListed([{ foe: 1, kind: "covers", on: { block: 3, to: 5 } }], named).map((x) => x.line)).toEqual(["Shield-bearer's shield is over this block. Nothing here does anything but dig."]);
+  });
+});
+
+// 2026-12-23, as asked: "what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her".
+describe("a notch of The King's on the page before Work", () => {
+  it("dims the last block with its 0, stands a man on it faint, and says which card breaks the notch", () => {
+    const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 301, maxHp: 400 }) }), brace = s.row.at(-1)!.uid;
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(s, box);
+      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([brace]);
+      expect([...page.matchAll(/data-foe-thing="man" data-over="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([3]);
+    }
+    // What the card's hover lists, a phone's hold too.
+    const m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there fires until he is felled.");
   });
 });
 

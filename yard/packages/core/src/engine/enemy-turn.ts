@@ -50,7 +50,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
     // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
-    if (e.block > 0 && !mechFoesKeepBlock(es)) {
+    if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
       const removed = e.block;
       e.block = 0;
       log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
@@ -64,7 +64,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       // side is shown.
       const seen = intent.unseen !== true;
       const attacks = aboutToAttack(es, e);
-      const hp = es.run.hp;
+      enc.tookFromYou = 0;
       if (seen) watch?.(es, actor, "runs");
       const instead = runFoeActs(es, uid);
       const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
@@ -73,11 +73,10 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       if (goesOn()) runFoeActed(es, uid);
       if (seen) watch?.(es, actor, instead ? "instead" : "ran");
       if (moves && attacks && enc.outcome === null) {
-        enc.tookFromYou = Math.max(0, hp - es.run.hp);
         fireHook(es, { on: "enemyAttacked", enemy: uid });
         drive(es);
-        delete enc.tookFromYou;
       }
+      delete enc.tookFromYou;
     }
     log.close();
     if (enc.outcome !== null) return;

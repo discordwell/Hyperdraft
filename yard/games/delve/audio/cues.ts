@@ -62,6 +62,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   defeated: "picked",
   // Nobody of this game gets up again.
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
   favor: "silent",
   answered: "silent",
@@ -142,7 +143,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   alone: "course.nothing",
   unfired: null,
   snapped: null,
-  harder: "ore.pay",
+  paid: "ore.pay",
   dugOn: "course.dug",
   // A3 r1's pool's events (mechanics/types.ts COURSE_EVENTS), met at the merge of the trunk into A3's lane (2026-12-14):
   // the pool was written with no sound table to fill, and the table with no pool. Each is silent until a sound is

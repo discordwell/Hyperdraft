@@ -5,9 +5,11 @@
 //
 //   ore    the tuning's `digOnOre` of the place: about a third of a plain fight's, in its seam's metal
 //   who    one of the kind this fight's noise sends; where one waits already, that one stays, and gains for it
-//   price  a dig that wakes him costs what he is, his own health. One while he waits gives him the tuning's `digOnHealth` of
-//          the place, times how many digs the act has then seen, at whichever fight: 16, 20, 30, 40 in Act 1. So an act's
-//          first few are cheap, and what the next one costs is told by how often she has dug on before.
+//   price  his health: the tuning's `digOnHealth` of the place for each noise of this fight, the ore of her digs here counted
+//          (each ore dug is a noise, as in the fight). The one it wakes has that much, or his own where that is more. So
+//          after a quiet fight it is cheap and after a loud one dear, and each dig here costs more than the one before.
+//          2026-12-23: it went by the act's digs so far, 16, 20, 30, 40 in Act 1, and the strongest players took the same ones in
+//          every run: 38 of 38 of the first two of Act 1, and none of 179 after.
 //   most   the tuning's `digOnMost` at each fight, each for the same ore
 //
 // It stands on the pages after a fight won, until she goes on. The boss's own fight has no room below it.
@@ -15,7 +17,7 @@
 import type { CaseId, Game, HubAt, HubOffer, Json, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { caseDef, emitMech } from "../../../../packages/core/src/index.ts";
 import type { OneMore } from "../noise/index.ts";
-import { caseNoise, oneMore, oneMoreWords, sendAhead } from "../noise/index.ts";
+import { caseNoise, fightHeard, oneMore, oneMoreWords, sendAhead, weightOf } from "../noise/index.ts";
 import { noiseTuning } from "../noise/tuning.ts";
 import { waitsIn } from "../noise/waits.ts";
 import type { CourseRun, Wait } from "../types.ts";
@@ -29,8 +31,8 @@ import { tierName } from "./words.ts";
 /** The course's payload for it (key `mech:course:dig`). */
 export const DIG_ON = "dig";
 
-/** What digging on does now: the ore and its metal, who goes ahead for it and who then waits, and how often she has dug on here and still may. */
-export type DigOn = { readonly ore: number; readonly metal: number; readonly wait: Wait; readonly more: OneMore; readonly made: number; readonly left: number };
+/** What digging on does now: the ore and its metal, the noise its price goes by (`loud`: this fight's, with her digs here and this one), who goes ahead for it and who then waits, how often she has dug on here and still may, and the health he who waits would have after each of those she may (`steps`). */
+export type DigOn = { readonly ore: number; readonly metal: number; readonly loud: number; readonly wait: Wait; readonly more: OneMore; readonly made: number; readonly left: number; readonly steps: readonly number[] };
 
 /** The stop the run stands on. A fight played with no map round it (an example's) is its own. */
 const standsAt = (run: RunState): string => run.map?.at ?? "";
@@ -44,11 +46,10 @@ function faceOpen(game: Game, run: RunState): CaseId | null {
   return caseDef(game.content, won.case).tier === "boss" ? null : won.case;
 }
 
-/** How many times she has dug on at the stop the run stands on, and in the act it is in. A run saved before the act's count was kept has the last fight's. */
-const madeSoFar = (run: RunState, r: Json | null): { readonly here: number; readonly act: number } => {
+/** How many times she has dug on at the stop the run stands on. */
+const madeHere = (run: RunState, r: Json | null): number => {
   const on = (r as CourseRun | null)?.on;
-  if (on === undefined || on.act !== run.act) return { here: 0, act: 0 };
-  return { here: on.stop === standsAt(run) ? on.n : 0, act: on.all ?? on.n };
+  return on !== undefined && on.act === run.act && on.stop === standsAt(run) ? on.n : 0;
 };
 
 /** Dig on as it stands on this page, or null where no face stands open. With none left (`left` 0) it is no longer offered. */
@@ -61,11 +62,18 @@ export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt)
   const noise = caseNoise(def);
   const pi = placeIndex(placeOf(game, won, def.act));
   const ore = t.digOnOre[pi] ?? 0;
-  const made = madeSoFar(run, r);
+  const made = madeHere(run, r);
   if ("fault" in noise || ore <= 0) return null;
-  const more = waitsIn(run) === null ? 0 : (t.digOnHealth[pi] ?? 0) * (made.act + 1);
+  const loudAt = (n: number): number => fightHeard(game, run) + ore * n;
+  const priceAt = (n: number): number => (t.digOnHealth[pi] ?? 0) * loudAt(n);
+  const price = priceAt(made + 1);
+  const more = waitsIn(run) === null ? Math.max(0, price - weightOf(game, run, noise.sends, 1).hp) : price;
   const wait: Wait = { kind: noise.sends, level: 1, ...(more > 0 ? { more } : {}) };
-  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait, 0), made: made.here, left: Math.max(0, t.digOnMost - made.here) };
+  const next = oneMore(game, run, wait, 0);
+  // What each press to come would make of him, so the first is weighed with those after it.
+  const steps: number[] = [];
+  for (let n = made + 1; n <= t.digOnMost; n++) steps.push(n === made + 1 ? next.who.hp : steps.at(-1)! + priceAt(n));
+  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, loud: loudAt(made + 1), wait, more: next, made, left: steps.length, steps };
 }
 
 /** Its ore as a person says it: "2 bluesilver ore". */
@@ -85,5 +93,5 @@ export function digOnApply(sim: Sim, r: Json | null): CourseRun {
   const ore = oreOf(r);
   emitMech(sim, COURSE, "dugOn", d.ore, () => `You dig on for ${digOnOreWords(d)}. ${oneMoreWords(sim.game, run, d.more)}.`);
   sendAhead(run, d.wait, 0);
-  return { ...((r ?? {}) as object), ore: { ...ore, [d.metal]: (ore[d.metal] ?? 0) + d.ore }, on: { act: run.act, stop: standsAt(run), n: d.made + 1, all: madeSoFar(run, r).act + 1 } };
+  return { ...((r ?? {}) as object), ore: { ...ore, [d.metal]: (ore[d.metal] ?? 0) + d.ore }, on: { act: run.act, stop: standsAt(run), n: d.made + 1 } };
 }

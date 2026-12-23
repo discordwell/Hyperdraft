@@ -214,7 +214,9 @@ describe("the findings' other parts", () => {
 
   it("F2: the board lists each forge offer by the name its action is typed by, and the next face it makes", () => {
     const s = board(2, [], { 2: 6 });
+    // The list the board says them in; the numbered actions tell them on one line.
     const offers = renderObservation(observe(pack, s))
+      .split("\nActions:")[0]!
       .split("\n")
       .filter((l) => l.startsWith("  Forge "));
     expect(offers.length).toBeGreaterThan(0);

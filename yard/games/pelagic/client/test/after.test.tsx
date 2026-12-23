@@ -286,8 +286,9 @@ describe("the numbers on the board before END TURN", () => {
           const where = `fight ${from}: ${payloadText(d)} at ${box.size.w}x${box.size.h}${on ? " with MATH" : ""}`;
           expect(sorted(valuesIn(html)), where).toEqual(sorted(want));
           for (const way of ["−", "+"]) expect(html.includes(`data-doubt="${way}"`), `${where}: ${way}?`).toBe(a.hidden && (hunter === null || a.foes[hunter]?.dies !== "end"));
-          // Who dies is seen on the creature itself, on both sides, and nobody else.
-          const doomed = [...html.matchAll(/data-plate-of="([^"]+)"[^>]*data-dies=""/g)].map((x) => x[1]!).sort();
+          // Who goes is seen on the creature itself, on both sides, and nobody else: in red who dies, by the mouth beside its
+          // numbers who is swallowed alive; one that Carmine eats has both, since it dies of that mouth.
+          const doomed = [...new Set([/data-plate-of="([^"]+)"[^>]*data-dies=""/g, /data-plate-of="([^"]+)"(?:(?!data-plate-of).)*?data-goes="in"/gs].flatMap((is) => [...html.matchAll(is)].map((x) => x[1]!)))].sort();
           expect(doomed, where).toEqual([...Object.entries(a.followers).flatMap(([id, f]) => (f.dies === null ? [] : [`f${id}`])), ...Object.entries(a.foes).flatMap(([uid, f]) => (f.dies === null || Number(uid) === hunter ? [] : [`e${uid}`]))].sort());
           // A turn that kills her, or wins, says so by END TURN.
           expect(/data-region="verdict" data-verdict="([a-z]+)"/.exec(html)?.[1] ?? null, where).toBe(verdict);

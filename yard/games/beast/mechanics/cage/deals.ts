@@ -7,6 +7,7 @@ import { cardDef, deckCards, defOf, drawCards, emitMech, faceOf, loseForRun, pla
 import type { CageRun, CageState, Cell } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { STARTER, kindId } from "./cards.ts";
+import { CRISP } from "./tuning.ts";
 
 const STARTERS: ReadonlySet<CardId> = new Set(STARTER.map(kindId));
 
@@ -119,31 +120,45 @@ export const oneDraw = (es: EncSim): number => (es.enc.piles.hand.length === 0 ?
 const isJunk = (es: EncSim, uid: CardUid): boolean => defOf(es.game, es.run, uid).type === "junk";
 
 /**
- * As a turn starts, before its draw: Buffering on top of the draw pile goes one card down, so no turn is over before it
- * has begun. With nothing under it, it goes to the discard pile and the pile is shuffled first.
+ * Before the turn's `nth` card comes up: where it is one of the first `CRISP.safe`, Buffering on top of the draw pile goes
+ * one card down, so a turn is never over before it has begun. With nothing under it, it goes to the discard pile and the
+ * pile is shuffled first.
  */
-export function neverFirst(es: EncSim): void {
-  if (!holdsOne(es.game)) return;
+function neverEarly(es: EncSim, nth: number): void {
+  if (nth > CRISP.safe) return;
   const piles = es.enc.piles;
   if (piles.window.length > 0) return;
-  if (piles.unseen.length === 1 && isJunk(es, piles.unseen[0]!) && piles.discard.length > 0) toDiscard(es, piles.unseen[0]!);
+  if (piles.unseen.length > 0 && piles.unseen.every((uid) => isJunk(es, uid)) && comesBack(es).length > 0) for (const uid of [...piles.unseen]) toDiscard(es, uid);
   if (piles.unseen.length === 0) shuffleDiscardIntoDraw(es);
   const next = piles.unseen.findIndex((uid) => !isJunk(es, uid));
   if (next > 0) piles.unseen.unshift(...piles.unseen.splice(next, 1));
 }
 
-/** As a card is done: the next comes up, unless he holds one still. */
-export function nextUp(es: EncSim): void {
-  if (holdsOne(es.game) && es.enc.outcome === null && es.enc.piles.hand.length === 0) drawCards(es, 1);
+/** The cards of the discard pile a shuffle now would bring back: not the ones played this turn. */
+const comesBack = (es: EncSim): readonly CardUid[] => es.enc.piles.discard.filter((uid) => !(es.enc.turnState.out ?? []).includes(uid));
+
+/** As a turn starts, before its draw: the first card up is never Buffering. */
+export function neverFirst(es: EncSim): void {
+  if (holdsOne(es.game)) neverEarly(es, 1);
 }
 
-/** The cards the next one comes from, and how many of them would stop him; null in any other run, and once one has. */
-export function comesNext(es: EncSim): { readonly of: number; readonly stops: number } | null {
+/** As a card is done: the next comes up, unless he holds one still. */
+export function nextUp(es: EncSim): void {
+  if (!holdsOne(es.game) || es.enc.outcome !== null || es.enc.piles.hand.length > 0) return;
+  neverEarly(es, es.enc.turnState.played + 1);
+  drawCards(es, 1);
+}
+
+/** The cards the next one comes from, how many of them would stop him, and how many more come up before one could; null in any other run, and once one has. */
+export function comesNext(es: EncSim): { readonly of: number; readonly stops: number; readonly safe: number } | null {
   const piles = es.enc.piles;
   if (!holdsOne(es.game) || piles.hand.some((h) => isJunk(es, h.uid))) return null;
-  const out = es.enc.turnState.out ?? [];
-  const from = piles.unseen.length > 0 ? piles.unseen : piles.discard.filter((uid) => !out.includes(uid));
-  return { of: from.length, stops: from.filter((uid) => isJunk(es, uid)).length };
+  const good = (uids: readonly CardUid[]): number => uids.filter((uid) => !isJunk(es, uid)).length;
+  const pile = piles.unseen.length > 0 ? piles.unseen : comesBack(es);
+  const early = Math.max(0, Math.min(CRISP.safe - es.enc.turnState.played - piles.hand.length, good([...new Set([...pile, ...comesBack(es)])])));
+  if (early === 0 && good(pile) < pile.length) return { of: pile.length, stops: pile.length - good(pile), safe: 0 };
+  const safe = good(pile) < pile.length ? early : Math.max(early, pile.length);
+  return { of: Math.max(good(pile), safe), stops: 0, safe };
 }
 
 /** Whether a card that has come up ends his turn and bursts the cage. */

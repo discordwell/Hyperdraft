@@ -346,7 +346,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   (n percent of its stack as Fright, the stack stays), `creepByFright` (every loose thing gains n percent of its Fright
  *   as Creeped Out), `blockByCreep` (Block n percent of the room's stacks), `copyCreep` (n percent of its stack onto each
  *   other loose thing), `contagion` (power: a stacked thing that runs in gives the room n percent of its stack),
- *   `creepOnDoor` (power: each door that shuts gives every loose thing n), `doubleTick` (power: each tick lands once more
+ *   `creepGrows` (power: once its tick has landed, a thing's stack grows n percent), `creepGrowsNow` (and as the card is
+ *   played too), `creepLeft` (power: a stacked thing that is shut in gives the room n percent of its stack), `doubleTick` (power: each tick lands once more
  *   for each copy), `creepLooseByNoise` (every loose thing n percent of the big noise this turn), `barsOnOwnRun` (each thing
  *   the card runs in puts up n percent of its push as bars; A3 r2, Lights Flicker).
  * - crowd: Special Guest (`guest` on it: in the cage it counts one more head, and never two), the heads readers
@@ -397,7 +398,7 @@ export const POOL_WORDS = {
   marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "uncount", "spookLoose", "findAll", "weld", "hushNext", "drawMore"],
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype", "hypeByLoose", "hypeByCamera", "hypeByPush", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
-  dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
+  dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "creepLeft", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
   build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
@@ -431,7 +432,7 @@ export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop", "l
  */
 export const POWER_EVS: readonly CageCardEv[] = [
   "scaffold", "echo", "wild", "amp",
-  "drawMore", "stream", "hypeTurn", "hypeBlock", "hypeLoud", "hypeMore", "stack", "haunt", "hauntTwo", "contagion", "creepOnDoor", "doubleTick", "barsOnRun", "barsUp", "scaffoldMore", "giveaway",
+  "drawMore", "stream", "hypeTurn", "hypeBlock", "hypeLoud", "hypeMore", "stack", "haunt", "hauntTwo", "contagion", "creepGrows", "creepGrowsNow", "creepLeft", "doubleTick", "barsOnRun", "barsUp", "scaffoldMore", "giveaway",
 ];
 
 /**
@@ -960,13 +961,14 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "stepsOut",
+  "walksOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
   "follows",
-  "cutsBars",
+  "shutsDoor",
   "noBars",
   "walksIn",
   "rams",
@@ -990,6 +992,8 @@ export const ACT_KINDS = [
   "swells",
   "copies",
   "overflows",
+  "comesUp",
+  "caught",
   "refines",
   "doubles",
   "wrecks",
