@@ -1,14 +1,16 @@
 // The players on the stand-in rules (small.mjs): is the search wide enough, and what does a turn with five ships out cost in time?
-//   node grid/players/try.mjs '{"wide":1}' '{"wide":4}' [seeds=10] [from=1] [cores=4]     each {} is one player: what turn() takes, and all play the same fights
+//   node grid/players/try.mjs '{"wide":1}' '{"wide":4}' [seeds=10] [from=1] [cores=4]
+//   each {} is one player: what turn() takes, or {"who":"park"} for a dull one, and all play the same fights
 import { fileURLToPath } from 'node:url'
 import { isMainThread } from 'node:worker_threads'
 import * as G from './small.mjs'
 import { turn } from './looks.mjs'
+import { DULL } from './dull.mjs'
 import { answers, pool } from './pool.mjs'
 
 answers(({ how, lineup, seed }) => {
   let s = G.start(seed, lineup), ms = 0, five = 0, fives = 0, most = 0, turns = 0; const went = {}
-  while (!s.over && s.turn < 30) { const a = performance.now(), out = s.ships.length, { keys } = turn(G, s, how), d = performance.now() - a; ms += d; turns++; most = Math.max(most, d); if (out >= 4) { five += d; fives++ } s = G.clone(s); s.tally = []; for (const k of keys) if (!G.act(s, k)) throw new Error(`cannot ${k}`); G.act(s, 'end'); for (const y of s.tally) went[y] = (went[y] ?? 0) + 1 }
+  while (!s.over && s.turn < 20) { const a = performance.now(), out = s.ships.length, { keys } = how.who ? DULL[how.who](G, s) : turn(G, s, how), d = performance.now() - a; ms += d; turns++; most = Math.max(most, d); if (out >= 4) { five += d; fives++ } s = G.clone(s); s.tally = []; for (const k of keys) if (!G.act(s, k)) throw new Error(`cannot ${k}`); G.act(s, 'end'); for (const y of s.tally) went[y] = (went[y] ?? 0) + 1 }
   return { won: s.over === 'won' ? 1 : 0, lights: Math.max(0, s.lights), turns, ms, five, fives, most, went }
 })
 if (isMainThread) {

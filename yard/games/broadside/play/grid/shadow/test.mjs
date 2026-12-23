@@ -8,7 +8,7 @@ import { WORDS } from './words.mjs'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
-const ALL = Object.keys(CARDS).filter((id) => id !== 'petition')
+const ALL = Object.keys(CARDS).filter((id) => id !== 'jammed')
 /** Fights by random keys, with every card there is: at(state, seen) before each key, done(state, seen, next, events) after each End turn. */
 function plays(fights, at, done = () => {}) {
   for (let seed = 1; seed <= fights; seed++) {

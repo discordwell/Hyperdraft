@@ -75,8 +75,8 @@ export function act(s, key) {
     if (b[0] === 'b') { const q = +b[1]; if (s.bays[q] || s.steam || Math.min(...ROWS[q % 3].map((t) => { const [x, y] = cell(s, t, q < 3 ? -2 : 2); return Math.abs(x - p.x) + Math.abs(y - p.y) })) > CARDS[p.kind].go) return false; s.bays[q] = { card: p.kind, comes: p.id }; p.home = q; p.sent = 1; p.on = null; return true }
     const g = grid(s), me = 40 + i
     if (b[0] === 'f') { const f = s.foes.find((q) => fid(q) === b), at = f && seat(s, f, p.x, p.y, CARDS[p.kind].go, g, me); if (!at) return false; [p.x, p.y] = at; p.on = f.id; p.sent = 1; p.stays = 0; return true }
-    if (b[0] === 't') { const t = s.torps.find((q) => `t${q.id}` === b); if (!t || p.kind !== 'fighters' || Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > CARDS[p.kind].go) return false; s.torps = s.torps.filter((q) => q !== t); p.x = t.x; p.y = t.y; p.sent = 1; p.on = null; return true }
-    const [x, y] = b.slice(1).split(',').map(Number); if (Math.abs(x - p.x) + Math.abs(y - p.y) > CARDS[p.kind].go || !free(g, x, y, 1, me)) return false; p.x = x; p.y = y; p.on = null; p.stays = 0; p.sent = 1; return true
+    if (b[0] === 's') { const t = s.torps.find((q) => `s${q.id}` === b); if (!t || p.kind !== 'fighters' || Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > CARDS[p.kind].go) return false; s.torps = s.torps.filter((q) => q !== t); p.x = t.x; p.y = t.y; p.sent = 1; p.on = null; return true }
+    const [x, y] = b.slice(1).split(',').map(Number); if (Math.abs(x - p.x) + Math.abs(y - p.y) > CARDS[p.kind].go || !free(g, x, y, 1, me)) return false; p.x = x; p.y = y; p.on = s.foes.find((f) => gap(p, f) === 1)?.id ?? null; p.sent = 1; return true
   }
   const i = s.hand.findIndex((c) => c.uid === a), c = s.hand[i], K = c && CARDS[c.id]; if (!K || s.orders < costs(s, c.id)) return false
   if (K.now) { const f = s.foes.find((q) => fid(q) === b); if (!f || f.held) return false; const h = B.cells(her(s)); if (Math.min(...cellsOf(f).flatMap(([x, y]) => h.map(([u, v]) => Math.abs(x - u) + Math.abs(y - v)))) > 3) return false; f.held = K.holds; f.to = null; s.pile.push(c.id) }
@@ -158,3 +158,7 @@ const toward = (f, s) => { const z = wideOf(f), x = s.x - f.x - (z - 1) / 2, y =
 function settle(s) { const g = grid(s), to = course(s); for (const f of s.foes) { const [x, y] = f.held ? [f.x, f.y] : wants(s, f, g, to, FOES[f.kind].go), z = wideOf(f), me = 10 + s.foes.indexOf(f); for (const [a, b] of cellsOf(f)) g[b * W + a] = 0; f.to = { x, y, face: f.face, count: (f.count + 1) % FOES[f.kind].every }; for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) g[(y + b) * W + x + a] = me } }
 function aim(s, f, g) { f.face = toward(f, s); const K = FOES[f.kind]; f.aims = K.every === 1 || f.count === 1 ? 1 : 0; if (f.aims && f.kind !== 'flight' && !K.sends) { const l = lineOf(f, g); if (!l.v) f.aims = 0 } }
 function follow(s) { const dx = s.x < 13 || s.x > W - 14 ? W / 2 - s.x : 0, dy = s.y < 13 || s.y > H - 14 ? H / 2 - s.y : 0; if (!dx && !dy) return; s.x += dx; s.y += dy; for (const l of [s.foes, s.ships, s.torps]) for (const p of l) { const z = p.took === undefined ? 1 : wideOf(p); p.x = Math.max(0, Math.min(W - z, p.x + dx)); p.y = Math.max(0, Math.min(H - z, p.y + dy)) } }
+// ------------------------------------------------ what the players ask beside the rules themselves: as in game.mjs
+export const shipOf = (kind) => CARDS[kind], gunOf = (id) => CARDS[id]?.gun ?? 0, isShip = (id) => !!CARDS[id]?.ship
+export const lays = (s, c) => { const K = CARDS[c.id]; return K.now ? s.foes.map((f) => `card:${c.uid}:${fid(f)}`) : [0, 1, 2, 3, 4, 5].filter((b) => !s.bays[b]).map((b) => `card:${c.uid}:${b}`) }
+export const helms = (s) => (s.helm || s.orders < 1 ? [''] : ['', 'wheel:-1', 'wheel:1'])
