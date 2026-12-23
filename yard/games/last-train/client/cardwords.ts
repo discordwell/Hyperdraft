@@ -38,7 +38,7 @@ export const CARD_CSS = `
 [data-ticket][data-narrow] [data-side="1"] { padding-block: 6px 5px; }
 [data-form="phone"] [data-ticket] [data-side="0"] { border-top-width: 1.5px; }
 /* Pointed at while it can be played, or taken up: lemon round it. */
-[data-ticket] [data-glow] { opacity: 0; }
+[data-ticket] [data-glow] { opacity: 0; transition: opacity 90ms ease-out; }
 [data-ticket][data-lit] [data-glow] { opacity: 1; }
 @media (hover: hover) { [data-form="desk"] [data-hand-card]:not([data-cant]):hover [data-ticket] [data-glow] { opacity: 1; } }
 /* What she can't pay for, and the whole hand before the turn is hers: the paper goes into the shade, its letters keep their light, for she plans with them. */
