@@ -66,5 +66,5 @@ export type SignRow = { readonly glyphs: readonly GlyphName[]; readonly n: strin
 /** What each picture on a sign means, in the order it stands there: what the rule does, then what it pays. */
 export const signRows = (figure: SpotFigure, pays: readonly SpotPay[]): readonly SignRow[] => [
   ...figure.marks.map((m) => ({ glyphs: [markGlyph(m)], n: m.n === undefined || m.n === "0" ? "" : m.n, says: markSays(m), pays: false })),
-  ...pays.map((p) => ({ glyphs: [...(p.for === undefined ? [] : [p.for]), ...payMark(p).glyphs], n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
+  ...pays.map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
 ];

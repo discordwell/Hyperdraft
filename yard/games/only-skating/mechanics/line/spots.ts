@@ -11,7 +11,7 @@
 // what any one trick is.
 
 import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
+import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives } from "./arrives.ts";
@@ -19,7 +19,6 @@ import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
-import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
@@ -27,7 +26,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -46,7 +45,7 @@ export const said = (w: Says, hard: boolean): string => (typeof w === "string" ?
 
 /** What a trick pays, in words: "30 coin, and a part"; where it pays one of them, "35 coin, or a card offered already Fixed". */
 export const payWords = (pays: readonly SpotPay[], either = false): string => {
-  const words = pays.map((p) => `${payOf(p).words}${p.for === undefined ? "" : ` for ${KIND_WORD[p.for].many}`}`);
+  const words = pays.map((p) => payOf(p).words);
   const last = either ? "or" : "and";
   return words.length < 3 ? words.join(`, ${last} `) : `${words.slice(0, -1).join(", ")}, ${last} ${words.at(-1)!}`;
 };
@@ -231,7 +230,6 @@ export function spotTurnStarts(es: EncSim, s: LineState): void {
     es.enc.bonusRewards.push({ grant: "more", of: "relics", n: TIP_PARTS });
     useMark(s, "tip");
   }
-  if (es.enc.turn === 1) licensed(es, s, theirs(es));
   // Nobody is sure it was her (Wanted): each Provost of the act looks twice before he moves.
   if (es.enc.turn === 1 && holdsMark(s, "unseen") > 0) for (const uid of [...kindOf(es, "provost"), ...kindOf(es, "marshal")]) waits(es, uid);
   const at = openAt(es, s);
@@ -365,15 +363,8 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
     if (swing.noHit === true) placeCostsHer({ es, s }, swing.n);
     else heHitsHer(es, uid as number, swing.n);
   }
-  licensed(es, s, [uid as number]);
   const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
   if (what !== null && what.n > 0 && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
-}
-
-/** A Privateer whose licence she has pays her as he meets her, for the rest of the act. */
-function licensed(es: EncSim, s: LineState, uids: readonly number[]): void {
-  if (holdsMark(s, "licence") === 0) return;
-  for (const _ of kindOf(es, "privateer").filter((x) => uids.includes(x))) gainGold(es, LICENCE_PAYS);
 }
 
 /** The move one of them shows for the turn to come, and his attack, as the place has them. */
@@ -440,7 +431,6 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     still: still !== null,
     pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
-    asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
     sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
   };

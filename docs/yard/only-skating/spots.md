@@ -552,8 +552,7 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   the fight. Once, while a Privateer stands, whoever else has fallen: a landing named on him that doesn't fell him. She
   has his, and that landing and all after it are free.
 - **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
-- **Pays:** for the rest of the act no Privateer charges her for riding, and each new one
-  she meets gives her 15 coin as he comes in, starting with this fight's second.
+- **Pays:** 15 coin at once, and for the rest of the act no Privateer charges her for riding.
 - **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, who hits her for 13 as he steps in.
 - **The turn:** *a grind deck* has 261 and *a spin deck* 205, and both clear the room. To take the licence they have to
   keep it under 120 and spend it on the man they wanted gone, with his Trooper still up. A weak deck only has to aim.
@@ -571,12 +570,10 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 > **A page costs 5 health, and after two he hits twice. Land on him: page one.**
 - **On the stage:** the same counter with a second storey of `forms` on it. His finger goes along the top one and his
   lips move. She goes by, they come down on him, and he starts from the top.
-- **The rule:** the place's own, all fight. A Privateer with a paper does nothing until it is read out: the first has
-  two pages, the one who comes in later has one, and a page is a turn. Each page costs her 5 health, Block or no Block,
-  whether she rides or lands on somebody else; and whoever comes in later reads her one as he comes. After that he hits
-  twice, every turn. A landing named on him that leaves him up sends him back to the first page, and is the turn he
-  doesn't read. With the licence from The Licensed in her bag, he
-  reads hers first: one page more.
+- **The rule:** the place's own, all fight. A Privateer does nothing until his paper is read out: two pages,
+  and a page is a turn. Each costs her 5 health, Block or no Block, whether she rides or lands on somebody else; the one
+  who comes in later reads his first as he comes. After that he hits twice, every turn. A landing named on him that leaves
+  him up sends him back to the first page, and is the turn he doesn't read.
 - **Why:** he may rob anybody as long as he has read them the licence first, and he is a man who does it by the book.
 - **Pays:** a man who never gets to begin.
 - **There:** a Privateer (120) and two Front Troopers (72), one more than now; then a Privateer.
@@ -711,15 +708,15 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 
 ### 11. The Larder (`a2-larder`, ledges)
 > **Land tricks all of one kind: a shelf falls on him, and he stops to eat.**
-- **On the stage:** she rides the second of four `shelves` that go up into the dark. On them, a kind's sign to each: the
+- **On the stage:** she rides the second of four `shelves` that go up into the dark. On them the
   hams, the cash tin, the Cook's knives, the jars; and tinned boots. She takes one from end to end, and it all comes
   down on whom she lands on.
-- **The rule:** while both stand, once a shelf: a landing of two tricks or more, all of that one kind. Plain cards don't
-  spoil it. Grind: a ham, 4 more health at the most (it doesn't heal). Spin: the cash tin, 30 coin. Flip: the Cook's
-  knives, a Fix. Hands: the jars, a second card of three. The one she lands on does nothing that turn but eat, so a
-  shelf is also an answer to a bite.
+- **The rule:** while both stand and one of the four shelves is up: a landing of two tricks or more, all of one kind,
+  whichever it is. Plain cards don't spoil it. A shelf comes down with 20 coin on it, and the one she lands on does
+  nothing that turn but eat, so a shelf is also an answer to a bite. (Each kind had a shelf of its own once, with a pay of
+  its own. Four pays to remember were more than a sign holds.)
 - **Why:** the shelves are the Cook's, and each is as long as one good trick.
-- **Pays:** by the shelf.
+- **Pays:** 20 coin a shelf.
 - **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
   on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
@@ -853,25 +850,22 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
-> **Land only the first three tricks of your last fight again, in order.**
+> **Land three tricks, each of another kind, and no more: one of them goes.**
 - **On the stage:** she rides the front boards of a cart's stage, in an emptied pool. Named first: the painted `sea` at
-  the back of it, with three kinds' signs in the sky. A Mummer in a wig does each one just behind her, with a tray for a
+  the back of it, with three suns in the sky, one turned for each act. A Mummer in a wig does each one just behind her, with a tray for a
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
-- **The rule:** once, while both stand. The board has the kinds of the first three tricks she landed in her last fight,
-  each lit as the line has it. A landed line with tricks of those kinds in that order, and no other trick with them;
-  plain cards don't count. Where the landing fells them both, the one still to come doesn't.
+- **The rule:** once, while both stand: a landed line of three tricks, each of another kind, in any order, and no other
+  trick with them; plain cards don't count. Where the landing fells them both, the one still to come doesn't.
 - **It asks:** the one who steps in does her landing over again: 1 health for every two tricks on it. A short line, or the trick itself.
-- **Why:** they are acting out her last fight, and nobody goes on being somebody who has just turned up and done it
-  better.
+- **Why:** a play has three acts, and nobody goes on playing somebody who has just turned up and done all three better.
 - **Pays:** the one in the wig bows and goes, all 211 of him; and 20 coin in the hat.
 - **There:** two Mummers (211), then one more, then another.
-- **The turn:** *a hands deck* has 442, which clears them in any order, so it may as well be that one. *A mixed deck*
-  has 225 with the first two signs in it: land it for one of them, or end the turn on those two, ride, and start
-  tomorrow with the third.
-- **Clears on turn 1:** 422. It did it in some order last time, too, and has to remember which.
-- **Changed:** the first three of the fight and not of its biggest landing, which nobody could have named afterwards.
-  And only those three: with others round them eight of twelve decks did it without meaning to, in whatever they were
-  landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
+- **The turn:** *a hands deck* has 442, which clears them with any three. *A mixed deck* has 225 with two kinds
+  in it: land it for one of them, or end the turn on those two, ride, and start tomorrow with the third.
+- **Clears on turn 1:** 422.
+- **Changed:** it asked for the first three tricks of her last fight, in their order, which had to be remembered. Any
+  three kinds can be seen in the hand. And only those three: with others round them eight of twelve decks did it without
+  meaning to, in whatever they were landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
   does.
 - **Rows:** 3 without, 3 with. Done in three of twelve. Dearest: 31 of 40 health, where it was 34.
 ### 3. The Plaza (`a3-ledges`, ledges)
@@ -1234,7 +1228,7 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
   kind.
 - *The Holy Stair or Pressed Men:* a second card for one small landing, or two men fewer at the Pay Wagon for one exact
   one.
-- *The Crater or The Larder:* a part, if this deck can stand two rides; or coin, a Fix, a card or a ham for a turn of
+- *The Crater or The Larder:* a part, if this deck can stand two rides; or coin for a turn of
   one kind.
 - *The Flyover or The Field Kitchen:* stop at a number, or land on something that isn't a man.
 - *First Night or The Plaza:* coin for one great landing, or a rare card for a long one.

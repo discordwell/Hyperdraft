@@ -274,17 +274,15 @@ export type CaseLine = {
  * One thing a spot's trick pays. The board, the map and the wiki draw it from here and the fight gives it from here
  * (`line/spots.ts` `PAYS`): coin at once; one more card of three after the fight, or a rare one; a card of hers Fixed, Thrown
  * or Doubled, any or one of `of`; one of the cards offered already Fixed; a part; health at her most; the tip about the
- * act's next hard fight; so many more points on the trick `of`, for the rest of the run. `here` is what it does in the fight itself, in two or three words. `for`: only where the trick was
- * done with that kind (a shelf of the Larder's). `each`: what so much is paid for each of ("a star").
+ * act's next hard fight; so many more points on the trick `of`, for the rest of the run. `here` is what it does in the fight itself, in two or three words. `each`: what so much is paid for each of ("a star").
  */
-export type SpotPay = { readonly for?: Kind } & (
+export type SpotPay =
   | { readonly pays: "coin" | "most"; readonly n: number; readonly each?: string }
   | { readonly pays: "card" | "rare" | "fixed" | "tip" }
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
   | { readonly pays: "better"; readonly n: number; readonly of: number; readonly kind?: Kind }
-  | { readonly pays: "here"; readonly says: string; /** It comes at a later stop, so the page after the fight says it. */ readonly later?: true; /** Its picture on the page, where it has one. */ readonly mark?: "map" }
-);
+  | { readonly pays: "here"; readonly says: string; /** It comes at a later stop, so the page after the fight says it. */ readonly later?: true; /** Its picture on the page, where it has one. */ readonly mark?: "map" };
 
 /**
  * What this end of the turn would do at the spot: how much of it, for a trick that has a number; what comes of it, in a
@@ -329,8 +327,6 @@ export type SpotTrickView = {
   readonly pays: readonly SpotPay[];
   /** The rule's numbers that stand chalked on the place, null for one that is off it. */
   readonly chalked: readonly (number | null)[];
-  /** The kinds of trick it asks for, in order, and whether the line has each. */
-  readonly asks: readonly { readonly kind: Kind; readonly has: boolean }[];
   /** Those the thing on the stage is at now, by uid: one of it for each of them. */
   readonly who: readonly number[];
   /** Its small sign. */
@@ -540,8 +536,6 @@ export type LineState = {
   refused: Kind | null;
   /** What her last fights left on record (`LineRun.record`), as this one opened. */
   record?: Remembered;
-  /** The kinds of the first tricks she has landed in this fight, in order (`FIRSTS` of them). */
-  firsts?: Kind[];
   /** The tricks done this fight, by kind; the kind done most, the later of two that are level; and the most done in one turn. */
   did: Bar;
   didMost: Kind | null;
@@ -552,10 +546,8 @@ export type LineState = {
 
 /** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
 export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null; readonly tally?: RunTally; readonly refused?: Kind; readonly marks?: ActMarks; readonly record?: Remembered };
-/** How many of the first tricks of a fight are remembered. */
-export const FIRSTS = 3;
-/** Her biggest landing at an ordinary fight of the run, the kinds of the first tricks she landed in her last fight, in order, and the most tricks she has landed in one line. */
-export type Remembered = { readonly best: number; readonly longest?: number; readonly firsts: readonly Kind[] };
+/** Her biggest landing at an ordinary fight of the run, and the most tricks she has landed in one line. */
+export type Remembered = { readonly best: number; readonly longest?: number };
 /** What the spots of an act have left her with, by name with how much of each: gone as the next act begins. */
 export type ActMarks = { readonly act: number; readonly of: Readonly<Partial<Record<ActMark, number>>> };
 /** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home before the act's boss, each a plate off it. `unseen`: nobody can say it was her. */
