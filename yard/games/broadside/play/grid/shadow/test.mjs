@@ -96,7 +96,7 @@ const MATCHES = Object.keys(rules.CAPTAIN_OF)
 const kept = (s) => s.captain.stays && Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) >= RULES.kept
 test('a match: what the page says End turn will do is what it does, to both great ships and to every ship of both, whatever is sealed', () => {
   let turns = 0, rams = 0, crushed = 0, told = 0, swept = 0
-  plays(2 * MATCHES.length, (s, v) => {
+  plays(2 * MATCHES.length + 16, (s, v) => {
     const cells = [...v.me.cells, ...v.him.cells, ...v.foes.flatMap((f) => f.cells), ...v.ships.filter((p) => p.bay === null).map((p) => p.cell)].map(String); assert.equal(new Set(cells).size, cells.length, `turn ${v.turn}: somebody lies on somebody: ${JSON.stringify(v.ships.map((p) => [p.id, p.kind, p.cell]))}`)
   }, (s, v, next, events) => {
     turns++; const w = rules.see(next), at = (list, id) => list.find((q) => q.id === id), gone = (id) => events.find((e) => e.t === 'gone' && e.id === id)?.why ?? null, lost = (id) => events.reduce((n, e) => n + (e.t === 'hit' && e.to === id ? e.dmg : 0) + (e.t === 'ram' ? (e.by === 'both' || e.to === id ? e.dmg : e.cost) : 0), 0)
@@ -108,8 +108,8 @@ test('a match: what the page says End turn will do is what it does, to both grea
       const now = rules.step(next, `his:${hisKeys(next, dice(turns)).join(';')}`).state, last = rules.step(now, 'end'), t = last.state, lies = (cells) => cells.map(String).sort().join()
       if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.t === 'held' && e.id === 'him')) { told++; const way = rules.see(now), there = rules.see(t); for (const id of ['me', 'him']) { const q = v[id].cone.filter((c) => lies(c.cells) === lies(there[id].cells)); if (q.length) { swept++; assert.ok(q.some((c) => lies(c.sweeps) === lies(way[id].shadow)), `turn ${v.turn}, ${id}: the pane is what it passes over`) } } assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
     }
-  }, MATCHES)
-  assert.ok(turns > 150 && crushed > 0 && told > 100 && swept > 200, `${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
+  }, [...MATCHES, ...Array(8).fill('match.crossing')]) // that one begins close: the captains begin far off, and played at random hardly anybody was ever crushed
+  assert.ok(turns > 150 && crushed > 3 && told > 100 && swept > 200, `${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
 test('a Decoy draws the guns of a captain, all that bear on its side, and none when it lies behind her', () => { // 23 December: in a match nobody aimed at it
