@@ -102,7 +102,8 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
         <Hide family={face.family} w={w} h={h} pic={{ ...drawn, w: drawn.w - w * 0.022 }} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.12)} />
-        {h > 150 && w > 290 && <Kin face={face} />}
+        {/* Only where the picture is wide enough for it: else it ran under the words. */}
+        {h > 150 && w * pic > 125 && <Kin face={face} />}
         <span className="hf-words" style={{ left: `${pic * 100 + 1}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
       </span>
     );

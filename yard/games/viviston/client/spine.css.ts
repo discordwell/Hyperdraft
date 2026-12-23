@@ -38,7 +38,11 @@ export const SPINE = `
 .hf-thing[data-lifted="true"] .hf-hide { --sun: var(--game-lamp); --shade: var(--game-lamp); }
 /* On a picture the number stands on a dark plane in the corner. */
 .hf-card[data-ground="true"] > .hf-grip-of::before { content: ""; position: absolute; z-index: -1; left: calc(-.28em + 1.5px); top: calc(-.12em + 1.5px); right: -.16em; bottom: -.06em; background: rgb(26 13 26 / .82); clip-path: polygon(.29em 0, 100% 0, 100% calc(100% - .2em), calc(100% - .2em) 100%, 0 100%, 0 .29em); } .hf-card[data-ground="true"] > .hf-grip-of { z-index: 0; } .hf-wide[data-ground="true"] > .hf-grip-of::before { left: calc(-.22em + 1px); top: calc(-.1em + 1px); } .hf-card[data-ground="true"] > .hf-grip-of b { text-shadow: none; } .hf-card[data-ground="true"] > .hf-grip-of > span { filter: none; }
+/* So does whose it was, on a card that lies. */
+.hf-wide[data-ground="true"] > .hf-kin { left: 2px; bottom: 2px; padding: .3em .7em .35em 1em; color: var(--game-chalk); background: rgb(26 13 26 / .82); }
 .hf-price[data-poor="true"], .hf .hf-slip-head small[data-why]:not([data-why="done"]) { color: #8f2420; }
+/* As it is now, beside what it may become: its paper is darker, its words are not paler. */
+.hf-now { opacity: 1; } .hf-now .hf-hide { --fill: #dccabf; --sun: #efe1d6; } .hf-now .hf-pic { filter: brightness(.8) saturate(.7); } .hf-now .hf-kin { color: var(--game-ink); }
 .hf-card { filter: drop-shadow(0 6px 10px ${T("abyss", 55)}); }
 
 /* What is pressed. */
@@ -48,6 +52,7 @@ export const SPINE = `
 .hf .hf-plain { background: var(--game-bone); box-shadow: ${EDGE("var(--sun)", "var(--shade)", 1.6)}, 0 4px 12px ${T("abyss", 50)}; }
 .hf .hf-plain:hover:not(:disabled) { background: var(--game-raised); } .hf .hf-undo { background: none; box-shadow: none; } .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
 .hf button:disabled:is(.hf-go, .hf-plain) { opacity: 1; color: var(--game-ink); background: #a8929a; } .hf button:disabled:is(.hf-go, .hf-plain) * { color: inherit; } .hf .hf-answer:disabled { opacity: 1; background: #dcc6ba; }
+.hf .hf-deed:disabled { filter: none; } .hf-deed:disabled .hf-hide { --fill: #cdb8b2; --sun: #dccac2; } .hf-deed:disabled :is(.hf-good, .hf-takes, .hf-mark) { color: #4d3642; }
 .hf .hf-answer { background: var(--game-bone); box-shadow: ${EDGE("var(--sun)", "var(--shade)")}; } .hf .hf-answer:hover:not(:disabled) { background: #f6d9cc; }
 .hf .hf-story .hf-answer { background: var(--game-chalk); }
 .hf .hf-name { text-shadow: none; }

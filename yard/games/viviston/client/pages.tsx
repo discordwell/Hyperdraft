@@ -145,7 +145,7 @@ function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; re
   return (
     <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
       <Hide family="grown" w={w} h={h} pic={{ url: painted(`arm/${kind}`), w, h: h * at, ground: true }} />
-      <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
+      <span className="hf-words" style={{ top: h * (at + 0.015) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
     </span>
   );
 }
@@ -318,8 +318,8 @@ export function PortPage(props: Props) {
   const gap = phone ? 6 : 18;
   const tight = phone || w < 1500;
   const slipW = Math.floor((w - (phone ? 20 : tight ? 48 : 96) - gap * (cols - 1)) / cols);
-  const rest = phone ? 92 : h * 0.285;
-  const slipH = Math.floor((h - rest - (phone ? 46 : 116) - gap) / 2);
+  const rest = phone ? 92 : h * 0.27;
+  const slipH = Math.floor((h - rest - (phone ? 46 : 104) - gap) / 2);
   // A slip: who wants how much on its first line, and under it the price beside what it buys.
   const [priceW, head, pad] = phone ? [32, 24, 5] : tight ? [46, 52, 10] : [52, 56, 12];
   const cardW = slipW - priceW - pad * 2 - (phone ? 3 : 8);
