@@ -17,7 +17,7 @@ import { ON_THE_FLOOR } from "../shared/layout/figures.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
-import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, actLead, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
+import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, HUGE, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
 import { CLOSED_AT } from "../shared/timeline/durations.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
@@ -26,6 +26,7 @@ import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { hash01, idleSeed, shakeAt } from "./rig.ts";
 import { mannerOf } from "./manner.ts";
+import type { Chest } from "./reach.ts";
 import type { StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -430,6 +431,8 @@ export type Fx =
   | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: Who }
   /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
   | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
+  /** The lamp dips: the whole picture is `dark` for as long as it `holds`, and comes back by `t1`. */
+  | { readonly kind: "veil"; readonly who: Who; readonly t0: number; readonly t1: number; readonly holds: number; readonly dark: number }
   /** A thrown bottle in flight from `who` to `to`; at lively a shot's ink tracer the same way. */
   | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
@@ -1983,11 +1986,13 @@ export class Director {
     if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high: high + 0.12, toward: h.toward });
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second: the look found the 18 px star a speck
     // under the paper flash.
-    const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.4 : 1);
+    // From a hard blow on it grows to twice that.
+    const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (1 + beyondHard(h.amount)) * (h.kill ? 1.4 : 1);
     this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200), high, size, kill: h.kill, toward: h.toward, ...by });
     if (h.heavy) this.dust(v, t, 1);
   }
 
+    if (h.amount >= HUGE && !this.fx.some((f) => f.kind === "veil" && f.t0 === t)) this.fx.push({ kind: "veil", who: v.who, t0: t, t1: t + h.hs + 260, holds: h.hs, dark: 0.34 });
   /** An `hp` event: a fall to 0 makes its hit a kill's and holds the hurt pose; Bleeding winces; a heal straightens. */
   hp(who: Who, cause: "damage" | "bleeding" | "heal", after: number, t: number): void {
     const r = this.rigs.get(who);

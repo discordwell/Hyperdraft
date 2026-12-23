@@ -89,7 +89,13 @@ export function heavyBlow(amount: number, attacker: Weight | null): boolean {
 export type Struck = { readonly whole?: boolean; readonly shot?: boolean; readonly fells?: Fells | null };
 
 /** The stop at contact, ms: never under `least`; a heavy blow's from `heavy` to `most`; `kill` more for one that fells a foe. */
-export const STOP = { least: 80, heavy: 120, most: 140, kill: 40, last: 200, augie: 220 } as const;
+export const STOP = { least: 80, heavy: 120, most: 140, kill: 40, last: 200, huge: 200, augie: 220 } as const;
+
+/** From this many points a blow is as large as one gets: everything stops, and the lamp dips under it. */
+export const HUGE = 40;
+
+/** How far a blow of `amount` is from a hard one to the largest, 0 to 1: what it jolts, throws and marks grows by it. */
+export const beyondHard = (amount: number): number => Math.min(1, Math.max(0, (amount - HARD) / (HUGE - HARD)));
 
 /**
  * How long striker and struck hold still at contact: 40 ms and 6 a point (skin.ts `hitStop`), longer for a heavy
@@ -98,17 +104,22 @@ export const STOP = { least: 80, heavy: 120, most: 140, kill: 40, last: 200, aug
 export function stopOf(amount: number, attacker: Weight | null, of: Struck = {}): number {
   if (of.fells === "augie") return STOP.augie;
   if (of.fells === "last") return STOP.last;
+  if (amount >= HUGE && of.whole !== true) return STOP.huge;
   const { hitStopBase, hitStopPerPoint } = skin.motion;
   const stop = attacker === "boss" ? STOP.most : heavyBlow(amount, attacker) || of.shot === true ? Math.min(STOP.most, Math.max(STOP.heavy, hitStopBase + hitStopPerPoint * amount)) : hitStop(amount);
   return Math.max(STOP.least, of.whole === true ? 0.7 * stop : stop) + (of.fells === "foe" ? STOP.kill : 0);
 }
 
-/** How far the picture jolts at a blow, px at 1440 wide: nothing for a small one, most for a boss's and the one that fells Augie. */
+/** How far the picture jolts at a blow, px at 1440 wide: nothing for a small one, and from a hard one on the more the harder. */
 export function joltOf(amount: number, attacker: Weight | null, of: Struck = {}): number {
-  if (attacker === "boss" || of.fells === "augie") return 10;
-  if (heavyBlow(amount, attacker) || of.shot === true || of.fells === "last") return 8;
+  const hard = 8 + 8 * beyondHard(amount);
+  if (attacker === "boss" || of.fells === "augie") return Math.max(10, hard);
+  if (heavyBlow(amount, attacker) || of.shot === true || of.fells === "last") return hard;
   return amount >= 10 ? 4 : 0;
 }
+
+/** How large the number of a loss stands at the chest it was struck from, px at 1440 wide. */
+export const lossSize = (n: number): number => Math.min(110, 34 + 1.5 * n);
 
 /**
  * When one who goes down is on the floor, in ms at Normal from the start of his fall: a figure goes over by its joints

@@ -4,7 +4,7 @@
 // compile until it has an entry; `null` means the redraw from the presented
 // View is all it needs.
 
-import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey } from "@yard/core";
+import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey, UnitRef } from "@yard/core";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -34,6 +34,8 @@ export type FxRequest =
   | { readonly fx: "held"; readonly added: number }
   /** The case is closed: its file comes to the middle and is stamped with these words. */
   | { readonly fx: "closed"; readonly words: string }
+  /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
+  | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number }
   /** What it pays flies into the purse. */
   | { readonly fx: "coins"; readonly gold: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
@@ -64,9 +66,14 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
-  hit: (e) => ({ fx: "pop", target: unitTarget(e.target), text: e.absorbed > 0 && e.amount === 0 ? `BLOCKED ${e.absorbed}` : e.absorbed > 0 ? `-${e.amount} · BLOCKED ${e.absorbed}` : `-${e.amount}`, dir: "down" }),
-  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "pop", target: unitTarget(e.unit), text: `${e.delta}`, dir: "down" }),
-  block: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} BLOCK`, dir: "up" } : null),
+  // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
+  hit: (e, d) => {
+    const through = Math.max(0, e.amount - e.absorbed);
+    return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: d.cue.t === "event" ? (d.cue.blow?.nth ?? 0) : 0 };
+  },
+  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0 }),
+  // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`).
+  block: null,
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),

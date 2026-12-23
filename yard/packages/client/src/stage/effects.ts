@@ -135,6 +135,12 @@ export class FxLayer {
     const L = this.lines.clear();
     let si = 0;
     const k = stage.width / 1440;
+    // The lamp's dip lies over the picture and under the marks.
+    for (const f of fx) {
+      if (f.kind !== "veil" || t < f.t0 || t >= f.t1) continue;
+      const back = Math.max(0, (t - f.t0 - f.holds) / Math.max(1, f.t1 - f.t0 - f.holds));
+      L.rect(-stage.width, -stage.height, stage.width * 3, stage.height * 3).fill({ color: INK, alpha: f.dark * (1 - ease.inOut(back)) });
+    }
     for (const f of fx) {
       const sp = spots.get(f.who);
       if (sp === undefined || t < f.t0) continue;
@@ -277,6 +283,7 @@ export class FxLayer {
           break;
         }
         case "iris":
+        case "veil":
           break;
       }
     }
