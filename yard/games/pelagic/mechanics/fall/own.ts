@@ -62,7 +62,7 @@ type Moments = {
 /**
  * The rule on the view. `count`: "5 of 7". `now`: what is so at this moment, said whole where the count does not say it.
  * `figure`: how far on it is, as its body shows it (skin/pool `Told.n`). `inside`: whom of hers it has swallowed, by their cards, in that order.
- * `until`: the turn it does by itself what it has not done yet; null where nothing waits so.
+ * `until`: the turn it does by itself what it has not done yet; null where nothing waits so. `grown`: the health its rule has put on it.
  *
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
  * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it;
@@ -70,7 +70,7 @@ type Moments = {
  * turn, where his pack goes by it.
  */
 export type OwnView = {
-  readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: readonly string[]; readonly until: number | null;
+  readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: readonly string[]; readonly until: number | null; readonly grown: number;
   readonly later: string | null; readonly turned: number | null; readonly holder: { readonly f: number; readonly n: number } | null;
   readonly at: number | null;
   readonly bled: { readonly her: number; readonly him: number } | null;
@@ -342,6 +342,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.flags[WOKE] !== undefined) return;
       (e as { maxHp: number }).maxHp += own.fat;
       healEnemy(es, e.uid, own.fat);
+      s.flags[FED] = (s.flags[FED] ?? 0) + own.fat;
       tell(es, s, FALL_EV.fattens, own.fat, { who: { e: e.uid }, cause: ruleCause("own") });
     },
   },
@@ -447,6 +448,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     forms: (_, own, turn) => (strikesIn(turn) ? Array.from({ length: own.most }, (_, i) => `x${i + 1}`) : []),
     kinSank: ({ es, s, e }, who, was) => {
       if (e.hp <= 0) return;
+      if (blotted(es, s)) return goesWithout(es, s, e);
       s.flags[DEAD] = (s.flags[DEAD] ?? 0) + 1;
       takesForm(es, s, e);
       tell(es, s, FALL_EV.cannibal, s.flags[DEAD], { who, was, foe: { e: e.uid }, cause: ruleCause("own") });
@@ -680,7 +682,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
   const turned = s.flags[TURNED] ?? null;
   return {
     word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null,
-    inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null,
+    inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null, grown: s.flags[FED] ?? 0,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: swordOf(s),
     at: turned === null && r.word.later !== undefined && "at" in r.at.own ? onHealth(es, r.at.e, r.at.own.at) : null,
     bled: r.word.goesAt === undefined ? null : { her: s.ledger.turn.bled, him: s.ledger.turn.hunterbled },

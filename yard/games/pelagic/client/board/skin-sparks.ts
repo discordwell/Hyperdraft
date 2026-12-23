@@ -302,27 +302,29 @@ function lamp(g: G, x: number, y: number, r: number, on: number, clock: number):
   g.restore();
 }
 
-/** Those her ink has lit, and it keeps for its next turn: each on a thread from its jaw. */
+/** Those her ink has lit, and it keeps for its next turn: a string of them out of its jaws. */
 function hung(g: G, s: Scene, H: Actor): void {
   const { lamps } = s.sparks;
+  const at = lamps.map((q, i): Pt => {
+    const p = lampAt(H, i, lamps.length);
+    return { x: p.x + (s.calm ? 0 : 3 * Math.sin(s.clock * 1.6 + i * 1.3)), y: p.y - 22 * (1 - clamp(q.on * 2)) };
+  });
   g.save();
   g.globalAlpha *= clamp(H.fade) * (1 - clamp(H.dead));
   g.lineCap = "round";
-  lamps.forEach((q, i) => {
-    const at = lampAt(H, i, lamps.length);
-    const x = at.x + (s.calm ? 0 : 3 * Math.sin(s.clock * 1.6 + i * 1.3));
-    const y = at.y - 18 * (1 - clamp(q.on));
-    const from = { x: lerp(at.x, H.x - H.w * 0.1, 0.35), y: H.y + H.h * 0.16 };
+  let from = { x: H.x - H.w * 0.4, y: H.y - H.h * 0.02 };
+  at.forEach((p, i) => {
+    const to = { x: p.x, y: p.y - 15 };
     for (const [w, col] of [[5, C.ink], [2, LAMP.thread]] as const) {
       g.strokeStyle = col;
       g.lineWidth = w;
-      g.globalAlpha = clamp(q.on) * clamp(H.fade);
       g.beginPath();
       g.moveTo(from.x, from.y);
-      g.quadraticCurveTo(lerp(from.x, x, 0.2), lerp(from.y, y, 0.7), x, y - 14);
+      g.quadraticCurveTo((from.x + to.x) / 2, Math.max(from.y, to.y) + 9, to.x, to.y);
       g.stroke();
     }
-    lamp(g, x, y, 11, q.on, s.clock + i);
+    from = to;
+    lamp(g, p.x, p.y, 12, lamps[i]!.on, s.clock + i);
   });
   g.restore();
 }
@@ -335,16 +337,18 @@ function owed(g: G, s: Scene, act: Act): void {
     const by = owedBy(l.way.lane);
     if (by === undefined || l.way.lane.hidden || l.open < 0.05) continue;
     const { way, wide } = l.way;
-    if (clamp(l.stop, 20, way.len) < from + 74) continue;
+    if (clamp(l.stop, 20, way.len) < from + 92) continue;
     const p = along(way, from + 54);
     if (by === "lamp") {
-      lamp(g, p.x, p.y + 2, clamp(wide * 0.24, 7, 13), clamp(l.open), s.clock);
+      lamp(g, p.x, p.y + 2, clamp(wide * 0.34, 9, 15), clamp(l.open), s.clock);
       continue;
     }
+    // Pale in pale water, it is drawn in ink all round; past the number and its two sides it has the way to itself.
     const size = sizeOf(SQUID, "kin");
-    const h = Math.min(wide * 0.9, (54 * size.h) / size.w);
-    const shape = { art: SQUID, x: p.x, y: p.y + (s.calm ? 0 : 1.6 * Math.sin(s.clock * 3 + p.y)), h, rot: Math.atan2(-p.dy, -p.dx), f: -1, roll: 0 };
-    for (const [dx, dy] of [[-1.8, 0], [1.8, 0], [0, -1.8], [0, 1.8]] as const) drawFlat(g, { ...shape, x: shape.x + dx, y: shape.y + dy }, act, clamp(l.open), WATER.onHer);
+    const q = along(way, from + 66);
+    const h = Math.min(wide * 1.15, (76 * size.h) / size.w) * clamp(l.open);
+    const shape = { art: SQUID, x: q.x, y: q.y + (s.calm ? 0 : 1.6 * Math.sin(s.clock * 3 + p.y)), h, rot: Math.atan2(-q.dy, -q.dx), f: -1, roll: 0 };
+    for (const [dx, dy] of [[-2.4, 0], [2.4, 0], [0, -2.4], [0, 2.4], [-1.7, -1.7], [1.7, 1.7], [-1.7, 1.7], [1.7, -1.7]] as const) drawFlat(g, { ...shape, x: shape.x + dx, y: shape.y + dy }, act, clamp(l.open), C.ink);
     drawFlat(g, shape, act, clamp(l.open));
   }
 }

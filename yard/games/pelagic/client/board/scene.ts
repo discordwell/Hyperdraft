@@ -1270,12 +1270,8 @@ export class Scene {
         return;
       case "fattens":
         // It breathes in, asleep, and there is more of it.
-        a.play = { coil: 0.7 };
-        this.after(this.calm ? 0 : secs * 0.5, () => {
-          a.play = null;
-          a.swell = 0.26;
-          this.ring(a.x, a.y, a.w * 0.5);
-        });
+        a.swell = 0.3;
+        this.after(this.calm ? 0 : secs * 0.45, () => this.ring(a.x, a.y, a.w * 0.5));
         return;
       case "crowds": {
         // Its eye goes over them, one after another, and its mouth opens as wide as they are many.
@@ -2411,6 +2407,7 @@ export class Scene {
       const turned = turnedBy(this, H);
       H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0, leave: h.leaves && !b.playing && h.own?.count?.what === "toughness" ? 0.2 : 0 };
       if (rests(h) && !this.calm && !b.playing) H.goal.s = 1.015 + 0.035 * Math.sin(this.clock * 2.6);
+      if (h.own !== null && h.own.grown > 0) H.goal.s = 1 + (0.36 * h.own.grown) / h.max;
       // While he has his sword he lies along the strike it makes, the point of it where that begins; without it he cannot keep still.
       if (levels(h) && !felled) {
         const wild = this.calm ? 0 : turned;

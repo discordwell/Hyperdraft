@@ -277,7 +277,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(5)], [light(8), light(5)], [heavy(12), light(5)], [light(8), light(6)], [heavy(12), light(6)]],
     frenzy: [[light(8), heavy(11)]] },
   // Just enough of a strike and no more: who is over guards its many arms.
-  "a2-giant": { name: "The Long Arms", health: 70, how: "reach",
+  "a2-giant": { name: "The Long Arms", several: true, health: 70, how: "reach",
     own: { word: "jets", most: 20, says: "It takes 20 damage a turn at most, then jets away." },
     turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(10), light(4), light(2)], [light(5), light(5), light(3)], [heavy(11), light(5), light(3)], [light(6), light(5), light(4), light(2)]],
     frenzy: [[heavy(9), light(5), light(4), light(3)]] },

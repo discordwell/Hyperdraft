@@ -71,10 +71,10 @@ export const lights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === 
 export const OWED = ["lamp", "eaten"] as const;
 export const owedBy = (l: Pick<Lane, "flags">): (typeof OWED)[number] | undefined => OWED.find((x) => l.flags.includes(x));
 
-/** Where the `i`th of so many lamps hangs: in a row under its jaw, out before it, each a little lower than the last. */
+/** Where the `i`th of so many lamps hangs: in a row out before its jaws, over the way its strikes come, the first lit the nearest. */
 export function lampAt(H: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, i: number, of: number): Pt {
-  const gap = Math.min(40, (H.w * 0.92) / Math.max(1, of));
-  return { x: H.x - H.w * 0.36 + gap * i, y: H.y + H.h * 0.5 + 26 + 9 * (i % 2) };
+  const gap = Math.min(44, 300 / Math.max(1, of));
+  return { x: H.x - H.w * 0.54 - 26 - gap * i, y: Math.max(40, H.y - H.h * 0.16) + 13 * (i % 2) + 0.012 * (gap * i) ** 1.2 };
 }
 
 /** One that tires, on the turn before it is fresh again: it gets its breath back. */
