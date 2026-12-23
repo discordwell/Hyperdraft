@@ -185,6 +185,25 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("no.jsonl", "--player", "--bot greedy", "--again", join(dir, "quiet.jsonl")).said).toContain("holds no run with its actions");
   }, 60_000);
 
+  it("begins a run's fight anew: as it came to be it is the run's own, and a thing given is there or, where the run had it, is not", () => {
+    const player = ["--player", "--bot greedy"];
+    expect(play("whole.jsonl", ...player, "--runs", "6", "--acts").code).toBe(0);
+    const runs = rowsOf("whole.jsonl");
+    const relics = Object.keys(stubMap.content.relics);
+    const things = [...relics.map((r) => ({ id: r, relics: [r] })), { id: "never", relics: [relics[0]], acts: [9] }];
+    writeFileSync(join(dir, "given.json"), JSON.stringify(things));
+    const given = ["--again", join(dir, "whole.jsonl"), "--given", join(dir, "given.json"), "--tiers", "normal,elite", "--each", "3"];
+    expect(play("given.jsonl", ...player, "--acts", ...given).code).toBe(0);
+    const rows = rowsOf("given.jsonl");
+    const came = rows.filter((r) => !r.start!.includes(" | "));
+    expect(came.length).toBeGreaterThan(3);
+    for (const r of came) expect(runs.find((x) => x.seed === r.seed)!.fights).toContainEqual(r.fights[0]);
+    const its = rows.filter((r) => r.start!.includes(" | ")).map((r) => ({ thing: r.start!.split(" | ")[1]!, had: r.had === true, held: r.fights[0]!.held!.relics }));
+    expect(its).toHaveLength(came.length * relics.length);
+    for (const g of its) expect(g.held.includes(g.thing)).toBe(!g.had);
+    expect(play("none.jsonl", ...player, "--given", join(dir, "given.json")).said).toContain("--given needs --again ROWS");
+  }, 60_000);
+
   it("plays a fight set up by hand, by the player and by the line that goes with it", () => {
     const deck = Object.keys(stubMap.content.cards).filter((c) => stubMap.content.cards[c as CardId]!.rarity === "starter");
     const at = { id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck], hand: [deck[0], deck[1]], turns: 1, foes: [500] };
