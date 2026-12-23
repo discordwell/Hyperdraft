@@ -49,7 +49,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
     const acts = shown.flatMap((a) => {
       // Many small blows are told once (asked for so, 2026-12-23).
-      const many = a.t === "shot" ? shown.filter((b) => b.t === "shot" && b.n === a.n && b.rib !== a.rib === (b !== a) && ask.blunt(foe, b) === ask.blunt(foe, a)) : [];
+      const many = a.t === "shot" && a.rib != null ? shown.filter((b) => b.t === "shot" && b.n === a.n && b.rib != null && b.rib !== a.rib === (b !== a) && ask.blunt(foe, b) === ask.blunt(foe, a)) : [];
       if (many.length > 1) { if (many[0] !== a) return []; const at = (t: string): number => sum(of(t, (e) => e.by === foe.id && many.some((b) => b.rib === e.rib))), stops = at("block"), through = at("batter") + at("wound"); return [said([ask.rain(a.n ?? 0, many.length, ask.blunt(foe, a)), stops > 0 ? (through > 0 ? `Of all that ${stops} is stopped, ${through} gets through.` : "Of all that nothing gets through.") : ""])]; }
       const all = a.t === "shot" ? alike(a) : [], told = all.at(-1) === a;
       const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(end.events.filter((e) => goesIn(e) && e.by === foe.id && e.rib === a.rib)) : 0;
