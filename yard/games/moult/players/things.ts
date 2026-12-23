@@ -93,7 +93,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   other: { at: "t_two", hand: "cut plate crusher arm", does: ["play arm", "moult", "play crusher", "end", "play cut", "play plate", "end"] },
 };
 
-export function begin(caseId: string, hand: string, relics: readonly string[], favors: readonly string[], hp = 70, rest = CUTS, over = 7): GameState {
+export function begin(caseId: string, hand: string, relics: readonly string[], favors: readonly string[], hp = game.content.economy.maxHp, rest = CUTS, over = 7): GameState {
   const words = (x: string): { card: CardId; upgraded: boolean }[] => x.split(" ").filter(Boolean).map((w) => ({ card: w.replace("+", "") as CardId, upgraded: w.endsWith("+") }));
   const state = newRun(game, { seed: seed(over), difficulty: "hard", deck: [...words(hand), ...words(rest)] });
   state.run.relics = relics.map((r) => relicId(r));

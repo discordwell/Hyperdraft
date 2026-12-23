@@ -202,7 +202,7 @@ describe("a card that makes him move now", () => {
   /** The fight with her hand all of one card, played on till Loy is out on the floor and shows this. */
   const at = (move: string, card: string): GameState => {
     let state = facing(1);
-    const pass = () => { state = act(state, "endTurn"); state.run.hp = 70; };
+    const pass = () => { state = act(state, "endTurn"); state.run.hp = state.run.maxHp; };
     if (move !== "ropes") { state = act(state, "play"); pass(); }
     if (move === "tumbles") { pass(); enc(state).enemies[0]!.hp = 1; enc(state).enemies[0]!.block = 0; state = act(state, "play"); }
     if (move === "takes_cast") { enc(state).player.block = 12; state = act(state, "mech"); }
@@ -222,7 +222,7 @@ describe("a card that makes him move now", () => {
       if (card === "slab") for (const { uid } of enc(state).piles.hand.slice(1)) Object.assign(state.run.deck[uid]!, { card: "over" });
       let next = act(state, "play");
       look(next);
-      for (let i = 0; i < 2; i++) { next.run.hp = 70; next = act(next, "endTurn"); look(next); }
+      for (let i = 0; i < 2; i++) { next.run.hp = next.run.maxHp; next = act(next, "endTurn"); look(next); }
     });
   }
 
