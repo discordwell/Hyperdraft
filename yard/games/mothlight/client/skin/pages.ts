@@ -27,21 +27,25 @@ body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
 body .card-kind { word-spacing: 0.08em; font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
+/* A key's own mark, as large as the least words here */
+body .keycap { font-size: 16px; height: 20px; min-width: 20px; line-height: 20px; }
+body [data-hand-key] { font-size: 16px !important; }
 /* A page of a few large cards draws them larger as a whole. */
-body .deal-card .card-kind { font-size: 10.5px; height: 13px; line-height: 13px; padding: 0 7px; }
+body .deal-card .card-kind { font-size: 11.6px; height: 14px; line-height: 14px; padding: 0 7px; }
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
-body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 14px; }
+body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 16px; }
+body .tip :is([data-tip-hold-key], [data-tip-hold-mouse]) { font-size: 16px !important; }
 body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
-body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700; }
+body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; font-weight: 700; }
 ${BARE} .tip:has([data-upgrade]) [data-explain-words], body:has(.beside) .tip [data-upgrades] { display: none; }
 /* A right click on a page of cards: the card and what it becomes stand side by side, and the rest of the page goes dark. */
 ${PAIR} { background: none; border-color: transparent !important; box-shadow: none !important; outline: none !important; overflow: visible !important; padding: 0 !important; }
 ${PAIR} :is([data-tip-head] .display, [data-held-mark]) { display: none !important; }
 ${PAIR} [data-explain-card], ${PAIR} [data-upgrades] { margin: 0 !important; }
 ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; font-family: var(--font-display); font-weight: 400 !important; font-size: 23px !important; line-height: 1.2; color: rgb(${LAMP}); text-shadow: 0 0 12px rgb(${NIGHT}), 0 0 4px rgb(${NIGHT}); }
-${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; font-size: 15px; }
+${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; font-size: 16px; }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
 ${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
@@ -298,6 +302,7 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
+.shore-new-run[data-follows] .shore-head { animation-delay: calc(160ms * var(--pace, 1)); }
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
 /* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
@@ -307,10 +312,16 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* The page is left at the press that sets a run out, whatever has still to be asked for. */
 .shore[data-going] > .shore-page, [data-region="ending"][data-going] > .road-page { opacity: 0; pointer-events: none; transition: opacity 260ms ease-out; }
 .shore[data-going][data-sea]::before { opacity: 0; transition: opacity 260ms ease-out; }
-.shore-foot, .setting-how, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
+.shore-foot, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
+/* The boards a run is set out from come up out of the water, one after another. */
+.setting-how .ways > *, .shore-new-run .shore-foot > * { animation: page-rises calc(380ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(200ms * var(--pace, 1)) both; }
+.setting-how .ways > * + * { animation-delay: calc(250ms * var(--pace, 1)); }
+.shore-new-run .shore-foot { animation: none; }
+.shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
+@keyframes page-rises { from { opacity: 0; translate: 0 ${u(64)}; } }
 @keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
@@ -329,6 +340,7 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 340px; opacity: 0; }
 [data-region="fight"][data-won] > .glade { opacity: 0; }
+[data-region="fight"][data-won] :is([data-plate-of="hero"], .lights) { opacity: 0; transition: opacity 300ms ease-in 160ms; }
 /* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }

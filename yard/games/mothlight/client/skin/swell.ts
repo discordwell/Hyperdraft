@@ -95,7 +95,7 @@ ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) {
 /* Its words float up as it goes under, over the foot of its picture: all of them are read where it lies (a card of five lines lost its last, 2026-12-23). */
 ${CARDS} .card-text { translate: 0 calc(var(--dark) * var(--low) * -1.1); background: var(--card); z-index: 1; }
 ${CARDS} [data-cant-play] { display: none; }
-${CARDS} .card-kind { z-index: 1; font-size: 15.500px; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
+${CARDS} .card-kind { z-index: 1; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
 /* The place of the card the dark has taken: only a piece of deep water. */
 [data-region="fight"] [data-region="lost-to-dark"] { border-color: transparent !important; color: #b9d0de !important; opacity: 1 !important; background: radial-gradient(closest-side, rgba(3, 7, 20, 0.86), rgba(3, 7, 20, 0.6) 62%, transparent) !important; }
 [data-drag-ghost] .card, [data-peek] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
