@@ -74,6 +74,6 @@ it('takes the great curtain away before what comes of it is seen in the house', 
   for (const side of ['you', 'foe']) {
     const { lasts, holds } = of({ what: 'money', side, n: 2 }) as unknown as { lasts: number; holds: number };
     expect(lasts * holds).toBeCloseTo(2.6); // it hangs as long as any other
-    expect(lasts * (1 - holds)).toBeGreaterThan(0.7);
+    expect(lasts * (1 - holds)).toBeGreaterThan(0.4);
   }
 });

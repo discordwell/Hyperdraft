@@ -54,6 +54,8 @@ export function HouseLight({ s, seen, flame, on, looked }: { s: Site; seen: Scp;
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
 }
 
+/** The boxes with what was stolen. */
+export const LOOT = 'zone:loot';
 /** The cell the thieves have just looked into, as the guards see it. A card laid where they saw one is another. */
 const LOOKS_MS = 1000;
 export function useLooked(board: Scp): number | null {
@@ -238,7 +240,7 @@ const Label = ({ r, children, wide, say }: { r: Rect; children: ReactNode; wide?
 
 /** The thieves in the drain, cut out of their paintings, with what each can break; and their gear, as pictures of it. */
 function Drain({ s, lit }: { s: Site; lit: boolean }) {
-  const { board, table } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
+  const { board, table, bind } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
   const all = [side.boss, ...side.table].map((id) => ({ id, card: board.cards[id], person: board.cards[id] ? personOf(board.cards[id].art) : null }));
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const crew = useCrew(people.map((a) => a.id), lit), up = crew.climb;
@@ -268,7 +270,7 @@ function Drain({ s, lit }: { s: Site; lit: boolean }) {
           </Thing>
         );
       })}
-      <div className="scp-loot" style={{ ...spot(bx, by), '--b': unit(b), '--gap': unit(gap) } as CSSProperties} role="group" aria-label={`Stolen: ${side.score} of ${side.target}`} data-say={SAYS.stolen(side.target)}>
+      <div ref={bind(LOOT)} className="scp-loot" style={{ ...spot(bx, by), '--b': unit(b), '--gap': unit(gap) } as CSSProperties} role="group" aria-label={`Stolen: ${side.score} of ${side.target}`} data-say={SAYS.stolen(side.target)}>
         {Array.from({ length: side.target }, (_, i) => <span key={i} data-look={i < side.score ? loot[i] : undefined}>{i < side.score && <Painting art={loot[i] ? board.cards[loot[i]]?.art : null} width={40} />}</span>)}
       </div>
       <span className="scp-chalk scp-score" data-say={SAYS.stolen(side.target)} style={spot(bx, by + 3 * b + 2 * gap + (s.phone ? 3 : 10), { width: unit(3 * b + 2 * gap) })}><Sign is="open" /><Stat of={`${who}.score`} /><i>/{side.target}</i></span>
