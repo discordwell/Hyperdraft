@@ -15,3 +15,12 @@ ms are the page's own time from the press, filmed every 50 ms at 1728 x 934.
 
 
 Closed 11:08. Played by a hurried mouse and by touch: 36 runs, about 840 steps, at any moment of a replay (the first 11 runs did not know the looks and the stones, the later 25 did); no page error, nothing left standing, no card unseen in the hand.
+
+## The spend step at a full hand, and who stays home (from 11:20 UTC, 2026-12-23)
+| moment | before | decided | after |
+|---|---|---|---|
+| more cards than the hand keeps | the game raised the newest by itself, DONE open | nothing is picked for her: DONE is shut until as many are raised as must go | landed 5655d0e87b |
+| a card is taken | the old rule sent one home by itself, a note said whom | a card taken goes in, nobody leaves; those she started with come out of her cards and wait, none marked; a press sends one, going on takes everyone | landed 418ea63d5c |
+| one is sent | (nothing seen, a line of words) | it turns round and swims off, 760 ms; the others go back into her cards, 240 ms; the note with PUT BACK stands from 300 ms | landed 418ea63d5c |
+- Rule: mechanics/fall/home.ts (mayStay, advised, setHome, byHand, goneOn); FallRun.asks is there only in a run played by hand (client/engine.tsx packStep sets it). Page: client/stays.tsx, place in client/frame.ts byHerCards.
+- Ten rewards by hand (4 in Act 1, 3 in Act 2, 3 in Act 3): before 10 presses, deck of 16. Now 10 presses and a deck of 20 if she sends nobody (asked 8 times); 16 presses and the same 16 if she sends whom the old rule sent.

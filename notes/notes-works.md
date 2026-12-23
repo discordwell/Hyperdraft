@@ -40,3 +40,9 @@ After: `sends` (works.ts): a pearl with torn water behind it out of the keepsake
 Glow on the Snake Mackerel: the flash stood 60 px above its head for its whole 0.9 s. Cause: cast.ts eyeIn looked for the eye in the posture the model was measured in last (n = 1: dived), so the mark hung in the water for every hunter whose body changes with n; its crossed-out eye as it dies used the same mark. Now looked for at rest; the flash asks for the mark. Filmed: rays centred on the eye 850 to 1400 ms.
 A guard that sinks keeps the numbers it died with (told.ts lookedOn: each stand keeps those the last one had who are gone now).
 The hunt eating (Tiger Shark, scene h1): each food snaps at its mouth with the count, then it winds up and strikes; what it grew by is told at turn's end with a ring. Good as it is, nothing done.
+
+## 11:55 to 12:25 UTC: our own No (ADDENDUM-173), YOUR MANA STONE
+What said No by a shake before: the shop's price and the catch (6 px, 240 ms), a card of her deck that has to go down and its line of words (pg-no 350 ms), a fish held over a place not its own (head, again and again). By nothing but a sound: UNDO and DONE while shut, a card let go in vain (it flew straight home).
+Now: shop.tsx NO (teeth meet 100, open 250, her arm back 228; parts `mouth`, `reach-1`, `reach-2`, `hers` in skin/stops/shop.ts); carried.ts for all else (10 px out, home past it by 3, three threads of current, 260 ms; a card let go: along its way home, 240 ms); a fish: pushed 24 px toward Maren once, bubbles the same way (live.ts carries). Motion off: nothing moves, the words and the red stay.
+Stones' words: offered.tsx saidEnd (they end 14 px before the first kin that swims as high).
+Played at 1728x934 with the mouse: Nip, then a source while the Nip fish was still under way: both go through; a card too dear comes back with "1 mana short." On 844x390 by touch: Nip lands on the dived hunter.

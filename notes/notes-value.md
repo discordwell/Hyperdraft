@@ -385,3 +385,15 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - 11:40 LEAD: yes to all of pairs' offers (when a half counts, the list, relicSuits until the hook); harness has the ask. CHECK: does Kettle + Black Smoker still do anything for each other? if not it does not call. Land without the hook as soon as it plays; he wants 30 bold runs on it.
 - 12:07 LEAD: hook landed on yard-trunk 0a23a5d534: Mechanic.likelier(game, run, thing) 1..1000, for every relic draw and both shop shelves; page cards keep offerWeight; rollRelics(game, run, key, pool, count, start). Merge origin/yard-trunk, one weight for everything, NAME HIM THE SHA AT ONCE (60 runs wait). AFTER: (1) Barnacles' face must say what they save (agree the text with lane letters; ADDENDUM-174). (2) Act 3 hard hunts: one or two get an act that can be stopped otherwise than by sinking (by ink, a guard of a kind, striking the right place): PROPOSE in five lines before building.
 - Black Smoker + Kettle / + Warm Stone in Act 2 hunts (sm-2h): the two = the keepsake alone (21.0 v 21.2, 13.6 v 13.6): no pair by measure.
+- 12:20 LEAD: Barnacles stays (10±18, not 21); its face saying what it saves is welcome, nothing else. PAIRS FIRST: land via likelier when typecheck + content tests clean, sha on the board in one line (60 runs wait). PUSH what I have to origin/pelagic/value now, also half done: machine may stop at 13:00 UTC.
+- 12:22 LANDED PAIRS 26ad2f3ed8 (weight 3; also origin/pelagic/value 26ad2f3ed8). Suite 1727/1727 on de55fbbabe (weight 4, before merging 62 commits); full suite on 26ad2f3ed8 running: /tmp/num/suite-land.out
+- 12:29 suite on 26ad2f3ed8 1726/1727; ahead.test timing red is load (12x each: 8.6 v 9.4 ms). new-3b resumed on w2.
+- 12:30 Barnacles' sentence proposed to letters on the board: "The first follower to join each turn grows 1." (letters edits the file).
+- ACT 3 HARD HUNTS: all five have kin {} ; acts.ts counts a hunter's whole turn as ONE act, denied only if no strike reaches Maren or it is dead: a lone hunter killed on turn 6-7 gives ~14/100 by itself. Proposed to lead: Phantom Jelly (no new arm on a turn she inks), Goosebeak (a guard that lives through its heaviest strike costs it a breath). Wait for his word before building.
+
+## 12:31 LEAD: YES TO BOTH ACT 3 HARD HUNTS. Build on pelagic/value, WHAT IS SEEN FIRST:
+- Phantom Jelly: holds its next arm on a turn she inks. The arm that would come down next HANGS IN SIGHT and curls up again as the ink spreads, before END TURN too (preview = the fight).
+- Goosebeak: a guard that lives through its heaviest strike costs it a breath. Breaths counted where they are; one goes with a bubble as the guard holds, also in the preview.
+- One short sentence on the plate each, no new word. Give each something back in its strikes: aim 15-18 health a hunt for the bot (12.2 now), 2 to 5 of 100 ended; 2-3 sets, paired runs, I pick.
+- 14-in-100 number dropped. Barnacles' sentence: yes as written (letters puts it in). Pairs are in link 36 (1b71ca6532).
+- Machine may stop 13:00 UTC: push half-done to origin/pelagic/value every ten minutes, keep this file current.

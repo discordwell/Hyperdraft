@@ -22,3 +22,7 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 - iter.log PROVEN for the lead: without React's `animationiteration` listener the page's thread draws 0 frames in 6 s on slope, den, Unknown (33 to 49 with it), and the compositor twice as many. Shell line in main.tsx, in ~/play/smooth/shell.patch.
 - mem1.log: true memory at 2x, tiles held: slope1 166 MB, slope3 111, unknown2 190, den 127, treasure 135, hunt4 20 (+ canvases), boss3 88, won3 252, title 30.
 - still.browser.ts first form could count nothing (layer tree not told yet) and passed falsely; mended: it waits for the tree, runs with the chip's path on, and carries an ink card.
+## 12:35
+- LANDED fe6ba2f1e5: live.ts layers() (plates ride on their own layer; UNDROPPED: at rest a fish that never lies still had the window's layer painted anew each frame, lay2.log 10 of 10 frames -> 0), still.browser.ts mended (its first form counted nothing at rest: the browser tells its layers only when one changes; now a 1 px dot is made to change). still3.log: f1 and `before` fail, f3 passes all 13.
+- Running: pair2.log here (h2 against f3, same load), pair.log on w3 (all pages, slow), still4.log (f4 = merged screen with the new line and map), shell2.log (the shell patch itself).
+- Shell patch for the lead: ~/play/smooth/shell.patch (main.tsx only; textParts cache is already in the shell since 79d591fc21; Card memo was measured at 79 -> 48 ms for a carry's dearest task, text of it in this lane's transcript and below).

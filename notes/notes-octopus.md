@@ -13,3 +13,4 @@ Worktrees ~/wt/octopus (B, mine, pelagic/octopus), ~/wt/octopus-codex (A, pelagi
 - Client suite on the merged commit before the last three merges: 626 of 628. Red: stops.test (a picture key, mine, mended) and shop.test (the line's clock in its markup, told to line). skin.test 11 of 12, the red one is names in content, not mine.
 - Filmed: 80, 57, 34, 24, 12; two arms going at a blow; guard and no guard; a heal in the den and in a hunt (Sailor's Ledger); Act 3 with the stump; phone 844x390; map, shop, treasure, den. Films in ~/play/octopus/film (hl-0.jpg is heal, then blows).
 - Open: the sound (asked of mix); bite marks stay on an arm that curls and look like large suckers; the owner's Mac not measured.
+12:21 stops, line, water, homing on b30d67ee12: 80 of 80. A stranger read health and what END TURN takes at once, off number and bar, not off the arms (saw five arms, took the white ones for their underside). Page 5831 and camera 5832 stopped.
