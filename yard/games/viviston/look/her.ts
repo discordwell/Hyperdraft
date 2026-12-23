@@ -11,9 +11,8 @@ import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { besideOf, type Bays, frontOf, type Room, seatAt, standOf, standsIn, uprightAt } from './bays.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
-import { looseOf } from './parts.ts';
 import { type Hatch, hatchAt, hatchesOf, rimsOf, shut, slides, STAYS } from './hatch.ts';
-import { FOOT, machine, machineOf, painted, paintedOf, type Piece, piece, seenIn } from './pieces.ts';
+import { FOOT, machine, machineOf, painted, paintedOf, type Piece, piece, pieceOf, seenIn } from './pieces.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
 import { FLANK as F, onBox, SITS } from './flank.ts';
 import { type Cargo, cargoOn } from './cargo.ts';
@@ -159,14 +158,14 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = boxesIn(bays, stowed(true)), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
     lamped(b);
-    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ for (let n = 0; n < BAYS - laden(); n++) { const trio = those.slice(n * SEATS, (n + 1) * SEATS); if (trio.some((q) => away(q) || closed(q.id).shut < 1)) continue; const wakes = woken(n, trio); const three = trio.map((q) => q.what ?? ''), names = paintedOf(machineOf(three), n), own = names.every(has), [x, y] = own ? names.map((name) => drawn(url(name))) : seenIn(three).map(pieceOf), bay = bays.at[besideOf(n * SEATS)!]!; if (x == null || y == null) continue; b.globalAlpha = wakes; if (own) painted(b, bay, [x, y]); else machine(b, { bay, pictures: [x, y], hides }); b.globalAlpha = 1; if (wakes < 1) { b.globalCompositeOperation = 'lighter'; for (const { x: mx, y: my, wide } of bay.storeys) { const warm = b.createRadialGradient(mx, my, 4, mx, my, wide * 0.7); warm.addColorStop(0, `rgba(${LAMP.css},${0.7 * Math.sin(Math.PI * wakes)})`); warm.addColorStop(1, `rgba(${LAMP.css},0)`); b.fillStyle = warm; b.fillRect(mx - wide / 2, my - wide / 2, wide, wide); } b.globalCompositeOperation = 'source-over'; } } b.restore();
+    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ for (let n = 0; n < BAYS - laden(); n++) { const trio = those.slice(n * SEATS, (n + 1) * SEATS); if (trio.some((q) => away(q) || closed(q.id).shut < 1)) continue; const wakes = woken(n, trio); const three = trio.map((q) => q.what ?? ''), names = paintedOf(machineOf(three), n), own = names.every(has), [x, y] = own ? names.map((name) => drawn(url(name))) : seenIn(three).map(pieceIn), bay = bays.at[besideOf(n * SEATS)!]!; if (x == null || y == null) continue; b.globalAlpha = wakes; if (own) painted(b, bay, [x, y]); else machine(b, { bay, pictures: [x, y], hides }); b.globalAlpha = 1; if (wakes < 1) { b.globalCompositeOperation = 'lighter'; for (const { x: mx, y: my, wide } of bay.storeys) { const warm = b.createRadialGradient(mx, my, 4, mx, my, wide * 0.7); warm.addColorStop(0, `rgba(${LAMP.css},${0.7 * Math.sin(Math.PI * wakes)})`); warm.addColorStop(1, `rgba(${LAMP.css},0)`); b.fillStyle = warm; b.fillRect(mx - wide / 2, my - wide / 2, wide, wide); } b.globalCompositeOperation = 'source-over'; } } b.restore();
     stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
   }
   /** The pieces that are in the picture of her. */
   const stands = new Set<string>();
   /** What her parts have left on her strip. What is only thought of stands there faintly. */
   function strip(bays: Bays): void {
-    stands.clear(); for (const q of parts) { const im = q.seat === undefined || away(q) ? null : pieceOf(q.what ?? ''); if (im !== null) { if (closed(q.id).in > 0) stands.add(q.id); piece(g, { at: seatAt(bays, q.seat!), picture: im, hide: gum, lit: q.id === MAYBE ? 0 : q.lit ?? 0, faint: q.id === MAYBE, ...closed(q.id) }); } }
+    stands.clear(); for (const q of parts) { const im = q.seat === undefined || away(q) ? null : pieceIn(q.what ?? ''); if (im !== null) { if (closed(q.id).in > 0) stands.add(q.id); piece(g, { at: seatAt(bays, q.seat!), picture: im, hide: gum, lit: q.id === MAYBE ? 0 : q.lit ?? 0, faint: q.id === MAYBE, ...closed(q.id) }); } }
   }
   /** What is drawn in her and need not be here from the first; null: its picture is on its way, and she is drawn again when it is here. */
   const come = new Map<string, HTMLImageElement | null>();
@@ -174,8 +173,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     const had = come.get(at); if (had !== undefined) return had; come.set(at, null);
     const im = new Image(); im.src = at; im.decode().then(() => { come.set(at, im); void anew(); }, (e: unknown) => console.warn('a picture in her did not come', e)); return null;
   }
-  /** The piece that a part leaves on her strip. One that has none yet stands there as it lies without a hand. */
-  const pieceAt = (what: string): string => (has(`seat-${what}`) ? url(`seat-${what}`) : looseOf(what) ?? url('crane-folded')), pieceOf = (what: string): HTMLImageElement | null => drawn(pieceAt(what));
+  /** The piece of a part, once it is here. */
+  const pieceIn = (what: string): HTMLImageElement | null => drawn(pieceOf(what));
   /** A bay is lit from within, behind her ribs, and its edge takes the light (asked for so, 2026-12-23). */
   function lamped(g: CanvasRenderingContext2D): void {
     const { floor, up, h: H } = F.hold;
@@ -243,7 +242,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: id.startsWith('box:') ? 0 : FOOT * p.high * k };
     },
     arm: ([i, among]) => { const p = seen() ? standOf(bays, i, among) : null; return p === null ? null : { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + p.hangs * k, y: oy + (p.y - (p.below ? 0.003 : 0.074) * F.w) * k }, palm: 0.0185 * F.w * k }; },
-    look: (id) => { if (!id.startsWith('box:')) { const what = parts.find((o) => o.id === id)?.what; return what === undefined ? null : { piece: pieceAt(what) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
+    look: (id) => { if (!id.startsWith('box:')) { const what = parts.find((o) => o.id === id)?.what; return what === undefined ? null : { piece: pieceOf(what) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
     opens: (id) => { const p = places.get(id), h = p === undefined ? undefined : hatchAt(hatches, p), till = performance.now() + 200; if (h !== undefined && (busy.get(h.id) ?? 0) < till) busy.set(h.id, till); },
     sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; if (how !== null) fresh.add(id); sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
   }).then((it) => { sheets.push(...it.sheets); return it; }));

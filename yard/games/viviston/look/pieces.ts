@@ -1,5 +1,7 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
+import { has, url } from './art.ts';
 import type { Bay, Room } from './bays.ts';
+import { looseOf } from './parts.ts';
 import type { Hide } from './stow.ts';
 
 /** Whose make a part is. Hers is all that is not named here. */
@@ -18,6 +20,8 @@ export function machineOf(parts: readonly string[]): People {
 
 /** A piece in its seat. `hide`: her strip there; `lit`: how brightly it is lit; `faint`: it is only thought of; `in`: how far it has come to its seat, and `shut`: how far its foot has sunk in and her hide has closed over it, 0 to 1 each. */
 export type Piece = { readonly at: Room; readonly picture: HTMLImageElement; readonly hide: Hide; readonly lit: number; readonly faint: boolean; readonly in: number; readonly shut: number };
+/** The piece that a part leaves on her strip, as a picture. One that has none yet stands there as it lies without a hand. */
+export const pieceOf = (find: string): string => (has(`seat-${find}`) ? url(`seat-${find}`) : looseOf(find) ?? url('crane-folded'));
 /** The lowest part of a piece is its foot: it goes into her hide. */
 export const FOOT = 0.2;
 export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut }: Piece): void {
