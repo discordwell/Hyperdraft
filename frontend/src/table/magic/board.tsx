@@ -526,15 +526,15 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
   const colours = (who: Who): Colour[] => (/^[WUBRG]{1,5}$/.test(page.decks[who].id) ? [...page.decks[who].id] as Colour[]
     : COLOURS.filter((c) => board[who].lands.some((l) => landColour(board.cards[l]?.name) === c)));
-  // What is in your hand has its painting ready for the table.
-  const inHand = board.you.hand.join();
+  // What is in your hand, and what is a spell until it stands, has its painting ready for the table.
+  const comes = [...board.you.hand, ...board.stack.flatMap((it) => (it.kind === 'spell' && it.card ? [it.card] : []))].join();
   useEffect(() => {
-    for (const id of board.you.hand) {
-      const art = drawn(board.cards[id]?.art);
-      if (art) void unpack(art, has(board.cards[id], 'Land') ? 620 : 250);
+    for (const id of comes.split(',')) {
+      const card = board.cards[id]; // nothing in the hand and no spell: no card
+      if (card?.art) void unpack(drawn(card.art), has(card, 'Land') ? 620 : 250);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inHand]);
+  }, [comes]);
   return (
     <div className="mx" data-dress={dress} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
