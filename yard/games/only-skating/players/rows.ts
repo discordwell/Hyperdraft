@@ -26,7 +26,7 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Action, Game, GameState, LegalAction, Observation, RelicId } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState, LegalAction, LogEntry, Observation, RelicId } from "../../../packages/core/src/index.ts";
 import { actionKey, compareRiskWrites, dealsOf, gameForRun, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Bot, BotSpec, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -179,8 +179,11 @@ const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]))
 /** A fight of more turns than this ends for nobody (Crawlers who call more as fast as three cards fell them, and no hit past her Block): the run is over there, not won. */
 const ENDLESS = 100;
 
+/** One step of a run as it was taken, for whoever counts more than the row keeps (`acts.ts`). */
+export type Watch = (before: GameState, action: Action, after: GameState, events: readonly LogEntry[], seen: Observation) => void;
+
 /** `from`: the run taken up where it stands there, not from its start; the row then has the fights after it alone. */
-export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), from?: GameState): Run {
+export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), from?: GameState, watch?: Watch): Run {
   const t0 = Date.now();
   const played = gameOf(row);
   let state: GameState = from ?? newRun(played, { seed: seed(runSeed), difficulty: "hard" });
@@ -210,7 +213,8 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
       state = gift.state;
       owes = null;
     }
-    const legal = legalAction(played, state, gift !== null ? actionKey(gift.takes) : bot.decide(observe(played, state), publicModel(played, state)).key);
+    const seen = observe(played, state);
+    const legal = legalAction(played, state, gift !== null ? actionKey(gift.takes) : bot.decide(seen, publicModel(played, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
     const eaten = /^mech:line:feed:(\d+)$/.exec(legal.key as string);
     if (eaten !== null) fed.push(Object.entries(state.run.deck).find(([uid]) => uid === eaten[1])![1].card as string);
@@ -218,8 +222,9 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
       fights.push(open);
       break;
     }
-    const r = step(played, state, legal.action, { events: false });
+    const r = step(played, state, legal.action, { events: watch !== undefined });
     if (!r.ok) throw new Error("a legal action was rejected");
+    watch?.(state, legal.action, r.state, r.events, seen);
     if (r.state.run.act > state.run.act) {
       state = r.state;
       began.push([state.run.act, deckOf(), [...state.run.relics]]);
