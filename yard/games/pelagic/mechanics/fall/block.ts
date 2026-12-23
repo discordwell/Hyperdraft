@@ -14,9 +14,9 @@ import { actionText, cloneState, computeHit, createLog, encSim, enemyByUid, enem
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText } from "../types.ts";
-import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
-import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { ownBitten, ownHears, ownHeeds } from "./own.ts";
+import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
+import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { ownBites, ownBitten, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -34,9 +34,10 @@ export const throughLoss = (t: FallTuning, i: number): number => t.through[Math.
 /** A part of a strike and where it comes from. */
 export type StrikePart = { readonly by: "power" | "shoal" | "first"; readonly n: number };
 
-/** The flag that keeps her first striker of the turn, by its id. */
+/** The flag that keeps who makes her first strike of the turn, by its id, until that strike has landed; `LANDED` from then on. */
 export const FIRST = "turn.first";
-/** What the Bill Chip adds to her first striker of the turn, which it also gives Through; 0 for any other. */
+export const LANDED = -1;
+/** What the Bill Chip adds to her first strike of the turn, which it also gives Through; 0 for any other. */
 const firstAdds = (es: EncSim, s: FallState, f: Follower): number => (s.flags[FIRST] === f.id ? keepsakeStatic(es, s, "firststriker") : 0);
 /** Whether its strikes go on past what blocks it. */
 export const goesThrough = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "through") || firstAdds(es, s, f) > 0;
@@ -232,7 +233,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
     let i = 0;
     for (const op of opsIn(action.effect)) {
       if (op.op !== "attack") continue;
-      const whole = computeHit(evalAmount(es, op.amount, ctx), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      const whole = computeHit(fallFoeDeals(es, s, e.uid, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - willWeakBy(es, s, e.uid));
       out.push({ ref: kin ? (e.uid as number) : hunterRef(i), foe: e.uid, amount: misses > 0 ? 0 : lands, flags: op.flags ?? [] });
       misses -= 1;
@@ -253,6 +254,12 @@ function asItHunts(es: EncSim, s: FallState, orders: readonly Order[]): EncSim {
   return at.enc.outcome === null ? at : es;
 }
 
+/** Who of hers still stands as the hunter strikes with her orders standing so, where its own rule may take one before that; null where none does. */
+export function standingThen(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<number> | null {
+  const at = asItHunts(es, s, orders);
+  return at === es ? null : new Set(fallOf(at)!.followers.map((f) => f.id));
+}
+
 /**
  * The strikes the hunt shows with her orders standing so. The kin's are the ones shown now: whether a kin still stands to
  * make its strike the forecast tells.
@@ -270,6 +277,8 @@ export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readon
   const e = enemyByUid(at, uid);
   const a = e === null || e.intent?.hesitate === true ? null : shownAction(at, e);
   if (a === null) return null;
+  // One that has not struck since her last turn may block in this one as well.
+  if (e !== null && isKin(at, e) && canBlock(s, e) && a.effect.some((op) => op.op === "mech" && op.ev === "wait")) return `${a.name}: waits, so it can block now and in your next turn`;
   const lands = shownStrikes(at).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
   if (lands.length === 0 && holdsStrike(a)) return null;
   let i = 0;
@@ -339,7 +348,8 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   const bites = kin || ownBitten(es, s);
   oneThing(es, s, () => {
     tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause, strike: strikeOf(es, s, e.uid) });
-    g.damage += takes;
+    if (kin && ownBites(es, s)) holes(g, Math.min(takes, room));
+    else g.damage += takes;
     hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
     blowHeard(es, s, [...(bites ? hitsFoe(es, s, g, e, back) : []), { what: "struck", who, n: takes, foe, cause }]);
@@ -349,6 +359,25 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   delete s.flags["gape"];
   if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g, s.flags[COMES] ?? 0, o.sword);
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
+}
+
+/** So much of its toughness is gone for the fight. */
+const holes = (f: Follower, n: number): void => void (n > 0 && (f.holes = (f.holes ?? 0) + n));
+
+/** A kin's strike of `n` that nobody met lands on `f`, by the hunter's own rule: `f` is no guard, and does not hit it back. */
+function bites(es: EncSim, s: FallState, e: EnemyState, f: Follower, n: number): void {
+  const cause = foeCause(es, e.uid);
+  const who = { f: f.id } as const;
+  const foe = { e: e.uid } as const;
+  const shell = staticOf(es, s, f, "shell");
+  const takes = Math.min(Math.max(0, n - shell), Math.max(0, leftOf(es, s, f)));
+  oneThing(es, s, () => {
+    tell(es, s, FALL_EV.bitten, takes, { who, foe, cause, strike: strikeOf(es, s, e.uid) });
+    holes(f, takes);
+    hurtFrom(f, cause);
+    blowHeard(es, s, [{ what: "struck", who, n: takes, foe, cause }]);
+    shellBack(es, s, f, e.uid, Math.min(n, shell));
+  });
 }
 
 /** What a shell stopped hits the one who struck, where its words say so. */
@@ -411,6 +440,11 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     n = meets(es, s, e, g, n, { through: word("through") ? throughLoss(tuning, met) : null, gape: word("gape"), threads, sword: word("sword") });
     met += 1;
     if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+  }
+  const prey = met === 0 && n > 0 && isKin(es, e) && ownBites(es, s) ? biggest(es, s) : null;
+  if (prey !== null) {
+    bites(es, s, e, prey, n);
+    return { pass: 0, block: true, amount };
   }
   const draws = s.flags["turn.wakedraws"] ?? 0;
   if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));

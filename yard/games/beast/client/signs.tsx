@@ -18,6 +18,7 @@ import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
@@ -706,6 +707,7 @@ export function Signs(props: SignsProps) {
         );
       })}
       {loose.map((t) => (t.dial === undefined ? null : <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial} ends={props.endsNow} small={props.small} made={props.made?.foe === t.x.uid ? props.made : undefined} pile={props.pile} still={props.still} stage={props.stage} u={u} />))}
+      {loose.map((t) => (t.x.foe?.slip === undefined ? null : <HeldSlip key={`slip-${t.x.uid}`} who={t.x.name} uid={t.x.uid} slip={t.x.foe.slip} then={filledBy(t.x.foe.slip, does, t.x.uid)} figure={t.box} u={u} />))}
       {loose.map((t) => <Due key={t.x.uid} x={t.x} after={t.after} at={tagAt(t, props.stage, u)} u={u} />)}
     </>
   );
