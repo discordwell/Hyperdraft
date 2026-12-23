@@ -650,6 +650,9 @@ export type ReplayerDeps<G extends GameShape> = {
 /** A figure on the stage, by the game's id for it in this fight ("hero", "e3", "slot:2"). */
 export type FigureId = string;
 
+/** How far a figure on its way to a new place still is from it, in px of the stage, and what share of its way that is (1 as it sets out). */
+export type Away = { readonly x: number; readonly y: number; readonly left: number };
+
 /** How heavy a figure moves: its breath, its wind-up, its reach, how it takes a hit and how it falls (BRIEF 5.16). */
 export type Weight = "small" | "medium" | "heavy" | "boss";
 
@@ -664,8 +667,12 @@ export type FallHow = "fall" | "flee" | "down";
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
-  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back. */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean }
+  /**
+   * A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after
+   * its last blow waits for it to be back. `past`: its last blow ends the fight, so it does not go home: it goes on past
+   * whom it struck and comes to a stop behind them.
+   */
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -1020,6 +1027,12 @@ export type StageProps = {
    * each in) and until it is gone. A figure's plate, intent and statuses wait for it (ui/presence.ts).
    */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /**
+   * Told how far each fighter on its way from one place in the fight to another still is from it (`Director.away`), as
+   * each picture is drawn and once more with none: the page takes its plate and its intent along (ui/presence.ts
+   * `carryParts`). A stage that does not tell has them wait at the new place, unseen, until the figure stands there.
+   */
+  readonly onAway?: (away: ReadonlyMap<FigureId, Away>) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -1543,6 +1556,8 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** How long a bed takes to come up, ms, where the next page's is to be heard sooner than the last one's is gone. Absent: `crossfadeMs`. */
+  readonly riseMs?: number;
   /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */

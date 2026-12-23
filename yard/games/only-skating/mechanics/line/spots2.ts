@@ -102,6 +102,9 @@ const LETTERS = 3;
 const held = (hard: boolean): number => (hard ? 5 : 3);
 const grabs = (hard: boolean): number => (hard ? 13 : 8);
 
+/** What each of those who come up out of an open hole bites for as it does. */
+const nip = (hard: boolean): number => (hard ? 10 : 7);
+
 /** The health it costs her, and no Block stops it: a landing without a licence; a page he reads her; a turn that doesn't end on his trick. */
 const fine = (hard: boolean): number => (hard ? 4 : 3);
 const page = (hard: boolean): number => (hard ? 5 : 3);
@@ -143,7 +146,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-first-swarm": {
     says: "Each landing shuts one of three holes. Shut all three and it's over.",
-    rule: "The Crawler you land on is gone, whatever it had left, and its hole with it: nothing comes up there again. When all three holes are shut, the fight is over.",
+    rule: (h) => `The Crawler you land on is gone, whatever it had left, and its hole with it: nothing comes up there again. Once those in front are gone, one more comes up out of each hole still open, and bites you for ${nip(h)} as it does. When all three holes are shut, the fight is over.`,
     name: "Its hole caves in",
     thing: "holes",
     pays: [],
@@ -161,6 +164,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
     // Nobody is called up where there is no hole left to come out of.
     shows: ({ es, now }, uid, picked) => (picked === MORE_COME && theirs(es).indexOf(uid) >= HOLES - now.n - theirs(es).length ? CHEW : picked),
+    swings: ({ es }) => ({ n: nip(isHard(es)), says: `Each who comes up bites you for ${nip(isHard(es))}.` }),
     at: ({ now }) => now.n / HOLES,
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(HOLES - now.n)} left`),
   },

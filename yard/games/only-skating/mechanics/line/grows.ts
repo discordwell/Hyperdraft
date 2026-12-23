@@ -59,8 +59,8 @@ export function growing(es: EncSim, s: LineState): LineView["grows"] {
     const deals = (n: number, wears: Readonly<Record<string, number>>): number =>
       computeHit(foeDeals(es, { src: "enemy", enemy: e.uid }, n), wears as EnemyState["statuses"], es.enc.player.statuses, true, kit.factors, kit.table);
     const dues = hitAfter(es, e);
-    // One who waits while others have their turns shows the hit of his own; the one after it is a round away.
-    if (dues?.every === false && waitsFor(es, e) > 0) return [];
+    // One who waits shows the hit of his own turn, and that is the next one to come.
+    if (dues !== null && waitsFor(es, e) > 0) return [];
     const interest = interestOn(es, s, e.uid);
     const every = dues?.every ?? interest > 0;
     const later = dues !== null ? { ...now, [DUES]: Math.max(0, dues.hit - base) } : interest > 0 ? { ...now, [FOE_STATUS.interest]: (now[FOE_STATUS.interest] ?? 0) + interest } : now;

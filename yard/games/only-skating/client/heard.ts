@@ -456,7 +456,7 @@ function bootsStart(cue: Cue<GameEvent>, at: At): boolean {
   return cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyTurn" && cue.block.children.length > 0 && screen?.view === "encounter" && screen.hand.length === 0;
 }
 
-/** Whether her landing hits anybody: what a Bailiff on her side does comes after it, and is his. */
+/** Whether her landing hits anybody. What follows the gods' word on it is theirs. */
 function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["block"]["children"]): boolean {
   const his = children.findIndex((e) => "e" in e && e.e === "mech" && e.by === DEBT);
   return (his < 0 ? children : children.slice(0, his)).some((e) => "e" in e && e.e === "hit");

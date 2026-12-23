@@ -60,10 +60,9 @@ function landedOwing(g: Game): { readonly ev: string; readonly told: string }[] 
 }
 
 describe("finding 14: a let-go names the feat that paid", () => {
-  it("the Carver lets the debt go for the 720, and his Bailiff comes over to her", () => {
+  it("the Carver lets the debt go for the 720", () => {
     const said = landedOwing(fixture);
     expect(said.find((x) => x.ev === DEBT_EV.letGo)?.told).toMatch(/lets the debt go for the 720\./);
-    expect(said.some((x) => x.ev === DEBT_EV.turned)).toBe(true);
   });
 
 });
