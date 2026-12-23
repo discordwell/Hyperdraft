@@ -342,7 +342,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     figure: ({ s, own }) => (stillTakes(s, own.most) === 0 ? 1 : 0),
     takes: ({ s, own }, n) => Math.min(n, stillTakes(s, own.most)),
     hides: ({ s, own }) => stillTakes(s, own.most) === 0,
-    hurt: ({ s }, lost) => takes(s, lost),
+    hurt: (at, lost) => takes(at, at.own.most, lost),
     sends: ({ es, s, own }, all) => enoughFor(es, s, all, stillTakes(s, own.most)),
   },
   lights: {
@@ -483,8 +483,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     // A side that fells him with half its strikes would else fell him twice in a turn, and never meet what rose.
     takes: (at, n) => Math.min(n, mayTake(at)),
     hides: (at) => mayTake(at) === 0,
-    hurt: ({ s }, lost) => {
-      if (s.risen) takes(s, lost);
+    hurt: (at, lost) => {
+      if (at.s.risen) takes(at, at.own.jets, lost);
     },
     sends: (at, all) => enoughFor(at.es, at.s, all, Math.min(at.e.hp, mayTake(at))),
     // What he will eat hangs on who strikes, who sinks of it and who joins as her turn ends.
@@ -556,7 +556,10 @@ const shutNow = (es: EncSim, s: FallState): boolean => s.flags[SHUT] === es.enc.
 const standing = (es: EncSim, kin: string): number => es.enc.enemies.filter((e) => e.enemy === enemyId(idOf(kin)) && e.hp > 0).length;
 /** The flag that keeps how much health the hunter has lost this turn, of one that jets off once that is `most`: then it is out of reach until her next. */
 export const TOOK = "turn.took";
-const takes = (s: FallState, lost: number): void => void (s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost);
+function takes({ es, s, e }: At<OwnRule>, most: number, lost: number): void {
+  s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost;
+  if (stillTakes(s, most) === 0) tell(es, s, FALL_EV.jets, most, { who: { e: e.uid }, cause: ruleCause("own") });
+}
 const taken = (s: FallState, most: number): OwnCount => ({ n: Math.min(most, s.flags[TOOK] ?? 0), of: most, what: "damage" });
 const stillTakes = (s: FallState, most: number): number => Math.max(0, most - (s.flags[TOOK] ?? 0));
 /** The first of these whose strikes come to `n` together. */

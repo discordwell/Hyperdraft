@@ -835,7 +835,8 @@ describe("Carmine", () => {
     const nip = hp - w.es.enc.enemies[0]!.hp;
     expect([nip > 0, own(w).count!.n]).toEqual([true, nip]);
     const heard = saidAs(w, () => w.take({ t: "endTurn", payload: all() }));
-    expect([heard.some((x) => x.includes("does not find")), w.es.enc.enemies[0]!.hp, own(w).count!.n]).toEqual([true, hp - 45, 0]);
+    expect([heard.some((x) => x.includes("does not find")), heard.filter((x) => x === "The hunter jets away, out of reach until your next turn.").length]).toEqual([true, 1]);
+    expect([w.es.enc.enemies[0]!.hp, own(w).count!.n]).toEqual([hp - 45, 0]);
     // The next turn hurts him again, and by as much.
     w.take({ t: "endTurn", payload: all() });
     expect(w.es.enc.enemies[0]!.hp).toBe(hp - 90);

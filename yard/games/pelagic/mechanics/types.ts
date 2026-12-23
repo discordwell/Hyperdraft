@@ -538,6 +538,7 @@ export const FALL_EV = {
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   feeds: "feeds", // the hunter has sunk one of hers, and gets health for it: about.who; n: how much
   curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
+  jets: "jets", // it has lost all it loses in a turn, and jets off: nothing finds it until her next turn; n: that much
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
   blood: "blood", // one of his pack bites the hunter himself, who has bled this turn: about.foe is who bites; n: the health it takes; `strike` in own

@@ -92,7 +92,7 @@ export function stepSparks(s: Scene, dt: number): void {
   const { board: b, sparks: now } = s;
   const H = b.hunter === null ? undefined : s.actor(b.hunter.fig);
   // Full, it goes; and comes back for the hunt's turn.
-  const away = jets(b.hunter) && H !== undefined && !H.gone && !s.past.dead.has(H.id) && !s.past.hunt && s.had() >= 1;
+  const away = jets(b.hunter) && H !== undefined && !H.gone && !s.past.dead.has(H.id) && !s.past.hunt && (b.playing ? s.past.jetted : s.had() >= 1);
   if (away && now.jet.at === null) {
     now.jet.at = s.clock;
     s.puffs(H!.x, H!.y);

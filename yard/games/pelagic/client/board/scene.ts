@@ -259,7 +259,7 @@ export class Scene {
   drops: Drop[] = [];
   lineup: number[] = [];
   /** What has already played out this turn. */
-  readonly past = { attack: false, hunt: false, raked: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
@@ -340,6 +340,7 @@ export class Scene {
       this.past.attack = false;
       this.past.hunt = false;
       this.past.raked = false;
+      this.past.jetted = false;
       this.blow = null;
       this.sent.clear();
       this.sums.clear();
@@ -1179,6 +1180,11 @@ export class Scene {
         // One of them is out of it: it rolls over and sinks, and its strike with it.
         this.counted = n;
         this.fizz(a.x, a.y, 10);
+        return;
+      case "jets":
+        // Off in its own ink (sparks.ts), and it does not lie turned from the blow.
+        this.past.jetted = true;
+        a.play = null;
         return;
       case "wakes": {
         // It comes round with its eyes open, and blows up what it has on its nose.
