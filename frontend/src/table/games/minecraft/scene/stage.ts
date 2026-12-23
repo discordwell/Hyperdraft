@@ -261,7 +261,7 @@ export class Stage {
     if (!before) this.skies = [want, want, 0];
     else if (before.hour !== view.hour) this.skies = [this.sky(t), want, t];
     const ids = new Set(view.actors.map((a) => a.id));
-    const falls = !calm() && [...this.live].some(([id, l]) => !ids.has(id) && !l.gone && !l.leaves && l.a.fade !== 0.55 && l.a.as !== 'thing');
+    const falls = !calm() && [...this.live].some(([id, l]) => !ids.has(id) && !l.gone && !l.leaves && l.act?.blow !== 'blast' && l.a.fade !== 0.55 && l.a.as !== 'thing');
     for (const a of view.actors) {
       const was = this.live.get(a.id);
       if (!was || was.gone) {
@@ -284,7 +284,7 @@ export class Stage {
     }
     for (const [id, l] of this.live) {
       if (ids.has(id) || l.gone) continue;
-      if (l.a.fade === 0.55 || calm()) this.live.delete(id);
+      if (l.a.fade === 0.55 || calm() || l.act?.blow === 'blast') this.live.delete(id); // it went up in its own blast
       else {
         l.gone = t;
         if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1);
@@ -383,6 +383,7 @@ export class Stage {
         this.flashes.push({ at: mix(from, to, 0.55), born: t + hits, lasts: HOLD + 90, r: 0.3 + forceOf(back) * 0.6, col: [1, 0.8, 0.62], a: 0.4 + forceOf(back) * 0.4 });
       }
     }
+    if (by && !met && blow === 'blast') this.boom([by.a.at[0], by.a.at[1] + 0.5, by.a.at[2] + 0.1], t + hits);
     this.wake(t - now() + hits + HOLD + BACK + 700);
   }
 
@@ -722,9 +723,9 @@ export class Stage {
         }
       }
       const since = t - l.hurt;
-      const swells = l.act?.blow === 'blast' && l.act.to && Math.floor((t - l.act.at) / 60) % 2;
-      const sore = a.as === 'thing' ? 70 : 240;
-      const flash = swells ? BRIGHT(0.6) : since >= 0 && since < HOLD + sore ? (a.as === 'thing' ? BRIGHT : SORE)((0.5 + l.force * 0.35) * Math.min(1, 1 - (since - HOLD) / sore)) : undefined;
+      const swells = l.act?.blow === 'blast' && Math.floor((t - l.act.at) / 60) % 2;
+      const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : 240);
+      const flash = swells ? BRIGHT(0.6) : since < 0 || sore <= 0 ? undefined : a.as === 'thing' ? BRIGHT(0.32 * sore) : SORE((0.5 + l.force * 0.35) * sore);
       if (since >= 0 && since < HOLD + GIVES && !quiet) { // the picture stands for a moment, and then it gives way
         const k = Math.max(0, (since - HOLD) / GIVES);
         const gives = Math.sin(Math.sqrt(k) * Math.PI) * (a.as === 'thing' ? 0.35 : 1);
@@ -782,9 +783,10 @@ export class Stage {
       const pose = { ...poseOf(a.fig, how, sways ? s + a.at[0] * 3 : 0) };
       if (float && pose.wingL && sways) this.beat(pose, s);
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
-      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: !!hand }));
-      if (a.shadow && !l.gone && !hand) blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: a.shadow * (1 - Math.min(0.5, up * 0.4)), rz: a.shadow * 0.8, a: 0.52 * fade });
-      if (hand) blobs.push({ at: [a.at[0], a.at[1] + 0.012, a.at[2]], rx: 0.3, rz: 0.24, a: 0.4 });
+      const air = !!hand || ((!!l.let || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
+      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air }));
+      if (a.shadow && !l.gone && !air) blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: a.shadow * (1 - Math.min(0.5, up * 0.4)), rz: a.shadow * 0.8, a: 0.52 * fade });
+      if (air) blobs.push({ at: [a.at[0], a.at[1] + 0.012, a.at[2]], rx: 0.3, rz: 0.24, a: 0.4 });
     }
     // what flies about
     this.bits = this.bits.filter((b) => t < b.born + b.lasts);

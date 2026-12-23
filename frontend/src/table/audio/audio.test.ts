@@ -248,12 +248,13 @@ it('what waits for its thing is heard as that one touches the table, once, or wh
   started.length = 0;
   say('hit', { touch: 'a', after: 0.15 });
   say('graze', { touch: 'b', after: 0.15 });
-  touched('c');
+  expect(touched('c')).toBe(false);
   expect(started).toEqual([]);
-  touched('a');
+  expect(touched('a')).toBe(true);
   expect(started.map((s) => s.name)).toEqual(['hit']);
   await vi.waitFor(() => expect(started.map((s) => s.name)).toEqual(['hit', 'graze']));
-  touched('b');
+  expect(touched('b')).toBe(true); // it touches the table later than it was waited for: it has been heard
+  expect(touched('b')).toBe(false);
   expect(started).toHaveLength(2);
 });
 

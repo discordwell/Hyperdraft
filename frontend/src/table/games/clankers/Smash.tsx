@@ -7,6 +7,7 @@ import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
 import { sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
+import { standsAt } from './Floor';
 import { sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, salvo, shards, shot, weld, type At, type Paint } from './paints';
@@ -126,10 +127,11 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       hear('dies', ms + 230, core.x);
     };
 
-    const throws = point(b.thrown, 0.62);
+    const nth = way && b.thrown ? was[way > 0 ? 'foe' : 'you'].machines.indexOf(b.thrown) : -1, foot = nth < 0 ? null : standsAt(hall, way > 0 ? 'foe' : 'you', nth);
+    const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
-      later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed));
-      hear('wind', 0, throws.x);
+      later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
+      hear(foot ? 'spray' : 'scrap', 0, throws.x);
     }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
     if (b.kind === 'clash' && from && at) {
@@ -196,6 +198,15 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     }
   };
 
+  /** Nobody carried it here, a card built it: after `wait` seconds it is let fall. Returns when it is down. */
+  const falls = (id: string, wait: number): number => {
+    const one = canvas.current?.parentElement?.querySelector<HTMLElement>(`.clk-robot[data-thing="${CSS.escape(id)}"]:not([data-ghost])`), high = (hall.phone ? 66 : 170) * hall.s;
+    if (still() || !one?.animate) return 0;
+    one.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait * 1000 });
+    one.querySelector('.clk-whole')?.animate([{ transform: `translateY(${-high}px)`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'none' }], { duration: FALLS * 1000, delay: wait * 1000, easing: 'cubic-bezier(.5, 0, .9, .6)' });
+    return wait + FALLS;
+  };
+
   const shown = useRef(n);
   useEffect(() => {
     if (shown.current === n) return;
@@ -242,10 +253,11 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       }
     }
     // Whatever stands on its own feet now and did not before has come down on them.
+    let made = 0;
     for (const who of ['you', 'foe'] as const) {
       board[who].robots.forEach((one) => {
         const now = board.cards[one] as Robot, there = places.get(one), old = was[who].robots.includes(one);
-        if (!there || (old ? hangs(now) || !hangs(was.cards[one] as Robot) : step.source !== one)) return;
+        if (!there || (old && (hangs(now) || !hangs(was.cards[one] as Robot)))) return;
         const lands = (after_: number) => {
           if (hangs(now)) return void say('chain', { after: after_, gain: -2, pan: pan(there.x), theirs });
           begin(after(after_, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
@@ -253,7 +265,8 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
           say('thud', { after: after_, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
         };
         if (old) lands(LET_DOWN);
-        else waits(one, LATEST, () => lands(0));
+        else if (step.source === one) waits(one, LATEST, () => lands(0));
+        else lands(falls(one, (step.kind === 'set up' ? 0.3 : 0.1) + 0.11 * made++)); // a card built it
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -267,5 +280,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
 
 /** Seconds until one that is let off its chains stands on its feet. */
 const LET_DOWN = 0.17;
+/** Seconds one falls that a card has built. */
+const FALLS = 0.2;
 /** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */
 const LATEST = 480, JOINS = 80;

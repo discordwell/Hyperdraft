@@ -224,8 +224,8 @@ export function shot(a: At, b: At, lob: boolean, takes: number, u: number): Pain
   };
 }
 
-/** Scrap thrown from one point to another in `takes` seconds: a handful that spreads on its way and comes together where it hits. */
-export function salvo(a: At, b: At, takes: number, u: number, seed: number): Paint {
+/** Scrap thrown from one point to another in `takes` seconds: a handful that spreads on its way and comes together where it hits. Or water, out of a sprinkler. */
+export function salvo(a: At, b: At, takes: number, u: number, seed: number, wet = false): Paint {
   const R = dice(seed), pieces = Array.from({ length: 7 }, (_, i) => ({
     r: (11 + R() * 11) * u, spin: (R() - 0.5) * 46, shape: i % 3, ink: ['#8d8a86', '#c98f3c', '#5f6b74'][i % 3], from: i * 0.045, high: (R() - 0.35) * 150 * u, x: (R() - 0.5) * 40 * u, y: (R() - 0.5) * 50 * u,
   }));
@@ -237,16 +237,16 @@ export function salvo(a: At, b: At, takes: number, u: number, seed: number): Pai
       if (q <= 0) continue;
       const at = (o: number) => ({ x: mix(a.x, b.x + p.x, o), y: mix(a.y, b.y + p.y, o) - Math.sin(o * Math.PI) * p.high }), way = q ** 1.35, tail = at(Math.max(0, way - 0.13)), now = at(way);
       g.save();
-      g.globalAlpha = 0.55;
+      g.globalAlpha = wet ? 0.85 : 0.55;
       g.lineCap = 'round';
-      g.strokeStyle = '#ffd98a';
+      g.strokeStyle = wet ? '#8fd3ea' : '#ffd98a';
       g.lineWidth = p.r * 0.7;
       g.beginPath();
       g.moveTo(tail.x, tail.y);
       g.lineTo(now.x, now.y);
       g.stroke();
       g.restore();
-      bit(g, { ...p, to: () => ({ ...now, lies: false }) }, t, 9);
+      if (!wet) bit(g, { ...p, to: () => ({ ...now, lies: false }) }, t, 9);
     }
     return true;
   };
