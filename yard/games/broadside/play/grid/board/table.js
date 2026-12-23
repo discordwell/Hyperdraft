@@ -453,7 +453,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     return `<svg class="comes" viewBox="0 0 26 26" aria-hidden="true"><path d="M${p(-9, 0)}Q${p(4, 0)} ${p(4, 9)}"/><path class="tip" d="M${tip(-4.6, 7.5)}L${tip(4.6, 7.5)}L${tip(0, 14)}Z"/></svg>`
   }
   const hit = presses(root, sc)
-  const cardsOf = dealer(hand, { below, over: root, sound: (name, later) => sc.sound(name, later), her: () => sc.px(sc.flat(V.me.at)) }); addEventListener('keydown', () => cardsOf.rest(), true)
+  const cardsOf = dealer(hand, { below, over: root, voice: sc.voice, her: () => sc.px(sc.flat(V.me.at)) }); addEventListener('keydown', () => cardsOf.rest(), true)
   // A press while cards are on their way ends that, and falls on what then lies under it: nobody waits for a card, and no press goes by.
   addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target || (e.target.closest?.('.card') && !on.closest('button'))) return; /* a card caught on its way is the card that was meant, but over a button it was the button: 23 December, End turn went by */ e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
   /** The one card that stands large: the one that is pressed, or lies under the pointer, or was picked up with a finger or by its number. Once it is carried, or a place is looked at, it is small again and out of the way. */

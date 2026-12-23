@@ -1,12 +1,14 @@
 // hand.js: the lifts of the hand (lift.js) go up and down. A turn begins: the hatches open one after the other and what is drawn comes up. It ends: what was not played goes down with its lift, and the hatch shuts. What is laid leaves its platform, and the empty platform goes down. Each is heard once, and none moves aside for another.
 // The rules are through with it before any of this begins: it is only shown, so any press ends it at once (rest). Kept on the page's own clock, not the scene's: a lift is not in the scene. (The lead's list, polish 4, 2026-12-23.)
-const SINK = 300, APART = 50, COME = 320, STEP = 95, LID = 110 // milliseconds: a lift on its way down and between two of them; one on its way up, its hatch before it, and between two of them; and a hatch alone
+const SINK = 240, APART = 40, COME = 320, STEP = 95, LID = 110 // milliseconds: a lift on its way down and between two of them; one on its way up, its hatch before it, and between two of them; and a hatch alone
 const EASE = { down: 'cubic-bezier(.5,0,.85,.5)', up: 'cubic-bezier(.16,.8,.3,1)', slide: 'cubic-bezier(.3,.7,.3,1)' }
 const DOWN = { translate: '0 calc(100% + 60px)' }, UP = { translate: '0 0' } // so far down is below deck, and with what stands on it
 
-/** hand: the row. below: where the piles are counted. sound(name, later). her(): where she lies on the glass. over: where what flies is drawn */
-export function dealer(hand, { sound, her, below, over: glass }) {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), known = new Set(); let fresh = true, shown = null, sunk = false, under = [], wait = null, laid = null
+/** hand: the row. below: where the piles are counted. voice: rises, sinks and clears of ../her/voice.js. her(): where she lies on the glass. over: where what flies is drawn */
+export function dealer(hand, { voice, her, below, over: glass }) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), known = new Set(); let fresh = true, shown = null, sunk = false, under = [], wait = null, laid = null, due = []
+  /** What is heard of it, in so many milliseconds; whoever presses hears no more of it. one: of a row, and where the page stood still meanwhile it is left out, for a row heard at once is a bang. */
+  const heard = (ms, say, one = false) => { const at = performance.now() + ms; due.push(setTimeout(() => { if (!one || performance.now() < at + 80) say() }, ms)) }, side = (e) => { const r = e.getBoundingClientRect(); return Math.max(-1, Math.min(1, (r.x + r.width / 2) / innerWidth * 2 - 1)) }
   const mid = (r) => [r.x + r.width / 2, r.y + r.height / 2]
   const count = (what, n) => { const e = below.querySelector(`.piles .${what}`); if (!e || shown?.[what] === n) return; shown = { ...shown, [what]: n }; e.querySelector('b').textContent = n; e.animate([{ scale: 1.22, color: '#fff' }, {}], { duration: 200, easing: 'ease-out' }) }
   const go = (e, frames, o, then) => { const a = e.animate(frames, { ...o, ...(calm.matches ? { duration: 1, delay: 0 } : {}) }); under.push(a); a.after = then; a.onfinish = () => { under = under.filter((q) => q !== a); then?.(); a.cancel() } }
@@ -16,7 +18,7 @@ export function dealer(hand, { sound, her, below, over: glass }) {
   /** They come up one after the other, each heard once: gone(i) is called as it leaves. home(i): it was out there, so its lift comes up empty and it comes to it from her. */
   const come = (list, home = () => false, gone) => {
     for (const [i, e] of list.entries()) {
-      lid(e.parentElement, true, i * STEP); go(e, [DOWN, UP], { duration: COME - 50, delay: i * STEP + 50, easing: EASE.up, fill: 'backwards' }); sound('card', i * STEP / 1000 + 0.04)
+      lid(e.parentElement, true, i * STEP); go(e, [DOWN, UP], { duration: COME - 50, delay: i * STEP + 50, easing: EASE.up, fill: 'backwards' }); const p = side(e.parentElement); heard(i * STEP + 50, () => voice.rises(i, list.length, p), i < list.length - 1)
       const thing = home(i) && e.querySelector('.thing'); if (thing?.offsetWidth) { const [x, y] = her(), [a, b] = mid(thing.getBoundingClientRect()); go(thing, [{ translate: `${x - a}px ${y - b}px`, scale: 0.3, opacity: 0 }, { opacity: 1, offset: 0.3 }, { translate: '0 0', scale: 1 }], { duration: COME, delay: i * STEP + 40, easing: EASE.up, fill: 'backwards' }) }
       const left = gone?.(i); if (left) go(e, null, { duration: i * STEP + 40 }, left)
     }
@@ -26,7 +28,7 @@ export function dealer(hand, { sound, her, below, over: glass }) {
     const slot = hand.children[card.at], e = card.e.cloneNode(true), thing = e.querySelector('.thing'); e.classList.remove('up', 'away', 'off'); e.classList.add('goes')
     if (from?.width && to) { const f = document.createElement('i'); f.className = 'tb-flier'; f.dataset.thing = e.dataset.thing; f.innerHTML = thing?.innerHTML ?? ''; f.style.cssText = `left:${from.x}px;top:${from.y}px;width:${from.width}px;height:${from.height}px`; glass.append(f); const [x, y] = mid(from), far = Math.hypot(to[0] - x, to[1] - y); go(f, [{}, { opacity: 1, offset: 0.75 }, { translate: `${to[0] - x}px ${to[1] - y}px`, scale: 0.34, opacity: 0 }], { duration: Math.min(260, 90 + far * 0.35), easing: 'cubic-bezier(.4,.1,.5,1)' }, () => f.remove()) }
     if (!slot?.classList.contains('shut')) return; if (thing) thing.style.visibility = 'hidden'; slot.append(e)
-    go(e, [UP, DOWN], { duration: 230, delay: 60, easing: EASE.down, fill: 'both' }, () => e.remove()); lid(slot, false, 230)
+    go(e, [UP, DOWN], { duration: 230, delay: 60, easing: EASE.down, fill: 'both' }, () => e.remove()); lid(slot, false, 230); const p = side(slot); heard(100, () => voice.sinks(p))
   }
   return {
     /** Another fight, or this one opened again: what lies in the hand lies there. */
@@ -38,7 +40,7 @@ export function dealer(hand, { sound, her, below, over: glass }) {
     goes(uid, { from = null, to = null }) { const e = hand.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`); if (e) laid = { card: { e, at: [...hand.children].indexOf(e.parentElement) }, from: from ?? e.querySelector('.thing')?.getBoundingClientRect(), to } },
     /** The turn is on its way: what is left goes down, once, however often it is asked. */
     sink() {
-      if (sunk) return; sunk = true; const all = cards(); if (!all.length) return; const n = shown?.spent ?? 0; sound('sink')
+      if (sunk) return; sunk = true; const all = cards(); if (!all.length) return; const n = shown?.spent ?? 0; heard(50, () => voice.clears(all.length))
       for (const [i, e] of all.entries()) { e.classList.remove('up', 'away'); e.classList.add('goes'); go(e, [UP, DOWN], { duration: SINK, delay: i * APART, easing: EASE.down, fill: 'both' }, () => { e.style.visibility = 'hidden'; if (shown) count('spent', Math.max(shown.spent, n + i + 1)) }); lid(e.parentElement, false, i * APART + SINK - 60) }
     },
     /** The row is written anew by `write`; what lay in it stands where it stood, or slides there, what is new comes up. piles: { draw, spent } as they are now */
@@ -58,7 +60,7 @@ export function dealer(hand, { sound, her, below, over: glass }) {
       if (!news.length) return; let k = 0; come(news, (i) => home[i], (i) => { const nth = home[i] ? 0 : ++k; return nth && left && (() => left(nth)) })
     },
     /** All of it is over now. */
-    rest() { if (wait) { const { over } = wait; wait = null; for (const e of cards()) { e.style.visibility = ''; e.parentElement.classList.remove('waits') } over() } const all = under; under = []; for (const a of all) { a.onfinish = null; a.finish(); a.after?.(); a.cancel() } },
+    rest() { for (const t of due) clearTimeout(t); due = []; if (wait) { const { over } = wait; wait = null; for (const e of cards()) { e.style.visibility = ''; e.parentElement.classList.remove('waits') } over() } const all = under; under = []; for (const a of all) { a.onfinish = null; a.finish(); a.after?.(); a.cancel() } },
     get moves() { return under.length > 0 || !!wait },
   }
 }
