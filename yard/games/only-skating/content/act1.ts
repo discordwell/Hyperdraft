@@ -341,7 +341,7 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true };
-  return { spot: f.spot, kinds, ...(f.tier === "normal" && rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}) };
+  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
