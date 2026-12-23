@@ -78,10 +78,12 @@ export const LOY: Table<LoyRule> = {
   },
   // n: turns he lies there before he runs; done: the rest of the blow that broke the last one is lost.
   runs: {
-    words: { name: "In the open", says: () => "Loy has nothing on and does not hit you. Health Loy loses now is missing from the next shell. If your cast lies there when Loy moves, that is the next shell." },
+    words: { name: "In the open", says: () => "Health Loy loses now is missing from the next shell. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
     live: true,
     begins: comes,
-    put: (a) => (a.mine.n > 0 ? "tumbles" : null),
+    // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
+    // ever striking (2026-12-23, by hand).
+    put: (a) => (a.mine.n > 0 ? "tumbles" : a.s.cast > 0 ? "takes_cast" : null),
     takes: (a, _r, n) => (a.mine.done ? 0 : n),
     settled: (a) => void (a.mine.done = false),
     turn: (a) => void (a.mine.done = false),
@@ -152,6 +154,7 @@ export const LOY_DEEDS = {
   },
   tumbles: { says: () => "does nothing this turn or the next" },
   runs: { says: () => "pulls on the next shell" },
+  takes_cast: { says: () => "pulls on your cast" },
   // 2026-12-23, the lead's words.
   sits: { says: () => "He has nothing left." },
 } satisfies Record<string, DeedOf>;

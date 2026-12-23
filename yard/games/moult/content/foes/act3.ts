@@ -211,7 +211,7 @@ export const beasts3: EnemyDef[] = [
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }],
   }),
   beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears" }], grows: { pokes: 4 } }),
-  beast("loy_open", "Perkin Loy", { acts, hp: 215, role: "boss", moves: [move("runs", "Runs", null, does("runs"))], put: [move("tumbles", "Falls out of it", null, does("tumbles"))], rules: [{ is: "runs" }, ...thing()] }),
+  beast("loy_open", "Perkin Loy", { acts, hp: 215, role: "boss", moves: [move("runs", "Runs", null, does("runs"))], put: [move("tumbles", "Falls out of it", null, does("tumbles")), move("takes_cast", "Boathook", "reach", strikes(26), does("takes_cast"))], rules: [{ is: "runs" }, ...thing()] }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
