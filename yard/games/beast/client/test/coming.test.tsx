@@ -61,12 +61,12 @@ describe("a room with more to come", () => {
   // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
   it("says when one who comes in next turn does, and shows what it first hits for by an hourglass", () => {
     const says = "Not in the fight yet. He comes in as your next turn starts, or once everything here is shut in. He hits for";
-    for (const page of [drawn("a2_typing", 1728, 934, undefined, "hard"), drawn("a2_typing", 712, 300, "phone", "hard")]) {
+    for (const page of [drawn("a2_meeting", 1728, 934, undefined, "hard"), drawn("a2_meeting", 712, 300, "phone", "hard")]) {
       expect(page).toContain("Next: ");
       expect(page).toContain(says);
       expect(page).toMatch(/data-coming-hit="[^"]+"/);
     }
-    expect(drawn("a2_typing", 1728, 934)).not.toContain("Next: ");
+    expect(drawn("a2_meeting", 1728, 934)).not.toContain("Next: ");
   });
 
   it("says nothing of the kind in a room that holds all it will", () => {
@@ -138,7 +138,7 @@ describe("one who comes in as the room is cleared", () => {
 // The coordinator, 2026-12-23: whoever waits at the side door on Hard is seen to open it and step in as the next turn starts.
 describe("one who waits at the side door", () => {
   it("waits behind it, then steps out of the open door to its place, its signs over it, with the door's own sound", () => {
-    for (const room of ["a2_typing", "a3_dogs"]) {
+    for (const room of ["a2_meeting", "a3_dogs"]) {
       const { from, to, events } = coming(room, false, "hard");
       const e = client.engine;
       const [shown, obs] = [e.observe(from), e.observe(to)];
