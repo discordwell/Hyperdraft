@@ -183,6 +183,8 @@ export type Stop = {
 };
 
 export type Chart = { readonly stops: readonly Stop[] };
+/** A stop that was made, as it is remembered at the end. */
+export type Passed = { readonly act: number; readonly kind: StopKind; readonly group: string | null };
 
 // ---------------------------------------------------------------------------
 // The run.
@@ -337,6 +339,8 @@ export type RunState = {
   at: string;
   /** The stops made in this act, in order, the gate first: they are open water now. */
   been: string[];
+  /** Every stop she has made, in order, through all the acts. A run saved before 2026-12-23 has only those made since. */
+  road?: Passed[];
   place: Place;
   asks: Ask[];
   blood: number;
