@@ -66,6 +66,21 @@ it("says in the hand what a card then does: its damage, its Block, its cost", ()
   }
 });
 
+// Sootfall said 21 and took 11 from the foe behind a shell; Low Flight never said how often it hits (two guests, 2026-12-23).
+it("says each number a card for every foe deals, and how often Low Flight lands", () => {
+  const s = fight(["sootfall", "fold", ...["fold", "fold", "fold"]], { room: "1_pier" });
+  expect(says(s, "Sootfall")).toMatch(/Deal \d+ damage to every foe/);
+  enc(s).enemies[1]!.statuses.exposed = 2;
+  const [one, two] = lost(play(s, "play:1")) as [number, number];
+  expect(two).toBeGreaterThan(one);
+  expect(says(s, "Sootfall")).toContain(`Deal ${one} or ${two} damage to every foe`);
+  const low = play(fight(["swoop+", "fold", "fold", "fold", "fold"], { room: "1_beacon" }), "play:2", "play:3");
+  const [blow] = nums("swoop+") as [number];
+  expect(says(low, "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit 2 more times.`);
+  expect(lost(play(low, "play:1:e1"))).toEqual([3 * blow]);
+  expect(says(fight(["swoop+", "fold", "fold", "fold", "fold"]), "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit again for each other card you played this turn.`);
+});
+
 it("reads energy after payment and applies the wick's Flame through Anchor Light before the enemy strikes", () => {
   const open = fight(["anchor", "pilot", "fold"], { relics: ["jar", "star"] });
   expect(flame(play(open, "play:2:e1"))).toBe(0);
