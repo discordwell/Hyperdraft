@@ -27,9 +27,9 @@ function her() {
   const rig = makeCast("player"), pose = embody(rig.root, figure, { turn: -33 }), theirs = new Map<string, T.Object3D>(), bones = new Map<string, T.Object3D>();
   rig.root.traverse((node) => void (node instanceof T.Bone ? bones : theirs).set(node.name, node));
   let time = 0;
-  const draw = (stance: Stance): void => {
+  const draw = (stance: Stance, after = 5): void => {
     rig.pose("roll", 0, 0, 0, stance);
-    pose((time += 5));
+    pose((time += after));
     rig.root.updateMatrixWorld(true);
   };
   const at = (of: Map<string, T.Object3D>, name: string): T.Vector3 => of.get(name)!.getWorldPosition(new T.Vector3());
@@ -62,6 +62,33 @@ describe("Scuff in the body out of her file", () => {
       }
     }
     expect(off).toEqual([]);
+  });
+
+  it("lands a board that came half round under her with each foot on its own side and her toes the way they were", () => {
+    const { theirs, bones, draw, at } = her(), toes = (shoe: string): T.Vector3 => new T.Vector3(0, 0, 1).applyQuaternion(bones.get(shoe)!.getWorldQuaternion(new T.Quaternion()));
+    draw(stanceOf(trickFor("ollie"), 0));
+    const were = Object.fromEntries(["shoe1", "shoe-1"].map((shoe) => [shoe, toes(shoe)]));
+    for (const slug of ["pop_shove_it", "varial", "no_comply", "push", "nightmare_flip"]) for (const u of [0.75, 1]) {
+      draw(stanceOf(trickFor(slug), u));
+      for (const of of [theirs, bones]) expect(at(of, "shoe1").x - at(of, "shoe-1").x, `${slug} at ${u}`).toBeGreaterThan(0.25);
+      for (const [shoe, was] of Object.entries(were)) expect(toes(shoe).angleTo(was), `${slug} at ${u}, ${shoe}`).toBeLessThan(0.3);
+    }
+  });
+
+  it("goes from picture to picture as the drawn one does: no hand, foot or head of hers jumps", () => {
+    const { theirs, bones, draw, at } = her(), jumps: string[] = [], joints = ["fist1", "fist-1", "shoe1", "shoe-1", "crown"];
+    for (const slug of ["ollie", "pop_shove_it", "roast_beef", "kick_out", "casper", "stalefish", "guards/900"]) {
+      const trick = trickFor(slug), last = Math.round((trick.ms * 60) / 1000);
+      let was: readonly T.Vector3[] = [];
+      for (let i = 0; i <= last; i++) {
+        draw(stanceOf(trick, i / last), i === 0 ? 5 : 1 / 60);
+        const now = [theirs, bones].flatMap((of) => joints.map((j) => at(of, j)));
+        const [drawn, hers] = [0, joints.length].map((from) => joints.map((_, k) => (was.length === 0 ? 0 : now[from + k]!.distanceTo(was[from + k]!)))) as [number[], number[]];
+        joints.forEach((j, k) => void (hers[k]! > drawn[k]! + 0.15 && jumps.push(`${slug} ${i}/${last} ${j} goes ${hers[k]!.toFixed(2)}, drawn ${drawn[k]!.toFixed(2)}`)));
+        was = now;
+      }
+    }
+    expect(jumps).toEqual([]);
   });
 
   it("has on her what each god has changed, over the body she stands in, and her fingers a joint longer in black", () => {

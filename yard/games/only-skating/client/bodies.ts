@@ -83,8 +83,8 @@ export type Wears = {
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
 const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
-/** The Attendants of three acts are one man. */
-const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 } };
+/** The Attendants of three acts are one man. His coat is a little cooler than in his file, for beside blue stone the grey of it looks brown. */
+const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, coat: 0xe6edf8 };
 /** Whose body each foe has, and she (`player`). */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   player: { body: "scuff", tall: 1 },
@@ -102,8 +102,8 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   rails_bailiff: bailiff(null),
   attendant,
   // Out in the Crater all day, and brushed for the galleries.
-  crater_attendant: { ...attendant, dust: { color: 0xb3a48f, much: 0.3 } },
-  deep_attendant: { ...attendant, coat: 0x8a8f9c },
+  crater_attendant: { ...attendant, dust: { color: 0xaba59a, much: 0.3 } },
+  deep_attendant: { ...attendant, coat: 0x828b9b },
   mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
 };
 

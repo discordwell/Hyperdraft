@@ -17,7 +17,8 @@ import { PATCHES } from "../../audio/patches.ts";
 import { BAILIFF_OF } from "../../content/gods.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, hasLegs, standsIn, whoseBody } from "../bodies.ts";
+import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
+import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
@@ -174,6 +175,17 @@ describe("the bodies out of files", () => {
         cast.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, felled: { ms, left: 1 } });
         expect(seen(cast).hem, `falls ${ms} ${runs}`).toBeLessThan(0.17);
       }
+      // Over to her as fast as he ever comes, and home: his height in a fifth of a second.
+      const goer = stands();
+      for (let ms = 0; ms <= 800; ms += 20) {
+        const over = Math.min(1, ms / 200) - Math.min(1, Math.max(0, (ms - 400) / 200));
+        goer.root.position.x = -over;
+        goer.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, ...(ms < 200 ? { steps: { at: ms / 67, of: 3, way: -1 as const } } : ms >= 400 && ms < 600 ? { steps: { at: (ms - 400) / 67, of: 3, way: 1 as const } } : {}) });
+        expect(seen(goer).hem, `goes ${ms} ${runs}`).toBeLessThan(0.12);
+        // The coil swings on his shoulder and never up before his face.
+        const [top, end] = ["hang-rope", "hang-hook"].map((name) => goer.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y);
+        expect(top! - end!, `coil ${ms} ${runs}`).toBeGreaterThan(0.15);
+      }
     }
   });
 
@@ -246,6 +258,12 @@ describe("the bodies out of files", () => {
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
     expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
+  });
+
+  it("knows the bodies of everybody the lesson stands before her, though no first fight has them", () => {
+    const foes = ["player", ...steps().flatMap((step) => fightIn(lesson.run(step.state)).enemies.map((e) => e.enemy as string))];
+    expect(bodiesOf(foes)).toContain("attendant");
+    expect([...new Set([...bodiesIn("a1_first_boots"), ...bodiesOf(LESSON_FOES)])].sort()).toEqual([...bodiesOf(foes)].sort());
   });
 
   it("has a foe on legs of its own only where his body was here as the fight began", () => {

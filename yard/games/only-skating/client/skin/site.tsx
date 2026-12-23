@@ -62,9 +62,9 @@ export async function wantSets(ids: readonly SpotId[]): Promise<void> {
   for (const id of ids) await setOf(id).want();
 }
 
-/** The bodies of the foes met at these spots, the same way. */
-export async function wantBodies(ids: readonly SpotId[]): Promise<void> {
-  for (const id of new Set(ids.flatMap(bodiesAt))) await bodyOf(id).want();
+/** These bodies, the same way. */
+export async function wantBodies(ids: readonly BodyId[]): Promise<void> {
+  for (const id of new Set(ids)) await bodyOf(id).want();
 }
 
 /** What comes behind the city before anything else does (first.ts). */

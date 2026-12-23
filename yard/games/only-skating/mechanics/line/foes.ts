@@ -469,6 +469,9 @@ export function robs(es: EncSim, k: number, by: EnemyUid): void {
   takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`, by);
 }
 
+/** Which cards of her line a polish took, for the page to take them off as he does it. */
+export type Polished = { readonly cards: readonly number[] };
+
 /**
  * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
@@ -489,7 +492,7 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
     for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
   }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
-  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
+  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, { own: { cards: taken.map((c) => c.uid) } satisfies Polished });
 }
 
 /** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
