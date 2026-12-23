@@ -1,6 +1,6 @@
 /** A board as a scene: who stands where, in what light. No WebGL here. */
 import type { Who } from '../../../types';
-import { MOBS, known, type McBoard, type McCard } from '../board';
+import { MOBS, blasts, known, type McBoard, type McCard } from '../board';
 import type { Fig } from './folk.js';
 import { hero, type Worn } from './folk2.js';
 import type { P3 } from './gl.js';
@@ -62,12 +62,13 @@ export function wornBy(board: McBoard, who: Who): Worn {
 /** How somebody strikes: each in the way it is made for. */
 export type Blow = 'slash' | 'charge' | 'slam' | 'swoop' | 'blink' | 'blast' | 'arrow' | 'fire' | 'snow' | 'beam';
 const BLOWS: Record<string, Blow> = {
-  Creeper: 'blast', 'Hidden Creeper': 'blast', 'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
+  'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
   'Snow Golem': 'snow', 'Elder Guardian': 'beam', 'Atraxa, Grand Unifier': 'beam', 'The Old Watcher': 'beam', Enderman: 'blink', 'The Man from the Fog': 'blink', 'Shadow Crawler': 'blink', 'Lost Soul': 'blink',
   'Iron Golem': 'slam', Warden: 'slam', 'Vorinclex, Voice of Hunger': 'slam', 'Sheoldred, the Whispering One': 'charge', 'Shulker Sentry': 'charge',
 };
 export function blowOf(card: McCard | undefined): Blow {
   if (!known(card)) return 'slash';
+  if (blasts(card)) return 'blast';
   return BLOWS[card.name] ?? (card.keywords.includes('Flies') ? 'swoop' : /beast|spider/.test(figOf(card).kind ?? '') ? 'charge' : 'slash');
 }
 
