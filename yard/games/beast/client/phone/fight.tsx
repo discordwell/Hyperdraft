@@ -113,6 +113,8 @@ export type PhoneFightParts = {
   /** Each thing's intent's room, by uid: over its head, in the top of its line in a crowd, over the cage for one in it, or
       over its own line where the cage is too narrow for the signs of all in it. */
   readonly intents: ReadonlyMap<number, Rect>;
+  /** The one height over every sign of those in the cage, where it stands and where it will once they are out; null in a crowd and with none in. */
+  readonly overSigns: number | null;
   /** Whether the things' lines stand in two rows (a crowd), and the floor the things stand on then. */
   readonly crowded: boolean;
   readonly thingsGround: number;
@@ -356,6 +358,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
       const line = lines.get(uid)!;
       intents.set(uid, overLines ? { x: line.x, y, w: line.w, h: INTENT_H } : { x: Math.round(cageFrom + k * per + 1), y, w: Math.floor(per - 2), h: INTENT_H });
     });
+  const overSigns = crowded || all.length === 0 ? null : Math.min(...all.flatMap((uid) => [intents.get(uid)!.y, Math.round(homeStands.get(uid)!.intent.y - INTENT_H)]));
   const plate: Rect = { x: cageFrom, y: plateTop, w: cageW, h: PLATE_H };
 
   // The columns a tap opens (rule 1), or plays a picked card on.
@@ -417,7 +420,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, timeline, floor, tabH },
+    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, overSigns, crowded, thingsGround, split, mark, timeline, floor, tabH },
   };
 }
 

@@ -174,5 +174,9 @@ it("puts what a burst gives back over the sign of each on a phone, and so over a
   const signs = caged.map((t) => l.phone.intents.get(t.uid)!), px = 24;
   const put = signs.reduce<Rect[]>((laid, r, i) => [...laid, freeAt(boxOf("heal", 63, px), { x: r.x + r.w / 2, y: tops[i]! - 0.35 * px }, { x: 6, y: 6, w: 832, h: 378 }, [...signs, ...laid])], []);
   put.forEach((r, i) => expect(r.y + r.h).toBeLessThanOrEqual(signs[i]!.y));
+  // Its sign goes up over its head as it gets out, while the number still stands.
+  const out = fightLayout(DRESS, { ...(store.getSnapshot().model as Model), told: { ran: [], burst: true } } as Model, phone.box) as PhoneFightLayout;
+  expect(out.things.filter((t) => t.stand === "cage")).toEqual([]);
+  put.forEach((r, i) => expect(r.y + r.h, "over its sign once it is out").toBeLessThanOrEqual(out.phone.intents.get(caged[i]!.uid)!.y));
   expect(new Set(put.map((r) => r.y)).size).toBe(1);
 });
