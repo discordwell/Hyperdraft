@@ -33,10 +33,9 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useAlong, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../../packages/shell/src/wiki/store.ts";
-import { terms } from "../../wiki/terms.ts";
 
-/** What a dare is, as the dare term's popout says it. */
-const DARE_LINE = terms.terms.find((t) => t.id === "dare")?.short ?? "";
+/** What a dare is; each dare's own numbers are on its sign. */
+const DARE_LINE = "A bet on your next door. Won, it pays prize money; lost, it costs the health it names.";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";

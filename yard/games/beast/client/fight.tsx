@@ -427,7 +427,7 @@ export const PILE_TIPS = {
   discard: { title: "Discard pile", line: "It's shuffled into a new draw pile when that runs out." },
   played: { title: "Cards played this turn", line: "They go to the discard pile as your turn ends." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
-  box: { title: "In the box", line: "They come back to your hand as your next turn starts, besides your five.", open: "The cards left in your hand go in it as your turn ends. They come back as your next turn starts, besides your five." },
+  box: { title: "In the box", line: "They come back as your next turn starts, besides your five." },
 } as const;
 
 /** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
@@ -532,8 +532,8 @@ export type HandChoice = { readonly choice: "topdeck" | "exhaustFromHand"; reado
 const CHOICE_SAYS: Readonly<Record<string, { readonly asks: string; readonly under?: string; readonly title: string; readonly line: string }>> = {
   topdeck: { asks: "ON TOP", under: "First card next turn", title: "Put a card back on top", line: "Pick a card from your hand. It goes on top of your draw pile, so it's the first card you draw next turn." },
   exhaustFromHand: { asks: "USE UP", title: "Use a card up", line: "Pick a card from your hand to use up for this fight, or DONE to stop." },
-  trade: { asks: "DISCARD", under: "Then draw that and one", title: "Trade cards in", line: "Pick a card from your hand to discard it, as many as the count, or DONE to stop. Then you draw as many as you discarded, and one more." },
-  box: { asks: "IN THE BOX", under: "Back next turn", title: "Put a card in the box", line: "Pick a card from your hand, or DONE to stop. It comes back to your hand as your next turn starts, besides your five." },
+  trade: { asks: "DISCARD", under: "Then draw that and one", title: "Trade cards in", line: "Pick a card to discard, or DONE to stop. Then you draw as many as you discarded, and one more." },
+  box: { asks: "IN THE BOX", under: "Back next turn", title: "Put a card in the box", line: "Pick a card, or DONE to stop. It comes back as your next turn starts, besides your five." },
 };
 
 /**
@@ -1760,7 +1760,7 @@ export function CardBox(props: { readonly cards: readonly HandCard[]; readonly n
   const read = useRead();
   const tip = useSaid({
     title: n === 0 ? "The box" : `${PILE_TIPS.box.title}: ${n}`,
-    line: `${n === 0 ? PILE_TIPS.box.open : `${props.cards.map((c) => c.name).join(", ")}. ${PILE_TIPS.box.line}`}${next === null ? "" : ` Your next hand: ${next} cards.`}`,
+    line: `${n === 0 ? "The cards left in your hand go in it as your turn ends" : props.cards.map((c) => c.name).join(", ")}. ${next === null ? PILE_TIPS.box.line : `They come back as your next turn starts, and you hold ${next} then.`}`,
   });
   if (n === 0 && next === null) return <span data-zone={ZONE.box} aria-hidden="true" style={{ ...at(s), pointerEvents: "none" }} />;
   const front = Math.round((s.w * 40) / 62);
