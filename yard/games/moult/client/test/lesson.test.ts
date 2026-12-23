@@ -11,11 +11,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { engine as plain } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Lesson } from "../lesson/engine.ts";
-import { LOOK, lessonOf, startOf, withLesson } from "../lesson/engine.ts";
+import { LOOK, lessonOf, readies, startOf, withLesson } from "../lesson/engine.ts";
 import type { Ends } from "../lesson/steps.ts";
 import { STEPS, isEnd } from "../lesson/steps.ts";
 import type { Page } from "../lesson/way.ts";
-import { begin, comes, isDue, leave } from "../lesson/way.ts";
+import { begin, comes, isDue, isNext, leave } from "../lesson/way.ts";
 
 const engine = withLesson(plain);
 type Seen = { readonly state: GameState; readonly o: Observation; readonly lesson: Lesson };
@@ -161,6 +161,18 @@ describe("the lesson", () => {
     expect(enc(ended).hand.find((c) => c.name === "Plate")!.why).toBe("Not in this step.");
   });
 
+  // The press that closes the opening held the page a tenth of a second for this (2026-12-23).
+  it("is worked out before it is asked for, once, and is the same step", () => {
+    let seen = 0;
+    const own = withLesson({ ...plain, observe: (state) => { seen++; return plain.observe(state); } }), open = (): GameState => own.starts![startOf(1)]!(1);
+    for (const does of readies(own, startOf(1))) does();
+    expect(seen).toBe(1);
+    const state = open(), o = own.observe(state);
+    expect(seen).toBe(1);
+    expect(o).toEqual(see(engine.starts![startOf(1)]!(1)).o);
+    expect(open()).not.toBe(state);
+  });
+
   it("changes nothing outside its own steps", () => {
     const state = plain.newRun({ seed: 9, difficulty: "regular", variant: null }, plain.profiles.fresh);
     expect(engine.observe(state)).toEqual(plain.observe(state));
@@ -176,7 +188,7 @@ describe("the way to the lesson and back", () => {
     if (past.length > 0) storage.setItem(storageKey(client.ns, "past"), JSON.stringify({ ...NO_PAST, last: past }));
     const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer }) as unknown as Page;
     store.newRun("regular", { seed: 3 });
-    expect(isDue(store), "over the opening").toBe(false);
+    expect([isNext(store), isDue(store)], "over the opening").toEqual([past.length === 0, false]);
     store.closeIntro();
     return store;
   }
