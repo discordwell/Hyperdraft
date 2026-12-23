@@ -95,6 +95,7 @@ export function lone(move: Move, board: PokemonBoard) {
 export function Asked({ board }: { board: PokemonBoard }) {
   const { table } = usePlay<PokemonBoard>();
   const { ask } = board;
+  const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
   if (table.lookingBack) return null;
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
@@ -103,7 +104,10 @@ export function Asked({ board }: { board: PokemonBoard }) {
   const { moves } = table;
   const stop = moves.find((m) => m.kind === 'stop');
   if (ask.where === 'deck' || ask.where === 'discard') return <Spread ask={ask} stop={stop} />;
-  const words = ask.where === 'words' ? moves.filter((m) => m.kind !== 'stop') : [];
+  if (ask.where === 'words' && moves.length) kept.current = { words: ask.words, moves };
+  const answered = !moves.length && kept.current?.words === ask.words; // it stands as it was, your answer lit in it, until it is gone
+  const words = ask.where === 'words' ? (answered ? kept.current!.moves : moves).filter((m) => m.kind !== 'stop') : [];
+  const said = (m: Move) => ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label;
   return (
     <>
     {ask.looked_at.length > 0 && (
@@ -112,9 +116,10 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    {ask.lay ? <Tray board={board} /> : <div className="pk-asked" data-big={words.length ? '' : undefined} data-place={words.length ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}>
+    {ask.lay ? <Tray board={board} /> : <div className="pk-asked" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
+      onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
       <strong>{ask.words}</strong>
-      {words.map((m) => <MoveButton key={m.id} move={m} className="t-main">{ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label}</MoveButton>)}
+      {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
     </div>}
     </>
