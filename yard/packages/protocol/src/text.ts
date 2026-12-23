@@ -402,6 +402,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
+  // Said while a draw or two would reach it. Regression (a test player of Mothlight's, 2026-12-23): nothing said that a full hand takes no more.
+  if (v.hand.length >= v.handCap - 2) lines.push(`Your hand holds ${v.handCap} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`);
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
@@ -461,15 +463,17 @@ const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
   132: (day) => `on Hard the act's first elite lead must be followed by day ${day}`,
 };
 
+type Deck = Observation["run"]["deck"];
+
 /** The modules' acts between fights, each by its action's own name, so the line can be typed as it reads (X4b). */
-const offered = (hub: readonly HubView[]): string[] => hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`);
+const offered = (hub: readonly HubView[], deck: Deck): string[] => onceForCards(hub, (h) => `${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`, deck).map((x) => `  ${x.line}`);
 
 /**
  * The modules' acts between fights. Only a game with a hub shows them (delve's forge), so the first game's text is
  * unchanged. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33, looker-rules R8).
  */
-function hubLines(hub: BoardView["hub"], before: string): string[] {
-  return hub === undefined || hub.length === 0 ? [] : [`${before} you can also:`, ...offered(hub)];
+function hubLines(hub: BoardView["hub"], before: string, deck: Deck): string[] {
+  return hub === undefined || hub.length === 0 ? [] : [`${before} you can also:`, ...offered(hub, deck)];
 }
 
 /**
@@ -478,13 +482,13 @@ function hubLines(hub: BoardView["hub"], before: string): string[] {
  * whose ways a module lists), they are what to choose from. Regression (a test player of Mothlight's, 2026-12-22): its
  * cove said "Before the next stop you can also: A warm bed", which read as a bed beside the rest.
  */
-function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[]): string[] {
+function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck: Deck): string[] {
   if (hub === undefined) return [];
   const own = named.filter((n) => !hub.some((h) => h.key === n.legal.key)).map((n) => n.name);
-  if (own.length === 0) return ["Before you go on, choose:", ...offered(hub)];
+  if (own.length === 0) return ["Before you go on, choose:", ...offered(hub, deck)];
   const choices = hub.filter((h) => h.instead === true);
-  const one = choices.length === 0 ? [] : [`You choose one thing here: ${[...own, `or ${choices.length === 1 ? "this" : "one of these"}`].join(", ")}:`, ...offered(choices)];
-  return [...one, ...hubLines(hub.filter((h) => h.instead !== true), "Before the next stop")];
+  const one = choices.length === 0 ? [] : [`You choose one thing here: ${[...own, `or ${choices.length === 1 ? "this" : "one of these"}`].join(", ")}:`, ...offered(choices, deck)];
+  return [...one, ...hubLines(hub.filter((h) => h.instead !== true), "Before the next stop", deck)];
 }
 
 /**
@@ -563,15 +567,20 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
     });
     lines.push(`  ${stops.join(" | ")}`);
   }
-  // What each kind holds and pays, once a word: kinds a game words alike (its spine's rooms, each a "Fight") are one
-  // entry, and a word whose stops differ in pay lists each.
-  const says = new Map<string, Set<string>>();
+  // What each kind holds and pays, once a word (kinds a game words alike, its spine's rooms each a "Fight", are one). Where
+  // the stops of a word differ, or one tells its whole choice, each is told by its place. Regression (test players of
+  // Mothlight's, 2026-12-23): "Fight, 9 to 17 gold and a card; 20 damage on turn 1 or 9 to 17 gold and a card" did not say
+  // which fight strikes for 20, nor "Dark water, Answer her: ..." which dark water.
+  const says = new Map<string, Map<string, string[]>>();
   for (const s of m.stops) {
-    if (s.says === "" || s.been !== undefined) continue;
-    const word = m.kinds[s.kind] ?? s.kind;
-    says.set(word, (says.get(word) ?? new Set()).add(paySays(s, w)));
+    if (s.been !== undefined) continue;
+    const word = m.kinds[s.kind] ?? s.kind, of = says.get(word) ?? new Map<string, string[]>(), said = s.says === "" ? "" : paySays(s, w);
+    says.set(word, of.set(said, [...(of.get(said) ?? []), s.id]));
   }
-  if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
+  const byPlace = (of: ReadonlyMap<string, string[]>): boolean => of.size > 1 || [...of.keys()].some((x) => x.includes("\n"));
+  const kinds = [...says].filter(([, of]) => !byPlace(of) && !of.has(""));
+  if (kinds.length > 0) lines.push(`  Ahead: ${kinds.map(([word, of]) => `${word}, ${[...of.keys()][0]!}`).join("; ")}.`);
+  for (const [word, of] of says) if (byPlace(of)) for (const [said, at] of of) if (said !== "") lines.push(`  ${word} ${at.join(", ")}: ${said.replace(/\n+/g, " ").replace(/\.$/, "")}.`);
   const hidden = hiddenAhead(m);
   // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
   const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
@@ -592,7 +601,7 @@ function callerLines(v: BoardView): string[] {
   ];
 }
 
-function board(v: BoardView, w: Words): string[] {
+function board(v: BoardView, w: Words, deck: Deck): string[] {
   // Rule 109 (ruling 22): those the act's days still leave room for, and the leads that would lose one today. A game with
   // no days off names none.
   const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
@@ -643,7 +652,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...(v.caller === undefined ? hubLines(v.hub, "Before the next fight") : []), ...settingLines(v.settings));
+  lines.push(...(v.caller === undefined ? hubLines(v.hub, "Before the next fight", deck) : []), ...settingLines(v.settings));
   return lines;
 }
 
@@ -661,7 +670,7 @@ function thingOffered(o: Exclude<ThingView, { gives: "card" | "gold" | "deck" }>
   return `${capital(o.name)}: ${o.text}${o.gives === "exhibit" ? ` ${exhibitSaid(o)}` : ""}`;
 }
 
-function reward(v: RewardView, w: Words): string[] {
+function reward(v: RewardView, w: Words, deck: Deck): string[] {
   // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:". A relic by the game's word for one
   // (Words.relic; ask beast T4-relic-words: its trophies were offered as "Choose a relic:").
   const relic = relicWord(w);
@@ -676,10 +685,10 @@ function reward(v: RewardView, w: Words): string[] {
         ? ["Choose one:", ...v.choice.options.flatMap((o) => (o.gives === "card" ? offer(o.card) : o.gives === "gold" || o.gives === "deck" ? [`  ${capital(thingSaid(o, w))}`] : [`  ${thingOffered(o)}`]))]
         : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
-  return [...choice, ...hubLines(v.hub, "Before you choose"), ...settingLines(v.settings)];
+  return [...choice, ...hubLines(v.hub, "Before you choose", deck), ...settingLines(v.settings)];
 }
 
-function fence(v: FenceView, w: Words): string[] {
+function fence(v: FenceView, w: Words, deck: Deck): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
@@ -695,7 +704,7 @@ function fence(v: FenceView, w: Words): string[] {
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
-    ...hubLines(v.hub, "Before you leave"),
+    ...hubLines(v.hub, "Before you leave", deck),
     ...settingLines(v.settings),
   ];
 }
@@ -705,8 +714,9 @@ const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 
 const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
 
-/** Work on the deck a case paid, or which of those who owe you one goes when a fourth does. */
+/** Work on the deck a case paid, which of those who owe you one goes when a fourth does, or which piece a full kit leaves behind. */
 function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>): string[] {
+  if (s.does === "leavePiece") return ["Your kit is full. Pick which one stays behind:", ...(s.pieces ?? []).map((p) => `  ${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}: ${p.says}`)];
   if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
   return [`Your pay: pick ${WORK[s.does ?? "upgrade"]}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
 }
@@ -743,15 +753,15 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named), ...settingLines(s.settings)]));
+      lines.push(...(r.map === undefined ? board(s, w, r.deck) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named, r.deck), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
       if (s.opening === true && w.opening !== undefined) lines.push(w.opening);
-      lines.push(...reward(s, w));
+      lines.push(...reward(s, w, r.deck));
       break;
     case "fence":
-      lines.push(...fence(s, w));
+      lines.push(...fence(s, w, r.deck));
       break;
     case "study":
       if (s.paid === true) {
@@ -769,7 +779,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       for (const p of s.ending) lines.push(`  [${p.panel}]${p.lines.map(endingLine).join("")}`);
       break;
   }
-  if (named.length > 0) lines.push("Actions:", ...(opts.compactSpends === true ? compactActions(named) : named.map((n, i) => `  ${i + 1}. ${n.name}`)));
+  if (named.length > 0) lines.push("Actions:", ...(s.view !== "encounter" ? choiceLines(named, r.deck) : opts.compactSpends === true ? compactActions(named) : named.map((n, i) => `  ${i + 1}. ${n.name}`)));
   return lines.join("\n");
 }
 
@@ -777,6 +787,38 @@ function choose(n: number, k: number): number {
   let c = 1;
   for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1);
   return c;
+}
+
+/** From how many on, choices that differ in the card alone are told in one line. */
+const ALIKE = 4;
+
+/**
+ * The lines told once for all that differ in the card alone. Regression (a test player of Mothlight's, 2026-12-23): a dark
+ * water that burns a card of your choice took nineteen lines, one for each card of the deck, and its other two ways stood
+ * lost among them.
+ */
+function onceForCards<T>(of: readonly T[], line: (x: T) => string, deck: Deck): { readonly line: string; readonly cards: readonly { readonly card: string; readonly of: T }[] }[] {
+  const labels = [...new Set(deck.map(cardLabel))].sort((a, b) => b.length - a.length);
+  const parted = of.map((x) => {
+    const said = line(x), label = labels.find((l) => said.includes(l));
+    if (label === undefined) return { of: x, said, but: said, card: "" };
+    const at = said.indexOf(label), end = at + label.length, number = /^ #\d+/.exec(said.slice(end))?.[0] ?? "";
+    return { of: x, said, but: `${said.slice(0, at)}a card${said.slice(end + number.length)}`, card: `${label}${number}` };
+  });
+  return parted.flatMap((p, i) => {
+    const alike = p.card === "" ? [] : parted.filter((x) => x.card !== "" && x.but === p.but);
+    if (alike.length < ALIKE) return [{ line: p.said, cards: [p] }];
+    return parted.indexOf(alike[0]!) === i ? [{ line: p.but, cards: alike }] : [];
+  });
+}
+
+/** The numbered choices between fights: those that differ in the card alone on one line, each card with its number in the list. */
+function choiceLines(named: readonly NamedAction[], deck: Deck): string[] {
+  // Two copies of a card make two names, "(1)" and "(2)" (names.ts `actionNames`): on one line the numbers tell them apart.
+  const plain = (n: NamedAction): string => n.name.replace(/ \(\d+\)$/, "");
+  const copied = (n: NamedAction): boolean => named.some((x) => x !== n && plain(x) === plain(n));
+  const told = onceForCards(named.map((n, i) => ({ n, no: i + 1 })), ({ n }) => (copied(n) ? plain(n) : n.name), deck);
+  return told.map(({ line, cards }) => (cards.length === 1 ? `  ${cards[0]!.of.no}. ${cards[0]!.of.n.name}` : `  ${line}. Type the card's number: ${cards.map((c) => `${c.of.no} ${c.card}`).join(", ")}`));
 }
 
 /**

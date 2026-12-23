@@ -21,11 +21,14 @@ export const applyStatus: OpModule<"applyStatus"> = {
       if (n > 0) applyStatusTo(es, only, op.status, n, ctx);
       return;
     }
+    // How many they are is read once, as the card says it: the first one's going makes the others no fewer (Loose Lips+ said
+    // 8 Shaken to all and gave the last ones 7, 2026-12-23).
+    const stacks = typeof op.stacks !== "number" && op.stacks.of.count === "enemies" ? evalAmount(es, op.stacks, ctx) : op.stacks;
     pushInOrder(
       es,
       targets.map((unit) => {
         const aim = aimedAt(ctx, unit);
-        return { op: { ...op, target: aim.sel }, ctx: aim.ctx };
+        return { op: { ...op, stacks, target: aim.sel }, ctx: aim.ctx };
       }),
     );
   },

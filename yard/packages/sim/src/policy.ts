@@ -2060,9 +2060,13 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       }
       if (screen.choice.choice === "thing") {
         const things = screen.choice.options;
-        return obs.legal.map((legal) => {
+        const leave = obs.legal.some((l) => l.action.t === "leaveRelic");
+        return obs.legal.flatMap((legal) => {
           const thing = legal.action.t === "takeThing" ? things[legal.action.at] : undefined;
-          return { legal, x: thing === undefined ? {} : thingFeatures(game, obs, thing, p, rates, shares) };
+          const x = thing === undefined ? {} : thingFeatures(game, obs, thing, p, rates, shares);
+          // Work worth doing to no card, where the things can be left: its page has a way back to them, and a player who
+          // weighs both the same would go round for good.
+          return leave && thing?.gives === "deck" && Object.keys(x).length === 0 ? [] : [{ legal, x }];
         });
       }
       return obs.legal.flatMap((legal) => {

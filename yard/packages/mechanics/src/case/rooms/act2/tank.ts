@@ -3,7 +3,7 @@
 // there has one more go at you, with the trunk in your arms or without.
 
 import type { EncSim, StepKey } from "@yard/core";
-import { caseDef, changeEnergy, progressSteps } from "@yard/core";
+import { caseDef, changeEnergy, paysGold, progressSteps } from "@yard/core";
 import { closeNow } from "../../steps.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -30,7 +30,8 @@ export const tankRule: RoomRule<Up | null> = {
     turnStart: (es, s) => {
       if (s !== null) closeNow(es);
       if (es.enc.turn !== 1) return;
-      changeEnergy(es, dataOf(es).energy);
+      // Where cards are paid for in gold there is only his own.
+      if (!paysGold(es.game)) changeEnergy(es, dataOf(es).energy);
       es.enc.progress.optional = null;
     },
   },
@@ -42,5 +43,5 @@ export const tankRule: RoomRule<Up | null> = {
   carries: true,
   value: (es, s) => (s !== null ? -LEFT_BELOW * unseen(es) : A_BREATH * es.enc.player.energy),
   // The breaths left, for the picture (his bubbles, and the glass that fogs).
-  observe: (es, s) => ({ short: s !== null ? "Going up" : `${es.enc.player.energy} energy for the rest of the dive`, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
+  observe: (es, s) => ({ short: s !== null ? "Going up" : `${es.enc.player.energy} ${paysGold(es.game) ? "gold" : "energy"} for the rest of the dive`, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
 };

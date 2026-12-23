@@ -1,6 +1,6 @@
 // One of Each (docs/yard/four-dollars/fights.md, 48): five people have to get through the door of the polling place, and
-// no two of them are the same symbol. The ward heeler votes the same dead man again, in a new hat, whenever nobody is
-// left to vote for him.
+// no two of them are the same symbol. The ward heeler's men vote the dead, one more each every turn, and he sends the same
+// one in again, in a new hat, whenever nobody is left to vote for him. Whoever has the most votes as it closes has won.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId } from "@yard/core";
@@ -26,13 +26,14 @@ const people: readonly EnemyDef[] = [
   { id: REPEATER, name: "Repeater", acts: [2], role: "minion", hp: 22, triggers: [], pattern: always("cuts_the_line", "Cuts the Line", [attack(15)], "fist") },
 ];
 
-/** The five at the door, each a step of its own that one symbol fills. */
-const voter = (key: string, name: string, sym: "boot" | "lens" | "lips" | "key" | "book", at: number) => step(key, name, [symbols(1, sym)], { at, pose: sym === "key" ? "look" : sym, faces: "left", subject: { person: VOTERS } });
+/** The five at the door, each a step of its own that one symbol fills, and a vote for the living. */
+const VOTERS_IN = ["the_stevedore", "the_schoolteacher", "the_widow", "the_locksmith", "the_printer"] as const;
+const voter = (key: (typeof VOTERS_IN)[number], name: string, sym: "boot" | "lens" | "lips" | "key" | "book", at: number) => step(key, name, [symbols(1, sym)], { at, pose: sym === "key" ? "look" : sym, faces: "left", subject: { person: VOTERS } });
 
 export const oneOfEach: Fight = {
   kase: {
     id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false,
-    mech: says("Five voters, five different symbols.", "Five voters, five symbols"),
+    mech: says("Every Repeater votes a dead man every turn. If more of the living have voted, a card leaves your deck.", "Outvote the dead", { rule: { id: "votes", dead: REPEATER, living: VOTERS_IN } }),
     place: { plate: "bg/case/one_of_each", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ZUCKER }, says: "He's voted here since he died." },
     people: [{ who: VOTERS, at: { x: 0.125, lift: 0.07 } }],
@@ -52,7 +53,11 @@ export const oneOfEach: Fight = {
         step("past_the_heeler", "Walk them out past Zucker", [symbols(3, "boot", "lips")], { at: 0.36, pose: "lips" }),
       ),
     ],
-    optional: null, rival: null, onClose: [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }], followUps: [],
+    optional: null, rival: null, onClose: [], followUps: [],
+    pays: [
+      { when: [{ cond: "compare", of: { count: "mech", id: "case", of: "votes ahead" }, atLeast: 1 }], says: "The living win", gold: { min: 14, max: 20 }, card: true, gives: [{ grant: "deck", does: "remove", n: 1 }] },
+      { when: [], says: "The dead win", gold: { min: 14, max: 20 }, card: true },
+    ],
   },
   enemies: people,
   people: [{ id: VOTERS, name: "The Ninth Ward" }],
