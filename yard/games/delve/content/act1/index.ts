@@ -274,6 +274,10 @@ const ACT: ActDef = {
   act: 1,
   name: MEADOW,
   coldOpens: opens.map((c) => c.id) as [CaseId, ...CaseId[]],
+  // 2026-12-23: thirty runs on Hard by a player with a person's habits lost 32 of 70 health to the wolves as their first
+  // fight, before anything was chosen, and 8 and 10 to the two others. A run on Hard meets wolves from the second row on
+  // (Three Wolves).
+  coldOpensHard: opens.flatMap((c) => (c.id === IDS.wolves ? [] : [c.id])) as [CaseId, ...CaseId[]],
   boss: { variants: [], fallback: boss.id },
   midpoint: midLead.id,
   elites: eliteLeads.map((l) => l.id) as [LeadId, ...LeadId[]],

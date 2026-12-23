@@ -405,7 +405,9 @@ function mapReach(game: Game, c: CaseDef): string[] {
     const after = first === undefined ? null : `only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
     const when = [low, after].filter((x) => x !== null);
     const comes = when.length === 0 ? "" : ` This one comes ${when.join(", and ")}.`;
-    out.push(`${capitalize(where)}${hidden}.${dealt}${comes}`);
+    // A first fight that no run on Hard starts on (core ActDef `coldOpensHard`).
+    const never = act?.coldOpensHard !== undefined && act.coldOpens.includes(c.id) && !act.coldOpensHard.includes(c.id) ? " On Hard it is never this one." : "";
+    out.push(`${capitalize(where)}${hidden}.${dealt}${comes}${never}`);
   }
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];

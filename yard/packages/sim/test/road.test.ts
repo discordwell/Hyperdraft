@@ -18,10 +18,10 @@ const field: Game = { ...stubMap, content: { ...stubMap.content, map: { ...map, 
 } } } };
 
 /** The ways a player on the road `name` may choose among here. */
-function open(state: GameState, name = "bold"): string[] {
+function open(state: GameState, name = "bold", game: Game = field): string[] {
   let seen: string[] = [];
   const under: Bot = { name: "looks", reset: () => {}, decide: (obs) => { seen = obs.legal.map((l) => l.key); return { key: obs.legal[0]!.key, steps: 0, search: null }; } };
-  new BoldRoad(field, under, boldOf(name)!).decide(observe(field, state), publicModel(field, state));
+  new BoldRoad(game, under, boldOf(name)!).decide(observe(game, state), publicModel(game, state));
   return seen.sort();
 }
 
@@ -57,6 +57,19 @@ describe("the bold road", () => {
   it("leaves the player's own choice where two ways are worth the same, and everything that is not a way", () => {
     const same: Drawn = { "1a": ["fight", "2a"], "1b": ["fight", "2a"], "2a": ["shop", "end"] };
     expect(open(onMap(field, same, 80))).toEqual(["travel:1a", "travel:1b"]);
+  });
+
+  it("goes by a shop with the price of two common cards in hand, whatever a game's money is", () => {
+    const either: Drawn = { "1a": ["shop", "2a"], "1b": ["purse", "2a"], "2a": ["fight", "end"] };
+    const counting = (common: number): Game => ({ ...field, content: { ...field.content,
+      map: { ...field.content.map!, kinds: { ...field.content.map!.kinds, purse: { ...map.kinds["shop"]!, does: { does: "prize", gold: 1 } } } },
+      economy: { ...field.content.economy, cardPrice: { common, uncommon: 2 * common, rare: 3 * common } } } });
+    const holding = (game: Game, gold: number): GameState => {
+      const s = onMap(game, either, 80);
+      return { ...s, run: { ...s.run, gold } };
+    };
+    const ways = (common: number, gold: number): string[] => open(holding(counting(common), gold), "bold", counting(common));
+    expect([ways(50, 100), ways(50, 99), ways(5, 10), ways(5, 9)]).toEqual([["travel:1a"], ["travel:1b"], ["travel:1a"], ["travel:1b"]]);
   });
 
   it("is named with its two shares, and by nothing else", () => {
