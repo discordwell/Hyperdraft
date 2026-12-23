@@ -10,6 +10,7 @@ import { chamber } from "./chamber.ts";
 import { cloakroom } from "./cloakroom.ts";
 import { clockworks } from "./clockworks.ts";
 import { control } from "./control.ts";
+import { copier } from "./copier.ts";
 import { corner } from "./corner.ts";
 import { crates } from "./crates.ts";
 import { cube } from "./cube.ts";
@@ -40,6 +41,7 @@ import { long_legs } from "./long_legs.ts";
 import { meeting } from "./meeting.ts";
 import { mirror } from "./mirror.ts";
 import { next_door } from "./next_door.ts";
+import { night_shift } from "./night_shift.ts";
 import { nine } from "./nine.ts";
 import { old_wing } from "./old_wing.ts";
 import { own_cell } from "./own_cell.ts";
@@ -54,6 +56,7 @@ import { rot } from "./rot.ts";
 import { service_lift } from "./service_lift.ts";
 import { shadow_board } from "./shadow_board.ts";
 import { showers } from "./showers.ts";
+import { spare_room } from "./spare_room.ts";
 import { stair } from "./stair.ts";
 import { storm_drains } from "./storm_drains.ts";
 import { swing_doors } from "./swing_doors.ts";
@@ -73,6 +76,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   kitchen, service_lift, paper_cell, gold_cell, mirror,
   lamp_post, long_legs, last_van, flagpole, watchtower, gatehouse,
   brass_lift, curtain, shadow_board, rat_hole,
+  copier, night_shift, spare_room,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
