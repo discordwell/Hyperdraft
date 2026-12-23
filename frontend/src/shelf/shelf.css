@@ -10,7 +10,9 @@
   margin: 0 auto;
   padding: 0 var(--edge) 22px;
   color: var(--ink);
+  transition: opacity .14s ease-out;
 }
+.shelf[data-arriving] { opacity: 0; }
 
 .shelf-mast {
   display: flex;
