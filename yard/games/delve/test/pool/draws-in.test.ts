@@ -18,7 +18,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import type { NoiseFight, NoiseView } from "../../mechanics/noise/index.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { noneSleeps } from "../helpers/course-fixture.ts";
+import { noneSleeps, withTuning } from "../helpers/course-fixture.ts";
 
 /** The deck of that run, its Clear the Rubble a fourth Brace. */
 const DECK: readonly (readonly [KindKey, number])[] = [
@@ -85,6 +85,13 @@ function chipped(): GameState {
   return s;
 }
 
+/**
+ * The game with no blow from behind her. Since 2026-12-23 half of each comes from there on Hard from turn two in Acts 2 and 3
+ * (course.behind), so no wall keeps her whole and she falls on turn 6 with the dark never in it: this rule's part shows
+ * only where the walls hold.
+ */
+const HELD = withTuning({ behindFrom: [0, 0, 0] }, game);
+
 /** An Old Tunnel once its rock has split and the Root Gnawer has come up, whole; a deck of walls. */
 function gnawed(): GameState {
   const deck = (["pick", "pick", ...Array.from({ length: 10 }, () => "wall")] as KindKey[]).map((k) => ({ card: kindId(k), upgraded: false, tier: 1 }));
@@ -98,8 +105,8 @@ function gnawed(): GameState {
 }
 
 /** The next turn's state after a Work laying `row`. */
-function work(s: GameState, row: string): GameState {
-  const r = step(game, s, legalAction(game, s, `endTurn:${row}`)!.action, { events: false });
+function work(s: GameState, row: string, on = game): GameState {
+  const r = step(on, s, legalAction(on, s, `endTurn:${row}`)!.action, { events: false });
   if (!r.ok) throw new Error(`the row ${row} was refused`);
   return r.state;
 }
@@ -132,10 +139,11 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
 
   it("a foe worn down a little each turn is no nearer: Wren, whose Cracks take 4 a turn off 300 and 500, falls within 25 turns", () => {
     let s = chipped();
-    for (let t = 1; t <= 6; t++) s = work(s, "");
+    for (let t = 1; t <= 6; t++) s = work(s, "", HELD);
     // The Mender sits the first turn out, and his Cracks with him.
     expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
-    for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "");
+    expect(s.run.hp, "nothing has reached her: only the dark can fell her").toBe(70);
+    for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "", HELD);
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
   });
 

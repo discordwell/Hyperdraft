@@ -22,6 +22,7 @@ import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitR
 import { COURSE, NOISE } from "../types.ts";
 import { placeOf } from "../course/foes/arrive.ts";
 import { moveHit } from "../course/foes/hits.ts";
+import { acts } from "../acts.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
@@ -139,8 +140,12 @@ function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number, at
   // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
   emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : empty ? emptyWords(passed) : n.marks < wakes ? stirWords(passed, es.enc.outcome === null && at.clearing !== true ? wakes - n.marks : 0) : markedWords(passed, at.held)));
   if (es.enc.outcome !== null) return;
-  if (holds(es.run, "loudhammer")) addBlock(es, { unit: "player" }, t.loudGuard * passed);
+  if (holds(es.run, "loudhammer")) {
+    acts(es, keepsakeId("loudhammer"), "turnEnd");
+    addBlock(es, { unit: "player" }, t.loudGuard * passed);
+  }
   if (holds(es.run, "crackedbell")) {
+    acts(es, keepsakeId("crackedbell"), "turnEnd");
     const ctx = { source: { src: "relic", relic: keepsakeId("crackedbell") }, target: null, subject: null, paired: false } as const;
     for (const e of [...es.enc.enemies]) applyStatus(es, { unit: "enemy", uid: e.uid }, CRACKS, t.bellCracks * passed, ctx);
   }

@@ -19,7 +19,7 @@ import { turnIn } from "./shape.tsx";
 import { encounterOf, noiseOf, playedGame, wakesOf } from "./table.tsx";
 
 /** One noise of the Work being replayed, and the block of the card that made it (below 0: beside the course). */
-export type Loud = Sounding & { readonly at: number };
+export type Loud = Sounding & { readonly at: number; /** The keepsake that rang. */ readonly relic?: string };
 /** The noise of the last turn whose Work made any, as far as the replay has come; `told` once the rules have summed it. */
 export type LoudWork = { readonly turn: number; readonly made: readonly Loud[]; readonly told?: true };
 
@@ -32,17 +32,17 @@ export function louder(v: DelveView, e: GameEvent): LoudWork | null {
   const turn = turnIn(v), was: LoudWork = v.loud?.turn === turn ? v.loud : { turn, made: [] };
   if (e.by === NOISE) return e.ev === "marked" ? { ...was, told: true } : null;
   if (!sounds(e)) return null;
-  return { ...was, made: [...was.made, { ev: e.ev, n: e.n, at: e.about?.block ?? -1 }] };
+  return { ...was, made: [...was.made, { ev: e.ev, n: e.n, at: e.about?.block ?? -1, ...(e.about?.relic === undefined ? {} : { relic: e.about.relic }) }] };
 }
 
 /** A ring goes from its block to its mark in so long, and the next of one swing follows so much later, all of them within `most` (ms at Normal). */
 export const RING = { ms: 200, next: 80, most: 240, rests: 40 } as const;
 
 /**
- * A ring out of block `from`, `wait` ms after its event, the `event`th of the Work's. `lights`: the mark it lights, as
+ * A ring out of block `from`, or of a keepsake in the run bar, `wait` ms after its event, the `event`th of the Work's. `lights`: the mark it lights, as
  * many noises on as that is from the first; null for one nobody hears. `hushed`: no ring but a hush, and the mark it puts out.
  */
-export type Ringing = { readonly key: string; readonly event: number; readonly from: number; readonly wait: number; readonly lights: number | null; readonly hushed?: number };
+export type Ringing = { readonly key: string; readonly event: number; readonly from: number; readonly relic?: string; readonly wait: number; readonly lights: number | null; readonly hushed?: number };
 
 /**
  * What comes of a Work's noise, once the rules have summed it and its last ring is there. As asked (2026-12-23): "the dark
@@ -84,7 +84,7 @@ export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
     const step = Math.min(RING.next, RING.most / Math.max(1, e.n - 1));
     return Array.from({ length: e.n }, (_, j): Ringing => {
       const [was, is] = [after(k, j), after(k, j + 1)];
-      return { key: `${k}-${j}`, event: k, from: struck(e), wait: Math.round(j * step), lights: is > was ? Math.ceil(is) - 1 : null, ...(is < was ? { hushed: Math.floor(is) } : {}) };
+      return { key: `${k}-${j}`, event: k, from: struck(e), ...(e.relic === undefined ? {} : { relic: e.relic }), wait: Math.round(j * step), lights: is > was ? Math.ceil(is) - 1 : null, ...(is < was ? { hushed: Math.floor(is) } : {}) };
     }).filter((r) => e.ev !== "hushed" || r.hushed !== undefined);
   });
   const noise = after(loud.made.length, 0), full = Math.floor(noise / now.of), from = loud.made.at(-1)?.ev === "rang" ? RING.ms : 0;

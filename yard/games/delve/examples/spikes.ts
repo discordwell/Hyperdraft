@@ -338,7 +338,7 @@ const LIGHT_ROOM: ModuleExample = {
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
     // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the third.
-    { act: { do: "endTurn", payload: "{Light}@0,{PickA}@1" } },
+    { act: { do: "endTurn", payload: "{Light}@0,{PickA}@2" } },
     {
       // A4 r2 (2026-12-18, LN442, LN444): it is a light, so the foe behind the front one is lit and its move shows, and
       // the lights lit are one.

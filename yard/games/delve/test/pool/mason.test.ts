@@ -85,6 +85,16 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
     expect(callsOf(f.calls, "guard").map((g) => g.amount)).toContain(M());
   });
 
+  // 2026-12-23, by what an act costs: alone it was one act for a wall that grew and as much Guard every Work, in any deck.
+  it("a Rampart grows, and gives its Guard, only with another wall next to it: not alone, nor with a block between", () => {
+    const pack = inline("rampart", MASON_KINDS.rampart.course);
+    const at = (...walls: readonly number[]) => {
+      const { f, c } = workOnce([], { cards: [pack, wall], course: { len: 6, built: [built(1, pack, 2, { health: 15 }), ...walls.map((b, i) => built(2 + i, wall, b, { health: 10 }))] } });
+      return [c.built.find((b) => b.uid === 1)!.health, callsOf(f.calls, "guard").map((g) => g.amount)];
+    };
+    expect([at(), at(4), at(1), at(3), at(1, 3)]).toEqual([[15, []], [15, []], [15 + M(), [M()]], [15 + M(), [M()]], [15 + M(), [M()]]]);
+  });
+
   // Regression (2026-12-22, a fresh player on Hard): laid beside Raise the Fold it hit for 13 and for 53, and gave no Guard
   // until its second turn. 2026-12-23: it gains health from a card to its left alone, and Guard with it.
   it("under a Fold a Rampart gives Guard for what a card to its left mends it by, and hits for one to its right, which gives none", () => {
