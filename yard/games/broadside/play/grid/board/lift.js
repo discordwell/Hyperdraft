@@ -35,14 +35,18 @@ export const slot = (form, card = '') => `<div class="slot ${form}${card ? '' : 
 /** w: its words, as card.js has them. uid: which card. key: its number. why: what a grey one says of itself, once it is looked at. */
 export const lift = (id, w, form, { cls = '', uid, key, why = '' }) => slot(form, `<div class="card lift ${form}${cls}" data-uid="${esc(uid)}" data-thing="${esc(w.pic ?? id)}"><i class="pad"></i><i class="thing">${form === 'plate' ? sign(w.pic ?? id) : ''}</i><i class="rim"></i><div class="wall"><header><span>${esc(w.name)}</span>${dots(w.cost)}</header><p class="brief">${esc(brief(w) || w.text)}</p><p class="all">${esc(w.text)}</p>${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${esc(w.goes)}<kbd>${key}</kbd></footer></div></div>`)
 
-/** Her deck, w points wide: what lies behind the lifts, and the edge before them. Large plates, a seam here and there, one hard light. */
+/** Her deck, w points wide, seen a little from above: what the lifts stand in, and the edge before them. A pale rail far off, blue plates with their seams running away from the eye, a pale beam at the edge, and her side below it with the windows of whoever lives there. One hard light. (The lead, 2026-12-23, letter 38, a stranger: "the cards do not feel part of her") */
 export function deck(w, phone) {
-  const k = phone ? 0.6 : 1, back = phone ? 5 : 10, lip = 20 * k, seams = []; let x = -40 * k, n = 0
-  const long = [212, 148, 268, 96, 184, 236, 124, 300, 168]; while (x < w) { const l = long[n % long.length] * k; seams.push([x, l, n]); x += l; n++ }
+  const k = phone ? 0.6 : 1, back = phone ? 20 : 46, lip = 20 * k, rail = phone ? 4 : 8, seams = []; let x = -60 * k, n = 0
+  const long = [212, 148, 268, 96, 184, 236, 124, 300, 168]; while (x < w + 60) { const l = long[n % long.length] * k; seams.push([x, l, n]); x += l; n++ }
   const poly = (pts, fill) => `<path d="M${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L')}Z" fill="${fill}"/>`
-  const top = seams.map(([x, l, n]) => poly([[x + 1, back], [x + 1, 1.4], [x + l - 1, 1.4], [x + l - 1, back]], n % 3 === 1 ? 'var(--her-too)' : 'var(--her)') + poly([[x + 1, 0], [x + l - 1, 0], [x + l - 1, 1.4], [x + 1, 1.4]], 'var(--her-edge)')).join('')
+  const away = (x, y) => [w / 2 + (x - w / 2) * (1 - 0.045 * (1 - y / back)), y], flat = (a, b, c, d, fill) => poly([away(a, b), away(c, b), away(c, d), away(a, d)], fill) // what lies on it runs together the farther off it is
+  const top = seams.map(([x, l, n]) => { const g = 1.2, floor = ['var(--deck)', 'var(--deck-too)', 'var(--deck)'][n % 3], a = x + g, b = x + l - g, m = rail + (back - rail) * 0.42
+    return flat(a, 0, b, 1.6, 'var(--her-edge)') + flat(a, 1.6, b, rail, n % 3 === 1 ? 'var(--hers-side)' : 'var(--her)') + flat(a, rail + 1.5, b, back, floor)
+      + (n % 4 === 0 ? flat(a, m, b, m + 1.6, 'var(--her-dark)') : '') // two plates, one behind the other
+      + (n % 4 === 2 ? flat(a + l * 0.16, rail + 5 * k, a + l * 0.44, back - 8 * k, 'var(--her-dark)') + flat(a + l * 0.16, back - 8 * k, a + l * 0.44, back - 8 * k + 1.4, 'var(--her-edge)') + [0.2, 0.26, 0.32, 0.38].map((u) => flat(a + l * u, rail + 8 * k, a + l * u + 5 * k, back - 11 * k, 'var(--deck-too)')).join('') : '') }).join('') // a grating
   const face = seams.map(([x, l, n]) => { const c = 5 * k, cut = n % 3 === 1; return poly([[x + 1, 5 * k], [x + l - 1, 5 * k], [x + l - 1, lip], [x + 1, lip]], cut ? 'var(--face-too)' : 'var(--face)') + poly([[x + 1, 0], [x + l - 1, 0], [x + l - 1, 5 * k - 1], [x + 1, 5 * k - 1]], cut ? 'var(--hers-too)' : 'var(--her)') + poly([[x + 1, 5 * k - 1], [x + l - 1, 5 * k - 1], [x + l - 1, 5 * k], [x + 1, 5 * k]], 'var(--her-edge)')
-    + (n % 4 === 2 ? poly([[x + 24 * k, 10 * k], [x + l * 0.55, 10 * k], [x + l * 0.55 + c, 10 * k + c], [x + l * 0.55 + c, lip], [x + 24 * k, lip]], 'var(--her-dark)') : '') }).join('')
+    + (n % 2 ? '' : Array.from({ length: Math.floor((l - 40 * k) / (22 * k)) }, (_, i) => poly([[x + (20 + i * 22) * k, 11 * k], [x + (34 + i * 22) * k, 11 * k], [x + (34 + i * 22) * k, 14.5 * k], [x + (20 + i * 22) * k, 14.5 * k]], 'var(--hers-mark)')).join('')) }).join('')
   const svg = (h, in1) => `<svg width="${w}" height="${h.toFixed(1)}" viewBox="0 0 ${w} ${h.toFixed(1)}" aria-hidden="true"><path d="M0 0H${w}V${h}H0Z" fill="var(--her-dark)"/>${in1}</svg>`
   return { back: svg(back, top), edge: svg(lip, face) }
 }

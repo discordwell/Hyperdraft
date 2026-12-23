@@ -50,3 +50,6 @@ test('two orders that go together go in either order, and an order that stands t
   }
   }
 })
+
+// "On Fire: 3 to the first foe that passes" was read as "is my ship burning?", at both sizes. The lead's words: "When you fire: 3 to the first foe that passes." (2026-12-23, letter 38)
+test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
