@@ -384,7 +384,7 @@ Most share Spire's pattern: the same upside, a different drawback, so the drawba
 | Gin Mill | Boss | Drinking | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 5. | Sample, changed twice: at 3 the drawback cost a non-drinking deck nothing under the old spend penalty, and at 4 it cost two light turns under the third design. At 5, turn 1 reads 40% miss and 20% dead symbols, turn 2 20% and 20% and turn 3 20% and 0%, unless Black Coffee or Breath Mints clears it, so every deck pays and the drinker most. "Now I want long fights, and cheap punches to spend on turn 1." |
 | Desk Sergeant's Ledger | Boss | Case | Your spend limit is 1 higher. Draw 1 fewer card each turn. | Sample. "Now I want cheap draw and two-symbol cards, and I play fewer cards." |
 | Smoked Glasses | Boss | Neutral | Gain 1 more energy each turn. You cannot see enemy intents. **(V34f)** | "Now I want Block and Bluffs over precise kills, because I guess." |
-| Desk Drawer | Boss | Fixer | Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn. **(V31)** | "Now I want to hold my best cards for the turn the case needs them." |
+| Desk Drawer | Boss | Fixer | Your hand is not discarded at the end of your turn. **(V31)** | "Now I want to hold my best cards for the turn the case needs them." |
 | Retainer | Boss | Run | Gain 1 more energy each turn. Card rewards offer 1 fewer card. **(V32)** | "Now I take the deck I have and win with it." |
 | Late Hours | Boss | Run | Gain 1 more energy each turn. You may take 1 fewer off-duty action in each act. **(V32)** | "Now I follow every lead and Rest less." |
 | Violin Case | Boss | Neutral | Gain 1 more energy each turn. Your spend limit is 1 lower. | "Now I'm a fighter, and I take Defeat cases and the Floor." |
@@ -592,7 +592,7 @@ Each pairing is two cards whose texts never mention each other; they combine thr
 - **Iron Liver + Rosa's Tab** covers both marks, each at a price: every miss costs an energy and every dead card is one wild. Two uncommons; watched for a drinking deck that never drops below 5.
 - **Bootlegger's Truck** pays 5 to every enemy for each Attack that misses, so it is strongest against swarms and in long fights at a high Drunk; against one enemy it costs more than it pays. If Tier 1 shows Truck decks at 7 or more on most turns of single-enemy fights, it pays 3.
 - **Hair of the Dog + Rosa's Tab** pull against each other: Hair gives dead symbols back, Rosa's Tab wants them dead. Neither switches the other off; the player picks the order each turn.
-- **Desk Drawer and drinking:** a card kept to the next turn is clear then (rule 171), so under Desk Drawer a mark delays a card a turn instead of losing it. The brakes are its 1 fewer card a turn, the 10-card hand (rule 18) and 3 energy.
+- **Desk Drawer and drinking:** a card kept to the next turn is clear then (rule 171), so under Desk Drawer a mark delays a card a turn instead of losing it. The brakes are the Junk it keeps, the 10-card hand (rule 18) and 3 energy.
 - **Gin Mill + Breath Mints:** a dry turn 1 takes Drunk from 4 to 3, so turn 2 reads 3 and turn 3 reads 1, but turn 1 still reads the full 5, so Gin Mill keeps its drawback.
 - **Gin Mill + Bootlegger's Truck:** turn 1 marks 2 Attack cards in 5 to miss, so the Truck often fires on turn 1.
 
