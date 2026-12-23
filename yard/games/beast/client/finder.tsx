@@ -86,17 +86,10 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
   return (
     <span {...tip} {...(props.waits === true ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${props.gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 5px 0 8px", borderRadius: 8, background: PALETTE.ink, color: PALETTE.lemon, border: `2px solid ${PALETTE.paper}`, zIndex: "var(--z-live)" }}>
       <Glyph name="prize" size={24} />
-      <span style={{ position: "relative", display: "inline-flex", gap: 1, borderRadius: 3, overflow: "hidden" }}>
-        {Array.from({ length: drums }, (_, i) => (
-          <span key={i} aria-hidden="true" style={{ width: w, height: rect.h - 12, background: `linear-gradient(${PALETTE.steel}, ${PALETTE.paper} 28%, ${PALETTE.paper} 72%, ${PALETTE.steel})` }} />
-        ))}
-        {/* One number, as it is written elsewhere: each digit on its drum. */}
-        <span data-value-of={VALUE.prize} style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "flex-end", gap: 1, color: PALETTE.ink, fontSize: Math.min(24, w * 1.12), lineHeight: `${rect.h - 12}px`, fontWeight: 700, letterSpacing: 0 }}>
-          {[...digits].map((d, i) => (
-            <span key={i} style={{ width: w, textAlign: "center" }}>
-              {d}
-            </span>
-          ))}
+      <span style={{ position: "relative", width: drums * w, height: rect.h - 12, borderRadius: 3, background: `linear-gradient(${PALETTE.steel}, ${PALETTE.paper} 28%, ${PALETTE.paper} 72%, ${PALETTE.steel})` }}>
+        {/* One number, its digits close together: with a line between them "20" was read as a 2 and a 0 (a first look, 2026-12-23). */}
+        <span data-value-of={VALUE.prize} style={{ position: "absolute", inset: 0, textAlign: "center", color: PALETTE.ink, fontSize: Math.min(24, w * 1.15), lineHeight: `${rect.h - 12}px`, fontWeight: 700, letterSpacing: "0.04em" }}>
+          {digits}
         </span>
       </span>
     </span>
@@ -172,6 +165,8 @@ export function Finder(props: {
   return (
     <div data-region="run-bar" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <Angles w={size.w} h={size.h} />
+      {/* How rare a card is waits until it is pointed at: white tags beside grey ones were read as cards that can be played and cards that cannot (a first look, 2026-12-23). */}
+      <style>{"[data-hangs] [data-rarity-mark] { visibility: hidden; }"}</style>
       <div className="display" style={{ position: "absolute", left: 24, top: 18, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-lg)", lineHeight: "30px", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <Rec on={props.live} />
         <span>
@@ -283,15 +278,18 @@ export function Rail(props: { readonly w: number; readonly h: number; readonly c
   );
 }
 
-/** The peg a snapshot hangs by, as on a line: over the rail and on the snapshot's edge, `bite` of it over the card. */
-export function Peg(props: { readonly w: number; readonly drop: number; readonly bite: number; readonly wide?: number }) {
+/**
+ * The peg a snapshot hangs by, as on a line: over the rail and on the snapshot's edge, `bite` of it over the card. In his
+ * pink where the card can be played, in bare steel where it cannot.
+ */
+export function Peg(props: { readonly plays: boolean; readonly w: number; readonly drop: number; readonly bite: number; readonly wide?: number }) {
   const h = props.drop + props.bite;
   const wide = props.wide ?? 15;
   return (
     <svg aria-hidden="true" width={wide} height={h} viewBox={`0 0 ${wide} ${h}`} style={{ position: "absolute", left: props.w / 2 - wide / 2, top: -props.drop, pointerEvents: "none", overflow: "visible" }}>
-      <rect x="1" y="1" width={wide - 2} height={h - 2} rx="3" style={{ fill: PALETTE.cream, stroke: PALETTE.ink }} strokeWidth="2" />
+      <rect x="1" y="1" width={wide - 2} height={h - 2} rx="3" style={{ fill: props.plays ? PALETTE.chalk : PALETTE.steelDark, stroke: PALETTE.ink }} strokeWidth="2" />
       <path d={`M${wide / 2} 3V${h - 3}`} style={{ stroke: PALETTE.ink }} strokeWidth="1.5" />
-      <path d={`M1 ${h * 0.42}H${wide - 1}`} style={{ stroke: PALETTE.steelDark }} strokeWidth="3.5" />
+      <path d={`M1 ${h * 0.42}H${wide - 1}`} style={{ stroke: props.plays ? PALETTE.paper : PALETTE.steel }} strokeWidth="3" />
     </svg>
   );
 }

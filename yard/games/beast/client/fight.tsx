@@ -2728,8 +2728,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   send({ kind: "local", msg: does === "drop" ? { t: "drop" } : { t: "aim", card: h.uid } });
                 }}
               >
-                {LOOK !== null && !r.spine && up === 0 && aim !== h.uid && <Peg w={r.w} drop={HANG.drop + 5} bite={7} />}
-                <div style={{ ...standsUp(up, astray && aim === h.uid), ...(LOOK === null ? {} : hangs(h.uid, r, up, aim === h.uid || peek === h.uid)) }}>
+                {LOOK !== null && !r.spine && up === 0 && aim !== h.uid && <Peg plays={!dead} w={r.w} drop={HANG.drop + 5} bite={7} />}
+                <div {...(LOOK !== null && up === 0 && peek !== h.uid ? { "data-hangs": "" } : {})} style={{ ...standsUp(up, astray && aim === h.uid), ...(LOOK === null ? {} : hangs(h.uid, r, up, aim === h.uid || peek === h.uid)) }}>
                   {rot !== undefined && <Rot uid={h.uid} so={rot} w={r.spine ? r.inSight : r.w} h={r.h} turn={i} />}
                   <RaisedFace card={h} uid={h.uid} o={o} w={r.w} h={r.h} side="above">
                     {control}

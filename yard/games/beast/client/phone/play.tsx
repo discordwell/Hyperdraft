@@ -883,9 +883,10 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
         })}
         {LOOK !== null && order.map(([uid], i) => {
           const r = tabs.slots[i]!;
-          return uid === null || dragged === uid || !hand.some((h) => h.uid === uid) ? null : (
+          const h = hand.find((x) => x.uid === uid);
+          return h === undefined || dragged === uid ? null : (
             <span key={`peg-${uid}`} style={{ position: "absolute", left: r.x, top: 0, zIndex: 2 }}>
-              <Peg w={r.w} drop={11} bite={5} wide={10} />
+              <Peg plays={h.playable} w={r.w} drop={11} bite={5} wide={10} />
             </span>
           );
         })}
