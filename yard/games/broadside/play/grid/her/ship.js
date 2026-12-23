@@ -62,18 +62,20 @@ const whole = (hurt) => clamp(Math.ceil(LIGHTS * (1 - hurt) - 1e-6), 0, LIGHTS)
 function burn(p, n) { p.at0.lights = n; while (p.dark.length > LIGHTS - n) p.dark.pop(); for (const i of [5, 11, 0, 6, 4, 10, 1, 7, 3, 9, 2, 8]) if (p.dark.length < LIGHTS - n && !p.dark.includes(i)) p.dark.push(i) }
 const nearest = (p, x, z) => DISTRICTS.map((l, i) => [Math.hypot(l.x - x, l.z - z), i]).filter(([, i]) => !p.dark.includes(i)).sort((a, b) => a[0] - b[0])[0]?.[1]
 const MET = {} // where the last blow fell on her and on him: a wreck that is put there at once lies as it was seen to break
+/** Where a blow goes in, as it is to be seen: the middle of the bay it came to, or the place on her side. { pos: [x, z], h } */
+export function hole(p, at, bay = -1) { const b = p.bays[bay], [x, z] = b ? [b.x, b.s * 46] : own(p, at); p.updateMatrixWorld(true); const w = p.sway.localToWorld(V(b ? x : Math.abs(x) > 130 ? Math.sign(x) * 188 /* at her end, off the word on her last bay */ : x, p.build.deck + 4, clamp(z, -50, 50))); return { pos: [w.x, w.z], h: w.y } }
 /** Something lands on her. It is told beside whatever she is doing, for she may be going or turning. over: it is what she runs over, and she does not notice. held: what lies in the bay has taken it.
- *  bay: which bay it came to, -1 for her bow and her stern. armor: she threw all of it off. lost: what lay in that bay is gone. open: nothing goes in or out there until it is mended; it stays black and open.
+ *  bay: which bay it came to, -1 for her bow and her stern. armor: she threw all of it off. lost: what lay in that bay is gone. holds: she stands with her last mark whatever strikes her. open: nothing goes in or out there until it is mended; it stays black and open.
  *  by: what struck, a kind or a card. Gives where it was, which districts it burns out one after another, and `burst`, the bay that goes up, for ../pieces/hurt.js. */
-export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, held = false, bay = -1, armor = false, lost = false, open = false, by = 'gun' } = {}) {
+export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, held = false, bay = -1, armor = false, lost = false, open = false, holds = false, by = 'gun' } = {}) {
   let [x, z] = own(p, at), burst = null; const gone = [], b = p.bays[bay]; if (b && armor) { b.held = clock; x = b.x; z = b.s * 62 }
   if (b && !armor && !over) { burst = { what: b.gun ? 'gun' : /(torpedo|mine|out|home)$/.exec(b.has)?.[0] ?? null, lost, x: b.x, s: b.s }; if (lost) { leaves(p, b.i); b.torn = b.gun > 0; b.gun = 0 } if (open) { b.dead = b.soot = 1; b.shut = b.lid = 0 } b.hot = 1; x = b.x; z = b.s * 46; p.slideV -= b.s * 14 }
- if (harm) { p.at0.hurt += part; p.met = MET[p.side] = { x, z } }
+  if (harm) { p.at0.hurt += part; p.met = MET[p.side] = { x, z }; if (p.at0.hurt > 1 - 1e-6 && p.stall == null && !holds) { p.stall = clock; p.falls = Math.sign(z) || 1; voice.stalls?.(aside(p, x, z)) } }
   for (let n = Math.min(p.at0.lights - whole(p.at0.hurt), p.at0.hurt > 1 - 1e-6 ? 2 : LIGHTS) /* the rest goes when all of it does: dies */; n > 0; n--) { const k = nearest(p, x, z); if (k == null) break; p.dark.push(k); gone.push(k); p.at0.lights-- }
   const n = gone.length, s = Math.sign(z), from = aside(p, x, z), w = what(over ? 'crush' : String(by)).replace(/^torpedo/, burst ? 'torpedo into' : 'torpedo')
   if (p.kind !== 'her') voice.his(from, burst ? 'held' : harm ? 'in' : 'stopped', w, !!burst && lost); else { if (harm) voice.out(from, Math.max(1, n), FIRST, STEP, w, p.at0.hurt > 0.75); if (burst || held) voice.held(from, harm ? null : w, lost); else if (!harm) voice.knock(from, w) }
   if (!over) p.heelV -= s * 0.013 * (n || 0.5) // all of her gives way to it, slowly
-  p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : burst ? Math.max(0.9, Math.sqrt(n)) : harm ? Math.sqrt(n || 0.5) : 0.4, held }); return { x, z, y: p.build.deck + 4, out: gone.map((i) => DISTRICTS[i]), burst, armor }
+  p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : burst ? Math.max(0.9, Math.sqrt(n)) : harm ? Math.sqrt(n || 0.5) : 0.4, held, roll: over ? 0 : harm ? Math.min(2.2, Math.sqrt(part * LIGHTS)) : 0.12, end: !b && Math.abs(x) > 140 && Math.abs(z) < 30 }); return { x, z, y: p.build.deck + 4, out: gone.map((i) => DISTRICTS[i]), burst, armor }
 }
 /** Where something that comes to a bay goes in: the bay is wide, and it takes the side of it that is nearer to where it comes from. at: the space it was told to strike. Without a bay it is that space */
 export const mouth = (p, at, bay = -1, wide = 24) => { const b = p.bays[bay]; if (!b) return at; const [x] = own(p, at), u = (b.x + clamp(x - b.x, -wide, wide)) * p.u, v = b.s * 50 * p.u, a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a); return [p.position.x + u * c - v * n, p.position.z + u * n + v * c] }
@@ -82,7 +84,7 @@ export const stands = (p) => { p.blows = []; p.fired = []; for (const q of p.sla
 /** This was the last of it: wreck.js. Whoever shows it waits DIES seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds */
 export function dies(p) {
   const at = p.met ?? { x: -14, z: 24 }, [gx, gz, when] = p.went ?? [0, 0, -99], k = clock - when < 9 ? 0.5 : 0, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), order = DISTRICTS.map((d, i) => i).sort((a, b) => Math.abs(DISTRICTS[a].x - at.x) - Math.abs(DISTRICTS[b].x - at.x) || a - b)
-  mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : 'won'](aside(p, at.x, at.z), RUNS, BREAKS)
+  p.stall ??= clock; p.falls ??= Math.sign(at.z) || 1; mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : 'won'](aside(p, at.x, at.z), RUNS, BREAKS)
   return { ...at, y: p.build.deck + 4, out: order.map((i) => DISTRICTS[i]), step: RUNS, breaks: { x: p.end.list, at: BREAKS } }
 }
 export { DIES }
@@ -228,11 +230,17 @@ function shadows() { const { sun } = space, q = sun.position, t = sun.target.pos
 function step(p) { const a = p.act; if (!a) { for (const b of p.bays) b.draw = 0; return put(p) } a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   step(p); sway(p, late(p, dt), dt)
-  p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true);
+  let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
-  plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm) : 0; if (p.kind === 'her') voice.is(p.runs, Math.min(1, Math.abs(p.spin)), p.at0.hurt)
+  plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
 }
+/** What a blow does to all of her: she gives way to it, 2 degrees for two of her marks, and comes back once, heavily. t: seconds since. 1 at its most, a quarter of a second in. (The Mac's list, 2026-12-23: "she rolls 2° and back") */
+const ROLL = 0.035, gives = (t) => 2.2 * Math.exp(-2.6 * t) * Math.sin(4.2 * t)
+/** Her last mark is gone: her engines catch twice and are out, and nothing on her drives her any more. 1: they run */
+const runs = (p) => { if (p.stall != null && p.at0.hurt < 1 - 1e-6) p.stall = p.falls = null; if (p.stall == null) return 1; const t = clock - p.stall; return t < 0.08 ? 1 : t < 0.18 ? 0.1 : t < 0.32 ? 0.85 : t < 0.42 ? 0.05 : t < 0.52 ? 0.45 : 0 }
+/** So she goes on by herself, slower and slower, and leans over the side she was struck on. What breaks then breaks where she has come to */
+const drift = (p) => { runs(p); if (p.stall == null || calm) return; const u = clock - p.stall, far = 1 - Math.exp(-u / 2.6), s = p.falls; p.sway.position.x += 34 * far; p.sway.position.z -= s * 8 * far; p.sway.rotation.x -= s * 0.07 * (1 - Math.exp(-u / 1.6)) * (1 - Math.exp(-u / 0.3)); p.sway.rotation.y += s * 0.035 * far }
 const M = new T.Matrix4(), ONE = V(1, 1, 1), AT = V(), PORT = new T.Quaternion().setFromAxisAngle(UP, Math.PI), AHEAD = new T.Quaternion()
 /** The lids, the gates and the guns. A gun comes when the way is open, and a lid closes when the gun is in. What has fired is thrown back and stands in its bay, run in, until it is loaded: then it goes out again */
 function doors(p, dt) {
@@ -268,7 +276,7 @@ function shine(p) {
 /** The engines. Those behind burn while it goes ahead, those on its flanks while it comes round: at the bow on the one side, at the stern on the other */
 function burns(p, dt) {
   const { x, z } = p.position, a = -p.rotation.y, was = p.was ?? { x, z }, ahead = dt > 0 ? ((x - was.x) * Math.cos(a) + (z - was.z) * Math.sin(a)) / dt / p.u : 0; p.was = { x, z }
-  p.runs += ((p.at0.burn ?? clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26)) - p.runs) * (1 - Math.exp(-dt * 4)); const rests = calm || p.end ? 0 : 1 - clamp(p.runs * 6), run = p.runs, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
+  p.runs += ((p.at0.burn ?? clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26)) - p.runs) * (1 - Math.exp(-dt * 4)); const still = runs(p), rests = calm || p.end ? 0 : (1 - clamp(p.runs * 6)) * still, run = p.runs * still, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
   /** two long points, one in the other: pale, and what is hottest in it */
   const flame = (from, to, r, k) => { light.streak(to, from, r * 1.5, warm, 1, 0.02); light.streak(from.clone().lerp(to, 0.55), from, r * 0.95, hot, 1, 0.05) }
   if (run > 0.02) [...p.build.engines, ...p.more.engines].forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })

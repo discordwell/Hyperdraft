@@ -43,6 +43,7 @@ export function acts(events, bodies) {
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }
   }
   for (let i = 0; i < out.length; i++) { const a = out[i], j = a.do === 'work' ? out.findIndex((b, k) => k > i && b.do === 'work' && b.id === a.to && a.does.some((d) => d.t === 'gone' && d.id === b.id)) : -1; if (j > 0) a.same = out.splice(j, 1)[0] } // both shoot at once by the rules, so whoever is lost has shot in the same moment, and not after it
+  for (const e of events) if (e.t === 'holds') for (const a of out) { if (a.do === 'ram') a.holds = e.id; for (const d of a.does) if (d.t === 'hit' && d.to === e.id) d.holds = true } // both fell, and this one stands with its last mark: nothing puts its engines out
   for (const a of out) if (a.do === 'side') for (const d of a.does) { const { bay } = a.lines[d.i - 1] ?? {}; while (bay != null && a.lines[d.i]?.bay === bay) d.i++ } // the lines of one bay are one blow, and what it hits is hit when all of it is there
   for (const a of out.flatMap((b) => (b.same ? [b, b.same] : b))) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.i / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' ? 1 : 0.6; delete d.i } }
   return out

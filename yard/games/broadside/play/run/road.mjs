@@ -321,3 +321,13 @@ export function fresh(was, is) {
   const out = []; for (let i = 0, j = 0; i < a.length || j < b.length;) { if (i < a.length && j < b.length && a[i] === b[j]) { out.push([b[j++], 0]); i++ } else if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) out.push([a[i++], -1]); else out.push([b[j++], 1]) }
   return out
 }
+/** The same in pieces to be read: [as it was] where nothing has changed, [old, new] where something has. What lies no more than two words apart is one change. */
+export function pairs(was, is) {
+  const out = []; let same = []
+  for (const [w, how] of fresh(was, is)) {
+    if (!how) { same.push(w); continue }
+    if (out.at(-1)?.length === 2 && same.length <= 2) for (const q of out.at(-1)) q.push(...same); else { if (same.length) out.push([same]); out.push([[], []]) }
+    same = []; out.at(-1)[how > 0 ? 1 : 0].push(w)
+  }
+  if (same.length) out.push([same]); return out.map((q) => q.map((ws) => ws.join(' ')))
+}

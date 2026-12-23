@@ -16,7 +16,7 @@ const S = {
   crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x),
   // the page. part: it sits on her hull now; mark: one of her hull is whole again
   // counts: what strikes one ship in a turn adds up; k: the how manyth step of it, each a tone higher
-  counts: (x, k) => voice.counts?.(k),
+  counts: (x, k) => voice.counts(k, x),
   // clank: a piece of steel comes to the others; k: how much of it is there by now
   clank: (x, k) => voice.clank(k), part: () => voice.home(0), steel: (x, k) => voice.steel(k), mark: () => voice.mends(1),
   laid: () => voice.laid(), taken: () => voice.taken(), turn: () => voice.turn(), dead: () => voice.dead(), lifted: () => voice.lifted(), pressed: () => voice.pressed(), card: () => voice.drawn(), sink: () => voice.spent(),

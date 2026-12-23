@@ -33,7 +33,7 @@ In hand since 23 December, 09:55: seventeen moments, taken from film of the host
 
 1. (up, 10:36) The last small foe breaks.
 2. (up, 10:15) What is drawn answers, what is lit takes.
-3. **She sings** (sound): music of her own steel, another one for the map, a fight, a captain, The Carrier, the Foundry; fades of 1500 ms.
+3. (up, 11:20) She sings.
 4. (up, 10:36) Loud enough.
 5. (up, 10:36) The Carrier comes, and every captain.
 6. (up, 10:56) A kill is felt.
@@ -43,11 +43,11 @@ In hand since 23 December, 09:55: seventeen moments, taken from film of the host
 10. (up, 10:36) Your ship on the title.
 11. **The map lives** (run): rocks turn, engines breathe, signals pulse; her engines swell on the way and she arrives with a low knock.
 12. (up, 10:44) The first hand is dealt.
-13. **She is hit, she dies** (look): the number stands at the hole, she rolls two degrees and back; with the last mark her engines go out and she drifts.
+13. (up, 11:38) **She is hit, she dies** (look): the number stands at the hole, she rolls two degrees and back; with the last mark her engines go out and she drifts.
 14. **Places one sees** (run): what an event tells of is drawn there; the Foundry's parts hang in a frame.
-15. **Refit is done to the card** (run): the old words above the new; the old are struck out, the new stamped in.
+15. (up, 11:20) Refit is done to the card.
 16. (up, 10:44) Words and rubble.
-17. **Boxes of her plate** (folder): corners cut like her bow, a lit upper edge, one seam.
+17. (up, 11:20) Boxes of her plate.
 
 And in the match itself: **bow to bow** (done: a tube in both bows, a Torpedo leaves straight ahead); **she holds him** (rules: a Grapple on a great ship keeps him from swinging away); **every one of the five ways wins some Hard runs** (rules, players: small ships and flights do, torpedoes, guns and the ram do not yet).
 

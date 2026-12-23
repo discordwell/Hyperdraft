@@ -20,6 +20,8 @@ export const has = (kind) => !!hullOf(kind)
 export const FLY = 0.55, NEXT = 0.34
 /** how long one takes to look at what it stands beside, and how long its shot is on the way there */
 export const AIM = 0.16, NEAR = 0.15, PASS = 0.46
+/** one of theirs that is about to shoot at her draws back for so long. (The Mac's list, 2026-12-23: "The Gunship draws back 200 ms") */
+export const DRAWS = 0.2
 
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
 const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
@@ -62,12 +64,12 @@ const DO = {
   turn(p, { turn = p.at0.turn } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 0.35 + 0.2 * Math.abs(d); sound('tick', p); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1; put(p, { turn: a + d * quick(q), roll: 0.4 * Math.sign(d) * bump(q), run: 0.3 * bump(q) }) } } },
   /** at: where it ends; on: every place it lands on; deep: on a small ship and not on a great one; near: it stands beside what it shoots at, so it looks at it first, and the shot is there AIM and NEAR later */
   fire(p, { at: end, on = [end], deep = false, near = false, again = false } = {}) {
-    if (again) p.out = null; const a = { ...p.at0 }, on1 = (t) => (again ? 1 : smooth(0, AIM, t)), // again: it looks there already
-      k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p); if (p.turret) p.aim = Math.atan2(dz, dx)
+    const winds = !near && p.side === 'them' && !calm ? DRAWS : 0; if (again) p.out = null; const a = { ...p.at0 }, on1 = (t) => (again ? 1 : smooth(0, AIM, t)), // again: it looks there already
+      k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p, winds); if (p.turret) p.aim = Math.atan2(dz, dx)
     const c = Math.cos(turns), n = Math.sin(turns), aimed = ([x, y, z]) => [x * c - z * n, y, x * n + z * c]
-    on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + (near && !again ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
-    const kick = (t) => bump((near && !again ? t - AIM : t) / 0.5)
-    return { len: near ? 0.95 : 0.7, end: {}, f: (t) => put(p, { turn: a.turn + turns * on1(t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * kick(t) }) }
+    on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + winds + (near && !again ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
+    const kick = (t) => (winds ? (t < winds ? 3.2 * quick(t / winds) : lerp(3.2, -1.6, quick((t - winds) / 0.09)) * (1 - smooth(0.12, 0.5, t - winds))) : bump((near && !again ? t - AIM : t) / 0.5))
+    return { len: near ? 0.95 : 0.7 + winds, end: {}, f: (t) => put(p, { turn: a.turn + turns * on1(t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * Math.max(0, kick(t)) }) }
   },
   /** The mass takes a torpedo that comes by: it has stayed a little short of its place (`comes`), and now the last of its way and the quarter it turns are one curve, the engine full on, and what it leaves behind it shows it for as long as three breaths */
   comes(p, { to } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, d = Math.hypot(dx, dz) || 1, r = Math.min(BENDS, d), T1 = 0.24 + 0.1 * d / S; p.last = LAST * 3.4; return { pass: true, len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const q = clamp(t / T1), e = q * (1.6 - 0.6 * q) * (1 - r / d), left = 1 - e; p.at0.x = to[0]; p.at0.z = to[1]; p.out = [-dx * left, -dz * left, 0]; p.waits = true; put(p, { run: 1 }) } } },
