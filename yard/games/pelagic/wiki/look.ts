@@ -24,5 +24,6 @@ export const LOOK: WikiLook = {
   name: { svg: drawnName(), shape: NAME_BOX.w / NAME_BOX.h },
   front: "maren",
   faces: { display: FACE, text: FACE, label: FACE },
-  sheet: `${face("pelagic-plate", "100 640")}\n${face("pelagic-heavy", "650 900")}`,
+  // The words of a card and the line under its picture end on no word alone, as in the game (client/skin.tsx).
+  sheet: `${face("pelagic-plate", "100 640")}\n${face("pelagic-heavy", "650 900")}\n.cf-text, .cf-type { text-wrap: balance; }`,
 };

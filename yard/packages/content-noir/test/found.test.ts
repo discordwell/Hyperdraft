@@ -16,5 +16,11 @@ it("answers only steps its case has, each in seven words and 56 letters at the m
 });
 
 it("leaves at most four lines on a case's receipt", () => {
-  expect(Object.entries(found).filter(([, steps]) => Object.keys(steps).length > 4)).toEqual([]);
+  // Of a beat that any one of its steps closes, one run answers one.
+  const lines = (id: string, steps: object): number => {
+    const beats = content.cases[id as CaseId]?.beats ?? [];
+    const either = beats.filter((b) => b.any === true).map((b) => b.steps.filter((s) => s.key in steps).length);
+    return Object.keys(steps).length - either.reduce((n, k) => n + Math.max(0, k - 1), 0);
+  };
+  expect(Object.entries(found).filter(([id, steps]) => lines(id, steps) > 4)).toEqual([]);
 });

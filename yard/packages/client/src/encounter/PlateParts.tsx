@@ -102,8 +102,19 @@ function useCount(n: number): number {
   return shown;
 }
 
-/** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
-export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel }) {
+type Block = { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel };
+
+/** How a shield that is used up goes: it is struck and counted down, then drops off the bar, ms at Normal. */
+const DROPS = { from: 120, ms: 280 };
+
+/** Block's shield with its number on it, at the bar's left (ui-v2 D6), while there is any and as the last of it goes. `attr` is its read-back attribute. */
+export function BlockShield(props: Block) {
+  const [had, setHad] = useState({ n: props.n, drops: false });
+  if (had.n !== props.n) setHad({ n: props.n, drops: props.n === 0 && paced(1) > 0 });
+  return props.n > 0 || had.drops ? <Shield {...props} gone={() => setHad({ n: 0, drops: false })} /> : null;
+}
+
+function Shield(props: Block & { readonly gone: () => void }) {
   const room = props.m.enc.mech?.["case"] as { readonly now?: { readonly blockStays?: boolean } } | null | undefined;
   const tip = useTip(room?.now?.blockStays === true ? { title: `Block ${props.n}`, line: `Stops the next ${props.n} damage. In here it stays until something hits it.` } : blockTip(props.n), { reduced: props.reduced });
   // On a phone the shield is pressed as a tap's size (it is positioned already; verify r1: 22 by 24).
@@ -113,12 +124,19 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
   const was = useRef(0);
   const shown = useCount(props.n);
   useLayoutEffect(() => {
+    if (props.n === 0) {
+      const still = { translate: "0px 0px", rotate: "0deg", opacity: 1 };
+      const falls = el.current?.animate?.([{ ...still, scale: "1.25" }, { ...still, scale: "1", offset: DROPS.from / DROPS.ms, easing: "ease-in" }, { translate: "0px 34px", rotate: "24deg", scale: "0.9", opacity: 0 }], { duration: paced(DROPS.ms), fill: "forwards" });
+      if (falls === undefined) return props.gone();
+      falls.onfinish = props.gone;
+      return () => falls.cancel();
+    }
     const [from, ms] = props.n > was.current ? [1.8, STAMP] : [1.25, 160];
     if (props.n !== was.current && paced(ms) > 0) el.current?.animate?.([{ scale: String(from) }, { scale: "1" }], { duration: paced(ms), easing: props.n > was.current ? "cubic-bezier(0.5, 0, 1, 0.7)" : "ease-out" });
     was.current = props.n;
   }, [props.n]);
   return (
-    <span ref={el} {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
+    <span ref={el} {...tip} {...(props.n > 0 ? { [props.attr]: props.n, role: "img", "aria-label": `Block ${props.n}` } : { "aria-hidden": true })} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
       <Sym name="shield" size={28 * props.u} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <span className="display" style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip-self)", paddingBottom: 2 }}>
         {shown}

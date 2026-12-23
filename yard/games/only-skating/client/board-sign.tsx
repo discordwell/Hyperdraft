@@ -2,7 +2,7 @@
 // (crowd.tsx): Hold It, that this line has to be ridden on first, and what a ride makes of it; No., his sign with the kind
 // that counts for nothing here, and the one he will say it to next; Encore, what the next landing counts; All the Skin, what
 // a trick costs; The Same Ten, what one is worth more by for being done; One-Trick Pony, whether the turn's one is still to come. And a landing
-// Hold It does not take yet, at a foe's feet. Every word and number is the line's view of the board.
+// Hold It does not take yet, where a foe's landing stands. Every word and number is the line's view of the board.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";

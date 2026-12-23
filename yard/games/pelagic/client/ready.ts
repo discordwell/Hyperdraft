@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
-import type { PgObs } from "./shape.tsx";
+import type { CardFaceView, PgObs } from "./shape.tsx";
 
 /** Every picture a living drawing (skin/alive.ts) is made of, by its address. */
 export const picturesIn = (html: string): readonly string[] => [...html.matchAll(/<img [^>]*?src="([^"]+)"/g)].map((m) => m[1]!);
@@ -85,17 +85,16 @@ export function inTurn(things: readonly Thing[], rest: readonly Thing[] = []): (
  * her cards; and then those of every other card, for wherever one is offered. `toFoot`: the way to the act's boss is open.
  * Gives the cards that are to be laid out unseen by now (rehearsed.tsx).
  */
-export function useHuntReady(o: PgObs | null, toFoot: boolean): PgObs["run"]["deck"] {
+export function useHuntReady(o: PgObs | null, toFoot: boolean): readonly CardFaceView[] {
   const { it } = useLater(DEEP);
-  const [laid, lay] = useState<PgObs["run"]["deck"]>([]);
+  const [laid, lay] = useState<readonly CardFaceView[]>([]);
   const water = it === null || o === null ? null : it.nextWater(o, toFoot);
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
   useEffect(() => {
     if (it === null || o === null || water === null) return;
-    const fresh = it.unseen(o.run.deck);
-    const drawn = it.drawnOnce(fresh);
-    const away: Thing = () => (drawn() ? lay([]) : false);
-    const end = inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...fresh.map((c) => () => lay((now) => [...now, c])), away], it.cardWindowsLeft());
+    const { each, away } = it.laysOut(o.run.deck, lay);
+    // The cards first, for each takes a moment and the 3D's things take many: whoever goes on soon has them at least.
+    const end = inTurn([...it.cardWindowsLeft(cards.split(" ")), ...each, ...it.huntReady(water), away], it.cardWindowsLeft());
     return () => (end(), lay([]));
   }, [it, water, cards]);
   return laid;

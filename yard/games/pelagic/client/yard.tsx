@@ -16,6 +16,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
+import { called } from "./gathered.tsx";
 import { DRAWINGS } from "./later.tsx";
 import { useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
@@ -257,7 +258,7 @@ function Stones(props: { readonly all: readonly Kind[]; readonly zone: string; r
                 onClickCapture={(e) => { if (finger.current) { e.stopPropagation(); show(uid); } finger.current = false; }}
               >
                 <ActionButton actionKey={x.k} tip={null}>
-                  <Slab face={x.up === null ? faceOf(x.was, uid) : besideThe(x.up, x.was)} name={DECK_WORDS.kind(x.was.name, x.n)} act={act} w={lay.every} seed={i} small={phone} />
+                  <Slab face={x.up === null ? faceOf(x.was, uid) : besideThe(x.up, x.was)} name={DECK_WORDS.kind(called(x.was), x.n)} act={act} w={lay.every} seed={i} small={phone} />
                 </ActionButton>
               </span>
             );

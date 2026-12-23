@@ -228,7 +228,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("twice", "A follower that strikes twice, or once more, strikes again on whatever blocks it. When that has sunk, the rest reaches the hunter."),
     rule("strikes-now", "A follower told to strike now strikes at once, in the middle of your turn. New or tapped, it can, and it is not tapped by it. A kin may block it."),
     rule("shoal", "A striker with Shoal has +1 power for each other follower that strikes this turn."),
-    rule("through", `A strike with Through goes on past a guard or a blocker with what that one's toughness did not take, less ${first} at the first${further.map((n, i) => `, less ${n} more at the ${nth(i + 2)}`).join("")}. A strike without it stops at the first.`),
+    rule("through", `A strike with Through goes on past a guard or a blocker. It loses that one's toughness and ${first} more${further.map((n, i) => `, at the ${nth(i + 2)} ${n} more`).join("")}. A strike without it stops at the first.`),
     rule("guard", "A guard stands before one strike and takes it. Several before one strike meet it in the order you put them there, and what is left reaches Maren."),
     rule("guard-back", "A guard deals its power back to a kin that strikes it, and nothing to the hunter, which is no creature."),
     rule("double", "A follower whose power doubles this turn adds the power it has at that moment."),

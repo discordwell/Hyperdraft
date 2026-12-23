@@ -8,7 +8,7 @@ import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DRAWINGS } from "./later.tsx";
 import type { PgFace } from "./shape.tsx";
-import { costOf, numbersOf } from "./skin.tsx";
+import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
 
 /** The narrowest a stone is laid: beside the animal its longest word still stands whole. */
@@ -16,7 +16,7 @@ export const SLAB_LEAST = 286;
 /** How large its words are, and what the animal has of it; and on a phone. */
 const WORDS = 16;
 const BEAST = { w: 92, h: 66 } as const;
-const SMALL = { words: 13, w: 60, h: 44 } as const;
+const SMALL = { words: 15, w: 60, h: 44 } as const;
 
 export const SLAB_CSS = `
 [data-slab] { position: relative; display: grid; grid-template-columns: ${BEAST.w}px minmax(0, 1fr); column-gap: 10px; align-items: center; box-sizing: border-box; width: 100%; height: 100%; min-height: 92px; padding: 11px 20px 17px 14px; color: var(--ink); text-align: left; }
@@ -34,7 +34,7 @@ export const SLAB_CSS = `
 /** `seed`: which of the stones; `n`: how many of the card she has. */
 export function Slab(props: { readonly face: PgFace; readonly name: string; readonly act: number; readonly w: number; readonly seed: number; /** A phone's. */ readonly small?: boolean }) {
   const { face, name, act, w, seed, small = false } = props;
-  const beast = small ? SMALL : BEAST;
+  const beast = small ? SMALL : BEAST, body = face.head?.body ?? null;
   const { it } = useLater(DRAWINGS);
   const stone = useMemo(() => it?.slabArt(act, w, small ? 78 : 116, seed + 3) ?? null, [it, act, w, seed, small]);
   return (
@@ -45,9 +45,9 @@ export function Slab(props: { readonly face: PgFace; readonly name: string; read
       </span>
       <span style={{ display: "block", minWidth: 0 }}>
         <h4>
-          {costOf(face)}
+          {costMarks(face, { form: "desk", w })}
           <span data-slab-name="">{name}</span>
-          {numbersOf(face)}
+          {body !== null && bodyTag(body, { borderRadius: 5, padding: "3px 5px", fontSize: 16 })}
         </h4>
         <p data-words="rules">
           <RulesText text={face.text} size={small ? SMALL.words : WORDS} tips={false} was={face.was?.text} />
