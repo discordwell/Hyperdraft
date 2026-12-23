@@ -2,11 +2,10 @@
 // "One order for each: name and cost, the thing, the sentence, on one plate of one height for the whole row. No words straight on steel." (The lead, 2026-12-23.)
 import { brief } from './card.js'
 import { dots } from './dots.js'
-import { welded } from './weld.js'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 /** In pixels of a page that was made for: the line under the strip, the beam, where the plates begin, how high the name and the thing stand on them; how wide a plate is at most, and one that takes nothing; between two, between two lots, at the edge of the page; how many pixels one of the board is. */
-const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, slim: 150, gap: 16, apart: 52, edge: 40, u: 4.1, foot: 34 }, PHONE = { how: 39, beam: 82, top: 96, low: 60, head: 25, thing: 86, wide: 214, slim: 118, gap: 8, apart: 8, edge: 12, u: 1.8, foot: 14 }
+const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, slim: 150, gap: 16, apart: 52, edge: 40, u: 4.1, foot: 34 }, PHONE = { how: 39, beam: 82, top: 96, low: 60, head: 29, thing: 82, wide: 214, slim: 118, gap: 8, apart: 8, edge: 12, u: 1.8, foot: 14 }
 
 /** lots: [[slim or not, ...], ...]. k: how much smaller the page is than it was made for. at: the only lot that is on the page, on a phone; the others hang beside it, further along the beam. low: the eye has gone down to her, and all that hangs is higher on the page. */
 export function hung(lots, { W, H, k, phone, at = null, low = false }) {
@@ -20,8 +19,8 @@ export function hung(lots, { W, H, k, phone, at = null, low = false }) {
   return { ...m, W, H, mid: [W / 2, m.top + m.head + m.thing / 2], cols, spans, xs: cols.flat().map((q) => q.x + q.w / 2), feet: ends, backs: cols.flat().map((q) => [q.x, m.top, q.w, m.head + m.thing]) }
 }
 
-/** What stands on a card's plate: name, cost, its sentence with what is welded, where it goes, and of what kind it is. */
-export const said = (w, more = '') => ({ name: w.name, cost: w.cost == null ? '' : w.was && w.was.cost !== w.cost ? `<ins>${dots(w.cost)}</ins>` : dots(w.cost), tone: w.tone, line: w.was ? welded(w) : esc(brief(w) || w.text), all: w.text, foot: esc(w.goes ?? ''), more })
+/** What stands on a card's plate: name, cost, its sentence, where it goes, and of what kind it is. */
+export const said = (w, more = '') => ({ name: w.name, cost: w.cost == null ? '' : dots(w.cost), tone: w.tone, weld: !!w.was, line: esc(brief(w) || w.text).replace(/ (\d+\.)$/, '\u00a0$1'), all: w.text, foot: esc(w.goes ?? ''), more })
 /** One plate, as `said` gives it. */
 export const plate = ({ name, cost = '', tone, line, all = '', foot = '', more = '' }) => `<header><span>${esc(name)}</span>${cost}</header><i></i><p${all ? ` class="line"` : ''}>${line}</p>${all ? `<p class="whole">${esc(all)}</p>` : ''}${foot || more ? `<footer>${foot ? `<span>${foot}</span>` : ''}${more}</footer>` : '<footer></footer>'}`
 /** The whole row, as wide and as high as it is told; every plate is as high as the one that says most. what: [{ key, slim, on, may, tone, html, cls }] in the order of `cols`. */

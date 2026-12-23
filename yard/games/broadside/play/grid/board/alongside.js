@@ -2,11 +2,12 @@
 // It is a guest of the map (chart.js, moors), at the place where she lies there. Everything is told as it lies from her: x ahead, z to starboard, which is toward whoever looks: she lies near, at the lower edge of the page, and he beyond her. What a thing is called and does stands round it in the page's own letters (road.js), so the page says where each hangs.
 // Light only on what hangs: he is a step darker, and further off (the lead, the same day: "a stranger says from one still within three seconds what there is to take, what it does and that he may take none").
 import * as T from 'three'
-import { bake, hue, KIND, rect } from '../her/build.js'
+import { bake, hue, joined, KIND, rect } from '../her/build.js'
+import { alone } from '../her/fit.js'
 import { BAYS } from '../her/line.js'
 import { beside, slowly, stands } from './flight.js'
 import { BOATS, boatOf, clamp, lerp, parted, rnd, smooth } from '../pieces/hulls.js'
-import { INK } from '../pieces/palette.js'
+import { INK, vec } from '../pieces/palette.js'
 import { metal, PICTURES, things } from '../pieces/things.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -23,10 +24,17 @@ const beam = (a, b, feet, high) => (g) => {
   for (const x of feet) { hue(g, INK.herSide).box(x, 12, -46, 20, 12, 20, { bev: 1.2 }); hue(g, INK.herToo).pipe([[x, 22, -46], [x, high * 0.66, -58], [x, high + 3, OUT + 2]], 4, 2.8, 6); hue(g, INK.her).box(x, high - 3, OUT, 13, 13, 13, { bev: 1.4 }) }
 }
 
+/** What is not hers yet, pale at the seat it would have on her: only what of it is nearest, and its edges. (The lead, 2026-12-23: "show on her deck where it would stand, the thing itself, pale, at its seat".) */
+function pale(list) {
+  const geo = joined(alone(list)), all = new T.Group(), hides = new T.MeshBasicMaterial({ colorWrite: false }), clear = new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying float vL; void main(){ vL = 0.5 + 0.6 * clamp(dot(normal, normalize(vec3(-0.3, 0.8, 0.5))), 0.0, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying float vL; void main(){ gl_FragColor = vec4(${vec(INK.herEdge)} * vL, 0.86); }` }), lines = new T.LineBasicMaterial({ color: new T.Color(INK.herEdge), transparent: true, opacity: 1, toneMapped: false, fog: false }), edge = new T.EdgesGeometry(geo, 35)
+  for (const [i, o] of [new T.Mesh(geo, hides), new T.Mesh(geo, clear), new T.LineSegments(edge, lines)].entries()) { o.renderOrder = 6 + i; o.position.y = 0.6 + i * 0.3; o.frustumCulled = false; all.add(o) }
+  all.leave = () => { all.removeFromParent(); for (const q of [geo, edge, hides, clear, lines]) q.dispose() }; return all
+}
+
 /** ship: ../her/ship.js. him: { kind, met }: a great ship and where it was struck, or null; hulks: the names of the small ones that lie there instead. hangs: [{ pic, to }], pic null where the claw is empty, to: where it is set down on her: the number of a bay, 'tube' or 'bridge'. heard(what, where, how much): what there is to hear (../sound/voice.js), where from -1, left on the picture, to 1. */
 export function alongside({ ship, scene }, { him, hulks = [], hangs, heard = () => {}, calm = false }) {
   const all = new T.Group(), gone = [], put = (f, o = all) => { const geo = bake(f, 6, 1.2), m = metal(geo); gone.push(geo); o.add(m); return m }, cam = new T.PerspectiveCamera(30, 1, 100, 6000), dies = []
-  scene.add(all); let beams = null, spec = null, fits = '', spans = '', looks = { from: 0, at: 0, y: 0 } /* how high on the page the middle of what hangs is */, run = 1, since = 9, groan = 5, HI = 106, at = { x: 0, z: 0, turn: 0 }, from = null, near = 0, was = -1, off = 0, over = null, W = 1, H = 1, unit = 4
+  scene.add(all); let ghost = null, shown = '', beams = null, spec = null, fits = '', spans = '', looks = { from: 0, at: 0, y: 0 } /* how high on the page the middle of what hangs is */, run = 1, since = 9, groan = 5, HI = 106, at = { x: 0, z: 0, turn: 0 }, from = null, near = 0, was = -1, off = 0, over = null, W = 1, H = 1, unit = 4
   // ---- he, or what is left of the small ones
   const wreck = him && ship.make(him.kind, { side: 'them' }); if (wreck) { wreck.met = him.met; scene.add(wreck) }
   const small = hulks.filter((name) => BOATS[name] && !BOATS[name].swarm && !BOATS[name].big).slice(0, 5).map((name, i) => { const it = boatOf(name, 'them'), g = new T.Group(), k = 82 / it.long; for (const [j, { g: q, at: m }] of parted(name, it).entries()) { const r = (n) => rnd(i * 7 + j, n) - 0.5, far = j < 2 ? (j ? -1 : 1) * it.long * 0.12 : 0; q.position.set(m.x * 1.1 + far + r(1) * 4, m.y + r(2) * 5, m.z * 1.2 + r(3) * 6); q.rotation.set(r(4) * 0.7, r(5) * 0.7, r(6) * 0.5); q.dress?.({ uDark: 0.25 }); g.add(q); dies.push(...q.skins) } g.scale.setScalar(k); all.add(g); return { g, x: 0, turn: rnd(i, 9) * 1.4 - 0.7 + (i % 2 ? PI : 0) } })
@@ -71,6 +79,8 @@ export function alongside({ ship, scene }, { him, hulks = [], hangs, heard = () 
     },
     /** This one is taken, or hangs again. hides: her own hull has it then, as it stands on her in a fight. now: it is there at once. */
     takes(i, on, { to = row[i].to, hides = false, now = false } = {}) { const it = row[i]; it.on = on; if (on) { it.to = to; it.hides = hides } if (now || calm) it.q = on && it.has ? 1 : 0 },
+    /** Pale on her: [{ id, bay }] of what would come there. */
+    shows(list = []) { const key = JSON.stringify(list); if (key === shown) return; shown = key; ghost?.leave(); ghost = null; if (list.length) all.add(ghost = pale(list)) },
     /** The pointer is on this one, or on none. */
     points(i) { was = i },
     get moves() { return run < 1 || looks.y !== looks.at || row.some((it, i) => it.q !== (it.on && it.has ? 1 : 0) || Math.abs(it.near - (i === was ? 1 : 0)) > 0.02) },
@@ -79,7 +89,7 @@ export function alongside({ ship, scene }, { him, hulks = [], hangs, heard = () 
     frame(dt, clock, k = 1, away = 0) { if (k > 0 && !near && k < 1) heard('beam', row.length, 0.5); near = k; since = k < 1 ? 0 : since + dt; if ((groan -= dt) < 0) { groan = 9 + 8 * rnd(clock, 3); if (wreck && away === 0) heard('creaks', 0.6 * rnd(clock, 5) - 0.3, rnd(clock, 7)) } off = away; run = clamp(run + dt / RUNS); if (looks.y !== looks.at) sees(run < 1 ? lerp(looks.from, looks.at, slowly(run)) : looks.at); for (const [i, it] of row.entries()) { it.x = lerp(it.from, it.at, slowly(run)); it.back.position.x = it.x * (FAR + 28) / FAR; it.back.material.opacity = 0.25 * k * k * (1 - clamp(away * 4)); const before = it.q, down = 1 - DOWN / SWINGS; it.q = clamp(it.q + (it.on ? dt : -dt) / SWINGS); if (it.on && it.has && it.q >= down && before < down) heard('setsDown', self.at(lands(it.to))[0] / W * 2 - 1); it.near += ((i === was ? 1 : 0) - it.near) * (1 - Math.exp(-dt * 14)) } pose(clock); all.visible = away < 1; if (wreck && away >= 1) wreck.visible = false },
     /** Where on the page one of her bays is, when the eye stands. */
     bay: (i) => self.at(V(BAYS[i].x, 16, BAYS[i].s * 44)), at(p) { p.project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H + looks.at - looks.y] },
-    leave() { for (const o of gone) o.dispose(); for (const m of dies) m.dispose(); beams?.geometry.dispose(); all.removeFromParent(); if (wreck) ship.drop(wreck) },
+    leave() { for (const o of gone) o.dispose(); for (const m of dies) m.dispose(); beams?.geometry.dispose(); ghost?.leave(); all.removeFromParent(); if (wreck) ship.drop(wreck) },
   }
   return self
 }
