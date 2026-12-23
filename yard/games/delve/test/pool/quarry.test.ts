@@ -193,7 +193,7 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     const f = fakeFight([{}, {}]);
     const c = courseOf("hall");
     // The Wedge cracks the front foe before it: the other has none to grow.
-    workFn(c, [lay(2, "wedge", 0), lay(3, "pick", 1), lay(1, "freezethaw", 2)], f.port, rulesWith("hall", []));
+    workFn(c, [lay(2, "wedge", 0), lay(1, "freezethaw", 1)], f.port, rulesWith("hall", []));
     expect([c.built.map((b) => [b.uid, b.at]), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[[1, -1]], 2 * M(), 0]);
     workFn(c, [], f.port, rulesWith("hall", []));
     expect([cracksOn(f, 100), cracksOn(f, 101)]).toEqual([3 * M(), 0]);
