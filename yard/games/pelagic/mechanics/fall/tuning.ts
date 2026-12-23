@@ -25,7 +25,8 @@ export const FALL_TUNING: FallTuning = {
   // She owns every card she takes and chooses which go down (client/deck.tsx); so a pass pays and the shop sells practice.
   collection: true,
   pass: { heal: 4, catch: 15 },
-  offers: { of: 3, again: 50, bristlemouth: 6, other: 3 },
+  // `other`: the half of a pair a run is without. At 12 a hard fight shows it one time in three, a shop two in five, a page one in ten.
+  offers: { of: 3, again: 50, bristlemouth: 6, other: 12 },
   pairs: [],
   practice: { price: 75, more: 25 },
   catch: { normal: 15, elite: 30, boss: 100 },
