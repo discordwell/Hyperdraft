@@ -47,10 +47,13 @@ export type TurnRow = {
   energy: { fresh: number; kept: number; back: number; paid: number; left: number };
   /** `now`: of the dead, those that fell this very turn. `changed`: foes made to do something else; they acted all the same. */
   foes: { meant: number; did: number; denied: { dead: number; held: number; other: number }; now: number; changed?: number };
-  /** What was done, in order, and what was in the hand at the end: first what could still be played, then what could not. */
+  /** What was done, in order, and what of the hand was left at the end: what could still be played, what could have been earlier in the turn, and what never could. */
   did: string[];
   could?: string[];
-  could_not?: string[];
+  might?: string[];
+  never?: string[];
+  /** Buttons of the game's own that could be pressed at some time in the turn and were not. */
+  buttons?: string[];
   by?: Record<string, Did>;
 };
 
@@ -147,8 +150,11 @@ export class ActsRecord {
   private laidOn = new Map<number, Map<string, number>>();
   private selves = new Set<string>();
   private saved = new Set<string>();
-  private open = new Map<string, number>();
   private began = false;
+  /** What could be played or pressed at some time in this turn. */
+  private readonly playable = new Set<number>();
+  private readonly pressable = new Set<string>();
+  private readonly pressed = new Set<string>();
 
   constructor(game: Game, start?: GameState) {
     this.game = game;
@@ -190,6 +196,10 @@ export class ActsRecord {
     const { row } = this;
     if (row === null || before.screen.screen !== "encounter" || obs.screen.view !== "encounter") return;
     const { run } = before;
+    for (const { action: a } of obs.legal) {
+      if (a.t === "play") this.playable.add(a.card);
+      if (a.t === "mech") this.pressable.add(buttonKey(a));
+    }
     const card = (uid: number): string => named(run.deck[uid as never]);
     const did = (thing: Thing, says: string): void => {
       row.done++;
@@ -202,6 +212,7 @@ export class ActsRecord {
       did({ key: cardKey(run.deck[uid as never]?.card), uid }, card(uid));
     } else if (action.t === "mech") {
       row.own = (row.own ?? 0) + 1;
+      this.pressed.add(buttonKey(action));
       did({ key: buttonKey(action), uid: null }, buttonKey(action).slice(4));
     } else if (action.t === "endTurn") {
       const payloads = (core as { readonly payloadsOf?: typeof core.payloadsOf }).payloadsOf?.(this.game);
@@ -218,7 +229,9 @@ export class ActsRecord {
       row.energy.left = obs.screen.energy;
       const says = (cs: typeof left): string[] => cs.map((c) => card(c.uid));
       if (open.length > 0) row.could = says(open);
-      if (left.length > open.length) row.could_not = says(left.filter((c) => !plays.has(c.uid)));
+      const [might, never] = [left.filter((c) => !plays.has(c.uid) && this.playable.has(c.uid)), left.filter((c) => !this.playable.has(c.uid))];
+      if (might.length > 0) row.might = says(might);
+      if (never.length > 0) row.never = says(never);
       this.sync(before.screen.enc.enemies);
     }
   }
@@ -475,8 +488,7 @@ export class ActsRecord {
     this.meant = new Set(this.foes.map((f) => f.uid));
     this.acted.clear();
     this.denied.clear();
-    this.selves.clear();
-    this.saved.clear();
+    for (const s of [this.selves, this.saved, this.playable, this.pressable, this.pressed]) s.clear();
   }
 
   /** The state a step left: who stands and means to act, and as a turn begins, what is given every turn. */
@@ -509,6 +521,8 @@ export class ActsRecord {
     this.row = null;
     if (row !== null) {
       const { foes } = row;
+      const buttons = [...this.pressable].filter((k) => !this.pressed.has(k));
+      if (buttons.length > 0) row.buttons = buttons;
       const shares = (uid: number): void => {
         const hurt = [...(this.hurtBy.get(uid) ?? [])];
         const all = hurt.reduce((s, [, n]) => s + n, 0);
