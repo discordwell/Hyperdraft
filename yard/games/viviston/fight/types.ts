@@ -149,7 +149,7 @@ export const NEVER = 90;
 export type Wound = { n: number; was: number; by: string | null };
 
 /** An act of hers. `on`: what it was done to. */
-export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use"; readonly hand: string; readonly on: string; readonly at: string | null };
+export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use" | "stow"; readonly hand: string; readonly on: string; readonly at: string | null };
 
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
 export type Now = { let: number; threw: number; slip: number; broke: number; closed: number; wounded: number; bled: number };

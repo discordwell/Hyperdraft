@@ -31,6 +31,8 @@ export const RULES = {
   /** The wound that is already open, and its rib. */
   wounded: 6,
   middle: 2,
+  /** What a hand has less of once it has stowed something. It stays in its place through the turn after, with 1 at the least: one with none would slip, and a fresh hand come for nothing (asked for so, 2026-12-23). */
+  stowing: 2,
   /** So many times over counts the first hand on a boss that we know to be thin. */
   thin: 2,
 } as const;
@@ -1359,7 +1361,20 @@ export class Fight implements C {
     x.memo = { ...x.memo, stands: ends ?? 0 };
     this.ev.push({ t: "put", id: x.id, rib: x.rib });
   }
-  stow(y: SeenThing): void {
+  /** The cubicles in which nothing stands: one thing to each. */
+  private empties(): readonly number[] {
+    const full = new Set(racksIn(this.s).values());
+    return cubiclesIn(this.s).filter((n) => !full.has(n));
+  }
+  /** The cubicle a thing goes to when nobody says which: its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away. */
+  private rackFor(x: Thing): number | undefined {
+    const { s } = this;
+    const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0), theirs = new Set(s.things.flatMap((t) => (t !== x && t.home === null && t.rack !== undefined ? [t.rack] : [])));
+    const empty = this.empties(), open = empty.some((n) => !theirs.has(n)) ? empty.filter((n) => !theirs.has(n)) : empty, least = (ns: readonly number[]): number | undefined => ns.reduce<number | undefined>((p, n) => (p !== undefined && tall(bayAt(p)) <= tall(bayAt(n)) ? p : n), undefined);
+    return x.rack !== undefined && empty.includes(x.rack) ? x.rack : (open.find((n) => bayAt(n) === x.rib) ?? least(open));
+  }
+  /** `to`: the cubicle a hand brings it to. */
+  stow(y: SeenThing, to?: number, by?: Hand): void {
     const x = y as Thing;
     const { s } = this;
     if (!s.things.includes(x)) return;
@@ -1368,17 +1383,16 @@ export class Fight implements C {
     for (const a of this.holders(x.id)) this.release(a, [x.id], "made");
     this.going = going;
     if (!s.things.includes(x)) return;
-    const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0), all = cubiclesIn(s), full = new Set(racksIn(s).values()), theirs = new Set(s.things.flatMap((t) => (t !== x && t.home === null && t.rack !== undefined ? [t.rack] : [])));
-    // Its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away.
-    const empty = all.filter((n) => !full.has(n)), open = empty.some((n) => !theirs.has(n)) ? empty.filter((n) => !theirs.has(n)) : empty, least = (ns: readonly number[]): number | undefined => ns.reduce<number | undefined>((p, n) => (p !== undefined && tall(bayAt(p)) <= tall(bayAt(n)) ? p : n), undefined);
-    const rack = x.rack !== undefined && empty.includes(x.rack) ? x.rack : (open.find((n) => bayAt(n) === x.rib) ?? least(open)), home = bayAt(rack ?? (least(all) as number));
+    // With none empty it stands in the bay with the fewest: only words that bring something in out of turn come to that.
+    const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0);
+    const rack = to ?? this.rackFor(x), home = bayAt(rack ?? cubiclesIn(s).reduce((p, n) => (tall(bayAt(p)) <= tall(bayAt(n)) ? p : n)));
     s.things.splice(s.things.indexOf(x), 1);
     s.things.push(x);
     x.home = home;
     if (rack === undefined) delete x.rack; else x.rack = rack;
     x.rib = x.left = x.land = null;
     x.stands = false;
-    this.ev.push({ t: "stow", id: x.id, rib: home });
+    this.ev.push({ t: "stow", id: x.id, rib: home, ...(rack === undefined ? {} : { rack }), ...(by === undefined ? {} : { arm: by.id }) });
   }
   loft(y: SeenThing, on: number | string, later = 0): void {
     const x = y as Thing;
@@ -1580,6 +1594,12 @@ export class Fight implements C {
     }
     return ok;
   }
+  /** The hand that would stow a thing: of those that hold it and still have their act, the one with the least grip to lose. One container or wreck goes into a cubicle, and no bundle. */
+  stower(id: string): Arm | undefined {
+    const x = this.thing(id);
+    if (x === undefined || (x.kind !== "crate" && x.kind !== "wreck") || x.card !== null || x.land !== null || x.bag.length > 1) return undefined;
+    return this.holders(id).filter((a) => this.ready(a)).reduce<Arm | undefined>((p, a) => (p === undefined || a.grip < p.grip ? a : p), undefined);
+  }
   private canThrowAt(id: string, to: string): boolean {
     if (id === to || !this.there(to)) return false;
     const f = this.foe(to);
@@ -1649,6 +1669,10 @@ export class Fight implements C {
         return this.canPut(x) && to !== "" && Number.isInteger(rib) && rib >= 0 && rib < RULES.ribs && x?.rib !== rib && this.mayStand(who, rib);
       }
       case "sit": return a !== undefined && to !== "" && this.canSit(a, Number(to));
+      case "stow": {
+        const by = this.stower(who);
+        return by !== undefined && to !== "" && this.empties().includes(Number(to)) && !this.forbidden({ verb, hand: by.id, on: who, at: `n${to}` });
+      }
       default: return false;
     }
   }
@@ -1700,6 +1724,7 @@ export class Fight implements C {
       const x = this.thing(id) ?? this.foe(id);
       if (this.canPut(x)) for (let r = 0; r < RULES.ribs; r++) if (x?.rib !== r && this.mayStand(id, r)) add(`put:${id}:${r}`);
       this.throwsOf(id, add);
+      if (this.stower(id) !== undefined) for (const n of every ? this.empties() : [this.rackFor(x as Thing)]) if (n !== undefined) add(`stow:${id}:${n}`);
     }
     for (const a of s.arms) if (!seen.includes(a.id) && this.tosser(a.id)) this.throwsOf(a.id, add);
     out.push("end");
@@ -1737,8 +1762,8 @@ export class Fight implements C {
     const { s } = this;
     const [verb = "", who = "", to = "", from = ""] = key.split(":");
     const a = this.hand(who);
-    const by = verb === "throw" ? this.thrower(who) : a;
-    const did: Did | null = verb === "put" || verb === "sit" ? null : verb === "move" ? { verb: "grab", hand: who, on: to, at: null } : { verb: verb as Did["verb"], hand: by?.id ?? who, on: verb === "throw" ? who : verb === "drop" ? (a?.on ?? "") : to, at: verb === "throw" ? to : verb === "pass" ? from : null };
+    const by = verb === "throw" ? this.thrower(who) : verb === "stow" ? this.stower(who) : a;
+    const did: Did | null = verb === "put" || verb === "sit" ? null : verb === "move" ? { verb: "grab", hand: who, on: to, at: null } : { verb: verb as Did["verb"], hand: by?.id ?? who, on: verb === "throw" || verb === "stow" ? who : verb === "drop" ? (a?.on ?? "") : to, at: verb === "throw" ? to : verb === "pass" ? from : null };
     if (!late && by && did && (did.verb === "grab" || did.verb === "pass" || did.verb === "throw")) {
       for (const f of s.foes) if (this.foeCall(f, "putsOff", did) === true) {
         by.waits = key;
@@ -1796,6 +1821,19 @@ export class Fight implements C {
         if (other && other !== x) other.rib = x.rib;
         x.rib = Number(to);
         return void this.ev.push({ t: "put", id: who, rib: x.rib });
+      }
+      // It goes in and is safe there. The hand is empty and has had its act, and is not limp: it stays, and no fresh one comes for it (asked for so, 2026-12-23).
+      case "stow": {
+        const hand = by as Arm;
+        hand.acted = true;
+        this.detach(hand, who);
+        if (hand.on === null) {
+          hand.turns = 0;
+          hand.memo = { ...hand.memo, stowed: 1 };
+          for (const b of s.arms.slice()) if (holds(b, hand.id)) this.release(b, [hand.id], "gone");
+        }
+        this.stow(this.thing(who) as Thing, Number(to), hand);
+        return this.grip(hand, -Math.min(RULES.stowing, Math.max(0, hand.grip - 1)));
       }
       case "sit": {
         const p = Number(to);
@@ -2198,13 +2236,14 @@ export class Fight implements C {
       if (!this.inPlay(a)) continue;
       if (a.fresh) a.fresh = false;
       else if (a.on === null && a.stuck === null && a.out <= 0 && a.waits === null && !this.isHeld(a.id)) {
-        const stays = this.defs(a).some((d) => d.on.stays?.(this, a, d.n)) || this.crew.some((m) => m.d.on.stays?.(this, a, m.d.n)) || s.arms.some((b) => b !== a && this.defs(b).some((d) => d.on.staysOther?.(this, b, d.n, a)));
+        const stays = a.memo["stowed"] === 1 || this.defs(a).some((d) => d.on.stays?.(this, a, d.n)) || this.crew.some((m) => m.d.on.stays?.(this, a, m.d.n)) || s.arms.some((b) => b !== a && this.defs(b).some((d) => d.on.staysOther?.(this, b, d.n, a)));
         if (!stays) {
           this.away(a, "gone");
           continue;
         }
       }
       a.acted = a.threw = a.limp = false;
+      if (a.memo["stowed"] === 1) { const { stowed: _, ...memo } = a.memo; a.memo = memo; }
       if (a.out > 0) a.out--;
     }
     for (const x of s.things.slice()) if (x.card !== null && !x.stands && !this.isHeld(x.id)) this.vanish(x);

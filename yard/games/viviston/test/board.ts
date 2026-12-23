@@ -34,6 +34,8 @@ export type Board = {
   readonly things?: readonly Lying[];
   /** Containers on her back: c0, c1, ... */
   readonly crates?: number;
+  /** The cubicles that hold cargo: her containers stand in the first of them. All twenty when left out. */
+  readonly cubicles?: readonly number[];
   /** By rib. */
   readonly wounds?: Readonly<Record<number, number>>;
   /** What hands hold as it begins, no act used: { a0: "f1" }. */
@@ -58,7 +60,7 @@ export function board(o: Board): State {
   const cards = said.map(([x = ""]) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | "both" | null }; });
   const f = new Fight(K, lay({
     seed: o.seed ?? 1, group: "", act: 1, rank: "fight", foes: [], deck: cards, people: (o.people ?? []).map((id) => ({ id, counts: {} })), places: o.places ?? ["plain", "plain", "plain", "plain", "plain"],
-    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, city: o.city ?? 0, hits: o.hits ?? 1, hulls: o.hulls ?? 1, begins: [], carry: o.carry ?? {},
+    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, city: o.city ?? 0, hits: o.hits ?? 1, hulls: o.hulls ?? 1, begins: [], carry: o.carry ?? {}, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }),
   }));
   const { s } = f;
   s.turn = o.turn ?? 1;
