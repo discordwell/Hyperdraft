@@ -43,12 +43,18 @@ it("at rest nothing beside the map keeps the words of a relic away from it", () 
   expect(page).not.toContain("data-tip-clear");
 });
 // In Climbing Irons all the stops of the next row were lit alike, and none said that it costs 5 health (a stranger, 2026-12-23).
+// Then the mark never showed: the core lists the ways the irons open among the roads.
 it("a stop that only a climb leads to says what that costs, and no other does", () => {
-  const map = mapOf(1), at = map.stops.find((s) => s.row === 0)!.id, row = map.stops.filter((s) => s.row === 1).map((s) => s.id), led = map.paths.filter(([a]) => a === at).map(([, b]) => b);
-  const dear = (relics: readonly string[]): readonly string[] => chart({ ...map, at, next: row }, relics).split('data-stop="').slice(1).flatMap((x) => (x.includes("m-climb") ? [x.slice(0, x.indexOf('"'))] : []));
-  expect(row.length).toBeGreaterThan(led.length);
-  expect(dear(["irons"])).toEqual(map.stops.map((s) => s.id).filter((id) => row.includes(id) && !led.includes(id)));
-  expect(dear([])).toEqual([]);
+  for (let n = 1; n <= 10; n++) {
+    const fresh = newRun(game, { seed: seed(n), difficulty: "hard" }), page = fresh.run.map!, from = page.stops.find((s) => s.row === 0 && s.kind === "fight")!;
+    const dear = (relics: readonly string[]): readonly string[] => {
+      const map = observe(game, { ...fresh, run: { ...fresh.run, relics: relics as never, map: { ...page, at: from.id, taken: [from.id] } } }).run.map!;
+      expect(map.next.length, `seed ${n}`).toBe(relics.length > 0 ? page.stops.filter((s) => s.row === 1).length : from.to.length);
+      return chart(map, relics).split('data-stop="').slice(1).flatMap((x) => (x.includes("m-climb") ? [x.slice(0, x.indexOf('"'))] : [])).sort();
+    };
+    expect(dear(["irons"]), `seed ${n}`).toEqual(page.stops.filter((s) => s.row === 1 && !from.to.includes(s.id)).map((s) => s.id).sort());
+    expect(dear([]), `seed ${n}`).toEqual([]);
+  }
 });
 
 it("the words of a stop hide none of the way it lights, where a side of that has room for them", () => {
