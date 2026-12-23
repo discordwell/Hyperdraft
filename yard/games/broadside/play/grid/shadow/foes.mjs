@@ -2,6 +2,7 @@
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
 import { B, CARDS, D, H, IN, RULES, W, bayAt, barred, blocked, cell, clone, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, none, pace, reach, rubbleIn, say, smallOf, struck, sunk } from './core.mjs'
 import { hurt, lure, stopper, trail } from './ships.mjs'
+const has = (s, part) => s.parts.includes(part)
 
 // ---------------------------------------------------------------- what they are
 /** The war fleet that closed the gaps (../../../foes.md). size: what must reach it in one turn; less does nothing. wide: 2 by 2. go: spaces a turn. hits: hull, or what lies in the bay. every: turns between two of its shots. worth: for the players.
@@ -15,7 +16,7 @@ export const FOES = {
   minelayer: { size: 3, wide: 1, go: 3, hits: 0, reach: 0, every: 2, worth: 14, leads: 1, lays: 3 },
   screen: { size: 4, wide: 2, go: 3, hits: 0, reach: 0, every: 1, worth: 12, idle: 1 },
   carrier: { size: 8, wide: 2, go: 1, hits: 0, reach: 0, every: 2, worth: 45, sends: 'flight', most: 3, calls: 1 },
-  boarder: { size: 2, wide: 1, go: 4, hits: 0, reach: 0, every: 1, worth: 14, idle: 1, shuts: 1 },
+  boarder: { size: 2, wide: 1, go: 4, hits: 2, reach: 1, every: 1, worth: 16, shuts: 1 }, // it only held the bay at first, and six of them cost her nothing (23 December)
   breaker: { size: 8, wide: 2, go: 2, hits: 4, reach: 1, every: 1, worth: 40, tough: 1, through: 1 },
   chaser: { size: 3, wide: 1, go: 3, hits: 3, reach: 3, every: 2, worth: 12 }, // 3 and not 4: it keeps up straight on, and a swing leaves it at her side for its next shot, where what lies in a bay takes it
 }
@@ -167,7 +168,7 @@ export function outline(s) {
 export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { const K = FOES[f.kind], due = K.lays && f.count === 1, lays = due && inWay(c, f); if (K.lays) s.foes[i].aims = lays ? 1 : 0; for (const p of c.ships) if (p.on === f.id) g[p.y * W + p.x] = 0 /* they go with it */; moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: due && !lays ? 1 : f.count, lays } }) }
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
 function aim(s, f, g = grid(s)) {
-  const K = FOES[f.kind], fires = !K.idle && !K.lays && !K.long && (K.every === 1 || f.count === 1), was = f.face
+  const K = FOES[f.kind], fires = !K.idle && !K.lays && !K.long && !(K.shuts && has(s, 'rail')) && (K.every === 1 || f.count === 1), was = f.face
   if (!(K.long && lineTold(s, f))) { const c = { ...f, held: 1 }; moves(s, c, g, lying(s), 10 + s.foes.indexOf(f), 0); f.face = c.face }
   const d = !K.flight && !K.lays && !K.idle && !lineTold(s, f) && lure(s, f); if (d) { const [mx, my] = midOf(f); f.face = Math.abs(d.x - mx) > Math.abs(d.y - my) ? (d.x > mx ? 0 : 2) : d.y > my ? 1 : 3 }
   if (f.face !== was) say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: ((f.face - was + 5) % 4) - 1 })
@@ -189,7 +190,7 @@ const MINDS = {
   monitor: { place: (q) => -Math.abs(Math.abs(q.o) - 7.5) * 2 - Math.max(0, Math.abs(q.t) - 2) - (q.o * q.was < 0 ? 4 : 0), look: (q) => (q.hit && q.side ? 20 : 0) },
   minelayer: { place: (q) => -Math.abs(q.t - 6) * 2 - Math.max(0, Math.abs(q.o) - 1) * 3 - (Math.abs(q.o - q.was) < 1 ? 1 : 0), look: (q) => (q.rel === 0 ? 1 : 0) }, // from side to side before her bow
   screen: { goal: (s, f, to) => shield(s, f, to), place: (q) => (q.goal ? -Math.abs(q.mx - q.goal[0]) - Math.abs(q.my - q.goal[1]) : 0), look: (q) => toward(q, q.to.x, q.to.y) },
-  boarder: { place: (q, s) => -Math.abs(Math.abs(q.o) - 2) * 6 - Math.max(0, Math.abs(q.t) - 3) * 6 + wants(s, q), look: (q) => (q.d === q.face ? 1 : 0) }, // it lies at the bay with the most in it, and stays there
+  boarder: { place: (q, s) => -Math.abs(Math.abs(q.o) - 2) * 6 - Math.max(0, Math.abs(q.t) - 3) * 6 + wants(s, q), look: (q) => (q.hit && q.side ? 20 : q.d === q.face ? 1 : 0) }, // it lies at the bay with the most in it, and stays there
   breaker: { place: (q) => -Math.abs(Math.abs(q.o) - 2.5) * 4 - Math.max(0, Math.abs(q.t) - 2) * 2, look: (q) => (q.hit && q.side ? 20 + q.hit * 4 : 0) },
   carrier: { place: (q) => MINDS.monitor.place(q), look: (q) => (q.d === q.face ? 1 : 0) }, // it kept away first, one space a turn, and nobody got there in twenty turns (23 December)
 }
