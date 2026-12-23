@@ -8,7 +8,9 @@ import { cone, open as unsealed, sealed, them, turned, veiled } from './duel.mjs
 import { dull } from './captain.mjs'
 
 export { turned, veiled }
-/** Who thinks for him: captain(state as he may know it, temper) -> his keys. A better one is put here by whoever has it. */
+/** How far a captain looks, in the words of ../players/captain.mjs. */
+export const looks = (c) => (c.far > 2 ? 'hard' : 'regular')
+/** Who thinks for him: captain(state as he may know it, temper, how far he looks) -> his keys. A better one is put here by whoever has it. */
 export const minds = { captain: dull }
 
 export const GRID = 'square'
@@ -27,7 +29,7 @@ const lineups = [...FIGHTS, ...MATCHES].map((f) => ({ id: f.id, name: f.name, ab
 export const LINEUPS = [...ACTS[0].first, ...BY_ACT.flat()].map((f) => lineups.find((l) => l.id === f.id))
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
 /** The matches: who sits in the other chair. */
-export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; CAPTAIN_OF[f.id] = f.captain }
+export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; PLACE_OF[f.id] = f.ridge ?? []; CAPTAIN_OF[f.id] = f.captain }
 /** What the run takes from here: ../../run/README.md. */
 export const ROAD = {
   trades: ['Small Craft', 'Escorts', 'Ordnance'],
@@ -128,7 +130,7 @@ function act(s, key) {
 /** His orders, in his own chair: `his:<key>;<key>`, or `his` alone and minds.captain gives them. */
 function orders(s, key) {
   if (!s.waits) return false
-  const keys = key === 'his' ? minds.captain(veiled(turned(s)), s.captain.temper) : key.slice(4).split(';').filter(Boolean)
+  const keys = key === 'his' ? minds.captain(veiled(turned(s)), s.captain.temper, looks(s.captain)) : key.slice(4).split(';').filter(Boolean)
   for (const k of keys) if (k !== 'end') them(s, () => act(s, k))
   s.waits = 0; return true
 }
