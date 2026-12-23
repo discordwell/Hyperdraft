@@ -150,7 +150,7 @@ export const ABOARD = {
   title: (n: number): string => (n === 1 ? "Take them aboard?" : "Who comes aboard?"),
   under: (from: Unasked, n: number, refuse: boolean): string => (n > 1 || refuse ? `${n > 1 ? "One of them can, and whoever" : "Whoever"} we leave is not met again${from === "signal" ? ", and what we paid stays paid" : ""}.` : ""),
   does: "Does", costs: "Costs", nothing: "Nothing.",
-  yes: (name: string): string => `${name} comes aboard`,
+  yes: (name: string): string => `${name} ${name === "The Abernathys" ? "come" : "comes"} aboard`,
   nobody: { act: "Nobody comes aboard", name: "Nobody" },
 } as const;
 export const ARM = {
