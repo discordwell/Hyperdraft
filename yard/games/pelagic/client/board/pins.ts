@@ -241,3 +241,19 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
   }
   return out;
 }
+
+/** Where each of hers and of his kin is seen at rest, body and numbers, in px from the water's corner: what words said over the water keep clear of. */
+export function seenAt(b: Board, m: Measure, rest: Rest): readonly Rect[] {
+  const at = restPins(b, m, rest);
+  const px = letter(m, 20, 13);
+  return [...b.fish, ...b.kin].flatMap((c) => {
+    const body = rest.figures.get(c.fig);
+    const plate = at.get(`plate:${c.fig}`);
+    const boxes: Rect[] = body === undefined ? [] : [{ x: (body.x - body.w / 2) * m.k, y: (body.y - body.h / 2) * m.k, w: body.w * m.k, h: body.h * m.k }];
+    if (plate !== undefined) {
+      const [w, h] = [plateWide(px, c.plate, c.then ?? null), plateH(m) * m.k];
+      boxes.push({ x: plate.x * m.k - w / 2, y: plate.y * m.k - h / 2, w, h });
+    }
+    return boxes;
+  });
+}

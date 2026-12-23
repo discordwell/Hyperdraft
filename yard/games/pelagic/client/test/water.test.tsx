@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActionKey, DesignBox, GameShape, Input } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -22,11 +22,12 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
+import { clearOf } from "../board/clear.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
-import { restPins } from "../board/pins.ts";
+import { restPins, seenAt } from "../board/pins.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
@@ -314,6 +315,42 @@ describe("a fish held where it may not act", () => {
     expect(live.said()?.text).toBe("It is new: it can rise from your next turn");
     live.drop(true);
     live.leave();
+  });
+
+  it("goes as the fish is led away, however long it was held there, and with the next press once it is let go", async () => {
+    // Regression (a stranger, 2026-12-23): "Nothing to eat yet: what dies leaves food" stood on through two more cards.
+    const window = new EventTarget();
+    vi.stubGlobal("window", window);
+    const { b, u } = at(modelOf(turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready && f.eats))!));
+    const food = { x: u.food.x - 80, y: u.food.y };
+    live.show({ ...b, food: { ...b.food, now: 0 } }, u, () => false, (_, place) => place);
+    live.scene!.settle();
+    live.take(b.fish.find((x) => !x.fresh && x.view.eats && x.order.kind !== "e")!.id, null, { touch: false, stuck: false });
+    live.carry(food);
+    await new Promise((done) => setTimeout(done, 400));
+    expect(live.said()?.text).toBe(REFUSED.empty);
+    for (let i = 0; i < 60; i++) live.scene!.step(1 / 60);
+    live.carry(u.wait);
+    expect(live.said()).toBeNull();
+    live.carry(food);
+    live.drop();
+    expect(live.said()?.text).toBe(REFUSED.empty);
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(live.said()).toBeNull();
+    live.leave();
+    vi.unstubAllGlobals();
+  });
+
+  it("is told so clear of everyone who rests or swims there, on a desk and a phone", () => {
+    // Regression (the same stranger): it lay over a resting follower.
+    for (const [w, h, form] of [[1728, 934, "desk"], [844, 390, "phone"]] as const)
+      for (const s of turns.filter((_, i) => i % 5 === 0)) {
+        const { b, u } = at(modelOf(s), boxOf(w, h, form));
+        const taken = seenAt(b, u, restOf(b, u, new Map()));
+        const size = form === "desk" ? { w: 390, h: 38 } : { w: 330, h: 30 };
+        const p = clearOf({ x: (u.food.x - 80) * u.k - size.w / 2, y: (u.food.y - 58) * u.k - size.h, ...size }, taken, { x: 6, y: 2, w: u.W * u.k - 12, h: u.H * u.k - 4 });
+        for (const t of taken) expect(p.x < t.x + t.w && t.x < p.x + size.w && p.y < t.y + t.h && t.y < p.y + size.h, `${form}, ${b.fish.map((f) => f.name).join(" ")}`).toBe(false);
+      }
   });
 });
 

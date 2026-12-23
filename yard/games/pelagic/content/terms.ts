@@ -294,7 +294,7 @@ export function termsOf(g: Game): GameTerms {
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
     row(TERM.through, "Through", "keyword", ["Through"], `The strike goes on past whoever is in its way, but loses that one's toughness and ${t.through[0] ?? 0} more.`, [
-      "What goes on of yours hits the hunter, and of a foe's Maren.",
+      "What gets by with Through hits the hunter where the strike is yours, and Maren where it is a foe's.",
       "A strike without Through stops at the first creature in its way, however big it is.",
     ], "through"),
     row(TERM.shell, "Shell", "term", ["shell"], "Each hit on it is 1 smaller.", ["A shell stops no Sting."], "shell stung"),
@@ -331,7 +331,7 @@ export function termsOf(g: Game): GameTerms {
     ], "source source-again sources-follow"),
     row(TERM.stones, "Mana stones", "term", ["mana stones?", "stones?"], `Each gives you one mana a turn, of a colour you choose, from the start of every fight. You have ${numberWord(t.stones[1] ?? 0)} in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3.`, ["You choose the colours of your mana stones on turn 1, with your hand showing.", "No card sinks or moves a mana stone."], "stones"),
     row(TERM.mana, "Mana", "term", ["mana"], "What sources give and cards cost. What you do not spend is gone as your turn ends.", ["Mana of a colour pays that colour's part of a cost, and any mana pays the rest.", "Mana of any colour pays for every part of a cost.", "When a card of two colours gets so cheap that one of them falls away, any mana pays what is left."], "cost source mana-gone"),
-    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of small followers. In the ink it Dazzles: one strike of the hunter's is halved, and its kin do nothing this turn.", ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
+    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of small followers. In the ink it Dazzles: a strike of the hunter's is halved, and its kin do nothing this turn.", ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
     row(TERM.drift, "Drift", "term", ["Drift"], `The colour of food, and of followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
     row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
     row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the hunter's kin, Heat burns them, Drift makes a guard.", [
