@@ -4,7 +4,7 @@
 .yg, .yg-piece, .yg-story {
   --yg-bone: #f3ecdf; --yg-ink: #1c2140; --yg-red: #b8202f; --yg-blue: #1f3585; --yg-chip: #f6eedd; --yg-gold: #f0bf4c;
 }
-.yg { position: absolute; inset: 0; }
+.yg { position: absolute; inset: 0; background: #dccfb9; } /* seen at an edge for a moment when the court is jolted */
 .yg-court { position: absolute; inset: 0; overflow: clip; isolation: isolate; background: #e2d7c3; font-family: var(--t-font); }
 .yg-floor { position: absolute; z-index: -4; max-width: none; user-select: none; pointer-events: none; }
 .yg-dusk { position: absolute; inset: 0; z-index: -3; background: linear-gradient(#5d4a86, #b06a72); mix-blend-mode: multiply; opacity: 0; transition: opacity .9s; }
@@ -56,7 +56,9 @@
 .yg-court[data-lands] .yg-pad[data-aimed] .yg-pad-top > * { opacity: 0; }
 .t-table:has(.yg-court:is([data-lands], [data-carry])) .t-held { opacity: 0; } /* it is seen where it will stand, or goes itself */
 .yg-mon[data-done] .yg-top .yg-paint { filter: brightness(.72) saturate(.7); }
-.yg-block[data-new] .yg-body { animation: yg-land .34s cubic-bezier(.5, 0, .8, .4) both; }
+/* A stone that is brought hangs over its hollow for a moment and comes down with its weight; its shadow lies on the floor all the while. */
+.yg-block[data-new] .yg-body { animation: yg-land var(--land, .34s) both; }
+.yg-block[data-new] .yg-shade path { animation: yg-land-shade var(--land, .34s) both; }
 
 /* ---- numbers on blocks */
 .yg-chip {
@@ -92,6 +94,14 @@
 .yg-let, .yg-out { display: inline-flex; align-items: center; gap: .2em; padding: .16em .34em .1em; background: rgb(28 33 64 / .86); color: #f4e6c4; }
 .yg-out { position: relative; color: #b9b4c8; }
 .yg-out::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 45%, #ff5b50 45% 56%, transparent 56%); }
+
+/* ---- what stone gives off (grit.ts): dust under the blocks, chips over them */
+.yg-grit { position: absolute; inset: 0; pointer-events: none; }
+.yg-grit[data-of=dust] { z-index: -1; }
+.yg-grit[data-of=chips] { z-index: 11; }
+.yg-grit i { position: absolute; will-change: transform, opacity; }
+.yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
+.yg-shard { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 
 /* ---- cracks */
 .yg-crack { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
@@ -400,7 +410,8 @@
 
 @keyframes yg-in { from { opacity: 0; } }
 @keyframes yg-rise { from { opacity: 0; transform: translateY(60px); } }
-@keyframes yg-land { from { transform: translateY(calc(-90 * var(--s))) scale(1.12); opacity: 0; } }
+@keyframes yg-land { 0%, 55% { transform: translateY(calc(-46 * var(--s))) scale(1.06); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 100% { transform: none; } }
+@keyframes yg-land-shade { 0%, 55% { transform: translate(calc(26 * var(--s)), calc(22 * var(--s))); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 100% { transform: none; } }
 @keyframes yg-struck { from { opacity: .85; } to { opacity: 0; } }
 @keyframes yg-crack { from { stroke-dashoffset: 260; } }
 @keyframes yg-hurt { 20% { transform: var(--lay, none) translateX(-10px); filter: brightness(2); } 50% { filter: brightness(1.6); } }
