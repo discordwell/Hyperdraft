@@ -7,12 +7,13 @@ import type { Move } from '../../types';
 import { Struck } from './Carried';
 import { Climbs, useCrew } from './Climb';
 import { Back, focusOf, personOf } from './Face';
+import { useDark } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
 import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
-import { Share, Suspects, Takes } from './Suspects';
+import { Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS, spanOf } from './words';
 import { laidWidth } from './ahead';
@@ -48,22 +49,21 @@ export function HouseLight({ s, seen, flame, on }: { s: Site; seen: Scp; flame: 
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const lit = houseLights(seen, { heat, flame, won }); // `Glow` draws only what has changed
+  const dark = useDark(won === 'guards'), lit = houseLights(seen, { heat, flame, won, dark }); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
 }
 
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
 
-/** What a break-in would meet and what it stakes, over the curtain before the match is spent. */
-function Stake({ cell, card, phone }: { cell: Cell; card: Card | undefined; phone: boolean }) {
+/** What a break-in stakes, over the curtain before the match is spent. What it could meet is in the corridor (`Suspects`). */
+function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
   const { board } = usePlay<Scp>();
-  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small>{!phone && <small><Share unseen={board.unseen} /></small>}</span>;
+  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small></span>;
   if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
   return (
     <span className="scp-stake">
       <small>{known(card) ? 'A lie' : 'If it is a lie'}</small>
       <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} mine={false} />
-      {!phone && !known(card) && <Suspects unseen={board.unseen} lies={cell.lies} heat={cell.heat} mine={false} />}
     </span>
   );
 }
@@ -126,7 +126,7 @@ function Room({ cell, place, s, seen, flight }: { cell: Cell; place: number; s: 
           </Thing>
         )}
         {hotter > 0 && <i key={hotter} className="scp-heats" aria-hidden />}
-        {breaking && <Stake cell={cell} card={card} phone={s.phone} />}
+        {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape" data-ready={play.marked?.placement === cell.place ? '' : undefined}>Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
@@ -222,7 +222,8 @@ function Drain({ s, lit }: { s: Site; lit: boolean }) {
   const { board } = usePlay<Scp>(), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
   const all = [side.boss, ...side.table].map((id) => ({ id, card: board.cards[id], person: board.cards[id] ? personOf(board.cards[id].art) : null }));
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
-  const crew = useCrew(people.map((a) => a.id), lit);
+  const crew = useCrew(people.map((a) => a.id), lit), up = crew.climb;
+  const roof = s.phone ? -900 : up?.rungs && placesOf(board)[up.place].doors.length ? s.house.slots[0] + s.house.slab : s.house.shafts[0][1]; // they climb as far as the first door
   const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [176, 684, 876, 206];
   const wide = (a: (typeof all)[number]) => (a.person ? 0.62 : 0.5) * tall;
   const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
@@ -236,7 +237,7 @@ function Drain({ s, lit }: { s: Site; lit: boolean }) {
         const w = wide(a), at = x, h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
         x += w * k;
         return (
-          <Thing key={a.id} id={a.id} className={a.person ? 'scp-person' : 'scp-gear'} style={{ ...box([at, foot - h, at + w, foot]), '--i': i, '--roof': unit(s.phone ? -900 : s.house.shafts[0][1] - foot + h) } as CSSProperties} data-in={a.person && crew.out ? '' : undefined} data-up={k < 0.75 && i % 2 ? '' : undefined} data-used={a.card?.used ? '' : undefined} data-theirs={theirs ? '' : undefined}>
+          <Thing key={a.id} id={a.id} className={a.person ? 'scp-person' : 'scp-gear'} style={{ ...box([at, foot - h, at + w, foot]), '--i': i, '--roof': unit(s.phone ? roof : roof - foot + h) } as CSSProperties} data-in={a.person && crew.out ? '' : undefined} data-up={k < 0.75 && i % 2 ? '' : undefined} data-used={a.card?.used ? '' : undefined} data-theirs={theirs ? '' : undefined}>
             {a.person ? (
               <Climbs id={a.id} home={[at, foot - h, at + w, foot]} s={s} crew={crew} nth={i}>
                 <img src={a.person} alt="" draggable={false} />
