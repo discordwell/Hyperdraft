@@ -40,8 +40,7 @@ export function Ending(props: Props) {
   const phone = onPhone(props.box);
   const won = over?.result === "won";
   const told = over === null ? [] : panelsOf(over.ending);
-  const scene = told[at];
-  if (scene !== undefined) return <Scene box={props.box} shown={scene} at={at} of={told.length} onGo={() => setAt(at + 1)} onSkip={() => setAt(told.length)} />;
+  if (at < told.length) return <Scene box={props.box} pictures={told} at={at} onGo={() => setAt(at + 1)} onSkip={() => setAt(told.length)} />;
   const { last, tally } = moreOf(o);
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = o?.run.deck ?? [];

@@ -109,6 +109,7 @@ const FRONT = `
 
 const TOLD = `
 .m-plate { position: absolute; z-index: 2; color: ${INK.iron}; }
+.m-sheet { position: absolute; inset: 0; }
 .m-told .m-plate { left: calc(96 * var(--u)); right: calc(64 * var(--u)); bottom: calc(34 * var(--u)); height: calc(200 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(48 * var(--u)); }
 body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
@@ -116,8 +117,8 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
 .m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
 .m-told .m-plate[data-two] > div { flex: 1; min-width: 0; max-width: none; grid-template-columns: 1fr 1fr; align-items: start; }
-.m-told .m-plate[data-two] p[data-by="her"] { grid-column: 1; }
-.m-told .m-plate[data-two] p[data-by="them"] { grid-column: 2; }
+.m-told .m-plate[data-two="left"] p[data-by="her"], .m-told .m-plate[data-two="right"] p[data-by="them"] { grid-column: 1; }
+.m-told .m-plate[data-two="left"] p[data-by="them"], .m-told .m-plate[data-two="right"] p[data-by="her"] { grid-column: 2; }
 .m-told .m-plate[data-two] p[data-by="her"]:only-child { grid-column: 1 / -1; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
 .m-told .m-plate[data-two] p { grid-row: 1; } .m-told .m-plate[data-two] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
