@@ -57,6 +57,11 @@ export const FOE = 0.245;
  * referee finding 3): at 1.12 times a standing imp's height the man on the horse stood under a man's scale.
  */
 export const RIDER = 1.4;
+/**
+ * A hound stands this many times the one height. Regression (filmed, 2026-12-23): three of one height with a man stood in one
+ * another's legs, the forelegs of each in the hind legs of the one before it, and all of them running.
+ */
+export const HOUND = 0.85;
 /** How much of the rider's picture, a share of its width, stands empty before his horse's nose while it runs. */
 const RIDER_CLEAR = 0.14;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
@@ -191,6 +196,8 @@ const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
 /** Whether a foe kind is the Devil riding: its train data's role is the Devil's (content foes.ts). */
 export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil";
+/** How many times the one height a foe on the ground stands. */
+export const stature = (kind: string): number => (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
 /** The most models the Company Town has standing (the train's tuning). */
 const MODELS = trainTuning(game).townModels;
 
@@ -313,7 +320,7 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   // With one aboard the track stays: he needs all of the sky over it.
   const least = o.aboard ? RAIL * H : BAR_H + NEAR.sky * H + o.engine.h;
   const rail = Math.round(Math.min(RAIL * H, Math.max(least, row - over - tall)));
-  const width = (kind: string): number => tall * (isRider(kind) ? RIDER : 1) * o.wide(ART.foe(kind));
+  const width = (kind: string): number => tall * stature(kind) * o.wide(ART.foe(kind));
   // Each stands by its feet, its picture to either side of them. Regression (2026-12-23): reckoned about its middle, the
   // Yard Bull and the Gandy Dancer at the line's left lost an arm and a boot to the window's edge.
   const sides = o.line.map((kind, i) => {
@@ -381,7 +388,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const ways = near ? NEAR.tall.filter((k) => k === 1 || !beside.some(isRider)).map((tall) => nearLine({ H, line: kindsAt("ahead"), beside, aboard: kindsAt("aboard").length > 0, bandTop, LO, HI, engine: { x: bareX, w: bareEl, h: bareEl / engineAspect }, tall, wide })) : [];
   const ahead = ways.find((x) => x.fits) ?? ways.at(-1) ?? null;
   const rail = ahead?.rail ?? Math.round(RAIL * H);
-  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? FOE * H : (ahead?.tall ?? FOE * H)) * (isRider(f.kind) ? RIDER : 1) }));
+  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? FOE * H : (ahead?.tall ?? FOE * H)) * stature(f.kind) }));
   const inLine = foes.filter((f) => f.place.at === "ahead");
   const alongside = foes.filter((f) => f.place.at === "alongside");
   /** Every foe on the ground this side of the track, left to right. */
