@@ -144,7 +144,7 @@ const wholeOf = (t: HandSpot): InHand["whole"] => (t.card === null ? null : part
 const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, dot: t.dot, leans: t.leans, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const }) });
 
 /** How wide the words over one may be: over a broad thing no broader than over the others, and they may reach into the gap beside them. */
-const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"]) + (phone ? 0 : 16);
+const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"] + (phone ? 0 : 16));
 /** How large the words over all of them are: as large as the longest can be (asked for so, 2026-12-23). */
 const LETTERS = { desk: [16, 18], phone: [12, 13] } as const, lettersFor = (t: HandSpot, phone: boolean): number => { const [least, most] = LETTERS[phone ? "phone" : "desk"]; return t.card === null ? most : lettersIn(faceOf(t.card), wordsOf(t, phone), t.words, least, most, true, 1.4); };
 const lettersOf = (up: readonly HandSpot[], phone: boolean): number => Math.min(...up.map((t) => lettersFor(t, phone))) || LETTERS[phone ? "phone" : "desk"][0];

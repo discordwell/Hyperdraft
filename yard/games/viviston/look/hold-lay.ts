@@ -63,7 +63,7 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
   if (now === undefined) return { up: [], waiting: [] };
   // What waits is by her stern, where nothing is held up. Of three wrecks and more every other one is over her brow, if she has an arm to spare there (asked for so, 2026-12-23).
   const cards: readonly (CardOffer | null)[] = [...now.parts, null], palm = palmOf(box), hold = palm / wideOf(HOLD);
-  const wide = phone ? 64 : 150, tall = wide * 0.56, words = phone ? 74 : 132, high = phone ? 32 : 46, bowAt = Math.min(w * 0.862, w - 8 - words - wide / 2);
+  const wide = phone ? 64 : 150, tall = wide * 0.56, words = phone ? 74 : 132, high = phone ? 32 : 50, bowAt = Math.min(w * 0.862, w - 8 - words - wide / 2);
   const up = rowIn(box, cards, palm, /* what waits has its room at her stern */ waits.length === 0 ? null : phone ? (waits.length > 1 && arms < cards.length + 2 ? w * 0.195 : 8) : w * 0.146 + wide / 2 + 1.3 * palm, more).map((q, i): HandSpot => ({ ...q, id: `${shown}:${cards[i]?.id ?? "wreck"}`, wreck: shown, foe: now.foe, card: cards[i] ?? null, waits: false, arm: i < arms ? i : null }));
   // Over her brow only where the last of the row leaves it room: in a narrow window it had its wreck in the hand beside it (asked for so, 2026-12-23).
   const last = up.at(-1)!.thing, both = wrecks.length > 2 && arms >= cards.length + 2 && (phone || last.x + last.w * 0.74 < bowAt - wide / 2);
@@ -81,19 +81,21 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
 const DARK = 0.45, SEEN = { desk: 1.5, phone: 1 } as const;
 /** The row of what is held up: each thing under its words, the tops of all at one height, and what is broad has a broader place. */
 function rowIn(box: Pick<DesignBox, "size" | "form">, cards: readonly (CardOffer | null)[], palm: number, /** null: nothing waits there */ astern: number | null, more: number): readonly Omit<HandSpot, "id" | "wreck" | "foe" | "card" | "waits" | "arm">[] {
-  const phone = box.form === "phone", { w } = box.size, n = cards.length, row = rowOf(box, n, n), [first] = row, plain = first!, stand = standsOf(box), mid = (plain.all.x + row.at(-1)!.all.x) / 2, gap = phone ? 8 : 24;
+  const phone = box.form === "phone", { w } = box.size, n = cards.length, row = rowOf(box, n, n), [first] = row, plain = first!, stand = standsOf(box), mid = (plain.all.x + row.at(-1)!.all.x) / 2, gap = phone ? 10 : 28;
   const over = plain.all.y - plain.all.h / 2, top = plain.thing.y - plain.thing.h / 2 + more, seen = SEEN[phone ? "phone" : "desk"], back = stand.y + BACK * stand.w, high = back - seen * palm - top, hold = palm / wideOf(HOLD), from0 = Math.max(phone ? 8 : 48, astern ?? 0), most = w - from0 - (phone ? 8 : 40) - gap * (n - 1), LEAST = phone ? 150 : 214;
   const looks = (wide: number) => cards.map((card, i) => {
     const own = card === null ? null : partIn(card.id); if (card !== null && own !== null) return { ...fitted(card.id, own.hand, palm, { high, deep: high + (seen - 0.35) * palm, wide }, /* its wrist is nearer to her middle than the thing, and never over what waits */ i === 0 && astern !== null ? [-1] : i < (n - 1) / 2 ? [-1, 1] : [1, -1]), size: null };
     // The wreck, and what is not painted in a hand yet, is between the fingers of one, that comes to it from beyond (asked for so, 2026-12-23).
     const { w: full, h: tall } = plain.thing, hand = HOLD.pinch.x * hold, a = Math.min(full, (wide - hand) / (0.8 * WRECK)), b = (tall * a) / full, long = (a * WRECK) / 2; return { dot: hold, leans: 0, room: { left: long, right: Math.max(long, 0.3 * a * WRECK + hand), top: b / 2, foot: b / 2 }, grip: { x: -0.4 * palm, y: b / 2 + 0.9 * palm, side: -1 as const }, size: { w: a, h: b } };
   });
+  /** So far its number stands out beside it. */
+  const beyond = ({ room, grip }: ReturnType<typeof looks>[number], i: number): number => cards[i] === null ? 0 : Math.max(0, grip.x * grip.side + 0.6 * palm - (grip.side === 1 ? room.right : room.left));
   /** The columns, for things that are so broad at most and words that have so much at least. */
-  const cols = (wide: number, least: number): number[] => looks(wide).map(({ room }) => Math.max(least, room.left + room.right + 2 * DARK * palm - gap)), sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
+  const cols = (wide: number, least: number): number[] => looks(wide).map((thing, i) => Math.max(least, thing.room.left + thing.room.right + beyond(thing, i) + 2 * DARK * palm - gap)), sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
   let least = plain.all.w, broad = most; const full = (): boolean => sum(cols(broad, least)) > most; while (least > 1.16 * LEAST && full()) least -= 4; while (broad > 1.7 * LEAST && full()) broad -= 8; while (least > LEAST && full()) least -= 4; while (broad > LEAST && full()) broad -= 8;
   const wides = cols(broad, least), things = looks(broad), all = sum(wides) + gap * (n - 1), from = Math.max(from0, Math.min(w - all - (phone ? 6 : 30), mid - all / 2)), foot = Math.max(...things.map(({ room }) => top + room.top + room.foot));
-  return things.map(({ dot, leans, room, grip, size }, i) => {
-    const col = wides[i]!, left = from + sum(wides.slice(0, i)) + gap * i, x = left + col / 2 + (room.left - room.right) / 2, y = top + room.top;
+  return things.map((thing, i) => {
+    const { dot, leans, room, grip, size } = thing, col = wides[i]!, left = from + sum(wides.slice(0, i)) + gap * i, aside = /* its number is as clear of the next as it is */ Math.max(0, beyond(thing, i) + DARK * palm - (gap + col - room.left - room.right) / 2), x = left + col / 2 + (room.left - room.right) / 2 - grip.side * aside, y = top + room.top;
     return { dot, leans, thing: { x, y, ...(size ?? { w: room.left + room.right, h: room.top + room.foot }) }, all: { x: left + col / 2, y: (over + foot) / 2, w: col, h: foot - over }, words: plain.words + more, grip };
   });
 }
