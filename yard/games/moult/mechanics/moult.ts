@@ -743,8 +743,8 @@ export const RULES = [
   { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${TUNING.holds}; what goes over is lost.` },
   { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back.` },
   { id: "moult.smell", text: "Foes smell a moult. One that was going to do anything but attack goes for you instead." },
-  { id: "moult.limb", text: "Each limb you have lost is one card fewer drawn each turn. You have four and can lose three." },
-  { id: "moult.cast", text: "The cast is the last shell you shed. It lies behind you until a card uses it. Stood up in front, it takes the hits before you do." },
+  { id: "moult.limb", text: "Each limb you have lost is one card fewer drawn each turn. A moult grows them all back. You have four and can lose three." },
+  { id: "moult.cast", text: "The cast is the last shell you shed. It does nothing by itself; some cards use it. Stood up in front of you, it takes the hits first." },
 ] as const;
 
 const PAYLOAD = "moult";

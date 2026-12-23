@@ -2,7 +2,7 @@
 // blow and the card that struck it, and who took the last of her health with what. The rules keep it in the run, so a
 // run closed and opened again, taken back a step or played from its seed says the same. Nothing here changes a fight.
 
-import type { CardId, EncSim, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
+import type { CardId, EncSim, EncounterState, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
 import { favorsOf } from "../../../packages/core/src/index.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
@@ -18,7 +18,7 @@ export type Tally = {
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
   readonly had?: { readonly gold: number; readonly jars: number; readonly stop: string | null };
 };
-type InFight = { might: number; blow: Blow; by?: Tally["by"] };
+type InFight = { might: number; blow: Blow; by?: Tally["by"]; had?: { readonly gold: number; readonly jars: number }; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number> };
 const NO_BLOW: Blow = { n: 0, card: null };
 const NONE: Tally = { fights: 0, turns: 0, moults: 0, might: 0, blow: NO_BLOW, cast: null };
 
@@ -31,6 +31,9 @@ const without = (x: Json | null): Json | null => {
   return rest as Json;
 };
 const harder = (a: Blow, b: Blow): Blow => (b.n > a.n ? b : a);
+
+/** What each foe has struck her for in the fight as it stands, before Shell, by uid. */
+export const struckIn = (enc: EncounterState): Readonly<Record<number, number>> => (enc.mech?.[MOULT] as unknown as { readonly tally?: InFight } | undefined)?.tally?.struck ?? {};
 
 export function withTally(inner: Mechanic): Mechanic {
   /** The fight, with its count; one saved before there was a count starts it here. */
@@ -64,18 +67,30 @@ export function withTally(inner: Mechanic): Mechanic {
     },
     afterHit: (es, s, hit) => {
       const { source } = hit;
+      if (source.src === "enemy") {
+        const struck = (of(s).tally.struck ??= {}), uid = source.enemy as number;
+        struck[uid] = (struck[uid] ?? 0) + hit.amount;
+      }
       const foe = source.src === "enemy" && es.run.hp <= 0 ? es.enc.enemies.find((e) => e.uid === source.enemy) : undefined;
       if (foe !== undefined) of(s).tally.by ??= { foe: foe.enemy, move: foe.intent?.action ?? null };
       inner.afterHit?.(es, s, hit);
+    },
+    // What lies in its litter is hers before the fight is closed.
+    cleared: {
+      most: inner.cleared!.most,
+      say: (es, s, heard) => {
+        of(s).tally.had ??= { gold: es.run.gold, jars: favorsOf(es.run).length };
+        inner.cleared!.say(es, s, heard);
+      },
     },
     run: {
       ...inner.run!,
       init: (game, run) => ({ ...(inner.run!.init(game, run) as object), tally: NONE }) as unknown as Json,
       close: (es, s, r) => {
-        const had = { gold: es.run.gold, jars: favorsOf(es.run).length, stop: es.run.map?.at ?? null };
         const next = (inner.run!.close!(es, s, r) ?? r) as { readonly tally?: Tally };
         if (next.tally === undefined || s === null) return next as Json;
         const { tally: was } = next, { tally: now, moults, cast, stand } = of(s);
+        const had = { ...(now.had ?? { gold: es.run.gold, jars: favorsOf(es.run).length }), stop: es.run.map?.at ?? null };
         return {
           ...next,
           tally: {

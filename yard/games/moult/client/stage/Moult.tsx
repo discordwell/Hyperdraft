@@ -17,7 +17,8 @@ import { paintOf } from "../signs/signs.ts";
 import { castNow } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
-import type { Layout } from "../table.tsx";
+import type { Layout, Placed } from "../table.tsx";
+import { CAST_AT } from "./told.ts";
 
 /** The two numbers of a turn, her Shell and her energy, are the largest on the page and the same size. */
 export const BIG = 42;
@@ -93,18 +94,22 @@ function Limbs(props: { readonly v: MoultView }) {
 }
 
 /** The shell she shed, its name and its number over its empty collar: what is in it while it lies, what it has left while it stands. */
-export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"] }) {
+export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed }) {
   const { cast, stand } = props.v;
   const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   if (cast === 0 && stand === null) return null;
   const r = stand === null ? props.at.lies : props.at.stands, small = r.w < 100;
+  const { feet, height } = props.her, x = feet.x + (stand === null ? CAST_AT.lies : CAST_AT.stands) * height;
   return (
-    <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
-      <Glyph name={stand === null ? "cast" : "stand"} size={small ? 15 : 20} />
-      <span style={{ fontSize: small ? 15 : "var(--fs-lg)", lineHeight: 1 }}>Cast</span>
-      <span style={{ fontSize: small ? 17 : "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
-    </span>
+    <>
+      <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: x - height * 0.3, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
+      <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
+        <Glyph name={stand === null ? "cast" : "stand"} size={small ? 15 : 20} />
+        <span style={{ fontSize: small ? 15 : "var(--fs-lg)", lineHeight: 1 }}>Cast</span>
+        <span style={{ fontSize: small ? 17 : "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
+      </span>
+    </>
   );
 }
 
