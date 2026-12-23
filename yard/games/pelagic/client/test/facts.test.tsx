@@ -2,12 +2,12 @@
 // recorded frames (`screen.truth`, `screen.installed-card-seen`): every number a page marks (`data-value-of`) is given by
 // the facts and is the number drawn; every figure's statuses and intent the facts hold are drawn, the same; a card
 // standing on Maren's side is placed on the floor or among the sources, and drawn there. Each scripted frame is drawn as
-// the graphics loop places it (harness/checks/page/sweep.tsx `renderFrame`). From yard/:
+// the graphics loop places it (packages/shell/node/sweep.tsx `renderFrame`). From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/facts.test.tsx
 
 import { describe, expect, it } from "vitest";
 import type { PartView } from "../../../../packages/core/src/index.ts";
-import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
+import { renderFrame } from "../../../../packages/shell/node/sweep.tsx";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import { engine } from "../engine.tsx";

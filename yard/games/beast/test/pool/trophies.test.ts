@@ -99,7 +99,7 @@ describe("P-trophies: the relics", () => {
 
   // Fails until every builder words its trophies from data (TT-0.3): the probe's thirteen P-rules', the families' their own.
   it("every trophy of the pack says what it does in a sentence of its own", () => {
-    const blank = RELICS.filter((r) => !/^[A-Z].*\.$/.test(relicText({ game, combat: null }, r))).map((r) => r.name);
+    const blank = RELICS.filter((r) => !/^[A-Z].*[.!]$/.test(relicText({ game, combat: null }, r))).map((r) => r.name);
     expect(blank).toEqual([]);
   });
 });
@@ -411,13 +411,13 @@ describe("P-trophies: words from data, and worth", () => {
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
     expect(word("padded")).toBe(`Each Loud of ${cageTuning(game).bigLoud} or more gives as much Block.`);
     expect(word("double")).toBe("At 10 Hype or more, you gain twice as much Hype.");
-    expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} Block for every ${TROPHY_NUMBERS.tally_wall.every} things you have shut in this run`);
-    expect(word("prop_box")).toContain("for each kind of mark on it");
+    expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} Block for every ${TROPHY_NUMBERS.tally_wall.every} things shut in this run`);
+    expect(word("prop_box")).toContain("for each kind of mark on the thing");
     // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.
     expect(word("reading_glasses")).toBe(`Choosing Read at a Rest stop makes ${game.content.economy.studyUpgrades + 1} cards better, not ${game.content.economy.studyUpgrades}.`);
     expect(word("snack_bag")).toBe("After each fight you win, heal 4 health.");
     expect(word("clipboard")).toBe("As each fight starts, draw 2 cards.");
-    expect(word("second_camera")).toMatch(/reads twice your Hype\. Price: every card you aim is Loud 1 more\.$/);
+    expect(word("second_camera")).toMatch(/read it twice\. Price: cards you aim get Loud \+1\.$/);
   });
 
   it("tells each act in a line that names the trophy", () => {

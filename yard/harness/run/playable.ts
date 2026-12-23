@@ -1,4 +1,4 @@
-// Can this game be played through? The one question that holds a stage's work back (DESIGN 2.6; the owner, 2026-12-21,
+// Can this game be played through? The one question that holds a build back (the owner, 2026-12-21,
 // BRIEF 5.89), answered in about a minute for the tree it stands in: `pnpm yard playable`. Five parts, and a sixth when asked (`--cards`), each a process of its own
 // under a time limit:
 //
@@ -7,7 +7,8 @@
 //   walk    whole runs by weak players, by the rules alone (packages/sim/bin/walk-run.ts)
 //   build   the page and the wiki build as the site builds them, from a copy out of git (site-copy.ts); where only the tree
 //           itself builds, that is said and its own build is played
-//   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
+//   pages   the first pages of the page sweep draw (first-pages.ts); with them, as advice, what the game's words, credits
+//           and sound lack (page-advice.ts)
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
@@ -24,7 +25,6 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import type { Unplayable } from "../checks/types.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
 import { type Touched, holds } from "../../loops/touch-lines.ts";
@@ -34,12 +34,25 @@ import type { WalkFinding } from "../../packages/sim/bin/walk-run.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import type { FirstPages } from "./first-pages.ts";
-import type { Fault } from "./guard.ts";
 import { typeErrorsIn } from "./land-asks.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
 import { reasonOf } from "./reason.ts";
 import type { SiteBuilt } from "./site-copy.ts";
+
+/** What a person cannot get past. A lost fight, a red test, a word or a missing picture is advice. */
+export const UNPLAYABLE = {
+  "no-build": "the game does not build",
+  "no-start": "a new run does not start",
+  crash: "the rules or a page throw",
+  refused: "the game refuses an action it offers",
+  stuck: "a state or a page with no way on",
+  "no-end": "a run that cannot end",
+} as const;
+export type Unplayable = keyof typeof UNPLAYABLE;
+
+/** A line of advice: what kind it is, where, and what is wrong there. */
+export type Fault = { readonly code: string; readonly path: string; readonly message: string };
 
 /** One thing a person cannot get past. `what`: in words a builder can act on; `again`: the command that shows it once more. */
 export type Finding = { readonly kind: Unplayable; readonly where: string; readonly what: string; readonly again: string };
@@ -64,7 +77,7 @@ const nothing = (said: string | null = null): PartOut => ({ findings: [], said, 
 
 export type PlayableInput = {
   readonly manifest: Manifest;
-  /** The files the stage changed, from the repository's root: a type error in shared code holds the stage that made it. */
+  /** The files the work changed, from the repository's root: a type error in shared code holds only the work that made it. */
   readonly changed: readonly string[];
   readonly commit: string;
   /** Whether each card is played once too (the part `touch`), which takes some minutes. */
@@ -74,6 +87,8 @@ export type PlayableInput = {
   /** For a tree that is itself a copy out of git (land-check.ts): the page is built from it as it stands, into this folder, and left there; `built` is told once it is. */
   readonly copy?: { readonly site: string; readonly built: () => void };
   readonly say?: (line: string) => void;
+  /** Told once the page is built and only its drawing is to come, which asks the least of the processor: what else is to be read goes beside that. */
+  readonly drawing?: () => void;
   /** Runs a part's process; a test gives its own. */
   readonly run?: (part: PartName, cmd: string, args: readonly string[], limitMs: number) => Promise<Timed>;
 };
@@ -98,7 +113,7 @@ export function runsOf(m: Manifest): ReadonlySet<string> {
 
 /**
  * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
- * stage changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
+ * work changed; any other is advice. A project that will not compile at all (its config, a missing file) holds.
  */
 export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
   const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
@@ -196,7 +211,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
 
   const pages = async (): Promise<PartOut> => {
     rmSync(outFile("pages"), { force: true });
-    const again = `pnpm yard check --check page.every-card-renders --game ${m.id}`;
+    const again = `cd yard && node harness/run/first-pages.ts --game ${m.id} --out /dev/stdout`;
     const t = await run("pages", node, ["harness/run/first-pages.ts", "--game", m.id, "--out", outFile("pages")], limitMs);
     if (t.hung) return { machine: `the first pages were not drawn in ${LIMITS["playable.part-minutes"].value} minutes` };
     const broke = machines(t);
@@ -209,7 +224,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     return {
       findings: [...met.values()].map((f) => ({ kind: "crash" as const, where: `the page with ${f.kind} ${f.how}`, what: `${f.fault === "threw" ? "it throws" : "it draws nothing"}: ${f.message}`, again })),
       said: null,
-      advice: [...undrawn.values()].map((f) => ({ code: "page.card-undrawn", path: `${f.kind} ${f.how}`, message: f.message })),
+      advice: [...[...undrawn.values()].map((f) => ({ code: "page.card-undrawn", path: `${f.kind} ${f.how}`, message: f.message })), ...r.advice],
     };
   };
 
@@ -314,6 +329,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
+      i.drawing?.();
       const [drew, ran, used] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), asks("run") ? early("run", browser()) : null, own || i.cards !== true ? null : early("touch", touch())]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
@@ -346,7 +362,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
 /** The most findings of one part asked again: a pack that throws everywhere is as unplayable at five as at fifty. */
 const MOST_ASKED = 5;
 
-/** Writes the answer whole, where a stage's end reads it. */
+/** Writes the answer whole, for a command to read. */
 export function writePlayable(file: string, p: Playable): void {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(p, null, 2)}\n`);

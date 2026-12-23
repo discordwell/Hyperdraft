@@ -1,7 +1,7 @@
 // The witnesses: after a win on Hard, Lt. Strand calls the next one, and the run after goes the way
 // they tell it. Each is a deal of the game (core deals.ts), a file each, in the order they come to the bench.
 //
-// To add one: write `<id>.ts` with who they are, what they say, their last word, and the deal: its `face` is the whole of
+// To add one: write `<id>.ts` with who they are and the deal: its `face` is the whole of
 // what a player reads, and says what the fields under it do. What a deal changes past the pack's numbers is one field of
 // core's `DealRules`, read where the thing happens. test/witnesses.test.ts holds each to its sentence.
 

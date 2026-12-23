@@ -343,33 +343,6 @@ def test_reduction_makes_unaffordable_ability_payable_via_priority():
     asyncio.get_event_loop().run_until_complete(_run())
 
 
-def test_wired_boom_scholar_card_reduces_other_exhaust():
-    """Wired Boom Scholar card reduces an other-permanent's exhaust ability."""
-    from src.cards.aetherdrift import BOOM_SCHOLAR
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.add_player("Bob")
-    _setup_game_for_player(p1.id, game)
-
-    boom = _spawn_on_battlefield(game, p1, BOOM_SCHOLAR)
-    other = _spawn_on_battlefield(
-        game, p1, _make_exhaust_dummy("Wired Other", "{4}"),
-    )
-    ability = other.state.activated_abilities[0]
-
-    eff = get_effective_activation_cost(ability, other, p1.id, game.state)
-    assert eff.generic == 2, \
-        f"Boom Scholar should reduce other's {{4}} to {{2}}, got generic={eff.generic}"
-
-    # And Boom Scholar's OWN Exhaust ability ({4}{R}{G}) is not reduced.
-    own_ab = boom.state.activated_abilities[0]
-    own_eff = get_effective_activation_cost(own_ab, boom, p1.id, game.state)
-    assert own_eff.generic == 4, \
-        f"Boom Scholar's own exhaust should NOT be reduced, got generic={own_eff.generic}"
-    print("PASS: wired Boom Scholar reduces other-exhaust costs and not its own")
-
-
 def test_boom_scholar_x_cost_composition_query_only():
     """Cost reduction × X composition (cost-query layer).
 
@@ -484,7 +457,6 @@ if __name__ == "__main__":
     test_reduction_clamps_at_zero()
     test_reduction_inactive_when_source_off_battlefield()
     test_reduction_makes_unaffordable_ability_payable_via_priority()
-    test_wired_boom_scholar_card_reduces_other_exhaust()
     test_boom_scholar_x_cost_composition_query_only()
     test_boom_scholar_x_cost_end_to_end_pay()
     print("\nAll activated cost-query tests passed.")

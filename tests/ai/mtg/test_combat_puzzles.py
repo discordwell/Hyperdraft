@@ -102,6 +102,11 @@ PUZZLES = {
         "docs/draft-door/games/mtg.md:58, the same line's other side",
         snap(unit("five", "A", 5, 5, mv=5), unit("one-two", "D", 1, 2, mv=1), life=(20, 4)),
         attacks=(("five", "D"),), answer=(("one-two", "five"),)),
+    "chump-at-10": Puzzle(
+        "At 10 life a 4/6 and a 4/4 leave you at 2, and the next blow kills: the 1/1 token stands in the way of one.",
+        "Izzet against Golgari, played by the bot itself: it took all eight and died the turn after",
+        snap(unit("six", "A", 4, 6, mv=4), unit("four", "A", 4, 4, mv=1), unit("otter", "D", 1, 1), life=(23, 10)),
+        attacks=(("six", "D"), ("four", "D")), check=lambda answer: [b for b, _ in answer] == ["otter"]),
     "regent-blocks-the-lynx": Puzzle(
         "1, 2 and 5 make 8 against 4 life; only the 6/7 on the 5/4 keeps you alive, at 1.",
         "docs/draft-door/games/mtg.play.md:262-265 (the bot blocked the 1/2 and died)",
@@ -183,8 +188,8 @@ def _answer(puzzle: Puzzle, score) -> tuple:
     return best_blocks(puzzle.snapshot, puzzle.attacks, score)
 
 
-def test_there_are_fifteen_puzzles_each_with_a_source():
-    assert len(PUZZLES) == 15
+def test_there_are_fifteen_puzzles_or_more_each_with_a_source():
+    assert len(PUZZLES) >= 15
     assert all(p.source and p.why and (p.answer is not None or p.check) for p in PUZZLES.values())
 
 

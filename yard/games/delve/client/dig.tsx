@@ -19,20 +19,24 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
 import { OreCount } from "./bar.tsx";
 import type { Find } from "../content/digs.ts";
+import type { CardView } from "../../../packages/core/src/index.ts";
 import type { Amount } from "../content/events.ts";
-import type { DigBlock, DigSleeper, DigView, EventPage } from "./event.ts";
+import type { DigBlock, DigSleeper, DigView, EventPage, Gave } from "./event.ts";
+import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { BAR_H, TAP } from "./phone/rect.tsx";
 import { Named, namedIn } from "./named.tsx";
-import type { Place, Shape } from "./shape.tsx";
+import { useSaid } from "./phone/words.tsx";
+import type { DelveObs, Place, Shape } from "./shape.tsx";
 import { keepsakeArt } from "./shape.tsx";
 import { SIDE } from "./skin/digface.ts";
 import type { Lie } from "./skin/digstage.ts";
 import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
-import { pageObs } from "./table.tsx";
-import { BAR, Leftover, ON_SLAB, leftOver } from "./views.tsx";
+import { faceOf, pageObs } from "./table.tsx";
+import { keepsakePage } from "./things.tsx";
+import { BAR, Gain, Leftover, ON_SLAB, leftOver } from "./views.tsx";
 import { WaitFigure, nextWords } from "./waits.tsx";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
@@ -248,16 +252,48 @@ function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h:
   );
 }
 
-/** The keepsake a chest held. */
-function Found(props: { readonly got: { readonly relic: string; readonly name: string; readonly text: string }; readonly size: number }) {
-  const { got, size } = props;
-  const tip = useTip({ title: got.name, line: got.text, ...namedIn(got.text) });
+/** What was dug out to keep: its picture and its name, and its words when pointed at. */
+function Found(props: { readonly id: string; readonly name: string; readonly tip: ReturnType<typeof useTip>; readonly picture: string; readonly size: number }) {
+  const { id, name, tip, picture, size } = props;
   return (
-    <span {...tip} data-dig-got={got.relic} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-      <Art artKey={keepsakeArt(got.relic)} w={size} h={size} fit="contain" />
-      <span className="display" style={{ fontSize: Math.round(size * 0.36), lineHeight: 1.15 }}>{got.name}</span>
+    <span {...tip} data-dig-got={id} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      <span style={{ flex: "none", width: size, height: size }}>
+        <Art artKey={picture} w={size} h={size} fit="contain" />
+      </span>
+      <span className="display" style={{ fontSize: Math.round(size * 0.36), lineHeight: 1.15 }}>{name}</span>
     </span>
   );
+}
+
+/** The keepsake a chest held. */
+function FoundKeepsake(props: { readonly got: { readonly relic: string; readonly name: string; readonly text: string }; readonly size: number }) {
+  const { got, size } = props;
+  const tip = useTip({ title: got.name, line: got.text, ...namedIn(got.text) }, { page: keepsakePage(got.relic) });
+  return <Found id={got.relic} name={got.name} tip={tip} picture={keepsakeArt(got.relic)} size={size} />;
+}
+
+/** A card dug out: it is in the deck now. */
+function FoundCard(props: { readonly card: CardView; readonly o: DelveObs; readonly size: number }) {
+  const { card, o, size } = props;
+  const f = faceOf(card, card.uid, o.inner);
+  const tip = useSaid(f.said);
+  return <Found id={card.card} name={card.name} tip={tip} picture={f.face.art ?? ""} size={size} />;
+}
+
+/** All that was dug out to keep, in the order it came. */
+function FoundHere(props: { readonly gave: readonly Gave[]; readonly o: DelveObs; readonly size: number }): ReactNode {
+  const { o, size } = props;
+  return props.gave.map((g, i) => {
+    if (g.k === "keepsake") {
+      const got = o.inner.run.relics.find((r) => (r.relic as string) === g.relic);
+      return got === undefined ? null : <FoundKeepsake key={i} got={got} size={size} />;
+    }
+    if (g.k === "card") {
+      const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === g.uid);
+      return card === undefined ? null : <FoundCard key={i} card={card} o={o} size={size} />;
+    }
+    return <Gain key={i} glyph="forge" n={g.n} says={gaveWords(g)} attrs={{ "data-gave-much": g.k }} size={Math.round(size * 0.55)} font={`${Math.round(size * 0.42)}px`} />;
+  });
 }
 
 /** The rock and what moves in it. */
@@ -297,7 +333,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const outTip = useTip(outWords);
   const slept = new Map(v.sleepers.map((s) => [s.at, s] as const));
   const mark = phone ? 58 : 92;
-  const got = v.got === null ? undefined : pageObs(props.model)?.inner.run.relics.find((r) => (r.relic as string) === v.got);
+  const o = pageObs(props.model);
   const store = useStore();
   const [stage] = useState(() => new DigStage());
   // The way up a shaft is seen before the page turns: the press starts it, and its act goes when she is out. A second press goes at once.
@@ -340,7 +376,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         </p>
         <Noise noise={noise} place={place} size={mark} />
         {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
-        {got !== undefined && <Found got={got} size={phone ? 34 : 56} />}
+        {o !== null && <FoundHere gave={ev.gave} o={o} size={phone ? 34 : 56} />}
         <span style={{ flex: "1 1 0" }} />
         <span onClickCapture={climbs} style={{ display: "inline-flex" }}>
           <ActionButton actionKey={out} tip={outTip} moveOn="leave" style={phone ? { minHeight: TAP, padding: "0 12px" } : {}}>

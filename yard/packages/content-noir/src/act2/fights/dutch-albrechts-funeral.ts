@@ -51,7 +51,7 @@ export const dutchAlbrechtsFuneral: Fight = {
       },
     }),
     place: { plate: "bg/case/dutch_albrechts_funeral", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: NARROWS_MAN, cast: NARROWS[0] }, says: "He looks good. Better than he looked." },
+    opening: null,
     people: [],
     enemies: [cast(DUTCHS_MAN, DUTCHS[0]), cast(NARROWS_MAN, NARROWS[0]), cast(DUTCHS_MAN, DUTCHS[1]), cast(NARROWS_MAN, NARROWS[1]), slot(OTTO)],
     waves: [],
@@ -75,7 +75,7 @@ export const dutchAlbrechtsFuneral: Fight = {
   leads: [
     {
       def: { id: leadId("a2_46_dutch_albrechts_funeral"), act: 2, kind: "pool", title: "Dutch Albrecht's Funeral", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: FUNERAL }, reads: [] },
-      says: "They're burying Dutch at four. The combination to his safe is going down with him, in his vest pocket. Wear black.",
+      says: "They're burying Dutch at four, with the combination to his safe in his vest pocket.",
       by: "bust/night_man",
       story: { channel: "phone", circles: ["lantern", "street"] },
     },
@@ -83,7 +83,7 @@ export const dutchAlbrechtsFuneral: Fight = {
   spot: { district: "lantern_row", spot: [0.37, 0.61] },
   story: {
     speaker: "bust/night_man", knows: ["lantern", "street"],
-    cracked: ["Lovely service. They're still looking for the other shoe."],
+    cracked: [],
     hands: {},
   },
 };

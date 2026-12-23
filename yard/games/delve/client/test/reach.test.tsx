@@ -80,8 +80,10 @@ describe("a foe whose hits pass walls", () => {
     expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard").toBe(THIEF.opens * THIEF.snatch[1]);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
-    expect(pastWalls(engine.observe(struck))).toBe("But the Lamp-thief's Snatch reaches past it.");
-    expect(page).toContain(html(wallLine("But the Lamp-thief's Snatch reaches past it.")));
+    // Then, on Hard from turn 3 on, what of every blow comes from behind her.
+    const said = pastWalls(engine.observe(struck))!;
+    expect(said).toMatch(/^But the Lamp-thief's Snatch reaches past it\./);
+    expect(page).toContain(html(wallLine(said)));
     expect(page).not.toContain(html(wallLine(null)));
   });
 

@@ -6,7 +6,7 @@
 // step (loops/facts.ts), on a page with a pending choice: the layers painted over each card in reach are lifted
 // (hidden, never moved), with what the card and the elements around it paint over it themselves (their pseudo-elements
 // and filters), the page is photographed again, and the card's picture with them is held to its picture without them,
-// part by part. The check is `screen.hand-veiled`.
+// part by part.
 //
 // `liftOver` and `putBack` run in the page and are self-contained (no import, no module-level name), as
 // `page.evaluate` sends their source. `shownOf` is a pure function of two decoded photographs.

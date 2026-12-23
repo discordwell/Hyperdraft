@@ -13,7 +13,7 @@ import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, Gained, HintId, Local, Opening, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, Gained, GivenNow, HintId, Local, Opening, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 
 // G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
@@ -73,6 +73,20 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
 }
 
 /**
+ * How many cards the fight a step opened deals, and which of them are more than the last fight opened with (2026-12-23, the
+ * coordinator: "As a fight opens with a larger hand than the last one had, the card more is seen to come in as the extra
+ * one (once, no words)"). Any other step keeps the count and has none more.
+ */
+export function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
+  const was = step.before.inner.screen;
+  const now = step.after.inner.screen;
+  const last = local.hand ?? null;
+  if (now.view !== "encounter" || (was.view === "encounter" && was.case.id === now.case.id)) return { hand: last, more: [] };
+  const uids = now.hand.map((c) => c.uid as unknown as number);
+  return { hand: uids.length, more: last === null || uids.length <= last ? [] : uids.slice(last) };
+}
+
+/**
  * Whether a step went straight on to a fight of this act that the player did not choose: from a page that was not the
  * run page, or from the bunk's as its night was spent (a row of the map with one way on, taken as the step came to it: core
  * run/days.ts `startDay`; LN117 (2)). An act's first fight and its boss open by their own lines, and are not these.
@@ -87,12 +101,13 @@ export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after">)
 
 /**
  * The health Wren got back as a fight ended (the heal after a fight won), kept while its reward stands, so the reward
- * can say it (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
+ * can say it, or from the choice taken at an event, while its page stands (2026-12-23) (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
  * top bar's health changed with no word).
  */
 export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "healed">): number {
-  if (step.after.inner.screen.view !== "reward") return 0;
-  if (step.before.inner.screen.view !== "encounter") return local.healed ?? 0;
+  const chose = (step.after.event?.chose ?? null) !== null;
+  if (step.after.inner.screen.view !== "reward" && !chose) return 0;
+  if (chose ? step.before.event?.chose !== null : step.before.inner.screen.view !== "encounter") return local.healed ?? 0;
   return events(step.shown).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
 }
 
@@ -127,6 +142,19 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const tiles = forgeTiles(step.before, step.before.legal).length;
   if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
   return on === "burn" && was !== undefined ? { on, tiles, card: was } : null;
+}
+
+/** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night up with Keld (`night`); null for any other step. */
+export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night: ReturnType<typeof nightOf>): GivenNow | null {
+  const { relics: hadRelics, deck: hadCards } = step.before.inner.run;
+  const { relics, deck } = step.after.inner.run;
+  if (night !== null) return night.on === "sit" ? { relics: [], cards: [night.uid] } : null;
+  if (step.after.event === undefined && step.after.inner.screen.view !== "fence") return null;
+  const given = {
+    relics: relics.flatMap((r) => (hadRelics.some((x) => x.relic === r.relic) ? [] : [r.relic as string])),
+    cards: deck.flatMap((c) => (hadCards.some((x) => x.uid === c.uid) ? [] : [c.uid as unknown as number])),
+  };
+  return given.relics.length + given.cards.length === 0 ? null : given;
 }
 
 /**
@@ -175,6 +203,8 @@ export const slice: Slice<Shape> = {
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    more: i.local.more ?? [],
+    given: i.local.given ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     shell: i.shell,
@@ -207,12 +237,12 @@ export const slice: Slice<Shape> = {
   // the fight.").
   // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
-    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null }),
+    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null, hand: local.hand ?? null }),
     read: (raw) => {
       if (typeof raw !== "object" || raw === null) return null;
-      const r = raw as { readonly healed?: unknown; readonly gained?: unknown };
+      const r = raw as { readonly healed?: unknown; readonly gained?: unknown; readonly hand?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained) };
+      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained), hand: count(r.hand) || null };
     },
   },
   // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
@@ -255,6 +285,8 @@ export const slice: Slice<Shape> = {
       credits: false,
       removed: removedBy(step),
       removing: false,
+      ...handOpened(step, local),
+      given: givenBy(step, night),
       picked: null,
       refused: null,
     };
