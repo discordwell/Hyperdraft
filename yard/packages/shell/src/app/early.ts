@@ -55,8 +55,6 @@ export type EarlyTitles = {
   readonly contentHash: Readonly<Record<string, string | null>>;
   /** Whether the game carries a run over from an earlier build (engine.ts `migrateSave`): the title offers it here, and the script finds out the few it cannot. */
   readonly carries: boolean;
-  /** A trial opens on its start until a run is kept (game.ts `opensOn`), and its title is no page of it before. */
-  readonly trial: boolean;
   /** The skin they were drawn in. */
   readonly skin: string;
   readonly forms: readonly Form[];
@@ -159,11 +157,11 @@ const slotOf = (t: EarlyTitles, storage: KeyValueStore) =>
 
 /** What this browser keeps of the game, as the store reads it (app/store.ts); null where only the script can tell. */
 export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | null {
-  if (storage === null) return t.trial ? null : { save: false, runs: 0, streak: false, device: null };
+  if (storage === null) return { save: false, runs: 0, streak: false, device: null };
   const { skin } = readSettings(storage, t.ns);
   if (skin !== null && skin !== t.skin) return null;
   const slot = slotOf(t, storage);
-  if (slot.kind === "stale" || (t.trial && slot.kind === "none")) return null;
+  if (slot.kind === "stale") return null;
   // A lost run's save is its ending's, and the title does not offer it.
   const save = slot.kind === "ok" && (slot.envelope.won === true ? "won" : slot.envelope.run?.end === undefined);
   const past = firstPast(storage, t.ns);

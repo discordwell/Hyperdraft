@@ -197,7 +197,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, trial: game.opensOn !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**
@@ -265,6 +265,7 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   let faces: readonly Face[];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
+    if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title` };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
     const { worn, bare } = dressFor(titles, css, all);
