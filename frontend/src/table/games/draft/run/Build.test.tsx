@@ -27,9 +27,9 @@ const tap = (name: string) => press(screen.getByRole('button', { name }), 'mouse
 it('the card that was won cannot be put into the deck', () => {
   render(<MemoryRouter><Build run={run} does={vi.fn()} show={vi.fn()} /></MemoryRouter>);
   tap('Grave Titan');
-  expect(screen.getByText(/1 spells/)).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: '1 spell' })).toBeInTheDocument();
   tap('Bolt');
-  expect(screen.getByText(/2 spells/)).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: '2 spells' })).toBeInTheDocument();
 });
 
 // The critic, 23 December 2026: on a phone a tap on a sliver of a heap had put a red card into a green deck, and nothing had asked.
