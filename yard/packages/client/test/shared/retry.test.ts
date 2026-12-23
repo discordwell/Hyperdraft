@@ -33,6 +33,7 @@ class Img {
   onload = (): void => {};
   onerror = (): void => {};
   here = false;
+  readonly dataset: { lost?: string } = {};
   private url = "";
   get src(): string {
     return this.url;
@@ -65,16 +66,19 @@ it("asks for a body or a sound again after 1 and 3 seconds, and has it", async (
 it("asks for a picture again, whoever shows it", async () => {
   const fetched = picture(at("/ahead.webp"));
   const laid = cameLate(at("/laid.webp"));
-  let heard = (_: { readonly target: unknown }): void => {};
-  watchPictures({ addEventListener: (_, fn) => void (heard = fn) }, (x): x is Img => x instanceof Img);
+  const heard = new Map<string, (e: { readonly target: unknown }) => void>();
+  watchPictures({ addEventListener: (what, fn) => void heard.set(what, fn) }, (x): x is Img => x instanceof Img);
   const shown = new Img();
-  shown.onerror = () => heard({ target: shown });
+  shown.onerror = () => heard.get("error")!({ target: shown });
+  shown.onload = () => heard.get("load")!({ target: shown });
   shown.src = at("/shown.webp");
   for (const f of ["/ahead.webp", "/laid.webp", "/shown.webp"]) await until(() => times(f) === 1);
   await pass(1000, "/shown.webp", 2);
+  expect(shown.dataset.lost).toBe("true");
   await until(() => times("/ahead.webp") === 2 && times("/laid.webp") === 2);
   await pass(3000, "/shown.webp", 3);
   await until(() => shown.here);
+  expect(shown.dataset.lost).toBeUndefined();
   expect((await fetched).src).toBe(at("/ahead.webp"));
   expect(await laid).toBe(true);
 });

@@ -27,7 +27,7 @@ const knows = (...flags: FlagId[]): Parameters<typeof casebook>[1] => ({ act: 1,
 
 it("puts what was only spoken under its day, the newest day first", () => {
   const days = casebook(
-    [closes(3, "It was a gray Packard, he says."), closes(4, "That reporter's notebook was all bums going missing out of the jungle."), entry(4, { flags: [WORD_OUT] }), closes(7, "It wasn't the Ragman that Dot was scared of, mister. It was some gentleman.")],
+    [closes(3, "It's a gray Packard, he says, and he never saw the man who pays him."), closes(4, "That reporter's notebook was all bums going missing out of the jungle."), entry(4, { flags: [WORD_OUT] }), closes(7, "It wasn't the Ragman that Dot was scared of, mister. It was some gentleman.")],
     knows(WORD_OUT),
     noir.content,
   );
@@ -41,7 +41,7 @@ it("puts what was only spoken under its day, the newest day first", () => {
 it("counts on its tab the lines it marks, and none once it has been open", () => {
   const { store } = testStore();
   const s = firstTurnSession(noir, "the_tin_derby", { day: 9, flags: [RAGMAN_PAYING] });
-  s.journal.push(closes(3, "It was a gray Packard, he says."), entry(8, { flags: [RAGMAN_PAYING] }));
+  s.journal.push(closes(3, "It's a gray Packard, he says, and he never saw the man who pays him."), entry(8, { flags: [RAGMAN_PAYING] }));
   store.load(s);
   const page = (what: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frameAt(1728, 934) }, what)));
   const open = (): string => page(createElement(Drawers, { kind: "casebook" }));

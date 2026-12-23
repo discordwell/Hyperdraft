@@ -883,7 +883,7 @@ function PaperFoot() {
  * office; BUILD-WORDS W4). Its name is the words table's, "Ida's paper" (VOICE.md: never "carbon").
  */
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
-  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
+  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, through: true, extra: { key: "ida-paper", node: <PaperFoot /> } });
   const pad = useTapPad(true);
   return (
     <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))}>
@@ -947,6 +947,7 @@ function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; read
     title: "",
     line: "",
     width: w + 24,
+    through: true,
     extra: {
       key,
       node: (

@@ -15,7 +15,8 @@
 // - Held: a finger's always is; a mouse's by a right click on its anchor, the keys' by Shift+F10. Held, it stays as the
 //   pointer leaves, the pointer can go into it, and a word inside it opens its own beside it, three at most
 //   (`Tips.chain`). A click inside opens a page of the wiki: the word's, or that of what it explains.
-// - The next press outside the chain, Escape, the wiki opening and a card lifted close it, and the press does nothing else.
+// - The next press outside the chain, Escape, the wiki opening and a card lifted close it, and the press does nothing else
+//   (but where the words say so, `TipWords.through`: the office's papers).
 //   The owner, 2026-12-19: "hold that description static (until you click somewhere outside of it)".
 
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
@@ -53,6 +54,11 @@ export type TipWords = {
    * its witness line, Sal's card, the handbill); 300 when absent.
    */
   readonly width?: number;
+  /**
+   * Held, the press that closes it goes on to what it lands on: the office's papers, where no press costs him anything.
+   * Absent, that press does nothing else.
+   */
+  readonly through?: boolean;
   /**
    * Opens below its anchor when there is room, for an anchor whose neighbour above is the choice beside it: HARD's tip
    * above it covered REGULAR at 1024, where a pointer resting from the title's NEW RUN opened it (the 4d look).
@@ -456,8 +462,9 @@ export class Tips {
    * A press while an explanation is held. On the chain it is the chain's (a word, its close mark, its way to the wiki, a
    * scroll). Anywhere else it closes the chain, and it is swallowed: it presses nothing under it, not even its click.
    * Regression (DESIGN 1.1; this Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went through, so
-   * closing a status chip's words pressed END TURN beneath them. Two go on: a finger's tap on another anchor that only
-   * explains opens that one's (reading the statuses of a row is a tap each), and a right click holds what it lands on.
+   * closing a status chip's words pressed END TURN beneath them. Three go on: a finger's tap on another anchor that only
+   * explains opens that one's (reading the statuses of a row is a tap each), a right click holds what it lands on, and a
+   * press off a paper of the office is that of what it lands on (`TipWords.through`).
    */
   private pressWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
@@ -469,7 +476,7 @@ export class Tips {
     if (mouse && button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
-    if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
+    if (!again && (open?.words.through === true || (!mouse && anchor !== null && !actsOf(anchor)))) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);

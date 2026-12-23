@@ -74,8 +74,8 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
 }
 
 /**
- * Where a figure stands this frame, for marks drawn over it. `tip`: where the painting it shows reaches furthest toward
- * the other side (a contact painting's weapon end), or null.
+ * Where a figure stands this frame, for marks drawn over it. `tip`: where what it strikes with ends (actors.ts
+ * `tip`), or null.
  */
 export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
 
@@ -353,19 +353,19 @@ export class FxLayer {
   }
 
   /**
-   * Where a mark struck with a contact painting stands, as first drawn: its striker's weapon end; or, for a blow from
-   * across the room whose weapon ends short of its victim (`victim`), on the victim's front at the weapon's height, never
-   * in the air between them. Null for any other mark.
+   * Where a blow's mark stands, as first drawn: where its striker's fist or weapon ends, no further into his victim
+   * (`victim`) than the middle of him; or, for a blow from across the room that ends short of him, on his front at the
+   * weapon's height, never in the air between them. Null for a mark with no striker (`f.by`).
    */
   private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } | null {
     const was = this.struck.get(f);
     if (was !== undefined) return was;
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
     if (tip === null) return null;
-    const short = (tip.x - victim.front) * victim.side > 0;
+    const near = victim.side === 1 ? Math.max : Math.min, far = victim.side === 1 ? Math.min : Math.max;
     const top = victim.feetY - victim.height * 0.9;
     const low = victim.feetY - victim.height * 0.2;
-    const at = { x: short ? victim.front : tip.x, y: Math.min(low, Math.max(top, tip.y)) };
+    const at = { x: near(victim.x, far(victim.front, tip.x)), y: Math.min(low, Math.max(top, tip.y)) };
     this.struck.set(f, at);
     return at;
   }

@@ -75,10 +75,11 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const sp = parseSpendPayload(action.payload)!;
       for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
-        // In an overlapping hand only a card's left strip shows: a person points at its band there.
+        // In an overlapping hand only a card's left strip shows: a person points at its band there, clear of the chain that
+        // lies over the edge of two paired cards (Hand.tsx `TIE`).
         const band = page.locator(`[data-spend="${uid}"]`).first();
         const box = await band.boundingBox();
-        await band.click(box === null ? {} : { position: { x: 6, y: box.height / 2 } });
+        await band.click(box === null ? {} : { position: { x: 24, y: box.height / 2 } });
       }
       if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.

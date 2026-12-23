@@ -128,8 +128,7 @@ export type StageProbe = {
     /** The top of its head as drawn now, whatever the painting, lean or return (actors.ts `crown`); null until it loads. */
     readonly crown: { readonly x: number; readonly y: number } | null;
     /**
-     * Where its painting shown reaches furthest toward the other side, as drawn now (actors.ts `tip`: a contact painting's
-     * weapon end); null until it loads.
+     * Where what it strikes with ends toward the other side, as drawn now (actors.ts `tip`); null until it loads.
      */
     readonly tip: { readonly x: number; readonly y: number } | null;
     /** How long it would step out of the row to strike Augie from where it stands now, ms at Normal (director.ts `stepOut`). */
@@ -825,7 +824,7 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.dash(uid);
   }
 
-  /** Where Augie's leading hand is as drawn now, on the canvas: how far out his body reaches, no lower than his belt and no higher than his chin. */
+  /** Where Augie's leading hand is as drawn now, on the canvas: no lower than his belt and no higher than his chin. */
   hand(): { readonly x: number; readonly y: number } | null {
     const d = this.driver.director;
     const r = d.rigs.get("augie");
