@@ -47,7 +47,7 @@ import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./st
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { useOver } from "./stage/over.ts";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots } from "./stage/phone.tsx";
-import { AGAIN, AT_A_FOE, EmptyPlaces, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
+import { AGAIN, AT_A_FOE, EmptyPlaces, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -348,7 +348,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // Picked up, it stands in its row, and what stands over the row can be read.
     const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
     if (phone) return <PhoneLook box={box} card={card} state={state} jar={jar >= 0} />;
-    if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
+    if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays wide={box.size.w} says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
     const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
     if (m.aim === card.uid || spot === undefined) return null;
     const w = HAND_LAY.w * LARGER, h = HAND_LAY.h * LARGER;
@@ -474,7 +474,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}
-        row={l.hand}
+        row={rowWith(l.hand, jars)}
         spots={[...spots, ...rack.map((_, i) => spotIn(jars[i] ?? jars[jars.length - 1]!, l.hand))]}
         draw={(card, spot, state) => (
           <span onPointerEnter={(e) => { if (e.pointerType === "mouse") setRead(card.uid); }} onPointerLeave={() => setRead((r) => (r === card.uid ? null : r))} style={{ position: "absolute", inset: 0 }}>
