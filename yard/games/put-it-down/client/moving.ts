@@ -12,6 +12,7 @@ import { INK } from "./skin.tsx";
 /** The classes of what moves by itself, while the board says it may (`on`). */
 export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano" } as const;
 const STYLE = `
+@keyframes pid-late { from { visibility: hidden } }
 @keyframes pid-breathe { to { scale: 1.014 .972 } }
 @keyframes pid-shift { 0%, 38% { rotate: 0deg; translate: 0 } 44%, 60% { rotate: 2.6deg; translate: 3px 0 } 66%, 82% { rotate: -1.8deg; translate: -2px 0 } 90%, 100% { rotate: 0deg; translate: 0 } }
 @keyframes pid-bear { to { scale: 1.012 .982 } }

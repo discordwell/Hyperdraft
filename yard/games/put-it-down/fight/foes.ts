@@ -51,5 +51,5 @@ export const TRIPS: readonly Trip[] = [
   { takes: 6, lets: ["sitter", "boy"] },
   { takes: 8, lets: ["boy", "aunt", "aunt"] },
 ];
-/** After so many turns here its floor comes up 1 more under her end. */
-export const RISES = 2;
+/** After so many turns here its floor comes up 1 more under her end: on Hard, and on Regular. */
+export const RISES = { hard: 2, regular: 4 } as const;

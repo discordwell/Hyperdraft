@@ -6,8 +6,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whole } from "../client/art.tsx";
 import { cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
-import { type Ev, type Fight, type Lift, lit, signOf } from "./beam.ts";
-import { RISES, TRIPS } from "./foes.ts";
+import { type Ev, type Fight, type Lift, lit, risesOf, signOf } from "./beam.ts";
+import { TRIPS } from "./foes.ts";
 import { CABIN, type Lay, cabinIn } from "./moves.ts";
 
 const FRAME = 12;
@@ -54,7 +54,7 @@ export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f
   const n = signOf(shows), on = full ? n : lit(shows), then = !full && lift.here && end.lift!.gone > lift.gone;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
-  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}. Every ${RISES} turns its floor comes up 1 under her end.` }, { page: "e:lift" });
+  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}. Every ${risesOf(f)} turns its floor comes up 1 under her end.` }, { page: "e:lift" });
   return (
     <>
       <div style={{ ...shaft(l), zIndex: 3 }}>

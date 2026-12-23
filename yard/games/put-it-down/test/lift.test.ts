@@ -62,8 +62,9 @@ test("a crate that falls into it lights a square and comes out again when the tu
   expect([lit(then), then.who.find((w) => w.id === "crate")!.place]).toEqual([0, 8]);
 });
 
-test("its sign has one square less where the floors are milder, and it never comes back full", () => {
+test("its floor comes up later where the floors are milder, and it never comes back full", () => {
   const begun = (foeHits: number): Fight => door.start({ seed: 1, act: 1, rank: "boss", group: "lift", foes: GROUPS["lift"]!.foes, deck: [], artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits } as never });
-  expect([signOf(begun(1)), signOf(begun(0.75))]).toEqual([TRIPS[0]!.takes, TRIPS[0]!.takes - 1]);
-  for (const { takes, lets } of TRIPS) expect(takes - 1).toBeGreaterThan(2 * lets.length);
+  const floorAt = (foeHits: number, turns: number): number => Array.from({ length: turns }).reduce<Fight>((f) => act({ ...f, h: [6, 6], hold: [30, 30] }, "end"), begun(foeHits)).floor[1];
+  expect([floorAt(1, 2), floorAt(0.75, 2), floorAt(0.75, 4)]).toEqual([1, 0, 1]);
+  for (const { takes, lets } of TRIPS) expect(takes).toBeGreaterThan(2 * lets.length);
 });

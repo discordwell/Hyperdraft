@@ -138,8 +138,9 @@ export const inLift = (f: Pick<Fight, "who" | "lift">): Body[] => (f.lift?.here 
 export const lit = (f: Pick<Fight, "who" | "lift">): number => inLift(f).reduce((n, w) => n + w.weight, 0);
 /** The trip it is on, or comes back for. */
 export const tripOf = (lift: Lift): Trip => TRIPS[Math.min(lift.gone, TRIPS.length - 1)]!;
-/** How many squares its sign has: one less where the floors are milder. */
-export const signOf = (f: Pick<Fight, "lift" | "rules">): number => (f.lift === null ? 0 : tripOf(f.lift).takes - (f.rules.foeHits < 1 ? 1 : 0));
+/** How many squares its sign has, and after how many turns its floor comes up: later where the floors are milder. */
+export const signOf = (f: Pick<Fight, "lift">): number => (f.lift === null ? 0 : tripOf(f.lift).takes);
+export const risesOf = (f: Pick<Fight, "rules">): number => (f.rules.foeHits < 1 ? RISES.regular : RISES.hard);
 export const halfOf = (place: number): End | null => (place < MID ? 0 : place > MID ? 1 : null);
 /** What the piano itself weighs on each end now: more as arms tire. What people gave them to take up stands in its middle and weighs on neither. */
 export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE);
@@ -441,7 +442,7 @@ function liftActs(f: Fight, log: Log): void {
     say(f, log, { t: "lift", does: "comes", uids: lets.map((id) => add(f, id, 1).uid) });
     return ride(f, log);
   }
-  if ((f.turn - lift.since) % RISES === 0) {
+  if ((f.turn - lift.since) % risesOf(f) === 0) {
     f.floor[1]++;
     say(f, log, { t: "lift", does: "rises", uids: [] });
   }
