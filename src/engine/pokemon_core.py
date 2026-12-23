@@ -43,6 +43,10 @@ class Attack:
     amount: Optional[Callable] = None  # (g, me, mon) -> the damage before Weakness; the printed damage without it
     most: Optional[Callable] = None  # the same, for one that a choice or a coin still decides: the most it may be
     run: Optional[Callable] = None  # (g, me, attack): the whole effect; by default ``hit`` with ``amount``
+    counters: int = 0  # damage counters that ``run`` puts on the other Active
+    spread: int = 0  # and in any way on the Bench behind it
+    flips: bool = False  # a coin decides how much of ``most`` it does
+    anywhere: bool = False  # it may strike a Benched Pokémon as well as the Active
 
     def __post_init__(self) -> None:
         faults.spare(self, self.name, amount=self.damage, most=self.damage)

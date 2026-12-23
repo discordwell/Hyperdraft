@@ -78,7 +78,7 @@ class Card:
     text: str = ""                                     # as it is printed: "you" is whoever plays it, "they" the other side
     house: str = ""                                    # the deck it belongs to; "" for anyone's
     keywords: frozenset = frozenset()
-    across: str = ""                                   # the same as the other side reads it on their card, where "you" is the reader; "" where nothing changes
+    across: str = ""                                   # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
     may_miss: bool = False                             # it can be played with nothing to aim at
     ways: Optional[Callable] = None                    # (floor, seat) -> what it says for doing what it may do as it comes, and for LEAVE

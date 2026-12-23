@@ -280,3 +280,19 @@ def test_the_heart_says_whether_they_wake_at_0(inside):
     w.seats[FOE].hp = 0
     C._settle(w)
     assert (w.over == ME) == bool(awake) and (w.seats[FOE].hp == C.HEALTH) == (not awake)
+
+
+@pytest.mark.parametrize("turn, fog", [(0, False), (3, False), (5, True), (7, True)])
+def test_the_hour_and_the_fog_come_and_go_when_their_numbers_say(turn, fog):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("horrors", "builder"), turn, bare, bare, [(ME, "Torch", "sq4", 1, False)], (True,) * 3)
+    w.me = turn % 2
+    if fog:
+        C.fog(w)
+    clock = seen_by_me(w)["clock"]
+    changes, lifts = clock["turns_until_next"], clock["fog_lifts_in"]
+    assert changes > 0 and (lifts > 0) == fog
+    for gone in range(1, max(changes, lifts) + 1):
+        C.apply(w, ("end",))
+        assert (C.night(w) != (clock["now"] == "night")) == (gone >= changes)
+        assert C.lane_lit(w, 0) == (gone >= lifts)
