@@ -170,6 +170,8 @@ from the last one. Nothing is asked for.
   an undo, with motion off and at Instant.
 - `data-value-waits` on an element holds the numbers inside it at what they said. Take it off and they count: money that comes in
   coin by coin starts with the first coin. The page is not idle until it is off.
+- `data-value-said` on an element is for numbers the page said before they came true, as what a held card would do: they stand at
+  once, for they are no news.
 - A number your page counts itself is left to it. `GameClient.counts` gives other times, or `false`.
 
 On a plate, what a blow took stands pale on the bar and then runs out, and Block's shield opens its own room beside the health.
