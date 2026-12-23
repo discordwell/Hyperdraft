@@ -29,8 +29,8 @@ export type Held = {
   readonly undo: number;
 };
 
-/** Cards whose press is heard by where they go: on the deck's page to the other row or nowhere, and out of one of Maren's arms. */
-const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms"]);
+/** Cards whose press is heard by where they go: on the deck's page to the other row or nowhere, out of one of Maren's arms, and out of a look into her hand. */
+const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms", "look"]);
 /** The press of each control, by its key or its name: the first that fits. Null: what it does is heard, and it is not. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^endTurn:/, ask("ui.end")],
@@ -41,9 +41,18 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(back|drawer-close|intro-skip|spend:back|skipCard|leaveRelic)$/, ask("ui.press", { rate: 0.86 })],
   [/^(continue|new-run|choose-run|to-title|intro-continue|scene-continue|finishStudy|leaveFence)$|^(travel|offDuty|mech:fall:way):/, ask("ui.go")],
   [/^(takeCard|buyCard|takeRelic|buyRelic|upgrade|mech:fall:practice):/, ask("ui.lift")],
-  [/^(stone|spend|scryPlace):/, ask("ui.put")],
+  [/^scryPlace:/, null],
+  [/^(stone|spend):/, ask("ui.put")],
 ];
 const SMALL = ask("ui.press");
+/** What she is offered, as it comes to its place in the water, each after the first a little higher; and as it lands where it went (client/offered.tsx `landed`). */
+const LANDS: readonly (readonly [RegExp, (id: string) => Ask])[] = [
+  // A pearl that falls into its stone is laid there.
+  [/^hole:/, () => ask("ui.put", { rate: 1.18 })],
+  [/^shows:/, (id) => ask("ui.put", { rate: 1.3 + 0.14 * Number(id.slice(6)), gain: -5 })],
+  [/^lands:(hand|pool)$/, () => ask("ui.put", { rate: 1.12 })],
+  [/^lands:/, () => ask("ui.back", { rate: 0.8, gain: -3 })],
+];
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */
 const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^(stone|hole):/.test(on.id) ? { rate: 1.18 } : {});
@@ -115,8 +124,8 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
         return ask("ui.lift", heldRate(on));
       case "back":
         carried = false;
-        // A pearl that falls into its stone is laid there.
-        return ask(on.id.startsWith("hole:") ? "ui.put" : "ui.back", heldRate(on));
+        for (const [id, lands] of LANDS) if (id.test(on.id)) return lands(on.id);
+        return ask("ui.back", heldRate(on));
       case "refused":
         carried = false;
         return ask("ui.refused");

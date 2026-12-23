@@ -214,6 +214,12 @@ function zoneOf(z: Zone, uid: CardUid, at: At): string | null {
   }
 }
 
+/** The cards of the look the step answers. */
+function lookedAt(at: At): readonly CardUid[] {
+  const p = at.before?.screen.view === "encounter" ? at.before.screen.pending : null;
+  return p?.choice === "scryPlace" ? p.revealed.map((c) => c.uid) : [];
+}
+
 /** What a hit takes of whoever it lands on, past what the guards, the ink and Block took of it. */
 const through = (x: Hit): number => x.amount - (x.taken ?? 0) - x.absorbed;
 
@@ -430,6 +436,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return [own(lv, hunterOf(at) === e.enemy ? "fell" : "die", who)];
       }
       case "cardMoved": {
+        // What a look showed goes from where it stands in the water, and the page has it go (looking.tsx).
+        if (lookedAt(at).includes(e.card)) return [];
         // A play goes through `resolving`: it flies once, from the hand to where it settles. A follower or a source
         // waiting there on a choice its join asks (Whisk's look) settles a step later, on Maren's side: it flies there now.
         const to = e.to === "resolving" ? (settles(kids, i, e.card) ?? (standingZone(e.card, at) === ZONE.exhausted ? null : "exhausted")) : e.from === "resolving" ? null : e.to;
