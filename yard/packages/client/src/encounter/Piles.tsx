@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import { useState, useSyncExternalStore } from "react";
+import type { CardView, Content } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { words } from "../shared/theme/symbols.ts";
@@ -30,10 +31,20 @@ export function useRises(n: number): "odd" | "even" | undefined {
   return had.rises === 0 ? undefined : had.rises % 2 === 1 ? "odd" : "even";
 }
 
-function Pile(props: { readonly kind: PileKind; readonly n: number; readonly reduced: boolean; readonly style: CSSProperties }) {
+/** What pointing at the discard pile says besides, while a card played once a turn lies on it: a shuffle takes the others and leaves that one, so a card can draw fewer than it says. */
+export function staysHere(content: Content, discard: readonly CardView[]): string | null {
+  const stays = discard.some((c) => {
+    const def = content.cards[c.card];
+    return def !== undefined && def.type !== "junk" && (c.upgraded ? def.upgraded : def.base).keywords.includes("onceATurn");
+  });
+  return stays ? "One that says Once a turn stays here until your turn ends, even if the rest are shuffled." : null;
+}
+
+function Pile(props: { readonly kind: PileKind; readonly more: string | null; readonly n: number; readonly reduced: boolean; readonly style: CSSProperties }) {
   const store = useStore();
   const p = PILE[props.kind];
-  const w = words(p.sym, { n: props.n });
+  const told = words(p.sym, { n: props.n });
+  const w = props.more === null ? told : { ...told, line: `${told.line} ${props.more}` };
   const tip = useTip(w, { reduced: props.reduced });
   const block = props.kind === "draw";
   const ticks = useRises(props.n);
@@ -73,12 +84,13 @@ export function Piles(props: { readonly m: EncounterModel; readonly reduced: boo
   const pv = props.m.pv;
   const phone = props.m.layout.phone === true;
   // A pile counts a card as it lands on it, not as it leaves for it.
-  const fx = fxOf(useStore());
+  const store = useStore();
+  const fx = fxOf(store);
   const lying = (kind: "draw" | "discard", n: number) => Math.max(0, n - fx.coming(kind));
   const landed = () => `${fx.coming("draw")} ${fx.coming("discard")}`;
   useSyncExternalStore(fx.subscribe, landed, landed);
   const at = pilePlaces(props.m.layout.leftColumn.w, phone);
-  const pile = (kind: PileKind, n: number) => <Pile kind={kind} n={n} reduced={props.reduced} style={{ left: at[kind].left, bottom: at[kind].bottom, width: at[kind].w, height: at[kind].h, fontSize: Math.max(phone ? 19 : 20, 0.5 * at[kind].w) }} />;
+  const pile = (kind: PileKind, n: number) => <Pile kind={kind} more={kind === "discard" ? staysHere(store.game.content, props.m.enc.discard) : null} n={n} reduced={props.reduced} style={{ left: at[kind].left, bottom: at[kind].bottom, width: at[kind].w, height: at[kind].h, fontSize: Math.max(phone ? 19 : 20, 0.5 * at[kind].w) }} />;
   return (
     <div data-region="piles" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       {pile("draw", lying("draw", pv.unseen.length))}
