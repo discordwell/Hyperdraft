@@ -1,9 +1,10 @@
 // Room 9 (SPEC §7.8, story section 12): after a lost run, one panel with no
 // spot colour: green walls, a hanging bulb, a bare table. One scene plays, the
 // first eligible in order, each once; with none eligible, Strand reads back a
-// true line from the dead run. Two buttons stand under it (the owner, 2026-12-22, on wanting the next run the moment one
-// ends): AGAIN, FROM THE TOP begins it at once, as hard and by the same witness, and THE STATEMENT opens the summary.
-// The words build
+// true line from the dead run, or nothing when none is proved. Two buttons
+// stand under it (the owner, 2026-12-22, on wanting the next run the moment one
+// ends): AGAIN, FROM THE TOP begins it at once, as hard and by the same
+// witness, and THE STATEMENT opens the summary. The words build
 // (BUILD-WORDS W10, 2026-12-09; act3.read.md Part 3): no heading over the line;
 // the panel's corner names the room; each scene is one thing on the table, its
 // own painting (the coffee, a blank toe tag, the statement and the pen, the
@@ -52,9 +53,6 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
   return ROOM9_SCENES.find((s) => s.eligible(p) && !p.room9Seen.includes(s.id)) ?? null;
 }
 
-/** What Strand says when no scene has a line and nothing in the run is proved (run/hindsight.ts). */
-export const READ_BACK = "Take it from the top, Mr. Sloane.";
-
 /** The room drawn in code: wall seams as paper lines on ink, the bulb, the desk. Real art (`panel/room9`) replaces it by file name. */
 function Room() {
   return (
@@ -96,7 +94,8 @@ export function Room9() {
     if (scene !== null) store.markRoom9(scene.id);
   }, [scene, store]);
   const [proved] = useState(() => store.readBack());
-  const line = scene?.line ?? proved ?? READ_BACK;
+  // With nothing to say he reads the statement in silence: his picture and the two buttons are the whole page.
+  const line = scene?.line ?? proved;
   // What he can prove stands under a scene's own line.
   const under = scene?.line === undefined ? null : proved;
   // The scene's own painting when it is on disk; else the bare room with Strand at the desk, as before the words build.
@@ -170,23 +169,29 @@ export function Room9() {
       {phone ? (
         <div className="row" style={{ position: "absolute", left: 12, right: 12, bottom: 12, gap: 12, alignItems: "center", flexWrap: "nowrap", padding: "8px 12px", background: "var(--ink)", border: "var(--stroke-hair) solid var(--paper)" }}>
           <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
-            <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
-            <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
-              {line}
-              {under !== null && <span className="room9-proved">{under}</span>}
-            </p>
+            {line !== null && (
+              <>
+                <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
+                <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
+                  {line}
+                  {under !== null && <span className="room9-proved">{under}</span>}
+                </p>
+              </>
+            )}
           </div>
           {next}
         </div>
       ) : (
         <div className="col" style={{ position: "absolute", left: "50%", top: 60 + PANEL.h * grown, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
-          <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", maxWidth: 880 }}>
-            <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
-            <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>
-              {line}
-              {under !== null && <span className="room9-proved">{under}</span>}
-            </p>
-          </div>
+          {line !== null && (
+            <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", maxWidth: 880 }}>
+              <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
+              <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>
+                {line}
+                {under !== null && <span className="room9-proved">{under}</span>}
+              </p>
+            </div>
+          )}
           {next}
         </div>
       )}
