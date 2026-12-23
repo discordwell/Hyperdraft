@@ -43,12 +43,14 @@ import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
 import { VILLAIN, courseOf, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
+import { goldLands } from "./won.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -898,8 +900,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardRemoved":
       return handedBeats(e, at);
     case "gold":
-      // What a fight won gives is heard as each piece lands (won.tsx).
-      return cue.within.at(-1)?.block === "reward" ? [] : handedBeats(e, at);
+      // What a fight won gives is heard as each piece lands (won.tsx), and so is what a tin holds.
+      if (cue.within.at(-1)?.block === "reward") return [];
+      return e.delta > 0 && at.level !== "off" && dugBy(at.before?.event, at.obs?.event) === "tin" ? goldLands(e.delta) : handedBeats(e, at);
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
@@ -1008,8 +1011,8 @@ export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
     if (night !== null) return night;
-    const seen = seenOf(cue, at);
-    return [...seen, ...soundsOf(seen, cue, at)];
+    const seen = seenOf(cue, at), dug = dugBeats(cue, at, "level" in at ? at.level : undefined);
+    return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at)];
   },
   // No panel stands before a step's events: the shell's intro is the only one (the T7 architect, LN34).
   panels: () => [],
