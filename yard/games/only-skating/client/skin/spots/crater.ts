@@ -16,11 +16,11 @@ const set: SpotSet = {
 
     // ---- the crater: a bowl of earth with everything that was in it ----
     const earth = k.pin(.178, hero.y, 3.02) as Group;
-    loft(earth, P.clay, [[-352, 46, 30, 30], [-318, 120, 54, 20], [-256, 226, 78, 6], [-170, 340, 96, -8], [-84, 432, 108, 0], [-26, 470, 112, 0], [-6, 476, 112, 0], [-3, 440, 100, 0]], 1, .035, 22, 10);
+    loft(earth, 0x7a5638, [[-352, 46, 30, 30], [-318, 120, 54, 20], [-256, 226, 78, 6], [-170, 340, 96, -8], [-84, 432, 108, 0], [-26, 470, 112, 0], [-6, 476, 112, 0], [-3, 440, 100, 0]], 1, .035, 22, 10);
     loft(earth, P.shadow, [[-196, 316, 99], [-150, 372, 106], [-120, 402, 109], [-104, 414, 108]], 1, .04, 8, 10);
     loft(earth, P.scrap, [[-60, 452, 114], [-38, 470, 117], [-24, 474, 116]], 1, .03, 4, 10);
     // Its rim: thrown up in lumps, pressed flat where she goes.
-    for (let i = 0; i<30; i++) { const a = -470+i*32; if (a>-330 && a<270) continue; egg(earth, i%2 ? P.clay : P.mud, a, -4+r()*12, r()*30-10, 30+r()*16, 17+r()*12, 30, (r()-.5)*.6); }
+    for (let i = 0; i<30; i++) { const a = -470+i*32; if (a>-330 && a<270) continue; egg(earth, i%2 ? 0x7a5638 : 0x5d4630, a, -4+r()*12, r()*30-10, 30+r()*16, 17+r()*12, 30, (r()-.5)*.6); }
     // Roots, a drain cut through with what was in it still coming out, rails, boots, a door.
     for (let i = 0; i<13; i++) { const a = -300+i*48+r()*20, b = -150-190*(1-(a/360)**2)*(.4+r()*.6); cord(earth, P.bark, [[a, b, 74], [a+(r()-.5)*36, b-36-r()*26, 82], [a+(r()-.5)*60, b-80-r()*70, 76]], 3.4+r()*2); }
     rod(earth, P.iron, [96, -128, 70], [188, -150, 132], 34, 34); ring(earth, P.rubbed, 190, -150, 134, 34, 7).rotation.set(.2, 1.1, 0); rod(earth, P.fissure, [186, -150, 130], [192, -151, 135], 29);
