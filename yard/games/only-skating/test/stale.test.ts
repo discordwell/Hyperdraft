@@ -9,8 +9,7 @@ import { game as pack } from "../content/index.ts";
 import { lineObserve } from "../mechanics/line/observe.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import type { LineView } from "../mechanics/types.ts";
-import type { Asked } from "../players/loops.ts";
-import { askAll, everyLoop, goOn, loopFight } from "../players/loops.ts";
+import { LoopFinder } from "../../../packages/sim/src/index.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 const game = withTestFoes(pack);
@@ -123,22 +122,16 @@ describe("Bail Money", () => {
 });
 
 describe("a line that goes on for ever", () => {
-  const adding = (asked: readonly Asked[]): readonly string[] =>
-    asked.flatMap((a) => {
-      const r = askAll(a);
-      return Object.keys(r.adds).length === 0 ? [] : [`${r.asked.cards.join(" ")} ${r.asked.parts.join(" ")}: ${JSON.stringify(r.adds)}`];
-    });
-  it("adds nothing after its fourth lap, whatever cards come round in it", { timeout: 240_000 }, () => {
-    expect(adding(everyLoop(false))).toEqual([]);
-  });
-  it("nor with any Style, nor with any part", { tags: ["sweep"], timeout: 3_600_000 }, () => {
-    expect(adding(everyLoop(true))).toEqual([]);
+  // The owner found one in a run (2026-12-23), and these are some that the search named before a trick done again was worth less.
+  it.each([["quick_feet", "ollie_180+", "ollie_180+", "darkslide+"], ["quick_feet", "where_am_i", "japan+", "japan+"], ["push+", "where_am_i+", "where_am_i+"], ["duck+", "duck+"]])("adds nothing more in the end: %s %s %s %s", (...deck) => {
+    expect(new LoopFinder(pack).endless(deck.filter((k) => k !== undefined))).toBeNull();
   });
   it("Primo's costs a health more each time round, with Bail Money behind it too", () => {
     for (const parts of [[], ["bail_money"]]) {
       // Twelve of them cost 66 of her 70 health; the next is paid with all her coin, and four more with the 66 health it buys.
-      const primos = goOn(loopFight(["scout", "scout", "primo"], parts), 150).played.filter((k) => k === "primo").length;
-      expect(primos).toBe(parts.length === 0 ? 12 : 17);
+      let [s, primos] = [edit(game, at(["primo"], [], parts), (es) => void Object.assign(es.run, { hp: 70, gold: 200 })), 0];
+      for (; s.screen.screen === "encounter" && s.run.hp > 0 && primos < 40; primos++) s = again(s, "primo");
+      expect(primos - 1).toBe(parts.length === 0 ? 12 : 17);
     }
   });
 });

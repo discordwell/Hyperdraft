@@ -29,7 +29,7 @@ import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
-import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf } from "./play.ts";
+import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf, takesPlace } from "./play.ts";
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -128,8 +128,11 @@ export type Laid = { readonly uid: number; readonly name: string; readonly rect:
 /** Everything a card may be let go on but the water itself, the last over the first. `planning`: she plans her turn, so Maren may take ink. */
 export function placesOf(o: { readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly fall: FallView; readonly held: CardHeld | null; readonly given: number; readonly planning: boolean; readonly pool: Rect; readonly sources: readonly Laid[]; readonly spent: readonly Laid[] }): readonly Place[] {
   const { board: b, u, stage, fall, held } = o;
-  const boxes = boxesOf(b, u, restOf(b, u, live.spots, live.scene?.hand?.id ?? null));
   const view = held?.view ?? null;
+  // One whose place the card would take is let go on where it stands, not at the heap's edge, where it is seen to go.
+  const yields = new Set(view === null ? [] : takesPlace(view));
+  const stands: Board = yields.size === 0 ? b : { ...b, fish: b.fish.map((f) => (f.dies === "now" && f.room ? { ...f, dies: null, room: false } : f)) };
+  const boxes = boxesOf(stands, u, restOf(stands, u, live.spots, live.scene?.hand?.id ?? null));
   const full = new Set(view?.full.map(DROP.follower));
   const swims = (name: string, says: string, figs: readonly FigureId[]): readonly Place[] => {
     const all = figs.flatMap((f) => boxes.get(f) ?? []);
@@ -157,7 +160,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig])),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
-    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)])),
+    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and is whole once it has eaten ${view?.young?.food ?? 0} food.` })),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
@@ -188,6 +191,8 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined ? EDGE : { background: "none", boxShadow: "none" }) };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
+  // Whose place it may take: not what the card is for, so the ring of it is a thin one, and stands only as it is chosen.
+  if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place)) return { borderWidth: 2, borderStyle: "dashed", borderColor: PLATE.open, borderRadius: "46%", background: "none", boxShadow: "none", opacity: 0.6, animation: `${RING_COMES} var(--pg-ring) ease-out` };
   return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 

@@ -7,8 +7,10 @@ import { angler } from "./foes/angler.ts";
 import { beadle } from "./foes/beadle.ts";
 import { greatBell } from "./foes/bell.ts";
 import { bellows } from "./foes/bellows.ts";
+import { blackPearl } from "./foes/blackpearl.ts";
 import { bollard } from "./foes/bollard.ts";
 import { catfish } from "./foes/catfish.ts";
+import { choirGull } from "./foes/choirgull.ts";
 import { chorister } from "./foes/chorister.ts";
 import { ebb, flow } from "./foes/brothers.ts";
 import { clam } from "./foes/clam.ts";
@@ -22,12 +24,14 @@ import { first } from "./foes/first.ts";
 import { gargoyle } from "./foes/gargoyle.ts";
 import { gloam } from "./foes/gloam.ts";
 import { heart } from "./foes/heart.ts";
+import { heron } from "./foes/heron.ts";
 import type { Build, Model } from "./foes/kit.ts";
 import { assemble } from "./foes/kit.ts";
 import { port, starboard } from "./foes/lamps.ts";
 import { lamprey } from "./foes/lamprey.ts";
 import { leech } from "./foes/leech.ts";
 import { master } from "./foes/master.ts";
+import { moonDrop } from "./foes/moondrop.ts";
 import { mourner } from "./foes/mourner.ts";
 import { nautilus } from "./foes/nautilus.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
@@ -48,6 +52,8 @@ import type { Place } from "./places.ts";
 type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly inside?: boolean; readonly place?: Place };
 
 const BODIES: Readonly<Record<string, Made>> = {
+  // A few of the first five names stand another way in a later act.
+  "2_gull": choirGull, "3_jelly": moonDrop, "3_gull": heron, "3_crab": blackPearl,
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
   wright: { build: shipwright, inside: true }, catfish: { build: catfish, inside: true },
@@ -65,7 +71,7 @@ const BODIES: Readonly<Record<string, Made>> = {
 
 export function makeFoe(key: string): Model {
   const [, act, name = ""] = /moth_([123])_(\w+)$/.exec(key) ?? [];
-  const made = BODIES[name] ?? first(bodyOf(key)?.body ?? "crab");
+  const made = BODIES[`${act}_${name}`] ?? BODIES[name] ?? first(bodyOf(key)?.body ?? "crab");
   return typeof made === "function" ? assemble(key, Number(act ?? 1), made) : assemble(key, Number(act ?? 1), made.build, made);
 }
 
