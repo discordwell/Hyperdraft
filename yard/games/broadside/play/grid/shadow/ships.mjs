@@ -23,8 +23,9 @@ function near(g, x, y, ok = () => true) {
 // ---------------------------------------------------------------- how many, and which bay
 const pieces = (id) => CARDS[id].flights ?? 1
 export const mayOut = (s) => (has(s, 'deck2') ? PARTS.deck2.out : 5)
-/** Ships that are out, and those on their way out. Who is coming aboard has left its place free. */
-export const out = (s) => s.ships.filter((p) => p.bay === null).length + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0)
+const outside = (s) => s.ships.filter((p) => p.bay === null).length
+/** Ships that are out, and those on their way out. Who is coming aboard has left its place free, and who waits in a bay for a place is not counted. */
+export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0))
 /** A Boarder lies at that bay and holds it shut. */
 const boarded = (s, b) => !has(s, 'rail') && s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) }))
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
@@ -32,7 +33,6 @@ export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
   const K = CARDS[id]; if (K.order || !open(s, b)) return false
-  if (K.ship) return out(s) + pieces(id) <= mayOut(s)
   return !(K.gun && b === 0 && has(s, 'catapult'))
 }
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
@@ -51,6 +51,7 @@ const made = (s, id, at, hull = hullOf(s, id)) => { const K = CARDS[id]; return 
 /** Who leaves its bay: a ship lies beside it and keeps that place, a torpedo runs out of it, a mine lies on the ice. */
 function leaves(s, b) {
   const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
+  if (K.ship && outside(s) + pieces(c.card) > mayOut(s)) return // as many as may be are out: it waits in its bay, and goes when one is lost or comes home. (2026-12-23: with five out, a ship card could only be thrown away, and an act that does nothing is the worst trade there is.)
   if (!K.ship && (!IN(x, y) || grid(s)[y * W + x])) return // somebody lies right before it: a torpedo or a mine waits in its bay. Hitting whoever came alongside at once, a Torpedo was the answer to everything (23 December)
   s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
