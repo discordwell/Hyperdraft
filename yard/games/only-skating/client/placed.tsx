@@ -34,13 +34,16 @@ export function PlacePicture(props: { readonly frame: PlaceFrame; readonly at: L
   const { frame, at } = props, w = Math.round(frame.w * at.k), h = Math.round(frame.h * at.k);
   return (
     <div aria-hidden="true" style={{ position: "absolute", left: at.left, top: at.up, width: w, height: h, pointerEvents: "none" }}>
+      <style>{LIT_NOT_BOXED}</style>
       <Art artKey={`thing/${frame.key}`} w={w} h={h} fit="fill" />
     </div>
   );
 }
+/** A pointer over a thing lights it, with no box drawn round it (the shell's for any button); the keys keep their box. */
+const LIT_NOT_BOXED = "[data-placed] > button:hover:not(:focus-visible) { outline: none; }";
 
-/** The letter of a word in a place, `px` of its height on a desk's page. */
-export const wordSize = (k: number, px = 38): number => Math.max(18, Math.round(px * k));
+/** The letter of a thing's word on a place drawn `k` large. */
+export const wordSize = (k: number): number => Math.max(19, Math.round(40 * k));
 
 export type Placed = {
   /** Its middle across the page, the line its foot is on, and how wide and tall the control is over that line. */
@@ -48,8 +51,9 @@ export type Placed = {
   readonly foot: number;
   readonly wide: number;
   readonly tall: number;
-  /** The room its words have under the line. */
+  /** The room under the line, its words at the foot of it, and their letter. */
   readonly under: number;
+  readonly letter: number;
   readonly label: string;
   readonly tip: TipWords | null;
   readonly word?: ReactNode;
@@ -75,14 +79,14 @@ export function PlacedThing(props: Placed) {
       {props.hangs !== true && <span aria-hidden="true" style={{ position: "absolute", left: "8%", right: "8%", bottom: under - tall * 0.05, height: tall * 0.12, background: SHADOW }} />}
       <span style={{ position: "absolute", left: 0, right: 0, bottom: under, height: tall, display: "flex", alignItems: "flex-end", justifyContent: "center", transformOrigin: props.hangs === true ? "50% 0%" : "50% 100%", transition: "transform 120ms, filter 120ms", transform: on ? "scale(1.05)" : "none", filter: on ? "brightness(1.35)" : "none" }}>{props.children}</span>
       {word !== undefined && (
-        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", bottom: 0, height: under, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", lineHeight: 1, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
+        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", fontSize: props.letter, lineHeight: 1.3, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
           {word}
         </span>
       )}
     </>
   );
   return (
-    <div {...lit} style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall), width: wide, height: Math.round(tall + under) }}>
+    <div {...lit} data-placed="" style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall), width: wide, height: Math.round(tall + under) }}>
       {"takes" in does ? (
         <ActionButton actionKey={does.takes} {...(props.tip === null ? {} : { tip })} moveOn={props.moveOn} {...(props.control === undefined ? {} : { control: props.control })} style={style}>
           {inner}

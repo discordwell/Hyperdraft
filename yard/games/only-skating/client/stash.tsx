@@ -41,7 +41,7 @@ const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it
 const TAKE = "Take it";
 
 /** What stands under the ledge, on a desk's page and at the least: the words, the way on, and the page's edge. */
-const UNDER = { word: 66, wordLeast: 30, way: 56, edge: 12 } as const;
+const UNDER = { word: 110, wordLeast: 46, way: 56, edge: 12 } as const;
 
 /** The Stash as it lies open: the place, the things in the hole, and the one way on in the middle under them. */
 export function StashPlace(props: { readonly things: readonly ThingView[]; readonly legal: readonly Legal<Shape>[]; readonly room: Room; /** The run bar's height, over it. */ readonly top: number; readonly behind?: ReactNode; readonly way: ReactNode }) {
@@ -66,12 +66,12 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
       zone={ZONE.reward}
       find={find}
       page={(look) => (
-        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden", fontSize: wordSize(at.k) }}>
+        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
           <PlacePicture frame={HIDE} at={at} />
           {props.behind}
           <div data-region="options" data-zone={ZONE.reward} style={{ position: "absolute", inset: 0 }}>
             {things.map((t, i) => {
-              const k = keyOf(i), x = start + slot * (i + 0.5), place = { x, foot: at.ledge, wide: Math.round(slot * 0.96), under, moveOn: "thing" };
+              const k = keyOf(i), x = start + slot * (i + 0.5), place = { x, foot: at.ledge, wide: Math.round(slot * 0.96), under, letter: wordSize(at.k), moveOn: "thing" };
               const does: Placed["does"] = k === null || t.gives === "deck" ? { takes: k } : { looks: k, onLook: look };
               if (t.gives === "card") {
                 const tall = Math.round(Math.min(CARD_TALL * at.k, slot * 0.9 * 1.4, at.ledge - EDGE_TOP));
@@ -95,7 +95,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
             })}
           </div>
           <div style={{ position: "absolute", left: at.x, width: at.w, top: Math.round(at.ledge + under), bottom: UNDER.edge, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-            <div style={{ pointerEvents: "auto", fontSize: "var(--fs-md)" }}>{props.way}</div>
+            <div style={{ pointerEvents: "auto" }}>{props.way}</div>
           </div>
         </div>
       )}
