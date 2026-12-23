@@ -64,4 +64,4 @@ function salvo(g) {
 }
 
 /** by the ids of ../shadow/captains.mjs */
-export const ACT2 = { belt: built(belt), escort: built(escort), range: built(range), boarder: built(boarder), inout: built(inout), spearhead: built(spearhead, [[-188, -2, 0, 21]]), salvo: built(salvo) }
+export const ACT2 = { belt: built(belt, undefined, { line: [[159, 0], [159, 24], [144, 48], [130, 60], [116, 60]] }), escort: built(escort, undefined, { line: [[181, 0], [181, 7], [152, 19], [114, 21]], wide: 14 }), range: built(range, undefined, { line: [[189, 0], [189, 4], [128, 29], [114, 48]] }), boarder: built(boarder, undefined, { line: [[194, 12], [189, 42], [168, 63], [138, 71], [110, 63]] }), inout: built(inout, undefined, { line: [[178, 27], [182, 36], [158, 62], [114, 62]] }), spearhead: built(spearhead, [[-188, -2, 0, 21]], { line: [[190, 0], [122, 66]] }), salvo: built(salvo, undefined, { line: [[184, 0], [184, 46], [170, 67]], wide: 13 }) }

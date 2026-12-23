@@ -16,6 +16,7 @@ export function title({ R, cam, space, ship, her, him }, { shows = () => {}, aft
     const w = innerWidth, h = innerHeight, k = Math.max(w / WIDE, h / HIGH), [x, y, z] = [her.position.x, 0, her.position.z]
     cam.fov = FOV; cam.near = 20; cam.far = 9000; cam.aspect = WIDE / HIGH; cam.setViewOffset(WIDE * k, HIGH * k, (WIDE * k - w) * AT[0], (HIGH * k - h) * AT[1], w, h)
     cam.position.set(x + FROM[0], y + FROM[1], z + FROM[2]); cam.lookAt(x + TO[0], y + TO[1], z + TO[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
+    cam.disc = (d) => ({ x: ((d.x + 1) * WIDE * k - 2 * (WIDE * k - w) * AT[0]) / w - 1, y: 1 - ((1 - d.y) * HIGH * k - 2 * (HIGH * k - h) * AT[1]) / h, r: d.r * HIGH * k / h }) // the world of the act lies in the picture, and the page is a part of that
     const is = `${w} ${h} ${R.getPixelRatio()}`; if (is !== size) { size = is; space.aim(cam, x + TO[0], z + TO[2], 900, { far: 0.3, w, h, px: 1 }) }
   }
   const self = {
@@ -23,7 +24,7 @@ export function title({ R, cam, space, ship, her, him }, { shows = () => {}, aft
     /** A picture for a card is taken meanwhile. */
     apart(f) { put(true); try { return f() } finally { put(false) } },
     frame(dt, clock) { if (!made) return; stand(); ship.frame(cam, clock); space.render(cam); if (!seen) { seen = true; shows() } },
-    leave() { self.gone = true; put(true); Object.assign(cam, was); leaves() },
+    leave() { self.gone = true; put(true); delete cam.disc; Object.assign(cam, was); leaves() },
   }
   return self
 }

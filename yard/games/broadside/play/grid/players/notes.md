@@ -22,3 +22,5 @@ The captain (match.mjs, captain.mjs, chairs.mjs), 23 December:
 - Hard and Regular differ in how far he looks and how many plans he weighs. His cards and his hull are not touched by it.
 - What a captain costs her is set by his hull (../shadow/tuning.mjs), each by himself, on decks runs had when they met him (`count.mjs hulls`). Never by making him duller.
 - Every number of a run is measured with a player who chooses well at the stops too. A player who takes every card made act 3 look like a wall.
+- A plate gone from a bow counts 0.4 of a hull, his or hers. At 0.2 and at 0.8 he plays no better and no worse (119 matches each), and he goes for a worn bow by himself: his look ahead sees what comes through.
+- A ship that is whole may come home, for a free place or a fresh flight. It is thought of every turn and done in 1 sending of 80: a card that goes out twice costs an order twice.

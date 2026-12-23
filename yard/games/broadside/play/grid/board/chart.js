@@ -8,29 +8,16 @@ import { his } from '../her/his.js'
 import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
 import { FLAT, INK, vec } from '../pieces/palette.js'
 import { rock } from '../pieces/rock.js'
+import { discOf, flat, hang, seat, world } from '../pieces/worlds.js'
 
-const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, NEARS = 1.7, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; the seconds it draws back in when an act begins; half of her length and a little
+const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
 const MASS = [1500, 2600, 760], ROCKS = [110, 150, 70], HIM = 0.9, LAST = 1.25, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from a stop its courses begin
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-const flat = (name, vertexShader, fragmentShader, more = {}) => { const m = new T.ShaderMaterial({ toneMapped: false, uniforms: { ...U, ...more.uniforms }, vertexShader, fragmentShader, ...more.with }); m.name = name; return m }
 
 /** Empty space and its stars, behind everything. */
 const stars = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), flat('stars', 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }', `uniform float uDots; float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   void main(){ vec2 q = gl_FragCoord.xy/(uDots*46.0), i = floor(q); float h = hash(i), r = h > 0.93 ? 1.5 : 0.9; vec2 o = (fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5))*46.0; gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.star)}, step(0.60, h)*(h > 0.93 ? 0.95 : 0.45)*smoothstep(r + 0.5, r - 0.5, length(o))), 1.0); }`, { uniforms: { uDots: { value: 1 } }, with: { depthTest: false, depthWrite: false } })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
-/** What she goes toward, another one in each act, so that one knows at a glance where she is. All of them are dark enough for a word to be read on them. */
-const ball = (r, name, main) => { const m = new T.Mesh(new T.SphereGeometry(r, 160, 100), flat(name, 'varying vec3 vN, vE; void main(){ vN = normal; vec4 p = modelMatrix*vec4(position, 1.0); vE = cameraPosition - p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }', `varying vec3 vN, vE; uniform vec3 uSun; void main(){ vec3 N = normalize(vN); ${main} }`)); m.renderOrder = -60; m.frustumCulled = false; return m }
-const WORLDS = [
-  /** a planet with a broad sunlit side, and few bands */
-  (r) => ball(r, 'mass', `float d = dot(N, uSun), lat = dot(N, normalize(vec3(0.20, 0.34, 0.92))), w = fwidth(d), band = max(step(abs(lat + 0.22), 0.07), max(step(abs(lat - 0.08), 0.030), step(abs(lat - 0.30), 0.055)));
-    vec3 land = mix(${vec(INK.night)}, ${vec(INK.dusk)}, band); gl_FragColor = vec4(mix(land, ${vec(INK.day)}*mix(1.0, 0.86, band), smoothstep(-w, w, d - 0.62)), 1.0);`),
-  /** the giant whose ring she goes through: cold, all of it narrow bands, and the sun only on its edge */
-  (r) => ball(r, 'giant', `float d = dot(N, uSun), lat = dot(N, normalize(vec3(-0.16, 0.95, 0.26))), q = lat*17.0, h = fract(sin(floor(q)*12.9898)*43758.5453), w = fwidth(d), e = dot(N, normalize(vE));
-    vec3 c = ${vec(INK.ice)}*(0.10 + 0.20*h); c = mix(c, ${vec(INK.ice)}*(0.55 + 0.45*h), smoothstep(-w, w, d - 0.30)*smoothstep(0.42, 0.40, e)); gl_FragColor = vec4(c, 1.0);`),
-  /** a mass that gives no light: nothing but its rim, and what goes round it so close that it burns */
-  (r) => { const g = new T.Group(), hole = ball(r, 'hole', `float e = dot(N, normalize(vE)), w = fwidth(e); gl_FragColor = vec4(mix(${vec(INK.fire)}, ${vec(INK.space)}*0.4, smoothstep(0.17 - w, 0.17 + w, e)), 1.0);`)
-    const disc = new T.Mesh(new T.RingGeometry(r * 1.02, r * 1.62, 220, 1).rotateX(-Math.PI / 2), flat('disc', 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', `varying vec3 vP; void main(){ float q = (length(vP.xz)/${r.toFixed(1)} - 1.02)/0.60, n = q*26.0, h = fract(sin(floor(n)*78.233)*43758.5453), f = fract(n), w = fwidth(n), line = smoothstep(0.0, w, f)*smoothstep(0.30 + 0.5*h + w, 0.30 + 0.5*h, f); gl_FragColor = vec4(mix(${vec(INK.fire)}, ${vec(INK.foe)}, clamp(q*1.5, 0.0, 1.0)), line*(0.15 + 0.85*h)*pow(1.0 - q, 1.6)*0.8); }`, { with: { transparent: true, depthWrite: false, side: T.DoubleSide } })); disc.renderOrder = -59; disc.frustumCulled = false; g.add(hole, disc); return g },
-]
 /** The ring she goes through in the second act: stones without number, lane beside lane, between the orbits of the stops. */
 function dust(mid, rows, wide) {
   const n = 5200, m = new T.InstancedMesh(rock(5), flat('dust', 'varying vec3 vN; varying float vI; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vI = float(gl_InstanceID % 7)/7.0; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }', `varying vec3 vN; varying float vI; uniform vec3 uSun; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(INK.ice)}, ${vec(INK.rock)}, step(0.5, vI)), (dot(normalize(vN), uSun) > 0.25 ? 0.52 : 0.20)*(0.6 + 0.4*vI)), 1.0); }`), n), M = new T.Object3D()
@@ -48,9 +35,9 @@ function rocks(count, box, seed, free) {
 
 /** Lines of one width on the page, whatever the eye does: [{ way: [[x, z]], ink, plain: 0 to 1, wide: in pixels }]. uRun: of a line that is still growing, how much of it is there. */
 function lines() {
-  const uniforms = { uPage: { value: new T.Vector2(1, 1) }, uDots: { value: 1 }, uRun: { value: 1 } }, m = new T.Mesh(new T.BufferGeometry(), flat('lines', `attribute vec2 along; attribute vec4 ink; attribute vec3 how; varying vec4 vInk; varying float vOut, vHalf, vS; uniform vec2 uPage; uniform float uDots;
+  const uniforms = { uPage: { value: new T.Vector2(1, 1) }, uDots: { value: 1 }, uRun: { value: 1 }, uSeen: { value: 1 } }, m = new T.Mesh(new T.BufferGeometry(), flat('lines', `attribute vec2 along; attribute vec4 ink; attribute vec3 how; varying vec4 vInk; varying float vOut, vHalf, vS; uniform vec2 uPage; uniform float uDots;
     void main(){ vec4 a = projectionMatrix*viewMatrix*vec4(position, 1.0), b = projectionMatrix*viewMatrix*vec4(position + vec3(along.x, 0.0, along.y)*8.0, 1.0); vec2 d = normalize((b.xy/b.w - a.xy/a.w)*uPage); vHalf = how.y*0.5*uDots; vOut = how.x*(vHalf + 1.0); vS = how.z; vInk = ink; a.xy += vec2(-d.y, d.x)*vOut*2.0/uPage*a.w; gl_Position = a; }`,
-  'varying vec4 vInk; varying float vOut, vHalf, vS; uniform float uRun; void main(){ if(vS > uRun) discard; gl_FragColor = vec4(vInk.rgb, vInk.a*clamp(vHalf + 0.5 - abs(vOut), 0.0, 1.0)); }', { uniforms, with: { transparent: true, depthWrite: false, side: T.DoubleSide } })); m.frustumCulled = false; m.renderOrder = -20
+  'varying vec4 vInk; varying float vOut, vHalf, vS; uniform float uRun, uSeen; void main(){ if(vS > uRun) discard; gl_FragColor = vec4(vInk.rgb, vInk.a*uSeen*clamp(vHalf + 0.5 - abs(vOut), 0.0, 1.0)); }', { uniforms, with: { transparent: true, depthWrite: false, side: T.DoubleSide } })); m.frustumCulled = false; m.renderOrder = -20
   return { m, u: uniforms, draw(list) {
     const P = [], D = [], C = [], H = [], I = [], c = new T.Color(); for (const { way, ink, plain = 1, wide = 1.4 } of list) {
       c.set(ink).convertLinearToSRGB(); const n = P.length / 3; way.forEach(([x, z], i) => { const a = way[Math.max(0, i - 1)], b = way[Math.min(way.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (const o of [-1, 1]) { P.push(x, Y, z); D.push((b[0] - a[0]) / l, (b[1] - a[1]) / l); C.push(c.r, c.g, c.b, plain); H.push(o, wide, i / (way.length - 1)) } if (i) I.push(n + i * 2 - 2, n + i * 2 - 1, n + i * 2, n + i * 2, n + i * 2 - 1, n + i * 2 + 1) })
@@ -81,15 +68,18 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   const POINTS = 28, line = (from, to) => { const f = course(from, to); return Array.from({ length: POINTS + 1 }, (_, i) => f(i / POINTS)) }
   /** Of a course what lies clear of the marks at both ends of it. */
   const between = (l, end, begin = CLEAR) => { const off = ([x, z], [a, b]) => Math.hypot(x - a, z - b), [a, b] = [l[0], l.at(-1)]; return l.filter((p) => off(p, a) > begin && off(p, b) > end) }
-  const { scene, sun } = space, all = new T.Group(), sky = stars(), planet = WORLDS[act](big), net = lines(), grows = lines(), fleet = new Map(), most = rows * abreast + 1; if (act === 2) planet.position.set(mid, -80, 0); else planet.position.set(mid, -big, -big * Math.cos(PITCH) / Math.sin(PITCH)); grows.m.visible = false; grows.m.renderOrder = -19
+  const { scene, sun } = space, all = new T.Group(), sky = stars(), far = world(act, big), planet = far.w, net = lines(), grows = lines(), fleet = new Map(), most = rows * abreast + 1; if (act === 2) planet.position.set(mid, -80, 0); else planet.position.set(mid, -big, -big * Math.cos(PITCH) / Math.sin(PITCH)); grows.m.visible = false; grows.m.renderOrder = -19
   const lanes = [...Array(abreast).keys()], stops = Array.from({ length: rows }, (_, r) => lanes.map((l) => place(r + 1, l))).flat().concat([place(0), place(rows + 1)]), near = lanes.flatMap((l) => Array.from({ length: rows * 4 }, (_, i) => place(1 + i / 4, l)))
   const free = (x, z) => Math.min(...stops.map(([a, b]) => Math.hypot(a - x, (b + 40 - z) * 0.8) - 90), ...near.map(([a, b]) => Math.hypot(a - x, b - z)), Math.hypot(mid - x, z) - big - 60)
   all.add(sky, planet, ...(act === 1 ? [dust(mid, rows, WIDE)] : []), net.m, grows.m, rocks(ROCKS[act] ?? ROCKS[0], [-1.4 * STEP, (rows + 2.4) * STEP, -2.1 * WIDE, 2.4 * WIDE], act * 10 + 3, free)); scene.add(all)
   const orbits = Array.from({ length: rows + 1 }, (_, i) => { const r = mid - (i + 1) * STEP, far = Math.asin(Math.min(0.9, 2.6 * WIDE / r)); return { ink: INK.star, plain: 0.17, wide: 1, way: Array.from({ length: 41 }, (_, k) => { const a = lerp(-far, far, k / 40); return [mid - r * Math.cos(a), r * Math.sin(a)] }) } })
   const hers = new Set([her, sun.target, all, ...(ship.stays?.() ?? [])]), away = new Set(), was = { x: her.at0.x, z: her.at0.z, turn: her.at0.turn, near: cam.near, far: cam.far, back: scene.background }
   const v = new T.Vector3(), size = new T.Vector2()
-  let W = 1, H = 1, box = [0, 0, 1, 1], span = [0, rows + 1.7], eye = { x: 0, z: 0, far: 6000 }, from = null, t0 = null, goes = null, clock = 0, gone = false, stale = true, painted = '' // stale: the picture is not what it should be. While nothing moves none is drawn
-  const px = ([x, z], y = 0) => { v.set(x, y, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
+  const ground = planet.position.clone()
+  let W = 1, H = 1, box = [0, 0, 1, 1], span = [0, rows + 1.7], eye = { x: 0, z: 0, far: 6000 }, disc = null, dive = null, goes = null, clock = 0, gone = false, stale = true, painted = '' // stale: the picture is not what it should be. While nothing moves none is drawn
+  let hung = false; sky.onBeforeRender = (_, scene, eye) => { if (eye.disc) { const d = eye.disc(disc); hung = true; far.dark = 1 - d.k; hang(far, eye, d) } else if (hung) { hung = false; far.dark = 0; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true) } } // on the way here from another page it comes from where it lay there (flight.js)
+  const map = cam.clone() // the eye that has all of the map: the marks stand where that one sees the stops, wherever the eye is now
+  const px = ([x, z], y = 0, by = cam) => { v.set(x, y, z).project(by); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   function stand(e) { cam.aspect = W / H; cam.near = e.far * 0.12; cam.far = e.far * 6 + 3000; cam.position.set(e.x, Math.sin(PITCH) * e.far, e.z + Math.cos(PITCH) * e.far); cam.lookAt(e.x, 0, e.z); cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.getDrawingBufferSize(size); const dots = R.getPixelRatio(); for (const { u } of [net, grows]) { u.uPage.value.copy(size); u.uDots.value = dots } sky.material.uniforms.uDots.value = dots }
   /** The nearest the eye can come so that these columns and all three lanes lie in the free part of the page. */
   function whole() {
@@ -98,40 +88,62 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     for (let i = 0; i < 26; i++) { const far = (lo + hi) / 2; let u = (x0 + x1) / 2, w = 0, X = [0, 0], Q = [0, 0]; for (let j = 0; j < 6; j++) { const P = ends.map(([x, z]) => { const q = k / (far - (z - w) * c); return [(x - u) * q, (z - w) * n * q] }); X = [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0]))]; Q = [Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))]; u += (X[0] + X[1]) / 2 * far / k; w += (Q[0] + Q[1]) / 2 * far / k / n } if (X[1] - X[0] <= box[2] - box[0] && Q[1] - Q[0] <= box[3] - box[1]) { hi = far; best = { x: u, z: w, far } } else lo = far }
     return best ?? { x: (x0 + x1) / 2, z: 0, far: hi }
   }
-  const aim = () => space.aim(cam, eye.x, eye.z, Math.max(1500, eye.far * 0.44), { far: 0.3, w: W, h: H, px: 1 })
+  const aim = (x = eye.x, z = eye.z, reach = Math.max(1500, eye.far * 0.44)) => space.aim(cam, x, z, reach, { far: 0.3, w: W, h: H, px: 1 })
   /** free: the part of the page the chart has, in pixels: left, top, right, bottom. columns: the first and the last that have to be seen. */
-  function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); stand(eye); aim(); stale = true }
-  const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || from), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
+  function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); lands(); stale = true }
+  const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || dive), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
+  let who = [] // where a captain waits
+  /** Everybody who waits, each where he is, or one of them on his way: { of, x, z, turn, size }. shown: how much of the others there is. */
+  function waits(one = null, shown = 1) {
+    for (const [ship, h] of fleet) h.stand(who.filter((q) => q.ship === ship && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last } = q, k = (last ? LAST : small) * (phone ? 1.2 : 1); if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, 1, one.k) }; const [x, z] = place(at, lane), [a, b] = flow(at, lane); return { x, z, turn: Math.atan2(b, a) + Math.PI, size: k, plain: plain * shown } }))
+  }
+  /** The eye on its way between the whole map and her, close, as a fight shows her: k 0 to 1. She is on the page where that has her, the world of the act goes to its place behind the board (worlds.js), he goes to where he will lie, and what is only drawn on the map is gone. */
+  function comes(k) {
+    const { at: [x, z], near, page } = dive, off = eye.far * (near.far / eye.far) ** k, half = H / 2 / Math.tan(cam.fov * Math.PI / 360), n = Math.sin(PITCH), c = Math.cos(PITCH), Y = lerp(page[1], near.y, k) - (box[1] + box[3]) / 2, back = Y * off / (half * n + Y * c), aside = (lerp(page[0], near.x, k) - (box[0] + box[2]) / 2) * (off - back * c) / half
+    stand({ x: x - aside, z: z - back, far: off }); const there = seat(act, W / H); far.dark = k; hang(far, cam, { x: lerp(disc.x, there.x, k), y: lerp(disc.y, there.y, k), r: disc.r * (there.r / disc.r) ** k })
+    const left = 1 - smooth(0, 0.55, k), he = near.him && dive.he; net.u.uSeen.value = grows.u.uSeen.value = left; const [a, b] = flow(...dive.stop); waits(he && { of: he, k, x: x + near.him.x * k, z: z + near.him.z * k, turn: Math.atan2(b, a) + Math.PI + wrap(near.him.turn - Math.atan2(b, a) - Math.PI) * k }, left); aim(x, z, 1500 * (520 / 1500) ** k)
+  }
+  /** Where a stop is on the page when the eye has all of it. */
+  function dives(stop, near) { lands(); const [x, z] = place(...stop); dive = { stop, near, at: [x, z], page: px([x, z]), he: who.find((q) => q.at === stop[0] && q.lane === stop[1]), k: 0 } }
+  /** The eye has the whole map, and everything lies where it lies there. */
+  function lands() { const there = dive?.back?.there; dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); far.dark = 0; net.u.uSeen.value = grows.u.uSeen.value = 1; stand(eye); map.copy(cam); disc = discOf(far, cam); waits(); aim(); there?.() }
   let play = null // something of the page that goes by the clock of the space: { seconds, each, end, t0 }
   const rests = () => !stale && !moves()
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]])[0] - px([z[0] - x, z[1]])[0] }, get gone() { return gone }, get still() { return rests() && !play },
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z], 0, map) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]], 0, map)[0] - px([z[0] - x, z[1]], 0, map)[0] }, get gone() { return gone }, get still() { return rests() && !play },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The course between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
-    way: (from, to, bow = false) => between(line(from, to), to[0] > rows ? 1.7 * CLEAR : CLEAR, bow ? HALF : CLEAR).map((p) => px(p)),
+    way: (from, to, bow = false) => between(line(from, to), to[0] > rows ? 1.7 * CLEAR : CLEAR, bow ? HALF : CLEAR).map((p) => px(p, 0, map)),
     /** ways: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order. ships: where a captain waits: [{ at, lane, plain, last, ship }]. */
     paint(ways, been, ships) {
       const is = JSON.stringify([ways, been, ships]); if (is === painted) return; painted = is; stale = true; grows.m.visible = false
       net.draw([...orbits, ...ways.map((l) => ({ way: between(line(l.from, l.to), l.to[0] > rows ? 1.7 * CLEAR : CLEAR), ink: INK.hersToo, plain: 0.16 + 0.50 * l.plain, wide: phone ? 1.1 : 1.5 })), ...been.slice(1).map((to, i) => ({ way: line(been[i], to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }))])
       for (const { ship } of ships) if (!fleet.has(ship)) { const h = captains(ship, most); fleet.set(ship, h); all.add(h.m) }
-      for (const [ship, h] of fleet) h.stand(ships.filter((q) => q.ship === ship).map(({ at, lane, plain, last }) => { const [x, z] = place(at, lane), [a, b] = flow(at, lane); return { x, z, turn: Math.atan2(b, a) + Math.PI, size: (last ? LAST : small) * (phone ? 1.2 : 1), plain } }))
+      who = ships; if (!dive) waits()
     },
     /** She lies at this stop, her bow the way everything goes there: every course begins so. */
-    lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
-    /** She goes there in so many seconds, and her line grows behind her. */
-    sails(from, to, seconds) { goes = { f: course(from, to), seconds, t0: null, end: to }; grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
-    /** The eye stands close to her first and draws back to the whole chart. */
-    draws() { if (!calm && !flies() /* it comes from the first page: that is its way in */) from = { x: her.at0.x + 60, z: her.at0.z - 40, far: 1150 } },
+    lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes || dive) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
+    /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. */
+    sails(from, to, seconds, near = null) { self.now(); goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
+    /** The eye is close to her, as a fight has shown her or as an act begins, and draws back to the whole map in so many seconds. there: called when it has all of it, however it came to that. */
+    draws(at, lane, seconds, near, there) { self.now(); if (flies()) return there?.() /* the eye is on its way here already, from another page (flight.js) */; dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn, there } },
+    /** The eye has all of the map. */
+    get whole() { return !dive },
+    /** How she is seen now, for the fight that comes next. */
+    get near() { const [x, y] = px([her.at0.x, her.at0.z]); return { x, y, far: Math.hypot(cam.position.y, Math.cos(PITCH) * cam.position.y / Math.sin(PITCH)), pitch: PITCH } }, shot() { ship.frame(cam, clock); space.render(cam) },
     /** each is told the seconds that have gone by, picture for picture; after so many of them, end. One at a time. */
     plays(seconds, each, end) { play = { seconds, each, end, t0: null } }, stops() { play = null },
     /** Whatever goes on is over. */
-    now() { from = null; t0 = null; if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } stand(eye); aim(); stale = true },
+    now() { if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
     frame(dt, time) {
       if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
-      if (rests() && !flies()) return; stale = moves() || flies() // flies: the eye is still on its way here (flight.js), and the picture after it is one more
-      clock = time; if (from) { t0 ??= clock; const q = (clock - t0) / NEARS, k = slowly(q); stand({ x: lerp(from.x, eye.x, k), z: lerp(from.z, eye.z, k), far: from.far * (eye.far / from.far) ** k }); if (q >= 1) { from = null; t0 = null; stand(eye) } aim() }
-      if (goes) { goes.t0 ??= clock; const q = clamp((clock - goes.t0) / goes.seconds), k = slowly(q) * 0.55 + smooth(0, 1, q) * 0.45, [x, z] = goes.f(k); put(x, z, wayOf(goes.f, k)); grows.u.uRun.value = k; if (q >= 1) goes = null }
+      if (rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more
+      clock = time
+      if (goes) {
+        const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) comes(slowly(clamp((q - 0.12) / 0.88))) // she is under way from the first moment
+        put(x, z, near ? a + wrap(near.turn - a) * smooth(0.55, 1, q) : a); grows.u.uRun.value = k; if (q >= 1) goes = null // where it has led to a fight the eye stays with her, until somebody else has the stage
+      } else if (dive?.back) { const { t0, seconds, turn } = dive.back, q = clamp((clock - (dive.back.t0 ??= clock)) / seconds), k = 1 - slowly(q); put(...dive.at, turn + wrap((dive.near.turn ?? turn) - turn) * k); comes(k); if (q >= 1) lands() }
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
       ship.frame(cam, clock); space.render(cam); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
     },

@@ -27,6 +27,8 @@ export const WISHES = {
   fast: ({ a }) => (a.speed - 1) / 3,
   /** Rubble lies between the two. */
   cover: ({ M, s, a, b }) => { const dx = b.x - a.x, dy = b.y - a.y, k = max(abs(dx), abs(dy)); let n = 0; for (let i = 3; i < k - 2; i++) if (s.rubble.includes(Math.round(a.y + (dy * i) / k) * M.W + Math.round(a.x + (dx * i) / k))) n++; return min(1, n / 2) },
+  /** The side she looks at is the one with the most plates left. A bow wears (core.mjs: platesOf), a long side does not: so he shows his bow while it is whole, and then he turns. */
+  fresh: ({ M, a, t, o }) => min(1, M.armor(a, abs(t) >= abs(o) ? (t > 0 ? 2 : 0) : o < 0 ? 1 : 3) / 4),
   /** Guns lie in the three bays on her side, or something else that fills them. */
   closed: ({ s, o }) => { const q = o < 0 ? 0 : 3; let n = 0; for (let i = q; i < q + 3; i++) if (s.bays[i]) n += s.bays[i].what === 'gun' ? 1 : 0.5; return n / 3 },
   /** His flights stay in their bays until a torpedo of hers runs. */

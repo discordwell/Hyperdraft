@@ -60,6 +60,13 @@ const inside = () => { const o = some(1.1), x = touch(0.006, some(0.03)); touch(
 const loose = () => { const o = some(1.5); pieces(o, 60, 1.3, { when: (u) => u ** 1.4, k: 1, big: 2.4, lo: 260, hi: 2300 }); return o }
 /** Plate torn out of its seams */
 const torn = () => { const sec = near(0.95, 0.15), o = bends(sec, { path: [[0, 38], [0.25, near(120, 0.2)], [0.6, near(84, 0.2)], [1, 26]], soft: 0.0011, uneven: 0.35, lo: 120, hi: 2400, dry: 0.14, tilt: 0.05, env: (q) => Math.min(1, q * 9) * (1 - q) ** 0.8 }); rush(o, { lo: 380, hi: 2400, to: 700, over: 0.4, env: (t) => 0.02 * Math.exp(-t / 0.3), k: 1 }); return o }
+/** A plate as big as a house tears off at its bolts: it takes the load, groaning higher and harder, the bolts go one after another, faster and faster, and then the groan breaks off. After that there is nothing: what groaned is gone */
+const strip = () => {
+  const cut = near(0.54, 0.1), o = some(0.95), off = (t) => Math.round(t * RATE), b = bends(cut, { path: [[0, near(33, 0.1)], [0.5, near(58, 0.1)], [0.85, near(112, 0.12)], [1, near(205, 0.12)]], soft: 0.0014, uneven: 0.2, lo: 85, hi: 1900, dry: 0.06, tilt: 0, env: (q) => 0.12 + 0.88 * q ** 1.5 })
+  for (let i = 0; i < b.length; i++) o[i] += 0.8 * b[i] * (i < off(cut) ? 1 : Math.exp(-(i - off(cut)) / (0.008 * RATE)))
+  for (const [q, k] of [[0.30, 0.4], [0.57, 0.55], [0.75, 0.7], [0.87, 0.85], [0.95, 1]]) { const x = o.subarray(off(near(q, 0.03) * cut)); strikes(x, touch(0.0011), { lo: 210, hi: 1900, dry: 0.035, k: 0.6 * k }); weight(x, { f0: near(170, 0.1), f1: 85, fall: 0.012, lasts: 0.022, k: 0.4 * k }) }
+  rush(o, { lo: 170, hi: 3000, to: 420, over: 0.05, env: dies(0.045, 0.001), at: cut, k: 2.2 }); weight(o, { f0: 135, f1: 52, fall: 0.03, lasts: 0.055, at: cut, k: 0.9, drive: 3 }); return o
+}
 /** Her bow, or his: the heaviest thing there is */
 const slam = () => { const o = some(3), x = touch(0.003, some(0.3)); touch(0.011, x, 0.008, 2.6); touch(0.014, x, near(0.2, 0.2), 0.9); strikes(o, x, { lo: 39, hi: 1300, dry: 0.85, tilt: -0.2, k: 1.1 }); weight(o, { f0: near(140, 0.06), f1: near(31, 0.05), fall: 0.15, lasts: 0.5, k: 1.1, drive: 4.2 }); rush(o, { lo: 130, hi: 2200, to: 230, over: 0.24, env: dies(0.38, 0.006), k: 2 }); return o }
 /** Something with walls and decks folds, one after the other */
@@ -113,7 +120,7 @@ const MAKE = {
   pressed: [5, pressed], drawn: [6, drawn], dead: [2, dead], laid: [3, laid], taken: [2, taken], thrown: [2, thrown], bolt: [4, bolt], shut: [3, shut], grain: [4, grain],
   low: [1, () => round(8.3, [[41, 7, 1], [55, 8, 0.85], [73, 11, 0.6], [98, 16, 0.34], [131, 24, 0.17]], swells(0.34, 4, 7)), 0.1], hum: [1, () => round(6.1, [[187, 14, 0.7], [243, 18, 1], [318, 24, 0.75], [437, 40, 0.4], [610, 80, 0.16]], swells(0.4, 3, 5, 8)), 0.1],
   limp: [1, () => works(4.7, { path: [[0, 11], [0.2, 13], [0.34, 8], [0.5, 12], [0.7, 14], [0.84, 7], [1, 11]], soft: 0.0021, uneven: 0.5, lo: 110, hi: 1300, dry: 0.1, tilt: 0 }), 0.1], loads: [1, () => works(5.3, { path: [[0, 21], [0.3, 25], [0.6, 22], [0.8, 27], [1, 21]], soft: 0.006, uneven: 0.16, lo: 45, hi: 520, dry: 0.34, tilt: 0.15 }), 0.1], burn: [1, () => round(3.1, [[64, 30, 0.9], [120, 60, 0.8], [230, 130, 0.65], [430, 260, 0.42], [820, 600, 0.2]], swells(0.16, 19, 31)), 0.1],
-  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [2, pushed], creak: [5, creak], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], crushed: [3, crushed], slam: [2, slam],
+  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [2, pushed], creak: [5, creak], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], strip: [4, strip], crushed: [3, crushed], slam: [2, slam],
 }
 /** Everything: [{ name, make() }]. make gives it in steps, each a small piece of work, and at the end the sound itself */
 export const BANK = Object.entries(MAKE).flatMap(([name, [n, make, loud]]) => Array.from({ length: n }, (_, i) => ({ name, make: function* () { const x = make(i); return even(x.next ? yield* x : x, loud, !!loud) } })))
