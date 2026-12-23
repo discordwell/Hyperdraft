@@ -246,6 +246,20 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "card.play": SHARED["card.play"],
   "card.discard": SHARED["card.discard"],
   "card.shuffle": SHARED["card.shuffle"],
+  // Handled, all under the plays: picked up off the table, its edge touching what it is held over, and laid back in its place.
+  "card.lift": fx(100, -12, (s) => {
+    s.burst({ at: 0, dur: 0.014, type: "bandpass", freq: s.vary(2600, 0.06), q: 1.4, attack: 0.0006 });
+    swish(s, 0.012, s.vary(0.06, 0.1), 2800, 5600, 0.8);
+  }),
+  "card.over": fx(70, -15, (s) => {
+    s.tone({ type: "sine", freq: s.vary(620, 0.03), at: 0, dur: 0.05, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.6, attack: 0.0006, peak: 0.5 });
+  }),
+  "card.back": fx(260, -11, (s) => {
+    swish(s, 0, 0.15, 2300, 700, 0.7);
+    s.burst({ at: 0.17, dur: 0.03, type: "bandpass", freq: s.vary(1000, 0.06), q: 1, attack: 0.0006 });
+    s.tone({ type: "sine", freq: 170, to: 120, at: 0.17, dur: 0.05, peak: 0.5, attack: 0.001 });
+  }),
   // Used up: screwed into a ball and tossed over his shoulder.
   "card.spent": fx(420, -6, (s) => {
     s.grains({ at: 0, span: 0.22, count: 40, dur: [0.004, 0.012], freq: [600, 3800], q: 1.4, db: [-14, -2], accel: 0.9 });
@@ -489,7 +503,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }, 1),
   // Prize money in: a handful of coins.
   "coins.in": fx(460, -5, (s) => coins(s, 0, 0.3, 6), 2),
-  // Prize money out at Nan's: coins counted onto the counter, one by one.
+  // Prize money out at the Shop: coins counted out, one by one.
   "coins.out": fx(800, -6, (s) => {
     for (let i = 0; i < 3; i++) coins(s, i * 0.22, 0.01, 1, 0.9);
     s.burst({ at: 0.62, dur: 0.06, type: "lowpass", freq: 900, attack: 0.001, peak: 0.4 });
@@ -637,4 +651,15 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     const o = s.osc("sawtooth", 233, 0, 0.3, 175);
     s.chain(o, s.filter("lowpass", 900, 2, { to: 350, at: 0, until: 0.3 }), s.env(0, 0.008, 0.3, 0.8));
   }, 1),
+  // A control's press, small and dry; and one that takes no press now, two dull knocks.
+  "ui.press": fx(60, -13, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(1700, 0.05), q: 1.6, attack: 0.0006 });
+    s.tone({ type: "sine", freq: s.vary(410, 0.03), to: 320, at: 0, dur: 0.04, attack: 0.001, peak: 0.5 });
+  }),
+  "ui.shut": fx(190, -12, (s) => {
+    for (const at of [0, 0.085]) {
+      s.burst({ at, dur: 0.03, type: "bandpass", freq: 480, q: 1.2, attack: 0.001 });
+      s.tone({ type: "triangle", freq: 150, to: 120, at, dur: 0.05, attack: 0.001, peak: 0.7 });
+    }
+  }),
 };

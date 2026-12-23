@@ -15,6 +15,7 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { guestTip } from "../mechanics/cage/ops/crowd.ts";
 import { CREEPED_TIP } from "../mechanics/cage/ops/dread.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { ON_CAMERA_RULE } from "../mechanics/cage/ops/show.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { Trophies } from "../mechanics/types.ts";
@@ -146,9 +147,9 @@ export const words: GameWords = {
     "Special Guest": cap(guestTip(NONE_HELD).replace(/^Special Guest: /, "")),
     prize: MARKS.prize.tip,
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
-    "Used up": "Once played, it's out until the fight ends.",
+    "Used up": `Once played, it's out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
     "Gone for good": "Once played, it's out of your deck for the rest of the run.",
-    dare: "A bet on your next door. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
+    dare: "A bet on your next door, and its card is used up. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
   },
   // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
