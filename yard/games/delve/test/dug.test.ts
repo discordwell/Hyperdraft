@@ -114,7 +114,7 @@ describe("the way through the run", () => {
     let nights = 0;
     for (const [i, s] of run.entries()) {
       if (s.screen.screen !== "board") continue;
-      const map = s.run.map!, here = dugHere(quick, s.run), taken = map.stops.filter((x) => x.been === "taken");
+      const map = s.run.map!, here = dugHere(quick, s.run), taken = map.stops.filter((x) => map.taken.includes(x.id));
       expect(here.map((x) => [x.act, x.row, x.kind])).toEqual(taken.map((x) => [map.act, x.row, x.kind]).sort((a, b) => (a[1] as number) - (b[1] as number)));
       const last = here.at(-1), before = run[i - 1]!;
       if (last?.kind !== "bunk" || before.screen.screen !== "board" || before.run.map!.at !== map.at) continue;

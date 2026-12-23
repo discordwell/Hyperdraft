@@ -31,7 +31,7 @@ import { RUN } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import type { Hill } from "../skin/hillmap.ts";
 import { hillMap } from "../skin/hillmap.ts";
-import type { Raster } from "../skin/raster.ts";
+import type { Raster } from "../skin/voxels.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { artOf } from "../lastdig.tsx";
