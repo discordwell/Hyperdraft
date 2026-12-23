@@ -20,9 +20,9 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
-import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
+import { applyDecay, blessingSize, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
-import { addPoints, fire, hurtable, loseHealth, onlyAsked, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
@@ -179,11 +179,13 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
   }
 }
 
-/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health, or where Bald Grip Tape takes one every time; her footing where there was none to take; else nothing, or where a card holds her up. */
-export function rideTakes(es: EncSim, s: LineState): "grip" | "fall" | null {
+/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health; her footing where there was none to take; else nothing, or where a card holds her up. Bald Grip Tape takes a Grip every time, and where there is none health in its place, never her last. */
+export function rideTakes(es: EncSim, s: LineState): "grip" | "health" | "fall" | null {
   if (!s.rode) return null;
+  const bald = holds(es, "bald_grip_tape");
   const shaken = s.tookOnRide && canFall(es, s);
-  if (s.grip > 0) return shaken || holds(es, "bald_grip_tape") ? "grip" : null;
+  if (s.grip > 0) return shaken || bald ? "grip" : null;
+  if (bald && es.run.hp > lineTuning(es.game).parts.baldHealth) return "health";
   return shaken ? "fall" : null;
 }
 
@@ -233,7 +235,7 @@ function tearLoose(es: EncSim, s: LineState): void {
   else wipeOut(es, s, "ridingOn");
 }
 
-/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers, the Whistle has blown; then she falls off Loose Trucks. */
 function fightOpens(es: EncSim, s: LineState): void {
   if (holds(es, "pro_model")) {
     const { window, unseen } = es.enc.piles;
@@ -246,6 +248,7 @@ function fightOpens(es: EncSim, s: LineState): void {
     s.grip += grip;
     partDid(es, "slate_tape", grip);
   }
+  if (holds(es, "provosts_whistle") && es.enc.enemies.filter((e) => hesitate(es, e.uid)).length > 0) partDid(es, "provosts_whistle", 1);
   if (holds(es, "loose_trucks")) wipeOut(es, s, "turnStart");
 }
 
@@ -259,6 +262,10 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.keeps = false;
   // Her Block is what the turn's start has left of it.
   if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
+  if (s.scratched && s.swollen !== true && holds(es, "swellbow")) {
+    s.swollen = true;
+    partBlock(es, "swellbow", t.parts.swellbow);
+  }
   if (es.enc.turn === 1) {
     companyOpens(es, s);
     fightOpens(es, s);
@@ -271,6 +278,9 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
       if (takes === "grip") {
         spendGrip(es, s, 1);
         emitMech(es, LINE, LINE_EV.grip, s.grip);
+      } else if (takes === "health") {
+        loseHealth(es, s, t.parts.baldHealth, "bald_grip_tape");
+        partGrips(es, s, "bald_grip_tape");
       } else wipeOut(es, s, "turnStart");
     }
     if (es.enc.outcome !== null) return;
@@ -279,8 +289,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     applyDecay(s, decay);
     if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
     else if (size > 0 && holds(es, "folded_deck")) {
-      const longest = KINDS.reduce((a, k) => (s.bar[k] > s.bar[a] ? k : a));
-      s.bar[longest] += 1;
+      s.bar[mostOn(s.bar)] += 1;
       partDid(es, "folded_deck", 1);
     }
     const lost = Math.max(0, size - barSize(s.bar));
