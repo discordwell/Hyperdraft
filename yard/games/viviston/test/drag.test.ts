@@ -201,7 +201,7 @@ test("a turn that begins with a caught ship or with full hands says what they ar
 test("that a full hand can go over to something else is said once, when no empty one is left to act", async () => {
   vi.resetModules();
   const { line, learnt, known } = await import("../client/fight/teach.ts");
-  for (const what of ["caught", "slips", "half", "box", "scrape", "fling", "wound", "wound2", "wound3", "cover", "cover2", "cover3", "front", "idle"]) learnt(what);
+  for (const what of ["shield", "caught", "slips", "half", "box", "scrape", "fling", "wound", "wound2", "wound3", "cover", "cover2", "cover3", "front", "idle"]) learnt(what);
   const s = board({ hand: ["palm:3", "palm:5", "palm:5"], foes: [{ kind: "picket", hull: 90, pull: 20, acts: [] }], crates: 2, on: { a0: "f1", a1: "f1" }, turn: 2 }), said = (x: State) => line(mid(x), rules, null);
   // One is empty: that one is for it.
   expect(said(s)).toBe(null);
@@ -216,8 +216,17 @@ test("that a full hand can go over to something else is said once, when no empty
   expect(known("full")).toBe(false);
 });
 
+test("what a shield does is said before anything else on the first turn of the first fight, once, and on no other turn", async () => {
+  vi.resetModules();
+  const { line, learnt } = await import("../client/fight/teach.ts");
+  const at = (turn: number) => line(board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], turn }) as unknown as Fight, rules, null)?.what;
+  expect([at(1), at(2)]).toEqual(["shield", "cover"]);
+  learnt("shield");
+  expect(at(1)).toBe("cover");
+});
+
 test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
-  for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
+  for (const what of ["shield", "fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
   const said = { what: "cover", at: "w1", text: "This rib is hit for 9. A container held in front of it takes 7 of it." };
   expect(line(at(70), rules, null)).toEqual(said);
