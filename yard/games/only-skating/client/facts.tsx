@@ -638,7 +638,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (const level of ["off", "light", "lively"] as const) blow(`fight-land-${level}`, lined, land, level);
   });
 
-  // A player's very first run: the fight that teaches (guide.ts).
+  // A player's very first fight, which comes after the lessons (lesson.ts).
   moment("a player's first fight", () => push("fight-first-run", run("regular", true)));
 
   // Hard: a new run's first hand with the Pebble in it, where the player first meets it.
