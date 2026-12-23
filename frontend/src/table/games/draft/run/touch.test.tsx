@@ -87,3 +87,22 @@ it('a card that is held up under the finger comes along when it is pulled', () =
   expect(taken()).toBe('Naga to mine');
   vi.useRealTimers();
 });
+
+// The owner, 23 December 2026: on the page an icon and its number, and pointing at it or holding a finger on it explains it.
+it('a finger that stays on a sign is told what it means, and presses nothing', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const pressed = vi.fn();
+  render(<div className="t-table"><Cards cards={cards}><button type="button" aria-label="Undo" data-say="Takes back what you changed last." onClick={pressed}>↶</button></Cards></div>);
+  const undo = screen.getByRole('button', { name: 'Undo' });
+  undo.getBoundingClientRect = () => new DOMRect(100, 100, 40, 40);
+  document.elementFromPoint = () => undo;
+  point(undo, 'pointerdown', 120, 120, 'touch');
+  act(() => { vi.advanceTimersByTime(500); });
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Takes back what you changed last.');
+  point(undo, 'pointerup', 120, 120, 'touch');
+  act(() => undo.click());
+  expect(pressed).not.toHaveBeenCalled();
+  act(() => undo.click()); // and the next tap is one
+  expect(pressed).toHaveBeenCalledOnce();
+  vi.useRealTimers();
+});

@@ -83,8 +83,8 @@ export interface PlateProps {
   /** Full, for a hull. */
   max?: number;
   tube?: Tube;
-  /** What it would become, in red beside what it is: larger when nothing would be left. */
-  then?: 'less' | 'none';
+  /** What it would become, beside what it is: larger when nothing would be left. */
+  then?: 'less' | 'none' | 'more';
   /** That has come this moment: it goes into the number. */
   went?: boolean;
   /** What it may become, if somebody steps in. */
