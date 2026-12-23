@@ -29,11 +29,12 @@ import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount
 import type { PartyId } from "../../bible/story.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
-import type { Bar, HitFlag, LineCard, LineFoeEv, LineState } from "../types.ts";
+import type { Bar, HitFlag, Kind, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
+import { KIND_WORD } from "./say.ts";
 import { holdsMark } from "./spot-verbs.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
@@ -120,6 +121,8 @@ export const FOE_EV = {
   marked: "marked",
   /** Heckled: a trick like the last one scores nothing next turn; n: 1. */
   heckled: "heckled",
+  /** The first trick of her next turn scores nothing; n: 1. */
+  hushed: "hushed",
   /** A trick of the line went into a frame; n: its card's uid. */
   framed: "framed",
   /** A fee or loot took coin; n: coin taken. */
@@ -171,8 +174,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         polish(es, s, k, by);
         return;
       case "rope":
-        s.roped = true;
-        emitMech(es, LINE, FOE_EV.roped, 1, () => `${foeName(es, by)} ropes you off: no grinds next turn.`);
+        rope(es, s, by, "grind");
         return;
       case "grab":
         if (by === null) return;
@@ -440,6 +442,41 @@ export function foesCheck(game: Game): readonly MechFault[] {
 
 // ---- the words, one at a time --------------------------------------------------------------------------------------------
 
+/** No tricks of this kind on her next turn. */
+export function rope(es: EncSim, s: LineState, by: EnemyUid | null, kind: Kind): void {
+  s.roped = true;
+  s.ropedOff = kind;
+  emitMech(es, LINE, FOE_EV.roped, 1, () => `${foeName(es, by)} ropes you off: no ${KIND_WORD[kind].many} next turn.`, by === null ? undefined : { foe: by });
+}
+
+/** The first trick of her next turn scores nothing. */
+export function hush(es: EncSim, s: LineState, by: EnemyUid): void {
+  s.hushed = true;
+  emitMech(es, LINE, FOE_EV.hushed, 1, () => `${foeName(es, by)} has seen your next trick: the first of your next turn scores nothing.`, { foe: by });
+}
+
+/** One trick of hers out of her piles, on the wall until he falls. A copy that is gone by then can't be hung. */
+export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void {
+  const { piles } = es.enc;
+  if (piles.exhausted.includes(uid as CardUid) || ![...piles.discard, ...piles.window, ...piles.unseen].includes(uid as CardUid)) return;
+  toExhausted(es, uid as CardUid);
+  s.seized.push({ by: by as number, uid });
+  emitMech(es, LINE, FOE_EV.seized, uid, () => `${foeName(es, by)} hangs ${cardName(es, uid)} on the wall until he falls.`, { foe: by });
+}
+
+/** So much of her coin, whatever Block she has. */
+export function robs(es: EncSim, k: number, by: EnemyUid): void {
+  takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`);
+}
+
+/** What stayed in the line as she landed goes, with what it had on the bar. */
+export function sweepStayed(es: EncSim, s: LineState, by: EnemyUid): void {
+  const kept = s.cards.filter((c) => c.kept === true);
+  if (kept.length === 0) return;
+  s.cards = s.cards.filter((c) => c.kept !== true);
+  offLine(es, s, kept, by);
+}
+
 /**
  * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
@@ -454,9 +491,14 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
     taken.push(c);
     s.cards.splice(s.cards.indexOf(c), 1);
   }
-  if (taken.length === 0) return;
+  if (taken.length > 0) offLine(es, s, taken, by);
+}
+
+/** The points and symbols of cards already out of the line go with them. */
+function offLine(es: EncSim, s: LineState, taken: readonly LineCard[], by: EnemyUid | null): void {
   for (const c of taken) {
-    s.trickPoints = Math.max(0, s.trickPoints - c.points);
+    if (c.plain) s.plainPoints = Math.max(0, s.plainPoints - c.points);
+    else s.trickPoints = Math.max(0, s.trickPoints - c.points);
     for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
   }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");

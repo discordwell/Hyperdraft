@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossHere, spotCounts, spotOut, withTrick } from "./spots.ts";
+import { beforeBlow, bossHere, spotCounts, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -223,11 +223,11 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
 /** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
 const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e) => e.uid).filter((uid) => !spotOut(es, s, uid as number));
 
-/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5); one the place has put out of reach is passed over. None for a foe not on the board. */
+/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), or it alone where the place says so; one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : [...uids.slice(i), ...uids.slice(0, i)];
+  return i < 0 ? [] : spotStopsAtOne(es, s) ? [at] : [...uids.slice(i), ...uids.slice(0, i)];
 }
 
 /** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
