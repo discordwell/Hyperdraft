@@ -67,13 +67,14 @@ export function whole(text: string, sizes: readonly { readonly px: number; reado
   for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} \u2026`, px); if (some.length <= most) return { lines: some, px }; }
   return { lines: ["\u2026"], px };
 }
+/** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
+export const LEAST = 11.5;
 /**
- * The words under a hand, in sizes for a window 934 high: as large as they fit whole between the middle of its name and the foot of the
- * window, `room` below it. They are never cut (asked for so by the lead, 2026-12-22): rather small than half said.
+ * The words under a hand, in sizes for a window 934 high, `z` being how large this one is beside that: as large as they fit whole
+ * between the middle of the name and the foot of the window, `room` below it. In the smallest size what does not fit is left to the
+ * hand's card (`whole`): it is not shrunk until nobody can read it.
  */
-export const under = (room: number): readonly { readonly px: number; readonly most: number }[] => [14.5, 13, 12, 11, 10, 9.5, 9].map((px) => ({ px, most: Math.max(1, Math.floor((room - 6.5 - 1.43 * px) / (1.1 * px)) + 1) }));
-/** The room there is under a name on one line. */
-export const UNDER = under(96);
+export const under = (room: number, z: number): readonly { readonly px: number; readonly most: number }[] => [...[14.5, 13, 12].filter((px) => px * z > LEAST), LEAST / z].map((px) => ({ px, most: Math.max(1, Math.floor((room - 6.5 - 1.43 * px) / (1.1 * px)) + 1) }));
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {

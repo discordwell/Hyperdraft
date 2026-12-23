@@ -11,7 +11,7 @@ export function beside(at: Box, w: number, h: number, page: { readonly w: number
 }
 /** On a card's own picture, where that is nearly as tall as this: there it covers nobody's words. */
 export function onPicture(pic: Box, w: number, h: number, page: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } | null {
-  return pic.right - pic.left < w * 0.6 || pic.bottom - pic.top < h * 0.85 ? null : { x: within((pic.left + pic.right - w) / 2, w, page.w), y: within(Math.min(pic.top, pic.bottom - h), h, page.h) };
+  return pic.right - pic.left < w * 0.6 || pic.bottom - pic.top < h * 0.85 ? null : { x: within((pic.left + pic.right - w) / 2, w, page.w), y: within((pic.top + pic.bottom - h) / 2, h, page.h) };
 }
 /** Farther than this from its word, a meaning is no longer read as the word's. */
 const NEAR = 140;

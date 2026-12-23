@@ -1410,7 +1410,7 @@ export class Stage {
     const { t, z } = this, text = this.o.rules.name(a), room = pitch(this.w, z, this.seats.among, this.phone), name = this.phone ? named(t, text, room.name, NAMES_PHONE, 1) : named(t, text, room.name, NAMES, z);
     const more = (name.lines.length - 1) * name.px, y = slot.y + (this.phone ? 52 : 122 * this.k) + more * 0.5;
     const sits = this.o.rules.arm(this.view as Fight, a), top = y - more - name.px * 0.5, px = sits === null ? 0 : this.fits(`in ${sits.name}`, this.phone ? 10 : 14.5 * z, room.name);
-    return { name, room, more, y, top: sits === null ? top : top - 1.15 * px, sits: sits === null ? null : { name: `in ${sits.name}`, px, y: top - 0.45 * px } };
+    return { name, room, more, y, top: sits === null ? top : top - 1.4 * px, sits: sits === null ? null : { name: `in ${sits.name}`, px, y: top - 0.75 * px } };
   }
   private hands(v: Fight, events: readonly Ev[] | null, about: ReadonlySet<string> | null): void {
     const { rules, calm } = this.o, t = this.t, z = this.z, slips = new Set(events?.filter((e) => e.t === "slip").map((e) => e.arm));
@@ -1455,10 +1455,8 @@ export class Stage {
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
       if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, this.phone ? 10 : 15 * z, pitch(this.w, z, this.seats.among, this.phone).name), C.lagoon, "center", "sans");
       if (a.on === null && this.grab?.id !== a.id) {
-        const { name, room, more, y: low, sits: where } = this.label(a, slot), foot = this.h + 6 * z, words = this.phone ? null : whole(rules.words(v, a), under((foot - low) / z), (text, px) => fold(t, text, Math.min(room.words, 2 * (this.w - 240 * z - slot.x)), px * z));
-        // Long words push the name up a little, so that the last line still stands in the window.
-        const lift = words === null ? 0 : Math.max(0, low + (6.5 + words.px * (0.33 + 1.1 * words.lines.length)) * z - (this.h - 6 * z)), y = low - lift;
-        if (where !== null) write(t, where.name, slot.x, where.y - lift, where.px, C.lagoon, "center", "sans");
+        const { name, room, more, y, sits: where } = this.label(a, slot), foot = this.h - 3 * z, words = this.phone ? null : whole(rules.words(v, a), under((foot - y) / z, z), (text, px) => fold(t, text, Math.min(room.words, 2 * (this.w - 240 * z - slot.x)), px * z));
+        if (where !== null) write(t, where.name, slot.x, where.y, where.px, C.lagoon, "center", "sans");
         name.lines.forEach((q, n) => write(t, q, slot.x, y - more + n * name.px, name.px, rules.grown(a) === null ? C.chalk : C.lamp));
         words?.lines.forEach((line, n) => write(t, line, slot.x, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
         // The picture of its card, round the wrist: the eye goes from the card to the hand.

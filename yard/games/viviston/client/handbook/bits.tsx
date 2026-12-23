@@ -188,7 +188,8 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
     void document.fonts.ready.then(measure);
     return () => { live = false; };
   }, [id, way, w, h, foot === undefined]);
-  const pic = Math.max(0.2, Math.min(0.62, 1 - (words + size) / h));
+  // As on a card (`PartCard`): a twentieth stays free below the words, and the last line hangs down a little.
+  const pic = Math.max(0.2, Math.min(0.62, 0.95 - (words + size * 0.25) / h));
   return (
     <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: size }}>
       <Organ card={{ id, way }} w={w} h={h * pic} />
