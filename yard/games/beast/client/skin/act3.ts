@@ -564,9 +564,9 @@ const shutterCrawler: Build = kit => {
 };
 
 const mothLilac = coat(0xcbb8df, .08, .16), mothDeepLilac = coat(0xa58abd, .12, .12);
-const mothViolet = coat(0x4b2f73, .24, .1);
-const mothUltramarine = coat(0x2f4f9d, .2, .12), mothBody = coat(0x728096, .28, .08);
-const ash = mothLilac, down = mothBody, bandTeal = mothViolet, mothEye = mothUltramarine;
+const mothViolet = coat(0x4b2f73, .24, .1), mothDull = coat(0x14202c, 0, 0);
+const mothBody = coat(0x728096, .28, .08);
+const ash = mothLilac, down = mothBody, bandTeal = mothViolet;
 
 // A broad, rounded powder wing. The forewing is the tall upper lobe and the
 // hindwing is the smaller lower lobe tucked behind it.
@@ -577,9 +577,10 @@ function powderWing(wing: Piece, side: number, fore: boolean) {
   // A second soft cap keeps the top rounded when the wing beats.
   wing.ball(ash, side * (centerX + 1.4), centerY + height * .33, .2, width * .72, height * .34, 3.7, tilt);
   const spotX = side * (centerX + 1.5), spotY = centerY + height * .12;
-  wing.ball(cream, spotX, spotY, 4.5, width * .28, width * .28, 1.1);
-  wing.ball(mothViolet, spotX, spotY, 5.5, width * .22, width * .22, .95);
-  wing.ball(mothUltramarine, spotX - side * .35, spotY, 6.2, width * .105, width * .105, .65);
+  const seen = fore ? .5 : .34;
+  wing.ball(cream, spotX, spotY, 4.5, width * seen, width * seen, 1.1);
+  wing.ball(mothViolet, spotX - 1, spotY, 5.5, width * seen * .74, width * seen * .74, .95);
+  wing.ball(mothDull, spotX - 2, spotY, 6.2, width * seen * .42, width * seen * .46, .75);
   const front = (x: number, y: number, z = 4.4): Point => [side * x, y, z];
   wing.cord(cream, .72, front(centerX - 1, centerY - height * .4), front(centerX + 2, centerY - height * .08),
     front(centerX + 2, centerY + height * .26), front(centerX + 1, centerY + height * .42));
@@ -620,18 +621,17 @@ const floodlightMoth: Build = kit => {
   for (let i = -3; i <= 3; i++) {
     thorax.tuft(i % 2 ? ash : down, 5.42 * i, -22 + .91 * i ** 2, 13 - .44 * i ** 2, 5.3, 16, PI + i * .21);
   }
-  thorax.ball(cream, 0, 10, 9, 26.2, 13.6, 19);
+  thorax.ball(ash, 0, 10, 9, 26.2, 13.6, 19);
   for (let i = -6; i <= 6; i++) {
     const a = i * .229;
-    thorax.tuft(i % 3 ? cream : white, 23 * sin(a), 12 - 11 * cos(a), 11 + 15 * cos(a), 5.89, 18, PI + a);
+    thorax.tuft(i % 2 ? ash : mothDeepLilac, 23 * sin(a), 12 - 11 * cos(a), 11 + 15 * cos(a), 5.89, 18, PI + a);
   }
   thorax.ball(ash, 0, 24, 11, 18.6, 16.7, 16.8);
   for (const side of sides) {
     const x = side * 10.12;
-    thorax.ball(bandTeal, x, 24, 23, 9.85, 10.4, 7.93);
-    thorax.ball(mothEye, x, 24, 25.1, 9.32, 9.7, 8.23);
-    thorax.ball(white, x - 3, 27.6, 32.05, 2.64, 2.92, 1.12);
-    thorax.ball(pool, x + 1.85, 24.8, 33.05, 1.33);
+    // Its own eyes are small and dull (2026-12-22): the ones on its wings are what looks at him.
+    thorax.ball(bandTeal, x + side * .8, 22, 21, 6.4, 7.2, 5.4);
+    thorax.ball(mothDull, x + side * .8, 22, 22.4, 5.6, 6.4, 5.2);
     const antenna = joint(thorax, side * 7.72, 36, 12);
     fern(antenna, side);
     move((time, attack, hit) => {
@@ -655,11 +655,11 @@ const floodlightMoth: Build = kit => {
       powderWing(wing, side, fore);
       move((time, attack, hit) => {
         const open = kit.stands('spreads', time);
-        // Behind a door they hang down to the floor on both sides of it.
+        // Behind a door they stay as they are, a little in, so the eyes on them are on him.
         const { down } = kit.mood;
         const beat = sin(2.3 * time - (fore ? 0 : .61)) * (1 - attack) * (1 - hit) * (1 - .6 * open) * (1 - down);
-        wing.rotation.set(0, -side * (.08 + .12 * attack + .5 * down),
-          -.1 * attack + side * (.04 * beat + .42 * hit - (fore ? .5 : 1.15) * open - (fore ? 1.75 : 1.5) * down), 'ZYX');
+        wing.rotation.set(0, -side * (.08 + .12 * attack + .3 * down),
+          -.1 * attack + side * (.04 * beat + .42 * hit - (fore ? .5 : 1.15) * open + .1 * down), 'ZYX');
       });
     }
   }

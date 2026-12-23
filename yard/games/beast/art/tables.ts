@@ -431,8 +431,8 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_big_moth: actThing({
     name: "Floodlight Moth", act: 3, height: 0.88, noun: "moth", wide: true,
     kind: "a moth as big as a car that batters the yard's floodlights",
-    look: "A moth as big as a car. A fat, round, furry body with a fluffy ruff at its neck; two pairs of huge, wide, rounded, powdery wings, wet with rain; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It is read by its silhouette: huge wide wings, a fat body, fern antennae",
-    caged: "squeezed into the cage with its huge wings folded down round it like a wet tent and its antennae bent against the cage's top, sulking",
+    look: "A moth as big as a car. A fat, round, furry body with a fluffy ruff at its neck; two pairs of huge, wide, rounded, powdery wings, wet with rain; two big feathery antennae like ferns; six thin jointed legs; two small dull black eyes, and a big pale-ringed eyespot on each wing. It is read by its silhouette: huge wide wings, a fat body, fern antennae",
+    caged: "filling the cage, quite still, its huge wings shut down round it and the eyespots on them turned to whoever looks",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a3_storm_arm: actThing({
@@ -638,7 +638,7 @@ export const art: GameArt = {
       name: "Hall Moth",
       kind: "a hall moth, a moth as big as a dog",
       noun: "moth",
-      look: "A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae",
+      look: "A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two small dull black eyes, and a big pale-ringed eyespot on each wing that seems to look at whoever looks. It is much too big. It is read by its silhouette: wide wings, a fat body, fern antennae",
       from: "idle",
       wide: true,
       height: 0.62,

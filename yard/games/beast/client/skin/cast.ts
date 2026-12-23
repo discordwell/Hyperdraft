@@ -212,22 +212,19 @@ export function makeCast(key: string, close = false): Figure {
           wing.ball(cream, left + side * 7 * cos(angle), up + 7 * sin(angle), 3.5, 15, .74, .6, angle * side);
         }
         const spot = left + side * 10, high = up + (upper ? 6 : -6);
-        wing.ball(white, spot, high, 4, upper ? 11 : 6, upper ? 11 : 6, 1);
-        wing.ball(slate, spot, high, 5, upper ? 8.5 : 4.2, upper ? 8.5 : 4.2, 1);
-        wing.ball(pool, spot - side * 2, high + 1, 6, upper ? 3.4 : 1.6, upper ? 3.4 : 1.6, 1);
+        wing.ball(white, spot, high, 4, upper ? 12 : 6, upper ? 12 : 6, 1);
+        wing.ball(slate, spot - 1, high, 5, upper ? 8.6 : 4.2, upper ? 8.6 : 4.2, 1);
+        wing.ball(dull, spot - (upper ? 1.8 : 1), high, 6, upper ? 5 : 2.2, upper ? 5.4 : 2.4, 1);
       }
       const feeler = joint(body, side * 6, 25, 4);
       feeler.cord(navy, 1, [0, 0, 0], [side * 6, 16, 0], [side * 23, 25, 0]);
       for (let index = 0; index < 8; index++) {
         feeler.tuft(slate, side * (5 + index * 2.35), 15 + index * 1.35, 0, 1.5, 13 - index, -side * .25);
       }
-      eye.ball(ink, side * 10, 0, 0, 8, 9, 7);
-      eye.ball(pool, side * 10 - 2, 2, 6, 3.4);
-      eye.ball(white, side * 10 + 1, 5, 6, 1.9);
-      shut.ball(white, side * 10, 0, 0, 9, 10, 8);
-      line(shut, ink, [side * 10, -2, 8.4], 13, 1.4);
-      const lid = joint(eye, side * 10);
-      lid.ball(cream, 0, 0, 0, 8.7, 9.7, 7.7);
+      // Its own eyes are small and dull (2026-12-22): the ones on its wings are what looks at him.
+      eye.ball(dull, side * 10.5, -1, -1, 5, 5.8, 4.6);
+      shut.ball(white, side * 10.5, -1, -1, 5.6, 6.4, 5.4);
+      line(shut, ink, [side * 10.5, -2, 4.6], 8, 1.1);
       for (let index = 0; index < 3; index++) {
         const reach = 25 - index * 6, end = -27 - index * 7;
         body.cord(navy, 1.6, [side * 7, -6, 5], [side * reach, end + 9, 8], [side * (reach - 3), end, 10]);
@@ -235,11 +232,8 @@ export function makeCast(key: string, close = false): Figure {
       }
       motions.push((time, attack, hit) => {
         const up = stands('spreads', time);
-        // Behind a door they hang folded down its sides.
+        // Behind a door they are shut down its sides.
         const { down } = mood, beat = (1 - up) * (1 - down);
-        lid.visible = down > .02;
-        lid.position.y = 9 - 2 * down;
-        lid.position.z = .6;
         wing.rotation.y = side * (.18 + .52 * sin(time * 9) * beat - .77 * attack + .95 * down);
         wing.rotation.z = side * (.14 * cos(time * 9) * beat + .56 * hit + .72 * up - .85 * down);
         feeler.rotation.z = side * (.15 * sin(time * 5) * (1 - down) - .4 * hit - .75 * down);
