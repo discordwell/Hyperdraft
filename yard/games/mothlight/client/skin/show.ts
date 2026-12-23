@@ -9,7 +9,7 @@ import { stageResolution } from "../../../../packages/shell/src/stage/resolution
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { answerToLight } from "./dusk.ts";
 import { burnOf, givenAt, reachOf } from "./light.ts";
-import type { Frame, Glow, Ring } from "./night.ts";
+import type { Frame, Glow, Render, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
@@ -126,11 +126,19 @@ function actor(art: string, edge: THREE.IUniform<number>) {
 }
 
 export type Show = ReturnType<typeof makeShow>;
+/** How long one frame goes on asking what is compiled, in ms. */
+const ASKS_MS = 6;
 
-/** `beacons`: how many burn already, far off; the rest of the three stand out there dark. */
-export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number) {
+/**
+ * `beacons`: how many burn already, far off; the rest of the three stand out there dark. `asleep`: its first picture is not
+ * drawn but only sent to be compiled, and nothing is drawn until that is done (`awake`) or a page cannot wait (`wake`):
+ * drawn at once, the title's sea held the page in one piece for three seconds on a slow machine (2026-12-23).
+ */
+export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, asleep = false) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
+  let asked = false;
+  const render: Render = (what, by) => { if (asleep) { renderer.compile(what, by); asked = true; } else renderer.render(what, by); };
   let night = makeNight(act, beacons);
   const scene = new THREE.Scene(), stage = new THREE.Group();
   scene.add(stage);
@@ -199,7 +207,39 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       renderer.setRenderTarget(target);
       renderer.compile(o, camera, scene);
     }
+    marked();
     sent = true;
+  }
+
+  type Program = { isReady(): boolean; getUniforms(): unknown };
+  const answered = new WeakSet<Program>();
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  let mark: WebGLSync | null = null;
+  /** Leaves a mark behind what was sent: once the graphics card has come to it, nobody waits long for an answer. */
+  function marked() {
+    if (mark !== null) gl.deleteSync(mark);
+    mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+  }
+  /**
+   * Whether all that was sent is compiled. The first question to a program waits for its answer, and for everything sent
+   * before it: so none is asked before the mark is reached (not every browser says which programs are ready), it is asked
+   * here, where no blow waits with it, and no more of them at a time than a frame has room for.
+   */
+  function compiled(): boolean {
+    if (mark !== null) {
+      if (gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) return false;
+      gl.deleteSync(mark);
+      mark = null;
+    }
+    const until = performance.now() + ASKS_MS;
+    for (const p of (renderer.info.programs ?? []) as unknown as readonly Program[]) {
+      if (answered.has(p)) continue;
+      if (!p.isReady() || performance.now() > until) return false;
+      p.getUniforms();
+      answered.add(p);
+    }
+    return true;
   }
 
   /**
@@ -209,12 +249,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
    */
   function prepare(arts: readonly string[]): boolean {
     if (sent) {
-      const all = (renderer.info.programs ?? []) as unknown as readonly { isReady(): boolean; getUniforms(): unknown }[];
-      // The first question to a program waits for its answer. It is asked here, where no blow waits with it.
-      if (all.every((p) => p.isReady())) {
-        for (const p of all) p.getUniforms();
-        sent = false;
-      }
+      if (compiled()) sent = false;
       return true;
     }
     if (!inked) {
@@ -241,7 +276,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         send(gate);
       } else {
         renderer.setRenderTarget(nowhere);
-        night.draw(renderer);
+        night.draw(render);
         renderer.setRenderTarget(null);
       }
       night.go(was);
@@ -449,13 +484,13 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       if (gate.parent === null) scene.add(gate);
       gate.visible = false;
     }
-    night.reflect(renderer, ground, () => {
+    night.reflect(renderer, ground, render, () => {
       stage.scale.y = -1;
       stage.position.y = ground * 2;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(-1, ground);
       air.mirror(true);
       shell.mirror(true);
-      renderer.render(scene, camera);
+      render(scene, camera);
       air.mirror(false);
       shell.mirror(false);
       stage.scale.y = 1;
@@ -465,14 +500,18 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     if (within !== null) night.build(within.place).pass(within.way, half, lamp, time);
     renderer.setClearColor(0x000000, 1);
     renderer.clear();
-    night.draw(renderer);
+    night.draw(render);
     renderer.clearDepth();
-    renderer.render(afloat, camera);
-    renderer.render(scene, camera);
+    render(afloat, camera);
+    render(scene, camera);
+    if (asleep) marked();
   }
 
   return {
     size, sail, draw, prepare, half: () => half,
+    /** Whether what is asked of it now is drawn. */
+    awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
+    wake() { asleep = false; },
     /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */
     plays: (id: string, name: string) => cast.get(id)?.moves.plays(name) ?? false,
     stands: (id: string) => cast.get(id)?.stands ?? ([0, 0] as const),

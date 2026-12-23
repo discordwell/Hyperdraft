@@ -193,10 +193,6 @@ ${cornerStyle}
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
-.setting-out .pip { position: relative; flex: none; width: ${u(470, 180)}; }
-.setting-out .pip::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 12%; height: 12%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); }
-.setting-out .pip img { position: relative; display: block; width: 100%; animation: pip-hover 5s ease-in-out infinite alternate; }
-@keyframes pip-hover { from { transform: translateY(0); } to { transform: translateY(${u(-12)}); } }
 .setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
 .ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
 .shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms, opacity 140ms; line-height: 1.3; }
@@ -213,7 +209,6 @@ ${cornerStyle}
 .ways-notes p { margin: 0; max-width: 36em; }
 .ways-wall { margin-top: ${u(16, 6)}; }
 .setting-out[data-deals] { flex-direction: column; align-items: center; justify-content: center; gap: ${u(34, 8)}; }
-.setting-out[data-deals] .pip { display: none; }
 .setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
 .setting-out[data-deals] .ways { flex-direction: row; }
 /* The deals lie in the dark until Hard is chosen, and the light goes over them one after the other. */

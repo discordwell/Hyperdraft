@@ -256,6 +256,11 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     walk(r.events, (e) => {
       const hit = e.e === "hit" && e.target.unit === "enemy" ? e.target.uid : null;
       if (hit !== null && open.includes(hit) && left.some((x) => x.uid === hit && x.hp > 0)) heeds[l.key as string] ??= { foe: hit, says: STAYS_OPEN };
+      // Whose lid the hit breaks comes out with its blow drawn: how hard that lands next turn is known before the card is let go, and was not (two players, 2026-12-23).
+      if (e.e === "mech" && e.ev === "opens") {
+        const { foe } = e.about as { readonly foe: number }, after = observe(g, r.state).screen, next = after.view === "encounter" ? after.enemies.find((x) => x.uid === foe)?.intent?.parts.find((p) => p.part === "mech" && p.n > 0) : undefined;
+        heeds[l.key as string] = { foe, says: next?.part === "mech" ? `It comes out, and hits for ${next.n} next turn` : "It comes out" };
+      }
       if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
       const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
       // At a floor of its health the number says so itself ("no lower").
