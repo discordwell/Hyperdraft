@@ -196,9 +196,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); q.imageSmoothingQuality = 'high'; doors(q, leaves, F.doors, shutAt(!open, moves === null ? RUNS : performance.now() / 1000 - moves));
   }
   /** Somebody who sees her sees them move, and hears it; else they are as they should be. */
-  function goes(to: boolean): void {
-    wants = to; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; if (still || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
-    const from = moves = performance.now() / 1000; sound.doors(!open, { after: 1000 * HEARD });
+  function goes(to: boolean, swings: Told['swings'] = true): void {
+    wants = to; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; moves = null; if (swings === false || still || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
+    const from = moves = performance.now() / 1000; if (swings === true) sound.doors(!open, { after: 1000 * HEARD });
     const run = (): void => { if (moves !== from) return; lidded(); if (performance.now() / 1000 < from + RUNS + 0.6) requestAnimationFrame(run); else moves = null; }; requestAnimationFrame(run);
   }
   /** The pieces that are in the picture of her. */
@@ -306,7 +306,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
-      if (what.open !== undefined) goes(what.open); if (what.hold !== undefined) hold = what.hold;
+      if (what.open !== undefined) goes(what.open, what.swings); if (what.hold !== undefined) hold = what.hold;
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
       if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
