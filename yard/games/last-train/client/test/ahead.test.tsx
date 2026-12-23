@@ -12,12 +12,16 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { foeDataOf } from "../../mechanics/train/data.ts";
+import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
+import { edit } from "../../test/helpers/train-fixture.ts";
 import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
@@ -26,7 +30,7 @@ import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
 import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { highballLine, wideLine } from "../words.tsx";
-import { heroPlate, layoutOfModel } from "../table.tsx";
+import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -195,6 +199,41 @@ describe("the turn the page shows", () => {
     } finally {
       handNow.set(null);
     }
+  });
+
+  // Regression (a look at the Devil on Hard, 2026-12-23): the turn that felled him on his horse said only that he falls; he
+  // then stood on the one carriage she had, and she was dead a turn later.
+  it("says under the skull on the Devil which carriage he climbs aboard as his horse falls, and with how much health", () => {
+    const edited = (s: LtState, hp: number): LtState => {
+      const inner = structuredClone(s.inner) as GameState;
+      if (inner.screen.screen === "encounter") inner.screen.enc.enemies[0]!.hp = hp;
+      return { ...s, inner };
+    };
+    const marks = (s: LtState) => page(storeOf(s)).flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [[e.attrs["data-becomes"], e.attrs["aria-label"]]]));
+    const fresh = start("a3_devil", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const laid = press(fresh, keysOf(fresh).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    expect(marks(laid)).toEqual([]);
+    const aboard = foeDataOf(game, "devil" as never, "hard")!.then!.hp;
+    expect(marks(edited(laid, 2))).toEqual([["1", expect.stringContaining(`climbs aboard carriage 1, which then sits out, with ${aboard} health`)]]);
+  });
+
+  // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.
+  it("a foe that would destroy a carriage that stands shows the damage that one takes of it, and says so", () => {
+    let s = start("a3_devil", ["cowlossus", "headbutt", "headbutt", "headbutt", "headbutt", "brace"], 5, []);
+    const uid = Number(Object.entries(s.inner.run!.deck).find(([, c]) => String(c!.card) === "cowlossus")![0]);
+    s = { ...s, inner: edit(s.inner as GameState, (es, t) => {
+      es.enc.piles.hand = es.enc.piles.hand.filter((h) => (h.uid as number) !== uid);
+      es.enc.piles.unseen = es.enc.piles.unseen.filter((u) => (u as number) !== uid);
+      es.enc.piles.exhausted = [uid as never];
+      t.cars = { 1: uid };
+      t.order = [uid];
+    }, game) };
+    s = press(s, "endTurn:");
+    const { screen } = client.engine.observe(s).inner;
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const chip = enemyPlate(screen.enemies[0]!, null, false, [], client.engine.observe(s).fight!.end).intent!.chips[0]!;
+    expect([chip.glyph, chip.n]).toEqual(["pull", TRAIN_TUNING.wreck]);
+    expect(chip.tip).toContain(`Carriage 1 takes ${TRAIN_TUNING.wreck} damage of it and isn't destroyed yet.`);
   });
 
   // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.
