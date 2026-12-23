@@ -16,8 +16,8 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text],
-             also: [{how: "warp|adventure|spree", cost, name}] (what else a card in your hand can be cast for),
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), room (the card's own name, where it goes by its open doors'), on (what it is attached to), modes: [text],
+             also: [{how: "warp|adventure|door|spree", cost, name}] (what else a card in your hand can be cast for),
              warped: "{2}{R}" (what it was cast for: it leaves at end of turn, and may be cast from exile later), art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
@@ -68,7 +68,7 @@ _TOLD = "_table_told"
 _OWN_AFFAIR = (*PLACING, "mark", "first", "mana")  # what a person does with their own things before it is a move
 LINES = 7           # ways to play a turn it offers an AI to weigh
 AHEAD = 1.5         # won tries that Hard's own line starts with when the lines are weighed (``trust``)
-KEEPS = 12.0        # and its rule for an opening hand, which knows what the quick player cannot: a counterspell, a sweeper
+KEEPS = 3.0  # and its rule about the opening hand: of 470 sevens it sends back with two to four lands as many were won kept
 _UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick", "cost", "printed"})  # of what a move changes
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
@@ -84,13 +84,13 @@ DECKS = {
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
         "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "Cheap lessons that burn and draw, until a dragon lands. The hardest of the eight to win with.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Small creatures and cheap fire, until a dragon lands.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
         "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
         "Azorius Control", "Counters and sweepers until a dragon or Ugin ends it.", "Marang River Regent"),
     "jeskai_control_netdeck": (
-        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand.", "Jeskai Revelation"),
+        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand. The hardest of the eight to win with.", "Jeskai Revelation"),
 }
 
 
@@ -103,7 +103,8 @@ class _Watched:
             return super().apply(game, a)
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
-        moves, asks, chosen = dict(said), game.state.pending_choice, _chosen_names(game, a, mover)
+        moves, asks, ids = dict(said), game.state.pending_choice, _chosen(game, a, mover)
+        chosen = [game.state.objects[i].name.removesuffix(" Token") for i in ids or () if isinstance(i, str) and i in game.state.objects]
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
@@ -112,13 +113,14 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif asks is not None and (move := moves[seat]).startswith(("Choose ", "Done: ")):
+                    continue
+                if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or ids == [] or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it
                         by_itself = words.sees(asks.source_id) and (_UNNAMED.match(move) or all(n in what for n in chosen))
                         said[seat] = f"{words.name(asks.source_id) if by_itself else move}: {what}"
-                elif seat not in own:
+                if seat not in own:
                     own[seat] = view.board(g, seat)
 
         with P.watching(tell):
@@ -156,10 +158,9 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
 _UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")
 
 
-def _chosen_names(game: Any, a: Action, mover: str) -> list[str]:
-    """The cards a choice picks."""
-    ids = person(game, mover)["picked"] if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else ()
-    return [game.state.objects[i].name.removesuffix(" Token") for i in ids if isinstance(i, str) and i in game.state.objects]
+def _chosen(game: Any, a: Action, mover: str) -> Optional[list]:
+    """What an answer picks, nothing perhaps; None for a move that is no choice."""
+    return list(person(game, mover)["picked"]) if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else None
 
 
 def _is_the_move(a: Action, first: Happening) -> bool:
@@ -171,7 +172,9 @@ def _is_the_move(a: Action, first: Happening) -> bool:
 
 
 class _BotPort(_Watched, P.MTGPort):
-    pass
+    def named(self, game: Any, move_id: str) -> Optional[Action]:
+        a = super().named(game, move_id)
+        return a and Words(game, _readers(game)[0]).moves([a], P.PORT.decision(game).seat)[0]
 
 
 class _PersonPort(_Watched, HandPort):

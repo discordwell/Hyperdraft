@@ -38,11 +38,16 @@ def _printed(card: Card) -> dict[str, Any]:
             "text": card.text, "art": card.art}
 
 
+def _waits(sea: Sea, boat: Boat) -> bool:
+    """Whether its torpedo lies ready and may not be fired yet: it was launched this turn. On the other side's turn it may guard."""
+    return boat.card.kind == C.BOAT and boat.loaded and sea.active == boat.side and boat.fresh and not boat.has("quick")
+
+
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
     """What this boat of mine would do to each enemy it can fire at if nobody steps in, and what comes of it when one of
     theirs in the torpedo's way does: None for a dark shape, which may be anything."""
     power, aims = sea.power(boat), {}
-    if sea.active != me or sea.shot is not None or not boat.loaded or boat.fresh and not boat.has("quick"):
+    if sea.active != me or sea.shot is not None or not boat.loaded or _waits(sea, boat):
         return aims
     for other in sea.boats.values():
         if other.side == me or not sea.seen(other):
@@ -86,7 +91,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     cards: dict[str, Any] = {}
 
     def held(h: C.Held) -> str:
-        cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar]}
+        cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar], "waits": h.card.kind == C.BOAT and "quick" not in h.card.keys}
         return h.id
 
     def floating(b: Boat) -> str:
@@ -100,7 +105,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
             printed = _printed(b.card)
             if not b.fresh:  # used up
                 printed["keys"] = [k for k in printed["keys"] if k != KEYWORDS["quick"][0]]
-            shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved}
+            shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved, "waits": _waits(sea, b)}
         else:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:

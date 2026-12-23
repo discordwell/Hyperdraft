@@ -107,7 +107,7 @@ def test_a_turn_as_the_wiki_tells_it():
     for _ in range(2 * C.CASH_MOST + 2):
         seen.append(f.seats[f.active].cash)
         do(f, "end")
-    assert seen == [min(C.CASH_MOST, i // 2 + 1) for i in range(2 * C.CASH_MOST + 2)]
+    assert seen == [min(C.CASH_MOST, C.FIRST_CASH + i // 2) for i in range(2 * C.CASH_MOST + 2)]
     f = table([("Unicorn", 0)], hand=["Fox"] * C.HAND_MOST, cash=5, library=[], tape=[0] * 9)
     do(f, "borrow", "Unicorn", 2)
     assert f.seats[0].cash == 7

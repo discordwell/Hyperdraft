@@ -76,7 +76,12 @@ export interface Settled extends Always {
 
 export type Run = Picking | Settled;
 
+let begun: Run | null = null;
+/** The draft that was begun on the page before, as long as nothing has been asked of it: it is there at once, and nobody waits for it twice. */
+export const handed = (id: string): Run | null => (begun?.id === id ? begun : null);
+
 async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
+  begun = null;
   const answer = await fetch(`/api/draft${path}`, body === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
@@ -88,7 +93,7 @@ async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
 }
 
 export const draft = {
-  begin: (level: Level, guest = false) => ask('', { level, guest }).then(keepCode),
+  begin: (level: Level, guest = false) => ask('', { level, guest }).then(keepCode).then((run) => (begun = run)),
   look: (id: string) => ask(`/${id}`),
   pick: (id: string, cards: string[], made: number) => ask(`/${id}/pick`, { cards, made }),
   build: (id: string, deck: Lists) => ask(`/${id}/deck`, deck),

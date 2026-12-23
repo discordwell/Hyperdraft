@@ -10,11 +10,12 @@
  * owner 2026-12-09 (docs/yard/BRIEF.md 5.21): "a whole selection screen at the beginning (fine with multiple games but
  * I can't play block world yet)". Every Play starts its game; no screen stands between.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, OLDER, doorOf } from '../routes';
+import { listen } from '../table/audio';
 import { NOT_OPENED, useOpening } from '../table/opening';
 import { YourRecord } from '../table/YourRecord';
 import { sorted } from './cards';
@@ -37,9 +38,25 @@ export function CardShelfPage() {
   return <Page><CardGames /></Page>;
 }
 
+const LETTERS = ['400 40px "Instrument Serif"', '400 16px Geist', '600 16px Geist'];
+const LETTERS_MS = 600;
+/** Whether the shelf's own letters are here: it comes with them, and does not change its lines under the eye. */
+function useLetters(): boolean {
+  const [here, set] = useState(() => !document.fonts?.check || LETTERS.every((l) => document.fonts.check(l)));
+  useLayoutEffect(() => {
+    if (here) return;
+    const timer = setTimeout(set, LETTERS_MS, true);
+    void Promise.allSettled(LETTERS.map((l) => document.fonts.load(l))).then(() => set(true));
+    return () => clearTimeout(timer);
+  }, [here]);
+  return here;
+}
+
 function Page({ children, back = false }: { children: ReactNode; back?: boolean }) {
+  const letters = useLetters();
+  useEffect(listen, []);
   return (
-    <div className="shelf">
+    <div className="shelf" data-arriving={letters ? undefined : ''}>
       <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link>{back && <Link to={DRAFT}>All card games</Link>}</header>
       <main>{children}</main>
     </div>

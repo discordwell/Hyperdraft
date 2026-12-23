@@ -1,5 +1,5 @@
 /** SCP's board as the server sends it (`src/table/games/scp.py`). */
-import type { Board } from '../../types';
+import type { Board, Move } from '../../types';
 
 export type Who = 'you' | 'foe';
 export type SideName = 'guards' | 'thieves';
@@ -58,7 +58,19 @@ export interface Cell {
   doors: string[];
   card: string | null;
   changed?: boolean;
+  /** The most a lie here can burn now, and what each lie it could be would take: your own or one you have seen, else every trap still unseen. */
   lie_burns?: number;
+  lies?: Lie[];
+}
+
+/** A lie a curtain may hide. Without a name: any other card that is no monster. */
+export interface Lie {
+  name?: string;
+  art?: string;
+  text?: string;
+  left: number;
+  burns: number;
+  money: number;
 }
 
 export interface Run {
@@ -72,12 +84,21 @@ export interface Run {
   door: string | null;
   heat: number;
   lie_burns: number;
+  lies?: Lie[];
 }
 
 /** The guards' cards the thieves have not seen, wherever they lie: how many, and the monsters among them. In a preview it may be unsure. */
 export interface Unseen {
   cards: number;
-  monsters: { name: string; art: string; need: number; worth: number; left: number }[];
+  monsters: Suspect[];
+}
+export interface Suspect {
+  name: string;
+  art: string;
+  text?: string;
+  need: number;
+  worth: number;
+  left: number;
 }
 
 export interface Scp extends Board {
@@ -104,3 +125,16 @@ export const priceIn = (label: string): number | null => {
   const at = /: (\d+)/.exec(label);
   return at ? Number(at[1]) : null;
 };
+
+/** The break-in the other side is about to make, or in: once it is over the rest of its step is told without it. */
+export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
+  return coming?.kind === 'run' && (board.run !== null || !beats.some((b) => ['run', 'open', 'back', 'reveal'].includes(b.kind))) ? coming.placement : null;
+}
+
+/** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
+export function moveAt(moves: readonly Move[], under: Element | null): Move | null {
+  const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
+  if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
+  const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
+  return place ? moves.find((m) => m.source === null && m.placement === place && m.why_not === null && !m.targets.length) ?? null : null;
+}

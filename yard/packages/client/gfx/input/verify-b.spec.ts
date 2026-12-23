@@ -168,12 +168,13 @@ async function faces(page: Page): Promise<{ readonly id: string; readonly face: 
 
 const meets = (a: Box, b: Box): boolean => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 
-// Right-clicking an enemy opened the panel over Augie's head and shoulders.
+// The panel opened over Augie's head and shoulders.
 for (const size of [SIZES[0]!, SIZES[2]!]) {
   test(`the inspect panel stands clear of Augie and the enemy it reads, at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await open(page, size, { example: "client-marked-goon", at: "end" });
     const figs = await figures(page);
-    await page.locator("[data-enemy-uid]").first().click({ button: "right" });
+    // A right click holds the enemy's explanation (the wiki in the game, 2026-12-22); a click opens the panel.
+    await page.locator("[data-enemy-uid] [data-enemy-hp]").first().click();
     const panel = (await page.locator("[data-region=inspect]").boundingBox())!;
     const augie = figs.find((f) => f.id === "augie")!;
     const reach = (augie.y - augie.top) * 0.25;
@@ -207,12 +208,10 @@ for (const size of [SIZES[0]!, SIZES[1]!]) {
 // In Room 9 Strand's bust ended in a hard cut 26 px above the painted table, so he floated on the wall.
 test("Room 9 seats Strand's cut on the painted table's back edge", async ({ page }) => {
   const errors = await open(page, SIZES[0]!, { example: "run-lost", at: "start" });
-  const real = await page.evaluate(() =>
-    fetch("art/B/status.json")
-      .then((r) => r.json())
-      .then((s: { real: Record<string, string> }) => "panel.room9" in s.real && "bust.strand" in s.real && !("panel.room9.last_page" in s.real))
-      .catch(() => false),
-  );
+  const real = await page.evaluate(() => {
+    const has = (window as unknown as { __yard: { art(): { real: Record<string, string> } } }).__yard.art().real;
+    return "panel.room9" in has && "bust.strand" in has && !("panel.room9.last_page" in has);
+  });
   // The words build (BUILD-WORDS W10, 2026-12-09): each scene is its own painting of the table, Strand's face beside his
   // line (room9.test.ts, words-screens.spec.ts); his bust sits at the desk only on the bare panel, where it is measured.
   test.skip(!real, "Room 9's painted panel or Strand's bust is not on disk, or the scene's own painting is");
@@ -238,7 +237,7 @@ test("Room 9 seats Strand's cut on the painted table's back edge", async ({ page
       return g.getImageData(0, 0, w, h).data;
     };
     // The table's back edge under him: the first bright row below the panel's middle, in his middle half.
-    const room = await image("art/B/panel.room9.webp", 960, 540);
+    const room = await image((window as unknown as { __yard: { art(): { real: Record<string, string> } } }).__yard.art().real["panel.room9"]!, 960, 540);
     const left = (box.left - panel.left) / k;
     const edges: number[] = [];
     for (let x = Math.round(left + 0.25 * (box.width / k)); x < left + 0.75 * (box.width / k); x += 8)

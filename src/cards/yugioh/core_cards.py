@@ -283,14 +283,20 @@ monster("Sangan", 26202165, 3, "DARK", "Fiend", 1000, 600,
             d, me, cid, "take", by_name(d, monsters_in(d, d.deck[me], small)), "from_deck", me)})
 
 
-def _serpent_returns(d: Duel, me: int, cid: str) -> None:
+def _serpent_asks(d: Duel, me: int, cid: str) -> None:
     if cid in d.grave[me]:
+        Y.choose(d, me, cid, "take back", ["yes"], "serpent_returns", me, cid, may=True)
+
+
+@step
+def serpent_returns(d: Duel, me: int, cid: str, yes: Optional[str]) -> None:
+    if yes is not None and cid in d.grave[me]:
         d.grave[me].remove(cid)
         Y.to_hand(d, me, cid)
 
 
 monster("Sinister Serpent", 8131171, 1, "WATER", "Reptile", 300, 250,
-        "At the start of your turn it returns from your graveyard to your hand.", on={"start_in_grave": _serpent_returns})
+        "At the start of your turn you may take it back from your graveyard to your hand.", on={"start_in_grave": _serpent_asks})
 
 
 def _reaper_hurt(d: Duel, me: int, cid: str, direct: bool) -> None:
@@ -1258,16 +1264,27 @@ spell("Wave-Motion Cannon", 38992735, "continuous", "It charges at the start of 
       used=_cannon_fires)
 
 
-def _peace_pays(d: Duel, me: int, cid: str) -> None:
-    if d.lp[me] > 100:
-        d.lp[me] -= 100
-        d.say("pay", me, 100, cid)
+PEACE = 100
+
+
+def _peace_asks(d: Duel, me: int, cid: str) -> None:
+    if d.lp[me] > PEACE:
+        Y.choose(d, me, cid, f"pay {PEACE}", ["yes"], "peace_paid", me, cid, may=True)
     else:
         Y.destroy(d, [cid])
 
 
-spell("Messenger of Peace", 44656491, "continuous", "Monsters with 1500 ATK or more cannot attack. It costs you 100 at "
-      "the start of your turn.", lock=lambda d, side, seat, m: Y.attack_of(d, m) >= 1500, on={"start": _peace_pays})
+@step
+def peace_paid(d: Duel, me: int, cid: str, yes: Optional[str]) -> None:
+    if yes is None:
+        Y.destroy(d, [cid])
+    else:
+        d.lp[me] -= PEACE
+        d.say("pay", me, PEACE, cid)
+
+
+spell("Messenger of Peace", 44656491, "continuous", "Monsters with 1500 ATK or more cannot attack. At the start of your "
+      f"turn pay {PEACE} or it is destroyed.", lock=lambda d, side, seat, m: Y.attack_of(d, m) >= 1500, on={"start": _peace_asks})
 
 
 def _kneel_all(d: Duel, me: int, cid: str, picks: tuple) -> None:

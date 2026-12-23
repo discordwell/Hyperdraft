@@ -1,6 +1,7 @@
 /** The window over the table: every card of a colour opens panes on that colour's country, and a card on the sill says how
  * many there are. (A number on the glass itself is a number of lands: the deck's page.) */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { say } from '../../../audio';
 import { COLOURS, Pip, type Colour } from '../../../magic';
 import { Lamp, Pane } from '../car';
 import type { PackCard } from './api';
@@ -32,7 +33,13 @@ export function Window({ count, lit, left, right }: { count: Record<Colour, numb
   const panes = phone ? 8 : 16;
   const share = shareOut(count, panes);
   const row = COLOURS.flatMap((c) => Array.from({ length: share[c] }, (_, i) => ({ of: c, count: count[c] && i === (share[c] - 1) >> 1 ? count[c] : undefined })));
-  const half = (from: number, to: number) => row.slice(from, to).map((p, i) => <Pane key={from + i} of={p.of}>{p.count !== undefined && <span className="dr-tally"><Pip of={p.of} /><b>{p.count}</b></span>}</Pane>);
+  const half = (from: number, to: number) => row.slice(from, to).map((p, i) => <Pane key={from + i} of={p.of}>{p.count !== undefined && <span key={p.count} className="dr-tally"><Pip of={p.of} /><b>{p.count}</b></span>}</Pane>);
+  // Another country comes to a pane: its shutter falls and opens again.
+  const views = row.map((p) => p.of).join(''), were = useRef(views);
+  useEffect(() => {
+    if (were.current !== views) say('pane', { after: 0.05 });
+    were.current = views;
+  }, [views]);
   const said = COLOURS.filter((c) => count[c]).map((c) => `${count[c]} ${WORDS[c]}`).join(', ');
   return (
     <div className="dr-window" data-window="">

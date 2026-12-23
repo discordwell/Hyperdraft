@@ -5,7 +5,7 @@ export type Pose = Record<string, Turn>;
 export class Fig {
   name: string; kind?: string; vox?: Vox;
   parts: { name: string; vox: Vox | null; pivot: number[]; off: number[]; parent: Fig['parts'][number] | null }[];
-  items(at: P3, yaw?: number, pose?: Pose, o?: { size?: number; squash?: number[]; tint?: number[]; flash?: number; fade?: number }): Item[];
+  items(at: P3, yaw?: number, pose?: Pose, o?: { size?: number; squash?: number[]; tint?: number[]; flash?: number[]; fade?: number; lifted?: boolean }): Item[];
 }
 export const FIGS: Record<string, Fig>;
 export function poseOf(f: Fig, how: string, t?: number): Pose;

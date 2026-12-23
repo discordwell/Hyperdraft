@@ -12,6 +12,7 @@ from src.ai.mtg import port as P
 from src.ai.mtg import worth as W
 from src.ai.mtg.bot import Bot, _thing
 from src.engine.priority import ActionType
+from src.engine.rooms import second_door
 from src.engine.steady import steady
 from src.engine.types import CardType, ZoneType
 
@@ -113,7 +114,7 @@ def _gain(world: Any, seat: str, a: Action) -> float:
     """About what casting it brings, a dearer card before a cheaper."""
     state = world.state
     obj = state.objects[a.source]
-    size = W.mana_value(obj.characteristics.mana_cost) + (a.x or 0)
+    size = W.mana_value(second_door(obj).cost if "|ab:hand:door" in a.id else obj.characteristics.mana_cost) + (a.x or 0)
     if W.note(obj.name).when == "kill" or (a.targets and CardType.CREATURE not in obj.characteristics.types):
         hit = 0.0
         for t in a.targets:

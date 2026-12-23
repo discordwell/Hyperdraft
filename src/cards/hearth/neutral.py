@@ -23,7 +23,7 @@ def _glean(g, me, m, t):
 
 
 minion(N, "ash_gleaner", "Ash Gleaner", 4, 3, 4, "When played: You may take a card back from your hearth. If you do, burn a card.",
-       "kamigawa/solemn_wayfarer", target="own:stone", may=True, play=_glean,
+       "kamigawa/solemn_wayfarer", target="own:stone", may="Take nothing", play=_glean,
        chosen=lambda g, me, ask, id: g.burn_from_hand(me, id))
 
 
@@ -37,7 +37,7 @@ minion(N, "wandering_healer", "Wandering Healer", 3, 3, 3,
        target="any:character", play=lambda g, me, m, t: g.heal(t, 4, me),
        ember=lambda g, me, card, t: g.heal(own_hero(g, me), 3, me), aim="own")
 
-minion(N, "smoke_drinker", "Smoke Drinker", 2, 1, 4, "After either player burns a card, gain +1 Attack.",
+minion(N, "smoke_drinker", "Smoke Drinker", 2, 1, 3, "After either player burns a card, gain +1 Attack.",
        "kamigawa/devouring_greed", on={"burned": lambda g, me, m, seat, info: g.buff(m, 1)}, worth=1.5)
 
 
@@ -58,8 +58,8 @@ def _mirror(g, me, m, t):
         g.note("copy", id=m.id, of=t)
 
 
-minion(N, "mirror_maiden", "Mirror Maiden", 5, 3, 3, "When played: Become a copy of another minion.",
-       "kamigawa/mirror_realm", target="any:minion", play=_mirror, aim="both")
+minion(N, "mirror_maiden", "Mirror Maiden", 5, 3, 3, "When played: It may become a copy of another minion.",
+       "kamigawa/mirror_realm", target="any:minion", may="Copy nobody", play=_mirror, aim="both")
 
 minion(N, "ember_mountain", "Ember Mountain", 11, 8, 8, "Costs 1 less for each stone in your hearth.",
        "kamigawa/mountain_smoldering_crag", price=lambda g, me, card: len(g.sides[me].hearth))

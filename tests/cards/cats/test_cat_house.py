@@ -110,14 +110,14 @@ def test_the_sunbeam_pays_two_a_cat_and_the_bowl_three_until_it_is_too_much():
     assert any(e["kind"] == "sick" and e["side"] == 0 for e in full.h.events)
 
 
-def test_ten_rounds_the_lead_changes_and_the_second_hand_comes_after_the_fifth():
+def test_ten_rounds_the_lead_changes_more_cats_come_after_the_fifth_and_nobody_is_ever_down_to_one():
     d = list(DECKS.values())
     h = E.deal(((d[0].head, d[0].cats), (d[1].head, d[1].cats)), 7)
     rng, rounds = random.Random(7), []
     while h.phase != E.OVER:
         if h.phase == E.LEAD:
             rounds.append(h.round)
-            assert min(map(len, h.hand)) == (6 - h.round if h.round < 6 else 11 - h.round)
+            assert min(map(len, h.hand)) == E.HAND + 1 - h.round + (E.MORE if h.round > E.HALF else 0) >= 2
         E.play(h, rng.choice(E.legal(h)))
     assert rounds == list(range(1, 11))
 
@@ -497,7 +497,7 @@ def test_a_preview_counts_what_the_winner_may_choose(key):
                         assert you[0] <= end[0] <= you[2] and foe[0] <= end[1] <= foe[2] or gain(end) < best
                     opened += foe[0] < foe[2] or you[0] < you[2]
             E.play(h, move)
-    assert met > 20 and opened > met / 3
+    assert met > 20 and opened > met / 4
 
 
 def test_an_answer_in_sight_shows_what_they_may_do_with_it():

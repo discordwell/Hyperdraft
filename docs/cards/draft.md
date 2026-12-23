@@ -24,7 +24,7 @@ Magic's own, one game, 20 life. What the table does for you:
 
 - Mana is paid by itself, the lands your other cards need last.
 - You put attackers and blockers forward one at a time and see what the fight comes to before you confirm it.
-- You are asked for an answer when they attack, at the end of their turn, once they have blocked your attack or not, and where an answer would do less once the thing has happened: it can be countered, it is aimed at something of yours, a creature is about to outgrow your burn, the blows are about to fall. Only if you hold something for that moment. (`src/ai/draft/stops.py`)
+- You are asked for an answer when they attack, at the end of their turn, once they have blocked your attack or not, and where an answer would do less once the thing has happened: it can be countered, it is aimed at something of yours, a creature is about to outgrow your burn, the blows are about to fall. So you are when something of your own is about to take a creature of yours away: Mulldrifter's evoke, Ragavan at the end of combat. Only if you hold something for that moment. With "Ask me" on, whenever you could answer, before their attack too. (`src/ai/draft/stops.py`)
 - The first hand may be sent back for a new one, one card smaller each time.
 
 Ready decks, one for each pair of colours, are there for a match without a draft.

@@ -9,15 +9,29 @@ from src.ai.scp.bot import Bot
 from src.ai.scp.port import SEATS
 from src.cards.scp.site import DECKS, FRONT
 from src.engine import scp_core as C
-from src.engine.scp_core import GUARDS, THIEVES, Site
+from src.engine.scp_core import GUARDS, THIEVES, Card, Site
+
+
+# The decks as they were in these matches: the served ones change, a position does not.
+LISTS = {
+    "nightshift": dict(colony=4, mold=3, knife=3, static=1, moon=1, lattice=3, labyrinth=3, hallway=1, desk=1, intake=2, curfew=1, broadcast=2,
+                       directive=2, drill=1, coverstory=2),
+    "secondchance": dict(patient=3, heaven=2, clockwork=2, rain=1, vending=1, mold=2, labyrinth=2, hallway=2, team=2, guillotine=1, zero=1,
+                         janitor=1, auditor=1, ward=1, rewrite=3, coverstory=2, deepwell=1, drill=2),
+    "serpent": dict(lucid=1, defector=2, sato=3, cross=1, noname=1, helix=1, motorcade=1, briefcase=1, borrowedlock=1, benefactor=1, van=1,
+                    photograph=2, oracle=2, sideways=3, coldtrail=1, sprint=3, press=2, embassy=2, fire=1),
+}
+
+
+def dealt(deck: str) -> tuple[Card, list[Card]]:
+    return DECKS[deck].boss, [C.BOOK[key] for key, n in LISTS[deck].items() for _ in range(n)]
 
 
 def standing(guards: str, thieves: str, turn: int, score: tuple[int, int], money: tuple[int, int], hands: tuple[str, str], tables: tuple[str, str],
              gone: tuple[str, str], cells: dict[int, tuple[str, int, int, str]], runs: int = 0) -> Site:
     """A position at the start of a turn. A cell: its card, its heat, the turn it was laid in, its doors from the outside in ("*": closed).
     Everything laid has been seen; what is named nowhere is in the decks."""
-    a, b = DECKS[guards], DECKS[thieves]
-    s = C.deal((a.boss, list(a.cards)), (b.boss, list(b.cards)), 1, FRONT)
+    s = C.deal(dealt(guards), dealt(thieves), 1, FRONT)
     s.turn, s.seat, s.score, s.money, s.once, s.flags = turn, 1 - turn % 2, list(score), list(money), set(), {"runs": runs} if runs else {}
     s.acts = C.ACTIONS[s.seat]
     for side in (GUARDS, THIEVES):

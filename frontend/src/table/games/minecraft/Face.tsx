@@ -6,7 +6,7 @@ import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard } from './boa
 
 export function Face({ card, size }: FaceProps<McCard>) {
   const play = useMaybePlay();
-  if (!known(card)) return <div className="mc-card mc-back"><Picture of="Chest" /></div>;
+  if (!known(card)) return <div className="mc-card mc-back"><div className="mc-card-in"><Picture of="Chest" /></div></div>;
   const have = (play?.board as McBoard | undefined)?.you.materials;
   const lack: Mats | undefined = size === 'hand' && have && card.cost
     ? Object.fromEntries(STUFFS.map((s) => [s, Math.max(0, (card.cost![s] ?? 0) - have[s])])) : undefined;

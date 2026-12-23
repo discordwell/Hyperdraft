@@ -28,6 +28,7 @@ from typing import Any, Iterable, Iterator, Optional
 
 from src.engine.mana import ManaCost
 from src.engine.queries import get_power, has_ability, is_creature
+from src.engine.rooms import doors, open_doors
 from src.engine.steady import steady
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType
@@ -249,6 +250,7 @@ def gift(obj: Any, state: Any) -> float:
 
 
 DRAWS_EACH_TURN = {"Doomsday Excruciator", "Unholy Annex"}
+SHUT = 1.0              # a door of a room still to be opened
 
 
 def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str, float]:
@@ -262,7 +264,7 @@ def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str
     rate, power = dict.fromkeys(left, 1), dict.fromkeys(left, 1)
     for oid in state.zones["battlefield"].objects:
         obj = state.objects[oid]
-        if obj.name in DRAWS_EACH_TURN:
+        if obj.name in DRAWS_EACH_TURN and (not doors(obj) or any(d.name in DRAWS_EACH_TURN for d in open_doors(obj))):
             rate[obj.controller] += 1
         if is_creature(obj, state):
             power[obj.controller] += max(0, get_power(obj, state))
@@ -298,6 +300,9 @@ def in_hand(obj: Any) -> float:
 def in_play(obj: Any) -> float:
     """A permanent that is neither land, creature nor planeswalker."""
     told = note(obj.name).stays
+    if (both := doors(obj)):    # what each open door goes on doing; one that is shut can still be opened
+        worth = sum((told or 0.0) if d == both[0] else 0.0 for d in open_doors(obj)) + SHUT * (2 - len(open_doors(obj)))
+        return worth
     worth = told if told is not None else 0.6 + 0.8 * mana_value(obj.characteristics.mana_cost)
     worth += {1: 0.0, 2: 1.8, 3: 4.0}.get(getattr(obj.state, "class_level", 1), 0.0)
     return worth + sum(each * min(4, obj.state.counters.get(kind, 0)) for kind, each in COUNTERS_STAY.items())
@@ -631,7 +636,7 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, score: Score) -> float:
     value = score(outcome, snapshot.attacker)
     if outcome.lost:
         return value
-    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value, None)
+    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value)
     return back[0] if back is not None else value
 
 

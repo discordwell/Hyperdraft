@@ -1,0 +1,806 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "four-dollars",
+ "title": "Harrow, 1931",
+ "commit": "2ae7125d2807ab7057fae22a4183536e1e9505f9",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 37,
+ "runs": 59,
+ "kit": "8d20afca",
+ "pilot": {
+  "quick": false,
+  "runs": 10,
+  "strongestAlone": 0,
+  "quickAlone": 0,
+  "times": 1
+ },
+ "players": [
+  {
+   "who": "strongest",
+   "won": 16,
+   "runs": 25,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 2
+    },
+    {
+     "act": 2,
+     "lost": 2
+    },
+    {
+     "act": 3,
+     "lost": 5
+    }
+   ],
+   "ends": [
+    {
+     "act": 1,
+     "case": "sorkins_vault",
+     "name": "The Ragman's Vault",
+     "tier": "boss",
+     "lost": 2,
+     "met": 7,
+     "hpIn": 40,
+     "hpWon": 58,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "the_mayors_special",
+     "name": "The Mayor's Special",
+     "tier": "boss",
+     "lost": 2,
+     "met": 14,
+     "hpIn": 40,
+     "hpWon": 66,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "the_lamplighters_round",
+     "name": "The New Lamp",
+     "tier": "normal",
+     "lost": 2,
+     "met": 14,
+     "hpIn": 59,
+     "hpWon": 69,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "the_reading_room",
+     "name": "The Reading Room",
+     "tier": "normal",
+     "lost": 2,
+     "met": 18,
+     "hpIn": 30,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "the_athenaeum_choir",
+     "name": "The Athenaeum Choir",
+     "tier": "elite",
+     "lost": 1,
+     "met": 16,
+     "hpIn": 15,
+     "hpWon": 69,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 25,
+     "mean": 3.6,
+     "spread": 4.1
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 25,
+     "mean": 6.5,
+     "spread": 7.6
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 25,
+     "mean": 2.7,
+     "spread": 3.7
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 25,
+     "mean": 5.6,
+     "spread": 11.4
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 25,
+     "mean": 3.2,
+     "spread": 5.3
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 25,
+     "mean": 10.3,
+     "spread": 11.7
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 25,
+     "mean": 3.8,
+     "spread": 5.5
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 25,
+     "mean": 16.1,
+     "spread": 17.5
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 23,
+     "mean": 1.9,
+     "spread": 3.4
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 23,
+     "mean": 2.2,
+     "spread": 4.1
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 23,
+     "mean": 3.4,
+     "spread": 7.4
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 23,
+     "mean": 4.2,
+     "spread": 9
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 23,
+     "mean": 3,
+     "spread": 5.8
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 23,
+     "mean": 2.4,
+     "spread": 6
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 23,
+     "mean": 0.9,
+     "spread": 5
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 23,
+     "mean": 13.9,
+     "spread": 18
+    },
+    {
+     "act": 2,
+     "nth": 9,
+     "runs": 3,
+     "mean": 29.3,
+     "spread": 19.6
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 21,
+     "mean": 2.2,
+     "spread": 4.7
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 21,
+     "mean": 4.4,
+     "spread": 9.4
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 21,
+     "mean": 7,
+     "spread": 13.8
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 20,
+     "mean": 6.4,
+     "spread": 11.7
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 20,
+     "mean": 4.7,
+     "spread": 6.7
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 19,
+     "mean": 7.2,
+     "spread": 17.1
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 17,
+     "mean": 7.5,
+     "spread": 12.7
+    },
+    {
+     "act": 3,
+     "nth": 8,
+     "runs": 16,
+     "mean": 2.3,
+     "spread": 6.6
+    },
+    {
+     "act": 3,
+     "nth": 9,
+     "runs": 5,
+     "mean": 8.2,
+     "spread": 4.9
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": true
+  },
+  {
+   "who": "habits",
+   "won": 17,
+   "runs": 21,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 2
+    },
+    {
+     "act": 2,
+     "lost": 1
+    },
+    {
+     "act": 3,
+     "lost": 1
+    }
+   ],
+   "ends": [
+    {
+     "act": 1,
+     "case": "coffee_in_the_jungle_act1",
+     "name": "Coffee in the Jungle",
+     "tier": "normal",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 33,
+     "hpWon": null,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "the_ledger_cage",
+     "name": "The Ragman's Loft",
+     "tier": "boss",
+     "lost": 1,
+     "met": 19,
+     "hpIn": 31,
+     "hpWon": 56,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "sluice_gate_nine",
+     "name": "Sluice Gate Nine",
+     "tier": "boss",
+     "lost": 1,
+     "met": 6,
+     "hpIn": 13,
+     "hpWon": 66,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "the_ashworth_house_bell_candle_chant",
+     "name": "The Ashworth House",
+     "tier": "boss",
+     "lost": 1,
+     "met": 8,
+     "hpIn": 7,
+     "hpWon": 66,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 21,
+     "mean": 3.5,
+     "spread": 4.3
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 21,
+     "mean": 8.4,
+     "spread": 7.2
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 21,
+     "mean": 5.4,
+     "spread": 5.8
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 21,
+     "mean": 9.2,
+     "spread": 7.8
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 21,
+     "mean": 7.7,
+     "spread": 6.4
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 21,
+     "mean": 7.2,
+     "spread": 8.2
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 21,
+     "mean": 3.9,
+     "spread": 7.5
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 20,
+     "mean": 6,
+     "spread": 7.6
+    },
+    {
+     "act": 1,
+     "nth": 9,
+     "runs": 8,
+     "mean": 10.9,
+     "spread": 11.4
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 19,
+     "mean": 0.7,
+     "spread": 1.7
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 19,
+     "mean": 2.3,
+     "spread": 5.2
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 19,
+     "mean": 5.5,
+     "spread": 7.2
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 19,
+     "mean": 6.9,
+     "spread": 11.6
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 19,
+     "mean": 2.7,
+     "spread": 4.6
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 19,
+     "mean": 2.8,
+     "spread": 5.7
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 19,
+     "mean": 0.9,
+     "spread": 3
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 19,
+     "mean": 9.3,
+     "spread": 12.5
+    },
+    {
+     "act": 2,
+     "nth": 9,
+     "runs": 7,
+     "mean": 16.6,
+     "spread": 15.7
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 18,
+     "mean": 1.3,
+     "spread": 2.8
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 18,
+     "mean": 4.2,
+     "spread": 8.1
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 18,
+     "mean": 4.1,
+     "spread": 8.1
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 18,
+     "mean": 4.3,
+     "spread": 10.3
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 18,
+     "mean": 3.8,
+     "spread": 10.2
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 18,
+     "mean": 3.1,
+     "spread": 8
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 18,
+     "mean": 0.2,
+     "spread": 7.1
+    },
+    {
+     "act": 3,
+     "nth": 8,
+     "runs": 18,
+     "mean": 2.8,
+     "spread": 5.8
+    },
+    {
+     "act": 3,
+     "nth": 9,
+     "runs": 6,
+     "mean": 3.3,
+     "spread": 5.2
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": true
+  }
+ ],
+ "without": [],
+ "before": null,
+ "broken": [
+  {
+   "how": "endless",
+   "runs": 12,
+   "who": "strongest",
+   "fight": "The Ashworth House",
+   "act": 3,
+   "seed": 2000059,
+   "why": ""
+  }
+ ],
+ "picks": null,
+ "blind": null,
+ "kinds": [
+  {
+   "name": "the Bruiser",
+   "cards": [
+    "flurry",
+    "haymaker",
+    "spit_on_your_hands",
+    "sucker_punch",
+    "knuckle_up",
+    "combination",
+    "iron_jaw",
+    "mean_drunk",
+    "low_blow",
+    "throw_him_out",
+    "dutch_courage",
+    "bad_temper",
+    "back_alley_rules",
+    "kidney_punch",
+    "stare_down",
+    "lead_with_your_chin",
+    "stiff_arm",
+    "short_fuse",
+    "working_stiff",
+    "make_an_example",
+    "rope_a_dope",
+    "pile_on",
+    "mop_the_floor",
+    "one_for_the_road",
+    "last_man_standing",
+    "hard_boiled",
+    "dead_to_rights",
+    "method",
+    "telegraphed",
+    "bar_brawl",
+    "double_cross",
+    "theory",
+    "called_shot",
+    "mean_streak",
+    "knock_heads",
+    "shake_him_down",
+    "stool_pigeon",
+    "spotter"
+   ]
+  },
+  {
+   "name": "Legwork",
+   "cards": [
+    "canvass",
+    "shoe_leather",
+    "peephole",
+    "stakeout",
+    "paper_trail",
+    "follow_the_trail",
+    "tip_off",
+    "dragnet",
+    "long_way_round",
+    "eyes_open",
+    "dead_to_rights",
+    "crime_scene",
+    "case_board",
+    "keep_an_eye_out",
+    "police_whistle",
+    "plant_a_tail",
+    "tail_him",
+    "casing_the_joint",
+    "every_move_he_makes",
+    "legman",
+    "sweat_him",
+    "second_look",
+    "throw_out_the_duds",
+    "read_his_moves",
+    "caught_red_handed",
+    "same_time_tomorrow",
+    "telegraphed",
+    "dig_up_dirt",
+    "stack_the_deck",
+    "cross_check",
+    "called_shot",
+    "stool_pigeon",
+    "spotter",
+    "cast_a_wide_net",
+    "coffee_royale"
+   ]
+  },
+  {
+   "name": "the Grifter",
+   "cards": [
+    "stare_down",
+    "make_an_example",
+    "rope_a_dope",
+    "police_whistle",
+    "sweat_him",
+    "read_his_moves",
+    "bluff",
+    "get_under_his_skin",
+    "cheap_shot",
+    "talk_him_down",
+    "mark",
+    "every_angle",
+    "rub_salt_in",
+    "twist_the_knife",
+    "mutual_friend",
+    "loose_lips",
+    "con_artist",
+    "the_long_con",
+    "everybody_freeze",
+    "kick_him_when_down",
+    "bad_alibi",
+    "spill_it",
+    "a_little_pressure",
+    "word_gets_around",
+    "lose_his_nerve",
+    "bleed_him_dry",
+    "buy_him_a_drink",
+    "lean_on_him",
+    "the_dirt_on_him",
+    "fast_talk",
+    "long_memory",
+    "curtains",
+    "friends_in_low_places",
+    "bar_brawl",
+    "dig_up_dirt",
+    "squeeze",
+    "rumor_mill",
+    "mean_streak",
+    "stool_pigeon",
+    "cast_a_wide_net",
+    "three_card_monte",
+    "get_it_in_writing",
+    "bathtub_gin",
+    "gin_rickey",
+    "settle_the_score",
+    "ricochet"
+   ]
+  },
+  {
+   "name": "the Fixer",
+   "cards": [
+    "pick_the_lock",
+    "inside_man",
+    "sleeve_card",
+    "jimmy",
+    "grease_palm",
+    "ace_in_the_hole",
+    "inside_job",
+    "under_the_table",
+    "rainy_day_fund",
+    "marked_bill",
+    "master_plan",
+    "on_the_payroll",
+    "the_fix_is_in",
+    "palm_a_card",
+    "pass_the_hat",
+    "two_fingers",
+    "blackjack",
+    "connections",
+    "kickback",
+    "cut_me_in",
+    "hush_money",
+    "spare_no_expense",
+    "dot_the_is",
+    "payday",
+    "friends_in_low_places",
+    "two_timer",
+    "double_cross",
+    "stack_the_deck",
+    "squeeze",
+    "filing_system",
+    "knock_heads",
+    "spotter",
+    "three_card_monte",
+    "double_entry"
+   ]
+  },
+  {
+   "name": "the Scholar",
+   "cards": [
+    "the_dirt_on_him",
+    "cross_reference",
+    "deduce",
+    "index_cards",
+    "make_the_connection",
+    "lateral_thinking",
+    "process_of_elimination",
+    "train_of_thought",
+    "loose_thread",
+    "method",
+    "throw_the_book",
+    "eureka",
+    "airtight_case",
+    "mind_palace",
+    "shorthand",
+    "weed_out",
+    "by_the_book",
+    "see_through_him",
+    "the_big_picture",
+    "public_record",
+    "breakthrough",
+    "blue_pencil",
+    "midnight_oil",
+    "jack_of_all_trades",
+    "private_collection",
+    "closing_argument",
+    "the_whole_story",
+    "theory",
+    "dig_up_dirt",
+    "cross_check",
+    "rumor_mill",
+    "filing_system",
+    "shake_him_down",
+    "cast_a_wide_net",
+    "get_it_in_writing",
+    "double_entry",
+    "closing_in",
+    "knock_down_drag_out"
+   ]
+  },
+  {
+   "name": "the Bottle",
+   "cards": [
+    "mean_drunk",
+    "dutch_courage",
+    "one_for_the_road",
+    "buy_him_a_drink",
+    "two_fingers",
+    "midnight_oil",
+    "bourbon",
+    "needle_beer",
+    "coffee_royale",
+    "applejack",
+    "rotgut",
+    "black_coffee",
+    "bathtub_gin",
+    "sacramental_wine",
+    "absinthe",
+    "red_eye",
+    "gin_rickey",
+    "hot_toddy",
+    "chaser",
+    "bender",
+    "firewater",
+    "last_call",
+    "moonshine"
+   ]
+  }
+ ],
+ "stated": true,
+ "decks": null,
+ "held": null,
+ "cards": null
+}

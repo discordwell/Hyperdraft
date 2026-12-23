@@ -15,7 +15,13 @@ END = Move("end")
 NEVER = 1000000
 NONE = -99
 BLANK = Card("?", "blank", 99, 99)
+EACH = 500  # so many positions are laid out at most for each one that is looked into: in a match it is 4 to 70, once 196
+OFTEN = 256  # after so many of them it looks at the clock
 SHOWS_IT = ("Periscope Sweep", "Sea Scout", "Star Shell", "Dawn Sortie")  # may find the Flagship
+
+
+class Spent(Exception):
+    """The positions or the time ran out in the middle of a move: what was not proved by then is not proved."""
 
 
 class Win:
@@ -26,27 +32,38 @@ class Win:
         self.me, self.turn, self.open, self.short = sea.active, sea.turn, open_, short
         self.deck = {held.id for held in sea.sides[self.me].library}  # what it draws from here on is a blank
         self.left = 0  # positions it may still look into
+        self.room = 0  # positions it may still lay out: one move may lead to hundreds, where many dark shapes lie together
         self.late: Callable[[], bool] = lambda: False
         self.shapes: dict[str, Card] = {}  # the blank that stands for each dark shape
         self.missing: dict[int, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
 
     def found(self, sea: Sea, nodes: int, late: Callable[[], bool]) -> bool:
         """Whether a line that surely wins was found in ``nodes`` positions."""
-        self.left, self.late = nodes, late
+        self.left, self.room, self.late = nodes, nodes * EACH, late
         root = self._as_seen(sea)
         at = place(root)
         self.missing[at] = self._guess(root, 0)
-        while self.missing[at][0] > 0 and self.missing[at][1] > 0 and self._goes_on():
-            self._search(root, at, 0, NEVER, NEVER)
+        try:
+            while self.missing[at][0] > 0 and self.missing[at][1] > 0 and self._goes_on():
+                self._search(root, at, 0, NEVER, NEVER)
+        except Spent:
+            self.left = 0
         return self.missing[at][0] == 0
 
     def move(self, sea: Sea) -> Optional[Move]:
         """The next move of the line that was found, whatever the other side has answered; None where none was."""
+        self.room, self.late = NEVER, lambda: False
         root = self._as_seen(sea)
         return self._proved(root) if self.missing.get(place(root), (1, 1))[0] == 0 else None
 
     def _goes_on(self) -> bool:
         return self.left > 0 and not (self.left % 16 == 0 and self.late())
+
+    def _laid(self, n: int) -> None:
+        """Counts positions laid out, so that no move and no answer can lead to more than there is room and time for."""
+        before, self.room = self.room, self.room - n
+        if self.room < 0 or self.room // OFTEN != before // OFTEN and self.late():
+            raise Spent
 
     # -------------------------------------------------------------- what is not known
     def _as_seen(self, sea: Sea) -> Sea:
@@ -85,6 +102,7 @@ class Win:
             is_now(world.boats[id_], card, sea.turn)
             _hold(world, 1 - self.me, left)
             found.append(world)
+        self._laid(len(found))
         return found
 
     def _covered(self, sea: Sea) -> Sea:
@@ -114,12 +132,16 @@ class Win:
     def _outcomes(self, sea: Sea, move: Move) -> list[Sea]:
         """Every position that the move may lead to, for what the shapes may be and what the other side may answer."""
         worlds = [_after(sea, move)]
+        self._laid(1)
         if self.shapes:
             met = self._met(sea, worlds[0])
             if met:
                 guessed = [sea]
                 for id_ in met:
                     guessed = [w for s in guessed for w in self._guesses(s, id_)]
+                    if len(met) > 1:  # two shapes that look alike are this card and that one, or that one and this: it is the same
+                        guessed = list({(place(w), tuple([_likeness(w, t) for t in move.targets])): w for w in guessed}.values())
+                self._laid(len(guessed))
                 worlds = [_after(w, move) for w in guessed]
         ends = []
         while worlds:
@@ -130,7 +152,9 @@ class Win:
             for answer in moves(world):
                 boat = world.boats.get(answer.source)
                 unsure = boat is not None and boat.card is self.shapes.get(boat.id)
-                worlds += [_after(w, answer) for w in (self._guesses(world, answer.source, True) if unsure else [world])]
+                answered = [_after(w, answer) for w in (self._guesses(world, answer.source, True) if unsure else [world])]
+                self._laid(len(answered))
+                worlds += answered
         return ends
 
     # -------------------------------------------------------------- the search
@@ -386,7 +410,7 @@ def most(sea: Sea) -> int:
     if not seen:
         total += 2 * ours.count("Hunter-Killer")
     if flag.depth > SURFACE:
-        total += 3 * hand.count("Charge Pattern")
+        total += 4 * hand.count("Charge Pattern")
     if "Implosion" in hand:
         total += max([b.left for b in boats if not b.is_flag and b.card.floor == CRUSH] + [c.hull for c in cards if c.floor == CRUSH] + [0])
     return total

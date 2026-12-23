@@ -1,0 +1,123 @@
+/** Depths in its real page, without the water: what a finger does on it, and what the boats' numbers say. */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import MatchPage from '../../Match';
+import { markIntro } from '../../memory';
+import { loadGame } from '../../module';
+import recorded from '../../recorded/depths.json';
+import { forecast } from './Board';
+import type { DepthsBeat } from './beats';
+import type { Card, DepthsBoard } from './board';
+
+vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
+beforeAll(async () => { await loadGame('depths'); }, 30_000);
+afterEach(() => vi.unstubAllGlobals());
+
+const dealt = (recorded as unknown as { board: DepthsBoard }[])[0].board;
+const move = (kind: string, source: string | null, label: string, placement: string | null = null) => (
+  { id: source ? `${kind}:${source}` : kind, label, kind, source, targets: [], modes: [], placement, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
+const rise = move('rise', 'f0', 'Your Flagship rises to Periscope', 'depth_1');
+const dive = move('dive', 'f0', 'Your Flagship dives to Deep', 'depth_3');
+
+/** What lies under a point of the water: of a depth, whatever in it is as wide as that. */
+function under(x: number, y: number): Element {
+  const wide = (el: Element) => parseFloat((el as HTMLElement).style.width) >= x;
+  for (const place of document.querySelectorAll<HTMLElement>('[data-place^=depth_]')) {
+    const top = parseFloat(place.style.top);
+    if (y >= top && y < top + parseFloat(place.style.height)) return [...place.children].find(wide) ?? (wide(place) ? place : document.querySelector('.dp')!);
+  }
+  return document.querySelector('.dp')!;
+}
+
+/** Opens a match on a phone that stands like this, and gives the moves the page sends. */
+function open(board: DepthsBoard, moves: ReturnType<typeof move>[]): string[] {
+  vi.stubGlobal('innerWidth', 390);
+  vi.stubGlobal('innerHeight', 844);
+  markIntro('depths');
+  const sent: string[] = [];
+  const step = { n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null };
+  const page = {
+    id: 'm1', game: 'depths', level: 'hard', decks: { you: { id: 'wolfpack', name: 'Wolfpack' }, foe: { id: 'silent', name: 'Silent Hunter' } }, last: 0,
+    steps: [step], turn: 'you', ask: 'main', moves, undo: { can: false, why: '' }, over: null, watch: false, moving: 'you', guest: null,
+  };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
+  });
+  document.elementFromPoint = under;
+  render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+  return sent;
+}
+const point = (type: string, on: Element | Window, x: number, y: number) =>
+  fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType: 'touch', pointerId: 1 }));
+const tap = (on: Element, x: number, y: number) => {
+  point('pointerdown', on, x, y);
+  point('pointerup', window, x, y);
+};
+/** The Flagship, once it can be taken up, and a height in the water of a depth. */
+async function flagship(): Promise<HTMLElement> {
+  const boat = await screen.findByLabelText('Flagship Fenris');
+  await waitFor(() => expect(boat.dataset.can).toBe('use'));
+  return boat;
+}
+const height = (depth: number) => parseFloat(document.querySelector<HTMLElement>(`[data-place=depth_${depth}]`)!.style.top) + 40;
+
+// On 2026-12-22 a boat that was pulled a depth up on a phone and let go on the right half of the screen went back without a word.
+it.each([60, 180, 230, 330, 380])('a boat let go at a depth it can go to goes there, wherever across the screen: %i', async (x) => {
+  const sent = open(dealt, [rise]);
+  const boat = await flagship();
+  const y = height(1);
+  point('pointerdown', boat, 100, y + 110);
+  point('pointermove', window, (100 + x) / 2, y + 50);
+  point('pointermove', window, x, y);
+  point('pointerup', window, x, y);
+  await waitFor(() => expect(sent).toEqual(['rise:f0']));
+});
+
+// On 2026-12-23 a player took the dive that a first tap shows for done, ended the turn, and had not dived.
+it('says on a phone that what is shown is not done yet, until the second tap does it', async () => {
+  const sent = open(dealt, [rise, dive]);
+  tap(await flagship(), 100, height(2));
+  const sea = document.querySelector('.dp')!;
+  await act(async () => tap(sea, 200, height(3)));
+  expect(document.querySelector('.dp-hint')?.textContent).toMatch(/tap again to dive/i);
+  expect(sent).toEqual([]);
+  await act(async () => tap(sea, 200, height(3)));
+  await waitFor(() => expect(sent).toEqual(['dive:f0']));
+});
+
+const boat = (name: string, more: Partial<Card>): Card => ({ ...dealt.cards.f0, flagship: false, name, power: 1, hull: 1, left: 1, depth: 0, seen: true, ...more });
+const shot = { damage: 1, loss: 0, hull_left: { f1: 24 }, guards: {} };
+const among = (more: Partial<DepthsBoard> = {}): DepthsBoard => ({
+  ...dealt, ...more, you: { ...dealt.you, boats: ['f0', 'd1', 'w1', 's1'] },
+  cards: { ...dealt.cards, f0: { ...dealt.cards.f0, power: 1 }, d1: boat('Drone', { fresh: true, aims: { f1: shot } }), w1: boat('Escort Frigate', { fresh: true, waits: true }), s1: boat('Wolf Cub', { loaded: false }) },
+});
+
+// On 2026-12-23 a player with an enemy in sight ended a turn with three Drones unfired, and lost by one hull: a boat that may
+// fire at once looked like one launched that turn that must wait.
+it('tells a boat that can fire now from one that must wait and from one that has fired, and counts it by the end of the turn', async () => {
+  open(among(), [move('end', null, 'End turn')]);
+  await screen.findByLabelText('Drone');
+  const looks = ['d1', 'w1', 's1', 'f0'].map((id) => document.querySelector(`[data-thing=${id}] [data-is=power]`)!.outerHTML);
+  expect(new Set(looks).size).toBe(4);
+  expect(document.querySelector('.t-end')?.textContent).toMatch(/1 boat can still fire/i);
+});
+
+it('does not call their turn yours while you are asked who guards', async () => {
+  open(among({ active: 'foe', shot: { from: 'f1', to: 'f0', power: 2, damage: 2, hull_left: { f0: 23 }, seen: true, look: 0, guards: {} } }), [move('let', null, 'Brace')]);
+  await screen.findByLabelText('Drone');
+  await waitFor(() => expect(document.querySelector('.t-strip-said')?.textContent).toBeTruthy());
+  expect(document.querySelector('.t-strip-said')?.textContent).not.toMatch(/your turn/i);
+});
+
+// On 2026-12-23 the 23 beside a hull of 25 went away while the other side thought about stepping in, and the hull fell a second later.
+it('what a torpedo of yours will do stands beside the hull until it hits, and goes when another boat takes it', () => {
+  const [me, them] = [dealt.you.flagship, dealt.foe.flagship];
+  const board = { ...dealt, shot: { from: me, to: them, power: 2, damage: 2, hull_left: { [them]: 23 }, seen: true, look: 1, guards: {} } } as DepthsBoard;
+  const held = { move: { kind: 'fire' }, board: { ...dealt, shot: null }, change: () => null, fate: () => null } as unknown as Parameters<typeof forecast>[0]['preview'];
+  const left = (beat: Partial<DepthsBeat> | null) => forecast({ board, aim: null, preview: held }, null, beat as DepthsBeat | null).get(them);
+  expect(left(null)).toBe(23);
+  expect(left({ kind: 'guard', from: them })).toBe(23);
+  expect(left({ kind: 'guard', from: 'f9' })).toBeUndefined();
+});

@@ -104,8 +104,8 @@ export function fastCores(): number {
 }
 
 /**
- * The machine's worker slots: the fast cores less 4, at least 1 (the sim's default workers, loops-game 2026-12-05;
- * `slots.sim-workers` in harness/targets.ts). 8 on this machine's 12 performance cores.
+ * The machine's worker slots: the fast cores less 4, at least 1 (the sim's default workers, loops-game 2026-12-05).
+ * 8 on a machine with 12 performance cores.
  */
 export function machineSlots(): number {
   return Math.max(1, fastCores() - 4);

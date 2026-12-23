@@ -17,7 +17,7 @@ export interface ChoiceProps {
 }
 
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el } = usePlay();
+  const { game, board, card, el, hold } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -46,12 +46,22 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     if (m.why_not !== null) return <><span className="t-choice-word">{word ?? label}</span><small>{m.why_not}</small></>;
     return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? label}</span>;
   };
+  const rows = new Map<string, Move[]>();
+  for (const m of moves) {
+    const shared = (!faces && !children && game.modeGroup?.(m, board)) || '';
+    rows.set(shared, [...(rows.get(shared) ?? []), m]);
+  }
+  const lone = hold && moves.length === 1 && moves[0].why_not === null ? game.lone?.(moves[0], board) : undefined;
+  const row = ([shared, some]: [string, Move[]]) => (
+    <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
+      {shared && <div className="t-choice-shared">{shared}</div>}
+      {some.map((m) => <MoveButton key={m.id} move={m} twice={lone !== undefined ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{lone ?? (children ?? face)(m)}</MoveButton>)}
+    </div>
+  );
   return (
     <div ref={own} className="t-choice" data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
       {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
-      <div className="t-choice-row">
-        {moves.map((m, i) => <MoveButton key={m.id} move={m} twice={faces ? 'card' : true} autoFocus={i === 0} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
-      </div>
+      {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
     </div>
   );

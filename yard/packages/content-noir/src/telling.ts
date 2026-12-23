@@ -31,7 +31,9 @@ export function arrivalsOf(content: Content, events: readonly LogEntry[]): Arriv
 
 /** What the player did, read from the screen the step started on and its action: a case closed, or a day off. */
 export function didOf(before: Observation, action: Action, last: EncounterResult | null): Did | null {
-  if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way === "passed" ? "passed" : "cracked" } : null;
+  if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way ?? "cracked" } : null;
+  // A case that offers no card (one paid in gold, one that pays nothing) has no reward screen between it and the next day.
+  if (before.screen.view === "encounter" && last?.result === "victory") return { kind: "case", case: last.case, way: last.way ?? "cracked" };
   if (before.screen.view === "study") return { kind: "dayOff", off: "study" };
   if (before.screen.view === "fence") return { kind: "dayOff", off: "fence" };
   if (action.t === "offDuty") return { kind: "dayOff", off: action.what };
@@ -95,15 +97,17 @@ export type StateFacts = {
 /**
  * A day's telling rebuilt from a save with no journal (a frame the gameplay loop recorded): yesterday's case if it
  * closed and no day off came after it, else the day off; the arrivals are the board's leads among the newest offered,
- * three on day 2 and one a day after, with the follow-ups yesterday's case names.
+ * three on the act's first board day (rule 114) and one a day after, with the follow-ups yesterday's case names.
  */
 export function toldFromState(story: Story, content: Content, s: StateFacts): Telling {
-  if (s.day <= 1) return { told: NOTHING, place: null };
+  const first = content.acts.find((a) => a.act === s.act)?.opensOn === undefined ? 2 : 1;
+  if (s.day < first) return { told: NOTHING, place: null };
+  if (s.day === 1) return { told: tell(story, { kind: "actStart" }, s.board.map((l) => ({ lead: l, why: arrivalWhy(content, l), soured: false })), s.flags, s.act, 1), place: null };
   const yesterday = s.day - 1;
   const did: Did | null =
-    s.lastOffDuty === yesterday ? { kind: "dayOff", off: "rest" } : s.last !== null && s.last.result === "victory" && s.closed.includes(s.last.case) ? { kind: "case", case: s.last.case, way: s.last.way === "passed" ? "passed" : "cracked" } : null;
+    s.lastOffDuty === yesterday ? { kind: "dayOff", off: "rest" } : s.last !== null && s.last.result === "victory" && s.closed.includes(s.last.case) ? { kind: "case", case: s.last.case, way: s.last.way ?? "cracked" } : null;
   const follow = new Set<LeadId>(did?.kind === "case" ? (content.cases[did.case]?.followUps ?? []) : []);
-  const drawn = s.day === 2 ? 3 : 1;
+  const drawn = s.day === first ? 3 : 1;
   const recent = s.offered.slice(-(drawn + follow.size));
   const arrivals = recent.filter((l) => s.board.includes(l)).map((l) => ({ lead: l, why: arrivalWhy(content, l), soured: false }));
   return { told: tell(story, did, arrivals, s.flags, s.act, s.day), place: placeOf(content, did, s.act, s.flags) };

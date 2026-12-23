@@ -8,7 +8,7 @@ import './match.css';
 const BAYS = 8;
 const PEOPLE = ['Ada', 'Bruno', 'Cleo'];
 /** Whoever plays a ready deck has a face too, always the same for the same deck. */
-const faceOf = (name: string, deck: string): string => (isPerson(name) ? name : PEOPLE[[...deck].reduce((n, c) => n + c.charCodeAt(0), 0) % PEOPLE.length]);
+export const faceOf = (name: string, deck: string): string => (isPerson(name) ? name : PEOPLE[[...deck].reduce((n, c) => n + c.charCodeAt(0), 0) % PEOPLE.length]);
 
 function Ground() {
   const { zone, card, preview, board } = usePlay<MagicBoard>();
@@ -23,5 +23,5 @@ export const diningCar: Dress = {
   Land: ({ colour, tapped, pays }) => <Pane of={colour ?? COLOURS[0]} blind={tapped || (pays && 'half')} />,
   Empty: ({ lands }) => <>{Array.from({ length: Math.max(0, BAYS - lands) }, (_, i) => <span key={lands + i} className="dc-bay"><Pane of={null} /></span>)}</>,
   Life: ({ who, now, after }) => <><Die tone={who}>{now}</Die>{after}</>,
-  Portrait: ({ who, name, deck, waits }) => (who === 'foe' ? <span className="dc-foe"><Person name={faceOf(name, deck)} flip /></span> : <Lamp lit={waits} />),
+  Portrait: ({ who, name, deck, waits }) => (who === 'foe' ? <><span className="dc-foe"><Person name={faceOf(name, deck)} flip /></span>{waits && <Lamp lit />}</> : <Lamp lit={waits} />),
 };

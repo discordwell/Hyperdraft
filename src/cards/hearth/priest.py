@@ -18,9 +18,9 @@ spell(P, "soul_theft", "Steal the Fire", 5,
       "kamigawa/honden_of_nights_reach", lambda g, me, src, t: g.steal_stone(me, t), "foe:stone",
       price=lambda g, me, card: max(0, len(g.sides[1 - me].hearth) - len(g.sides[me].hearth)))
 
-spell(P, "last_rites", "Last Rites", 4, "Destroy a minion. Ember: Deal 2 damage to a minion.",
+spell(P, "last_rites", "Last Rites", 4, "Destroy a minion. Ember: You may deal 2 damage to a minion.",
       "kamigawa/iname_death_aspect", lambda g, me, src, t: g.destroy(t), "any:minion",
-      ember=lambda g, me, card, t: t and g.hit(t, 2, card.id, me), ember_target="any:minion")
+      ember=lambda g, me, card, t: t and g.hit(t, 2, card.id, me), ember_target="any:minion", ember_may="Hurt nobody")
 
 
 def _smite(g, me, src, t):

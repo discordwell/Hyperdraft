@@ -1,6 +1,6 @@
 // The shelf's pictures: opens each game, gets into a good moment of a fight, and saves what is on the screen as
 // frontend/src/shelf/pictures/<id>.webp and, for phones, <id>-small.webp, which is all the shelf needs
-// (frontend/src/shelf/Picture.tsx).
+// (frontend/src/shelf/Picture.tsx), with sixteen dots of it in faint.json beside them, shown until the picture has come.
 //
 //   node scripts/shelf/shoot.mjs --list                    which games have no picture
 //   node scripts/shelf/shoot.mjs [id ...]                  takes them (no id: every game that has none)
@@ -12,7 +12,7 @@
 //
 // A visit here is nobody's run: the roguelikes are opened under their own test hooks (`?hooks=1`), which record
 // nothing, and every request to a `runlog` address is refused besides.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,7 @@ export const SITE = process.env.SITE ?? 'https://hyperdraft.discordwell.com';
 export const SERVER = process.env.SERVER ?? 'http://127.0.0.1:8131';
 /** Widths, and the bytes a picture may weigh: a box is up to 800 wide for a roguelike and 520 for a card game. */
 const LARGE = { roguelike: { width: 1280, most: 118_000 }, card: { width: 1040, most: 118_000 } };
+const FAINT = join(ROOT, 'frontend/src/shelf/pictures/faint.json');
 const SMALL = { roguelike: { width: 800, most: 50_000 }, card: { width: 450, most: 30_000 } };
 
 const args = process.argv.slice(2);
@@ -96,6 +97,9 @@ for (const id of wanted) {
     const [file, small] = [Buffer.from(await webp(best.png, LARGE[game.kind])), Buffer.from(await webp(best.png, SMALL[game.kind]))];
     writeFileSync(pictureOf(id), file);
     writeFileSync(pictureOf(id, true), small);
+    const faint = Buffer.from(await webp(best.png, { width: 16, most: 200 })).toString('base64');
+    const all = { ...JSON.parse(readFileSync(FAINT, 'utf8')), [id]: `data:image/webp;base64,${faint}` };
+    writeFileSync(FAINT, `${JSON.stringify(Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
     console.log(`${id}: ${best.name}, ${Math.round(file.length / 1024)} KB and ${Math.round(small.length / 1024)} KB`);
   } catch (e) {
     console.log(`${id}: ${String(e).split('\n')[0]}`);

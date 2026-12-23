@@ -1,0 +1,32 @@
+/** The times of a break-in, once for the style sheet and for the sounds. All are in ms at their full length; a faster pace
+ *  makes them shorter, all by the same part (`--k` on the page). */
+import { still } from '../../kit/motion';
+
+/** The full length of a way past a door, and of a curtain that is torn aside. */
+const BLOW_MS = 1100, REVEAL_MS = 1350;
+export const part = (beatMs: number, of: 'blow' | 'reveal'): number => (beatMs ? Math.max(0.42, Math.min(1, beatMs / (of === 'blow' ? BLOW_MS : REVEAL_MS))) : 1);
+
+/** When the door gives way to each of them (`whoIs`), and with what weight: 0 is a lock that is only turned. */
+const GIVES: Record<string, [ms: number, weight: number]> = {
+  helix: [430, 1.4], venn: [510, 1], kane: [510, 1.15], king: [560, 0.35], redline: [500, 0.3],
+};
+export const givesTo = (act: string | undefined): [ms: number, weight: number] => GIVES[act ?? ''] ?? [600, 0];
+
+/** A door that slams meets its other half after this long. */
+export const SLAM_MS = 190;
+
+/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `lunges`: 47% of `scp-looms`. */
+export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, ashes: 860, lunges: 1400 } as const;
+
+/** Everything there shakes under a blow, `after` ms: down and back, less each time. */
+export function shake(from: Element | null, weight: number, after = 0): void {
+  if (!weight || still()) return;
+  const board = from?.closest('.scp');
+  const d = 9 * weight;
+  for (const el of board?.querySelectorAll<HTMLElement>('.scp-hall, .scp-stage') ?? []) {
+    el.animate?.([ // a hair larger, so that no edge shows
+      { transform: 'none' }, { transform: `translate(${d * 0.35}px, ${d}px) scale(1.014)`, offset: 0.12 }, { transform: `translate(${-d * 0.4}px, ${-d * 0.5}px) scale(1.014)`, offset: 0.36 },
+      { transform: `translate(${d * 0.15}px, ${d * 0.25}px) scale(1.007)`, offset: 0.62 }, { transform: 'none' },
+    ], { duration: 260 + 90 * weight, delay: after, easing: 'ease-out' });
+  }
+}

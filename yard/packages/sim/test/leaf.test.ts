@@ -7,10 +7,11 @@
 // over 100 random turns are read in leaf.soak.test.ts (the slow tier: 24-sample searches of 100 turns).
 
 import { describe, expect, it } from "vitest";
-import type { Action, Game, GameState } from "@yard/core";
+import type { Action, CardUid, Game, GameState } from "@yard/core";
 import { actionId, endTurnThroughEnemyTurn, legalAction, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
+import { wayOut } from "../../content-noir/test/verify/way-out.ts";
 import {
   EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, applyOverrides, caseTurnsLeft, determinize, evaluate, paceOf, parseOverride, playerBleed, publicModel, rootContext, simIn, simOf, wavesToCome,
 } from "../src/index.ts";
@@ -50,6 +51,35 @@ describe("a Habit in play is worth what it does over the turns the case has left
 
   it("early in a long fight T2 plays Con Artist, 3 damage for every status its Rough Ups and Sweet Talks apply", () => {
     expect(t2Turn(longOffice, bigSal("con_artist")).actions).toContain("play con_artist");
+  });
+
+  // 2026-12-20 (g1's fire check): Hard-Boiled's Fill waits on 5 Grit as the turn starts. Read on the next turn alone, a
+  // gate shut there was worth nothing, so T2 spent the card for its wild in every fight, Bad Temper in play or not.
+  describe("a Habit gated as the turn starts is worth the turns from the one its gate opens in", () => {
+    // Uid 1 is Hard-Boiled in the opening hand; uid 6, Bad Temper (3 Grit as each turn starts), is put in play at 0 Grit
+    // or left out of the deck.
+    const [hardBoiled, badTemper] = [1 as CardUid, 6 as CardUid];
+    const office = (temper: boolean) => edit(start(longOffice, { case: "big_sals_back_office", deck: ["hard_boiled", "jab", "duck", "snoop", "gumshoe", "bad_temper", ...STARTER] }), (c) => {
+      const p = enc(c).piles;
+      p.unseen = p.unseen.filter((u) => u !== badTemper);
+      if (temper) p.habits.push(badTemper);
+      else p.exhausted.push(badTemper);
+    });
+    const worth = (s: GameState) => rootContext(longOffice, s, T2_DEFAULTS, { steps: 0 }).habits.get(hardBoiled);
+
+    it("beside Bad Temper in play at 0 Grit, Hard-Boiled is worth more than nothing, its gate open from the second turn", () => {
+      const s = office(true);
+      expect(enc(s).player.statuses.grit ?? 0).toBe(0);
+      expect(worth(s)).toBeGreaterThan(0);
+    });
+
+    it("with nothing that gains Grit, its gate never opens and it is worth nothing", () => {
+      expect(worth(office(false))).toBe(0);
+    });
+
+    it("early in a long fight beside Bad Temper in play, T2 plays it", () => {
+      expect(t2Turn(longOffice, office(true)).actions).toContain("play hard_boiled");
+    });
   });
 
   it("on the turn the case closes T2 spends the Habit that closes it rather than play it", () => {
@@ -148,14 +178,14 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
 describe("symbols held for a later step are progress", () => {
   it("with Defeat the Ragman alone open and the rag chute to come, T2 spends the keys the chute takes", () => {
     // Turn 1's hand: a Jab and four Ducks [key]; energy for three plays.
-    let s = start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
+    let s = start(wayOut, { case: "the_ledger_cage", deck: ["jab", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
     s = edit(s, (c) => {
       for (const st of progressSteps(enc(c).progress).filter((x) => x.key !== "defeat_the_ragman" && x.key !== "out_the_rag_chute")) {
         st.placed = 3;
         st.filled = true;
       }
     });
-    const { actions, after } = t2Turn(noir, s);
+    const { actions, after } = t2Turn(wayOut, s);
     const spent = actions.find((a) => a.startsWith("end "))!.slice(4).split("+").filter((x) => x !== "");
     expect(spent.length).toBeGreaterThan(0);
     expect(enc(after).progress.held.symbols.filter((x) => x === "key").length).toBe(spent.filter((x) => x === "duck").length);
@@ -182,7 +212,7 @@ describe("a step whose fill calls the next wave is still progress", () => {
     expect(actions.find((a) => a.startsWith("end "))).toContain("snoop");
     expect(progressSteps(enc(after).progress)[1]!.filled).toBe(true);
     expect(enc(after).enemies.some((e) => e.enemy === "ragman")).toBe(true);
-  }, 60_000);
+  });
 });
 
 describe("an enemy's statuses count only for the turns it has left", () => {
@@ -193,7 +223,7 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   // The cage without his pickers' wave: since tune-attrition (2026-12-05) made them 18 HP with Hook 6, the one-turn leaf
   // prices the kill's cleared room at the two pickers it brings, which is not what this test reads (statuses by turns left).
   // The rag chute at 3 (it is 2 since tune-fights, 2026-12-06), so the turn's spends after the kill do not close the case.
-  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]"), parseOverride("cases.the_ledger_cage.beats.3.steps.0.goals.0.count=3")] });
+  const cage = applyOverrides(wayOut, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]"), parseOverride("cases.the_ledger_cage.beats.3.steps.0.goals.0.count=3")] });
   const vault = (): GameState =>
     edit(start(cage, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);

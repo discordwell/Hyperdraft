@@ -98,6 +98,10 @@ export function loneOf(moves: readonly Move[], hold: Hold, nowhere = NONE): Move
   return own.length === 1 && !own[0].targets.length ? own[0] : null;
 }
 
+/** The move that is made by stopping at the targets chosen so far, where the card would take one more. */
+export const stopOf = (hold: Hold | null, asked: Question): Move | null =>
+  hold?.picked.length && asked.whole.length === 1 && !asked.spots.has(TABLE) ? asked.whole[0] : null;
+
 /** Whether the next answer is a thing on the board, not a place for it. */
 export const hasThings = (q: Pick<Question, 'spots'>): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
 

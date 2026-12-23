@@ -27,9 +27,9 @@ def _ring(g, me, src, t):
             g.hit(m.id, 1, src.id, me, spell=True)
 
 
-spell(W, "hammer_ring", "Ring of the Hammer", 1, "Deal {1} damage to all minions. Ember: Deal 1 damage to a minion.",
+spell(W, "hammer_ring", "Ring of the Hammer", 1, "Deal {1} damage to all minions. Ember: You may deal 1 damage to a minion.",
       "kamigawa/empyrial_plate", _ring, ember=lambda g, me, card, t: t and g.hit(t, 1, card.id, me),
-      ember_target="any:minion", ember_aim="both")
+      ember_target="any:minion", ember_may="Hurt nobody", ember_aim="both")
 
 def _rush(g, me, src, t):
     n, g.sides[me].armor = g.sides[me].armor, 0
@@ -61,7 +61,7 @@ def _anvil(g, me, m, t):
 
 
 minion(W, "anvil_brute", "Anvil Brute", 4, 2, 6, "When played: You may melt a stone. Gain Rush and Attack equal to its printed cost.",
-       "kamigawa/greaves_bearer", target="own:stone", may=True, play=_anvil)
+       "kamigawa/greaves_bearer", target="own:stone", may="Melt nothing", play=_anvil)
 
 
 def _pour(g, me, src, t):

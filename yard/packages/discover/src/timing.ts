@@ -76,7 +76,7 @@ export function timingLine(t: Timing, from: LastTiming["from"] = "timing"): stri
 }
 
 /**
- * The last finished run of measure `base` (a gate's measure id, the file name of its result: `census`, `pool-seen`,
+ * The last finished run of measure `base` (a gate's measure id, the file name of its result: `pool-seen`,
  * `growth`, `boss`, `strength`, `strength-tiers`, `player-cause`) in `lab` (a game's `runs/<game>/lab`), or null where
  * no run finished with a chunk played whole.
  */

@@ -1,0 +1,17 @@
+{
+  "seed": 27,
+  "later": "What comes next has to wait, so end your turn.",
+  "else": [
+    { "say": "They fire, so let a loaded boat take it and fire back.", "do": { "kind": "guard" } },
+    { "say": "They fire and no boat can step in, so brace.", "do": { "kind": "let" } }
+  ],
+  "steps": [
+    { "say": "That shadow is theirs, so spend Sonar and look at it.", "do": { "kind": "look" } },
+    { "say": "Fire at it, and each depth between takes one off.", "do": { "kind": "fire" },
+      "else": [{ "say": "It is dark again, so look at a shadow.", "do": { "kind": "look" } }] },
+    { "say": "Firing gave you away, so dive and be dark again.", "do": { "kind": "dive" } },
+    { "say": "Launch a boat down there, because a loaded one can guard.", "do": { "kind": "launch", "at": ["depth_2", "depth_3"] }, "or": [{ "kind": "launch" }] },
+    { "say": "They fire, so let a loaded boat take it and fire back.", "do": { "kind": "guard" },
+      "else": [{ "say": "End your turn and see what they find.", "do": { "kind": "end" } }] }
+  ]
+}

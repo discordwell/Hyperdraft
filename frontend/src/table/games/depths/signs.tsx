@@ -1,11 +1,15 @@
 /**
  * One form for each number, hand-cut and painted: a red warhead for power, a white hull section that fills with water as
  * it is hurt, a brass torpedo for the price in Torpedoes, a disc of sonar glass for the price in Sonar.
+ * A warhead says how its torpedo stands as well: edged with gold when it can be fired now, as the cards are that can be
+ * played; cold steel under a sandglass when it must wait for the next turn; hollow when it is gone.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { clamp, mix, rng } from './scene/maths';
 
 export type PlateKind = 'power' | 'hull' | 'torpedo' | 'sonar';
+/** How a boat's torpedo stands; plain red: it lies ready, and nothing it could hit is in sight. */
+export type Tube = 'fires' | 'waits' | 'spent';
 
 type P = [number, number];
 const bezier = (p: number[], n = 9): P[] => Array.from({ length: n }, (_, k) => {
@@ -23,6 +27,7 @@ const FORMS: Record<PlateKind, { w: number; h: number; edge: P[]; fill: string; 
   sonar: { w: 46, h: 46, fill: 's', rim: '#cdb47c', rimWidth: 3.4, wobble: 0.55, edge: outline([23, 3, 34, 3, 43, 12, 43, 23], [43, 23, 43, 34, 34, 43, 23, 43], [23, 43, 12, 43, 3, 34, 3, 23], [3, 23, 3, 12, 12, 3, 23, 3]) },
 };
 const INKS = '<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c95236"/><stop offset=".5" stop-color="#a83a25"/><stop offset="1" stop-color="#6f2216"/></linearGradient>'
+  + '<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ba0a5"/><stop offset=".5" stop-color="#5f777e"/><stop offset="1" stop-color="#38505a"/></linearGradient>'
   + '<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f1de"/><stop offset="1" stop-color="#cfc6ab"/></linearGradient>'
   + '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c981"/><stop offset=".35" stop-color="#cda253"/><stop offset="1" stop-color="#7d5a25"/></linearGradient>'
   + '<radialGradient id="s" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#2f8078"/><stop offset=".6" stop-color="#134c50"/><stop offset="1" stop-color="#0a2b30"/></radialGradient>';
@@ -39,13 +44,14 @@ function brushed(edge: P[], seed: number, amount: number): string {
 }
 
 const made = new Map<string, string>();
-/** The plate as a picture. `flood`: how much of the hull is under water, 0 to 1; `spent`: the tube is empty. */
-function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, spent: boolean): string {
+/** The plate as a picture. `flood`: how much of the hull is under water, 0 to 1. */
+function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, tube?: Tube): string {
   const step = Math.ceil(clamp(flood, 0, 1) * 12);
-  const key = `${kind}${seed}${foe}${step}${spent}`;
+  const key = `${kind}${seed}${foe}${step}${tube}`;
   const known = made.get(key);
   if (known) return known;
-  const { w, h, edge, fill, rim, rimWidth, wobble } = FORMS[kind];
+  const { w, h, edge, wobble, ...form } = FORMS[kind];
+  const [fill, rim, rimWidth] = tube === 'fires' ? [form.fill, '#ffdf8e', 4.2] : tube === 'waits' ? ['w', '#14242b', form.rimWidth] : [form.fill, form.rim, form.rimWidth];
   const R = rng(seed + kind.length * 31);
   const d = brushed(edge, seed + kind.length, wobble);
   let paint = '';
@@ -56,13 +62,13 @@ function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, spent
   const level = 42 - 37 * (step / 12);
   const wave = `M0 ${level.toFixed(1)}q6 -3 12 0t12 0t12 0t12 0`;
   const water = step ? `<path d="${wave}V48H0Z" fill="#3b8d92" opacity=".92"/><path d="${wave}" fill="none" stroke="#d6efe2" stroke-width="1.6" opacity=".8"/>` : '';
-  const marks = kind === 'power' ? '<path d="M8 9H27C37 9 45 13 49 19" fill="none" stroke="#f0a283" stroke-width="1.8" opacity=".6"/>'
+  const marks = kind === 'power' ? `<path d="M8 9H27C37 9 45 13 49 19" fill="none" stroke="${tube === 'waits' ? '#d3e0de' : '#f0a283'}" stroke-width="1.8" opacity=".6"/>`
     : kind === 'torpedo' ? '<path d="M66 6V34" stroke="#4d350f" stroke-width="1.8"/><path d="M24 9.5H60" stroke="#fdeec4" stroke-width="1.8" opacity=".7"/>'
       : kind === 'sonar' ? '<circle cx="23" cy="23" r="13" fill="none" stroke="#8fdcc8" stroke-width="1.1" opacity=".55"/><path d="M23 3V43M3 23H43" stroke="#8fdcc8" stroke-width=".9" opacity=".38"/>' : '';
   const tail = kind === 'torpedo' ? `<path d="M22 8L13 1.5H5.5L11.5 14V26L5.5 38.5H13L22 32Z" fill="#86612a" stroke="${rim}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="6" cy="20" rx="2.4" ry="9" fill="#3a2a10"/>` : '';
-  const body = spent
+  const body = tube === 'spent'
     ? `<path d="${d}" fill="#1c2b31" fill-opacity=".72" stroke="#b98a78" stroke-width="2.4" stroke-dasharray="5 3.2" stroke-linejoin="round"/>`
-    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath><path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
+    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath>${tube === 'fires' ? `<path d="${d}" fill="none" stroke="${form.rim}" stroke-width="7" stroke-linejoin="round"/>` : ''}<path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><defs>${INKS}</defs><g${foe ? ` transform="translate(${w} 0) scale(-1 1)"` : ''}>${body}</g></svg>`;
   const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   made.set(key, url);
@@ -76,11 +82,11 @@ export interface PlateProps {
   foe?: boolean;
   /** Full, for a hull. */
   max?: number;
-  spent?: boolean;
-  /** What it would become: shown larger, in red. */
-  then?: boolean;
-  /** What it was, before what it would become. */
-  was?: boolean;
+  tube?: Tube;
+  /** What it would become, in red beside what it is: larger when nothing would be left. */
+  then?: 'less' | 'none';
+  /** That has come this moment: it goes into the number. */
+  went?: boolean;
   /** What it may become, if somebody steps in. */
   maybe?: boolean;
   className?: string;
@@ -88,20 +94,29 @@ export interface PlateProps {
   title?: string;
 }
 
-export function Plate({ is, children, foe = false, max, spent = false, then, was, maybe, className = '', style, title }: PlateProps) {
+export function Plate({ is, children, foe = false, max, tube, then, went, maybe, className = '', style, title }: PlateProps) {
   const n = typeof children === 'number' ? children : null;
   const seed = (n ?? 5) % 7;
   const { w, h } = FORMS[is];
   return (
     <i
-      className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-spent={spent ? '' : undefined}
-      data-then={then ? '' : undefined} data-was={was ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
-      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, spent || !!maybe) }}
+      className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-tube={tube}
+      data-then={then} data-went={went ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
+      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, maybe ? 'spent' : tube) }}
     >
       <b>{children}</b>
+      {tube === 'waits' && <Sandglass />}
     </i>
   );
 }
+
+/** Launched this turn: it has to wait. */
+const Sandglass = () => (
+  <svg className="dp-sand" viewBox="0 0 26 32" aria-hidden>
+    <path d="M4 3H22V7C22 12 16 13 16 16S22 20 22 25V29H4V25C4 20 10 19 10 16S4 12 4 7Z" fill="#14242b" stroke="#f1ead3" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M8.500 9H17.500L13 14.500ZM13 20L18.500 26H7.500Z" fill="#ffdf8e" />
+  </svg>
+);
 
 /** A price: Torpedoes, then Sonar; nothing at all is a torpedo with a nought. */
 export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly [number, number]; className?: string }) {

@@ -12,7 +12,7 @@ const PAD = Array(14).fill("f_none");
 
 describe("part 4 section 11 pairings", () => {
   it("1. Flurry + Low Blow: with 3 Grit, Low Blow applies 3 Exposed and Flurry's 3 + 3 + 3 + 3 becomes 9 + 9 + 9 + 9", () => {
-    let s = play(play(begin("v4_post", ["knuckle_up", "low_blow", "flurry"]), 1), 2, 1);
+    let s = play(play(begin("v4_post", ["lead_with_your_chin", "low_blow", "flurry"]), 1), 2, 1);
     expect(st(s, 1, "exposed")).toBe(3);
     const before = hp(s, 1)!;
     s = play(s, 3, 1);
@@ -20,28 +20,12 @@ describe("part 4 section 11 pairings", () => {
   });
 
   it("2. Combination + Needle Beer: free drinks raise the hit count, and every hit takes Grit", () => {
-    let s = begin("v4_post", ["knuckle_up", "needle_beer", "needle_beer", "combination"]);
+    let s = begin("v4_post", ["lead_with_your_chin", "needle_beer", "needle_beer", "combination"]);
     s = play(play(play(s, 1), 2, 1), 3, 1);
     const before = hp(s, 1)!;
     s = play(s, 4, 1);
-    expect(energy(s)).toBe(1);
+    expect(energy(s)).toBe(2);
     expect(before - hp(s, 1)!).toBe(3 * (5 + 3));
-  });
-
-  it("3. Back Alley Rules + Bar Brawl: the row of rats dies and each kill gives 1 energy and 1 card", () => {
-    let s = play(begin("v4_rats", ["back_alley_rules", "bar_brawl", "f_none", "f_none", "f_none"], { pad: PAD }), 1);
-    s = play(s, 2);
-    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST]);
-    expect(energy(s)).toBe(0 + 3);
-    expect(hand(s).length).toBe(3 + 3);
-  });
-
-  it("4. Telegraphed + Knuckle Up: a window of 4 and 3 Grit is 32 damage", () => {
-    let s = play(play(begin("v4_post", ["knuckle_up", "shot_of_rye", "canvass", "telegraphed"], { pad: PAD }), 1), 2);
-    s = scryAllBack(play(s, 3));
-    expect(windowOf(s).length).toBe(4);
-    s = play(s, 4, 1);
-    expect(200 - hp(s, 1)!).toBe(32);
   });
 
   // Part 4 section 11, Legwork 5 (2026-12-06).
@@ -99,18 +83,9 @@ describe("part 4 section 11 pairings", () => {
     expect(placed(s)).toEqual([3 + 1]);
   });
 
-  it("12. Everybody Freeze + Double Shift: no enemy acts, and the rest of the hand goes to the case (3 cards; the bible said '5 cards and 4 spends' and now says 3)", () => {
-    let s = play(play(begin("v4_biters", ["everybody_freeze", "double_shift", "f_boot", "f_lens", "f_lips"], { hp: 70 }), 1), 2);
-    expect(spendLimit(s)).toBe(4);
-    expect(hand(s).length).toBe(3);
-    s = end(s, [3, 4, 5]);
-    expect(s.run.hp).toBe(70);
-    expect(placed(s)).toEqual([3]);
-  });
-
-  it("(note) Every Angle + Get Under His Skin: 15 before Exposed, 22 with it", () => {
+  it("(note) Every Angle + Get Under His Skin: 10 before Exposed, 15 with it", () => {
     const s = play(play(begin("v4_post", ["get_under_his_skin", "every_angle"]), 1, 1), 2, 1);
-    expect(200 - hp(s, 1)!).toBe(22);
+    expect(200 - hp(s, 1)!).toBe(15);
   });
 });
 

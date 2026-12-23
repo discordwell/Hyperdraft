@@ -1,11 +1,19 @@
 /** The blows of a fight and what a spell does as it happens, each drawn in thread over what it falls on. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import type { MagicBoard } from '../../magic';
+import { Bits, burst, wool } from '../../magic/bits';
+import { clockOf, isLast } from '../../magic/clock';
+import { flares, gives, jolts, weigh } from '../../magic/felt';
+import type { Hit } from '../../magic/strikes';
 import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
+import { useComings } from './comings';
+import { coloursOf, unravel } from './threads';
 
-export type Hit = [from: string, to: string, amount: number];
+export type { Hit };
 type Shown = Mark | 'scissors' | 'pull' | 'grow' | 'gone';
 interface Drawn {
   key: number;
@@ -16,12 +24,14 @@ interface Drawn {
   dx: number;
   dy: number;
   n: number | null;
+  /** How large it is drawn. */
+  size: number;
+  /** ms until it has landed, and how long it has flown. */
   late: number;
+  flew: number;
 }
 
-const TIME = 760; // ms a blow takes; it falls halfway
-const FELT = 0.46;
-const LASTS = 1150;
+const LASTS = 700; // ms a mark stays once it has landed
 /** Marks that travel from the one who strikes. */
 const FLIES: readonly Shown[] = ['arrow', 'bolt', 'fire', 'wave', 'stone', 'web', 'drain', 'ring', 'frost', 'sting'];
 
@@ -60,13 +70,18 @@ const MARKS: Record<Shown, JSX.Element> = {
 const SPELLS: Record<string, Shown> = { burn: 'fire', kill: 'drain', counter: 'scissors', back: 'pull', grow: 'grow' };
 
 export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: number } }[] }) {
-  const { table, el, card } = usePlay<MagicBoard>();
-  const { beat, step } = table, own = useRef<HTMLDivElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
+  const { table, el, card, board } = usePlay<MagicBoard>();
+  const { beat, beatMs, step } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
   const before = useRef<{ stack: MagicBoard['stack']; places: Map<string, { x: number; y: number }> } | null>(null);
+  const bits = useRef<Bits | null>(null), there = useRef(0); // when the last spell is where it goes
+  useEffect(() => {
+    bits.current = sheet.current && new Bits(sheet.current);
+  }, []);
+  useComings(own, bits);
 
-  const middle = (id: string) => {
+  const box = (id: string) => {
     const home = own.current?.parentElement?.getBoundingClientRect(), r = el(`thing:${id}`)?.getBoundingClientRect();
-    return home && r?.width ? { x: r.left + r.width / 2 - home.left, y: r.top + r.height * 0.42 - home.top } : null;
+    return home && r?.width ? { x: r.left + r.width / 2 - home.left, y: r.top + r.height * 0.42 - home.top, w: r.width, h: r.height } : null;
   };
   const draw = (some: Omit<Drawn, 'key'>[]) => {
     if (!some.length) return;
@@ -77,21 +92,41 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
 
   useLayoutEffect(() => {
     if (beat?.kind !== 'blow') return;
-    const hits = (beat.blows as Hit[] | undefined) ?? [], still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, out: Omit<Drawn, 'key'>[] = [], moved = new Set<string>();
+    const hits = beat.blows as Hit[], clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), dying = new Set(board.combat?.result?.dies ?? []), out: Omit<Drawn, 'key'>[] = [];
+    const wide = own.current?.clientWidth || 1, table = own.current?.parentElement;
+    say('swing', { after: Math.max(0, wind - 20) / 1000 });
     for (const [from, to, n] of hits) {
-      const a = middle(from), b = middle(to), { way, mark } = strikeOf(card(from));
+      const a = box(from), b = box(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), weight = weigh(n, dies || (!whom && n >= 4));
       if (!b) continue;
-      if (a && !moved.has(from) && !still) {
+      const pan = (b.x / wide) * 1.2 - 0.6, dx = a ? b.x - a.x : 0, dy = a ? b.y - a.y : 1, far = Math.hypot(dx, dy) || 1, struck = el(`thing:${to}`);
+      if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan, gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
+      else if (whom || !last) say(!whom || dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(2, n * 0.4 - 1.5) });
+      if (dies) say('tear', { after: (felt + 30) / 1000, pan });
+      if (last && !whom) say('slam', { after: lands / 1000, pan, gain: 2 }); // the last blow is one
+      out.push({ mark, x: b.x, y: b.y, dx: -dx, dy: -dy, n: whom ? n : null /* a life says itself what it loses */, size: last && !whom ? 1.9 : Math.min(1.5, 0.78 + n * 0.09), late: lands, flew: lands - wind });
+      if (still()) continue;
+      const body = el(`thing:${from}`), grow = Number(body?.style.getPropertyValue('--k')) || 1;
+      if (a && body && !moved.has(from)) {
         moved.add(from);
-        const body = el(`thing:${from}`)?.querySelector<HTMLElement>('.ty-lift'), grow = Number(el(`thing:${from}`)?.style.getPropertyValue('--k')) || 1;
-        body?.animate(motion(way, (b.x - a.x) / grow, (b.y - a.y) / grow), { duration: TIME, easing: 'ease-in-out' });
-        const own = el(`thing:${from}`);
-        own?.setAttribute('data-strikes', '');
-        setTimeout(() => own?.removeAttribute('data-strikes'), TIME);
+        // Whoever is struck by the one it strikes only leans into it: they meet where it stands.
+        const met = hits.some(([other, back], i) => other === to && back === from && i < hits.findIndex(([f]) => f === from)), near = met ? 0.16 : Math.max(0.25, 1 - (a.h * 0.3 + (whom ? b.h * 0.26 : b.w * 0.2)) / far);
+        const goes = motion(way, dx * near, dy * near, clock), time = { duration: over, composite: 'add' as const };
+        body.querySelector<HTMLElement>('.ty-lift')?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/([-\d.]+)px/g, (_, px: string) => `${Number(px) / grow}px`) })), time);
+        table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/ rotate.*/, '') })), time);
+        body.setAttribute('data-strikes', '');
+        setTimeout(() => body.removeAttribute('data-strikes'), over);
       }
-      out.push({ mark, x: b.x, y: b.y, dx: a ? a.x - b.x : 0, dy: a ? a.y - b.y : 0, n: card(to) ? n : null /* a life says itself what it loses */, late: TIME * FELT });
-      if (!still) el(`thing:${to}`)?.querySelector<HTMLElement>('.ty-lift, .ty-pole')?.animate([{ transform: 'none' }, { transform: 'translate(5px, 4px) rotate(2deg)' }, { transform: 'translate(-5px, 0) rotate(-2deg)' }, { transform: 'none' }], { duration: 260, delay: TIME * FELT });
+      const gave = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), k = whom ? Number(struck?.style.getPropertyValue('--k')) || 1 : 1;
+      flares(gave, lands, felt, 1.5 + Math.min(1, n * 0.12));
+      gives(gave, dx, dy, n * (whom ? 1 : 1.3), { after: felt, grow: k });
+      const cloth = whom ? coloursOf(struck?.querySelector<HTMLCanvasElement>('.ty-on')) : to === board.you.id ? ['#e8655f', '#f3e8cc', '#dcb25c'] : ['#5a4668', '#dcb25c', '#f3e8cc'];
+      bits.current?.add(burst(wool, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: last && !whom ? 64 : Math.min(34, 4 + n * (whom ? 2.6 : 3.4) + (dies ? 10 : 0)), speed: last && !whom ? 1150 : 280 + Math.min(620, n * 80), colours: cloth, after: felt - 15, size: (whom ? 0.8 : 1) + Math.min(0.5, n * 0.06) }));
     }
+    if (still() || !table) return draw(out);
+    const [first] = hits, a = box(first[0]), b = box(first[1]), most = last ? 14 : Math.max(...hits.map(([, to, n]) => (card(to) ? n * 0.55 + (dying.has(to) ? 2 : 0) : n)));
+    if (a && b && most >= 1.5) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), b.x - a.x, b.y - a.y, most, felt);
+    const mine = hits.filter(([, to]) => to === board.you.id).reduce((sum, [, , n]) => sum + n, 0);
+    if (mine) table.querySelector('.ty-ache')?.animate([{ opacity: 0 }, { opacity: Math.min(0.95, 0.35 + mine * 0.08), offset: 0.12 }, { opacity: 0 }], { duration: 620, delay: lands, easing: 'ease-out' });
     draw(out);
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,21 +136,55 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
   useLayoutEffect(() => {
     const was = before.current, top = was?.stack[0];
     if (step?.kind === 'resolve' && was && top) {
-      const { does } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null;
-      if (mark) draw(top.targets.flatMap((t) => { const at = middle(t) ?? was.places.get(t); return at ? [{ mark, ...at, dx: 0, dy: 0, n: null, late: 0 }] : []; }));
+      const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null, much = Number(n) || 2, wide = own.current?.clientWidth || 1;
+      const falls = mark ? top.targets.flatMap((t) => { const at = box(t) ?? was.places.get(t); return at ? [{ t, x: at.x, y: at.y }] : []; }) : [];
+      if (falls.length) say(does === 'burn' ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : 'snip', { pan: (falls[0].x / wide) * 1.2 - 0.6, after: does === 'burn' && was.places.has(top.id) ? 0.1 : 0, gain: does === 'burn' ? Math.min(3, much * 0.6 - 1.5) : 0 });
+      const from = does === 'burn' ? was.places.get(top.id) ?? (top.kind === 'spell' ? undefined : was.places.get(top.card ?? '')) : undefined, flew = from ? 130 : 0; // a card that nobody saw lie there was let go of where it falls
+      if (falls.length) there.current = performance.now() + flew + 60;
+      draw(falls.map(({ x, y }) => ({ mark: mark!, x, y, dx: from ? from.x - x : 0, dy: from ? from.y - y : 0, n: null, size: does === 'burn' ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: flew, flew })));
+      if (!still()) for (const { t, x, y } of falls) {
+        const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole');
+        if (does === 'grow') {
+          body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out', composite: 'add' });
+          bits.current?.add(burst(wool, { x, y: y + 40, dx: 0, dy: -1, n: 12, speed: 360, colours: ['#a3c277', '#dcb25c', '#e4ecc0'], falls: 200, wide: 0.5 }));
+        } else if (does === 'burn') {
+          gives(body, 0.2, 1, much, { after: flew + 40, grow: Number(struck?.style.getPropertyValue('--k')) || 1 });
+          bits.current?.add(burst(wool, { x, y, n: 6 + much * 3, speed: 300 + much * 50, colours: ['#e8655f', '#f0c35c', '#f3e8cc'], after: flew + 30 }));
+          const table = own.current?.parentElement;
+          if (table && much >= 3) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0.2, 1, much, flew + 40);
+        } else bits.current?.add(burst(wool, { x, y, n: 10, speed: 300, colours: ['#f3e8cc', '#dcb25c', '#b0232f'], after: 60 }));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step?.n]);
   useEffect(() => {
     const ids = [...stands.map((s) => s.id), ...(step?.board.stack ?? []).map((i) => i.id)];
-    before.current = { stack: step?.board.stack ?? [], places: new Map(ids.flatMap((id) => { const at = middle(id); return at ? [[id, at] as const] : []; })) };
+    before.current = { stack: step?.board.stack ?? [], places: new Map(ids.flatMap((id) => { const at = box(id); return at ? [[id, at] as const] : []; })) };
   });
+
+  // Whoever has died comes off the cloth, thread by thread, where the frame has laid a copy of it.
+  useEffect(() => {
+    const home = own.current?.getBoundingClientRect();
+    if (!home) return;
+    let nth = 0;
+    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig[data-gone=dies]:not([data-unravels])')) {
+      gone.dataset.unravels = '';
+      const on = gone.querySelector<HTMLCanvasElement>('.ty-on'), r = on?.getBoundingClientRect();
+      if (!on?.width || !r?.width) continue;
+      const after = Math.max(0, there.current - performance.now()) + nth++ * 90, k = r.width / on.offsetWidth || 1;
+      gone.dataset.unravels = 'on';
+      say('unravel', { after: after / 1000, pan: ((r.left + r.width / 2) / window.innerWidth) * 1.2 - 0.6 });
+      bits.current?.add(unravel(on, { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height, torn: 'doom' in gone.dataset ? 0.42 : 1, after, k }));
+    }
+  }, [board]);
 
   return (
     <div ref={own} className="ty-blows" aria-hidden>
+      <canvas ref={sheet} className="ty-bits" />
       {drawn.map((d) => (
-        <span key={d.key} className="ty-blow" data-mark={d.mark} data-flies={FLIES.includes(d.mark) && (d.dx || d.dy) ? '' : undefined}
-          style={{ left: d.x, top: d.y, '--dx': `${d.dx}px`, '--dy': `${d.dy}px`, '--late': `${d.late}ms`, '--turn': `${Math.atan2(-d.dy, -d.dx)}rad` } as CSSProperties}>
+        <span key={d.key} className="ty-blow" data-mark={d.mark} data-flies={FLIES.includes(d.mark) && d.flew && (d.dx || d.dy) ? '' : undefined}
+          style={{ left: d.x, top: d.y, '--dx': `${d.dx}px`, '--dy': `${d.dy}px`, '--late': `${d.late}ms`, '--flew': `${d.flew}ms`, '--size': d.size, '--turn': `${Math.atan2(-d.dy, -d.dx)}rad` } as CSSProperties}>
+          <i className="ty-flash" />
           <svg viewBox="-100 -100 200 200">{MARKS[d.mark]}</svg>
           {d.n !== null && <b>{d.n}</b>}
         </span>

@@ -1,19 +1,40 @@
-/** Lets the match be heard: it watches what is shown and draws nothing. */
+/** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
+import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
-import { listen, play } from './sound';
+import type { Lands } from './kit/motion';
+import { landsAt } from './kit/strike';
+import { endsIn } from './module';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
+/** The hand is dealt this long after the match begins. */
+const DEALT = 0.45;
 
-export function Sounds() {
+const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
+
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already. */
+export function Sounds({ covered = false, opens = false }: { covered?: boolean; opens?: boolean }) {
   const { table, board, game } = usePlay();
-  const { step, coming, beat, lookingBack, over } = table;
+  const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
+  const begun = useRef(step?.n !== 0 && !opens); // gone on with, and not begun
   useEffect(listen, []);
+
+  useEffect(() => {
+    if (!lookingBack) enter(game.id, over ? { page: 'end', board, won: over.won } : { page: 'match', board });
+  }, [game.id, board, over, lookingBack]);
+  useEffect(() => () => leave(game.id), [game.id]);
+
+  useEffect(() => {
+    if (covered || begun.current) return;
+    begun.current = true;
+    say('begin');
+    say('deal', { after: DEALT });
+  }, [covered]);
 
   useEffect(() => {
     const acting = coming ?? step;
@@ -23,17 +44,74 @@ export function Sounds() {
     // Only what follows from what was on the screen: not looking back, nor several steps at once, nor a move taken back.
     if (!prev || lookingBack || prev.lookingBack || acting.undoes !== null || acting.n < prev.n || acting.n > prev.n + 1) return;
     const theirs = acting.by === 'foe';
-    const first = acting.n > prev.n ? heardFirst(acting, prev.board) : null;
-    if (first) play(first, { theirs });
+    const hear = (moment: Omit<Moment, 'step' | 'theirs'>) => {
+      let own: Cue[] | null | undefined;
+      try {
+        own = soundsOf(game.id)?.hears?.({ ...moment, step: acting, theirs });
+      } catch { /* a board it did not expect: as the frame reads it */ }
+      for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs);
+    };
+    const first = acting.n > prev.n ? heardFirst(acting, prev.board) : [];
+    if (acting.n > prev.n) hear({ is: 'move', beat: null, before: prev.board, after: acting.board, usual: first });
     if (board === prev.board && beat === prev.beat) return;
-    const begun = acting.n === prev.n && prev.beat !== null;
-    for (const { sound, after } of heardIn(prev.board, board, acting, beat, begun, game.dies)) play(sound, { theirs, after: first ? after + THEN : after });
+    const lands = landsAt(game, beat ?? acting, beat ? beatMs : undefined);
+    const usual = heardIn(prev.board, board, acting, beat, acting.n === prev.n && prev.beat !== null, game.dies, steps[0]?.board, lands === null ? null : lands / 1000);
+    hear({ is: 'beat', beat, before: prev.board, after: board, usual: first.length ? usual.map((cue) => ({ ...cue, after: (cue.after ?? 0) + THEN })) : usual });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, coming, board, beat, lookingBack, game]);
 
   useEffect(() => {
     if (!over || ended.current) return;
     ended.current = true;
-    if (over.won !== null) play(over.won ? 'win' : 'loss', { after: 0.5 });
+    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: endsIn(game, steps) / 1000 }); // what falls with the last blow is heard first
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
+
+  useHandHeard();
+  useLandingHeard(game.id, (coming ?? step)?.by === 'foe');
   return null;
+}
+
+/** A thing touches the table: the heavier, the louder, and from where it stands. What its game says itself in that moment is not said twice. */
+function useLandingHeard(game: string, theirs: boolean): void {
+  const by = useRef(theirs);
+  by.current = theirs;
+  useEffect(() => {
+    let before = 0;
+    const begins = () => void (before = saidSoFar());
+    const lands = ({ detail: { id, heavy, x } }: CustomEvent<Lands>) => {
+      const waited = touched(id), own = soundsOf(game)?.voices;
+      if (waited || saidSoFar() !== before || (own?.play && !own.down)) return; // paper on wood is not what its cards are made of
+      say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
+    };
+    document.body.addEventListener('t-lands', begins, true);
+    document.body.addEventListener('t-lands', lands);
+    return () => {
+      document.body.removeEventListener('t-lands', begins, true);
+      document.body.removeEventListener('t-lands', lands);
+    };
+  }, [game]);
+}
+
+/** What the person's hand does: a card comes under the pointer, is taken up, held over a place that takes it, let go there or put back. */
+function useHandHeard(): void {
+  const { raised, hold, sent, aim, marked, notes, table, pointer } = usePlay();
+  const source = hold?.source ?? null;
+  const now = { raised, source, sent, aim, note: notes?.n ?? 0, n: table.step?.n };
+  const was = useRef(now);
+  const letGo = useRef<number>(); // on the board with this number
+  useEffect(() => {
+    const prev = was.current;
+    was.current = prev.n === now.n ? now : { ...now, source: null }; // a new board puts down what was held
+    if (prev.n !== now.n) return;
+    if (sent && !prev.sent) {
+      letGo.current = now.n;
+      return source ? say('drop') : undefined;
+    }
+    if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
+    if (source && source !== prev.source) return say('lift');
+    if (!source && prev.source && letGo.current !== now.n) return say('back');
+    if (aim !== null && aim !== prev.aim && !marked && !sent) return say('aim');
+    if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');
+  });
 }

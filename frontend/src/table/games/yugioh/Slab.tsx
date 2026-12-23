@@ -1,8 +1,10 @@
 /** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
-import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
-import { Painting, Stat, usePlay } from '../../kit';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { Stat, usePlay } from '../../kit';
 import { openTo } from '../../kit/acting';
+import { pic } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
+import { ready } from './paintings';
 import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
 import type { Card, DuelBoard } from './types';
 
@@ -28,6 +30,9 @@ export function Stone({ of, children, className = '', still = false }: { of: Sol
     </>
   );
 }
+
+/** Where something on the page is heard. */
+export const panOf = (court: Court, x: number): number => Math.max(-0.6, Math.min(0.6, ((x / court.W) * 2 - 1) * 0.7));
 
 export const useSolid = (block: Block): Solid => solid(useCourt(), block);
 
@@ -83,7 +88,14 @@ export function Passed({ card }: { card: Card }) {
 /** What is on the top of a card's block. */
 export function Top({ card, width, faded }: { card: Card | undefined; width: number; faded?: boolean }) {
   if (!card || card.hidden) return <Spiral />;
-  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Painting art={card.art} width={width}><Spiral /></Painting></span>;
+  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Art art={card.art} width={width} /></span>;
+}
+
+/** Its painting; one that is there already is drawn at once, and not after a blank moment each time the card is drawn anew. */
+function Art({ art, width }: { art: string | null | undefined; width: number }) {
+  const [broken, setBroken] = useState(false), src = art && pic(art, width);
+  if (!src || broken) return <span className="t-painting t-blank"><Spiral /></span>;
+  return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
 }
 
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */
@@ -91,6 +103,7 @@ export function useBreaks(id: string): 'sure' | 'open' | null {
   const { preview, aimed, sent, board } = usePlay<DuelBoard>();
   const moment = board.moment;
   if (preview) {
+    if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
     const kind = preview.fate(id)?.kind;
     return kind === 'dies' ? (preview.sure ? 'sure' : 'open') : kind === 'perhaps' ? 'open' : null;
   }

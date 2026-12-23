@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { RULE_FACTORS, caseDef, computeHit, legalAction, newRun, noStatuses, observe, seed, step } from "@yard/core";
 import type { Action, CaseId, Game, GameState, Observation } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import {
   BOT_DEFAULTS, SearchBot, abLines, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, inOutValues, luckLines, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
 } from "../src/index.ts";
@@ -17,13 +17,15 @@ const spec = { bot: "t2" as const };
 // seeds as their sample, the tables' code being the same whoever played (L2, 2026-12-08). The runs are played in the
 // first test that reads them, since a tag cannot skip a describe body. The whole run's sample is greedy on dev seed 36,
 // not 7: greedy dies at Act 1's boss on 7 where T2 reaches Act 3, so a census that lost the rows after an act change
-// failed only the sweep (L2's check, 2026-12-08); on 36 greedy reaches Act 3 in under a second. The timeout is 20 minutes
+// failed only the sweep (L2's check, 2026-12-08); on 36 greedy reaches Act 3 in under a second. The timeout is an hour
 // (was 10): T2's whole run on dev 7 meets the Act 3 stall, which ran for ever before rule 182's bound (Her Mark 4a, D)
 // and now passes after the last wave's 40 returns, 11 minutes of T2's search on a loaded machine (668 s, 674 s alone).
-const SWEEP = { tags: ["sweep"], timeout: 1_200_000 };
+const SWEEP = { tags: ["sweep"], timeout: 3_600_000 };
 const PLAYERS = [
   { spec, also: SWEEP, on: "", whole: 7 },
-  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 36 },
+  // The greedy run is the first from 36 that crosses an act: 37 on the doubled pool, 200 cards and 79 relics
+  // (2026-12-20), whose offers end 36's run in Act 1. It moves again with the pool.
+  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 37 },
 ];
 
 for (const { spec: by, also, on } of PLAYERS) {

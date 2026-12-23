@@ -2,6 +2,7 @@
  *  spread wide, into the wall's own picture, and only when something is lit or goes dark: laid over it by the page it would be
  *  blended anew for every flicker of the fire. */
 import { useEffect, useRef } from 'react';
+import { still } from '../../kit/motion';
 import { bake, baked, useBaked, type Job } from './bake';
 import { beds, type Box, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -78,12 +79,21 @@ function light(all: Ray[], l: Layout, leans: number): HTMLCanvasElement | null {
 }
 
 export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
-  const own = useRef<HTMLCanvasElement>(null), k = useScale();
+  const own = useRef<HTMLCanvasElement>(null), old = useRef<HTMLCanvasElement>(null), k = useScale();
   const stone = useBaked(room(l))?.on;
   const all = rays(l, board, k), leans = board.active === 'you' ? 1 : -1, lit = JSON.stringify([all, leans]);
   useEffect(() => {
     const sheet = own.current;
     if (!sheet || !stone) return;
+    // The light it had goes slowly, and lies over the new one until then.
+    const was = old.current;
+    if (was?.animate && !still() && sheet.dataset.lit && sheet.width === stone.width) {
+      was.width = sheet.width;
+      was.height = sheet.height;
+      was.getContext('2d')?.drawImage(sheet, 0, 0);
+      const fades = was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: 'ease-in-out', fill: 'forwards' });
+      fades.onfinish = () => { was.width = 0; };
+    }
     sheet.width = stone.width;
     sheet.height = stone.height;
     const x = sheet.getContext('2d');
@@ -100,6 +110,7 @@ export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
       x.globalAlpha = DEPTH;
       x.imageSmoothingQuality = 'high';
       x.drawImage(falls, 0, 0, sheet.width, sheet.height);
+      sheet.dataset.lit = '';
     };
     draw();
     let waiting = 0;
@@ -113,5 +124,10 @@ export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit, l, stone]);
-  return <canvas ref={own} className="hs-wall" aria-hidden />;
+  return (
+    <>
+      <canvas ref={own} className="hs-wall" aria-hidden />
+      <canvas ref={old} width={0} height={0} className="hs-wall" aria-hidden />
+    </>
+  );
 }

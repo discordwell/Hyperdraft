@@ -1,31 +1,49 @@
-// The look (T7 r1, the look unit, 2026-12-14): the skin's inks, the glyphs, the finals and the stand-ins, held to the
-// style packet (docs/yard/only-skating/style/packet-hot-rose.md) and to what the stage asks of them.
+// The look in the played client (T7 r1, the look unit, 2026-12-14; brought to the kept look `vigil` by T7 r5's look unit,
+// 2026-12-20): the skin's inks, the glyphs, the finals, the stage and the stand-ins, held to the style packet
+// (docs/yard/only-skating/style/packet-vigil.md) and to what the stage asks of them.
 //
-// - Every glyph name of the contract and every party's face is drawn, with a title.
-// - Every final the art run keeps is named and drawn by the shell's own call for its name (art/names.ts `callOf`).
-// - Every foe of the pack draws its idle, attack and hit (a boss its contact and defeat too) as a final or a stand-in
-//   of its own, each pose its own drawing, and no two parties' stand-ins are one drawing.
-// - No ink of the skin is red, orange or near black (L58; the packet: "nothing is orange, red, gold, brown or warm";
-//   the art check's own bands, tools/art/check/measure.py), and the metal dead are a cool silver, never bone (LN314).
-// - A fight on Act 1 or 2 stands on the dark ground (LN314), at the plate's own size so a resize never stretches it,
-//   and the skin's words read against what they stand on (`screen.contrast-floor`).
+// - The stage's renderer is the look's Theatre (LN369, LN527); no picture of the retired style is named.
+// - Every glyph name of the contract and every party's face is drawn, with a title; each kind of trick is the look's one
+//   symbol in its one ink, a skate spot's shape the symbol of the kind it helps, each god's mark the look's (LN617, LN624).
+// - Every final the art run keeps is drawn by the shell's own call for its name; every foe of the pack draws its idle,
+//   attack and hit as a final or a stand-in; Scuff is drawn by her finals whatever gods her key carries.
+// - The 2D stage draws a final for every card she can play.
+// - No ink is red, the war's rose and the gods' violet keep their roles, and the words read against what they stand on.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "../../../../harness/targets.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_NAMES, HERO_ART, LIFTS, PLATE_PX, VEILED, art, darkKey, look, stage } from "../art.tsx";
-import { BAIL_POSE, LAND_POSE } from "../beats.tsx";
+import { SHAPE_KIND } from "../../mechanics/types.ts";
+import { FINAL_NAMES, HERO_ART, KIND_POSE, LIFTS, STYLE, art, canvasOf, finalIdOf, look, poseOfCard, stage } from "../art.tsx";
+import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
+import { Cover } from "../cover.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { ART, GLYPHS, PARTY_FACES, SEVEN_TWENTY, cardSlug } from "../shape.tsx";
-import { PALETTE, skins, zine } from "../skin.tsx";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
+import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
+import { Theatre } from "../skin/theatre.tsx";
+import { godMark, icons } from "../skin/ui.ts";
+import { SPANS } from "../spans.ts";
 import { FIGURE_IDS, partyOfFoe, standIn } from "../standins.tsx";
 
-const FINALS_DIR = join(import.meta.dirname, "../../../../../art-runs/yard-only-skating/final/hot-rose");
+const FINALS_DIR = join(import.meta.dirname, `../../../../../art-runs/yard-only-skating/final/${STYLE}`);
 const ENEMIES = game.content.enemies as Readonly<Record<string, { readonly role: string }>>;
+const CARDS = game.content.cards as Readonly<Record<string, { readonly type: string }>>;
 
 // ---- colour, by the art check's own method (measure.py): sRGB to CIELAB D65, the hue band by HSV hue ------------------
 
@@ -36,7 +54,7 @@ const rgbOf = (hex: string): readonly [number, number, number] => {
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 };
 
-function lab(hex: string): { readonly L: number; readonly a: number; readonly b: number; readonly C: number } {
+function lab(hex: string): { readonly L: number; readonly C: number } {
   const lin = rgbOf(hex).map((c) => {
     const x = c / 255;
     return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
@@ -44,10 +62,9 @@ function lab(hex: string): { readonly L: number; readonly a: number; readonly b:
   const [r, g, b] = lin as [number, number, number];
   const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883];
   const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116));
-  const L = 116 * f[1]! - 16;
   const A = 500 * (f[0]! - f[1]!);
   const B = 200 * (f[1]! - f[2]!);
-  return { L, a: A, b: B, C: Math.hypot(A, B) };
+  return { L: 116 * f[1]! - 16, C: Math.hypot(A, B) };
 }
 
 function hsvHue(hex: string): number {
@@ -75,28 +92,25 @@ function contrast(fg: string, bg: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Every ink the skin installs: its tokens, its game tokens and the palette. */
+/** Every ink the skin installs on the page: its tokens, its game tokens and the palette. */
 function skinInks(): readonly { readonly name: string; readonly ink: string }[] {
   const out: { name: string; ink: string }[] = Object.entries(PALETTE).map(([name, ink]) => ({ name: `PALETTE.${name}`, ink }));
-  for (const [k, v] of Object.entries(skinVars(zine))) if (/^#[0-9a-f]{6}$/i.test(v)) out.push({ name: k, ink: v });
+  for (const [k, v] of Object.entries(skinVars(vigil))) if (/^#[0-9a-f]{6}$/i.test(v)) out.push({ name: k, ink: v });
   return out;
 }
 
 /** The width and height a WebP file's header gives (VP8, VP8L or VP8X). */
-function webpSize(path: string): { readonly w: number; readonly h: number } {
+function webpSize(path: string): readonly [number, number] {
   const b = readFileSync(path);
   const kind = b.toString("ascii", 12, 16);
-  if (kind === "VP8 ") return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  if (kind === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
   if (kind === "VP8L") {
     const bits = b.readUInt32LE(21);
-    return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
+    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
   }
-  if (kind === "VP8X") return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+  if (kind === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
   throw new Error(`${path}: not a WebP header`);
 }
-
-/** A figure final's canvas: its WebP header's size. */
-const webpCanvas = (path: string): { readonly w: number; readonly h: number } => webpSize(path);
 
 /** Whether every tag in an SVG body closes in order (a body that does not is drawn blank by the browser). */
 function balanced(svg: string): boolean {
@@ -110,6 +124,79 @@ function balanced(svg: string): boolean {
   return stack.length === 0;
 }
 
+describe("the title", () => {
+  const store = (storage: KeyValueStore | null) => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer, storage });
+  const title = (s: Store<Shape>): string => {
+    s.toTitle();
+    s.settleNow();
+    const fit = boxFor({ w: 1440, h: 900 });
+    if (!fit.ok) throw new Error("no box at 1440 by 900");
+    const page = createElement(Cover, { box: fit.box, model: s.getSnapshot().model, send: () => {} });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: s as unknown as Store<GameShape> }, page));
+  };
+
+  // Regression (2026-12-22): after a won run CONTINUE came first, and all it did was play the ending again.
+  it("puts a new run over CONTINUE once the saved run is won, and under it while the run goes on", () => {
+    const storage = memoryStore();
+    store(storage).newRun("regular", { seed: 1 });
+    const going = title(store(storage));
+    expect(going).toContain('data-control="continue"');
+    expect(going).not.toContain("data-run-over");
+    const at = storageKey(client.ns, KEY.save);
+    const env = JSON.parse(storage.data.get(at)!);
+    storage.data.set(at, JSON.stringify({ ...env, state: { ...env.state, screen: { screen: "over", result: "won" } }, won: true }));
+    const won = title(store(storage));
+    expect(won).toContain('data-control="continue"');
+    expect(won).toMatch(/\[data-run-over\] \[data-control="new-run"\] \{ order: -1; \}.*<div data-run-over/s);
+  });
+
+  // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
+  // a key the table has none under.
+  it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
+    const html = title(store(null));
+    const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
+    expect(keys).toHaveLength(2);
+    for (const key of keys) expect(art.picture(key), key).not.toBeNull();
+    const size = { w: 400, h: 400 };
+    expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+  });
+
+  // Regression (2026-12-23): the hand that came up with her was a gray box with a line through it until its picture came.
+  it("never shows the missing picture's box for a picture that is on its way", () => {
+    const size = { w: 400, h: 400 }, box = art.standIn("char/nobody/idle")(size).slice(-60);
+    for (const name of FINAL_NAMES) expect(art.standIn(name.replaceAll(".", "/"))(size).endsWith(box), name).toBe(false);
+  });
+});
+
+describe("the stage", () => {
+  it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", async () => {
+    const part = stage.renderer?.part;
+    await part?.want();
+    expect(part?.now().it).toMatchObject({ Theatre });
+    expect(STYLE).toBe("vigil");
+  });
+
+  it("names no picture of the retired style", () => {
+    for (const name of FINAL_NAMES) expect(existsSync(join(FINALS_DIR, `${name}.webp`)), name).toBe(true);
+    const urls = [...FINAL_NAMES.map((n) => callOf(n, HERO_ART)!).map((c) => (c.kind === "figure" ? art.figure(c.art, c.pose) : art.picture(c.key)))];
+    for (const url of urls) expect(url ?? "", url ?? "").not.toContain("hot-rose");
+  });
+
+  it("stands every fight on its place's plate, a vigil final, the Theatre's world chosen by the same key", () => {
+    for (const act of [1, 2, 3, 4]) {
+      const plate = ART.plate(act);
+      expect(plate).toBe(PLATE[placeOfFight(act, "")]);
+      expect(stage.backdrop(plate), `act ${act}`).toEqual({ picture: plate });
+      expect(loadsFinal(art.picture(plate)!, plate.replaceAll("/", ".")), plate).toBe(true);
+    }
+    for (const c of Object.keys(game.content.cases)) {
+      const act = (game.content.cases as Readonly<Record<string, { readonly act: number }>>)[c]!.act;
+      expect(look.backdrop(c, act), c).toBe(ART.plate(act, c));
+      expect(art.picture(ART.plate(act, c)), `${c}, on a page with no 3D`).not.toBeNull();
+    }
+  });
+});
+
 describe("the glyphs", () => {
   it("draws every name of the contract and every party's face, each with a title", () => {
     for (const name of [...GLYPHS, ...PARTY_FACES]) {
@@ -121,27 +208,49 @@ describe("the glyphs", () => {
     }
   });
 
-  it("draws the shell's own defaults and the trick kinds the line's chips wear", () => {
-    for (const name of ["unread", "left", "waits", "flip", "grind", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
+  it("draws the shell's own defaults, the four kinds and a card of none, and the look's name for Hands", () => {
+    for (const name of ["unread", "left", "waits", "spin", "flip", "grind", "hands", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
+    expect(glyphs["grab"]!.svg).toBe(glyphs["hands"]!.svg);
   });
 
   it("titles each party's face by the bible's name for it", () => {
     expect(glyphs["face-conscripts"]?.title).toBe("The Levy");
   });
 
-  it("gives every gift and the debt the gods' light, and nothing else on the run bar", () => {
-    for (const g of ["debt", "speed", "air", "grip", "nerve", "luck", "dues"]) expect(glyphs[g]!.svg, g).toContain(PALETTE.uv);
-    for (const g of ["health", "gold", "deck", "map", "energy", "relic", "guard", "hit"]) expect(glyphs[g]!.svg, g).not.toContain(PALETTE.uv);
+  // LN617: one symbol and one ink a kind, the look's own (packet sections 1 and 14), the same as the composed screens'.
+  it("draws each kind of trick as the look's symbol in its one ink", () => {
+    for (const k of KINDS) {
+      const svg = glyphs[k]!.svg;
+      expect(svg, k).toContain(`d="${icons[k]}"`);
+      expect(svg, k).toContain(`fill="${KIND_INK[k]}"`);
+    }
+    expect(new Set(KINDS.map((k) => KIND_INK[k])).size).toBe(4);
+  });
+
+  // Regression (T6 r5's referee, finding 5; LN638): the look's stand-in spots marked a Ramp with spin's arrow and a Floor
+  // with Hands, where the pack's ramp helps flip and its floor spin. A spot is drawn as the symbol of the kind it helps.
+  it("draws a skate spot's shape as the symbol of the kind the pack says it helps", () => {
+    for (const [shape, kind] of Object.entries(SHAPE_KIND)) expect(glyphs[shape]!.svg, shape).toBe(glyphs[kind]!.svg);
+    expect(glyphs["ramp"]!.svg).toBe(glyphs["flip"]!.svg);
+    expect(glyphs["floor"]!.svg).toBe(glyphs["spin"]!.svg);
+  });
+
+  // LN624: a blessing is its god's, each god's mark the look's own (its kind's symbol cut as their crack).
+  it("gives each god the look's mark, and the gods' violet to their marks, a debt and Dues alone", () => {
+    for (const k of KINDS) expect(glyphs[`god-${k}`]!.svg, k).toContain(godMark(k));
+    for (const g of ["debt", "god-spin", "god-grind", "god-hands", "god-flip", "dues"]) expect(glyphs[g]!.svg, g).toContain(PALETTE.violet);
+    for (const g of ["health", "gold", "deck", "map", "energy", "relic", "guard", "hit", "grip", "spin", "grind", "hands", "flip", "ride", "closing"]) expect(glyphs[g]!.svg, g).not.toContain(PALETTE.violet);
+  });
+
+  it("draws Scuff's health in her verdigris, never the war's rose", () => {
+    expect(glyphs["health"]!.svg).toContain(PALETTE.verdigris);
+    for (const [name, g] of Object.entries(glyphs)) expect(g.svg, name).not.toContain(PALETTE.rose);
   });
 });
 
 describe("the finals", () => {
-  it("names every final the art run keeps, each a file on disk", () => {
-    expect(FINAL_NAMES.length).toBeGreaterThan(0);
-    for (const name of FINAL_NAMES) expect(existsSync(join(FINALS_DIR, `${name}.webp`)), name).toBe(true);
-  });
-
   it("draws each final by the shell's call for its name, from its own file", () => {
+    expect(FINAL_NAMES.length).toBeGreaterThan(70);
     for (const name of FINAL_NAMES) {
       const call = callOf(name, HERO_ART)!;
       const url = call.kind === "figure" ? art.figure(call.art, call.pose) : art.picture(call.key);
@@ -150,19 +259,45 @@ describe("the finals", () => {
     }
   });
 
-  it("draws Scuff as hero and as player alike (LN331)", () => {
+  // Regression (T7 r5): the fight names Scuff `player~<gods>` (shape.tsx `heroArt`), which no final and no stand-in
+  // answered, so the 2D stage drew nothing for her once she held a blessing.
+  it("draws Scuff as hero, as player and with any gods on her key alike (LN331)", () => {
     expect(art.hero).toBe("player");
-    for (const pose of ["idle", "attack", "hit"]) expect(art.figure("hero", pose)).toBe(art.figure(ART.hero, pose));
+    for (const pose of ["idle", "attack", "hit", "pop", "spin"]) {
+      const her = art.figure(ART.hero, pose);
+      expect(her, pose).not.toBeNull();
+      expect(art.figure("hero", pose), pose).toBe(her);
+      expect(art.figure(heroArt(["spin", "hands"]), pose), pose).toBe(her);
+      expect(art.figure(heroArt([...KINDS]), pose), pose).toBe(her);
+    }
+    expect(stage.poses(heroArt(["grind"]))).toEqual(stage.poses(ART.hero));
   });
 
-  it("lends no final to another foe but the Unbending's to the Sentry", () => {
-    expect(look.figureArt("knight")).toBe("enemy/unbending");
-    for (const id of Object.keys(ENEMIES).filter((e) => e !== "knight")) expect(look.figureArt(id), id).toBe(`enemy/${id}`);
+  // Regression (T7 r5): the pack names Velvet `velvet` and its Bailiffs by their god, and the art run renders `villain`
+  // and one `bailiff`, so each drew a stand-in in the played fight.
+  it("draws the figures the pack names by ids of their own by the finals of the figure each is", () => {
+    expect(finalIdOf("enemy/velvet")).toBe("villain");
+    expect(loadsFinal(art.figure("enemy/velvet", "idle")!, "char.villain.idle")).toBe(true);
+    for (const id of ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip", "rails_bailiff"]) expect(loadsFinal(art.figure(ART.foe(id), "idle")!, "char.bailiff.idle"), id).toBe(true);
   });
 
-  it("puts a card's picture on its face only where the art run painted that card", () => {
-    const painted = Object.keys(game.content.cards).filter((c) => look.cardArt(c) !== null);
-    expect(painted.sort()).toEqual(["carve", "kickflip", "ollie"]);
+  it("lends no final to another figure: every foe is drawn by its own key", () => {
+    for (const id of Object.keys(ENEMIES)) expect(look.figureArt(id), id).toBe(ART.foe(id));
+  });
+
+  it("puts a card's picture on its face only where the art run rendered that card", () => {
+    const rendered = Object.keys(CARDS).filter((c) => look.cardArt(c) !== null);
+    expect(rendered.sort()).toEqual(FINAL_NAMES.filter((n) => n.startsWith("card.")).map((n) => n.slice(5)).sort());
+  });
+
+  // A final rendered again since spans.ts was written: run games/only-skating/art/spans/measure.mjs.
+  it("knows each final figure's canvas as its file's header gives it", () => {
+    const ids = [...new Set(FINAL_NAMES.filter((n) => n.startsWith("char.")).map((n) => n.split(".")[1]!))];
+    for (const id of ids) {
+      const file = join(FINALS_DIR, `char.${id}.idle.webp`);
+      if (!existsSync(file)) continue;
+      expect(canvasOf(id), id).toEqual(webpSize(file));
+    }
   });
 });
 
@@ -173,7 +308,6 @@ describe("the figures", () => {
       const poses = stage.poses(key);
       expect(poses[0], id).toBe("idle");
       for (const p of ["idle", "attack", "hit"]) expect(poses, id).toContain(p);
-      if (ENEMIES[id]!.role === "boss") for (const p of ["contact", "defeat"]) expect(poses, id).toContain(p);
       for (const p of poses) expect(art.figure(key, p), `${id} ${p}`).not.toBeNull();
     }
   });
@@ -196,115 +330,102 @@ describe("the figures", () => {
     }
   });
 
-  it("draws the metal dead in a cool silver, never bone (LN314 finding 4)", () => {
-    const silver = lab(PALETTE.silver);
-    expect(silver.b).toBeLessThan(0);
-    expect(silver.C).toBeLessThan(12);
-    for (const id of ["crater_attendant", "deep_attendant", "lord"]) expect(standIn(`enemy/${id}`, "idle"), id).toContain(PALETTE.silver);
+  // Packet section 1: a dark shape against the war light, a thin rose rim along its back edge, and nobody wears rose.
+  it("draws every stand-in figure dark, rimmed in the war's rose along its back", () => {
+    for (const id of FIGURE_IDS) {
+      const svg = standIn(`enemy/${id}`, "idle")!;
+      expect(svg, id).toContain(`.rim *{fill:${FIGURE_INKS.rose};stroke:${FIGURE_INKS.rose}}`);
+      expect(lab(FIGURE_INKS.key).L, "the line").toBeLessThan(10);
+    }
+    // Scuff's parka is verdigris and Wheels's shawl sulphur: no stand-in's cloth is the light's ink.
+    expect(standIn("hero", "idle")).toContain(FIGURE_INKS.verdigris);
   });
 
-  it("plans a pose made in code for every card she can play, the 720 and her pop (style/poses.json; LN331)", () => {
-    const plan = JSON.parse(readFileSync(join(import.meta.dirname, "../../style/poses.json"), "utf8")) as { readonly painted: readonly string[]; readonly code: readonly string[] };
-    const played = Object.entries(game.content.cards as Readonly<Record<string, { readonly type: string }>>)
-      .filter(([, c]) => c.type !== "junk")
-      .map(([id]) => cardSlug(id));
-    // The beats' own poses too (the integrator, 2026-12-14: `land` and `bail` were named on her and planned nowhere, LN329).
-    for (const pose of [...played, SEVEN_TWENTY, "pop", LAND_POSE, BAIL_POSE]) expect(plan.code, pose).toContain(pose);
-    for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
+  // LN520, LN524: what the metal dead hold is a weapon of its kind, never a household thing.
+  it("arms the Attendants' stand-in with a staff whose blade is lit cold white, never a broom", () => {
+    for (const id of ["attendant"]) for (const pose of ["idle", "attack", "hit"]) expect(standIn(`enemy/${id}`, pose), `${id} ${pose}`).toContain(FIGURE_INKS.ice);
   });
 
-  it("raises Scuff's air off the ground, drawn by her painted pop", () => {
-    expect(stage.poses(ART.hero)).toEqual(["idle", "attack", "hit", "pop", SEVEN_TWENTY]);
-    for (const pose of ["pop", SEVEN_TWENTY]) expect(LIFTS[ART.hero]?.[pose], pose).toBeGreaterThan(0);
-    expect(art.figure(ART.hero, "pop")).toBe(art.figure(ART.hero, "attack"));
-  });
-
-  it("draws a 720 as her pop with its four spin lines, at the scale her idle sets", () => {
-    const url = art.figure(ART.hero, SEVEN_TWENTY)!;
-    expect(url.startsWith("data:image/svg+xml")).toBe(true);
-    const svg = decodeURIComponent(url.slice(url.indexOf(",") + 1));
-    const canvas = webpCanvas(join(FINALS_DIR, "char.player.attack.webp"));
-    // drawn at half its view box: the stage rasterizes a drawing at twice its size, so a unit is a pixel of her file
-    const box = /width="([0-9.]+)" height="([0-9.]+)" viewBox="(-?[0-9.]+) 0 ([0-9.]+) ([0-9.]+)"/.exec(svg)!;
-    expect(Number(box[2])).toBe(canvas.h / 2);
-    expect(Number(box[1])).toBe(Number(box[4]) / 2);
-    expect(Number(box[5])).toBe(canvas.h);
-    expect(svg).toMatch(new RegExp(`<image href="data:image/webp;base64,[A-Za-z0-9+/=]{1000,}" width="${canvas.w}" height="${canvas.h}"/>`));
-    // four half turns, two near and two far, each a paper line in a key edge, clear of her wheels
-    const arcs = [...svg.matchAll(new RegExp(`<path d="M(-?[0-9]+) ([0-9]+)A([0-9]+) ([0-9]+) 0 0 [01] [0-9]+ [0-9]+" fill="none" stroke="${PALETTE.paper}"`, "g"))];
-    expect(arcs.length).toBe(4);
-    for (const a of arcs) expect(Number(a[2]) + Number(a[4])).toBeLessThan(canvas.h * 0.85);
+  // Regression (T7 r5): the stage stands each pose on its own alpha's foot, and the look renders her air on one feet
+  // line in one window, so her pop, spin and grab stood on the floor until each was lifted by how far it is off it.
+  it("lifts Scuff's air poses off the floor by how far the look drew them over her feet", () => {
+    const lifts = LIFTS[ART.hero]!;
+    for (const p of ["pop", "spin", "grab"]) expect(lifts[p], p).toBeGreaterThan(0.05);
+    expect(lifts[SEVEN_TWENTY]).toBe(lifts["spin"]);
+    expect(LIFTS["hero"]).toBe(lifts);
+    expect(lifts["idle"]).toBeUndefined();
+    expect(SPANS[HERO_ART]!.lifts).toEqual(Object.fromEntries(Object.entries(lifts)));
   });
 });
 
-describe("the ground", () => {
-  it("stands Act 1's and Act 2's fights and the home on the dark ground, and leaves the dome's noon bare", () => {
-    for (const act of [1, 2]) expect(stage.backdrop(ART.plate(act)), `act ${act}`).toEqual({ picture: darkKey(ART.plate(act)) });
-    expect(stage.backdrop(ART.home)).toEqual({ picture: darkKey(ART.home) });
-    expect(stage.backdrop(ART.plate(3))).toEqual({ picture: ART.plate(3) });
+describe("the pose plan", () => {
+  type Plan = { readonly painted: readonly string[]; readonly code: readonly string[] };
+  const plan = JSON.parse(readFileSync(join(import.meta.dirname, "../../style/poses.json"), "utf8")) as Plan;
+
+  it("plans a pose made in code for the 720, her pop and the beats' own poses (LN331)", () => {
+    for (const pose of [SEVEN_TWENTY, "pop", LAND_POSE, WIPE_OUT_POSE]) expect(plan.code, pose).toContain(pose);
+    for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
   });
 
-  it("serves the dark ground as a picture at the plate's own size, so the stage covers it and a resize never stretches it", () => {
-    for (const plate of Object.keys(VEILED)) {
-      const size = webpSize(join(FINALS_DIR, `${plate.replaceAll("/", ".")}.webp`));
-      expect(size, plate).toEqual(PLATE_PX);
-      const url = art.picture(darkKey(plate));
-      expect(url, plate).not.toBeNull();
-      const svg = decodeURIComponent(url!.slice(url!.indexOf(",") + 1));
-      expect(svg, plate).toContain(`width="${PLATE_PX.w}" height="${PLATE_PX.h}"`);
-      expect(svg, plate).toMatch(/<image href="data:image\/webp;base64,[A-Za-z0-9+/=]{1000,}"/);
-      expect(svg, plate).toContain(`fill="${PALETTE.key}"`);
-      // the veil starts at the place's foot, never inside the band the art check reads the place by
-      expect(VEILED[plate]!, plate).toBeGreaterThan(0.38);
-      expect(VEILED[plate]!, plate).toBeLessThan(0.5);
+  it("draws a final for every card she can play on the 2D stage, by its kind of trick (its trick on the 3D stage: vigil.test.tsx)", () => {
+    const played = Object.entries(CARDS).filter(([, c]) => c.type !== "junk").map(([id]) => cardSlug(id));
+    expect(played.length).toBeGreaterThan(50);
+    const hers = stage.poses(ART.hero);
+    for (const slug of played) {
+      expect(hers, slug).toContain(poseOfCard(slug));
     }
-    // the final itself is still drawn by its own name (the wiring check asks for it)
-    expect(loadsFinal(art.picture(ART.plate(1))!, "bg.city.stair")).toBe(true);
-  });
-
-  it("rims every figure in bare paper on that ground (the skin's keyline)", () => {
-    expect(zine.tokens.stage.keyline).toBe(PALETTE.paper);
-    expect(contrast(PALETTE.paper, PALETTE.key)).toBeGreaterThan(7);
+    expect(poseOfCard("five_forty")).toBe(KIND_POSE.spin);
+    expect(poseOfCard("fifty_fifty")).toBe(KIND_POSE.grind);
+    expect(poseOfCard("melon")).toBe(KIND_POSE.hands);
+    expect(poseOfCard("brace")).toBe(KIND_POSE.play);
+    for (const fallback of [AS.trick, AS.card, AS.wipeOut]) expect(["attack", "play", "hit"], fallback).toContain(fallback);
   });
 });
 
 describe("the inks", () => {
-  it("has no ink that is red, orange or near black", () => {
+  // The war's light is rose, never orange (packet section 1); the warm inks are small: the grind's amber, the Grip
+  // plate, the interface's dull brass trim and the bone of its letters.
+  it("has no red ink, and orange is the grind's amber, the Grip plate, the brass trim and the bone letters alone", () => {
+    const orange = new Set<string>([PALETTE.grind, PALETTE.gripPlate, PALETTE.gripEdge, PALETTE.brass, PALETTE.brassDeep, PALETTE.bone, PALETTE.boneDim]);
     for (const { name, ink } of skinInks()) {
       const c = lab(ink);
-      expect(c.L, `${name} ${ink} is near black`).toBeGreaterThanOrEqual(20);
-      if (c.C >= 12) expect(["red", "orange"], `${name} ${ink} is ${bandOf(ink)}`).not.toContain(bandOf(ink));
+      if (c.C < 12) continue;
+      expect(bandOf(ink), `${name} ${ink}`).not.toBe("red");
+      if (bandOf(ink) === "orange") expect(orange.has(ink), `${name} ${ink} is orange`).toBe(true);
     }
   });
 
-  it("keeps hot rose and ultraviolet in their own bands", () => {
+  it("keeps the war's rose, Scuff's verdigris and the gods' violet in their own bands", () => {
     expect(bandOf(PALETTE.rose)).toBe("rose");
-    expect(bandOf(PALETTE.uv)).toBe("violet");
+    expect(bandOf(PALETTE.violet)).toBe("violet");
+    expect(["emerald", "cyan"]).toContain(bandOf(PALETTE.verdigris));
+    expect(vigil.tokens.focus).toBe(PALETTE.verdigris);
+    expect(skinVars(vigil)["--game-gods"]).toBe(PALETTE.violet);
   });
 
-  it("writes every game token under a name the stylesheet takes", () => {
-    expect(() => skinVars(zine)).not.toThrow();
-    expect(skinVars(zine)["--game-rose"]).toBe(PALETTE.rose);
-    expect(skins.pick(null, null)).toBe(zine);
+  it("writes every game token under a name the stylesheet takes, the one skin picked", () => {
+    expect(() => skinVars(vigil)).not.toThrow();
+    expect(skinVars(vigil)["--game-bone"]).toBe(PALETTE.bone);
+    expect(skins.pick(null, null)).toBe(vigil);
   });
 
   // The integrator, 2026-12-14: the offer read `--game-gods`, which the skin never wrote, so every gift drew in the
-  // focus ink (rose, Scuff's) and not the gods' ultraviolet. A token a page reads and the skin lacks falls back silently.
-  it("writes every game token a page of the client reads, the gods' ink ultraviolet", () => {
-    const dir = join(import.meta.dirname, "..");
-    const vars = skinVars(zine);
+  // focus ink. A token a page reads and the skin lacks falls back silently.
+  it("writes every game token a page of the client reads", () => {
+    const dirs = [join(import.meta.dirname, ".."), join(import.meta.dirname, "../phone")].filter(existsSync);
+    const vars = skinVars(vigil);
     const read = new Set<string>();
-    for (const f of readdirSync(dir).filter((n) => /\.tsx?$/.test(n))) {
-      for (const m of readFileSync(join(dir, f), "utf8").matchAll(/var\((--game-[a-z0-9-]+)/g)) read.add(m[1]!);
-    }
+    for (const dir of dirs)
+      for (const f of readdirSync(dir).filter((n) => /\.tsx?$/.test(n))) {
+        for (const m of readFileSync(join(dir, f), "utf8").matchAll(/var\((--game-[a-z0-9-]+)/g)) read.add(m[1]!);
+      }
     expect(read.size).toBeGreaterThan(0);
     for (const name of read) expect(vars[name], `${name} is read and never written`).toBeDefined();
-    expect(vars["--game-gods"]).toBe(PALETTE.uv);
   });
 
   it("sets the skin's words on what they stand on above the contrast floor", () => {
     const floor = LIMITS["screen.contrast-floor"].value;
-    const t = zine.tokens;
+    const t = vigil.tokens;
     const pairs: readonly (readonly [string, string, string])[] = [
       ["body", t.paper, t.ground],
       ["paper", t.onPaper, t.paper],
@@ -317,6 +438,11 @@ describe("the inks", () => {
       ["card", t.card.text, t.card.fill],
       ["card back", t.card.back.text, t.card.back.fill],
       ["line", t.line, t.ground],
+      ["brass on the page", PALETTE.brass, t.ground],
+      ["pearl on a card", PALETTE.pearl, t.card.fill],
+      ["the gods' words on their plate", PALETTE.violet, PALETTE.godsGround],
+      ["the gods' words on the page", skinVars(vigil)["--game-gods-say"]!, t.ground],
+      ["a kind on slate", KIND_INK.flip, PALETTE.slate],
     ];
     for (const [name, fg, bg] of pairs) expect(contrast(fg, bg), name).toBeGreaterThanOrEqual(floor);
   });

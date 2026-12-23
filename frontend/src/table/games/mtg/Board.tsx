@@ -1,22 +1,25 @@
 /**
  * A match of Magic on one tapestry. The cloth is dyed by each player's lands and the lands are blossoms on their trees, open
  * while they have mana to give. Creatures are cut from their paintings and woven in; what a move or a fight will kill comes
- * unwoven before anybody agrees to it, and numbers stand as they will be with the old ones struck out above them. In a fight
+ * unwoven before anybody agrees to it, and what a number will be stands above it until the blow is felt. In a fight
  * each attacker has a banner. Whoever's turn it is stands in the light.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
-import { Arrow, Choice, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
-import { fatesOf } from '../../kit/compare';
+import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
+import { useArrival } from '../../kit';
+import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
-import { Asked, Buried, Uses, drawn, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Uses, drawn, fit, has, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { InAir, clockOf } from '../../magic/clock';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
 import { Cord } from './Cord';
 import { Face } from './Face';
 import { Needle } from './Needle';
-import { Called, Chosen, Figure, Plate, tagOf, type Fall } from './Figure';
+import { bake } from './cloth/bake';
+import { Called, Chosen, Figure, figureOf, Plate, tagOf, tuftOf, type Fall } from './Figure';
 import { Back, Blade, Blossom, DoesSign, Standard } from './Signs';
 import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
@@ -72,15 +75,12 @@ function useSoon(): MagicBoard | null {
 
 const open = (fight: Combat | null | undefined): Combat | null => (fight && fight.stage !== 'done' && fight.lanes.length ? fight : null);
 
-/** What the fight, the move in the hand or the spell on its way does to each creature. `struck`: the blows of the fight that
- * have fallen already, which stand on the board as damage. */
-function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: Hit[], dies: (from: string, to: string | null) => boolean): Map<string, Fall> {
+/** What the fight, the move in the hand or the spell on its way does to each creature. */
+function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: readonly Hit[], dies: Dies): Map<string, Fall> {
   const falls = new Map<string, Fall>();
   const at = (id: string) => falls.get(id) ?? falls.set(id, { dies: false, hurt: 0 }).get(id)!;
-  if (fight?.result) {
-    for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
-    for (const [, to, n] of struck) at(to).hurt -= n;
-  }
+  if (fight?.result) for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
+  for (const [, to, n] of struck) at(to).hurt = Math.max(0, at(to).hurt - n);
   for (const id of fight?.result?.dies ?? []) at(id).dies = true;
   if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
   return falls;
@@ -102,7 +102,7 @@ interface Stand {
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
   const out: Body[] = [], piles = new Map<string, Body>();
   for (const id of ids) {
-    const card = board.cards[id], { w, h } = sizeOf(card);
+    const card = board.cards[id], { w, h: own } = sizeOf(card), h = own + (card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0);
     const like = card?.token ? `${card.name} ${card.power}/${card.toughness} ${!!card.tapped} ${!!card.sick}` : null, there = like === null ? undefined : piles.get(like);
     if (there && there.ids.length < 6) {
       there.ids.push(id);
@@ -137,13 +137,13 @@ function useStands(l: Layout, fight: Combat | null, mode: 'calm' | 'short' | 'fu
   for (const who of SIDES) {
     const all = [...zone(`${who}.creatures`), ...zone(`${who}.others`).filter((c) => isWalker(card(c.id)))].filter((c) => !out.has(c.id));
     const home = bodies(board, all.filter((c) => !c.ghost).map((c) => c.id), l, who === 'you'), row = mode === 'full' ? l.aside[who] : l.row[who];
-    const placed = rows(home, mode === 'short' && who === 'you' ? { ...row, k: l.phone ? row.k * 0.78 : l.aside.you.k } : row, mode === 'full' ? 0 : l.phone ? 2 : 5), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
+    const placed = rows(home, mode === 'short' && who === 'you' ? { ...row, k: l.phone ? row.k * 0.78 : l.aside.you.k, few: undefined } : row, mode === 'full' ? 0 : l.phone ? 2 : 5), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
     for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: many.get(id) ?? 0, fights: false });
     // What a card in the hand would bring stands at the end of the row, and nothing moves for it yet.
-    const half = (id: string, k: number) => (sizeOf(card(id)).w * k) / 2, mid = (row.x0 + row.x1) / 2, k = Math.min(row.k, placed[0]?.[1].k ?? 1);
+    const half = (id: string, k: number) => (sizeOf(card(id)).w * k) / 2, mid = (row.x0 + row.x1) / 2;
     let end = placed.reduce((far, [id, s]) => Math.max(far, s.x - mid + half(id, s.k) * 0.9), placed.length ? 0 : -1);
     for (const c of all.filter((g) => g.ghost)) {
-      const wide = half(c.id, k) * 0.9, x = mid + (end < 0 ? 0 : end + wide);
+      const { h } = sizeOf(card(c.id)), k = Math.min(placed[0]?.[1].k ?? row.few ?? row.k, Math.max(row.k, (row.tall ?? row.y) / h)), wide = half(c.id, k) * 0.9, x = mid + (end < 0 ? 0 : end + wide);
       end = Math.max(end, 0) + wide * 2;
       stands.push({ id: c.id, who, ghost: true, spot: { x: Math.min(row.x1, Math.max(row.x0, x)), y: row.y, k, z: 30 }, count: 1, fights: false });
     }
@@ -151,10 +151,10 @@ function useStands(l: Layout, fight: Combat | null, mode: 'calm' | 'short' | 'fu
   const lanes = fight?.lanes ?? [], b = banners(l, lanes.map((lane) => lane.blockers.length));
   lanes.forEach((lane, i) => {
     const by = fight!.by, foeUp = by === 'foe', short = mode === 'short', { x, w } = b[i];
-    const large = sizeOf(card(lane.attacker)), most = short ? l.lane.k * 0.84 : l.lane.k;
+    const large = sizeOf(card(lane.attacker)), most = short ? l.lane.k * 0.84 : Math.max(l.lane.k, Math.min(l.lane.few, l.lane.tall / large.h));
     stands.push({ id: lane.attacker, who: by, ghost: false, count: 1, fights: true, spot: { x, y: short ? l.lane.short[2] : foeUp ? l.lane.foe : l.lane.you, k: Math.min(most, (w * 1.04) / large.w), z: 22, room: w } });
     // Those who block the only attacker have the whole width to stand in.
-    const [x0, x1] = lanes.length > 1 ? [x - w * 0.54, x + w * 0.54] : [l.lane.from, l.lane.to], row = { x0, x1, y: foeUp ? l.lane.you : l.lane.foe, rise: 0, k: l.lane.k };
+    const [x0, x1] = lanes.length > 1 ? [x - w * 0.54, x + w * 0.54] : [l.lane.from, l.lane.to], row = { x0, x1, y: foeUp ? l.lane.you : l.lane.foe, rise: 0, k: l.lane.k, few: l.lane.few, tall: l.lane.tall };
     for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp).map((body) => ({ ...body, tag: lanes.length > 1 ? (l.phone ? 40 : 60) : body.tag })), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
   });
   return stands;
@@ -216,11 +216,11 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   return (
     <>
       {!l.phone && trees.map((d, i) => <Tree key={i} {...l.trees[who][i]} dyes={d} seed={i * 7 + (who === 'you' ? 31 : 11)} />)}
-      {lands.map((land) => {
+      {lands.map((land, nth) => {
         const c = card(land.id), pays = !land.ghost && !!then?.cards[land.id]?.tapped && !c?.tapped, [x, y] = spots.get(land.id)!, half = l.phone ? 17 : 23;
         return (
           <Thing key={land.id} id={land.id} ghost={land.ghost} className="ty-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
-            style={{ transform: `translate(${u(x - half)}, ${u(y - half)})` }}>
+            style={{ transform: `translate(${u(x - half)}, ${u(y - half)})`, '--nth': Math.min(9, nth) } as CSSProperties}>
             <Blossom dyes={manaOf(c)} />
             <Chosen id={land.id} />
           </Thing>
@@ -234,18 +234,18 @@ const lifeAt = (board: MagicBoard | null, who: Who): number | null => (board && 
 
 /** A player's life on a banner, and what will be left of it. */
 function Life({ who, l, name, after, unsure, children }: { who: Who; l: Layout; name: string; after: number | null; unsure?: boolean; children?: ReactNode }) {
-  const { board, bind } = usePlay<MagicBoard>();
-  const { life, id } = board[who], { x, y, s } = l.life[who], changes = after !== null && after !== life;
+  const { board, bind, lands, table: { beat, beatMs } } = usePlay<MagicBoard>(), felt = beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined;
+  const { id, life: is } = board[who], { now: life, then, went, came } = useArrival(is, after === is ? null : after, lands === null ? null : felt ?? lands), will = then ?? went, { x, y, s } = l.life[who];
   return (
-    <Thing id={id} label={`${name}: ${life} life`} className="ty-life" data-who={who} data-low={(changes ? after : life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
+    <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} className="ty-life" data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} />
-      <span className="ty-num" ref={bind(`stat:${who}.life`)}>
-        {changes && <s>{life}</s>}
-        <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes || life > 0 ? (changes ? after : life) : <Skull />}</b>
+      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-late={felt} data-came={came ? '' : undefined}>
+        <b>{life > 0 ? life : <Skull />}</b>
+        {will !== null && <em className="ty-will" data-way={will > life ? 'up' : 'down'} data-dies={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
       </span>
       {!!board[who].speed && <span className="ty-speed" title={`Speed ${board[who].speed} of 4`}>{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= board[who].speed! ? '' : undefined} />)}</span>}
-      {changes && unsure && <em className="ty-if">if nobody blocks</em>}
+      {then !== null && unsure && <em className="ty-if">if nobody blocks</em>}
       {children}
     </Thing>
   );
@@ -285,7 +285,7 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
   return (
     <>
       {kinds.map((k, i) => {
-        const c = card(k.id), marks = c?.level ?? Object.values(c?.counters ?? {}).reduce((sum, n) => sum + n, 0), at = l.phone ? { x: 108 + i * (who === 'you' ? shieldStep(n) : size + 6), y: y + (who === 'you' ? 20 : 46) } : { x: x + 44 + (i % across) * (size + 10), y: y + 168 * s + Math.floor(i / across) * (size + 12) };
+        const c = card(k.id), marks = c?.level ?? Object.values(c?.counters ?? {}).reduce((sum, n) => sum + n, 0), at = l.phone ? { x: 108 + i * (who === 'you' ? shieldStep(n) : size + 6), y: y + (who === 'you' ? 20 : 46) } : { x: x + 44 + (i % across) * (size + 10), y: y + 182 * s + Math.floor(i / across) * (size + 12) /* under `ty-if` */ };
         // Those of a kind lie under the first, each to be touched there: a move of one the board does not show is asked for in words.
         return [...k.ids].reverse().map((id) => (
           <Thing key={id} id={id} ghost={k.ghost} className="ty-shield" data-tapped={c?.tapped ? '' : undefined} style={{ width: u(size), height: u(size), transform: `translate(${u(at.x)}, ${u(at.y)})` }}>
@@ -328,8 +328,10 @@ const nth = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`;
 
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
-  const { board, card, el } = usePlay<MagicBoard>();
-  const { stack } = board, spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
+  const { board, table, card } = usePlay<MagicBoard>();
+  // What one of theirs that stands there does by itself comes out of it: a second card for it lies there only while you may answer.
+  const there = (it: MagicBoard['stack'][number]) => !table.yours && it.by === 'foe' && it.kind !== 'spell' && !!it.card && stands.some((s) => s.id === it.card);
+  const stack = board.stack.filter((it) => !there(it)), spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
   if (!stack.length) return null;
   // Where it hides least, and least of all what the next one is aimed at.
   const far = l.phone ? 92 : 190, hides = (x: number) => Math.abs(x - spot.x) / far * 0.12 + stands.reduce((sum, s) => sum + Math.max(0, 1 - Math.abs(x - s.spot.x) / far) * (stack[0].targets.includes(s.id) ? 4 : s.who === 'you' ? 1 : 0.3), 0);
@@ -349,7 +351,7 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
           </Thing>
         );
       })}
-      {stack[0].targets.filter((t) => t !== stack[0].id && el(`thing:${t}`)).map((t) => <Arrow key={t} from={stack[0].id} to={t} good={stack[0].by === 'you'} />)}
+      <Aims of={stack[0]} />
     </div>
   );
 }
@@ -384,20 +386,35 @@ function Buttons({ phone }: { phone: boolean }) {
 function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move[] {
   if (!table.yours || !board.ask || !['choice', 'target'].includes(board.ask.kind)) return [];
   const near = new Set([...board.you.hand, ...SIDES.flatMap((who) => [board[who].id, ...board[who].lands, ...board[who].creatures, ...board[who].others]), ...board.stack.map((i) => i.id)]);
-  return table.moves.filter((m) => ['choose', 'mark'].includes(m.kind) && m.targets.length === 1 && !near.has(m.targets[0]) && !!board.cards[m.targets[0]]);
+  return table.moves.filter((m) => ['choose', 'mark'].includes(m.kind) && m.targets.length === 1 && !m.placement && !near.has(m.targets[0]) && !!board.cards[m.targets[0]]);
 }
 
-/** A question. Cards you cannot touch where they lie are laid out before you. */
-function Ask() {
-  const { board, table, card } = usePlay<MagicBoard>(), laid = offers(board, table);
+/** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
+ *  fight or a spell they lie where nobody stands (from `free` on). */
+function Ask({ l, aside, free }: { l: Layout; aside: boolean; free: number }) {
+  return useStays(asks(usePlay<MagicBoard>(), l, aside, free));
+}
+
+function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolean, free: number): ReactNode {
+  const laid = offers(board, table);
   if (!laid.length) return <Asked />;
-  const lie = (who: Who) => new Set([...board[who].graveyard, ...board[who].exile]), yours = lie('you'), theirs = lie('foe');
-  const whose = (id: string) => (yours.has(id) ? <b className="ty-whose">Yours</b> : theirs.has(id) ? <b className="ty-whose" data-foe="">Theirs</b> : null);
-  const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m));
+  const at = ({ targets: [id] }: Move) => SIDES.find((who) => board[who].graveyard.includes(id) || board[who].exile.includes(id));
+  const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
+  const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, 50] : [1240, l.H * 0.6, 172, 90];
+  const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
+  const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m)), { prompt } = board.ask!;
   return (
-    <div className="ty-offer" style={{ '--n': Math.min(laid.length, 7) } as CSSProperties}>
-      <Choice moves={laid} title={board.ask!.prompt}>{({ targets: [id] }) => <span data-look={id}><Face id={id} card={card(id)} size="hand" />{whose(id)}<Chosen id={id} /></span>}</Choice>
-      {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m}>{m.targets.length ? m.label : /^None|nothing$/i.test(m.label) ? 'None' : m.label}</MoveButton>)}</div>}
+    <div className="ty-offer" role="dialog" aria-label={prompt} style={{ '--one': u(one), '--row': u(across * (one + gap)), '--gap': u(gap) } as CSSProperties}>
+      <p className="ty-asks">{prompt}</p>
+      <div className="ty-rows">
+        {groups.map(({ who, moves }) => (
+          <div key={who ?? ''} className="ty-laid">
+            {who && <b className="ty-whose" data-who={who}>{who === 'you' ? 'Yours' : 'Theirs'}</b>}
+            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
+          </div>
+        ))}
+      </div>
+      {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m}>{m.label}</MoveButton>)}</div>}
     </div>
   );
 }
@@ -427,10 +444,22 @@ function Fan({ l, n, children }: { l: Layout; n: number; children: (c: { id: str
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, card, game, asked } = usePlay<MagicBoard>();
   const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
-  const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), shown = open(then?.combat) ?? (then ? null : fight);
+  const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
+  // While the blows fall, what they were foreseen to do stays until each is felt.
+  const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
-  const { stands, mode, fight: flown } = useScene(board, { stands: useStands(l, fight, now), fight, mode: now }), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), falls = fallsOf(board, then, shown, struck, game.dies!);
+  const { stands, mode, fight: flown } = useScene(board, { stands: useStands(l, fight, now), fight, mode: now });
+  const falls = fallsOf(board, striking && fight ? null : then, shown, struck, game.dies!);
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
+  // What is in your hand, and what is a spell until it stands, is woven before it is played.
+  const comes = [...board.you.hand, ...board.stack.map((it) => it.card)].join();
+  useEffect(() => {
+    for (const [id, who] of [...board.you.hand.map((id) => [id, 'you'] as const), ...board.stack.flatMap((it) => (it.kind === 'spell' && it.card ? [[it.card, it.by] as const] : []))]) {
+      const card = board.cards[id];
+      if (card && has(card, 'Creature')) for (const job of [figureOf(card, dyes[who], l.phone ? 1.4 : 2), tuftOf(card, dyes[who], l.phone ? 1.4 : 2)]) if (job) void bake(job);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comes, dyes, l.phone]);
   const after = (who: Who) => (shown?.result ? shown.result[who] : lifeAt(then, who));
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const { ask } = then?.ask?.kind === 'divide' ? then : board, struckFirst = ask?.kind === 'divide' ? ask.picked : [];
@@ -439,30 +468,35 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
     return at ? [{ could, at: at.spot }] : [];
   }).sort((a, b) => a.at.x - b.at.x);
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
+  // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
+  const asks = askedAt(board, !!fight), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...(flown ? banners(l, flown.lanes.map((lane) => lane.blockers.length)).map((b) => b.x + b.w / 2) : []))));
   const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
-    <Grain.Provider value={l.phone ? 1.4 : 2}>
-      <div ref={own} className="ty" data-phone={l.phone ? '' : undefined} data-mode={mode} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={askedAt(board, !!fight)}>
+    <Grain.Provider value={l.phone ? 1.4 : 2}><InAir>
+      <div ref={own} className="ty" data-own-light="" data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
         <div className="ty-woven">
-          <Ground l={l} dyes={dyes} />
+          <Ground l={l} dyes={dyes} awaited />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
           <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
           {undone.map((who) => <Bare key={who} l={l} who={who} />)}
-          {flown && <Banners l={l} fight={flown} shown={(fight && shown) ?? flown} short={mode === 'short'} />}
+          {flown && <Banners l={l} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={now === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
             <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies || undone.includes(s.who)} worn={worn(s.id)} />
           ))}
+          {/* Whose turn it is not, their half lies in the dark, but not who stands on it. */}
+          <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
           <Backs l={l} />
           {SIDES.map((who) => <Piles key={who} who={who} l={l} />)}
         </div>
         <Ribs />
-        <div className="ty-shade" />
+        <i className="ty-sweep" />
+        <i className="ty-ache" />
         <div className="ty-plates">
           {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
             <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} then={then} count={s.count} mine={s.who === 'you'}>
@@ -487,9 +521,9 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Needle />
         <Buried />
         <Buttons phone={l.phone} />
-        <Ask />
+        <Ask l={l} aside={asks !== 'middle'} free={free} />
         <Uses />
       </div>
-    </Grain.Provider>
+    </InAir></Grain.Provider>
   );
 }

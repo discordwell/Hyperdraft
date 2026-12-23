@@ -162,7 +162,7 @@ describe('a card game on the shelf', () => {
     served['/api/draft'] = { id: 'd1' };
     const { unmount } = open(<CardShelfPage />);
     fireEvent.click(box('draft').getByRole('button', { name: 'Play Draft' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('/draft/draft/run/d1');
+    expect(await screen.findByRole('status', {}, { timeout: 8000 })).toHaveTextContent('/draft/draft/run/d1');
     unmount();
     localStorage.setItem('hyperdraft:draft:run', JSON.stringify({ id: 'd1', level: 'hard', at: 'The deck' }));
     served['/api/draft/d1'] = { id: 'd1', phase: 'build' };

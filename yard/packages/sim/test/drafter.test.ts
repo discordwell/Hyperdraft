@@ -2,8 +2,7 @@
 // card only when a census's table says it lifts the deck it has, and one that takes at random, so "does taking cards
 // pay" can be read on any game. Played on the fixture's whole runs, over the run policy's own pick.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -11,6 +10,7 @@ import type { BotSpec, DraftSpec, Stats } from "../src/index.ts";
 import { RUN_DEFAULTS, loadLiftTable, makeBot, nearestContext, newStats, parseDraft, playMeasuredRun, startedRoutes } from "../src/index.ts";
 import type { LiftTable } from "../src/index.ts";
 import { fixture } from "./contract/fixture.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const TABLE = fileURLToPath(new URL("./fixtures/lift-table.json", import.meta.url));
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -59,7 +59,7 @@ describe("the drafters", () => {
   // Harness unit HY-b, gap 4: the census reads a route's cards in the route's deck, and the drafter reads that context
   // once its run holds one of the route's cards, so a card worth nothing in the starter is taken where it is meant.
   it("a route's context is read once the run holds one of its cards: its partner is taken then, and never without it", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-drafter-route-"));
+    const dir = testDir("yard-drafter-route-");
     try {
       const plain = JSON.parse(readFileSync(TABLE, "utf8")) as LiftTable;
       const starter = plain.contexts[0]!.deck;

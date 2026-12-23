@@ -100,7 +100,7 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
     at = one.board;
   }
   if (step.undoes === null) {
-    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter(Boolean);
+    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter((name) => name && !game.saysGone?.(step, name));
     if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null, hurt: [] });
   }
   return lines;

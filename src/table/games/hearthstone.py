@@ -5,16 +5,17 @@ import random
 import re
 import time
 from collections import Counter
+from functools import lru_cache
 from itertools import combinations
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.bot import MORE, carried_on, keeps, standing, tried, turns
+from src.ai.hearthstone.judge import GUIDE, judge
+from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
-from src.ai.hearthstone.win import Eyes
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
+from src.ai.hearthstone.win import Eyes, _unknown, veiled
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
                                          STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Side, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -23,6 +24,8 @@ from src.table.games._ladder import deal_from
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
 SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
+BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
+REPLY = 3000  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards that count what the match has seen and the table does not show.
 COUNTS = {"strike_force": lambda s: s.taken, "ember_blade": lambda s: s.melted}
@@ -111,6 +114,7 @@ class Hearthstone(TableGame):
             if s.weapon is not None:
                 weapon = card(s.weapon)
                 cards[weapon].update(attack=s.blade[0], health=s.blade[1])
+            fire, by = _fire(g, i) if own else (0, None)
             short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
                 "seat": SEATS[i], "class": s.cls,
@@ -120,11 +124,12 @@ class Hearthstone(TableGame):
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": _threat(g, i),
+                **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
-                "tended": bool(s.tended), "burns_left": g.burns_left(i),
+                "tended": not g.may_take(i), "burns_left": g.burns_left(i),
                 "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
@@ -312,11 +317,24 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if hidden(x))]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
+        return carried_on(game.core, SEATS.index(seat), judge(GUIDE), AHEAD)
 
     def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [m for a in line for m in HAND.moves(a)]
-        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed)
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(GUIDE), AHEAD, seed)
+
+    def glance(self, game: Hearth, seat: str) -> float:
+        """A long turn has many ways to go: with other matches beside it, the best line was tried fewer than a hundred times in one
+        turn of seven, and its chance known to five points or worse."""
+        return 2.0 if game.core.phase == "main" else 1.0
+
+    def at_risk(self, game: Hearth, seat: str) -> bool:
+        g, me = game.core, SEATS.index(seat)
+        return g.phase == "main" and g.sides[me].life + g.sides[me].armor <= _threat(g, me) + BLOW
+
+    def refuted(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side kills right after ``line``, in a deal where playing on did not see it."""
+        return slain(game.core, SEATS.index(seat), tuple(m for a in line for m in HAND.moves(a)), judge(GUIDE), REPLY, seed)
 
     def sure(self, game: Hearth, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         until = time.monotonic() + seconds
@@ -330,7 +348,7 @@ class Hearthstone(TableGame):
         dealt = self._dealt(game, seat, seed)
         if game.core.phase == "mulligan":
             return [self._said(dealt, moves) for moves in keeps(game.core, me)]
-        found = turns(dealt.core, me, judge(), MORE * LINES, WIDTH, NODES, lambda: time.monotonic() >= now + seconds / 2)
+        found = turns(dealt.core, me, judge(GUIDE), MORE * LINES, WIDTH, NODES, lambda: time.monotonic() >= now + seconds / 2)
         eyes = Eyes(game.core, lambda: time.monotonic() >= now + seconds)
         return [self._said(dealt, moves) for moves in standing(eyes, found, LINES, SURE) or found[:LINES]]
 
@@ -404,6 +422,8 @@ class Hearthstone(TableGame):
             if isinstance(s.get("threat"), int) and s["threat"] > 0:
                 when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
                 out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play.")
+        if isinstance(fire := you.get("threat_from_their_hearth"), int) and fire > 0:
+            out.append(f"  They can deal {fire}{' more' if you.get('threat') else ''} to you with {name(you['threat_from_their_hearth_by'])}, taken back from their hearth.")
         if board.get("answers"):
             does = {None: "does not touch it", "dies": "kills it", "back": "sends it back to the hand"}
             out.append("This is how it goes if no hidden trap springs. It could be: " + "; ".join(
@@ -439,20 +459,74 @@ def _threat(g: Game, seat: int) -> int:
         blows.append((swing, swing))
     walls = [(m.hp, bool(m.kw & SHIELD)) for m in g.sides[seat].board if m.kw & TAUNT and not m.kw & STEALTH and m.hp > 0]
 
-    def through(left: tuple[tuple[int, int], ...], wall: int) -> int:
-        if wall == len(walls):
-            return sum(n for n, _ in left)
-        hp, shield = walls[wall]
-        best, tried = 0, set()
-        for size in range(1 + shield, len(left)):
-            for used in combinations(range(len(left)), size):
-                hits = tuple(sorted(left[i][1] for i in used))
-                if hits not in tried and sum(hits[shield:]) >= hp > sum(hits[shield + 1:]):  # none is wasted on it
-                    best = max(best, through(tuple(b for i, b in enumerate(left) if i not in used), wall + 1))
-                tried.add(hits)
-        return best
+    return _through(tuple(sorted(blows)), tuple(walls))
 
-    return through(tuple(sorted(blows)), 0)
+
+@lru_cache(4096)
+def _through(left: tuple[tuple[int, int], ...], walls: tuple[tuple[int, bool], ...]) -> int:
+    """The most of these blows that is left for the hero once some of them have brought down every wall."""
+    if not walls:
+        return sum(n for n, _ in left)
+    (hp, shield), *more = walls
+    best, tried = 0, set()
+    for size in range(1 + shield, len(left)):
+        for used in combinations(range(len(left)), size):
+            hits = tuple(sorted(left[i][1] for i in used))
+            if hits not in tried and sum(hits[shield:]) >= hp > sum(hits[shield + 1:]):  # none is wasted on it
+                best = max(best, _through(tuple(b for i, b in enumerate(left) if i not in used), tuple(more)))
+            tried.add(hits)
+    return best
+
+
+def _fire(g: Game, seat: int) -> tuple[int, Optional[str]]:
+    """What the other side can deal to this hero on top of ``_threat``, in the same turn, with the one card it may take back out
+    of its hearth and play; and that card. Only what lies open counts, and only what is sure: a stone face up, the mana
+    that turn begins with, and no card that throws a die."""
+    foe = 1 - seat
+    if g.phase != "main":
+        return 0, None
+    w, _ = veiled(g, seat)
+    w.ask, w.later = None, ()
+    s, own = w.sides[foe], w.sides[seat]
+    own.hearth = [x._replace(down=False) for x in own.hearth]  # like the sword, it does not count on a trap
+    if w.active == seat:
+        w.do(END)
+    s.hand = s.hand[:HAND_MAX - 1]  # a full hand makes room by playing one
+    if w.over or not w.may_take(foe):
+        return 0, None
+    before, hurt = _threat(w, seat), own.hurt
+
+    def dealt(n: Game) -> int:
+        return n.sides[seat].hurt - hurt + max(0, _threat(n, seat) - before)
+
+    best: tuple[int, Optional[str]] = (0, None)
+    for stone in s.hearth:
+        if stone.down:
+            continue
+        taken = w.clone()
+        taken.do(Move("take", stone.card.id))
+        card = next(c for c in taken.sides[foe].hand if c.id == stone.card.id)
+        if taken.play_refusal(foe, card) is not None:
+            continue
+        for move in taken.plays(foe, card):
+            n = _surely(taken, move)
+            while n is not None:
+                best = max(best, (dealt(n), str(card.id)), key=lambda b: b[0])
+                # What it asks then is answered the worst way for the hero, but not with a card nobody has seen.
+                ask = n.ask if n.ask is not None and n.ask.seat == foe else None
+                picks = () if ask is None else ask.at or [c.id for c in ask.cards if not _unknown(c)]
+                after = [x for i in picks if (x := _surely(n, Move("pick", i))) is not None]
+                n = max(after, key=dealt, default=None)
+    return best
+
+
+def _surely(g: Game, move: Move) -> Optional[Game]:
+    """``g`` after this move; None if a die was thrown for it, or if a hero had fallen before it."""
+    if g.over:
+        return None
+    n = g.clone()
+    n.do(move)
+    return n if n.rng == g.rng else None
 
 
 def _changed(was: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:

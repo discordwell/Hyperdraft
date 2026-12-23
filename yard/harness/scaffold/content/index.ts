@@ -1,8 +1,8 @@
 // The scaffold's pack: the smallest honest game a new game's folder starts with (docs/yard/harness/DESIGN.md 8.1,
 // BUILD.md Y1). `pnpm yard new` copies this file to `yard/games/<id>/content/index.ts`. It is not the game: five plain
 // cards, a junk card and one enemy, in one act, on the engine's current rules. It exists so the game's folder compiles,
-// plays in the text game and passes `pnpm game` from its first commit. The mechanic stages (T3, T4) and the pool (A3)
-// replace it.
+// plays in the text game and passes `pnpm game` from its first commit. A game's own content
+// replaces it.
 //
 // It is marked as scaffold three ways, so no later check mistakes it for content: the content's name is
 // `SCAFFOLD_NAME`, every key of its content tables starts with `SCAFFOLD_PREFIX`, and this module exports `scaffold`. A check that counts a
@@ -21,7 +21,7 @@ export const SCAFFOLD_NAME = "scaffold";
 export const SCAFFOLD_PREFIX = "scaffold_";
 
 /** The mark a check reads: this module is the scaffold's stand-in, not the game's content. */
-export const scaffold = { by: "yard new", replacedBy: ["T4", "A3"] } as const;
+export const scaffold = { by: "yard new", replacedBy: "the game's own content" } as const;
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
 const chosen = { sel: "chosen" } as const;
@@ -126,8 +126,7 @@ const content: Content = {
   // over a new run's first page (client/intro.ts reads it here) and the text game prints it before its first screen
   // (packages/protocol/bin/play.ts). Its screens, each a picture's key and the lines under it, and what a newcomer
   // should say after reading them: who they are and what they are doing. The template's stand in for a game's: a
-  // game's story stage writes its own here from its story's opening, and the intro gate (`screen.intro-read`) refuses
-  // these words on any client but the template itself. A screen's picture is a final of the art run, `panel.<id>` drawn
+  // game writes its own here from its story's opening. A screen's picture is a final of the art run, `panel.<id>` drawn
   // as `panel/<id>`; until it is painted the client's art table draws its stand-in. A game may give one page of words
   // instead (`lines`).
   intro: {
@@ -160,4 +159,4 @@ const statuses: StatusTable = CLASSIC_STATUSES;
 const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Before you set out, take one:" };
 
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules, statuses, words };
+export const game: Game = { content, anyBuild: true, rules, statuses, words };

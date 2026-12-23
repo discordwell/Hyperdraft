@@ -6,8 +6,12 @@ import random
 import pytest
 
 from src.ai.minecraft import bot, port, win
+from src.ai.minecraft.port import PORT, SEATS
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
+from src.table.game import Setup
+from src.table.games.minecraft import GAME
+from src.table.match import Match
 
 ME, FOE = 0, 1
 
@@ -102,6 +106,23 @@ def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
         assert w.over is None and win.winning(win.seen(w, ME), 20000) is None
 
 
+@pytest.mark.parametrize("mover", [ME, FOE])
+def test_a_mob_that_goes_back_to_hand_is_not_told_as_destroyed(mover):
+    """The second evening, 2026-12-23: an Iron Golem that a Shulker Sentry sent back was told as "7 → 0", before the strike and after it."""
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("builder", "miner"), 1, bare, bare, [], (False,) * 3)
+    w.me = mover
+    golem, sentry = (next(c for c, name in w.names.items() if name == n) for n in ("Iron Golem", "Shulker Sentry"))
+    for seat, cid in ((ME, golem), (FOE, sentry)):
+        w.seats[seat].library = tuple(c for c in w.seats[seat].library if c != cid)
+        C.put(w, seat, cid, w.card(cid), "lane0").fresh = False
+    act, after = ("strike", *((golem, sentry) if mover == ME else (sentry, golem))), w.copy()
+    C.apply(after, act)
+    assert golem in after.seats[ME].hand
+    for reader in (ME, FOE):
+        assert "Iron Golem back to hand" in port.label(w, act, after, reader)
+
+
 def test_what_a_blow_does_can_be_told_apart_when_a_name_has_a_comma():
     w = position(("compleated", "builder"), 0, dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[]), dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[]),
                  [(ME, "Glissa, the Traitor", "lane0", 3, False), (FOE, "Iron Golem", "lane0", 7, False)], (False,) * 3)
@@ -136,3 +157,94 @@ def test_a_monster_kept_out_by_a_torch_names_the_torch_until_it_is_struck_out():
 
     poor = position(("compleated", "builder"), 0, {**mine, "mats": [0] * 5}, theirs, [], (False, False, True))
     assert refusal(poor, "Carnophage").targets == (), "it is not the light that keeps it"
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_opens_a_guarded_lane_with_its_lost_soul(level):
+    """A hand of monsters by day, the cave lit behind a guard: the second evening's turn without a move, 2026-12-23."""
+    for k in range(3):
+        w = position(("horrors", "raider"), 0, dict(hp=20, mats=[4, 2, 1, 1, 0], depth=[2, 2, 2], hand=["Lost Soul", "Ratman", "Whispering Wraith", "Sleep-Stealer"]),
+                     dict(hp=20, mats=[1, 1, 0, 0, 0], depth=[2] * 3, hand=[]), [(FOE, "Spider", "lane2", 3, False)], (False, False, True))
+        for act in bot.plan(w, ME, bot.LEVELS[level], random.Random(k))[:-1]:
+            C.apply(w, act)
+        came = [m.card.name for m in C.mobs(w, ME)]
+        assert not w.torch[C.CAVE] and "Lost Soul" in came and len(came) > 1
+
+
+def test_what_a_monster_does_to_a_torch_is_said_before_it_comes():
+    bare = dict(hp=20, mats=[9] * 5, depth=[1] * 3, hand=[])
+    w = position(("horrors", "builder"), 0, {**bare, "hand": ["Lost Soul", "Herobrine"]}, bare, [], (True, False, True))
+    said = {a.id.split(":", 2)[2]: a.label for a in port.PORT.legal(port.MinecraftGame(w), port.PORT.decision(port.MinecraftGame(w))) if a.label.startswith("Play Lost Soul")}
+    assert "the torch in the cave goes out" in said["lane2"] and "the torch in the forest goes out" in said["lane0"] and "torch" not in said["lane1"]
+    C.apply(w, ("play", next(c for c, n in w.names.items() if n == "Lost Soul" and c in w.seats[ME].hand), "lane2"))
+    w.torch[C.CAVE] = w.torch[C.HILLS] = True
+    w.fog = w.turn + 1  # Herobrine comes in the dark
+    act = next(a for a in C.legal(w) if a[0] == "play" and w.names[a[1]] == "Herobrine")
+    after = w.copy()
+    C.apply(after, act)
+    assert "the torches in all lanes go out" in port.label(w, act, after)
+
+
+# ── the Skinwalker may stay what it is ──────────────────────────────────────
+
+def skin_comes(*others: tuple[int, str, str], level: str = "regular") -> Match:
+    """A match in which you have just played a Skinwalker beside ``others``, tokens or not, of either side."""
+    match = Match("0" * 16, Setup("minecraft", ("horrors", "raider"), ME, level, 3))
+    w = match.game.world
+    for seat, name, place in others:
+        C.raise_token(w, seat, name, place).fresh = False
+    w.me, w.ask, w.names["skin"], w.seats[ME].mats = ME, None, "Skinwalker", [9] * 5
+    w.seats[ME].hand.append("skin")
+    match._listed = PORT.legal(match.game, PORT.decision(match.game))
+    match._add(None, "still", "")
+    match._publish()
+    assert match.act("play:skin:lane2") is None  # the cave is dark by day too
+    return match
+
+
+def test_skinwalker_may_stay_what_it_is():
+    match = skin_comes((ME, "Lost Soul", "lane1"))
+    soul, stay = match.legal()
+    assert [soul.label, stay.label] == ["Skinwalker: choose your Lost Soul", "Skinwalker: stay what it is"]
+    seen = [match.preview(m.id)["board"]["cards"]["skin"] for m in (soul, stay)]
+    assert [(c["name"], c["attack"], c["health"]) for c in seen] == [("Lost Soul", 1, 1), ("Skinwalker", 2, 2)]
+    assert match.act(stay.id) is None
+    after = match.game.world
+    assert after.pieces["skin"].card.name == "Skinwalker" and after.ask is None
+
+
+@pytest.mark.parametrize("others", [(), ((FOE, "Skinwalker", "lane1"),)])
+def test_skinwalker_asks_nothing_where_it_would_change_nothing(others):
+    assert skin_comes(*others).game.world.ask is None
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("other, becomes", [("Lost Soul", "Skinwalker"), ("Iron Golem", "Iron Golem")])
+def test_a_bot_copies_only_what_is_better(other, becomes, level):
+    game = skin_comes((FOE, other, "lane1")).game
+    said = GAME.bot(SEATS[ME], "horrors", level, 3).decide(game, PORT.decision(game), PORT)
+    assert PORT.apply(game, said).ok
+    assert game.world.pieces["skin"].card.name == becomes
+
+
+def test_a_guest_is_told_that_a_skinwalker_may_stay():
+    game = skin_comes((FOE, "Lost Soul", "lane1")).game
+    assert "Skinwalker: stay what it is" in GAME.listed(PORT.legal(game, PORT.decision(game)))
+    assert [line[0].label for line in GAME.lines(game, SEATS[ME], "", 5.0, 3)][0] == "Skinwalker: stay what it is"
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_a_strike_that_shows_a_card_of_theirs_cannot_be_taken_back(known):
+    """The Whispering Wraith takes the last card they drew: strike, read its name, take the strike back."""
+    match = skin_comes()
+    w = match.game.world
+    wraith = C.raise_token(w, ME, "Whispering Wraith", "lane0")
+    wraith.fresh, lost = False, w.seats[FOE].hand[-1]
+    w.seats[FOE].shown = frozenset({lost} if known else ())
+    match._listed = PORT.legal(match.game, PORT.decision(match.game))
+    match._publish()
+    strike = next(a for a in match.legal() if a.id == f"strike:{wraith.id}:base")
+    assert match.preview(strike.id)["sure"] == known
+    assert match.act(strike.id) is None
+    assert match.board()["foe"]["graveyard"][-1] == lost
+    assert (match.undo_refusal is None) == known

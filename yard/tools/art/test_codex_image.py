@@ -24,6 +24,7 @@ import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import codex_image  # noqa: E402
@@ -38,6 +39,7 @@ class Batch(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp(prefix="yard-codex-test-"))
         os.environ["YARD_IMAGE_LOCK"] = str(self.dir / "image.lock")
         self.calls = []
+        self.refs = []
         self.real = codex_image.generate
 
     def tearDown(self):
@@ -59,12 +61,33 @@ class Batch(unittest.TestCase):
     def fake(self, fail_from=None):
         def generate(prompt, out, refs=(), transparent=False, timeout=900):
             self.calls.append(prompt)
+            self.refs.append([Path(r).name for r in refs])
             if fail_from is not None and len(self.calls) > fail_from:
                 raise codex_image.GenError(2, "no image made; the usage limit is reached")
             Path(out).parent.mkdir(parents=True, exist_ok=True)
             Path(out).write_bytes(b"png")
             return {"mode": "RGB", "wall_seconds": 1.0, "tool_seconds": 1.0}
         codex_image.generate = generate
+
+    def test_the_game_s_key_picture_leads_every_job_but_the_ones_that_make_it(self):
+        self.fake()
+        yard = self.dir / "yard"
+        for d in ("tools/art", "games/kiln", "games/lamp"):
+            (yard / d).mkdir(parents=True)
+        (yard / "games/kiln/key.png").write_bytes(b"key")
+        lists = self.dir / "art-runs/yard-kiln"
+        lists.mkdir(parents=True)
+        f = lists / "jobs.json"
+        f.write_text(json.dumps([{"prompt": "a tongs", "out": "a.png", "refs": ["old.png"]}, {"prompt": "the kiln", "out": "b.png", "key": False}]))
+        with mock.patch.object(codex_image, "__file__", str(yard / "tools/art/codex_image.py")):
+            self.assertEqual(self.run_batch(f)[0], 0)
+            self.assertEqual(self.refs, [["key.png", "old.png"], []])
+            self.assertEqual(self.calls, [f"{codex_image.HAND}\n\na tongs", "the kiln"])
+            # Another game's list has none, and is painted as it says; asked for by name, the lack of one is said.
+            code, _, err = self.run_batch(self.jobs(1))
+            self.assertEqual((code, self.calls[-1]), (0, "picture 0"))
+            self.assertIn("no key picture", err)
+            self.assertEqual(self.run_batch(self.jobs(1), "--game", "lamp")[0], 2)
 
     def test_a_batch_run_again_makes_only_what_is_missing(self):
         f = self.jobs(300)
@@ -213,7 +236,19 @@ class StandIn(unittest.TestCase):
         self.assertEqual(self.absolute(meta), [])
         self.assertEqual((meta["out"], meta["refs"][0]["path"]), ("art-runs/yard-lamp/raw/card.lamp.png", "art-runs/yard-lamp/ref.png"))
         self.assertTrue(meta["session_rollout"].startswith("~/.codex/sessions/"), meta["session_rollout"])
+        # Codex's own record held the picture a second time; it goes once the provenance stands.
+        self.assertEqual(list(self.codex.glob("sessions/*/*/*/rollout-*.jsonl")), [])
         self.assertTrue(meta["raw_saved_path"].startswith("~/.codex/generated_images/"), meta["raw_saved_path"])
+
+    # Regression, 2026-12-23: a picture was lost because the record of the one made beside it went while the records were being read.
+    def test_a_record_that_goes_while_the_records_are_read_loses_no_picture(self):
+        day = self.codex / "sessions/2026/12/23"
+        day.mkdir(parents=True)
+        mine = day / "rollout-b.jsonl"
+        mine.write_text(json.dumps({"payload": {"cwd": str(self.repo)}}) + "\n")
+        gone = str(day / "rollout-a.jsonl")
+        with mock.patch.object(codex_image.glob, "glob", return_value=[gone, str(mine)]):
+            self.assertEqual(codex_image.find_rollout(str(self.repo), 0), mine)
 
     def test_fix_mends_a_folder_written_before_and_changes_nothing_twice(self):
         raw = self.repo / "art-runs/yard-lamp/raw"

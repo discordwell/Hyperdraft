@@ -1,0 +1,11 @@
+{
+  "id": "bench-wiki",
+  "title": "Bench Words",
+  "hook": "The bench, with its words read.",
+  "pack": {
+    "module": "yard/harness/scaffold/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/bench-wiki/client/index.tsx",
+  "wiki": "yard/games/bench-wiki/wiki/index.ts"
+}

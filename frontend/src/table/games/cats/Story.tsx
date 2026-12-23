@@ -61,6 +61,9 @@ export function turningOf(rounds: readonly Pick<Round, 'round' | 'swing'>[], ahe
   return rounds.slice(level + 1, open + 2).filter((r) => r.swing * way === most).pop()?.round ?? null;
 }
 
+/** How large the place of a round is, px. */
+export const ROUND = 18;
+
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
 export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; onRound: (n: number) => void }) {
@@ -77,7 +80,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
             key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-turned={r === turned ? '' : undefined} onClick={() => onRound(r.n)}
             title={`Look back at round ${r.round}`} aria-label={`Round ${r.round}, the ${r.place}: ${r.swing > 0 ? '+' : ''}${r.swing}`} style={{ '--far': Math.abs(r.swing) / most } as CSSProperties}
           >
-            <Token place={r.place} size={18} />
+            <Token place={r.place} size={ROUND} />
             <i />
             <span className="cats-story-cat" data-look={r.best}><Head k={cat(r.best)?.key ?? 'tabitha'} u={0.42} style={{ left: '50%', top: '54%' }} /></span>
           </button>

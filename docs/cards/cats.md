@@ -22,7 +22,7 @@ Each house has all three. A cat you win lies on your side of the place that was 
 
 Then the other side leads. So a turn is always: answer their cat, then lead one of yours. (The Prima Donna and Greg can change who leads. When both would, she does.)
 
-You start with five cats and get five more after round 5. Every cat you hold will be played, so what you keep for last matters.
+You start with six cats and get five more after round 5. You play one a round, so one of the eleven stays in your hand, and the last cat before the new ones come is still a choice between two.
 
 A cat's number is what is printed on it, plus 1 for each cat on your couch, plus what its breed, its power and the last trick's gift add. The number on the screen is always the whole of it.
 
@@ -63,8 +63,8 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - The cat that leads, the place it leads for, its number, and whether the bigger or the smaller number wins, and that a tie goes to the lead. A blanket when it leads unseen.
 - On each cat in your hand while you answer: its number now, and whether it wins. While you lead: its number, which changes with the place you hold it over.
 - Over a place, before you let go: what goes where and what both scores become (`preview`). Green is good for you and red is bad for you, whichever side's number it is, before the move and after it.
-- **What nobody can know yet is shown as a range and never as a fact.** While you hold a cat to lead, or an answer to a blanket: the faces of every cat it may meet, with their numbers, the ones that beat it in front (`bets` on the board, `src/ai/cat_house/bets.py`); and on each side what it usually brings if that side wins, with the least and the most. A preview is certain only where every deal that is still possible agrees (`deals()` in the engine).
+- **What nobody can know yet is shown as a range and never as a fact.** While you hold a cat to lead, or an answer to a blanket: the faces of every cat it may meet, with their numbers, the ones that beat it in front (`bets` on the board, `src/ai/cat_house/bets.py`); and at each score a ticket with the least and the most that house gets: torn in two, your win on the left and theirs on the right, where it hangs on who wins; one half where the other brings it nothing, and whole where both come to the same. A preview is certain only where every deal that is still possible agrees (`deals()` in the engine).
 - The head of each house with its rule, and a gift waiting for the next cat ("3 better").
 - Their hand, as far as you see it (always, with Gary at the head). Hovering over the ears behind the hedge names the cats still to come.
 - At the end, the ten rounds side by side: how far each went your way or theirs, and the one that turned the match.
-- Whose lead it is, the round out of ten, and that a new hand comes after the fifth.
+- Whose lead it is, the round out of ten, and that five more cats come after the fifth.

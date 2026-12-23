@@ -4,29 +4,30 @@
 // check, `mechanic.contract`, clean on the pack and failing its plant.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, foldEvents, legalAction, newRun, nextStops, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import type { CaseId, EventBlock, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { caseId, cloneState, foldEvents, legalAction, newRun, nextStops, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy } from "../../../packages/sim/src/index.ts";
-import check from "../../../harness/checks/mechanic/contract.check.ts";
-import plant from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/mechanic/contract.ts";
+import plant from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
-import { KIT } from "../content/kit.ts";
 import type { NoiseState } from "../mechanics/types.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
+/** Two Crawlers that both bite on the first turn: fight 10's second waits for turn 2 (2026-12-22). */
+const TWO_CRAWLERS = caseId("delve_a2_moss");
 const PICKS = Array.from({ length: 10 }, () => ({ card: kindId("pick"), upgraded: true }));
 /** A fight of each place: the meadow's first, the caves' first, the Old Country's first. */
 const ONE_A_PLACE = [1, 8, 15] as const;
 
-function fight(n: number, deck = STONE, runSeed = 7, flags: readonly string[] = []): GameState {
-  return encounterState(game, { caseId: fightId(n), difficulty: "regular", soured: false, deck, relics: [], flags: flags as never, hp: 70 }, runSeed);
+function fight(at: number | CaseId, deck = STONE, runSeed = 7, flags: readonly string[] = []): GameState {
+  return encounterState(game, { caseId: typeof at === "number" ? fightId(at) : at, difficulty: "regular", soured: false, deck, relics: [], flags: flags as never, hp: 70 }, runSeed);
 }
 
 function act(s: GameState, key: string): { readonly state: GameState; readonly events: readonly EventBlock[] } {
@@ -93,9 +94,9 @@ describe("promise 10: a won fight cancels what the noise had told; a written arr
     expect(enc(state).enemies.map((e) => e.enemy)).toEqual([foeId("eel")]);
   });
 
-  // Fight 2: fight 1 has a written wave since T5 r3, so clearing its first two wolves does not win it.
-  it("promise 10: a wolf the noise told never comes when fight 2's room is cleared first", () => {
-    const s = cloneState(fight(2, PICKS));
+  // Fight 4, the bear, has no written wave: clearing the first foes of a fight that has one does not win it.
+  it("promise 10: a wolf the noise told goes on to the act's boss when fight 4's room is cleared first", () => {
+    const s = cloneState(fight(4, PICKS));
     const e = enc(s);
     for (const f of e.enemies) f.hp = 1;
     const noise = e.mech!["noise"] as unknown as NoiseState;
@@ -104,7 +105,7 @@ describe("promise 10: a won fight cancels what the noise had told; a written arr
     expect(state.run.lastEncounter?.result).toBe("victory");
     const all = flat(events);
     expect(all.filter((x) => x.e === "arrived")).toEqual([]);
-    expect(all.flatMap((x) => (x.e === "mech" ? [`${x.by}.${x.ev}`] : []))).toContain("noise.neverCame");
+    expect(all.flatMap((x) => (x.e === "mech" ? [`${x.by}.${x.ev}`] : []))).toContain("noise.waits");
   });
 });
 
@@ -133,8 +134,9 @@ describe("the course says what happened, through the pack", () => {
   it("the caves' dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous", () => {
     let seen = 0;
     for (const runSeed of [1, 2, 3, 4, 5]) {
-      const s = fight(8, deckOf(...BRACES, "brace"), runSeed);
-      const due = enc(s).enemies.reduce((sum, e) => {
+      // Crawlers: the Lake Eels' Shock reads the row, and this one lays none (2026-12-22). The second sits turn one out.
+      const s = fight(TWO_CRAWLERS, deckOf(...BRACES, "brace"), runSeed);
+      const due = enc(s).enemies.filter((e) => e.justIn !== true).reduce((sum, e) => {
         const move = game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent?.action);
         return sum + (move?.effect ?? []).reduce((n, op) => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? n + (op.amount + 3) * op.times : n), 0);
       }, 0);
@@ -149,11 +151,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
   const ctx: Ctx = { gameId: "delve", plan, root: YARD, stamp, workers: 1, plant: null };
 
-  it("passes: the plan's two modules are the pack's, they fit the contract, and the probe runs clean", async () => {
-    const v = await check.run(game, ctx);
-    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-  });
-
+  // The pack as it is passes the same check in contract.soak.test.ts: its probe plays every case, about 55 s alone.
   it("break: the noise declares a write of the course's state, caught by mechanic.contract (its plant, L62)", async () => {
     const planted = await plant.make(game, ctx);
     const v = await check.run(planted.game, planted.ctx);
@@ -189,10 +187,11 @@ describe("the event fold, on a game with statuses of its own", () => {
     folds(board, state, events);
   });
 
-  it("folds a foe's statuses as it comes in: the King's call brings one of his folk", () => {
-    const turn2 = act(fight(20, STONE, 7, [KIT.warmth]), "endTurn:").state;
-    const { state, events } = act(turn2, "endTurn:");
-    expect(enc(state).enemies.map((e) => e.enemy)).toContain(foeId("household"));
-    folds(turn2, state, events);
+  // 2026-12-22: the Horn-blower calls from his second turn. The King calls only once every Hall Miner has his arms full.
+  it("folds a foe's statuses as it comes in: the horn brings a King's Miner", () => {
+    const start = act(fight(302, STONE, 7), "endTurn:").state;
+    const { state, events } = act(start, "endTurn:");
+    expect(enc(state).enemies.filter((e) => e.enemy === foeId("household"))).toHaveLength(2);
+    folds(start, state, events);
   });
 });

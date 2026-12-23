@@ -6,11 +6,13 @@ Early, burn your Glows: Candle Priestess, Banner Bearer, Drill Captain. Each one
 
 In the middle, Muster, then Drill Captain. Use the power every turn. Break of Day clears small enemies and leaves your line standing, for it hits only them.
 
+You need time: of the matches that end within seven turns each you win one in three, of the longer ones more than half.
+
 Late, The Field Marshal in play makes every new Retainer attack minions at once, with Shield; Lord of the Castle fills your side.
 
 ## What to keep
 
-Lord of the Castle, to burn on turn one (20 more matches won in 100): from the hearth he makes your power call two. Put Muster and Break of Day back: they want a side that stands, and cost about 10 in 100 in the first hand.
+Lord of the Castle, to burn on turn one (20 more matches won in 100): from the hearth he makes your power call two. Put Lay Down Arms and Muster back (7 and 6 fewer): the one waits for a giant, the other for a side that stands.
 
 ## Lines
 

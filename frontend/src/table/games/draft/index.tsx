@@ -1,6 +1,7 @@
 import { defineGame } from '../../module';
 import { MagicFace, magic, magicTable, type MagicBoard } from '../../magic';
 import { DoorTop, Picture } from './door';
+import { Ending } from './Ending';
 import { intro } from './intro';
 import { diningCar } from './match';
 import { runOf } from './run/api';
@@ -15,12 +16,13 @@ export default defineGame<MagicBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800&display=swap',
   theme: {
     '--t-ground': '#aeb0dc', '--t-ink': '#14243c', '--t-panel': '#fff9ec', '--t-panel-ink': '#14243c', '--t-accent': '#0c7a4c', '--t-accent-ink': '#fffaf0',
-    '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-aim': '#d5302c',
+    '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-turn': '#4be3a4', '--t-aim': '#d5302c',
     '--t-font': "'Jost', 'Futura', 'Century Gothic', 'URW Gothic', sans-serif",
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   Board: magicTable(diningCar),
   Face: MagicFace,
+  Ending,
   Picture,
   DoorTop,
   Run: RunPage,

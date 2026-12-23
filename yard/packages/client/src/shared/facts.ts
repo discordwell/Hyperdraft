@@ -622,9 +622,9 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     { sel: "[data-region=player-plate] [data-block]", read: (_, t) => [{ field: "player block", shown: first(t), engine: num(enc?.["block"]) }] },
     { sel: "[data-energy]", read: (_, t) => [{ field: "energy", shown: first(t), engine: num(enc?.["energy"]) }] },
     { sel: "[data-heart-tag]", read: (_, t) => {
-      // The loss is drawn "−12"; what is unknown makes it a floor ("−12+"), which the engine's afterBlock does not equal.
-      const inc = enc?.["incoming"] as { afterBlock: number; unknown: unknown[] } | undefined;
-      return [{ field: "heart tag", shown: first(t), engine: inc === undefined || pendingObs !== null || inc.unknown.length > 0 ? null : inc.afterBlock }];
+      // The loss is drawn "−12"; what is unknown makes it a floor ("−12+"), which the engine's number does not equal.
+      const inc = enc?.["incoming"] as { lost: number; unknown: unknown[] } | undefined;
+      return [{ field: "heart tag", shown: first(t), engine: inc === undefined || pendingObs !== null || inc.unknown.length > 0 ? null : Math.max(0, inc.lost) }];
     } },
     { sel: "[data-enemy-uid] [data-enemy-hp]", read: (el, t) => [{ field: `enemy ${uidAt(el, "[data-enemy-uid]", "data-enemy-uid")} hp`, shown: first(t), engine: enemyOf(el)?.hp ?? null }] },
     { sel: "[data-enemy-uid] [data-enemy-block]", read: (el, t) => [{ field: `enemy ${uidAt(el, "[data-enemy-uid]", "data-enemy-uid")} block`, shown: first(t), engine: enemyOf(el)?.block ?? null }] },

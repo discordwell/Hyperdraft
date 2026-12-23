@@ -1,0 +1,5266 @@
+[
+ {
+  "key": "ollie",
+  "name": "Ollie",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": null,
+  "cost": 1,
+  "text": "+6 to the line.",
+  "upgrade": "+6 to the line.",
+  "upgrade_cost": 0,
+  "job": "the plain card",
+  "enables": [],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "brace",
+  "name": "Brace",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": null,
+  "cost": 1,
+  "text": "Gain 5 Block.",
+  "upgrade": "Gain 5 Block. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "the plain wall",
+  "enables": [
+   "block"
+  ],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "boneless",
+  "name": "Boneless",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": null,
+  "cost": 1,
+  "text": "+4 to the line. Gain 4 Block.",
+  "upgrade": "+4 to the line. A hand trick. Gain 4 Block.",
+  "upgrade_cost": 1,
+  "job": "half of each",
+  "enables": [
+   "block"
+  ],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "ollie_180",
+  "name": "Ollie 180",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": "spin",
+  "cost": 1,
+  "text": "+4 to the line. A spin.",
+  "upgrade": "+4 to the line. A spin.",
+  "upgrade_cost": 0,
+  "job": "the starter's spin",
+  "enables": [
+   "spin"
+  ],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "ollie_flip",
+  "name": "Ollie Flip",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": "flip",
+  "cost": 1,
+  "text": "+5 to the line. A flip.",
+  "upgrade": "+5 to the line. A flip. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "the starter's flip",
+  "enables": [
+   "flip"
+  ],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "five_o",
+  "name": "Five-O",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": "grind",
+  "cost": 1,
+  "text": "+2 to the line. A grind. Gain 4 Block.",
+  "upgrade": "+2 to the line. Two grinds. Gain 4 Block.",
+  "upgrade_cost": 1,
+  "job": "the starter's grind",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "nose_grab",
+  "name": "Nose Grab",
+  "kind": "trick",
+  "rarity": "starter",
+  "family": "hands",
+  "cost": 1,
+  "text": "+2 to the line. A hand trick. Gain 3 Block.",
+  "upgrade": "+2 to the line. Two hand tricks. Gain 3 Block.",
+  "upgrade_cost": 1,
+  "job": "the starter's hand trick",
+  "enables": [
+   "hand trick",
+   "grip",
+   "block"
+  ],
+  "wants": [],
+  "builds": [],
+  "new": false
+ },
+ {
+  "key": "scout",
+  "name": "Scout",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Draw 2 cards.",
+  "upgrade": "Scry 2. Draw 2 cards.",
+  "upgrade_cost": 0,
+  "job": "two more cards for nothing",
+  "enables": [
+   "draw",
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "small deck",
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "bail_out",
+  "name": "Bail Out",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 1,
+  "text": "Gain 11 Block.",
+  "upgrade": "Gain 11 Block.",
+  "upgrade_cost": 0,
+  "job": "the plain wall, one card tall",
+  "enables": [
+   "block"
+  ],
+  "wants": [],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "mixtape",
+  "name": "Mixtape",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 0,
+  "text": "Draw 1 card. Gain 1 energy.",
+  "upgrade": "Draw 1 card. Gain 1 energy. Next turn, gain 1 energy.",
+  "upgrade_cost": 0,
+  "job": "costs nothing and leaves her an energy up",
+  "enables": [
+   "energy",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "small deck",
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "frontside_180",
+  "name": "Frontside 180",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 0,
+  "text": "+4 to the line. A spin.",
+  "upgrade": "+4 to the line. A spin. Draw 1 card.",
+  "upgrade_cost": 0,
+  "job": "the free spin",
+  "enables": [
+   "spin",
+   "long turn",
+   "long line"
+  ],
+  "wants": [],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "three_sixty",
+  "name": "360",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "+5 to the line. Two spins.",
+  "upgrade": "+5 to the line. Two spins.",
+  "upgrade_cost": 0,
+  "job": "half a 720 for one energy",
+  "enables": [
+   "spin"
+  ],
+  "wants": [],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "body_varial",
+  "name": "Body Varial",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "+4 to the line. A spin and a flip. Draw 1 card.",
+  "upgrade": "+4 to the line. Two spins and a flip. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "joins spin and flip, and draws",
+  "enables": [
+   "spin",
+   "flip",
+   "draw",
+   "mix",
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "spins",
+   "flips",
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "wind_up",
+  "name": "Wind Up",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "+3 to the line. A spin. Your next spin trick this turn puts one more spin on the bar.",
+  "upgrade": "+3 to the line. A spin. Your next spin trick this turn puts one more spin on the bar.",
+  "upgrade_cost": 0,
+  "job": "sets up the next spin trick",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "spin"
+  ],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "five_forty",
+  "name": "540",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 2,
+  "text": "+6 to the line. Three spins.",
+  "upgrade": "+6 to the line. Three spins.",
+  "upgrade_cost": 1,
+  "job": "most of a 720 in one card",
+  "enables": [
+   "spin"
+  ],
+  "wants": [],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "carve",
+  "name": "Carve",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "+3 to the line, plus 3 for each other spin on the bar. A spin.",
+  "upgrade": "+3 to the line, plus 3 for each other spin on the bar. A spin and a flip.",
+  "upgrade_cost": 1,
+  "job": "points by the spins already there",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "spin"
+  ],
+  "builds": [
+   "spins"
+  ],
+  "new": false,
+  "starts": [
+   "spins"
+  ]
+ },
+ {
+  "key": "nine_hundred",
+  "name": "900",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "spin",
+  "cost": 3,
+  "text": "+8 to the line. Four spins.",
+  "upgrade": "+8 to the line. Four spins.",
+  "upgrade_cost": 2,
+  "job": "a 720 from one card",
+  "enables": [
+   "spin",
+   "full bar"
+  ],
+  "wants": [],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "rail_ride",
+  "name": "Rail Ride",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 0,
+  "text": "+2 to the line. A grind. Gain 3 Block.",
+  "upgrade": "+2 to the line. Two grinds. Gain 3 Block.",
+  "upgrade_cost": 0,
+  "job": "the free grind",
+  "enables": [
+   "grind",
+   "block",
+   "long turn",
+   "long line"
+  ],
+  "wants": [],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "smith",
+  "name": "Smith",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+5 to the line. A grind and a spin. Gain 3 Block.",
+  "upgrade": "+5 to the line. Two grinds and a spin. Gain 3 Block.",
+  "upgrade_cost": 1,
+  "job": "joins spin and grind",
+  "enables": [
+   "grind",
+   "spin",
+   "block",
+   "mix"
+  ],
+  "wants": [],
+  "builds": [
+   "grinds",
+   "spins",
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "feeble",
+  "name": "Feeble",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+4 to the line. A grind and a flip. Gain 4 Block.",
+  "upgrade": "+4 to the line. Two grinds and a flip. Gain 4 Block.",
+  "upgrade_cost": 1,
+  "job": "joins flip and grind",
+  "enables": [
+   "grind",
+   "flip",
+   "block",
+   "mix"
+  ],
+  "wants": [],
+  "builds": [
+   "grinds",
+   "flips",
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "dig_in",
+  "name": "Dig In",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind. Gain 3 Block, plus 3 for each other grind on the bar.",
+  "upgrade": "+3 to the line. A grind. Gain 3 Block, plus 3 for each other grind on the bar.",
+  "upgrade_cost": 0,
+  "job": "Block by the grinds already there",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "grind"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "long_rail",
+  "name": "Long Rail",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 2,
+  "text": "+6 to the line. Three grinds. Gain 6 Block.",
+  "upgrade": "+6 to the line. Three grinds. Gain 6 Block.",
+  "upgrade_cost": 1,
+  "job": "three grinds from one card",
+  "enables": [
+   "grind",
+   "block",
+   "full bar"
+  ],
+  "wants": [],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "darkslide",
+  "name": "Darkslide",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+2 to the line, plus 6 for each other grind on the bar. A grind. Gain 2 Block.",
+  "upgrade": "+2 to the line, plus 6 for each other grind on the bar. A grind. Gain 2 Block. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "points by the grinds already there",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "grind"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "stalefish",
+  "name": "Stalefish",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick. Draw 1 card.",
+  "upgrade": "+4 to the line. A hand trick. Draw 1 card.",
+  "upgrade_cost": 0,
+  "job": "a hand trick that draws",
+  "enables": [
+   "hand trick",
+   "grip",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "hands",
+   "small deck"
+  ],
+  "new": false
+ },
+ {
+  "key": "hang_on",
+  "name": "Hang On",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+3 to the line. Two hand tricks.",
+  "upgrade": "+3 to the line. Three hand tricks.",
+  "upgrade_cost": 1,
+  "job": "the most Grip for one energy",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [],
+  "builds": [
+   "hands"
+  ],
+  "new": false,
+  "starts": [
+   "hands"
+  ]
+ },
+ {
+  "key": "one_foot",
+  "name": "One Foot",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 0,
+  "text": "+2 to the line. A hand trick.",
+  "upgrade": "+2 to the line. A hand trick. Draw 1 card.",
+  "upgrade_cost": 0,
+  "job": "the free Grip",
+  "enables": [
+   "hand trick",
+   "grip",
+   "long turn",
+   "long line"
+  ],
+  "wants": [],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "nosebone",
+  "name": "Nosebone",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick and a flip. Gain 3 Block.",
+  "upgrade": "+4 to the line. Two hand tricks and a flip. Gain 3 Block.",
+  "upgrade_cost": 1,
+  "job": "joins flip and Hands",
+  "enables": [
+   "hand trick",
+   "flip",
+   "grip",
+   "block",
+   "mix"
+  ],
+  "wants": [],
+  "builds": [
+   "hands",
+   "flips",
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "hold_tight",
+  "name": "Hold Tight",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "+5 to the line, plus 7 for each other hand trick you have a Grip for. A hand trick.",
+  "upgrade": "+5 to the line, plus 7 for each other hand trick you have a Grip for. Two hand tricks.",
+  "upgrade_cost": 1,
+  "job": "points by the hands she can hold",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [
+   "hand trick",
+   "grip"
+  ],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "japan",
+  "name": "Japan",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick and a spin. Gain 2 Block.",
+  "upgrade": "+4 to the line. A hand trick and a spin. Gain 2 Block.",
+  "upgrade_cost": 0,
+  "job": "joins spin and Hands",
+  "enables": [
+   "hand trick",
+   "spin",
+   "grip",
+   "block",
+   "mix"
+  ],
+  "wants": [],
+  "builds": [
+   "hands",
+   "spins",
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "late_grab",
+  "name": "Late Grab",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "A hand trick. Gain 5 Block, plus 4 for each other hand trick you have a Grip for.",
+  "upgrade": "Two hand tricks. Gain 5 Block, plus 4 for each other hand trick you have a Grip for.",
+  "upgrade_cost": 1,
+  "job": "Block by the hands she can hold",
+  "enables": [
+   "hand trick",
+   "grip",
+   "block"
+  ],
+  "wants": [
+   "hand trick",
+   "grip"
+  ],
+  "builds": [
+   "hands",
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "handplant",
+  "name": "Handplant",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 2,
+  "text": "+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing.",
+  "upgrade": "+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing.",
+  "upgrade_cost": 1,
+  "job": "three Grip, and one fall that costs nothing",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [],
+  "builds": [
+   "hands",
+   "slam"
+  ],
+  "new": false
+ },
+ {
+  "key": "kickflip",
+  "name": "Kickflip",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "+9 to the line. A flip.",
+  "upgrade": "+9 to the line. A flip. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "the biggest plain trick",
+  "enables": [
+   "flip",
+   "big trick"
+  ],
+  "wants": [],
+  "builds": [
+   "flips"
+  ],
+  "new": false,
+  "starts": [
+   "flips"
+  ]
+ },
+ {
+  "key": "pop_shove_it",
+  "name": "Pop Shove-It",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 0,
+  "text": "+5 to the line. A flip.",
+  "upgrade": "+5 to the line. A flip. Draw 1 card.",
+  "upgrade_cost": 0,
+  "job": "the free flip",
+  "enables": [
+   "flip",
+   "long turn",
+   "long line"
+  ],
+  "wants": [],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "double_flip",
+  "name": "Double Flip",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 2,
+  "text": "+16 to the line. Two flips.",
+  "upgrade": "+16 to the line. Three flips.",
+  "upgrade_cost": 2,
+  "job": "a big trick for the copies",
+  "enables": [
+   "flip",
+   "big trick"
+  ],
+  "wants": [],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "showboat",
+  "name": "Showboat",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "+3 to the line, plus 8 for each other flip on the bar. A flip.",
+  "upgrade": "+3 to the line, plus 8 for each other flip on the bar. A flip.",
+  "upgrade_cost": 0,
+  "job": "points by the flips already there",
+  "enables": [
+   "flip"
+  ],
+  "wants": [
+   "flip"
+  ],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "triple_flip",
+  "name": "Triple Flip",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "flip",
+  "cost": 3,
+  "text": "+24 to the line. Three flips. Draw 1 card.",
+  "upgrade": "+24 to the line. Three flips. Draw 1 card.",
+  "upgrade_cost": 2,
+  "job": "the biggest trick there is",
+  "enables": [
+   "flip",
+   "big trick",
+   "draw"
+  ],
+  "wants": [],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "windmill",
+  "name": "Windmill",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "+5 to the line. A spin. Land: your next line starts with a spin.",
+  "upgrade": "+5 to the line. A spin. Land: your next line starts with two spins.",
+  "upgrade_cost": 1,
+  "job": "carries spin over a landing",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "overrotate",
+  "name": "Overrotate",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 0,
+  "text": "Two spins. Lose 3 health.",
+  "upgrade": "Three spins. Lose 3 health.",
+  "upgrade_cost": 0,
+  "job": "health for speed",
+  "enables": [
+   "spin",
+   "wound",
+   "long turn",
+   "long line"
+  ],
+  "wants": [],
+  "builds": [
+   "spins",
+   "blood"
+  ],
+  "new": false
+ },
+ {
+  "key": "backspin",
+  "name": "Backspin",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "A spin. Add the points of the trick before it to the line.",
+  "upgrade": "A spin. Add the points of the trick before it to the line.",
+  "upgrade_cost": 0,
+  "job": "makes order matter",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "spins",
+   "never ends"
+  ],
+  "new": false
+ },
+ {
+  "key": "blur",
+  "name": "Blur",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 0,
+  "text": "+2 to the line. A spin. When you land a 720, this is back in hand next turn.",
+  "upgrade": "+2 to the line. Two spins. When you land a 720, this is back in hand next turn.",
+  "upgrade_cost": 0,
+  "job": "the free piece a 720 deck gets back",
+  "enables": [
+   "spin",
+   "long turn",
+   "long line"
+  ],
+  "wants": [
+   "spin",
+   "landing"
+  ],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "big_spin",
+  "name": "Big Spin",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 2,
+  "text": "+10 to the line. Two spins. Costs 1 less for each landing this fight.",
+  "upgrade": "+10 to the line. Three spins. Costs 1 less for each landing this fight.",
+  "upgrade_cost": 2,
+  "job": "pays the deck that lands often",
+  "enables": [
+   "spin",
+   "big trick"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "revert",
+  "name": "Revert",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "+5 to the line. A spin. Turn every flip on the bar into a spin.",
+  "upgrade": "+5 to the line. A spin. Turn every flip on the bar into a spin.",
+  "upgrade_cost": 0,
+  "job": "flip decks land like spin decks",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "flip"
+  ],
+  "builds": [
+   "spins",
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "red_mist",
+  "name": "Red Mist",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "Style. When a landing fells a foe, draw 3 cards and gain 3 energy next turn.",
+  "upgrade": "Style. When a landing fells a foe, draw 3 cards and gain 3 energy next turn.",
+  "upgrade_cost": 0,
+  "job": "turns crowds into turns",
+  "enables": [
+   "draw",
+   "energy",
+   "style"
+  ],
+  "wants": [
+   "kill"
+  ],
+  "builds": [
+   "spins",
+   "crowd"
+  ],
+  "new": false
+ },
+ {
+  "key": "centrifuge",
+  "name": "Spin Cycle",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "Style. Each spin past the second adds 2 more to the multiplier.",
+  "upgrade": "Style. Each spin past the second adds 2 more to the multiplier.",
+  "upgrade_cost": 0,
+  "job": "why to go past a 360",
+  "enables": [
+   "multiplier",
+   "style"
+  ],
+  "wants": [
+   "spin"
+  ],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "storm_eye",
+  "name": "Eye of the Storm",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "spin",
+  "cost": 1,
+  "text": "Two spins. In the line: everything on the bar counts as a spin.",
+  "upgrade": "Two spins. In the line: everything on the bar counts as a spin.",
+  "upgrade_cost": 0,
+  "job": "any deck's tricks become a 720",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "full bar"
+  ],
+  "builds": [
+   "spins",
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "kinetic",
+  "name": "Kinetic",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "spin",
+  "cost": 1,
+  "text": "Style. Landing does not clear your spins.",
+  "upgrade": "Style. Landing does not clear your spins.",
+  "upgrade_cost": 0,
+  "job": "spin that a landing leaves alone",
+  "enables": [
+   "style",
+   "kept trick"
+  ],
+  "wants": [
+   "spin",
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "vertigo",
+  "name": "Vertigo",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 0,
+  "text": "Style. Each turn, put two spins on the bar.",
+  "upgrade": "Style. Each turn, put three spins on the bar.",
+  "upgrade_cost": 0,
+  "job": "spins from nothing, landed or not",
+  "enables": [
+   "spin",
+   "style",
+   "full bar"
+  ],
+  "wants": [],
+  "builds": [
+   "spins",
+   "never lands"
+  ],
+  "new": false,
+  "starts": [
+   "spins"
+  ]
+ },
+ {
+  "key": "handrail",
+  "name": "Handrail",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind. Gain 4 Block. Ride: gain 8 Block.",
+  "upgrade": "+3 to the line. A grind. Gain 4 Block. Ride: gain 5 Block for each grind on the bar.",
+  "upgrade_cost": 1,
+  "job": "Block that comes back every ride",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "grinds",
+   "long ride",
+   "never lands"
+  ],
+  "new": false,
+  "starts": [
+   "grinds"
+  ]
+ },
+ {
+  "key": "sparks",
+  "name": "Sparks",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. When a foe hits you, it takes 6, plus 6 for each grind on the bar.",
+  "upgrade": "Style. When a foe hits you, it takes 9, plus 9 for each grind on the bar.",
+  "upgrade_cost": 1,
+  "job": "their hits are your damage",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "grind",
+   "incoming"
+  ],
+  "builds": [
+   "grinds",
+   "crowd"
+  ],
+  "new": false
+ },
+ {
+  "key": "not_a_scratch",
+  "name": "Not a Scratch",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "A grind. Gain 7 Block. If no hit got through last turn, draw 1 card and gain 1 energy.",
+  "upgrade": "A grind. Gain 7 Block. If no hit got through last turn, draw 1 card and gain 1 energy.",
+  "upgrade_cost": 0,
+  "job": "pays a turn blocked whole",
+  "enables": [
+   "grind",
+   "block",
+   "draw",
+   "energy"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "body_armour",
+  "name": "Body Armour",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind and a hand trick. Gain 3 Block for each Grip you hold.",
+  "upgrade": "+3 to the line. A grind and a hand trick. Gain 3 Block for each Grip you hold.",
+  "upgrade_cost": 0,
+  "job": "Grip into Block",
+  "enables": [
+   "grind",
+   "hand trick",
+   "grip",
+   "block",
+   "mix"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "grinds",
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "wax",
+  "name": "Wax",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. The first grind trick you play each turn costs 0.",
+  "upgrade": "Style. The first grind trick you play each turn costs 0.",
+  "upgrade_cost": 0,
+  "job": "speed for the slow kind",
+  "enables": [
+   "energy",
+   "style"
+  ],
+  "wants": [
+   "grind"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "wallride",
+  "name": "Wallride",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 2,
+  "text": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts another turn.",
+  "upgrade": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts another turn.",
+  "upgrade_cost": 1,
+  "job": "lands without dropping the guard",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "rot",
+  "name": "Rot",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. When you ride on, every foe loses 5 health, plus 5 for each grind on the bar.",
+  "upgrade": "Style. When you ride on, every foe loses 8 health, plus 8 for each grind on the bar.",
+  "upgrade_cost": 1,
+  "job": "grinds hurt everyone she rides past",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "ride",
+   "grind"
+  ],
+  "builds": [
+   "grinds",
+   "never lands"
+  ],
+  "new": false
+ },
+ {
+  "key": "gravel_rash",
+  "name": "Gravel Rash",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. When you gain Block, the foe on least health takes as much.",
+  "upgrade": "Style. When you gain Block, the foe on least health takes twice as much.",
+  "upgrade_cost": 1,
+  "job": "every Block card is an attack",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds",
+   "never lands"
+  ],
+  "new": false
+ },
+ {
+  "key": "slow_grind",
+  "name": "Slow Grind",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+4 to the line. A grind. Gain 3 Block. Ride: triple this trick's points.",
+  "upgrade": "+4 to the line. A grind. Gain 3 Block. Ride: triple this trick's points.",
+  "upgrade_cost": 0,
+  "job": "outgrows the closing-in hit",
+  "enables": [
+   "grind",
+   "block",
+   "big trick"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "grinds",
+   "never ends",
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "dead_weight",
+  "name": "Dead Weight",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "A grind. Gain 4 Block. Add the Block you hold to the line.",
+  "upgrade": "A grind. Gain 4 Block. Add the Block you hold to the line.",
+  "upgrade_cost": 0,
+  "job": "the wall, thrown",
+  "enables": [
+   "grind",
+   "block",
+   "big trick"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false,
+  "starts": [
+   "grinds"
+  ]
+ },
+ {
+  "key": "take_the_hit",
+  "name": "Take the Hit",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+3 to the line. A hand trick. In the line: +2 for each health you lose.",
+  "upgrade": "+3 to the line. A hand trick. In the line: +3 for each health you lose.",
+  "upgrade_cost": 1,
+  "job": "pain into points",
+  "enables": [
+   "hand trick",
+   "grip",
+   "big trick"
+  ],
+  "wants": [
+   "wound"
+  ],
+  "builds": [
+   "hands",
+   "blood",
+   "slam",
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "death_grip",
+  "name": "Death Grip",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick. Ride: gain 2 Grip.",
+  "upgrade": "+4 to the line. A hand trick. Ride: gain 2 Grip.",
+  "upgrade_cost": 0,
+  "job": "Grip that grows",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "white_knuckles",
+  "name": "White Knuckles",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 0,
+  "text": "+2 to the line. A hand trick. Spend 2 Grip to draw 2 cards.",
+  "upgrade": "+2 to the line. A hand trick. Spend 1 Grip to draw 2 cards.",
+  "upgrade_cost": 0,
+  "job": "two Grip buy two cards",
+  "enables": [
+   "hand trick",
+   "draw",
+   "spent grip",
+   "shuffle",
+   "long turn",
+   "long line"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "hands",
+   "small deck"
+  ],
+  "new": false,
+  "starts": [
+   "hands"
+  ]
+ },
+ {
+  "key": "long_game",
+  "name": "Long Game",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick. Scry 1 for each Grip you hold. Draw 1 card.",
+  "upgrade": "+4 to the line. A hand trick. Scry 1 for each Grip you hold. Draw 1 card.",
+  "upgrade_cost": 0,
+  "job": "finds the card she needs",
+  "enables": [
+   "hand trick",
+   "grip",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "yank",
+  "name": "Yank",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "+5 to the line. A hand trick. Land: spend 1 Grip to halve their hits until your next turn.",
+  "upgrade": "+5 to the line. A hand trick. Land: spend 1 Grip to halve their hits until your next turn.",
+  "upgrade_cost": 0,
+  "job": "Grip into safety",
+  "enables": [
+   "hand trick",
+   "spent grip"
+  ],
+  "wants": [
+   "grip",
+   "landing"
+  ],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "crash_test",
+  "name": "Crash Test",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "Style. When you lose health, gain 3 Grip.",
+  "upgrade": "Style. When you lose health, gain 3 Grip.",
+  "upgrade_cost": 0,
+  "job": "a hit pays for its own ride",
+  "enables": [
+   "grip",
+   "style"
+  ],
+  "wants": [
+   "wound"
+  ],
+  "builds": [
+   "hands",
+   "blood",
+   "slam"
+  ],
+  "new": false
+ },
+ {
+  "key": "hangtime",
+  "name": "Hangtime",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 1,
+  "text": "Style. The closing-in hit goes into your line as points, five times over, and not into you.",
+  "upgrade": "Style. The closing-in hit goes into your line as points, five times over, and not into you.",
+  "upgrade_cost": 0,
+  "job": "ride as long as you dare",
+  "enables": [
+   "big trick",
+   "style"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "long ride",
+   "never lands"
+  ],
+  "new": false
+ },
+ {
+  "key": "ambidextrous",
+  "name": "Both Hands",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 1,
+  "text": "Style. Each Grip you hold adds 1 to the multiplier.",
+  "upgrade": "Style. Each Grip you hold adds 1 to the multiplier.",
+  "upgrade_cost": 0,
+  "job": "Grip to keep, not to spend",
+  "enables": [
+   "multiplier",
+   "style"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "let_go",
+  "name": "Let Go",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "A hand trick. Spend all your Grip, +7 to the line for each.",
+  "upgrade": "A hand trick. Spend all your Grip, +7 to the line for each.",
+  "upgrade_cost": 0,
+  "job": "the Grip finisher",
+  "enables": [
+   "hand trick",
+   "spent grip",
+   "big trick"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "grudge",
+  "name": "Grudge",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "Style. When you spend a Grip, +20 to the line.",
+  "upgrade": "Style. When you spend a Grip, +8 to the line for each hand trick on the bar.",
+  "upgrade_cost": 1,
+  "job": "makes every Grip spender an attack",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "spent grip"
+  ],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "sticky_feet",
+  "name": "Sticky Feet",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 0,
+  "text": "+3 to the line. A flip. Land: put this on top of your draw pile.",
+  "upgrade": "+3 to the line. A flip. Land: this is back in hand next turn.",
+  "upgrade_cost": 0,
+  "job": "the same trick every turn",
+  "enables": [
+   "flip",
+   "long turn",
+   "long line"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "flips",
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "quick_feet",
+  "name": "Quick Feet",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "Style. Every third trick in a turn, up to the ninth, draw 2 cards and gain 1 energy.",
+  "upgrade": "Style. Every third trick in a turn, up to the ninth, draw 2 cards and gain 1 energy.",
+  "upgrade_cost": 0,
+  "job": "three tricks buy the next three",
+  "enables": [
+   "draw",
+   "energy",
+   "style",
+   "shuffle"
+  ],
+  "wants": [
+   "long turn"
+  ],
+  "builds": [
+   "flips",
+   "machine gun"
+  ],
+  "new": false,
+  "starts": [
+   "flips"
+  ]
+ },
+ {
+  "key": "flip_out",
+  "name": "Flip Out",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 0,
+  "text": "A flip. +3 to the line for each trick you have played this turn.",
+  "upgrade": "A flip. +3 to the line for each trick in the line.",
+  "upgrade_cost": 0,
+  "job": "the storm card",
+  "enables": [
+   "flip",
+   "big trick"
+  ],
+  "wants": [
+   "long turn"
+  ],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "switch_up",
+  "name": "Switch Up",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "+5 to the line. A flip. Swap your hand for as many new cards.",
+  "upgrade": "+5 to the line. A flip. Swap your hand for as many new cards.",
+  "upgrade_cost": 0,
+  "job": "a new hand when this one is wrong",
+  "enables": [
+   "flip",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "flips",
+   "small deck"
+  ],
+  "new": false
+ },
+ {
+  "key": "clean_catch",
+  "name": "Clean Catch",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "Style. Each flip on the bar adds 1 more to the multiplier.",
+  "upgrade": "Style. Each flip on the bar adds 1 more to the multiplier.",
+  "upgrade_cost": 0,
+  "job": "makes flips a multiplier",
+  "enables": [
+   "multiplier",
+   "style"
+  ],
+  "wants": [
+   "flip"
+  ],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "ghost_ride",
+  "name": "Ghost Ride",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "+2 to the line. A flip. Ride: do the trick before it again.",
+  "upgrade": "+2 to the line. A flip. Ride: do the trick before it again.",
+  "upgrade_cost": 0,
+  "job": "a copy every ride",
+  "enables": [
+   "flip",
+   "copy"
+  ],
+  "wants": [
+   "ride",
+   "big trick"
+  ],
+  "builds": [
+   "flips",
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "kitchen_sink",
+  "name": "Kitchen Sink",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "+4 to the line. A flip. Put one of each missing kind on the bar.",
+  "upgrade": "+4 to the line. A flip. Put one of each missing kind on the bar.",
+  "upgrade_cost": 0,
+  "job": "the bridge to every kind",
+  "enables": [
+   "mix",
+   "spin",
+   "grind",
+   "flip",
+   "hand trick",
+   "full bar"
+  ],
+  "wants": [],
+  "builds": [
+   "flips",
+   "groove",
+   "burner"
+  ],
+  "new": false,
+  "starts": [
+   "groove"
+  ]
+ },
+ {
+  "key": "deja_vu",
+  "name": "Déjà Vu",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "flip",
+  "cost": 1,
+  "text": "Style. The first trick you play each turn happens twice.",
+  "upgrade": "Style. The first trick you play each turn happens twice.",
+  "upgrade_cost": 0,
+  "job": "the first trick is always two",
+  "enables": [
+   "copy",
+   "style"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "flips",
+   "never ends"
+  ],
+  "new": false
+ },
+ {
+  "key": "everything_at_once",
+  "name": "All at Once",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": null,
+  "cost": 1,
+  "text": "Snap. Double everything on the bar.",
+  "upgrade": "Snap. Double everything on the bar.",
+  "upgrade_cost": 0,
+  "job": "the road to the Groove",
+  "enables": [
+   "full bar"
+  ],
+  "wants": [
+   "mix",
+   "full bar"
+  ],
+  "builds": [
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "powerslide",
+  "name": "Powerslide",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Gain 5 Block for each symbol on the bar and empty the bar.",
+  "upgrade": "Gain 7 Block for each symbol on the bar and empty the bar.",
+  "upgrade_cost": 0,
+  "job": "the way out",
+  "enables": [
+   "block",
+   "lost symbol"
+  ],
+  "wants": [
+   "full bar"
+  ],
+  "builds": [
+   "burner",
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "double_take",
+  "name": "Double Take",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "A flip. Do the trick before it again.",
+  "upgrade": "A flip. Do the trick before it again.",
+  "upgrade_cost": 0,
+  "job": "copies anything",
+  "enables": [
+   "flip",
+   "copy"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "flips",
+   "never ends"
+  ],
+  "new": false
+ },
+ {
+  "key": "owe_it",
+  "name": "Owe It",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "+5 to the line, plus 5 for each blessing awake.",
+  "upgrade": "+5 to the line, plus 5 for each blessing awake.",
+  "upgrade_cost": 0,
+  "job": "the gods' road pays in points",
+  "enables": [],
+  "wants": [
+   "blessing"
+  ],
+  "builds": [
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "pay_them_back",
+  "name": "Pay Them Back",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "+5 to the line, plus 6 for each debt let go this run.",
+  "upgrade": "+5 to the line, plus 6 for each debt let go this run. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "pays for debts already paid",
+  "enables": [],
+  "wants": [
+   "blessing"
+  ],
+  "builds": [
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "long_way_round",
+  "name": "Long Way Round",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Gain 7 Block. Add 3 to the multiplier for each ride on this line.",
+  "upgrade": "Pocket. Gain 7 Block. Add 3 to the multiplier for each ride on this line.",
+  "upgrade_cost": 1,
+  "job": "pays for each ride behind it",
+  "enables": [],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "lean_on_it",
+  "name": "Lean On It",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "+4 to the line, plus the Block of your grind tricks. Gain 3 Block.",
+  "upgrade": "+4 to the line, plus the Block of your grind tricks. Gain 3 Block.",
+  "upgrade_cost": 0,
+  "job": "the grinds' Block, thrown past the multiplier",
+  "enables": [],
+  "wants": [
+   "grind",
+   "block"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "show_off",
+  "name": "Show Off",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+3 to the line, plus 4 for each card left in hand. A hand trick.",
+  "upgrade": "+3 to the line, plus 4 for each card left in hand. A hand trick. Gain 2 Block for each too.",
+  "upgrade_cost": 1,
+  "job": "The cards you cannot pay for are points.",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "hands",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "inHand",
+  "starts": [
+   "full hand"
+  ]
+ },
+ {
+  "key": "energy_drink",
+  "name": "Energy Drink",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Pay 10 coin to gain 2 energy and draw 1 card.",
+  "upgrade": "Pocket. Pay 10 coin to gain 2 energy and draw 1 card.",
+  "upgrade_cost": 0,
+  "job": "Coin buys a bigger turn.",
+  "enables": [
+   "energy",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [
+   "coin"
+  ],
+  "builds": [
+   "purse",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "price: coin",
+  "starts": [
+   "purse"
+  ]
+ },
+ {
+  "key": "hospital_flip",
+  "name": "Hospital Flip",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 0,
+  "text": "+12 to the line. Two flips. Wipe out.",
+  "upgrade": "+12 to the line. Two flips. Wipe out. Land: this is back in hand next turn.",
+  "upgrade_cost": 0,
+  "job": "A big free trick that the next turn pays for.",
+  "enables": [
+   "flip",
+   "fall",
+   "wound",
+   "big trick",
+   "long turn",
+   "long line"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "flips",
+   "slam"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "wipe",
+  "starts": [
+   "slam"
+  ]
+ },
+ {
+  "key": "drop_in",
+  "name": "Drop In",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Draw 3 cards and wipe out.",
+  "upgrade": "Draw 3 cards, gain 1 energy and wipe out.",
+  "upgrade_cost": 0,
+  "job": "Cards now for a fall now.",
+  "enables": [
+   "draw",
+   "fall",
+   "wound",
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "slam",
+   "small deck"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "wipe"
+ },
+ {
+  "key": "let_it_ride",
+  "name": "Let It Ride",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+8 to the line. A hand trick. Ride: add 1 to the multiplier for each ride on this line.",
+  "upgrade": "+8 to the line. Two hand tricks. Ride: add 1 to the multiplier for each ride on this line.",
+  "upgrade_cost": 1,
+  "job": "Every turn she stays up is worth more.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "multiplier"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "long ride",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "mult",
+  "starts": [
+   "long ride"
+  ]
+ },
+ {
+  "key": "tough_crowd",
+  "name": "Tough Crowd",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "A spin. Put a spin on the bar and add 5 to the line for each foe standing.",
+  "upgrade": "A spin. Put a spin on the bar and add 9 to the line for each foe standing.",
+  "upgrade_cost": 1,
+  "job": "Reads the room. Good against four, poor against a boss.",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "foes"
+  ],
+  "builds": [
+   "spins",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "foes",
+  "starts": [
+   "crowd"
+  ]
+ },
+ {
+  "key": "hung_up",
+  "name": "Hung Up",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+4 to the line. A grind. Gain 4 Block. This stays in the line when you land.",
+  "upgrade": "+4 to the line. A grind. Gain 4 Block. This and the trick before it stay in the line when you land.",
+  "upgrade_cost": 1,
+  "job": "A landing no longer starts you from nothing.",
+  "enables": [
+   "grind",
+   "block",
+   "kept trick"
+  ],
+  "wants": [
+   "landing",
+   "big trick"
+  ],
+  "builds": [
+   "grinds",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "stays",
+  "starts": [
+   "never ends"
+  ]
+ },
+ {
+  "key": "slam_section",
+  "name": "Slam Section",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you wipe out, draw 2 cards and gain 1 energy.",
+  "upgrade": "Style. When you wipe out, draw 2 cards and gain 1 energy. Wiping out costs no health.",
+  "upgrade_cost": 1,
+  "job": "Falling is how the deck draws.",
+  "enables": [
+   "draw",
+   "energy",
+   "style"
+  ],
+  "wants": [
+   "fall"
+  ],
+  "builds": [
+   "slam"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "wipeOut",
+  "starts": [
+   "slam"
+  ]
+ },
+ {
+  "key": "stomp",
+  "name": "Stomp",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 0,
+  "text": "Land the line now. Your turn goes on.",
+  "upgrade": "Land the line now and draw 2 cards. Your turn goes on.",
+  "upgrade_cost": 0,
+  "job": "A landing in the middle of a turn.",
+  "enables": [
+   "landing"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "machine gun",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "land",
+  "starts": [
+   "machine gun"
+  ]
+ },
+ {
+  "key": "put_money_on_it",
+  "name": "Put Money on It",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 0,
+  "text": "Pay all your coin to add 1 to the multiplier for every 10.",
+  "upgrade": "Pay all your coin to add 1 to the multiplier for every 5.",
+  "upgrade_cost": 0,
+  "job": "The next shop against this landing.",
+  "enables": [
+   "multiplier"
+  ],
+  "wants": [
+   "coin",
+   "big trick"
+  ],
+  "builds": [
+   "purse"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "mult, price: coin"
+ },
+ {
+  "key": "come_at_me",
+  "name": "Come At Me",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "A flip. Add what is coming at you this turn to the line.",
+  "upgrade": "Pocket. A flip. Add what is coming at you this turn to the line.",
+  "upgrade_cost": 1,
+  "job": "Makes their best turn yours.",
+  "enables": [
+   "flip",
+   "big trick"
+  ],
+  "wants": [
+   "incoming"
+  ],
+  "builds": [
+   "flips",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "coming",
+  "starts": [
+   "crowd"
+  ]
+ },
+ {
+  "key": "cannonball",
+  "name": "Cannonball",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 2,
+  "text": "Three hand tricks. Land on every foe. Your turn goes on.",
+  "upgrade": "Three hand tricks. Land on every foe. Your turn goes on.",
+  "upgrade_cost": 1,
+  "job": "The one landing that hits everyone in full.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "landing"
+  ],
+  "wants": [
+   "foes",
+   "big trick"
+  ],
+  "builds": [
+   "hands",
+   "machine gun",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 1,
+  "new_rule": "land"
+ },
+ {
+  "key": "primo",
+  "name": "Primo",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 0,
+  "text": "+2 to the line. A flip. Lose 1 health for each other flip on the bar. This is back in hand.",
+  "upgrade": "+2 to the line. Two flips. Lose 1 health for each other flip on the bar. This is back in hand.",
+  "upgrade_cost": 0,
+  "job": "One more?",
+  "enables": [
+   "flip",
+   "wound",
+   "long turn",
+   "long line",
+   "full bar"
+  ],
+  "wants": [],
+  "builds": [
+   "flips",
+   "blood"
+  ],
+  "new": true,
+  "landing": 2,
+  "starts": [
+   "blood"
+  ]
+ },
+ {
+  "key": "getting_warmer",
+  "name": "Getting Warmer",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you land, your next line starts with 3 points for each landing this fight.",
+  "upgrade": "Style. When you land, your next line starts with 5 points for each landing this fight.",
+  "upgrade_cost": 1,
+  "job": "Each landing makes the next one bigger.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 2,
+  "starts": [
+   "machine gun"
+  ]
+ },
+ {
+  "key": "barricade",
+  "name": "Barricade",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind. Gain 6 Block for each foe standing.",
+  "upgrade": "+3 to the line. A grind. Gain 6 Block for each foe standing. Ride: the same again.",
+  "upgrade_cost": 1,
+  "job": "A wall as wide as the room.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "foes"
+  ],
+  "builds": [
+   "grinds",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 2,
+  "new_rule": "foes"
+ },
+ {
+  "key": "call_it_a_night",
+  "name": "Call It a Night",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
+  "upgrade": "Discard your hand to draw 1 more card and gain 1 more energy next turn for each card.",
+  "upgrade_cost": 0,
+  "job": "Gives up this turn for the next.",
+  "enables": [
+   "draw",
+   "hand"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "full hand"
+  ],
+  "new": true,
+  "landing": 2,
+  "new_rule": "price: hand",
+  "starts": [
+   "full hand"
+  ]
+ },
+ {
+  "key": "blindside",
+  "name": "Blindside",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "+3 to the line. A spin. Discard your hand to put a spin on the bar for each card.",
+  "upgrade": "+3 to the line. A spin. Discard your hand to put a spin on the bar for each card.",
+  "upgrade_cost": 0,
+  "job": "Throws the rest of the hand at a 720.",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "spins",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 2,
+  "new_rule": "price: hand"
+ },
+ {
+  "key": "victory_lap",
+  "name": "Victory Lap",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. On your first shuffle each turn, gain 2 energy.",
+  "upgrade": "Style. On your first shuffle each turn, gain 2 energy and draw 2 cards.",
+  "upgrade_cost": 1,
+  "job": "Every card you take makes the lap longer.",
+  "enables": [
+   "energy",
+   "style"
+  ],
+  "wants": [
+   "shuffle"
+  ],
+  "builds": [
+   "small deck"
+  ],
+  "new": true,
+  "landing": 2,
+  "new_rule": "shuffle",
+  "starts": [
+   "small deck"
+  ]
+ },
+ {
+  "key": "noise_complaint",
+  "name": "Noise Complaint",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you ride on, every foe loses health equal to half the points in your line.",
+  "upgrade": "Style. When you ride on, every foe loses health equal to the points in your line.",
+  "upgrade_cost": 1,
+  "job": "A long line hurts them while it is still up.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "ride",
+   "long line"
+  ],
+  "builds": [
+   "never lands",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 2,
+  "starts": [
+   "never lands"
+  ]
+ },
+ {
+  "key": "do_a_kickflip",
+  "name": "Do a Kickflip!",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 0,
+  "text": "Put a Kickflip in your hand for this fight.",
+  "upgrade": "Put two Kickflips in your hand for this fight.",
+  "upgrade_cost": 0,
+  "job": "What everybody shouts at a skater. The deck fills with Kickflips as the fight goes on.",
+  "enables": [
+   "flip",
+   "long turn",
+   "big trick",
+   "hand"
+  ],
+  "wants": [],
+  "builds": [
+   "flips",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 2
+ },
+ {
+  "key": "hush_money",
+  "name": "Hush Money",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 0,
+  "text": "Pay 10 coin to halve their hits until your next turn.",
+  "upgrade": "Pocket. Pay 10 coin to halve their hits until your next turn.",
+  "upgrade_cost": 0,
+  "job": "Coin gets you out of one bad turn.",
+  "enables": [],
+  "wants": [
+   "coin",
+   "incoming"
+  ],
+  "builds": [
+   "purse",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 2,
+  "new_rule": "price: coin"
+ },
+ {
+  "key": "money_talks",
+  "name": "Money Talks",
+  "kind": "style",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you spend coin, +1 to the line for each.",
+  "upgrade": "Style. When you spend coin, +2 to the line for each.",
+  "upgrade_cost": 1,
+  "job": "What a drink costs is points, and the last bet is the whole line.",
+  "enables": [],
+  "wants": [
+   "coin"
+  ],
+  "builds": [
+   "purse"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "paid: coin she spends in a fight sets it off"
+ },
+ {
+  "key": "hair_trigger",
+  "name": "Hair Trigger",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "flip",
+  "cost": 1,
+  "text": "Style. Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
+  "upgrade": "Style. Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
+  "upgrade_cost": 0,
+  "job": "A turn becomes a burst of landings.",
+  "enables": [
+   "landing",
+   "style"
+  ],
+  "wants": [
+   "long turn"
+  ],
+  "builds": [
+   "flips",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 2,
+  "new_rule": "land"
+ },
+ {
+  "key": "curl_up",
+  "name": "Curl Up",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 0,
+  "text": "A hand trick. Discard your hand to gain 6 Block for each card.",
+  "upgrade": "A hand trick. Discard your hand to gain 6 Block for each card. Your Block lasts another turn.",
+  "upgrade_cost": 0,
+  "job": "Gives up the turn and lives.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "block"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "hands",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "price: hand"
+ },
+ {
+  "key": "loose_board",
+  "name": "Loose Board",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you wipe out, the foe on least health takes 8 for each trick in the line.",
+  "upgrade": "Style. When you wipe out, every foe takes 8 for each trick in the line.",
+  "upgrade_cost": 1,
+  "job": "The board goes flying, and it hits somebody.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "fall",
+   "long line"
+  ],
+  "builds": [
+   "slam"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "wipeOut"
+ },
+ {
+  "key": "lunch_money",
+  "name": "Lunch Money",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "+6 to the line. A flip. When this fells a foe, gain 20 coin.",
+  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 20 coin and this is back in hand next turn.",
+  "upgrade_cost": 1,
+  "job": "Lands for the last blow, not the biggest.",
+  "enables": [
+   "flip",
+   "coin"
+  ],
+  "wants": [
+   "kill"
+  ],
+  "builds": [
+   "flips",
+   "purse"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "coin",
+  "starts": [
+   "purse"
+  ]
+ },
+ {
+  "key": "crowd_surf",
+  "name": "Crowd Surf",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 1,
+  "text": "Style. Each turn, put a hand trick on the bar for each foe standing.",
+  "upgrade": "Style. Each turn, put a hand trick on the bar and add 3 to the line for each foe standing.",
+  "upgrade_cost": 1,
+  "job": "Being outnumbered is the engine.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "style"
+  ],
+  "wants": [
+   "foes"
+  ],
+  "builds": [
+   "hands",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "foes"
+ },
+ {
+  "key": "rail_burn",
+  "name": "Rail Burn",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+4 to the line. A grind. Gain 4 Block. Ride: lose 2 health and put two grinds on the bar.",
+  "upgrade": "+4 to the line. A grind. Gain 4 Block. Ride: lose 2 health and put two grinds and a hand trick on the bar.",
+  "upgrade_cost": 1,
+  "job": "The rail gets longer while she stands on it.",
+  "enables": [
+   "grind",
+   "block",
+   "wound"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "grinds",
+   "never lands",
+   "blood"
+  ],
+  "new": true,
+  "landing": 3
+ },
+ {
+  "key": "look_no_hands",
+  "name": "Look, No Hands",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 0,
+  "text": "+3 to the line. A flip. Spend 1 Grip to gain 1 energy.",
+  "upgrade": "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each.",
+  "upgrade_cost": 0,
+  "job": "Safety for speed.",
+  "enables": [
+   "flip",
+   "energy",
+   "spent grip",
+   "long turn",
+   "long line"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "flips",
+   "hands"
+  ],
+  "new": true,
+  "landing": 3
+ },
+ {
+  "key": "layback",
+  "name": "Layback",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind and a hand trick. Gain 4 Block. In the line: when you spend a Grip, gain 6 Block.",
+  "upgrade": "+3 to the line. A grind and two hand tricks. Gain 4 Block. In the line: when you spend a Grip, gain 6 Block.",
+  "upgrade_cost": 1,
+  "job": "Spending Grip stops costing safety.",
+  "enables": [
+   "grind",
+   "hand trick",
+   "grip",
+   "block",
+   "mix"
+  ],
+  "wants": [
+   "spent grip"
+  ],
+  "builds": [
+   "grinds",
+   "hands"
+  ],
+  "new": true,
+  "landing": 3
+ },
+ {
+  "key": "tre_flip",
+  "name": "Tre Flip",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "+5 to the line. A flip. In the line: every third trick in a turn puts two spins on the bar.",
+  "upgrade": "+5 to the line. A flip. In the line: every third trick in a turn puts a spin on the bar for each flip on it.",
+  "upgrade_cost": 1,
+  "job": "The third trick of a turn is the one you play for.",
+  "enables": [
+   "flip",
+   "spin"
+  ],
+  "wants": [
+   "long turn"
+  ],
+  "builds": [
+   "flips",
+   "spins"
+  ],
+  "new": true,
+  "landing": 3
+ },
+ {
+  "key": "run_it_back",
+  "name": "Run It Back",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 2,
+  "text": "+4 to the line. A hand trick. Land: everything but this stays in the line.",
+  "upgrade": "+4 to the line. A hand trick. Land: everything but this stays in the line.",
+  "upgrade_cost": 1,
+  "job": "Lands the same line twice.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "kept trick"
+  ],
+  "wants": [
+   "big trick",
+   "landing"
+  ],
+  "builds": [
+   "hands",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "stays"
+ },
+ {
+  "key": "muscle_memory",
+  "name": "Muscle Memory",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": null,
+  "cost": 1,
+  "text": "Style. On your first shuffle each turn, double everything on the bar.",
+  "upgrade": "Style. On your first shuffle each turn, double everything on the bar.",
+  "upgrade_cost": 0,
+  "job": "A deck of twelve goes round twice in a turn.",
+  "enables": [
+   "style",
+   "full bar"
+  ],
+  "wants": [
+   "shuffle"
+  ],
+  "builds": [
+   "small deck",
+   "groove"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "shuffle"
+ },
+ {
+  "key": "photo_incentive",
+  "name": "Photo Incentive",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 1,
+  "text": "Snap. +6 to the line. Gain 8 coin for each kind on the bar.",
+  "upgrade": "Snap. +6 to the line. Gain 7 coin for each symbol on the bar.",
+  "upgrade_cost": 1,
+  "job": "A sponsor pays for a mixed line.",
+  "enables": [
+   "coin"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "purse",
+   "groove"
+  ],
+  "new": true,
+  "landing": 3,
+  "new_rule": "coin"
+ },
+ {
+  "key": "push",
+  "name": "Push",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 0,
+  "text": "Gain 1 energy for each kind on the bar and empty the bar.",
+  "upgrade": "Gain 1 energy for each kind on the bar and lose one of each.",
+  "upgrade_cost": 0,
+  "job": "The bar is money.",
+  "enables": [
+   "energy",
+   "lost symbol"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "burner",
+   "groove"
+  ],
+  "new": true,
+  "landing": 5,
+  "starts": [
+   "burner"
+  ]
+ },
+ {
+  "key": "shrapnel",
+  "name": "Shrapnel",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. When you lose a symbol from the bar, the foe on least health takes 8.",
+  "upgrade": "Style. When you lose a symbol from the bar, every foe takes 8.",
+  "upgrade_cost": 1,
+  "job": "The bar is ammunition.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "lost symbol"
+  ],
+  "builds": [
+   "grinds",
+   "burner",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "shed",
+  "starts": [
+   "burner"
+  ]
+ },
+ {
+  "key": "easy_come",
+  "name": "Easy Come",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "Style. When you lose a symbol from the bar, draw 1 more card next turn.",
+  "upgrade": "Style. When you lose a symbol from the bar, draw 1 more card next turn.",
+  "upgrade_cost": 0,
+  "job": "What the bar loses, the hand gets.",
+  "enables": [
+   "style",
+   "draw",
+   "hand"
+  ],
+  "wants": [
+   "lost symbol"
+  ],
+  "builds": [
+   "flips",
+   "burner",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "shed"
+ },
+ {
+  "key": "hurricane",
+  "name": "Hurricane",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 2,
+  "text": "Two grinds and a spin. Gain 10 Block. Ride: put a spin on the bar for each grind on it.",
+  "upgrade": "Three grinds and a spin. Gain 10 Block. Ride: put a spin on the bar for each grind on it.",
+  "upgrade_cost": 2,
+  "job": "Sitting on the rail winds up the spin.",
+  "enables": [
+   "grind",
+   "spin",
+   "block",
+   "mix",
+   "full bar"
+  ],
+  "wants": [
+   "ride",
+   "grind"
+  ],
+  "builds": [
+   "grinds",
+   "spins",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "method",
+  "name": "Method",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "A hand trick. Spend all your Grip to put a spin on the bar for each.",
+  "upgrade": "A hand trick. Spend all your Grip to put a spin on the bar and add 3 to the line for each.",
+  "upgrade_cost": 1,
+  "job": "Grip becomes a 720.",
+  "enables": [
+   "hand trick",
+   "spin",
+   "spent grip"
+  ],
+  "wants": [
+   "grip"
+  ],
+  "builds": [
+   "hands",
+   "spins"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "pop_out",
+  "name": "Pop Out",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "+4 to the line. A flip. Draw 1 card for every 5 Block you hold.",
+  "upgrade": "+4 to the line. A flip. Draw 1 card for every 3 Block you hold.",
+  "upgrade_cost": 1,
+  "job": "A wall turns into a hand of cards.",
+  "enables": [
+   "flip",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "flips",
+   "grinds"
+  ],
+  "new": true,
+  "landing": 5
+ },
+ {
+  "key": "kick_out",
+  "name": "Kick Out",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "Two hand tricks. Ride: when a foe hits you, land on it.",
+  "upgrade": "Two hand tricks. Ride: when a foe hits you, land on it. Land: this is back in hand next turn.",
+  "upgrade_cost": 1,
+  "job": "Riding on is an attack too.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "landing"
+  ],
+  "wants": [
+   "incoming",
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "machine gun",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 4,
+  "new_rule": "land"
+ },
+ {
+  "key": "stunt_double",
+  "name": "Stunt Double",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When a foe hits you, the last trick in your line happens again.",
+  "upgrade": "Style. When a foe hits you, the last trick in your line happens again.",
+  "upgrade_cost": 0,
+  "job": "They play your best trick for you.",
+  "enables": [
+   "style",
+   "copy"
+  ],
+  "wants": [
+   "incoming",
+   "big trick"
+  ],
+  "builds": [
+   "crowd",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "chicken",
+  "name": "Chicken",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick. Ride: spend 2 Grip to make every foe lose its turn.",
+  "upgrade": "+4 to the line. Two hand tricks. Ride: spend 1 Grip to make every foe lose its turn.",
+  "upgrade_cost": 1,
+  "job": "One hit buys a quiet turn. They blink first.",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [
+   "incoming",
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "never lands",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 4,
+  "new_rule": "flinch"
+ },
+ {
+  "key": "seeing_stars",
+  "name": "Seeing Stars",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "spin",
+  "cost": 1,
+  "text": "Style. When you lose health, put two spins on the bar.",
+  "upgrade": "Style. When you lose health, put two spins on the bar.",
+  "upgrade_cost": 0,
+  "job": "Every separate wound is a spin.",
+  "enables": [
+   "spin",
+   "style"
+  ],
+  "wants": [
+   "wound"
+  ],
+  "builds": [
+   "spins",
+   "blood",
+   "slam"
+  ],
+  "new": true,
+  "landing": 5
+ },
+ {
+  "key": "no_comply",
+  "name": "No Comply",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "A flip. In the line: you can't wipe out and nothing leaves the bar.",
+  "upgrade": "A flip. In the line: you can't wipe out and nothing leaves the bar. Ride: put a flip on the bar.",
+  "upgrade_cost": 1,
+  "job": "A ride costs health and nothing else.",
+  "enables": [
+   "flip",
+   "kept trick"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "flips",
+   "never ends",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 4,
+  "new_rule": "stays"
+ },
+ {
+  "key": "timber",
+  "name": "Timber",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses that much health.",
+  "upgrade": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses 1.5 times that much health.",
+  "upgrade_cost": 1,
+  "job": "Drops the wall on everyone and keeps the line.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "block",
+   "foes"
+  ],
+  "builds": [
+   "grinds",
+   "crowd",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 4,
+  "new_rule": "price: Block"
+ },
+ {
+  "key": "no_pads",
+  "name": "No Pads",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. Block you would gain goes into the line as points instead, twice over.",
+  "upgrade": "Style. Block you would gain goes into the line as points instead, twice over.",
+  "upgrade_cost": 0,
+  "job": "Gives up defence for the fight.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds",
+   "blood"
+  ],
+  "new": true,
+  "landing": 5
+ },
+ {
+  "key": "everything_is_a_ledge",
+  "name": "It's All a Ledge",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "Style. When you gain Block, put a grind on the bar.",
+  "upgrade": "Style. When you gain Block, put a grind on the bar.",
+  "upgrade_cost": 0,
+  "job": "Makes a trick of every Brace.",
+  "enables": [
+   "grind",
+   "style"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds",
+   "burner"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "sweep_the_spot",
+  "name": "Sweep the Spot",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind. Gain 5 Block. Snap a card from your hand.",
+  "upgrade": "+3 to the line. A grind. Gain 5 Block. Snap up to three cards from your hand.",
+  "upgrade_cost": 1,
+  "job": "A thinner deck for this fight.",
+  "enables": [
+   "grind",
+   "block",
+   "shuffle"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "grinds",
+   "small deck"
+  ],
+  "new": true,
+  "landing": 5
+ },
+ {
+  "key": "dominoes",
+  "name": "Dominoes",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "+5 to the line. A flip. When this fells a foe, the others lose the health it started with.",
+  "upgrade": "+5 to the line. A flip. When this fells a foe, the others lose twice the health it started with.",
+  "upgrade_cost": 1,
+  "job": "Clears a crowd that one landing cannot reach.",
+  "enables": [
+   "flip"
+  ],
+  "wants": [
+   "foes",
+   "landing"
+  ],
+  "builds": [
+   "flips",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "foes"
+ },
+ {
+  "key": "hold_my_drink",
+  "name": "Hold My Drink",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 1,
+  "text": "+3 to the line. A hand trick. In the line: each card left in hand adds 1 to the multiplier.",
+  "upgrade": "+3 to the line. A hand trick. In the line: each card left in hand adds 2 to the multiplier.",
+  "upgrade_cost": 1,
+  "job": "A quiet turn now, a huge one next.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "energy"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "hands",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "inHand"
+ },
+ {
+  "key": "break_a_leg",
+  "name": "Break a Leg",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "hands",
+  "cost": 0,
+  "text": "A hand trick. Lose 3 health. Add 1 to the multiplier for each hand trick on the bar.",
+  "upgrade": "Two hand tricks. Lose 3 health. Add 1 to the multiplier for each hand trick on the bar.",
+  "upgrade_cost": 0,
+  "job": "A bet on this line.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "wound",
+   "multiplier"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "hands",
+   "blood"
+  ],
+  "new": true,
+  "landing": 4,
+  "new_rule": "mult"
+ },
+ {
+  "key": "say_yes",
+  "name": "Say Yes",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 0,
+  "text": "Snap. Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
+  "upgrade": "Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
+  "upgrade_cost": 0,
+  "job": "More now, and a hit that doubles every turn he stands.",
+  "enables": [
+   "energy",
+   "draw",
+   "foes"
+  ],
+  "wants": [],
+  "builds": [
+   "crowd"
+  ],
+  "new": true,
+  "landing": 5
+ },
+ {
+  "key": "sleep_when_youre_dead",
+  "name": "Sleep When You're Dead",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. Each turn, lose 3 health and gain 2 energy.",
+  "upgrade": "Style. Each turn, lose 3 health, gain 2 energy and draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "Health buys every turn a little more.",
+  "enables": [
+   "energy",
+   "wound",
+   "style"
+  ],
+  "wants": [],
+  "builds": [
+   "blood",
+   "machine gun",
+   "flips"
+  ],
+  "new": true,
+  "landing": 5,
+  "starts": [
+   "blood"
+  ]
+ },
+ {
+  "key": "too_easy",
+  "name": "Too Easy",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": null,
+  "cost": 1,
+  "text": "Style. Each turn, if no hit got through last turn, put one of each missing kind on the bar.",
+  "upgrade": "Style. Each turn, if no hit got through last turn, put two of each missing kind on the bar.",
+  "upgrade_cost": 1,
+  "job": "A turn blocked whole is a full bar.",
+  "enables": [
+   "mix",
+   "spin",
+   "grind",
+   "flip",
+   "hand trick",
+   "style"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "groove",
+   "burner"
+  ],
+  "new": true,
+  "landing": 5
+ },
+ {
+  "key": "full_send",
+  "name": "Full Send",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 0,
+  "text": "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
+  "upgrade": "A spin. Spend all your energy to put two spins on the bar for each.",
+  "upgrade_cost": 0,
+  "job": "What spare energy is for.",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "energy"
+  ],
+  "builds": [
+   "spins",
+   "purse"
+  ],
+  "new": true,
+  "landing": 5,
+  "new_rule": "price: energy"
+ },
+ {
+  "key": "disaster",
+  "name": "Disaster",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "spin",
+  "cost": 1,
+  "text": "+8 to the line. Two spins. Ride: wipe out.",
+  "upgrade": "+8 to the line. Two spins. Ride: wipe out and add 15 to the line.",
+  "upgrade_cost": 1,
+  "job": "A dare to land now.",
+  "enables": [
+   "spin",
+   "fall",
+   "wound",
+   "big trick"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "spins",
+   "slam",
+   "blood"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "wipe"
+ },
+ {
+  "key": "juggling_act",
+  "name": "Juggling Act",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "flip",
+  "cost": 1,
+  "text": "+6 to the line. A flip. Put a flip on the bar for each card left in hand.",
+  "upgrade": "+6 to the line. A flip. Put two flips on the bar for each card left in hand.",
+  "upgrade_cost": 1,
+  "job": "A full hand is a full bar.",
+  "enables": [
+   "flip",
+   "full bar"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "flips",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "inHand"
+ },
+ {
+  "key": "duck",
+  "name": "Duck!",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 1,
+  "text": "Snap. Gain Block equal to what is coming at you this turn. Draw 1 card.",
+  "upgrade": "Gain Block equal to what is coming at you this turn. Draw 1 card.",
+  "upgrade_cost": 1,
+  "job": "A small card on a small turn, a wall on a bad one.",
+  "enables": [
+   "block",
+   "draw"
+  ],
+  "wants": [
+   "incoming"
+  ],
+  "builds": [
+   "crowd"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "coming"
+ },
+ {
+  "key": "jersey_barrier",
+  "name": "Jersey Barrier",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+2 to the line. A grind. Gain 3 Block. Double your Block.",
+  "upgrade": "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block lasts another turn.",
+  "upgrade_cost": 1,
+  "job": "Doubles the wall.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "steeze",
+  "name": "Steeze",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 1,
+  "text": "Style. Each Style in play adds 1 to the multiplier.",
+  "upgrade": "Style. Each Style in play adds 2 to the multiplier.",
+  "upgrade_cost": 1,
+  "job": "A reason for the third Style.",
+  "enables": [
+   "flip",
+   "style"
+  ],
+  "wants": [
+   "style"
+  ],
+  "builds": [
+   "flips",
+   "styles"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "styles",
+  "starts": [
+   "styles"
+  ]
+ },
+ {
+  "key": "encore",
+  "name": "Encore",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "flip",
+  "cost": 1,
+  "text": "+2 to the line. A flip. Do the trick before it again for each Style in play.",
+  "upgrade": "+2 to the line. A flip. Do the trick before it again for each Style in play.",
+  "upgrade_cost": 0,
+  "job": "What all those Styles were for.",
+  "enables": [
+   "flip",
+   "copy",
+   "long turn"
+  ],
+  "wants": [
+   "style",
+   "big trick"
+  ],
+  "builds": [
+   "flips",
+   "styles"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "styles"
+ },
+ {
+  "key": "fingerflip",
+  "name": "Fingerflip",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 0,
+  "text": "A flip. Spend 2 Grip to do the trick before it again.",
+  "upgrade": "A flip. Spend all your Grip to do the trick before it again for every 2.",
+  "upgrade_cost": 0,
+  "job": "Grip buys a second go.",
+  "enables": [
+   "flip",
+   "copy",
+   "spent grip"
+  ],
+  "wants": [
+   "grip",
+   "big trick"
+  ],
+  "builds": [
+   "flips",
+   "hands"
+  ],
+  "new": true,
+  "landing": 6
+ },
+ {
+  "key": "cover_shot",
+  "name": "Cover Shot",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "+5 to the line. A spin. When you land a 720, gain 30 coin.",
+  "upgrade": "+5 to the line. A spin. When you land a 720, gain 10 coin for each spin on the bar.",
+  "upgrade_cost": 1,
+  "job": "A small quest that pays.",
+  "enables": [
+   "spin",
+   "coin"
+  ],
+  "wants": [
+   "spin",
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "purse"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "coin"
+ },
+ {
+  "key": "too_cool",
+  "name": "Too Cool",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you land, gain 3 Block for each card left in hand.",
+  "upgrade": "Style. When you land or ride on, gain 3 Block for each card left in hand.",
+  "upgrade_cost": 1,
+  "job": "The cards she did not need keep her safe.",
+  "enables": [
+   "block",
+   "style"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "full hand"
+  ],
+  "new": true,
+  "landing": 6,
+  "new_rule": "inHand"
+ },
+ {
+  "key": "bank_it",
+  "name": "Bank It",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "+5 to the line for each symbol on the bar and empty the bar.",
+  "upgrade": "+7 to the line for each symbol on the bar and empty the bar.",
+  "upgrade_cost": 0,
+  "job": "Points never decay. It wants another turn.",
+  "enables": [
+   "lost symbol",
+   "big trick"
+  ],
+  "wants": [
+   "full bar"
+  ],
+  "builds": [
+   "burner",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 6
+ },
+ {
+  "key": "where_am_i",
+  "name": "Where Am I?",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "+2 to the line. A spin. Draw 1 card for every 2 spins on the bar.",
+  "upgrade": "+2 to the line. A spin. Draw 1 card for each spin on the bar.",
+  "upgrade_cost": 1,
+  "job": "The more she turns, the more she draws.",
+  "enables": [
+   "spin",
+   "draw",
+   "shuffle"
+  ],
+  "wants": [
+   "spin"
+  ],
+  "builds": [
+   "spins"
+  ],
+  "new": true,
+  "landing": 7
+ },
+ {
+  "key": "on_a_roll",
+  "name": "On a Roll",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 0,
+  "text": "A spin. Put a spin on the bar for each landing this fight.",
+  "upgrade": "A spin. Put two spins on the bar for each landing this fight.",
+  "upgrade_cost": 0,
+  "job": "Small landings add up to a 720.",
+  "enables": [
+   "spin"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 7
+ },
+ {
+  "key": "broken_record",
+  "name": "Broken Record",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "spin",
+  "cost": 1,
+  "text": "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
+  "upgrade": "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
+  "upgrade_cost": 1,
+  "job": "Every landing leaves it bigger.",
+  "enables": [
+   "spin",
+   "big trick",
+   "kept trick"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "machine gun",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 7,
+  "new_rule": "stays"
+ },
+ {
+  "key": "axle_stall",
+  "name": "Axle Stall",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "grind",
+  "cost": 1,
+  "text": "+3 to the line. A grind. Gain 5 Block. Ride: gain 6 Block for each ride on this line.",
+  "upgrade": "+3 to the line. Two grinds. Gain 5 Block. Ride: gain 6 Block for each ride on this line.",
+  "upgrade_cost": 1,
+  "job": "Block that keeps up with closing in.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "grinds",
+   "long ride",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "ledge_hog",
+  "name": "Ledge Hog",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
+  "upgrade": "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
+  "upgrade_cost": 0,
+  "job": "A mixed bar becomes one long row of grinds, and the multiplier counts them.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "full bar"
+  ],
+  "builds": [
+   "grinds",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 7
+ },
+ {
+  "key": "roast_beef",
+  "name": "Roast Beef",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+5 to the line. A hand trick. Gain 1 Grip for each hand trick on the bar.",
+  "upgrade": "+5 to the line. A hand trick. Gain 1 Grip for each symbol on the bar.",
+  "upgrade_cost": 1,
+  "job": "Mixing pays in Grip.",
+  "enables": [
+   "hand trick",
+   "grip"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "hands",
+   "groove"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "eat_it",
+  "name": "Eat It",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "hands",
+  "cost": 1,
+  "text": "+4 to the line. A hand trick. In the line: when you lose health, draw 2 more cards next turn.",
+  "upgrade": "+4 to the line. A hand trick. In the line: when you lose health, gain 1 Grip and draw 2 more cards next turn.",
+  "upgrade_cost": 1,
+  "job": "A bad turn deals a big hand.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "draw",
+   "hand"
+  ],
+  "wants": [
+   "wound",
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "blood",
+   "slam",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 7
+ },
+ {
+  "key": "gazelle_flip",
+  "name": "Gazelle Flip",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "flip",
+  "cost": 4,
+  "text": "+14 to the line. Two flips and a spin. Costs 1 less for each kind on the bar.",
+  "upgrade": "+14 to the line. Two flips and a spin. Costs 1 less for each symbol on the bar.",
+  "upgrade_cost": 4,
+  "job": "A big trick that mixing pays for.",
+  "enables": [
+   "flip",
+   "spin",
+   "big trick",
+   "mix"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "flips",
+   "spins",
+   "groove"
+  ],
+  "new": true,
+  "landing": 7
+ },
+ {
+  "key": "impossible",
+  "name": "Impossible",
+  "kind": "trick",
+  "rarity": "rare",
+  "family": "flip",
+  "cost": 4,
+  "text": "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
+  "upgrade": "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
+  "upgrade_cost": 3,
+  "job": "The trick that comes last in a long turn.",
+  "enables": [
+   "flip",
+   "big trick",
+   "full bar"
+  ],
+  "wants": [
+   "long turn",
+   "long line"
+  ],
+  "builds": [
+   "flips"
+  ],
+  "new": true,
+  "landing": 7
+ },
+ {
+  "key": "bomb_the_hill",
+  "name": "Bomb the Hill",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
+  "upgrade": "+5 to the line. Ride: gain 1 energy and draw 1 card next turn for each ride on this line.",
+  "upgrade_cost": 1,
+  "job": "The ride buys the next turn.",
+  "enables": [
+   "energy"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "long ride",
+   "never lands"
+  ],
+  "new": true,
+  "landing": 4
+ },
+ {
+  "key": "did_you_see_that",
+  "name": "Did You See That?",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "spin",
+  "cost": 1,
+  "text": "Style. When you land a 720, halve their hits until your next turn.",
+  "upgrade": "Style. When you land a 720, halve their hits until your next turn.",
+  "upgrade_cost": 0,
+  "job": "Spin's own shield.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "spin",
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "styles"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "whiplash_claim",
+  "name": "Whiplash Claim",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 1,
+  "text": "Style. When you lose health, gain three times that much coin.",
+  "upgrade": "Style. When you lose health, gain five times that much coin.",
+  "upgrade_cost": 1,
+  "job": "Somebody is paying for this.",
+  "enables": [
+   "coin",
+   "style"
+  ],
+  "wants": [
+   "wound"
+  ],
+  "builds": [
+   "purse",
+   "blood"
+  ],
+  "new": true,
+  "landing": 8,
+  "new_rule": "coin"
+ },
+ {
+  "key": "salad_grind",
+  "name": "Salad Grind",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "Snap. +3 to the line. A grind. Gain 4 Block. Heal 4.",
+  "upgrade": "Snap. +3 to the line. A grind. Gain 4 Block. Heal 3 for each kind on the bar.",
+  "upgrade_cost": 1,
+  "job": "The one card that mends. Salad is good for you.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "grinds",
+   "blood"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "bluntslide",
+  "name": "Bluntslide",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the points of the trick before it.",
+  "upgrade": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to twice the points of the trick before it.",
+  "upgrade_cost": 1,
+  "job": "A flip's points become a wall.",
+  "enables": [
+   "grind",
+   "block"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "grinds",
+   "flips",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "caveman",
+  "name": "Caveman",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": "grind",
+  "cost": 1,
+  "text": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+  "upgrade": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+  "upgrade_cost": 0,
+  "job": "The wall becomes the multiplier.",
+  "enables": [
+   "hand trick",
+   "grip",
+   "multiplier"
+  ],
+  "wants": [
+   "block",
+   "big trick"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": true,
+  "landing": 4,
+  "new_rule": "mult, price: Block"
+ },
+ {
+  "key": "nightmare_flip",
+  "name": "Nightmare Flip",
+  "kind": "trick",
+  "rarity": "common",
+  "family": "flip",
+  "cost": 1,
+  "text": "+12 to the line. Two flips. Put a Pebble on top of your draw pile for this fight.",
+  "upgrade": "+12 to the line. Two flips. Put a Pebble in your discard pile for this fight.",
+  "upgrade_cost": 1,
+  "job": "Power now for a stone in the next hand.",
+  "enables": [
+   "flip",
+   "big trick",
+   "hand"
+  ],
+  "wants": [],
+  "builds": [
+   "flips",
+   "full hand"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "manual",
+  "name": "Manual",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Draw 1 card for each kind on the bar.",
+  "upgrade": "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
+  "upgrade_cost": 0,
+  "job": "A mixed bar into cards.",
+  "enables": [
+   "draw",
+   "shuffle"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "groove",
+   "small deck"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "say_your_prayers",
+  "name": "Say Your Prayers",
+  "kind": "trick",
+  "rarity": "uncommon",
+  "family": null,
+  "cost": 3,
+  "text": "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
+  "upgrade": "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
+  "upgrade_cost": 3,
+  "job": "The gods pay for it.",
+  "enables": [
+   "mix",
+   "spin",
+   "grind",
+   "hand trick",
+   "flip",
+   "big trick"
+  ],
+  "wants": [
+   "blessing"
+  ],
+  "builds": [
+   "groove"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "when_in_rome",
+  "name": "When in Rome",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 1,
+  "text": "+5 to the line. Put one of each kind this spot favours on the bar.",
+  "upgrade": "+5 to the line. Put two of each kind this spot favours on the bar.",
+  "upgrade_cost": 1,
+  "job": "Does what the place does.",
+  "enables": [
+   "spin",
+   "grind",
+   "flip",
+   "hand trick",
+   "mix"
+  ],
+  "wants": [],
+  "builds": [
+   "groove"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "not_yet",
+  "name": "Not Yet",
+  "kind": "trick",
+  "rarity": "common",
+  "family": null,
+  "cost": 0,
+  "text": "Put a card from your hand on top of your draw pile to gain 2 energy.",
+  "upgrade": "Put up to two cards from your hand on top of your draw pile to gain 2 energy apiece.",
+  "upgrade_cost": 0,
+  "job": "A card for later is energy now.",
+  "enables": [
+   "energy"
+  ],
+  "wants": [
+   "hand"
+  ],
+  "builds": [
+   "full hand",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 8
+ },
+ {
+  "key": "bell_metal_bearings",
+  "name": "Bell-Metal Bearings",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
+  "job": "rewards two of a kind in a turn",
+  "enables": [
+   "spin",
+   "grind",
+   "flip",
+   "hand trick"
+  ],
+  "wants": [],
+  "builds": [
+   "spins",
+   "grinds",
+   "hands",
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "folded_deck",
+  "name": "Folded Deck",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "Each flip saves one more symbol from decay.",
+  "job": "flips that carry a ride",
+  "enables": [],
+  "wants": [
+   "flip",
+   "ride"
+  ],
+  "builds": [
+   "flips",
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "slate_tape",
+  "name": "Slate Tape",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "Start each fight with 1 Grip.",
+  "job": "one ride paid for in every fight",
+  "enables": [
+   "grip"
+  ],
+  "wants": [],
+  "builds": [
+   "hands"
+  ],
+  "new": false
+ },
+ {
+  "key": "organ_trucks",
+  "name": "Organ Trucks",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "Gain 2 Block for each grind you put on the bar.",
+  "job": "grinds are Block",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "grind"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "gods_wheels",
+  "name": "The Dark God's Wheels",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Every landing deals a tenth more for each blessing awake.",
+  "job": "the gods' road, multiplied",
+  "enables": [
+   "multiplier"
+  ],
+  "wants": [
+   "blessing",
+   "landing"
+  ],
+  "builds": [
+   "groove",
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "cracked_deck",
+  "name": "Cracked Deck",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "Every trick adds 1 more to the line for each blessing awake.",
+  "job": "the gods' road, a point a trick",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [
+   "blessing",
+   "long turn"
+  ],
+  "builds": [
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "shrine_nose",
+  "name": "Shrine Nose",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "Your first trick each turn adds 4 more to the line.",
+  "job": "order: the first trick is the big one",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "machine gun"
+  ],
+  "new": false
+ },
+ {
+  "key": "brass_kicktail",
+  "name": "Brass Kicktail",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "Gain 2 Block for each spin you put on the bar.",
+  "job": "spins are Block",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "spin"
+  ],
+  "builds": [
+   "spins"
+  ],
+  "new": false
+ },
+ {
+  "key": "toe_caps",
+  "name": "Toe Caps",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "Gain 3 Block at the start of each turn.",
+  "job": "Block every turn, for whatever listens for it",
+  "enables": [
+   "block"
+  ],
+  "wants": [],
+  "builds": [
+   "grinds"
+  ],
+  "new": false
+ },
+ {
+  "key": "night_wheels",
+  "name": "Night Wheels",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "After you ride on, draw 1 more card next turn.",
+  "job": "a ride pays a card",
+  "enables": [
+   "draw"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "long ride",
+   "never lands"
+  ],
+  "new": false
+ },
+ {
+  "key": "marble_bearings",
+  "name": "Marble Bearings",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "Gain 7 Block for each Ultimate you land.",
+  "job": "four of a kind is a shield",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "spins",
+   "grinds",
+   "hands",
+   "flips"
+  ],
+  "new": false
+ },
+ {
+  "key": "patchwork_deck",
+  "name": "Patchwork Deck",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "Gain 10 Block when you land three kinds or more.",
+  "job": "mixing is a shield",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "mix",
+   "landing"
+  ],
+  "builds": [
+   "groove"
+  ],
+  "new": false
+ },
+ {
+  "key": "trench_wheels",
+  "name": "Trench Wheels",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Every landing deals 3 more for each ride you already paid for on this line.",
+  "job": "each ride is damage at the end",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "long ride"
+  ],
+  "new": false
+ },
+ {
+  "key": "flat_bar",
+  "name": "Flat Bar",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Whatever a card costs, you pay 1.",
+  "job": "Dear cards are cheap and free cards are not. The whole draft turns over.",
+  "enables": [
+   "energy"
+  ],
+  "wants": [
+   "big trick"
+  ],
+  "builds": [
+   "flips",
+   "spins"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "any boss"
+ },
+ {
+  "key": "razor_tail",
+  "name": "Razor Tail",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Your plain cards cost 0 and Snap.",
+  "job": "The three Ollies go away by being played.",
+  "enables": [
+   "shuffle",
+   "energy"
+  ],
+  "wants": [],
+  "builds": [
+   "small deck"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "any boss"
+ },
+ {
+  "key": "the_strongbox",
+  "name": "The Strongbox",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Every landing deals 1 more for each 5 coin you hold.",
+  "job": "Coin kept is damage. Coin spent is not.",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [
+   "coin",
+   "landing"
+  ],
+  "builds": [
+   "purse",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "the Pay Wagon's own"
+ },
+ {
+  "key": "wood_chipper",
+  "name": "Wood Chipper",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good.",
+  "job": "Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight.",
+  "enables": [
+   "shuffle",
+   "energy"
+  ],
+  "wants": [],
+  "builds": [
+   "small deck"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "the run list"
+ },
+ {
+  "key": "the_provosts_whistle",
+  "name": "The Provost's Whistle",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "The first time you ride on in a fight, the foes lose their turn.",
+  "job": "One free ride. They still close in.",
+  "enables": [
+   "ride"
+  ],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "never lands",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "the Provost's own",
+  "new_rule": "flinch"
+ },
+ {
+  "key": "shopping_cart",
+  "name": "Shopping Cart",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "You take every card of a reward, or none.",
+  "job": "Three cards at once, so skipping is a real question.",
+  "enables": [],
+  "wants": [],
+  "builds": [
+   "full hand",
+   "purse"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "the shop's list"
+ },
+ {
+  "key": "bail_money",
+  "name": "Bail Money",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "When you would die, pay 75 coin and stay at 1 health.",
+  "job": "A reason not to spend the last 75.",
+  "enables": [],
+  "wants": [
+   "coin"
+  ],
+  "builds": [
+   "purse",
+   "blood"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "the shop's list"
+ },
+ {
+  "key": "stencil",
+  "name": "Stencil",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "When you fix a card, every copy of it is fixed.",
+  "job": "A second copy is worth drafting.",
+  "enables": [],
+  "wants": [],
+  "builds": [
+   "flips",
+   "styles"
+  ],
+  "new": true,
+  "landing": 1,
+  "where": "the shop's list"
+ },
+ {
+  "key": "double_set",
+  "name": "Double Set",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Your first landing each turn does not end it.",
+  "job": "Two landings a turn, for the whole run.",
+  "enables": [
+   "landing"
+  ],
+  "wants": [],
+  "builds": [
+   "machine gun",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "any boss",
+  "new_rule": "land"
+ },
+ {
+  "key": "locals_only",
+  "name": "Locals Only",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "Your plain cards are tricks of this spot's kind.",
+  "job": "An Ollie at a rail is a grind, and the multiplier takes it.",
+  "enables": [
+   "spin",
+   "grind",
+   "flip",
+   "hand trick"
+  ],
+  "wants": [],
+  "builds": [
+   "groove"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "the run list"
+ },
+ {
+  "key": "long_ride_home",
+  "name": "Long Ride Home",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "The bar you win a fight with starts the next one.",
+  "job": "A fight won without landing pays the next.",
+  "enables": [
+   "kept trick"
+  ],
+  "wants": [],
+  "builds": [
+   "never lands",
+   "never ends"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "the run list"
+ },
+ {
+  "key": "cargo_shorts",
+  "name": "Cargo Shorts",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "The cards left in your hand stay there. Draw 2 fewer each turn.",
+  "job": "The hand is a pocket.",
+  "enables": [
+   "hand"
+  ],
+  "wants": [],
+  "builds": [
+   "full hand"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "any boss"
+ },
+ {
+  "key": "blood_tape",
+  "name": "Blood Tape",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Out of energy, you can still play cards, for 4 health for each energy you are short.",
+  "job": "Health is the fourth energy.",
+  "enables": [
+   "energy",
+   "wound"
+  ],
+  "wants": [],
+  "builds": [
+   "blood"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "any boss"
+ },
+ {
+  "key": "bolts",
+  "name": "Bolts",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "When you land, your last trick stays in the line.",
+  "job": "Every landing leaves a start for the next.",
+  "enables": [
+   "kept trick"
+  ],
+  "wants": [
+   "landing",
+   "big trick"
+  ],
+  "builds": [
+   "never ends",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "dealt anywhere",
+  "new_rule": "stays"
+ },
+ {
+  "key": "training_wheels",
+  "name": "Training Wheels",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "You can't wipe out. Your multiplier stops at 4.",
+  "job": "Safety with a ceiling. A deck that wins some other way does not care.",
+  "enables": [],
+  "wants": [],
+  "builds": [
+   "never lands",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "the run list"
+ },
+ {
+  "key": "dumpster_key",
+  "name": "Dumpster Key",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "When you skip a card, throw one of yours away.",
+  "job": "For this run a page with nothing on it is still worth walking to.",
+  "enables": [
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "small deck"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "the run list"
+ },
+ {
+  "key": "sponsors_sticker",
+  "name": "Sponsor's Sticker",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "Each fight takes 15 coin from you and gives 1 more energy every turn.",
+  "job": "Fifteen coin a fight for a fourth energy.",
+  "enables": [
+   "energy"
+  ],
+  "wants": [
+   "coin"
+  ],
+  "builds": [
+   "purse"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "the shop's list",
+  "new_rule": "price: coin"
+ },
+ {
+  "key": "knee_pads",
+  "name": "Knee Pads",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "When you lose health, gain that much Block.",
+  "job": "The second hit of a turn finds the Block the first one made.",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "wound"
+  ],
+  "builds": [
+   "blood",
+   "slam",
+   "crowd"
+  ],
+  "new": true,
+  "landing": 2,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "the_cleaver",
+  "name": "The Cleaver",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Each landing in a fight deals 10 more than the one before it.",
+  "job": "Small landings first.",
+  "enables": [],
+  "wants": [
+   "landing"
+  ],
+  "builds": [
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "the Cook's own"
+ },
+ {
+  "key": "grip_tape_halo",
+  "name": "Grip Tape Halo",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Each kind on the bar counts as one more than you have.",
+  "job": "Three spins are a 720, and two kinds are worth having.",
+  "enables": [
+   "spin",
+   "grind",
+   "flip",
+   "hand trick"
+  ],
+  "wants": [
+   "mix"
+  ],
+  "builds": [
+   "groove",
+   "spins"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "any boss"
+ },
+ {
+  "key": "thin_soles",
+  "name": "Thin Soles",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Draw 2 more cards every turn. Lose 25 of your most health.",
+  "job": "A third of her health for a hand that is always full.",
+  "enables": [
+   "draw",
+   "hand",
+   "shuffle"
+  ],
+  "wants": [],
+  "builds": [
+   "full hand",
+   "flips",
+   "small deck"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "any boss"
+ },
+ {
+  "key": "bald_grip_tape",
+  "name": "Bald Grip Tape",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "Every ride takes a Grip, hurt or not. When you spend a Grip, draw 1 card.",
+  "job": "Turns Grip into cards, and riding into a cost.",
+  "enables": [
+   "spent grip",
+   "draw"
+  ],
+  "wants": [
+   "grip",
+   "ride"
+  ],
+  "builds": [
+   "hands",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "the run list"
+ },
+ {
+  "key": "best_trick_medal",
+  "name": "Best Trick Medal",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "“The trick before it” means the biggest trick in the line.",
+  "job": "Backspin, Bluntslide and Fingerflip stop caring about order.",
+  "enables": [],
+  "wants": [
+   "big trick",
+   "copy"
+  ],
+  "builds": [
+   "never ends",
+   "flips"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "pit_pass",
+  "name": "Pit Pass",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "When they close in, every foe takes twice the hit.",
+  "job": "The ride's clock runs for them too.",
+  "enables": [],
+  "wants": [
+   "ride"
+  ],
+  "builds": [
+   "never lands",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "sawdust",
+  "name": "Sawdust",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "When you lose a symbol from the bar, +5 to the line.",
+  "job": "Decay pays.",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [
+   "lost symbol"
+  ],
+  "builds": [
+   "burner",
+   "long ride"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "dealt anywhere",
+  "new_rule": "shed"
+ },
+ {
+  "key": "swellbow",
+  "name": "Swellbow",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "When you wipe out, gain 10 Block.",
+  "job": "A fall is a place to hide.",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "fall"
+  ],
+  "builds": [
+   "slam"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "dealt anywhere",
+  "new_rule": "wipeOut"
+ },
+ {
+  "key": "no_skating_sign",
+  "name": "No Skating Sign",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "You are never offered the kind you hold fewest of.",
+  "job": "Every page is about what you already do.",
+  "enables": [],
+  "wants": [],
+  "builds": [
+   "styles"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "Old No's own"
+ },
+ {
+  "key": "heavy_wheels",
+  "name": "Heavy Wheels",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "Your tricks have 3 more points. Draw 1 fewer card each turn.",
+  "job": "Fewer, bigger tricks.",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [],
+  "builds": [
+   "never ends",
+   "small deck"
+  ],
+  "new": true,
+  "landing": 3,
+  "where": "the run list"
+ },
+ {
+  "key": "loose_trucks",
+  "name": "Loose Trucks",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "1 more energy every turn. Each fight starts with a wipe-out.",
+  "job": "An energy for 4 health a fight, unless falling is the plan.",
+  "enables": [
+   "energy",
+   "fall"
+  ],
+  "wants": [],
+  "builds": [
+   "slam",
+   "blood"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "any boss",
+  "new_rule": "wipe"
+ },
+ {
+  "key": "twin_tail",
+  "name": "Twin Tail",
+  "kind": "keepsake",
+  "rarity": "boss",
+  "text": "Every third trick you play in a turn happens twice.",
+  "job": "The order of a long turn matters.",
+  "enables": [
+   "copy",
+   "long turn"
+  ],
+  "wants": [
+   "long turn",
+   "big trick"
+  ],
+  "builds": [
+   "flips"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "any boss"
+ },
+ {
+  "key": "pro_model",
+  "name": "Pro Model",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "Each fight starts with one of your Styles in play.",
+  "job": "One Style is enough to build on.",
+  "enables": [
+   "style"
+  ],
+  "wants": [
+   "style"
+  ],
+  "builds": [
+   "styles",
+   "small deck"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "crossed_ledger",
+  "name": "Crossed Ledger",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "Your Bailiffs hit the other foes, not you, while any stand.",
+  "job": "Owe more, on purpose.",
+  "enables": [
+   "foes"
+  ],
+  "wants": [
+   "foes"
+  ],
+  "builds": [
+   "crowd"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "the Oathless Knight's own"
+ },
+ {
+  "key": "worn_in_deck",
+  "name": "Worn-In Deck",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "When you shuffle your deck, put one of each kind on the bar.",
+  "job": "The lap starts the mix.",
+  "enables": [
+   "spin",
+   "grind",
+   "flip",
+   "hand trick"
+  ],
+  "wants": [
+   "shuffle"
+  ],
+  "builds": [
+   "small deck",
+   "groove"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "the run list",
+  "new_rule": "shuffle"
+ },
+ {
+  "key": "two_tone_deck",
+  "name": "Two-Tone Deck",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "A bar of exactly two kinds adds 1.5 to the multiplier, not 0.5.",
+  "job": "Any two kinds, and no third.",
+  "enables": [
+   "multiplier"
+  ],
+  "wants": [],
+  "builds": [
+   "spins",
+   "grinds",
+   "hands",
+   "flips"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "notched_deck",
+  "name": "Notched Deck",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "The last trick of a landing that fells a foe has 1 more point, for good.",
+  "job": "One trick grows all run long.",
+  "enables": [
+   "big trick"
+  ],
+  "wants": [
+   "kill"
+  ],
+  "builds": [
+   "never ends",
+   "machine gun"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "the Huntsman's own"
+ },
+ {
+  "key": "kicker",
+  "name": "Kicker",
+  "kind": "keepsake",
+  "rarity": "common",
+  "text": "What carries on past a foe you fell is doubled.",
+  "job": "Aim at the smallest first.",
+  "enables": [],
+  "wants": [
+   "kill",
+   "foes"
+  ],
+  "builds": [
+   "crowd",
+   "spins"
+  ],
+  "new": true,
+  "landing": 4,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "hat_on_the_ground",
+  "name": "Hat on the Ground",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "Fights pay no coin. The landing that wins one pays 60, and 10 more for each time it could have won the whole fight.",
+  "job": "Showing off is the wage.",
+  "enables": [
+   "coin"
+  ],
+  "wants": [
+   "big trick",
+   "kill"
+  ],
+  "builds": [
+   "purse",
+   "spins"
+  ],
+  "new": true,
+  "landing": 5,
+  "where": "the shop's list"
+ },
+ {
+  "key": "unbending_plate",
+  "name": "Unbending Plate",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "At the start of your turn you lose only half your Block.",
+  "job": "A wall that lasts.",
+  "enables": [
+   "block"
+  ],
+  "wants": [
+   "block"
+  ],
+  "builds": [
+   "grinds"
+  ],
+  "new": true,
+  "landing": 5,
+  "where": "the Unbending Captain's own"
+ },
+ {
+  "key": "bolt_cutters",
+  "name": "Bolt Cutters",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "On the map, you can go to any stop on the next row.",
+  "job": "Every shop and every hard fight is in reach.",
+  "enables": [],
+  "wants": [],
+  "builds": [
+   "purse"
+  ],
+  "new": true,
+  "landing": 5,
+  "where": "dealt anywhere"
+ },
+ {
+  "key": "all_nighter",
+  "name": "All-Nighter",
+  "kind": "keepsake",
+  "rarity": "uncommon",
+  "text": "At a Rest you fix two cards. You can't sleep there any more.",
+  "job": "Health is not coming back, so be better.",
+  "enables": [],
+  "wants": [],
+  "builds": [
+   "styles",
+   "blood"
+  ],
+  "new": true,
+  "landing": 5,
+  "where": "dealt anywhere"
+ }
+]

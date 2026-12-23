@@ -198,6 +198,7 @@ class Port:
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
             d = s.cells[t[0]].doors[t[1]]
+            more["chance"] = s.hidden_from(side, d)  # it lies there for all to read once it is wrecked
             what = f"door {t[1] + 1} before {place_name(t[0])}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")
             return make(f"{name}: {what}", targets=(card_id(s, d, side),), **more)
         if card.key == "rewrite":
@@ -222,7 +223,7 @@ class Port:
         if kind == "press":
             whom = "them" if self.own else "you"  # the thieves hear it as done to them
             return (make(f"Pay {whom} 4 money") if x[0]
-                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}"))
+                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}", chance=True))  # seen is seen, and the director draws for a lie
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
         raise ValueError(kind)

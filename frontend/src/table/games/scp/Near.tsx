@@ -1,26 +1,14 @@
 /** What is yours: the cards in your hand, a match or a lamp for each action you have left, your money and your deck. */
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../../kit';
-import type { Move } from '../../types';
+import { Carried, Left, Match, type LetGo } from './Carried';
 import { Face } from './Face';
 import { Sign } from './marks';
 import { box, spot, unit, type Rect, type Site } from './plan';
 import { SAYS } from './words';
-import type { Scp } from './types';
+import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
 
-const Match = ({ burnt }: { burnt?: boolean }) => (
-  <svg className="scp-match" viewBox="0 0 14 112" aria-hidden>
-    <path d="M4.4 12L9.4 12 9 112 5 112Z" fill="#e3c792" /><path d="M7.6 12L9.4 12 9 112 7.2 112Z" fill="#b8935a" />
-    {burnt ? <path d="M4 40C5 28 2 18 6 4 11 12 9 28 9.6 42Z" fill="#1c1a19" /> : <><ellipse cx="7" cy="9" rx="5.2" ry="8.4" fill="#2f6d63" /><ellipse cx="5.6" cy="6.4" rx="1.8" ry="3.2" fill="#fff" opacity=".4" /></>}
-  </svg>
-);
-const Flame = () => (
-  <svg className="scp-flame" viewBox="0 0 40 76" aria-hidden>
-    <defs><radialGradient id="scp-fg" cx=".5" cy=".62" r=".6"><stop offset="0" stopColor="#fffbe6" /><stop offset=".45" stopColor="#ffe27a" /><stop offset="1" stopColor="#ffab3d" /></radialGradient></defs>
-    <path d="M20 2C24 20 37 34 35 53A15 17 0 0 1 5 53C4 38 15 26 20 2Z" fill="url(#scp-fg)" /><path d="M20 34C22 44 28 50 27 58A7 9 0 0 1 13 58C12 50 18 44 20 34Z" fill="#fffef4" />
-  </svg>
-);
 const Box = () => (
   <svg className="scp-box" viewBox="0 0 112 58" preserveAspectRatio="none" aria-hidden>
     <path d="M1 3L111 0V54L1 58Z" fill="#efe8d2" /><path d="M1 40L111 37V54L1 58Z" fill="#6b4a3c" /><path d="M1 3L111 0V4L1 7Z" fill="#b9b096" />
@@ -28,23 +16,18 @@ const Box = () => (
   </svg>
 );
 
-/** The place a point is over, and the move a match or a lamp makes there. */
-function moveAt(moves: readonly Move[], under: Element | null): Move | null {
-  const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
-  if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
-  const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
-  return place ? moves.find((m) => m.source === null && m.placement === place && m.why_not === null && !m.targets.length) ?? null : null;
-}
-
 /** An action, to be carried to where it is spent. */
 function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void }) {
   const play = usePlay<Scp>(), { board, table } = play, { actions, actions_each: each, side } = board.you, thieves = side === 'thieves';
   const free = table.yours && !board.run && !board.question && table.moves.some((m) => m.kind === 'gain' || m.kind === 'draw');
   const what = thieves ? 'A match is an action. Carry it to a cell to break in, to your money, or to your deck.' : 'A lamp is an action. Carry it to a curtain to heat what is behind it, to your money, or to your deck.';
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState(false), [gone, setGone] = useState<LetGo | null>(null);
   const { at, take } = useCarry((under) => moveAt(table.moves, under), () => {
     setHint(true);
     play.note(what, 'zone:tokens');
+  }, (last, move) => {
+    const board = play.el('zone:board')?.getBoundingClientRect(), box = play.el('zone:tokens')?.getBoundingClientRect();
+    if (board && box) setGone((g) => ({ key: (g?.key ?? 0) + 1, x: last.x - board.left, y: last.y - board.top, home: move ? null : { x: box.left + box.width / 2 - last.x, y: box.top + box.height / 3 - last.y } }));
   });
   useEffect(() => {
     if (!hint) return;
@@ -70,7 +53,8 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
           : <span key={i} className="scp-token scp-lamp" data-spent={spent(i)} data-on={i < left ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties} />))}
         {thieves && <Box />}
       </div>
-      {at && root && <div className="scp-carried" data-side={side} style={{ left: at.x - root.left, top: at.y - root.top }} aria-hidden>{thieves ? <><Flame /><Match /></> : <i />}</div>}
+      {at && root && <Carried thieves={thieves} at={{ x: at.x - root.left, y: at.y - root.top }} over={!!play.aimed} />}
+      {gone && !at && <Left key={gone.key} thieves={thieves} gone={gone} />}
     </>
   );
 }
@@ -125,7 +109,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
       {(!guards || s.phone) && <Deck s={s} />}
       <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" /><PlayIt id={c.id} /></>}</Hand></div>
       {!away && (
-        <div className="scp-controls" style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
+        <div className="scp-controls" data-waits={board.run ? '' : undefined} style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
           <Controls />
           <Reminder />
         </div>

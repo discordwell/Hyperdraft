@@ -125,10 +125,24 @@ def test_damage_counters_of_one_attack_are_told_as_one_step():
     assert told
     for board, step in told:
         many, each = step.label.removeprefix("Puts ").split(" damage counters: ")
-        assert int(many) == 6 == sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        laid = sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        assert int(many) == laid and (laid == 6 or match.ended or any(b["kind"] == "ko" for b in step.beats))
         fell = [b for b in step.beats if b["kind"] == "counters"]
-        assert sum(b["n"] for b in fell) == 60
+        assert sum(b["n"] for b in fell) == 10 * laid
         assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
+
+
+def test_the_counter_that_ends_the_question_early_is_told_like_the_last_of_six():
+    """Else a bot that wins with its second counter has put nobody knows what where."""
+    g = position([("Dragapult ex", "RP")], ["Iron Hands ex", ("Pidgey", "", 40), "Ralts"], prizes=(1, 6))
+    attack(g, "Phantom Dive")
+    pidgey, ralts = [m.id for m in g.seats[1].bench]
+    kinds = lambda: {a.id: a.kind for a in PORT.legal(g, PORT.decision(g))}
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 6, "each": 10, "put": {}}
+    assert set(kinds().values()) == {"part"}
+    C.make(g, ("pick", pidgey))
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 5, "each": 10, "put": {pidgey: 1}}
+    assert kinds() == {f"pick|{pidgey}": "pick", f"pick|{ralts}": "part"}
 
 
 def plate(g: C.Game, seat: int, name: str) -> dict:

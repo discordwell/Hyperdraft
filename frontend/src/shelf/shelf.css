@@ -10,7 +10,9 @@
   margin: 0 auto;
   padding: 0 var(--edge) 22px;
   color: var(--ink);
+  transition: opacity .14s ease-out;
 }
+.shelf[data-arriving] { opacity: 0; }
 
 .shelf-mast {
   display: flex;
@@ -106,6 +108,8 @@
   object-position: 50% 0;
   transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
+.shelf-ahead img { opacity: 0; transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .22s ease-out; }
+.shelf-ahead img[data-here] { opacity: 1; }
 
 .shelf-small .shelf-picture { position: relative; }
 .shelf-picture .t-record { position: absolute; bottom: 0; left: 0; padding: 7px 11px; background: var(--paper-2); color: var(--ink); font: 500 13px/1 var(--font-sans); }
@@ -118,8 +122,8 @@
 
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
 
-/* The room of a picture that is not near yet: it has to stand somewhere to be seen coming. */
-.shelf-ahead { display: block; height: 100%; }
+/* The room of a picture, in its own colours until it is here. One that is not near yet has to stand somewhere to be seen coming. */
+.shelf-ahead { display: block; height: 100%; background-size: cover; background-position: 50% 0; }
 
 .shelf-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 100%; }
 .shelf-faces img { min-height: 0; object-position: 50% 25%; }
@@ -242,7 +246,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf-picture img { transition: none; }
+  .shelf-picture img, .shelf-ahead img { transition: none; }
   .shelf-box:hover .shelf-picture img { transform: none; }
 }
 

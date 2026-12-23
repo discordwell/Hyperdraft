@@ -3,9 +3,13 @@ from __future__ import annotations
 
 import pytest
 
+from src.ai.finance.port import PORT, SEATS
 from src.cards.finance.floor import DECKS, RENT, TOO_BIG
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
+from src.table.game import Setup
+from src.table.games.finance import GAME
+from src.table.match import Match
 from tests.finance.table import at, attack, capital, do, hand, size, table
 
 def ids(moves):
@@ -32,6 +36,63 @@ def test_groundhog():
     f = table(hand=["Groundhog"], tape=[0, 3, 2, 1])
     do(f, "play", "Groundhog")
     assert f.tape[f.day:f.day + 3] == [0, 0, 2]
+
+
+def at_the_table(f) -> Match:
+    """A match that stands as the floor does."""
+    match = Match("0" * 16, Setup("finance", ("Bull Run", "Bear Raid"), 0, "regular", 1))
+    match._game, match._listed = f, PORT.legal(f, PORT.decision(f))
+    match._add(None, "still", "")
+    match._publish()
+    return match
+
+
+def owing(tape) -> C.Floor:
+    """You hold a Groundhog and the Cash for it, and owe 3 on two Traders that came this turn."""
+    f = table([("Elephant", 2), ("Landlord", 1)], hand=["Groundhog"], tape=tape, cash=2)
+    for p in f.seats[0].floor:
+        p.new, p.fresh = True, p.debt
+    return f
+
+
+def test_groundhog_may_leave_tomorrow_alone():
+    """On a dear day before a cheap one it made the cheap one dear, whoever owed."""
+    f = table([("Fox", 2)], hand=["Groundhog"], tape=[3, 0, 2, 1])
+    match = at_the_table(f)
+    hold, leave = [m for m in match.legal() if m.kind == "play"]
+    assert [hold.label, leave.label] == ["Play Groundhog: Rate 3 tomorrow", "Play Groundhog: leave the Rate at 0"]
+    assert [match.preview(m.id)["board"]["tape"][1]["rate"] for m in (hold, leave)] == [3, 0]
+    assert match.act(leave.id) is None
+    after = match.game
+    assert after.tape[after.day + 1] == 0 and at(after, "Groundhog") is not None
+    assert not [e for e in after.log if e["what"] == "tape"]
+
+
+def test_a_groundhogs_ways_name_the_rates_the_weather_shows():
+    f = table(["Dove"], hand=["Groundhog"], tape=[1, 2, 0, 3])  # with a Dove it said "Rate 0 tomorrow" as the weather went to 1
+    hold, leave = [m for m in at_the_table(f).legal() if m.kind == "play"]
+    assert [hold.label, leave.label] == ["Play Groundhog: Rate 1 tomorrow", "Play Groundhog: leave the Rate at 2"]
+
+
+def test_groundhog_asks_nothing_where_tomorrow_is_as_today():
+    match = at_the_table(table(hand=["Groundhog"], tape=[2, 2, 0, 1]))
+    assert [m.label for m in match.legal() if m.kind == "play"] == ["Play Groundhog"]
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("today, tomorrow, after", [(3, 0, 0), (0, 3, 0)])
+def test_a_bot_that_owes_takes_the_cheaper_tomorrow(today, tomorrow, after, level):
+    f = owing([today, tomorrow, 1, 1])
+    bot = GAME.bot(SEATS[0], "Bull Run", level, 3)
+    while f.active == 0 and f.phase == "main" and f.seats[0].hand:
+        assert PORT.apply(f, bot.decide(f, PORT.decision(f), PORT)).ok
+    assert at(f, "Groundhog") is not None and f.tape[2] == after
+
+
+def test_a_guest_is_told_that_groundhog_may_leave_tomorrow_alone():
+    f = owing([3, 0, 1, 1])
+    assert "Play Groundhog: leave the Rate at 0" in GAME.listed(PORT.legal(f, PORT.decision(f)))
+    assert GAME.lines(f, SEATS[0], "Bull Run", 5.0, 3)[0][0].label == "Play Groundhog: leave the Rate at 0"
 
 
 def test_foreclose():

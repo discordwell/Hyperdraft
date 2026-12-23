@@ -10,6 +10,11 @@ import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType 
 import { anewIfOld, late } from './anew';
 import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
 import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
+import { bring, bringGames, broughtOf } from './table/ahead';
+import { table } from './table/api';
+import { dressed } from './table/dress';
+import { groundHere } from './table/ground';
+import { isNewest, needs, useTurningLinks } from './turning';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(late(() => import('./pages/GameView')));
@@ -31,15 +36,30 @@ const CardGameMatch = lazy(late(() => import('./table/Match')));
 const CardGameRun = lazy(late(() => import('./table/Run')));
 const OldRooms = lazy(late(() => import('./OldRooms')));
 
+/** While a part of the site is fetched: the ground of what is coming, and a wheel only where it takes long. */
 function LoadingFallback() {
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-900">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-12 h-12 border-4 border-slate-600 border-t-blue-400 rounded-full animate-spin" />
-        <span className="text-slate-400 text-sm font-medium uppercase tracking-widest">Loading...</span>
-      </div>
-    </div>
-  );
+  const table = /^\/(play\/|draft\/[^/]+)/.test(location.pathname);
+  return <div className="coming" data-arriving="" style={table ? { background: groundHere() } : undefined}><span aria-label="Loading" role="status" /></div>;
+}
+
+// What a page needs before it can stand; the page before it stands that long (turning.ts).
+needs(/^\/(?:draft\/?)?$/, async () => undefined);
+needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id), table.games().then(bringGames)]));
+needs(/^\/draft\/([^/]+)\/run\/[^/]+\/?$/, (id) => Promise.all([import('./table/Run'), dressed(id)]));
+needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./pages/DraftWiki'), dressed(id)]));
+needs(/^\/play\/([^/]+)\/?$/, async (id) => {
+  const game = broughtOf(id);
+  await Promise.all([import('./table/Match'), game ? dressed(game) : table.look(id, -1).then(bring).then((page) => dressed(page.game))]);
+});
+
+/** Every link and every Play turns the page; the parts all the games share are fetched when the shelf has nothing else to do. */
+function Turns() {
+  useTurningLinks();
+  useEffect(() => {
+    const timer = setTimeout(() => void Promise.all([import('./table/Door'), import('./table/Match')]).catch(() => undefined), 2500);
+    return () => clearTimeout(timer);
+  }, []);
+  return null;
 }
 
 /**
@@ -67,7 +87,7 @@ function NewestPage() {
   useEffect(() => {
     if (shown.current === pathname) return;
     shown.current = pathname;
-    void anewIfOld();
+    if (!isNewest(pathname)) void anewIfOld();
   }, [pathname]);
   return null;
 }
@@ -83,6 +103,7 @@ export function App() {
   return (
     <BrowserRouter>
       <NewPageAtTop />
+      <Turns />
       <NewestPage />
       <OldRoomsWhereNeeded />
       <Suspense fallback={<LoadingFallback />}>

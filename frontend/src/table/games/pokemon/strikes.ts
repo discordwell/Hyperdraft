@@ -533,9 +533,9 @@ const rise = (d: string, fill: string, edge: string, { many = 12, size = 0.26, t
 /** Two arms that close about it. */
 const embrace = (colours: string[]): Draw => (p) => {
   const { c, b, w } = p;
-  const k = out(between(p.t, 0.25, 0.95));
-  const fades = 1 - between(p.t, 1.25, 1.6);
-  if (k <= 0) return;
+  const k = out(between(p.t, 0.25, 0.95)) + 0.14 * Math.sin(between(p.t, 0.95, 1.35) * Math.PI) - 0.35 * between(p.t, 1.15, 1.5); // they close, press once, and let go
+  const fades = 1 - between(p.t, 1.1, 1.45);
+  if (p.t <= 0.25 || fades <= 0) return;
   for (const side of [-1, 1]) {
     trace(p, () => { c.moveTo(b.x + side * b.w * 0.75, b.y - b.h * 0.62 * (1 - k * 0.4)); c.quadraticCurveTo(b.x + side * b.w * 0.95, b.y + b.h * 0.15, b.x + side * b.w * (0.75 - 0.95 * k), b.y + b.h * (0.12 + side * 0.07)); }, w * 0.17, colours, fades);
   }

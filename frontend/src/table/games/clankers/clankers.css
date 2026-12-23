@@ -7,6 +7,9 @@
 .clk-half::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: linear-gradient(to right, rgb(58 48 84 / .42), rgb(58 48 84 / .26) 60%, transparent); }
 .clk-half[data-side=you]::after { transform: scaleX(-1); }
 .clk-half[data-rests]::after { opacity: 1; }
+/* The lamps of the half whose turn begins catch, as such lamps do. */
+@media (prefers-reduced-motion: no-preference) { .clk-half:not([data-rests])::after { animation: clk-lamps .46s linear; } }
+@keyframes clk-lamps { 0% { opacity: 1; } 14% { opacity: .1; } 24%, 38% { opacity: .85; } 50% { opacity: .05; } 60% { opacity: .5; } 100% { opacity: 0; } }
 /* The floor, and on it their half: what is let go there goes "over" the line, and anywhere else on the floor stands alone. */
 .clk-floor, .clk-over { left: 0; top: 0; pointer-events: none; }
 .clk-floor { width: 100%; }
@@ -32,11 +35,12 @@
 .clk-live { display: inline-block; line-height: 0; }
 /* What moves for ever moves in jerks, as a machine does: the hall is drawn anew a few times a second and not at every picture. */
 .clk-sign[data-turns] .clk-saw { animation: clk-turn 14s steps(42) infinite; }
-.clk-was { position: absolute; inset: 0; transform: translate(1.02em, -.86em) scale(.68); opacity: .95; }
-.clk-was[data-side='-1'] { transform: translate(-1.02em, -.86em) scale(.68); }
-.clk-ring { inset: -.6em !important; width: 3.6em !important; height: 3.6em !important; bottom: auto; left: auto; margin: 0; padding: 0; min-width: 0; translate: none; background: none !important; box-shadow: none; border-radius: 0; animation: clk-ring .16s; }
+.clk-will.t-then { position: absolute; inset: 0; bottom: auto; margin: 0; padding: 0; min-width: 0; width: auto; height: 100%; border-radius: 0; background: none !important; box-shadow: none; translate: none; transform: translate(1.44em, -1.14em) scale(.76); filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
+.clk-will[data-side='-1'].t-then { transform: translate(-1.44em, -1.14em) scale(.76); }
+.clk-will[data-gone].t-then { scale: 1.2; }
+.clk-ring { animation: clk-ring .16s; }
+.clk-sign .clk-ring { inset: -.6em; width: 3.6em; height: 3.6em; }
 .clk-ring path { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
-.clk-plain .clk-was, .clk-plain .clk-ring { display: none; }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
 
@@ -81,7 +85,11 @@
 .clk-lock { position: absolute; width: 1em; left: -.5em; bottom: .9em; }
 .clk-dear { position: absolute !important; font-size: .78em; left: -1.2em; top: -3.6em; }
 
-.clk-robot[data-tired] .clk-whole { filter: brightness(.7) saturate(.6); }
+.clk-robot[data-tired] .clk-whole { filter: brightness(.84) saturate(.42); transform: scaleY(.95); } /* tired, and not burnt: it sits down, and its colour goes */
+/* It is over, and the current of this side is off. */
+.clk-robot[data-dead] .clk-fig { rotate: calc(var(--way) * -4deg); scale: 1.02 .84; }
+.clk-robot[data-dead] .clk-whole { filter: brightness(.48) saturate(.35); animation: none !important; }
+.clk-robot[data-dead] .clk-marks { opacity: 0; }
 .clk-robot[data-can=spot] .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-robot[data-aimed] .clk-whole, .clk-robot[data-held] .clk-whole { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 10px rgb(255 253 244 / .7)); }
 .clk-robot[data-can] { cursor: pointer; }
@@ -89,32 +97,23 @@
 @media (hover: hover) { .clk-robot[data-can=use]:hover .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } .clk-robot[data-can=use]:hover .clk-saw { animation-duration: 2s; } }
 .clk-robot:is([data-held=tap], [data-held=click]) .clk-fig { transform: translateX(calc(var(--way) * 12px * var(--s))); transition: transform .16s; }
 .clk-robot[data-held=drag] { opacity: .45; }
-.clk .clk-robot[data-ghost] { opacity: .62; }
+.clk .clk-robot[data-ghost] { opacity: .8; }
+.clk-robot[data-ghost] .clk-whole { opacity: .42; } /* the robot is the one that hangs on the crane; here is its place */
 .clk-robot[data-ghost] .clk-whole { filter: brightness(1.5) saturate(.35) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); }
 .clk-robot[data-gone]:not([data-acting]) .clk-body { filter: saturate(.3) brightness(1.15); }
 
-/* the way each weapon goes at the other */
-.clk-robot[data-style] .clk-fig { z-index: 990; }
-.clk-robot[data-style] .clk-fig { animation: clk-ram var(--t) cubic-bezier(.45, 0, .3, 1); }
-.clk-robot[data-style=buzz] .clk-fig { animation-name: clk-buzz; animation-timing-function: linear; }
-.clk-robot[data-style=saw] .clk-fig { animation-name: clk-saw; animation-timing-function: linear; }
-.clk-robot[data-style=lance] .clk-fig { animation-name: clk-lance; }
-.clk-robot[data-style=gun] .clk-fig { animation-name: clk-gun; animation-timing-function: ease-out; }
-.clk-robot[data-style=lob] .clk-fig { animation-name: clk-lob; animation-timing-function: ease-out; }
-.clk-robot[data-style] .clk-marks { opacity: 0; }
-.clk-robot[data-hit] .clk-fig { animation: clk-hit var(--t) ease-out; }
-/* back on its heels, then its whole weight */
-@keyframes clk-ram { 0% { translate: 0 0; } 20% { translate: calc(var(--way) * -54 * var(--u)) 0; rotate: calc(var(--way) * -5deg); } 32%, 42% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 6deg); } 100% { translate: 0 0; rotate: 0deg; } }
-/* drawn back far, thrust in, held there */
-@keyframes clk-lance { 0% { translate: 0 0; } 24% { translate: calc(var(--way) * -78 * var(--u)) 0; } 32%, 58% { translate: calc(var(--go) * 1.1) var(--go-y); } 100% { translate: 0 0; } }
-/* leaned on, and shaken by its own blade */
-@keyframes clk-saw { 0% { translate: 0 0; } 24% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 8deg); } 32% { translate: calc(var(--go) + 9 * var(--u)) calc(var(--go-y) - 6 * var(--u)); } 40% { translate: calc(var(--go) - 8 * var(--u)) calc(var(--go-y) + 4 * var(--u)); } 48% { translate: calc(var(--go) + 9 * var(--u)) calc(var(--go-y) + 4 * var(--u)); } 56% { translate: calc(var(--go) - 7 * var(--u)) calc(var(--go-y) - 4 * var(--u)); } 66% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 8deg); } 100% { translate: 0 0; rotate: 0deg; } }
-/* a hop onto the other and a shiver of current */
-@keyframes clk-buzz { 0% { translate: 0 0; } 14% { translate: calc(var(--go) * .5) calc(var(--go-y) - 60 * var(--u)); } 28% { translate: var(--go) var(--go-y); } 34%, 46%, 58% { translate: calc(var(--go) + 5 * var(--u)) var(--go-y); } 40%, 52%, 64% { translate: calc(var(--go) - 5 * var(--u)) var(--go-y); } 100% { translate: 0 0; } }
-/* the recoil of a gun */
-@keyframes clk-gun { 0% { translate: 0 0; } 9% { translate: calc(var(--way) * -46 * var(--u)) 0; rotate: calc(var(--way) * -5deg); } 100% { translate: 0 0; rotate: 0deg; } }
-@keyframes clk-lob { 0% { translate: 0 0; } 12% { translate: calc(var(--way) * -14 * var(--u)) calc(14 * var(--u)); rotate: calc(var(--way) * -9deg); } 100% { translate: 0 0; rotate: 0deg; } }
-@keyframes clk-hit { 0%, 26% { translate: 0 0; } 38% { translate: calc(var(--way) * -34 * var(--u)) 0; rotate: calc(var(--way) * -7deg); } 52% { translate: calc(var(--way) * -14 * var(--u)) calc(4 * var(--u)); } 64% { translate: calc(var(--way) * -22 * var(--u)) calc(-3 * var(--u)); } 100% { translate: 0 0; rotate: 0deg; } }
+/* A blow is moved by `strike.ts`. Who goes at another by hand goes in front of everybody, without the numbers. */
+.clk-fig { transform-origin: 50% 96%; }
+.clk-robot[data-goes] .clk-fig { z-index: 990; }
+.clk-robot[data-goes=hand] .clk-marks { opacity: 0; }
+.clk-marks { transition: opacity .1s; }
+/* At rest whoever is awake stands on its springs, each in its own time. */
+.clk-whole { transform-origin: 50% 97%; transition: transform .25s; }
+@media (prefers-reduced-motion: no-preference) { .clk-robot:not([data-tired], [data-hangs], [data-ghost], [data-held], [data-goes], [data-hit]) .clk-whole { animation: clk-idles 1.8s step-end calc(var(--row) * -.37s) infinite alternate; } }
+@keyframes clk-idles { 0% { scale: 1 1; } 10% { scale: 1 1.0004; } 20% { scale: 1 1.0015; } 30% { scale: 1 1.0032; } 40% { scale: 1 1.0054; } 50% { scale: 1 1.0076; } 60% { scale: 1 1.0097; } 70% { scale: 1 1.0115; } 80% { scale: 1 1.0126; } 90% { scale: 1 1.0130; } } /* ten pictures, no more: it goes a hair's breadth, and all the time */
+/* While you hold a card, whoever cannot take it steps back. */
+.clk-robot .clk-body, .clk-robot .clk-part > .clk-cut { transition: filter .14s; }
+.clk[data-lift]:has(.clk-robot[data-can=spot]) .clk-robot:not([data-can=spot], [data-aimed]) .clk-whole { filter: brightness(.66) saturate(.6); }
 .t-moving [data-gone=dies].clk-robot { display: none; }
 
 /* ---- the yard */
@@ -145,20 +144,31 @@
 .clk-core .clk-shop { z-index: 1900; }
 .clk-core .clk-shop:has(.clk-if) { z-index: 1990; }
 .clk-core > .clk-box, .clk-core > .clk-ai, .clk-core > .clk-front-box { z-index: 5; }
-.clk-core[data-hit] .clk-ai { animation: clk-shake .34s var(--late, .16s); }
 .clk-ai { transform-origin: 50% 100%; transition: rotate .5s, translate .5s, filter .5s; }
 .clk-ai > .clk-cut { position: absolute; inset: 0; width: 100%; height: 100%; }
 .clk-worn, .clk-smoke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .clk-smoke i { position: absolute; left: calc(8% + var(--n) * 26%); top: -8%; width: 52%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(48 40 46 / .85), rgb(66 58 62 / .5) 50%, transparent); opacity: 0; animation: clk-smoke 3.4s calc(var(--n) * -1.13s) infinite; pointer-events: none; }
 .clk-core { --lean: -1; }
 .clk-core[data-side=you] { --lean: 1; }
-.clk-core[data-worn='2'] .clk-ai { rotate: calc(var(--lean) * 2.5deg); }
-.clk-core[data-worn='3'] .clk-ai { rotate: calc(var(--lean) * 6deg); translate: 0 3%; }
-.clk-core[data-worn='4'] .clk-ai { rotate: calc(var(--lean) * 17deg); translate: 0 12%; filter: brightness(.55) saturate(.4); transition-timing-function: cubic-bezier(.5, 0, .9, .4); }
+.clk-ai { --worn: 0deg; rotate: calc(var(--lean) * (var(--worn) + var(--press, 0) * 11deg)); }
+.clk-ai[data-pressed] { transition-duration: .16s; } /* blow after blow bends it further back */
+.clk-core[data-worn='2'] .clk-ai { --worn: 2.5deg; }
+.clk-core[data-worn='3'] .clk-ai { --worn: 6deg; translate: 0 3%; }
+.clk-core[data-worn='4'] .clk-ai { --worn: 17deg; translate: 0 12%; filter: brightness(.55) saturate(.4); transition-timing-function: cubic-bezier(.5, 0, .9, .4); }
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
-@keyframes clk-shake { 20% { translate: 9px 3px; rotate: 2.5deg; } 45% { translate: -7px 0; rotate: -2deg; } 70% { translate: 4px 1px; rotate: 1deg; } }
-.clk-if { position: absolute; top: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
+/* What it has lost comes off beside the number, on the side of the hall, and the frame's own word for it over the number is not said. */
+.clk-lost { position: absolute; width: 3.2em; height: 1.8em; left: 1.15em; top: -.9em; overflow: visible; animation: clk-lost 1s both; }
+.clk-core[data-side=you] .clk-lost { left: -4.35em; }
+.clk-lost:not([data-first]) { animation-name: clk-lost-more; }
+@keyframes clk-lost { 0% { opacity: 0; scale: .5; } 9% { opacity: 1; scale: 1.35; } 24% { scale: 1; } 72% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 .5em; } }
+@keyframes clk-lost-more { 0% { scale: 1.4; } 16% { scale: 1; } 72% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 .5em; } }
+@media (prefers-reduced-motion: no-preference) { .t-table[data-game=clankers] .t-float[data-of$='.workshop'][data-way=bad] { display: none; } }
+/* On a robot it stands right over the number, on its legs: two that fight stand close, and each loss keeps to its own column. */
+.t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-50px, -2.9vw, -34px); }
+/* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
+.t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
+.clk-if { position: absolute; bottom: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
 .clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }
@@ -191,20 +201,39 @@
 
 /* ---- the crane */
 .clk-crane { inset: 0; pointer-events: none; }
-.clk-crane > .clk-chain { z-index: 990; } /* before the figures, behind their numbers */
 .clk-crane > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.clk-crane > .clk-chain { z-index: 990; transform-origin: 50% 0; } /* before the figures, behind their numbers */
+.clk-crane > .clk-shade { z-index: 3; border-radius: 50%; background: radial-gradient(closest-side, rgb(43 39 56 / .75), transparent); opacity: 0; }
 .clk-trolley { width: 0; height: 0; z-index: 9; }
 .clk-trolley svg { position: absolute; width: 2.3em; height: 1.6em; left: -1.15em; bottom: -.35em; overflow: visible; }
-.clk-hook { width: 0; height: 0; z-index: 2081; }
+.clk-hook { width: 0; height: 0; z-index: 2111; }
 .clk-hook svg { position: absolute; width: 40em; height: 44em; left: -20em; top: -16em; }
-.clk-load { width: 0; height: 0; z-index: 2080; }
+.clk-load { width: 0; height: 0; z-index: 2110; } /* before the bench too: it is lifted out of the hand and laid back in it */
 .clk-load > div { position: relative; transition: width .14s, height .14s, margin .14s; filter: drop-shadow(0 calc(var(--s) * 14px) calc(var(--s) * 9px) rgb(30 24 32 / .4)); }
 .clk-load[data-over] > div { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-load .clk-photo { width: 100%; height: 100%; border: calc(var(--s) * 6px) solid #fbf4e0; }
 .clk-load .clk-price { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+/* the order for what comes, on the chain; and a program of theirs, which is its own order */
+.clk-crane > .clk-order { z-index: 2109; width: max-content; max-width: max(168px, calc(var(--s) * 232px)); transform-origin: 0 0; }
+.clk-order, .clk-load > .clk-bill { box-sizing: border-box; border: max(1px, calc(var(--s) * 1.6px)) solid #6f6247; border-radius: 4px; background: #f7f0db; color: #2a2624; padding: .4em .6em .5em; font: 500 max(14px, calc(var(--s) * 17px))/1.24 var(--t-font); filter: none; box-shadow: 0 .3em .7em rgb(30 24 32 / .4); }
+.clk-order { animation: clk-order .2s ease-out; }
+.clk-order::before { content: ''; position: absolute; right: 100%; top: .7em; width: calc(var(--s) * 24px); height: max(2px, calc(var(--s) * 3px)); background: #c98f2a; box-shadow: 0 0 0 1px #2a2420; }
+.clk-order > b, .clk-bill > b { display: flex; align-items: center; gap: .4em; font: 700 1.12em/1.1 var(--t-display); }
+:is(.clk-order, .clk-bill) > b > .clk-sign { flex: none; font-size: .86em; }
+.clk-order p, .clk-bill p { margin: .25em 0 0; white-space: pre-line; text-wrap: pretty; }
+.clk-load > .clk-bill { transition: scale .26s cubic-bezier(.4, 0, .3, 1); }
+.clk-bill .clk-photo { height: auto; aspect-ratio: 5 / 3; margin-bottom: .4em; border: 0; }
+@keyframes clk-order { from { opacity: 0; scale: .6 .9; } }
+/* one that goes back into a hand is lifted out by the crane (`Taken`) */
+.clk-taken { width: 0; height: 0; z-index: 2108; }
+.clk-taken > div { position: absolute; }
+.clk-taken .clk-cast { display: none; }
+.t-table:has(.clk-taken) .t-moving > :is(.clk-robot, .clk-part) { display: none; }
 .clk-sling { position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; overflow: visible; }
 .clk-sling path { fill: none; stroke: #c98f2a; stroke-width: calc(var(--s) * 3.4px); filter: drop-shadow(0 0 1px #2a2420) drop-shadow(0 0 1px #2a2420); }
-.t-table:has(.clk[data-lift]) :is(.t-held, .t-line) { visibility: hidden; }
+.t-table:has(.clk[data-lift]) .t-held { display: none; }
+.t-table:has(.clk[data-lift]) .t-line { visibility: hidden; }
+.t-table[data-game=clankers] :is(.t-thud, .t-held-shadow) { display: none; } /* a robot has the shadow of its own shape, and its dust is painted (Smash.tsx) */
 .t-table:has(.clk[data-beat]) .t-line { visibility: hidden; }
 .clk-plate { z-index: 2050; translate: -50% 0; margin-top: calc(var(--s) * 34px); display: grid; place-items: center; border: calc(var(--s) * 4px) solid var(--deep); outline: calc(var(--s) * 2px) solid #fff1d4; outline-offset: calc(var(--s) * -5px); border-radius: calc(var(--s) * 5px); background: var(--deep); color: #fff6e2; box-shadow: 0 6px 12px rgb(30 30 40 / .3); pointer-events: none; }
 .clk-plate::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 100%; height: calc(var(--s) * 38px); border: solid #2c3336; border-width: 0 calc(var(--s) * 4px); }
@@ -221,7 +250,7 @@
 .clk-bench { left: 0; right: 0; bottom: 0; z-index: 2100; }
 .clk-bench .clk-hand { position: absolute; left: 0; top: 0; bottom: 0; right: calc(var(--s) * 452px); height: auto; }
 .clk-bench .t-hand-card { aspect-ratio: auto; height: calc(var(--s) * 158px); bottom: calc(var(--s) * 10px); touch-action: none; }
-.clk-bench .t-hand-card:is([data-held], [data-held=tap]) { transform: translate(var(--x), 0); }
+.clk-bench .t-hand-card[data-held] { transform: translate(var(--x), 0); opacity: .16; } /* the crane has it */
 .clk-bench .t-hand-card:is([data-raised], :focus-visible):not([data-held]) { transform: translate(var(--up-x), -13%) scale(1.2); }
 .clk-item { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
 .clk-lies { position: relative; display: block; }
@@ -272,8 +301,13 @@
 .clk-layers .clk-sign { font-size: 4.4cqw; }
 .clk-layers small { font-size: 4.8cqw; opacity: .75; }
 
-/* Their card is held up against the wall, clear of the number of their workshop. */
-@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: 26.5vw; top: 52px; width: 212px; translate: none; } }
+/* What they play the crane brings, and its order hangs on the chain: there is no second one held up beside it. Only what stands in the hall and is used is held up, against the wall over your half. */
+.t-table:has(.clk[data-own-shown]) :is(.t-announce-card, .t-line) { display: none; }
+@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: calc(50vw + 84px); top: 52px; width: 212px; translate: none; } }
+@media (max-width: 700px) {
+  .t-table[data-game=clankers] .t-announce-card { left: auto; right: 10px; top: 50px; width: 118px; translate: none; }
+  .t-table[data-game=clankers] .t-announce-card .t-announce-words { margin: 6px 0 0 -72px; padding: 7px 10px 8px; font-size: 14px; line-height: 1.25; }
+}
 
 /* ---- the introduction and the door */
 .clk-screen { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; }
@@ -311,7 +345,7 @@
 @keyframes clk-1-star { 0%, 55% { opacity: 0; scale: .2; } 58% { opacity: 1; scale: 1; } 64% { opacity: 1; scale: 1.05; } 70%, 100% { opacity: 0; scale: 1.1; } }
 @keyframes clk-2-me { 0%, 14%, 100% { translate: var(--home, 0) 0; } 22% { translate: calc(var(--home, 0px) + 8cqh) 0; } 28%, 34% { translate: calc(var(--home, 0px) - 34cqh) 0; } 46% { translate: var(--home, 0) 0; } }
 .clk-2-me:has(> .clk-sign) { --home: -50%; }
-@keyframes clk-2-tired { 0%, 46%, 98%, 100% { filter: none; } 52%, 92% { filter: brightness(.7) saturate(.6); } } /* who has attacked rests */
+@keyframes clk-2-tired { 0%, 46%, 98%, 100% { filter: none; } 52%, 92% { filter: brightness(.84) saturate(.42); } } /* who has attacked rests */
 @keyframes clk-2-bot { 0%, 30% { opacity: 1; } 34%, 92% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes clk-2-saw { 0%, 29% { opacity: 0; translate: -16cqh -40cqh; } 32% { opacity: 1; translate: -16cqh -44cqh; rotate: 40deg; } 44%, 94% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; } }
 @keyframes clk-2-star { 0%, 27% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1.1; } 37% { opacity: 1; scale: 1.15; } 44%, 100% { opacity: 0; scale: 1.2; } }
@@ -332,8 +366,10 @@
   .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
   .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
-  .clk-core[data-side=foe] .clk-if { left: -1.3em; translate: none; }
-  .clk-core[data-side=you] .clk-if { left: 1.3em; translate: -100% 0; }
+  .clk-core[data-side=foe] .clk-if { left: -.2em; translate: none; }
+  .clk-core[data-side=you] .clk-if { left: .2em; translate: -100% 0; }
+  .clk-core .clk-will.t-then { transform: translate(1.28em, -1.3em) scale(.76); } /* whole, at the edge of the screen */
+  .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-1.28em, -1.3em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
   .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }

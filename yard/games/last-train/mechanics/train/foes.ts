@@ -1,300 +1,192 @@
-// The foes on the train (unit `foes`; synthesis 3.7, 3.9, 10; LN219, LN220, LN284). Pure over `TrainCtx`.
+// The foes on the train: their words to it, and what follows their falls and arrivals. Pure over `TrainCtx`. Their hits are
+// hits.ts's, each word's row foe-words/'s.
 //
-// - `enemyOpApply` (the module's `enemyOp.apply`), one case each of `TrainEnemyEv`, then `settleFoes`:
-//   - `drag`: `s.drag` += n. A foe Ahead takes its Drag with it when it falls (`settleFoes`).
-//   - `board:<car>`: the foe stands on the named car (`boarders`); with no car there, on the nearest coupled car; with
-//     none, it waits aboard. One boarder a car.
-//   - `hook`: the rearmost car's card goes onto the hook (`run.ts` `leave` to "hook"), and the Hangman's engine gains
-//     `hangmanStep` Strength (port `strength`) for each card held. Under `hook: "flatcar"` the flatcar goes too, for the
-//     fight (`s.flatcars` - 1).
-//   - `pull`: the car that dealt the most in the last whole run (`s.lastRun`; the front car on a tie or none) is pulled
-//     off, its card to the discard pile (`leave`).
-//   - `town`: fewer than `townModels` of the Town's models standing, it builds the next (port `addFoe` at the model's
-//     `hp` + `step` times `s.built`, then `s.built` + 1); else it hits Daisy for n and the rearmost car for n (a hit
-//     flagged `car:rear`, through core's `dealHit` as any hit, so `carHit` meets it).
-// - Each word is told (port `emit`, words.ts `TRAIN_TELLS`): `drag` with the Drag laid, `board` with the car boarded,
-//   `pull` with the car pulled off, `build` with the models built, `drop` as the hook car falls, `sendOff` as the Town
-//   does (the integrator's finding 5: the lines were written and nothing emitted them).
-// - `enemyOpText`: each in a clause, the Town's naming both of its ways ("builds a model while fewer than 2 stand, or
-//   shells you and your rear car for 8"), so what the intent shows is what happens (promise 15).
-// - `carHit` (the module's `beforeBlock`): a hit flagged with a `CarFlag` lands on that car (`car:mine`: the car its
-//   source stands on). With no such car it lands on Daisy as any hit. Block meets it first; what gets past falls on the
-//   car, which takes at most what it holds, and Daisy takes the rest (promise 12; T5 r1 finding 3). Under
-//   `carHit: "loose"` the car holds `hold` and is knocked loose if any of the hit gets past Block (`leave` to the
-//   discard pile). Under `"hold"` it takes what gets past on the Hold it has left (`s.holds`, `hold` as it couples) and
-//   is knocked loose at 0.
-// - `hitWords`: "on your rear car", "on your front car", "on your third car", "on the car it stands on"; on a fight's
-//   intent, from a foe that stands on no car, "it stands on no car, so it hits you".
-// - `smoked` (the module's `intentHidden`): a foe with `smoke` whose uid is not in `turn.hitFoes`, unless Headlamp is
-//   bolted on (promise 19).
-// - `settleFoes`, at every module call that can follow a foe's fall (the run, a played card, the whistle, an enemy op,
-//   a car knocked loose): a boarder gone frees his car; the hook car fallen drops every held card into the discard
-//   pile and takes the engine's Strength back (under `hook: "flatcar"` the flatcars come back with the cards); a
-//   felled Company Town sends its models off (port `sendOff`), which ends the fight (LN284); the Devil gone, nothing
-//   more; a played Semaphore's foe gone, `s.aim` null; no foe Ahead or Alongside standing, `s.drag` 0.
-//   Under the hook fork's other arms (`run`, `flatcar`) the engine fallen with its hook car standing sends the hook car
-//   off with what it holds, which stays on `s.hook` for the run's close (12.3 F6).
-//
-// As built (the foes unit, 2026-12-13): Drag goes when no foe Ahead or Alongside stands, not when no foe Ahead stands.
-// The Devil's hand on the brake (10.3) and the Drovers lay Drag from Alongside, and the header's rule would take their
-// Drag off at the settle that follows the word. In a fight with a foe Ahead and none Alongside the two rules agree.
-//
+// - `enemyOpApply` does one word (types.ts `TrainEnemyEv`), told by its own event, then `settleFoes`. `enemyOpText` says
+//   it in the intent, both ways of the Company Town's, so what the intent shows is what happens.
+// - `smoked` (the module's `intentHidden`): a foe in smoke that nothing has hit this turn, unless something sees through it.
+// - `settleFoes`, after anything that can fell a foe: a boarder gone frees his car; the hook car fallen, or gone with its
+//   engine, drops what it holds, and so does a foe with a hook of its own (`keeps`); a boss's helpers leave with it (the
+//   Town's models, the Hangman's hook car), which ends the fight; the foe in the sight gone, the sight is loosed; no foe
+//   Ahead or Alongside, no Drag. Under the hook fork's other arms the hook car leaves with what it holds, for the run's
+//   close.
+// - `kinFell`, in `settleFoes` and after each hit that fells a foe: what the fall of one of its kind sets off (`mad`,
+//   `herd`), and the fight won once only a herd stands. A herd nobody needs to fell is so gone before the next carriage of
+//   the pass can hit it.
+// - `roomEmpties`, as no foe stands and the fight would be won (core `cleared`): a herd felled with the last foe
+//   stampedes first, and one that becomes another (`then`) does.
 
-import type { HitAnswer } from "../../../../packages/core/src/index.ts";
-import type { FittingKey } from "../../content/keys.ts";
-import type { BoardCar, CarFlag, FoeData, FoeRole, FoeView, TrainCtx, TrainEnemyEv, TrainState } from "../types.ts";
-import { CAR_FLAGS, at } from "../types.ts";
-import { leave } from "./run.ts";
-import { TRAIN_TUNING } from "./tuning.ts";
-
-const HEADLAMP: FittingKey = "headlamp";
-
-const BOARD_WORDS: Readonly<Record<`board:${BoardCar}`, BoardCar>> = { "board:rear": "rear", "board:front": "front", "board:third": "third" };
-
-/** The car a boarding names, or null for a word that is no boarding. */
-const boardsCar = (word: string): BoardCar | null => (Object.hasOwn(BOARD_WORDS, word) ? BOARD_WORDS[word as `board:${BoardCar}`] : null);
-
-/** An enemy's word as the train reads it, or null for one it does not know. */
-function enemyWord(ev: string): TrainEnemyEv | null {
-  return ev === "drag" || ev === "hook" || ev === "pull" || ev === "town" || boardsCar(ev) !== null ? (ev as TrainEnemyEv) : null;
-}
-
-const isCarFlag = (flag: string): flag is CarFlag => (CAR_FLAGS as readonly string[]).includes(flag);
+import type { WordHit } from "../../../../packages/core/src/index.ts";
+import type { FoeData, FoeRole, FoeView, TrainCtx } from "../types.ts";
+import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
+import { holdsNow } from "./holds.ts";
+import { laidStand } from "./who.ts";
 
 /** An enemy's word to the train. `by`: the foe that said it, or null. */
 export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | null): void {
-  const word = enemyWord(ev);
-  if (word === null) throw new Error(`the train takes no enemy word "${ev}"`);
-  switch (word) {
-    case "drag":
-      ctx.s.drag += Math.max(0, n);
-      if (n > 0) ctx.port.emit("drag", n);
-      break;
-    case "hook":
-      hook(ctx);
-      break;
-    case "pull":
-      pull(ctx);
-      break;
-    case "town":
-      town(ctx, n, by);
-      break;
-    default:
-      board(ctx, word, by);
-  }
+  const said = foeWordOf(ev);
+  if (said === null) throw new Error(`the train takes no enemy word "${ev}"`);
+  laidStand(ctx);
+  foeWordRow(said.word).does(ctx, { n, by, car: said.car });
   settleFoes(ctx);
 }
 
-/** Its words in an intent, a clause. */
-export function enemyOpText(ev: string, n: number): string {
-  const word = enemyWord(ev);
-  if (word === null) throw new Error(`the train has no words for the enemy word "${ev}"`);
-  switch (word) {
-    case "drag":
-      return `lays ${n} Drag`;
-    case "hook":
-      // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
-      return `hooks your rear car; the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each card on the hook`;
-    case "pull":
-      // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
-      return "pulls off your car that hit hardest last pass, or your front car if none hit";
-    case "town":
-      // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-      return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear car for ${n}`;
-    default:
-      // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
-      return `boards your ${BOARD_WORDS[word]} car, or the car nearest it`;
-  }
+/** What a word's number lands for as a hit on Daisy, as things stand; null for one that deals none. */
+export function enemyOpHit(ctx: TrainCtx, ev: string, n: number, by: number): WordHit | null {
+  const said = foeWordOf(ev);
+  return said === null ? null : (foeWordRow(said.word).hit?.(ctx, { n, by, car: said.car }) ?? null);
 }
 
-/**
- * A hit on Daisy at the step before Block: what passes on, and whether Block meets it. `block`: her Block now.
- * `source`: the foe that hit, or null. On a car: Block takes what it can, the car what gets past up to what it holds,
- * and Daisy the rest. `pass` is Block's share and Daisy's, so Block (which meets `pass` first) takes its own and she
- * the rest; the car's share is what core tells as taken (T5 r1 finding 3: a 1-energy car took a 26 whole).
- */
-export function carHit(ctx: TrainCtx, hit: { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null }, block: number): HitAnswer {
-  const flag = hit.flags.find(isCarFlag);
-  const flatcar = flag === undefined ? null : flatcarNamed(ctx.s, flag, hit.source);
-  if (flatcar === null) return { pass: hit.amount, block: true };
-  const blocked = Math.min(hit.amount, Math.max(0, block));
-  const over = hit.amount - blocked;
-  if (over <= 0) return { pass: hit.amount, block: true };
-  const { held, loose } = carTakes(ctx, flatcar, over);
-  if (loose) {
-    leave(ctx, flatcar, "discard");
-    settleFoes(ctx);
-  }
-  return { pass: hit.amount - held, block: true };
-}
-
-/**
- * What a car hit for `over` past Block takes of it, and whether it is knocked loose. Under `loose` it takes up to `hold`
- * and is knocked loose at once; under `hold` it takes up to the Hold it has left, and is knocked loose once that is spent.
- */
-function carTakes(ctx: TrainCtx, flatcar: number, over: number): { readonly held: number; readonly loose: boolean } {
-  if (ctx.t.carHit === "loose") return { held: Math.min(over, ctx.t.hold), loose: true };
-  const k = at(flatcar);
-  const had = ctx.s.holds[k] ?? ctx.t.hold;
-  const left = had - over;
-  if (left > 0) {
-    ctx.s.holds[k] = left;
-    return { held: over, loose: false };
-  }
-  delete ctx.s.holds[k];
-  return { held: had, loose: true };
-}
-
-/**
- * The train's words for a car flag on an attack, or null for a word it does not read. `mine`: on a fight's intent, the
- * flatcar the hitting foe stands on, null when it stands on none (undefined: not on a fight). A hit on the car it
- * stands on, from a foe on no car, lands on Daisy, and says so (T5 r1 finding 8: a decoy laid where the words pointed
- * took nothing).
- */
-export function hitWords(flag: string, mine?: number | null): string | null {
-  if (flag === "car:mine" && mine === null) return "it stands on no car, so it hits you";
-  switch (flag) {
-    case "car:rear":
-      return "on your rear car";
-    case "car:front":
-      return "on your front car";
-    case "car:third":
-      return "on your third car";
-    case "car:mine":
-      return "on the car it stands on";
-    default:
-      return null;
-  }
+/** Its words in an intent, a clause. `lands`: what a word whose number is a hit's lands for now. */
+export function enemyOpText(ev: string, n: number, lands?: number): string {
+  const said = foeWordOf(ev);
+  if (said === null) throw new Error(`the train has no words for the enemy word "${ev}"`);
+  return foeWordRow(said.word).says(n, said.car, lands);
 }
 
 /** Whether this foe's intent is hidden now (the smoke). */
 export function smoked(ctx: TrainCtx, foe: number): boolean {
-  if (ctx.port.fittings().has(HEADLAMP) || ctx.s.turn.hitFoes.includes(foe)) return false;
-  return foeData(ctx, foe)?.smoke === true;
+  if (ctx.s.turn.hitFoes.includes(foe) || foeOwn(ctx, foe)?.smoke !== true) return false;
+  return !holdsNow(ctx, "noSmoke");
 }
 
 /** What follows the foes' falls and arrivals since the last call, as the header lists it. */
 export function settleFoes(ctx: TrainCtx): void {
   const { s, port, t } = ctx;
-  const town = byRole(port.foes(), "town");
-  const models = byRole(port.foes(), "model");
-  if (town.length === 0 && models.length > 0) {
-    port.emit("sendOff", models.length);
-    port.sendOff(models.map((f) => f.uid));
-  }
-  const engine = byRole(port.foes(), "hangman")[0];
-  const hookCar = byRole(port.foes(), "hook");
-  if (s.hook.length > 0 && hookCar.length === 0 && (t.hook === "fight" || engine !== undefined)) dropHook(ctx, engine);
-  if (t.hook !== "fight" && engine === undefined && hookCar.length > 0 && s.hook.length > 0) port.sendOff(hookCar.map((f) => f.uid));
+  let foes = port.foes();
+  const town = foes.find((f) => f.role === "town");
+  const engine = foes.find((f) => f.role === "hangman");
+  const boss = town ?? engine;
+  if (boss !== undefined) s.boss = boss.uid;
+  const hookCar = byRole(foes, "hook");
+  const alone = [...(town === undefined ? byRole(foes, "model") : []), ...(engine === undefined ? hookCar : [])];
+  const drops = t.hook === "fight" ? engine === undefined || hookCar.length === 0 : engine !== undefined && hookCar.length === 0;
+  if (s.hook.some((card) => holderOf(ctx, card) === null) && drops) dropHook(ctx, engine);
+  settleHeld(ctx);
+  if (alone.length > 0) sendOff(ctx, alone);
+  kinFell(ctx);
+  foes = port.foes();
+  const stands = (uid: number): boolean => foes.some((f) => f.uid === uid);
+  for (const k of Object.keys(s.boarders)) if (!stands(s.boarders[k]!)) delete s.boarders[k];
+  if (s.aim !== null && !stands(s.aim)) s.aim = null;
+  if (s.drag > 0 && !foes.some((f) => f.at === "ahead" || f.at === "alongside")) s.drag = 0;
+}
+
+/** A felled boss's helpers leave with it, told before they go. */
+function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
+  if (helpers.length === 0) return;
+  ctx.port.emit("sendOff", helpers.length, ctx.s.boss === undefined ? undefined : { foe: ctx.s.boss });
+  ctx.port.sendOff(helpers.map((f) => f.uid));
+}
+
+/** What `fight.notes` calls a foe whose kind's falls set something off, while it stands: "stood:coyote:101". */
+const STOOD = "stood:";
+
+/**
+ * What the fall of one of its kind sets off, read against the foes that stood at the last look: each one left goes `mad`
+ * for each that fell, and a `herd` that fell runs Daisy down. Then the herd that is left, once no other foe stands: it is
+ * spared, and goes.
+ */
+export function kinFell(ctx: TrainCtx): void {
+  const { port } = ctx;
+  const { notes } = ctx.s.fight;
   const foes = port.foes();
-  const standing = new Set(foes.map((f) => f.uid));
-  for (const k of Object.keys(s.boarders)) if (!standing.has(s.boarders[k]!)) delete s.boarders[k];
-  if (s.aim !== null && !standing.has(s.aim)) s.aim = null;
-  if (!foes.some((f) => f.at === "ahead" || f.at === "alongside")) s.drag = 0;
+  // The notes are true before anything follows: a loss of health can settle the fight, and this is asked again.
+  const fell = Object.keys(notes).flatMap((k) => {
+    const [kind, uid] = k.startsWith(STOOD) ? k.slice(STOOD.length).split(":") : [];
+    if (kind === undefined || foes.some((f) => f.uid === Number(uid))) return [];
+    delete notes[k];
+    return [{ kind, uid: Number(uid) }];
+  });
+  for (const f of foes) {
+    const own = ctx.foe(f.key);
+    if (own?.mad !== undefined || own?.herd !== undefined) notes[`${STOOD}${f.key}:${f.uid}`] = 1;
+  }
+  for (const { kind, uid } of fell) {
+    const own = ctx.foe(kind);
+    if (own?.mad !== undefined) for (const f of foes) if (f.key === kind) port.strength(f.uid, own.mad);
+    if (own?.herd !== undefined) {
+      port.emit("stampede", own.herd.stampede, { foe: uid });
+      port.loseHp(own.herd.stampede, null);
+    }
+  }
+  if (foes.length === 0 || port.over() || foes.some((f) => f.role !== "herd")) return;
+  const cows = foes.reduce((n, f) => n + (ctx.foe(f.key)?.herd?.spared ?? 0), 0);
+  notes["spared"] = (notes["spared"] ?? 0) + cows;
+  for (const f of foes) delete notes[`${STOOD}${f.key}:${f.uid}`];
+  port.emit("spared", cows);
+  port.sendOff(foes.map((f) => f.uid));
+}
+
+/** The part of each boss's helpers, and of a boss that has none. */
+const HELPERS: Readonly<Partial<Record<FoeRole, FoeRole | null>>> = { town: "model", hangman: "hook", devil: null };
+
+/** The foes whose fall ends the fight now while others stand: a boss every other foe standing is a helper of, and that becomes no other; or beside a herd, every foe but the herd. */
+export function endsTheFight(ctx: TrainCtx): FoeView[] {
+  const foes = ctx.port.foes();
+  if (byRole(foes, "herd").length > 0) return foes.filter((f) => f.role !== "herd");
+  return foes.filter((b) => {
+    const helper = b.role === null ? undefined : HELPERS[b.role];
+    return helper !== undefined && ctx.foe(b.key)?.then === undefined && foes.every((f) => f === b || (helper !== null && f.role === helper));
+  });
+}
+
+/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength. `fallen`: the foes felled so far, by kind. */
+export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
+  kinFell(ctx);
+  if (ctx.port.health() <= 0) return;
+  const then = fallen.flatMap((key) => ctx.foe(key)?.then ?? [])[0];
+  if (then !== undefined) ctx.port.strength(ctx.port.addFoe(then.foe, then.hp), then.strength ?? 0);
 }
 
 /** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */
 function dropHook(ctx: TrainCtx, engine: FoeView | undefined): void {
-  const held = ctx.s.hook.length;
-  if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep * held);
-  for (const uid of ctx.s.hook) ctx.port.toDiscard(uid);
-  if (ctx.t.hook === "flatcar") ctx.s.flatcars += held;
-  ctx.s.hook = [];
-  ctx.port.emit("drop", held);
+  const held = ctx.s.hook.filter((card) => holderOf(ctx, card) === null);
+  if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep * held.length);
+  for (const uid of held) ctx.port.toDiscard(uid);
+  if (ctx.t.hook === "flatcar") ctx.s.flatcars += held.length;
+  ctx.s.hook = ctx.s.hook.filter((card) => !held.includes(card));
+  ctx.port.emit("drop", held.length);
 }
 
-// ---- the words, one at a time --------------------------------------------------------------------------------------
+/** What `fight.notes` calls a card that a foe's own hook holds (`keeps`), with the foe that holds it; and the Strength a foe has for all that is held for it. */
+const HELD = { by: (card: number): string => `held:${card}`, gives: (foe: number): string => `heldFor:${foe}` } as const;
 
-function board(ctx: TrainCtx, word: `board:${BoardCar}`, by: number | null): void {
-  if (by === null) return;
-  const flatcar = flatcarNamed(ctx.s, word, by);
-  for (const k of Object.keys(ctx.s.boarders)) if (ctx.s.boarders[k] === by) delete ctx.s.boarders[k];
-  if (flatcar === null) return;
-  ctx.s.boarders[at(flatcar)] = by;
-  ctx.port.emit("board", 0, { flatcar, foe: by });
+/** The foe whose own hook holds a card (`keeps`); null for a card the Hook Car holds. */
+const holderOf = (ctx: TrainCtx, card: number): number | null => ctx.s.fight.notes[HELD.by(card)] ?? null;
+
+/** A foe's own hook (`keeps`) has just taken this card, and holds it: `settleHeld` gives the Strength. A boxcar is no card, and nothing of it is held. */
+export function holds(ctx: TrainCtx, card: number, by: number): void {
+  if (ctx.s.hook.includes(card)) ctx.s.fight.notes[HELD.by(card)] = by;
 }
 
-function hook(ctx: TrainCtx): void {
-  const rear = flatcarNamed(ctx.s, "hook", null);
-  if (rear === null) return;
-  leave(ctx, rear, "hook");
-  const engine = byRole(ctx.port.foes(), "hangman")[0];
-  if (engine !== undefined) ctx.port.strength(engine.uid, ctx.t.hangmanStep);
-  if (ctx.t.hook === "flatcar") ctx.s.flatcars -= 1;
-}
-
-function pull(ctx: TrainCtx): void {
-  const hardest = flatcarNamed(ctx.s, "pull", null);
-  if (hardest !== null) leave(ctx, hardest, "discard", undefined, "pull");
-}
-
-function town(ctx: TrainCtx, n: number, by: number | null): void {
-  const own = by === null ? undefined : foeData(ctx, by)?.town;
-  if (by === null || own === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
-  if (byRole(ctx.port.foes(), "model").length < ctx.t.townModels) {
-    ctx.port.addFoe(own.model, own.hp + own.step * ctx.s.built);
-    ctx.s.built += 1;
-    ctx.port.emit("build", ctx.s.built);
-    return;
+/** What the foes' own hooks hold: what one that has fallen held drops into the discard pile, and each foe that carriages are kept for has Strength for the ones held now, and no more. */
+function settleHeld(ctx: TrainCtx): void {
+  const { s, port, t } = ctx;
+  const { notes } = s.fight;
+  if (s.hook.every((card) => holderOf(ctx, card) === null)) return;
+  const fell = s.hook.filter((card) => {
+    const by = holderOf(ctx, card);
+    return by !== null && foeOwn(ctx, by) === null;
+  });
+  s.hook = s.hook.filter((card) => !fell.includes(card));
+  for (const card of fell) {
+    delete notes[HELD.by(card)];
+    port.toDiscard(card);
   }
-  ctx.port.foeHit(by, n, []);
-  ctx.port.foeHit(by, n, ["car:rear"]);
-}
-
-// ---- reading the train and the foes --------------------------------------------------------------------------------
-
-/** The coupled cars' flatcars, from the locomotive. */
-function coupled(s: TrainState): number[] {
-  return Object.keys(s.cars)
-    .map(Number)
-    .filter((n) => s.cars[at(n)] !== undefined)
-    .sort((a, b) => a - b);
-}
-
-/**
- * The flatcar a foe's word names now, or null when it names none. A car hit's flag: `car:rear`, `car:front`,
- * `car:third` (the third car from the locomotive) or `car:mine` (the car `foe` stands on); with no such car the hit
- * lands on Daisy. `hook`: the rear car. `pull`: the car that dealt the most in the last whole run (`s.lastRun`), the
- * front one of those tied, so the front car when none dealt any. A boarding (`board:<car>`): the car so named, or, when
- * there is none or another boarder stands there, the nearest coupled car with none (the one nearer the locomotive on a
- * tie); with none, he waits aboard. What the port brackets for a foe's word is this car, so what is shown is what
- * happens.
- *
- * In the foes' turn a word that names a car by its place (every one but `car:mine` and a boarding) reads the train as
- * the turn began (`turn.lineup`): the car so named then, while it is still coupled, else none. Read on the train now,
- * a second hit on "your rear car" landed on the car ahead once the first knocked the rear one loose, a car no intent
- * had bracketed (T4 r1 verifier, finding 7).
- */
-export function flatcarNamed(s: TrainState, word: string, foe: number | null): number | null {
-  const cars = coupled(s);
-  const index = (car: BoardCar, n: number): number => (car === "front" ? 0 : car === "third" ? 2 : n - 1);
-  const placed = s.turn.lineup ?? cars;
-  const still = (f: number | undefined): number | null => (f !== undefined && s.cars[at(f)] !== undefined ? f : null);
-  if (word === "car:mine") return cars.find((n) => s.boarders[at(n)] === foe) ?? null;
-  if (word === "car:rear" || word === "car:front" || word === "car:third") return still(placed[index(word.slice("car:".length) as BoardCar, placed.length)]);
-  if (word === "hook") return still(placed.at(-1));
-  if (word === "pull") {
-    const dealt = (f: number): number => s.lastRun[at(f)] ?? 0;
-    return still(placed.reduce<number | undefined>((best, f) => (best === undefined || dealt(f) > dealt(best) ? f : best), undefined));
+  if (fell.length > 0) port.emit("drop", fell.length);
+  for (const f of port.foes()) {
+    const gives = t.hangmanStep * s.hook.filter((card) => foeOwn(ctx, holderOf(ctx, card) ?? 0)?.keeps === f.key).length;
+    const more = gives - (notes[HELD.gives(f.uid)] ?? 0);
+    if (more === 0) continue;
+    notes[HELD.gives(f.uid)] = gives;
+    port.strength(f.uid, more);
   }
-  const car = boardsCar(word);
-  if (car === null || cars.length === 0) return null;
-  const free = (i: number): boolean => {
-    const on = s.boarders[at(cars[i]!)];
-    return on === undefined || on === foe;
-  };
-  const from = Math.min(index(car, cars.length), cars.length - 1);
-  for (let d = 0; d < cars.length; d++) {
-    if (from - d >= 0 && free(from - d)) return cars[from - d]!;
-    if (from + d < cars.length && free(from + d)) return cars[from + d]!;
-  }
-  return null;
 }
 
-const byRole = (foes: readonly FoeView[], role: FoeRole): FoeView[] => foes.filter((f) => f.role === role);
+export const byRole = (foes: readonly FoeView[], role: FoeRole): FoeView[] => foes.filter((f) => f.role === role);
 
-/** A standing foe's train data; null for a foe gone. */
-function foeData(ctx: TrainCtx, foe: number): FoeData | null {
+/** A standing foe's own data; null for a foe gone. */
+export function foeOwn(ctx: TrainCtx, foe: number): FoeData | null {
   const view = ctx.port.foes().find((f) => f.uid === foe);
   return view === undefined ? null : ctx.foe(view.key);
 }

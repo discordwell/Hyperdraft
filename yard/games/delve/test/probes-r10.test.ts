@@ -12,23 +12,28 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import { deckOf, edit as editCourse, fightOf, fixture as courseFixture, inHand, raise, read as readCourse } from "./helpers/course-fixture.ts";
-import { fight, fixture as noiseFixture, noiseOf, work } from "./helpers/noise-fixture.ts";
+import { fight, fixture as noiseFixture, noiseOf } from "./helpers/noise-fixture.ts";
 
 const words = (k: KindKey, tier = 1, game: Game = pack): string => cardText(game, game.content.cards[kindId(k)]!, tier)!;
 
-// ---- F2: a told arrival is coming, so the last of them are not in -------------------------------------------------------
+// ---- F2: one who waits is coming, so the last of them are not in -------------------------------------------------------
 
-describe("F2: the stage lines do not say the fight ends while something told is still coming", () => {
-  /** A fight of the noise's fixture after a dig of three on turn 1: one arrival told at turn 2's start, no wave to come. */
-  const told = (): GameState => work(fight("first", 7, noiseFixture), "dug:3", noiseFixture).state;
+describe("F2: the stage lines do not say the fight ends while someone who waits is still coming", () => {
+  /** A fight of the noise's fixture in which one waits until turn 2 starts, and no wave is to come. */
+  const told = (): GameState => {
+    const s = structuredClone(fight("first", 7, noiseFixture));
+    const n = noiseOf(s, noiseFixture);
+    n.told = [{ kind: n.sends, level: 1, due: 2 }];
+    return s;
+  };
 
-  it("with an arrival told and no wave to come, the screen says to beat those standing before the one told comes in", () => {
+  it("with one who waits and no wave to come, the screen says to beat those standing before one more comes in", () => {
     const s = told();
     expect(noiseOf(s, noiseFixture).told).toHaveLength(1);
     const v = observe(noiseFixture, s);
     expect(v.screen.view === "encounter" ? v.screen.fightThrough : null).toEqual({ standing: expect.any(Number), coming: 1 });
     const text = renderObservation(v);
-    expect(text).toMatch(/standing to win the fight before the one told comes in\./);
+    expect(text).toMatch(/standing to win the fight before one more comes in\./);
     expect(text).not.toContain("The last of them are in");
   });
 
@@ -43,26 +48,27 @@ describe("F2: the stage lines do not say the fight ends while something told is 
 describe("R4: each road's count has no top, and its words say what comes past their last number", () => {
   // A3 r1 (LN159): said in the 40 words a card holds, "and more after".
   it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
-    for (const k of ["drive", "fold", "temper"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
-    expect(words("fold")).toContain("5 more with two other walls, 15 with three, 30 with four, and more after.");
-    // A3 r2 (bold R1): Temper's step is 2 again, with its count arranged.
-    expect(words("temper")).toContain("6 with two, 12 with three, and more after.");
+    for (const k of ["drive", "fold"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
+    expect(words("fold")).toContain("gives it 5, 15 with two others, 30 with three, and more after.");
+    // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 for each edge, so "for each edge" has no top to go past.
+    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gains 2 tiers for each edge there")]);
   });
 });
 
 describe("F3: the Fold's words say it is not one of the walls it counts", () => {
   it("the Fold's count is of the other walls, not counting itself", () => {
     // A1 (ask T7-card-words-long): "not counting this one" said as "other". A3 r1 (the true-text judge's T4): the counted
-    // word is "wall", every card that feeds it.
-    expect(words("fold")).toContain("gain 5 more with two other walls");
+    // word is "wall", every card that feeds it; 2026-12-22: "a wall ... two others", in the 40 words a card holds.
+    expect(words("fold")).toContain("gives it 5, 15 with two others");
   });
 });
 
 describe("F4: Temper's words say whose metal counts: the edges laid in the same Work", () => {
-  // A3 r1 (bold B1; the true-text judge's T3): the worked edges counted are those to its right in the Work, and "worked"
-  // is a keyword whose tooltip says its metal (client/test/words.test.tsx).
+  // A3 r1 (bold B1; the true-text judge's T3): the edges counted are those to its right in the Work. A4 r2 (LN449,
+  // LN456): no word "worked"; where the bar counts fewer than every edge, the card names the metal.
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toContain("gains 2 tiers with one worked edge there");
+    expect(words("temper")).toMatch(/gains (a tier|\d+ tiers) (with one|for each) edge( of \S+ or better)? there/);
+    expect(words("temper")).not.toMatch(/\bworked\b/);
     expect(words("temper")).not.toContain("if one of them is");
   });
 });

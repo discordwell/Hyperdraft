@@ -1,14 +1,14 @@
 {
- "commit": "fc74eaff0ab54204ff27842b2b19bc34a53d4ea0",
+ "commit": "0ab8d43cbf2f8aaab1aeaee9faaefbbdb7e5bc87",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-22T17:08:20Z",
+ "moved": "2026-12-23T11:24:36Z",
  "news": {
-  "said": "The train has its own sounds",
-  "at": "2026-12-22T17:08:20Z"
+  "said": "polish: from a win to the road",
+  "at": "2026-12-23T11:24:36Z"
  }
 }

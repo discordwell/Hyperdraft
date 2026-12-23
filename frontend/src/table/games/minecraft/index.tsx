@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame } from '../../module';
-import { Bits, Picture, Sign } from './art';
+import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, tell } from './beats';
-import type { Kind, McBoard } from './board';
+import { STUFFS, type Kind, type McBoard } from './board';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import { isPhone } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
 import { World } from './World';
 import words from './words.json';
+import lesson from './lesson.json';
 import './minecraft.css';
+import './lesson.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
@@ -21,11 +24,17 @@ const COMPANY: Record<string, [string, string]> = {
   miner: ['Ender Dragon', 'stuff diamond'],
   raider: ['Ravager', 'Creeper'],
   compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
-  horrors: ['The Old Watcher', 'Cave Dweller'],
+  horrors: ['Lost Soul', 'Cave Dweller'],
 };
 
-/** Behind the door: a morning in this world. */
-function Morning() {
+/** What the first moment of a match shows, whatever is dealt: the land, what you own and can craft, and the two first pages. */
+const FIRST = (phone: boolean) => [
+  landOf(phone),
+  ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
+];
+
+/** Behind the door: a morning in this world. While a deck is being chosen, what its cards show is fetched. */
+function Morning({ you, foe }: { you: string; foe: string }) {
   const own = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const paint = () => {
@@ -35,9 +44,14 @@ function Morning() {
     };
     paint();
     prepare(isPhone(window.innerWidth));
+    ahead(FIRST(isPhone(window.innerWidth)));
     window.addEventListener('resize', paint);
     return () => window.removeEventListener('resize', paint);
   }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => ahead([you, foe].flatMap((deck) => (words.decks as Record<string, string[]>)[deck] ?? []).map(picture)), 600); // the door itself comes first
+    return () => clearTimeout(timer);
+  }, [you, foe]);
   return <canvas ref={own} className="mc-door" />;
 }
 
@@ -83,6 +97,7 @@ export default defineGame<McBoard>({
   },
   Board: World,
   Face,
+  Ending,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words.keywords,
@@ -100,13 +115,15 @@ export default defineGame<McBoard>({
   // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
   reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
+  ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
     { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
+  lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
-  dies: (from, to) => /mobs|base/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to) => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to)),
 });

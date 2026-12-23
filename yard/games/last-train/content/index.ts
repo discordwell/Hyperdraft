@@ -1,16 +1,20 @@
-// The probe pack (stage T4, round 1; docs/yard/last-train/mechanic/synthesis.md 12.5 and 12.7, as the T4 architect's
-// plan builds it): the 30 card kinds of section 4 and the Cinder at draft numbers, the sixteen foes and fourteen fights
-// of three acts on the lead board, the fifteen fittings of 8.3, and the two modules, `train` (defining) and `ash`
-// (risk). It replaces the scaffold's stand-in. A3 writes the game's pool past these kinds and fittings, A1 the chart the
-// run travels and its stops, A4 the acts' foes and fights. Every number of a card, a foe or a rule here is a draft's.
+// The game: the cards and the Cinder, the foes and fights of three acts, the fittings, and the two modules, `train`
+// (defining) and `ash` (risk), the run travelled on the chart of the line (content/map.ts). The Slag Run, a fight opened
+// alone, starts from content/starts.ts.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
 // The text game's forecast of an end of the turn (`play:session forecast`; T5 r1 finding 6).
 export { forecastWork } from "../mechanics/train/forecast.ts";
+// The rules' examples (A1; bible/rules.json): the text game plays one by `pnpm play --game last-train --example <id>`.
+export { examples } from "../examples/index.ts";
+// The fights the game opens by themselves: the Slag Run (`pnpm play --game last-train --start slag`).
+export { starts } from "./starts.ts";
+// Hard's junk card, by its old path (the pack's words are content/words.ts).
+export { EAR_TAG } from "./words.ts";
 
-import type { CardDef, Content, Economy, Game, JunkCardDef, Mechanic, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import type { CardDef, Content, Economy, Game, Mechanic } from "../../../packages/core/src/index.ts";
+import { indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
 import { train } from "../mechanics/train/index.ts";
@@ -19,24 +23,16 @@ import { ash } from "../mechanics/ash/index.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
-import { RELICS } from "./fittings.ts";
+import { CHART } from "./map.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
+import { FLAGS } from "./flags.ts";
+import { EAR_TAG, words } from "./words.ts";
+import { RELICS } from "./relics.ts";
 import { PEOPLE } from "./seams.ts";
-import { ENEMIES, STATUSES, STRENGTH } from "./foes.ts";
+import { ENEMIES, STATUSES } from "./foes.ts";
 import { STARTER, card } from "./keys.ts";
+import { offerWeight } from "./lean.ts";
 import { trainTunings } from "../variants/index.ts";
-
-/**
- * The hard setting's junk (core `hardJunk`), added to the starter on Hard: Daisy's ear tag from the yards, her lot
- * number in the Devil's tally book (the story's "Lot Nine Hundred and Four"). It does nothing and never leaves.
- */
-export const EAR_TAG: JunkCardDef = {
-  type: "junk",
-  id: cardId("ear_tag"),
-  name: "Ear Tag",
-  rarity: "special",
-  leaves: "never",
-  says: "Your lot number from the yards. It takes a place in your hand.",
-};
 
 const CARDS: readonly CardDef[] = [...CARD_DEFS, EAR_TAG];
 
@@ -53,28 +49,35 @@ const economy: Economy = {
   bossHealMissing: { regular: 10000, hard: 9000 },
   // Section 11: Water heals a third, or takes one card a tier.
   restHeal: 3333,
-  // LN286: a plain fight pays 15 scrip, what a Pick-up's riders pay a train at its cap.
+  // LN286: a plain fight pays 15 scrip, what a rider brings a train at its cap in place of a carriage, as each tier's middle.
   gold: { normal: 15, elite: 30, boss: 100 },
-  // LN286: The Offer pays the shop's price for the card's rarity (runstate.ts `offerPrice`).
+  // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 10 to 20, a hard fight 25
+  // to 35 and a boss 95 to 105, Slay the Spire's ranges (LN541); how far each tier strays each way (core `goldRange`).
+  goldSpread: { normal: 5, elite: 5, boss: 5 },
+  // The shop's prices, by rarity; what the Devil and the Cash Cow pay for a card of yours is read off them (mechanics/road/ask.ts).
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
-  relicPrice: { common: 150, uncommon: 250, rare: 300 },
+  relicPrice: { common: 150, uncommon: 220, rare: 280 },
   removal: { base: 75, step: 25 },
   // Section 11: the shop sells cards, fittings and a removal.
-  fence: { cards: 5, relics: 2, halfPrice: 0 },
+  // The shop stays open until the player leaves it. Regression (two players' looks, 2026-12-21): it shut by itself once
+  // nothing on it could be paid for.
+  // One of the five hits. Regression (a player's run, 2026-12-22): the first two shops sold ten cards and none did.
+  fence: { cards: 5, relics: 3, halfPrice: 0, stays: "open", attacks: 1 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
   // A hard fight pays a fitting, a choice of two (section 11: "a hard fight paying a fitting").
   eliteRelicOffer: 2,
-  // The lead board (fights.ts): six days an act, two days off, the midpoint on day 4.
-  daysPerAct: 6,
-  offDutyPerAct: 2,
+  // The lead board's numbers: a run on the chart reads none of them (core run/map.ts). Its day is its row, from 1.
+  daysPerAct: 12,
+  offDutyPerAct: 0,
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 1,
-  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
+  // Every foe's Hard numbers are its own (foes.ts `HARD`), a boss's among them: nothing is put on top.
+  hard: { leadLifespan: 0, eliteBossHp: 10000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
 };
 
 /**
@@ -97,6 +100,8 @@ const tuning: TrainGameTuning = {
   waveOffset: 0,
   topTier: 1,
   starterTier: 0,
+  // Rattled takes a quarter off a foe's hits, as its words say; the chassis's own takes a third.
+  shakenBps: 7500,
   mech: { train: TRAIN_TUNING, ash: ASH_TUNING },
 };
 
@@ -108,60 +113,32 @@ const content: Content = {
   relics: indexById(RELICS),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  // The crew who speak at the seams between acts (seams.ts).
+  // The crew who speak at the seams between acts and in the chart's row scenes (seams.ts).
   people: indexById(PEOPLE),
+  // A scene's narration is the story's narrator's lines alone (seams.ts marks each); Daisy's own words are drawn under
+  // her name. Regression (A1 unit chart): The First Switch printed her "Where does it go?" as narration.
+  narration: "marked",
   leads: indexById(LEADS),
-  flags: {},
+  flags: indexById(FLAGS),
   acts: ACTS,
   starterDeck: STARTER.map(card),
   hardJunk: EAR_TAG.id,
   // A day with one way on and nothing else goes straight on to its fight, as a boss's day does (core content.ts
   // `oneWay`; `content.board-ways`, row B5.21-one-way-board).
   oneWay: "on",
-};
-
-/**
- * The chassis's sentences in the game's words: Daisy, health, a lone foe with no number, the scrip she pays and the
- * fittings she bolts on, and a fight as trouble on the line, won by clearing it. The lead board's days off are the
- * line's stops (section 11): Water heals, the engine shed takes a card a tier, the Cash Cow's shop sells. Strength says
- * what it adds.
- */
-const words: Partial<Words> = {
-  hero: "Daisy",
-  fightBegins: "Trouble on the line",
-  fightWon: "The line is clear",
-  fightPassed: "The line is clear",
-  // Clearing the room is the one way a fight is won: the train has no second way (`secondWay` false).
-  goal: "one",
-  ruleNumbers: false,
-  dayOff: "stop",
-  daysOff: "stops",
-  dayOffName: { rest: "Water tower", study: "Engine shed", fence: "Shop" },
-  dayOffAction: { rest: "take on water", study: "work on a card", fence: "shop" },
-  finishUpgrades: "leave the engine shed",
-  leaveShop: "leave the shop",
-  passDay: "roll on",
-  eliteLead: "hard fight",
-  health: "health",
-  foeNumbers: "twins",
-  notesOnIntent: true,
-  statusEnds: "ends",
-  hits: "reached",
-  money: "scrip",
-  relic: "fitting",
-  junkRefused: "it can't be played",
-  hardJunk: "Hard puts it in your deck, and nothing takes it out.",
-  toldBy: "hero",
-  statusCounts: { [STRENGTH]: "adds" },
-  // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before
-  // Block" read as damage to Daisy.
-  takenAfterBlock: "taken by your car",
-  // T5 r1 finding 13: "Incoming: 30, 22 after Block" stood at Block 0, where the 8 was a car's.
-  incomingAfter: "after your Block and cars",
+  // The chart the run travels (content/map.ts).
+  map: CHART,
 };
 
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words };
+/** The train, and how this pack's offers lean (lean.ts). */
+const defining = held({ ...train, offerWeight });
+
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash,
+ * and its variants (variants/: as decided, and each fork T5 kept open). `anyBuild`: a run an earlier build saved goes on in
+ * this one (client/engine.tsx `goesOn`).
+ */
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining, risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };

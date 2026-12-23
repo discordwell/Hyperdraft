@@ -1,10 +1,14 @@
 /** What belongs to a side and is no card in play: life painted on the floor, the deck, the graveyard, and their hand. */
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Pile, Sheet, Skull, Stat, Thing, usePlay } from '../../kit';
+import { say } from '../../audio';
+import { still } from '../../kit/motion';
 import { Face } from './Face';
 import { useFight } from './Field';
 import { useLoss } from './Fight';
+import { jolt } from './grit';
 import { flat, laid, solid, type Block, type Court, type Rect } from './layout';
+import { artWidth } from './paintings';
 import { fallen } from './Ruin';
 import { MOMENTS, Sign, Spiral, inOrder } from './signs';
 import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
@@ -26,18 +30,75 @@ function Danger({ side }: { side: Side }) {
   );
 }
 
+const COUNTS = 460, STAYS = 1050;
+
+/** Life runs down to what is left, and what was taken is said by a slab that comes down on it. */
+function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: number } | null {
+  const { phone } = useCourt(), { board, table } = usePlay<DuelBoard>(), life = board[side].life, was = useRef({ life, shown: life }), [taken, setTaken] = useState<{ by: number; n: number } | null>(null);
+  useLayoutEffect(() => {
+    const by = life - was.current.life, from = was.current.shown, told = !table.lookingBack && table.step?.kind !== 'undo';
+    was.current.life = life;
+    const now = digits.current?.querySelector('.t-now');
+    const hard = Math.min(1, -by / 2400);
+    if (by && told) {
+      if (by > 0) say('heal');
+      else if (side === 'you') say('hurt', { gain: (hard - 1) * 9, pan: -0.4 });
+      if (Math.abs(by) >= 300) say('counts', { after: 0.06, pan: -0.5 });
+    }
+    if (!by || !told || !now || still()) {
+      was.current.shown = life;
+      return;
+    }
+    setTaken((last) => ({ by, n: (last?.n ?? 0) + 1 }));
+    let frame = 0;
+    const began = performance.now(), ms = Math.min(COUNTS, 200 + Math.abs(by) * 0.13);
+    const count = () => {
+      const t = Math.min(1, (performance.now() - began) / ms);
+      now.textContent = String(was.current.shown = t === 1 ? life : Math.round((from + (life - from) * (1 - (1 - t) ** 2)) / 10) * 10);
+      if (t < 1) frame = requestAnimationFrame(count);
+    };
+    count();
+    const box = digits.current!;
+    if (by < 0) {
+      const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
+      box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * (6 + hard * 16)}px`, scale: '.94', offset: 0.18 }, { translate: `0 ${way * (3 + hard * 8)}px`, scale: '.97', offset: 0.36 }, { translate: `0 ${-way * 2}px`, scale: '1.01', offset: 0.7 }, { translate: '0 0', scale: '1' }], { duration: 240 + hard * 160, easing: 'ease-out' });
+      jolt([0, Math.sign(way)], side === 'you' ? 3 + hard * 9 : 2 + hard * 5);
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [life]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!taken) return;
+    const end = setTimeout(() => setTaken(null), STAYS);
+    return () => clearTimeout(end);
+  }, [taken]);
+  return taken;
+}
+
+/** What falls on you is felt over your whole side. */
+export function Felt() {
+  const { board } = usePlay<DuelBoard>(), life = board.you.life, was = useRef(life), own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const by = was.current - life;
+    was.current = life;
+    if (by > 0 && !still() && typeof own.current?.animate === 'function') own.current.animate([{ opacity: 0 }, { opacity: Math.min(1, 0.35 + by / 2600), offset: 0.12 }, { opacity: 0 }], { duration: 380 + Math.min(300, by * 0.12), easing: 'ease-out' });
+  }, [life]);
+  return <div ref={own} className="yg-felt" aria-hidden />;
+}
+
 export function Life({ side }: { side: Side }) {
   const court = useCourt(), { board, table } = usePlay<DuelBoard>(), loss = useLoss(side);
+  const own = useRef<HTMLDivElement>(null), taken = useTaken(side, own);
   const quad = flat(court, court.life[side]), left = Math.min(quad[0][0], quad[3][0]), top = quad[0][1];
   const w = Math.round(Math.max(quad[1][0], quad[2][0]) - left), h = Math.round(quad[2][1] - top), life = board[side].life;
-  const beat = table.beat as { what?: string; who?: Side } | null, digits = String(life).length, gone = fallen(board, table.over) === side;
+  const digits = String(life).length, gone = fallen(board, table.over) === side;
   return (
-    <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} data-hurt={beat?.what === 'hurt' && beat.who === side ? '' : undefined} style={{ left, top, width: w, height: h }}>
-      <span className="yg-life-floor" style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
-        {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} label={side === 'you' ? 'Your life' : 'Their life'} />}
+    <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
+      <span ref={own} className="yg-life-floor" style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
+        {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} label={side === 'you' ? 'Your life' : 'Their life'} floats={false} />}
       </span>
-      {!(loss && side === 'foe') && <Danger side={side} />}
-      {loss && <span className="yg-loss" data-open={loss.open ? '' : undefined} data-good={loss.by > 0 ? '' : undefined}>{loss.by === 0 ? '?' : `${loss.by > 0 ? '+' : '-'}${Math.abs(loss.by)}`}</span>}
+      {taken && !gone && <span key={taken.n} className="yg-loss yg-taken" data-good={taken.by > 0 ? '' : undefined} style={{ '--hard': Math.min(1, Math.abs(taken.by) / 2400) } as CSSProperties}>{taken.by > 0 ? '+' : '-'}{Math.abs(taken.by)}</span>}
+      {!((loss || taken) && side === 'foe') && <Danger side={side} />}
+      {loss && !taken && <span className="yg-loss" data-open={loss.open ? '' : undefined} data-good={loss.by > 0 ? '' : undefined}>{loss.by === 0 ? '?' : `${loss.by > 0 ? '+' : '-'}${Math.abs(loss.by)}`}</span>}
       {board[side].unhurt && <span className="yg-spared" title="No battle damage this turn"><Sign name="shield" /></span>}
     </div>
   );
@@ -106,7 +167,7 @@ function Lying({ side, of, at, label }: { side: Side; of: 'grave' | 'banished' |
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} style={boxStyle(s)}>
       <Pile of={`${side}.${of}`} label={label}>
-        <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={s.size[0]} /> : <Sign name={of === 'grave' ? 'broken' : of === 'extra' ? 'deck' : 'no'} />}</span>
+        <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={artWidth(court.phone)} /> : <Sign name={of === 'grave' ? 'broken' : of === 'extra' ? 'deck' : 'no'} />}</span>
       </Pile>
       {rises.map((id, i) => <Thing key={id} id={id} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
     </div>

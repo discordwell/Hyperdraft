@@ -164,7 +164,7 @@ def _creature_land_attacks(name, cost, answers=(), setup=lambda t: None):
 def test_restless_anchorage_flies_in_as_a_2_3_and_makes_a_map():
     t, land = _creature_land_attacks("Restless Anchorage", {"Plains": 2, "Island": 2})
     assert (get_power(land, t.state), get_toughness(land, t.state)) == (2, 3) and t.life(t.opp) == 18
-    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Map Token"]
+    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Map"]
 
 
 def test_restless_reef_mills_the_player_it_is_told_to():
@@ -177,7 +177,7 @@ def test_restless_cottage_makes_food_and_exiles_a_card_from_a_graveyard():
     t, _ = _creature_land_attacks("Restless Cottage", {"Swamp": 2, "Forest": 2}, [lambda choice: [choice.options[0]["id"]]],
                                   lambda t: t.card("Forest", ZoneType.GRAVEYARD, t.opp))
     assert t.life(t.opp) == 16 and t.graveyard(t.opp) == [] and [c.name for c in t.exile()] == ["Forest"]
-    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Food Token"]
+    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Food"]
 
 
 def test_demolition_field_trades_itself_for_a_nonbasic_and_both_players_fetch():

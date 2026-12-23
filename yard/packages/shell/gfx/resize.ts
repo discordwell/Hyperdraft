@@ -38,6 +38,8 @@ export type Sample = {
   readonly app: Box | null;
   /** The design box's form (`[data-region=app]` `data-form`); absent, desk. */
   readonly form?: string | undefined;
+  /** Whether the box is as wide as the window (`[data-region=app]` `data-fills`, game.ts `GameClient.fillsWindow`). */
+  readonly fills?: boolean | undefined;
   /**
    * The stage canvas: its box in the window, its buffer, its size in design pixels (its style), whether it is blank,
    * and whether the 3D stage draws it (`data-cinema`), whose caps are its own (src/stage/resolution.ts).
@@ -122,7 +124,7 @@ export function installRecorder(): void {
     }
     const b = document.body.dataset;
     const view = [b["pageKind"] ?? "", b["pageOver"] ?? "", b["pending"] ?? ""].join("|");
-    rec.samples.push({ i: rec.n++, t: performance.timeOrigin + performance.now(), vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, screen: b["pageKind"] ?? "", view, app: app === null ? null : box(app.getBoundingClientRect()), form: app?.dataset["form"], canvas: c, figures, els });
+    rec.samples.push({ i: rec.n++, t: performance.timeOrigin + performance.now(), vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, screen: b["pageKind"] ?? "", view, app: app === null ? null : box(app.getBoundingClientRect()), form: app?.dataset["form"], fills: app?.dataset["fills"] === "true", canvas: c, figures, els });
   };
   const start = () => {
     // A speck in the window's corner, all but transparent: it changes size every frame, so the observer below fires
@@ -298,7 +300,7 @@ export function analyze(samples: readonly Sample[], fetched: readonly Fetch[], l
     stretchRun = agrees ? 0 : stretchRun + 1;
     if (stretchRun === lag + 1 && c !== null && want !== null) out.push({ kind: "stretch", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}@${s.dpr}: the stage is drawn ${c.bw}x${c.bh} where its box asks for ${Math.round(want.w)}x${Math.round(want.h)}` });
     // The box of the form the page is drawn in (`data-form`; a desk-only game's is the desk's).
-    const fit = boxFor({ w: s.vw, h: s.vh }, form);
+    const fit = boxFor({ w: s.vw, h: s.vh }, form, s.fills === true);
     const at = fit.ok ? { x: fit.box.offset.x, y: fit.box.offset.y, w: fit.box.size.w * fit.box.scale, h: fit.box.size.h * fit.box.scale } : null;
     const boxOk = at === null || s.app === null || (near(s.app.x, at.x, BOX_TOL) && near(s.app.y, at.y, BOX_TOL) && near(s.app.w, at.w, BOX_TOL) && near(s.app.h, at.h, BOX_TOL));
     boxRun = boxOk ? 0 : boxRun + 1;

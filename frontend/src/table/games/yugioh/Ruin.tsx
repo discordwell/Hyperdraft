@@ -2,14 +2,17 @@
  *  and what still stood there falls to pieces, the nearest first. What is left stays so for as long as the board does. */
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { chips, dust, jolt } from './grit';
 import type { Step } from '../../types';
 import type { Court, Point } from './layout';
 import { fall } from './Shards';
-import { useCourt } from './Slab';
+import { panOf, useCourt } from './Slab';
+import { STONE } from './stone';
 import type { DuelBoard, Side } from './types';
 
-const FIRST = 300, ALL_WITHIN = 900, TOLD = 2000;
+const FIRST = 300, ALL_WITHIN = 900, EACH = 150, TOLD = 1250;
 const PLAIN = 1300; // the frame's own time
 
 /** Whose life is gone on this board; null when the match goes on or ended in another way. */
@@ -18,7 +21,8 @@ export const fallen = (board: DuelBoard, over: unknown): Side | null => (!over ?
 /** How long the board shows the end before the last page comes over it. */
 export function ends(steps: readonly Step<DuelBoard>[]): number {
   const last = steps[steps.length - 1]?.board;
-  return last && !still() && fallen(last, true) ? TOLD : PLAIN;
+  const who = last && !still() ? fallen(last, true) : null;
+  return who ? TOLD + Math.min(ALL_WITHIN, EACH * [...last![who].monsters, ...last![who].backs].filter(Boolean).length) : PLAIN;
 }
 
 /** The cracks in the floor, wide where the blow fell and thin at their ends, as one path on the page. */
@@ -46,7 +50,7 @@ function cracksOf(court: Court, who: Side): string {
   };
   // The long ones run under what stood there, the short ones all round.
   const rows = (court.monster(who, 0, [], 'atk', 0).z + court.back(who, 0, [], true).z) / 2, steps = court.phone ? 9 : 15, aim = Math.atan2(rows - cz, court.W / court.s / 4 - cx);
-  for (const [a, much] of [[-0.2, 1], [0.26, 1], [-0.6, 0.6], [1.1, 0.5], [2.3, 0.4], [-1.9, 0.4], [3.2, 0.4]]) walk(cx, cz, aim + a, 13, Math.ceil(steps * much));
+  for (const [a, much] of [[-0.2, 1], [0.26, 1], [-0.6, 0.6], [1.1, 0.5], [2.3, 0.4], [-1.9, 0.4], [3.2, 0.4]]) walk(cx, cz, aim + a, 14 + 20 * much, Math.ceil(steps * much));
   return out.join('');
 }
 
@@ -69,11 +73,20 @@ export function Ruin() {
     // The cord between a card and the monster it holds goes with the first of the two.
     const cords = (el: HTMLElement) => here.querySelectorAll<SVGElement>(`.yg-cords path[data-ties~="${el.dataset.thing}"]`);
     const loose = (el: HTMLElement) => cords(el).forEach((c) => { c.style.opacity = '0'; });
-    const each = Math.min(150, ALL_WITHIN / Math.max(1, blocks.length));
+    const each = Math.min(EACH, ALL_WITHIN / Math.max(1, blocks.length));
     const timers = shown ? blocks.map(({ el }, i) => setTimeout(() => {
+      const r = el.getBoundingClientRect();
+      say('fall', { gain: -5, pan: panOf(court, r.left + r.width / 2 - base.left) });
       loose(el);
       fall(el);
+      jolt([0, 1], 3);
     }, FIRST + i * each)) : [];
+    if (stood.current) say('quake');
+    if (shown) { // it bursts open: pieces and dust of the floor itself
+      for (const way of [1, -1]) chips(x, y, [way, -0.2], 1, STONE[who]);
+      dust({ x, y, w: 330 * court.s, h: 170 * court.s }, 1);
+      jolt([0, who === 'you' ? 1 : -1], 13);
+    }
     if (!shown) for (const { el } of blocks) {
       loose(el);
       el.style.visibility = 'hidden';

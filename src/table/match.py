@@ -112,6 +112,7 @@ class Match:
             self.seats = dealt.seats
             self.guest: Optional[str] = None if setup.guest is None else self.seats[setup.guest]
             self.patience = Patience(setup.level)
+            self._thinks: Optional[str] = None  # in a watched match, whose move the clock was last begun for
             self.bots = {seat: on_the_clock(bot, self.patience) for seat, bot in dealt.bots.items() if seat != self.guest}
             page = next((s for s in (setup.you, setup.guest) if s is not None), 0)
             self.you: str = self.seats[page]  # whose side the page shows; nobody's moves are made there in a watched match
@@ -347,6 +348,9 @@ class Match:
         if now.mover not in self.bots:
             return False
         d = self.rules.port.decision(now.game)
+        if len(self.bots) == len(self.seats) and d.seat != self._thinks:  # nobody moves in a watched match: each waits for the other
+            self._thinks = d.seat
+            self.patience.begin()
         try:
             with counted(Counter(1 << 24)), uncollected():  # a bot's own copies must not use up the match's ids
                 chosen = self.bots[d.seat].decide(now.game, d, self.rules.port).id
