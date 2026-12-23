@@ -10,7 +10,7 @@ import json
 import sys
 
 from src.engine import clankers_core as C
-from src.table.games.clankers import picture
+from src.table.games.clankers import AHEAD, picture
 
 from . import render, schema
 
@@ -155,6 +155,7 @@ def said() -> dict[str, dict]:
     numbers = constants()
     return {
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
+        "ahead": AHEAD,
         "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
         "shown": {n: {"kind": C.card(n).kind, "power": C.card(n).power, "body": C.card(n).body, "art": picture(n)} for n in SHOWN},
     }

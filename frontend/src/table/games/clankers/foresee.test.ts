@@ -28,7 +28,7 @@ it('the number beside a workshop that is attacked says what it hangs on where on
     const plain = attacked(by), board = { ...plain, phase, you: { ...plain.you, core: 'mine', workshop_if_they_all_strike_back: back }, foe: { ...plain.foe, core: 'theirs' } } as unknown as Clankers;
     return ['mine', 'theirs'].map((id) => aboutOf(clankers, { name: 'FORGE', kind: 'core', text: '', art: '/x/forge_delta.png' } as unknown as Card, id, board).now);
   };
-  expect(told('you', 'attacking', 5)).toEqual(['[back] If every robot over there attacks next turn, and nobody blocks, this workshop is down to 5.', '[open] If nobody blocks, this workshop is down to 7.']);
+  expect(told('you', 'attacking', 5)).toEqual(['[back] If all of them attack next turn and your ready robots block, this workshop is down to 5.', '[open] If nobody blocks, this workshop is down to 7.']);
   expect(told('foe', 'blocks')).toEqual(['[end] At the end of this turn, with all that fires then, this workshop is down to 4.', undefined]);
 });
 

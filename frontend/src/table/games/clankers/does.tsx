@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import DOES from './does.json';
+import SAID from './said.json';
 import { Digits, wideOf } from './signs';
 import type { Card } from './types';
 
@@ -69,7 +70,7 @@ export function doingOf({ name }: Pick<Card, 'name'>): { sign: Doing; n?: string
 const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(n) * (HIGH / 10) + 0.24 : 0);
 /** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
 export type Ahead = 'open' | 'back' | 'end';
-export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${{ open: 'If nobody blocks', back: 'If every robot over there attacks next turn, and nobody blocks', end: 'At the end of this turn, with all that fires then' }[sign]}, this workshop ${n === 0 ? 'comes down' : `is down to ${n}`}.`;
+export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', n === 0 ? 'comes down' : `is down to ${n}`)}`;
 export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
 
 /** How wide the sign of a part is, in radii of its numbers. */
