@@ -140,7 +140,7 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
 /** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `next`: the room who is next in has at its right. */
-const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16, next: 232 } as const;
+const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16, next: 250 } as const;
 /** On a phone it hangs over Scuff, from the page's left up to the foes' part: they have the whole height of the stage. */
 const TOUCH = { from: 8, text: 13, line: 14 } as const;
 /** Under its left end, where a kind has its own pay. */
@@ -166,6 +166,15 @@ export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [
   const wide = Math.min(at.w, DESK.beside), left = Math.min(...high) - DESK.chips - wide, right = Math.max(...high) + DESK.chips;
   return { x: left >= DESK.edge || right + wide > w - DESK.edge ? Math.max(DESK.edge, Math.min(at.x, left)) : right, w: wide };
 }
+
+/** What the top row leaves right of the board for who is next in, up to the page's edge (fight.tsx), and whether a foe there is so tall that a second row would lie over his intent. */
+export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says" | "here"> | null, top: number): { readonly room: number; readonly low: boolean } {
+  const at = trick === null || trick.here === "foes" || trick.state === "done" ? null : boardAt(w, false, foes, trick.says);
+  return { room: at === null ? w * (1 - DESK.from) : w - DESK.edge - NEXT_GAP - at.x - at.w, low: foes.some((f) => f.intent.x > w - DESK.beside / 2 && f.intent.y < top + NEXT_FOOT) };
+}
+const NEXT_GAP = 8;
+/** The foot of who is next in under the top row, with its second row and an intent's own height under that. */
+const NEXT_FOOT = 84;
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
 export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;

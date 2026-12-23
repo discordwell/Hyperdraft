@@ -58,7 +58,7 @@ export const BAND_H = 240;
 const KERB = { iron: 54, stone: 96, at: 900, least: 0.85 } as const;
 /** The band's left column (Energy and the piles) and its right column (UNDO and the sticker). */
 export const COUNTERS_W = 150;
-export const END_W = 236;
+export const END_W = 246;
 /** The slots the hand always lays, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;

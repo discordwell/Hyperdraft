@@ -252,16 +252,16 @@ describe("the scripted frames", () => {
 
 // The layout a scripted Last Park fight stands on a phone, for the rings over its plates (finding 1).
 describe("a landing's ring on a phone", () => {
-  it("stands over its plate, the Ultimate's word on its top edge, never over the plate", () => {
+  it("stands over its plate, the Ultimate's word on the ring's top edge, never over the plate", () => {
     const s = frame("last");
     const html = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
     const rings = tagsWith(html, "data-land");
     expect(rings.length).toBeGreaterThan(0);
     for (const r of rings) {
-      // Its words hang from its top edge, never under it.
+      // A ring's words hang over its top edge, as on a desk, and never under it. (In its own flow the word pushed what the
+      // landing costs out under the plate: a stranger on a phone, 2026-12-23.)
       const inner = html.slice(r.at, html.indexOf("</button>", r.at));
-      const words = [...inner.matchAll(/data-words="line"[^>]*position:absolute[^>]*/g)].map((m) => m[0]);
-      for (const w of words) expect(w).toContain("bottom:calc(100%");
+      expect(inner).not.toMatch(/data-words="line"[^>]*position:absolute;(?!bottom:calc\(100%)/);
     }
     // Skate with her stands beside Scuff, where the layout puts it, never past the window's edge beside Velvet's ring.
     const l = phoneLayoutFor(storeOf(s).getSnapshot().model, phoneBox(844, 390))!;

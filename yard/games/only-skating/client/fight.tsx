@@ -65,11 +65,11 @@ import { look } from "./art.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
-import { PayFlight, PaysHere, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
+import { PayFlight, PaysHere, SpotBoard, besideBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { LINE_UID, LandComes, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, asksFirst, bibleWord, blockThen, featTerm, landRect, landings, lineFace, offWords, skateEnd, written } from "./line.tsx";
+import { LINE_UID, LandComes, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, asksFirst, bibleWord, blockThen, featTerm, landRect, landings, lineFace, nextShort, offWords, skateEnd, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -648,6 +648,7 @@ export function Fight(props: Props) {
   const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
   const l = layoutFor(box, laid);
+  const next = besideBoard(box.size.w, l.foes, trick, 10);
   const mech = mechOf(o);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
@@ -789,7 +790,7 @@ export function Fight(props: Props) {
       {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />}
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
-      {mech !== null && dealt && <NextIn line={mech.line} style={{ right: 16, top: 10 }} />}
+      {mech !== null && dealt && <NextIn line={mech.line} short={nextShort(mech.line, next.room, next.low)} style={{ right: 16, top: 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
@@ -870,6 +871,8 @@ export function Fight(props: Props) {
             return (
               <div
                 key={h.uid}
+                // What one card says lies over the others only where nothing else is left (shell `placeSparing`).
+                data-tip-spare="cards"
                 style={place}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
                 onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
@@ -890,7 +893,7 @@ export function Fight(props: Props) {
                   else if (did.t === "show") send({ kind: "local", msg: { t: "aim", card: h.uid } });
                 }}
               >
-                <div data-stands="" style={stands({ from: lookedAt < 0 ? null : i - lookedAt, up: aim === h.uid && air === null, spine: r.spine, away: air === h.uid })}>{control}</div>
+                <div data-stands="" style={stands({ from: lookedAt < 0 ? null : i - lookedAt, up: aim === h.uid && air === null, spine: r.spine, away: air === h.uid, end: { room: l.hand.w - r.x - r.w, w: r.w } })}>{control}</div>
               </div>
             );
           })}

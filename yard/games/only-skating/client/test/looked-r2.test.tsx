@@ -43,11 +43,11 @@ import { script } from "../facts.tsx";
 import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, nextShort, offWords } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
-import { boardAt, stands } from "../spot-board.tsx";
+import { besideBoard, boardAt, stands } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
@@ -395,6 +395,17 @@ describe("the replay of their turn", () => {
       const foot = 46 + 24 * Math.ceil((says.length * 9.7) / (at.w - 34));
       for (const f of foes.filter((x) => x.intent.y < foot)) expect(at.x + at.w).toBeLessThan(f.intent.x - 60);
     }
+  });
+
+  // Regression (2026-12-23, a stranger at 1024 by 768): who is next in lay over the end of the sign, and hid what the trick pays.
+  it("says who is next in by number where their names have no room beside the place's sign", () => {
+    const shortAt = (key: string, box: (typeof box1024)): boolean => {
+      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act: 3 } as never));
+      const { line } = mechOf(o)!;
+      const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
+      return nextShort(line, room, low);
+    };
+    for (const key of ["a3-hook", "a3-seen", "a3-lost"]) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, true]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
