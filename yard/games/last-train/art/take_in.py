@@ -351,13 +351,27 @@ def load(job):
     return id, round(float(np.median(under.argmax(axis=0)[under.any(axis=0)]) - ys[0]) / float(ys[-1] + 1 - ys[0]), 3)
 
 
+def deck(job):
+    """(id, how high a carriage's boards lie, as a share of its length: the lowest anything of it stands between its ends; a coach's is its roof)."""
+    import numpy as np
+
+    finals, id = job
+    a = picture(finals / f"char.{id}.idle.webp")[:, :, 3] > 32
+    ys, xs = np.where(a.any(axis=1))[0], np.where(a.any(axis=0))[0]
+    long = xs[-1] + 1 - xs[0]
+    between = a[:, xs[0] + long // 10:xs[-1] + 1 - long // 10]
+    return id, round(float(ys[-1] + 1 - between.argmax(axis=0).max()) / float(long), 3)
+
+
 def stands(finals, foes, out, only):
     ways = json.loads(foes.read_text())
     found = json.loads(out.read_text()) if out.exists() else {}
-    found = {part: found.get(part, {}) for part in ("wheels", "boots", "feet", "loads")}
+    found = {part: found.get(part, {}) for part in ("wheels", "boots", "feet", "loads", "decks")}
     cars = [file.name.split(".")[1] for file in sorted(finals.glob("char.car_*.idle.webp"))]
     loads = {id: at for id, at in found.pop("loads").items() if id in cars and only is not None and id not in only}
     loads |= dict(each(load, [(finals, id) for id in cars if id not in loads], 4))
+    decks = {id: at for id, at in found.pop("decks").items() if id in cars and only is not None and id not in only}
+    decks |= dict(each(deck, [(finals, id) for id in cars if id not in decks], 4))
     feet = {id: at for id, at in found.pop("feet").items() if id in ways and only is not None and id not in only}
     feet |= dict(each(footing, [(finals, id) for id in ways if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
     jobs = []
@@ -380,6 +394,7 @@ def stands(finals, foes, out, only):
             print(line)
     found["feet"] = feet
     found["loads"] = loads
+    found["decks"] = decks
     rows = lambda d: "{\n" + ",\n".join(f"    {json.dumps(k)}: {json.dumps(d[k])}" for k in sorted(d)) + "\n  }" if d else "{}"
     out.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {rows(v)}" for k, v in found.items()) + "\n}\n")
 
