@@ -73,7 +73,7 @@ function drawPip(canvas: HTMLCanvasElement) {
 }
 
 /** The paintings of the road, and those who stand in them: figures.ts draws each. */
-export { castIn, fileOf } from "../road/skin/pictures/cast.ts";
+export { WHOLE, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 export { paintings, picture } from "../road/skin/pictures/index.ts";
 export { drawFigure } from "./figures.ts";
 
