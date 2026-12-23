@@ -33,7 +33,8 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar, placeNow } from "./bar.tsx";
 import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
-import { PAGE_CARD, PageCard, cardMost, pickSize } from "./pick.tsx";
+import { PAGE_CARD, cardMost, pickSize } from "./page-card.ts";
+import { PageCard } from "./pick.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -51,6 +52,7 @@ import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow
 import type { ShelfCard, Size } from "./shop.tsx";
 import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
+import { Barred } from "./barred.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import type { Figure } from "./quits.tsx";
 import { QuitsHead, Standing } from "./quits.tsx";
@@ -921,7 +923,7 @@ export function byForm(name: keyof PhonePages, desk: View<Shape>, pages: PhonePa
   if (Phone === undefined) return desk;
   const Desk = desk as ComponentType<Props>;
   return function Formed(props: Props) {
-    return props.box.form === "phone" ? <Phone {...props} /> : <Desk {...props} />;
+    return <Barred.Provider value={pageObs(props.model)?.barred ?? null}>{props.box.form === "phone" ? <Phone {...props} /> : <Desk {...props} />}</Barred.Provider>;
   };
 }
 

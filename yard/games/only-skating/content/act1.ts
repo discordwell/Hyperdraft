@@ -478,7 +478,7 @@ export type Later = { readonly foes: NonEmpty<FoeKey>; readonly opensOn?: Readon
  */
 export type Orders = Readonly<Record<string, readonly (readonly ActionId[] | "late")[]>>;
 /** Fights whose rooms bring somebody once, as they are cleared. */
-export const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes }]]));
+const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes }]]));
 
 /**
  * An act's fights, foes, leads and act. The run travels the act on its map (content/map.ts), which reads none of its

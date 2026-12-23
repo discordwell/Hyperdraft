@@ -1,7 +1,7 @@
 // What a fight is made of. Plain JSON, with the names the toy gave them, so that a page can read either.
 
 import type { Side } from "./geo.ts";
-import type { CardInDeck, Held, Rules, Use } from "../rules/types.ts";
+import type { CardInDeck, Held, Rules, Use } from "../../../packages/run/src/types.ts";
 
 /** A card in a side. `c` is its uid; `g` the bumper it has left; `w` the turns it has waited; `old` was there before this turn. */
 export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It honked this turn. */ f?: 1; /** It has hooked a ship this turn. */ tow?: 1; /** It has turned a ship this turn. */ spin?: 1; /** It stays loaded though it honked this turn. */ keep?: 1 };

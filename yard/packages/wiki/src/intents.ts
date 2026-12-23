@@ -3,7 +3,7 @@
 // status changes them (rule 47). Read from the action's operations; which
 // glyph draws each part is the game's (GameArt.partGlyph).
 
-import type { ActionDef, Amount, Content, Effect, HowDone, MechOp, StatusId } from "@yard/core";
+import type { ActionDef, Amount, Content, Effect, EnemyId, HowDone, MechOp, StatusId } from "@yard/core";
 
 /**
  * What a chip shows: a hit on you, Block, a status and on whom, an arrival, the rest of an intent's kinds, and a part of
@@ -15,6 +15,7 @@ export type ChipPart =
   | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
   | { readonly part: "mech"; readonly glyph: string }
   | { readonly part: "harm"; readonly how: HowDone | null }
+  | { readonly part: "grows" }
   | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" | "trade" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
@@ -27,8 +28,8 @@ export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
  */
 export type MechChips = (op: MechOp) => readonly { readonly glyph: string; readonly n: string; readonly family: ChipFamily }[];
 
-/** The glyph a game's fight screen draws a hit with by the flags the game puts on it (a hit on something of yours, not on you); null for the plain hit's. */
-export type HitGlyph = (flags: readonly string[]) => string | null;
+/** The glyph a game's fight screen draws a hit with, by the flags the game puts on it (a hit on something of yours, not on you) and by whose hit it is (absent for a Scene's); null for the plain hit's. */
+export type HitGlyph = (flags: readonly string[], foe?: EnemyId) => string | null;
 
 export type Chip = {
   readonly part: ChipPart;
@@ -44,7 +45,7 @@ function num(a: Amount): string {
   return typeof a === "number" ? String(a) : a.base > 0 ? `${a.base}+` : "X";
 }
 
-function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: MechChips | undefined, hitGlyph: HitGlyph | undefined): Chip[] {
+function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: MechChips | undefined, hitGlyph: HitGlyph | undefined, foe: EnemyId | undefined): Chip[] {
   const out: Chip[] = [];
   for (const op of effect) {
     switch (op.op) {
@@ -52,7 +53,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         // What it does when its condition holds; where that is nothing, what it does otherwise: the Deep King's moves do
         // their parts unless a piece of the kit stops them, `{ if: holds(piece), then: [], else: parts }` (W1 r1 p1,
         // looker-rules F12: Call the Rows showed Rise alone, its two blows and its call left out).
-        out.push(...chipsOf(content, op.then.length === 0 ? op.else : op.then, how, mech, hitGlyph));
+        out.push(...chipsOf(content, op.then.length === 0 ? op.else : op.then, how, mech, hitGlyph, foe));
         break;
       case "mech":
         out.push(...(mech?.(op) ?? []).map((c) => ({ part: { part: "mech" as const, glyph: c.glyph }, family: c.family, n: c.n, note: "" })));
@@ -66,7 +67,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         }
         if (op.op === "damage" && op.target.sel !== "player") break;
         const times = typeof op.times === "number" ? op.times : null;
-        const own = op.op === "attack" && op.flags !== undefined ? (hitGlyph?.(op.flags) ?? null) : null;
+        const own = op.op === "attack" ? (hitGlyph?.(op.flags ?? [], foe) ?? null) : null;
         out.push({ part: own === null ? { part: "hit", how } : { part: "mech", glyph: own }, family: "harm", n: `${num(op.amount)}${times === null ? "×X" : times > 1 ? `×${times}` : ""}`, note: "" });
         break;
       }
@@ -153,8 +154,11 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
   return out;
 }
 
+/** Beside a hit that is more each round (behaviour.ts `growsBy`): how much more. */
+export const growsChip = (by: number): Chip => ({ part: { part: "grows" }, family: "harm", n: `+${by}`, note: "" });
+
 /** The chips of one action, its own mechanic's parts as the game draws them; an action that does nothing shows Hesitate's (rule 57). */
-export function actionChips(content: Content, action: ActionDef, mech?: MechChips, hitGlyph?: HitGlyph): Chip[] {
-  const chips = chipsOf(content, action.effect, action.how ?? null, mech, hitGlyph);
+export function actionChips(content: Content, action: ActionDef, mech?: MechChips, hitGlyph?: HitGlyph, foe?: EnemyId): Chip[] {
+  const chips = chipsOf(content, action.effect, action.how ?? null, mech, hitGlyph, foe);
   return chips.length === 0 ? [{ part: { part: "hesitate" }, family: "board", n: "", note: "" }] : chips;
 }

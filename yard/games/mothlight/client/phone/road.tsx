@@ -23,10 +23,12 @@ import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
+import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords } from "../road/ending.tsx";
 import { moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
+import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
 import type { AnswerView, ChoiceView, WayView } from "../road/view.ts";
@@ -53,7 +55,7 @@ export function PhoneRoad(props: Props) {
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
   if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
-  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />{bar}</>;
+  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
 /** The chart held open over a fight or another page, the strip over it as it was. */
@@ -87,14 +89,16 @@ function BurnPage(props: PageProps & { readonly region: string; readonly ground:
 
 export function PhoneShop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} /> : null;
+  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} lights={o.lantern.lit} /> : null;
 }
 
-function Market(props: PageProps & { readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
+function Market(props: PageProps & { readonly act: number; readonly lights: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
   const { box, model, bar, stock, gold } = props;
   const { legal } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
+  const [selling, setSelling] = useState(false);
+  const light = lightSale(legal, props.lights);
   const shelves = useBelow(40);
   const ground = <Ground box={box} of={pictureOf("shop", props.act)} />;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
@@ -125,8 +129,10 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
             </button>
           )}
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => setBurning(!burning)}>Remove a card</button>
+            <button type="button" className="quiet" data-control="burn" onClick={() => { setSelling(false); setBurning(!burning); }}>Remove a card</button>
           )}
+          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setSelling(true); }}>{SELL.name}</button>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{SELL.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
           {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
@@ -140,7 +146,7 @@ function Market(props: PageProps & { readonly act: number; readonly stock: Fence
         />
         <div className="things" data-of="relic">
           {finds.map((r) => (
-            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
+            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setSelling(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
           ))}
         </div>
       </div>
@@ -237,6 +243,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe != null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
+  const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won";
   return (
@@ -254,7 +261,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </>
       }
     >
-      <div className="ph-last" data-scrolls="">
+      <div ref={comes} className="ph-last" data-scrolls="">
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>

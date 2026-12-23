@@ -5,8 +5,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { later } from "../../../../packages/shell/src/app/later.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { paceOf } from "../pace.ts";
 import { BAR_H } from "../table.tsx";
+import { useTurning } from "../turning.ts";
 import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
@@ -16,7 +20,16 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
 /** A picture: what it is called, and what draws it. */
 export type Picture = { readonly key: string; readonly svg: () => string | Promise<string> };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
-export const pictureOf = (id: string, act: number): Picture => ({ key: `${id}-${act}`, svg: async () => (await import("./skin/pictures/index.ts")).picture(id, act as 1 | 2 | 3) });
+const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
+export const pictureOf = (id: string, act: number): Picture => ({
+  key: `${id}-${act}`,
+  svg: async () => {
+    await DRAWINGS.want();
+    const { it } = DRAWINGS.now();
+    if (it === null) throw new Error("the places' drawings did not come");
+    return it.picture(id, act as 1 | 2 | 3);
+  },
+});
 
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
@@ -24,7 +37,7 @@ const painted = new Map<string, Promise<HTMLCanvasElement>>();
 const KEPT = 8;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
-  const known = painted.get(key) ?? new Promise<HTMLCanvasElement>(done => {
+  const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
@@ -34,8 +47,11 @@ export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
       done(canvas);
     };
-    void Promise.resolve(svg()).then(drawn => { image.src = svgUrl(drawn); });
+    image.onerror = () => failed(new Error(`${key} did not draw`));
+    void Promise.resolve(svg()).then(drawn => { image.src = svgUrl(drawn); }, failed);
   });
+  // One that did not come is asked for again by the next page that wants it.
+  known.catch(() => { if (painted.get(key) === known) painted.delete(key); });
   painted.delete(key);
   painted.set(key, known);
   if (painted.size > KEPT) painted.delete(painted.keys().next().value!);
@@ -52,7 +68,7 @@ export function Painted({ of }: { readonly of: Picture }) {
       ref.current?.replaceChildren(canvas);
       // One that had to be painted first comes up out of the dark.
       if (performance.now() - asked > 60) canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
-    });
+    }, () => {});
     return () => { gone = true; };
   }, [of.key]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;
@@ -63,8 +79,9 @@ export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.
 export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
   const bar = props.bare === true ? 0 : BAR_H;
   const scale = (props.box.size.h - bar) / HIGH;
+  const page = useTurning("covered", paceOf(useStore().getSnapshot()));
   return (
-    <div data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
+    <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       {props.picture !== undefined && <Painted of={props.picture} />}
       {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>

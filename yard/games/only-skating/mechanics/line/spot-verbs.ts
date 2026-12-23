@@ -56,6 +56,8 @@ export type SpotRow = {
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
   readonly did?: (at: SpotAt, end: SpotEnd | SpotMoment, did: SpotDid) => void;
+  /** What a foe's own move on a ride brings on here, from an event heard on the copy that prices the ride: said on Ride on, and done by him. */
+  readonly hears?: (at: SpotAt, ev: string, told: string) => SpotDid | null;
   /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
   readonly falls?: (at: SpotAt) => SpotDid | null;
   /** What the place does at a moment of the fight: before her first turn, as each turn of hers starts, once a landing or a ride that didn't do the trick is over, as her turn ends, and as one of them goes. */
@@ -149,9 +151,16 @@ export function payOf(p: SpotPay): Paying {
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
       return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
+    case "better":
+      return { worth: 5 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
     case "here":
       return { worth: 0, words: p.says };
   }
+}
+
+/** So many more points on one of her tricks for the rest of the run; a card that is hers for the fight alone keeps none. */
+function betters(es: EncSim, s: LineState, uid: number, n: number): void {
+  if (es.run.deck[uid as CardUid]?.lifetime === "run") s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + n };
 }
 
 /** A part's name from its key ("velvet_rope" is the Velvet Rope). */

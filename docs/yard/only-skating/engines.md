@@ -95,7 +95,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Grudge | uncommon | Style 1 | When you spend a Grip, +20 to the line. | +8 for each Hands on the bar | makes every Grip spender an attack |
 | Let Go | uncommon | 1, Hands | Spend all your Grip, +7 to the line for each one. | costs 0 | the Grip finisher |
 | Crash Test | uncommon | Style 1 | When you lose health, gain 3 Grip. | costs 0 | pain into Grip, so a hit pays for its own ride |
-| Hangtime | rare | Style 1 | The closing-in hit goes into your line as points, five times over, and not into you. | costs 0 | ride as long as you dare |
+| Hangtime | rare | Style 1 | A closing-in hit smaller than your health goes into your line as points, five times over, not into you. | costs 0 | ride as long as you dare |
 | Both Hands | rare | Style 1 | Each Grip you hold adds 1 to the multiplier. | costs 0 | keep it or spend it |
 
 ### Flip

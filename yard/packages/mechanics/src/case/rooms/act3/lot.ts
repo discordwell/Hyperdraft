@@ -4,7 +4,7 @@
 // beside it takes it.
 
 import type { ActionId, CardUid, EncSim, EnemyState, Json, StepKey } from "@yard/core";
-import { emitMech, enemyByUid, faceOf, openSteps, playCost } from "@yard/core";
+import { costPoints, emitMech, enemyByUid, faceOf, openSteps } from "@yard/core";
 import { rewriteStep } from "../../progress.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -20,9 +20,10 @@ const floorOf = (es: EncSim, s: Json): Floor => (s as Floor | null) ?? { left: d
 const lot = (es: EncSim) => openSteps(es.enc.progress).find((s) => s.key === dataOf(es).lot);
 const bidding = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => e.intent?.action === dataOf(es).bid);
 
+/** In points, not in what a deal takes for them: a card that is free to play, or is paid in gold, pays here what it always did. */
 function pays(es: EncSim, card: CardUid): number {
   const face = faceOf(es.game, es.run, card);
-  return face === null ? 0 : playCost(es, card, face);
+  return face === null ? 0 : costPoints(es, card, face);
 }
 
 /** Every paddle that is up goes a dollar higher, once a turn. */

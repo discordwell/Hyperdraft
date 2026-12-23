@@ -41,5 +41,5 @@ const onceWords = (ways: readonly Way[]): string => (ways.some((w) => w.feat ===
 /** The price as words: what pays it, who comes until then and in what manner (the Carver's is in his hit), what he does once it is paid, and what the next act makes of it. */
 export function priceWords(p: DebtPrice): string {
   const next = p.next === null ? "" : ` In Act ${p.next.act}, ${p.next.asks.charAt(0).toLowerCase()}${p.next.asks.slice(1)} His Bailiff has ${p.next.bailiff.hp} health and hits for ${p.next.bailiff.hit}.`;
-  return `A debt to ${gods[p.god].name}. ${p.now.asks}${onceWords(p.now.ways)} Until then his Bailiff comes to every fight: ${p.now.bailiff.hp} health, and a hit of ${p.now.bailiff.hit} that doubles every turn. ${p.god === "spin" ? "" : `${MANNER[p.god]} `}Land it while he stands and he fights for you: he hits for ${p.now.yours} for each ${KIND_WORD[p.god][0]} you've landed.${next}`;
+  return `A debt to ${gods[p.god].name}. ${p.now.asks}${onceWords(p.now.ways)} Until then his Bailiff comes to every fight: ${p.now.bailiff.hp} health, and a hit of ${p.now.bailiff.hit}${p.god === "spin" ? ", half as hard again as another god's," : ""} that doubles every turn. ${p.god === "spin" ? "" : `${MANNER[p.god]} `}Land it while he stands and he fights for you: he hits for ${p.now.yours} for each ${KIND_WORD[p.god][0]} you've landed.${next}`;
 }

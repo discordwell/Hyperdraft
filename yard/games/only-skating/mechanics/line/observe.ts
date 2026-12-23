@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotDid, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
@@ -27,17 +27,17 @@ import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, stampOf, stampsFor, takesNow } from "./company.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
-import { readerNow, staleKind } from "./cardop.ts";
+import { onceOff, readerNow, staleKind } from "./cardop.ts";
 import { growing, hitsOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV, oathsNow } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
-import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
+import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotView, swingsHere, would } from "./spots.ts";
-import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends } from "./ride.ts";
+import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotView, swingsHere, would } from "./spots.ts";
+import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 
@@ -239,7 +239,7 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
   const left = standsAt(es, s, foe.uid, deals);
   const back = spitsBack(es, foe.uid, foe.hp - left);
-  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
+  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? `${name} stops at ${left}, and nothing carries on past her.` : `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
 /** What a wave's blow as it steps in (core `WaveDef.onIn`) comes to with these of it here. */
@@ -281,8 +281,8 @@ function named(es: EncSim, uid: number): string {
 
 // ---- the Ride on button (2.4, promise 4) ----------------------------------------------------------------------------------
 
-/** Her health on the copy: high enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
-const UNHURT = 1_000_000_000;
+/** What the copy has over her own health: enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
+const LENT = 1_000_000_000;
 
 /** A line's event on the copy, with where in the turn it came: the turn's end, their turn, or her next turn's start. */
 type Heard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start" };
@@ -320,9 +320,9 @@ const copyOf = (s: LineState | null): LineState | null => (s === null ? null : (
 function rideCopy(es: EncSim, payload: string): RideCopy {
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
-  state.run.hp = UNHURT;
   const heard: Heard[] = [];
   const copy = encSim({ game: es.game, state, log: listening(heard) });
+  lendHealth(copy, LENT);
   copy.enc.pending = null;
   // A move hidden now is made by no one on the copy, as on core's forecast: the price counts only what she can see.
   for (const e of copy.enc.enemies) if (intentHidden(es, e.uid)) e.intent = null;
@@ -351,6 +351,7 @@ function cameOff(before: BarRead, after: BarRead): Bar {
  * keeps the bar."; "" for none. What Dead Hang puts off is "hanging" (LN450: "hold" is what she has, a Grip, a blessing).
  */
 function godTrickWords(trick: GodTrick | null, holds: number, held: number): string {
+  if (trick === "deadHang" && held === 0) return "";
   if (trick === "deadHang") return holds <= 0 || holds === held ? `${GOD_TRICK_NAME.deadHang}: ${held} hanging.` : `${GOD_TRICK_NAME.deadHang}: ${holds} more hanging, ${held} in all.`;
   if (trick === "lastRail") return `${GOD_TRICK_NAME.lastRail} keeps your Block.`;
   if (trick === "fourUnder") return `${GOD_TRICK_NAME.fourUnder} keeps the bar.`;
@@ -368,7 +369,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (refused !== null) return quietPrice(payload, refused);
   const closing = closingHit(es, s);
   const c = rideCopy(es, payload);
-  const takes = Math.max(0, UNHURT - c.hpAfter);
+  const takes = Math.max(0, es.run.hp + LENT - c.hpAfter);
   const atStart = Math.max(0, c.hpMid - c.hpAfter);
   const wipe = c.heard.find((h) => h.ev === LINE_EV.wipedOut && h.at === "start");
   const wiped = wipe !== undefined;
@@ -386,9 +387,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
   // Where she would fall off, what that does is seen before it as well.
-  // And what the place does as her next turn starts, where the ride is what has it do so.
-  const then = c.heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
-  const did: SpotDid | null = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? (then === undefined ? null : { n: then.n, later: true, says: then.told });
+  // And what comes of it before her next turn, where the ride is what brings that about.
+  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, c.heard);
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
@@ -403,7 +403,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `You tear loose and wipe out${fell.n > 0 ? `: ${fell.n} of that` : ""}.`);
   if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
-  if (collected > 0) words.push(`You have ${collected} Block to spare, and it's taken.`);
+  if (collected > 0) words.push(`The ${collected} Block you have left over is taken.`);
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);
   if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
@@ -458,6 +458,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
       return to === null ? [] : [{ from: e.uid as number, to: to as number }];
     }),
+    once: onceOff(es, s),
   };
   return view as unknown as Json;
 }

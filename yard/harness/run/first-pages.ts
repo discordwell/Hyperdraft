@@ -24,7 +24,7 @@ async function firstPages(gameId: string): Promise<{ readonly swept: SweepOut; r
   type Client = GameClient<GameShape>;
   const r = await loadClientWith<{ readonly sweep: SweepFn }, Client, { readonly creditsMarkup: (client: Client) => CreditsShown }>(m, node("sweep.tsx"), node("credits-page.tsx"));
   const game = await loadGame(gameId);
-  const swept = r.other.sweep(r.client, game, {});
+  const swept = r.other.sweep(r.client, game, { drawOnly: true });
   // Advice that cannot be read is a line of its own, never a page that failed.
   const advice = await Promise.resolve()
     .then(() => pageAdvice(m, game, r.client, r.also!.creditsMarkup(r.client)))

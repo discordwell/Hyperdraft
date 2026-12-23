@@ -4,8 +4,8 @@
 import type { CardFaceView, CardId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
-import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, foesOf, lightRow, reachOf, roadOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
-import { heldRule, lanternOf } from "../../mechanics/wick.ts";
+import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, foesOf, lightRow, reachOf, roadIn, roadOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
+import { heldRule, lanternOf, shortHand } from "../../mechanics/wick.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
 export type LineView = Omit<Told, "card" | "relic"> & { readonly card?: CardFaceView; readonly relic?: { readonly relic: RelicId; readonly name: string; readonly text: string } };
@@ -18,6 +18,8 @@ export type RoadView = {
   readonly reach: number;
   /** A relic keeps the lantern from ever staying lit. */
   readonly never: boolean;
+  /** Dark, it takes a card of the next first hand. */
+  readonly short: boolean;
   /** What this act's chart is drawn from, the same from its first look to its last. */
   readonly drawn: { readonly seed: number; readonly ways: readonly (readonly [string, string])[] };
   readonly omens: readonly string[];
@@ -48,7 +50,7 @@ export function roadView(game: Game, state: GameState): RoadView {
   const choosing = state.screen.screen === "board" ? choiceHere(run, r) : null;
   const last = run.lastEncounter;
   return {
-    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, drawn: chartDrawn(run), omens: carriedWords(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before"),
+    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || here?.kind === LAST_STOP)), drawn: chartDrawn(run), omens: carriedWords(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before"),
     choice: choosing === null || here === null ? null : {
       stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, line: choosing.choice.line,
       answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({

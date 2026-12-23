@@ -1,5 +1,5 @@
-// Chorister: a small round face over a ruff, singing for its life. The more of them there are, the closer they lean and
-// the wider their mouths; alone, one hardly dares hum.
+// Chorister: a small round face over a ruff, singing for its life. In company they lean close and sing out; alone, one
+// hardly dares hum, until you strike it hard and it sings that back.
 
 import type { Build, Finish } from "./kit.ts";
 import { TAU, blink, bone, clamp, fade, gold, ink, ivory, mix, sides, times } from "./kit.ts";
@@ -11,7 +11,7 @@ export const chorister: Build = (kit) => {
   kit.tall = 0.86;
   kit.wide = 0.95;
   kit.float = 0.05;
-  kit.rest = { health: 1, next0: 1, shoal: 4 };
+  kit.rest = { health: 1, next0: 1, company: 2 };
   const linen = fade(["#5c78b8", 0.08, 0.6, 0.05], ["#e8f0ff", 0.06, 0.45, 0.14], 0, 1), gown = fade(["#132358", 0.16, 0.5, 0.03], ["#3b7fd8", 0.18, 0.36, 0.1], 0, 1);
   // The gown trails off in ribbons under a surplice that opens and shuts like a jelly's bell.
   const bell = joint(body, 0, 4, 0), ribbons = Array.from({ length: 6 }, (_, i) => {
@@ -58,7 +58,7 @@ export const chorister: Build = (kit) => {
   mouth.oval(["#c4475a", 0.05, 0.4, 0.14], 0, -3.4, 1.6, 3, 1.8, 1.4);
   kit.moves(({ time, wind, strike, hit, tell }) => {
     // They bob to one beat and sing round after round, each coming in a little after the last.
-    const loud = clamp(max(tell("shoal") / 4, tell("company") * 0.42)), t = time - 0.42 * tell("nth"), beat = sin(time * 2.4), song = 0.5 + 0.5 * sin(t * 2.4) * sin(t * 1.1 + 1);
+    const loud = clamp(max(0.2, tell("company") * 0.42, tell("echoes") / 10)), t = time - 0.42 * tell("nth"), beat = sin(time * 2.4), song = 0.5 + 0.5 * sin(t * 2.4) * sin(t * 1.1 + 1);
     const wide = mix(0.34, 0.82, loud) + 0.38 * song * mix(0.3, 1, loud) + 0.75 * strike - 0.25 * wind;
     mouth.scale.set(0.72 + 0.34 * wide, max(0.12, wide * (1 - 0.8 * hit)), 1);
     face.rotation.set(-0.1 * loud - 0.16 * strike + 0.14 * wind + 0.2 * hit, 0.05 * sin(t * 0.8), 0.05 * beat);
@@ -71,7 +71,7 @@ export const chorister: Build = (kit) => {
     for (const { arm, side } of arms) arm.rotation.z = side * (0.1 + 0.3 * loud + 0.12 * beat + 0.7 * strike - 0.4 * wind);
   });
   kit.stance = ({ time, wind, strike, hit, tell }) => {
-    const row = tell("shoal") / 2, lean = row > 0.1 ? (tell("nth") - row / 2) * 0.16 * clamp(row) : 0;
+    const row = tell("company"), lean = row > 0.1 ? (tell("nth") - row / 2) * 0.16 * clamp(row) : 0;
     body.rotation.set(0.04, -0.26 + 0.05 * sin(time * 1.2), lean + 0.05 * sin(time * 1.2) + 0.22 * strike - 0.12 * wind - 0.25 * hit);
     body.position.set(-10 * lean, 3.4 * sin(time * 2.4), 0);
   };

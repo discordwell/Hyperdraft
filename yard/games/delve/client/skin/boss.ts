@@ -56,7 +56,7 @@ export type Coming = { readonly x: number; readonly y: number; readonly far: num
 /** How far (px) up a block of the course is thrown, and how far round, in degrees. */
 export type Thrown = { readonly up: number; readonly turn: number };
 /** A move of his: which, when each of its blows lands, when it begins and how long its beat is (to the first blow, where it has one), and where he and Wren stand (px). */
-export type Doing = { readonly move: string; readonly lands: readonly number[]; readonly t: number; readonly dur: number; readonly from: number; readonly to: number; readonly spots: readonly number[] };
+export type Doing = { readonly move: string; readonly lands: readonly number[]; readonly t: number; readonly dur: number; readonly from: number; readonly to: number; readonly spots: readonly number[]; /** The block it is about, from 0. */ readonly n?: number | undefined };
 /** What he throws for each of his blows that land at `lands`, of a move begun at `t`: out of his hands at `first` of the way to the first of them, and at `next` of the way from one to the next. */
 export const flights = (lands: readonly number[], t: number, first: number, next: number): { readonly t0: number; readonly t1: number }[] =>
   lands.map((t1, i) => ({ t0: i === 0 ? t+(t1-t)*first : lands[i-1]!+(t1-lands[i-1]!)*next, t1 }));

@@ -27,11 +27,11 @@ export const fiveOnTheStairs: Fight = {
   case: {
     id: CASE, name: "Five on the Stairs", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`Only the front man can be hit, and only he hits: ${HITS}, and ${EACH} more for each man behind him.`, `The front man: ${HITS}, and ${EACH} for each behind`, {
+    mech: says(`Only the front man can be hit, and only he hits: ${HITS}, and ${EACH} more for each man behind him.`, `${HITS}, and ${EACH} for each man behind`, {
       rule: { id: "the_stairs", each: EACH, swings: swings.id, waits: waits.id },
     }),
     place: { plate: "bg/case/twelve_dollars_and_a_watch", mirror: true, ways: [] },
-    opening: { who: { by: "enemy", enemy: ROARKE }, says: "One at a time, boys. Plenty of him." },
+    opening: null,
     people: [],
     enemies: [slot(TOUGH), slot(HEAVY), slot(ROARKE), slot(TOUGH), slot(HEAVY)],
     waves: [],
@@ -46,12 +46,11 @@ export const fiveOnTheStairs: Fight = {
     id: leadId("a1_five_on_the_stairs"), act: 1, kind: "pool", title: "Five on the Stairs",
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "Mack left something for you in a locker at Cable Street station. Five of the Ragman's boys are coming up the stairs for it.", by: "bust/motorman" },
+  card: { says: "There's something in a locker at Cable Street station, and five of the Ragman's boys are coming for it.", by: "bust/motorman" },
   where: { district: "flats", spot: [0.39, 0.2] },
   close: {
     speaker: "bust/motorman", knows: ["rail", "street"],
-    cracked: ["Over the third rail, in those shoes? I'd have held the train."],
-    passed: ["Five of them, down my stairs. I had to go around."],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "phone", circles: ["rail", "street"] },

@@ -99,6 +99,22 @@ describe("the lever and the fire", () => {
     }
   });
 
+  // Regression (measured, 2026-12-23): at Fast each came in half the time, and the arm, which goes by the page's clock, was not there yet.
+  it("keep to the arm, which Fast does not hurry", async () => {
+    const lever = async (speed: "normal" | "fast"): Promise<readonly (readonly [string, number])[]> => {
+      const out: (readonly [string, number])[] = [];
+      for (const key of ["endTurn:", "endTurn::hb", "endTurn::wo"]) {
+        const [turn] = await heardOf([key], { speed });
+        // The last drop is the arm falling home, once the turn has played out.
+        for (const h of turn!.slice(0, -1)) if (h.id.startsWith("lever.")) out.push([`${key} ${h.id}`, Math.round(h.at)]);
+      }
+      return out;
+    };
+    const slow = await lever("normal");
+    expect(slow.map(([id]) => id.split(" ")[1])).toEqual(["lever.drop", "lever.notch", "lever.drop", "lever.notch", "lever.notch", "lever.stop"]);
+    expect(await lever("fast")).toEqual(slow);
+  });
+
   // Regression (measured, 2026-12-22): the card of each carriage that burned up swished to the discard pile over its burst.
   it("play no card put away as a carriage burns up", async () => {
     const [, burns] = await heardOf(WIDE_THEN_BURNS);
