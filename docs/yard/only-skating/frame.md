@@ -208,7 +208,9 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   (stone, tail, plasters, signs), `client/kerb-bar.tsx` (what lies on it), `client/skin/kerbshots.ts` (its models), `kerb` in `client/sheet.ts`.
 - **Otherwise than drawn,** each because the page asked for it: Back of a closer look is the tail too and lies over the page's own way on. On a
   reward with the gods' offer under it, the offer's Walk on stays in its band, since Skip is the tail. Debts crack the deck's board and
-  keep their count in violet beside it: the cracks alone do not say how many. On a phone the act is left out; the map says it.
+  keep their count in violet beside it: the cracks alone do not say how many. On a phone and
+  on a page under 1300 px wide the act is left out, since the map says it; there her parts lie over each other, and from where they could not be told
+  apart their number stands in their place.
 - **Gone round:** the shell draws the settings' and the rules' buttons itself. The sheet lays the radio's picture over the one and puts both in their
   place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. The nuts are
   a sign alone: the word stays coin until he has heard it (step 7).
