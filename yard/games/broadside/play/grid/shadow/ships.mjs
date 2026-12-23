@@ -22,7 +22,8 @@ function near(g, x, y, ok = () => true) {
 
 // ---------------------------------------------------------------- how many, and which bay
 const pieces = (id) => CARDS[id].flights ?? 1
-export const mayOut = (s) => (has(s, 'deck2') ? PARTS.deck2.out : 5)
+/** Five, and what her parts add to that. */
+export const mayOut = (s) => s.parts.reduce((n, id) => n + (PARTS[id].out ?? 0), 5)
 const outside = (s) => s.ships.reduce((n, p) => n + (p.card !== 'claw'), 0)
 /** Ships that are out, and those on their way out. Who waits in a bay for a place is not counted. */
 export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0))
@@ -41,8 +42,8 @@ const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpe
 /** How much a card can take, in its bay and out of it. */
 export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 /** A card goes on bay b. */
-export function load(s, id, b) {
-  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id) }
+export function load(s, id, b, part = 0) {
+  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
   if (K.both) { const k = (b + 3) % 6; if (open(s, k) && !s.guns[k]) s.bays[k] = { ...c, part: 1 }; s.bays[b] = c } // from the bay across as well; the card itself lies on the bay that was pressed
   else s.bays[b] = c
@@ -426,17 +427,10 @@ export function rails(s) {
   for (const f of s.foes.slice()) { const at = s.foes.includes(f) && cellsOf(f).find(([x, y]) => beside(x, y)); if (at) reach(s, f, hits, 'rail', at) }
   for (const q of (s.him?.ships ?? []).slice()) if (q.card !== 'claw' && beside(q.x, q.y)) them(s, () => hurt(s, q, hits, 'rail')) // a Grapple that hangs on her is no ship: it was broken as it took hold, by every captain of act 3 (found by playing, 23 December)
 }
-/** Mine Rack: every third turn a mine is left right behind her. */
-function racks(s) {
-  if (!has(s, 'rack') || s.turn % PARTS.rack.every) return
-  const [x, y] = cell(s, -4, 0); if (!IN(x, y) || grid(s)[y * W + x]) return
-  const q = { id: s.next++, kind: 'mine', x, y, face: s.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) })
-}
-/** The end of the turn at her bays: fuel is counted, and what lies in them goes out. */
 /** So many spaces lie from ship p to her hull: 1 is right beside her. */
 const offHer = (s, p) => { const [t, o] = rel(s, p.x, p.y); return Math.max(0, Math.abs(t) - 3) + Math.max(0, Math.abs(o) - 1) }
+/** The end of the turn at her bays: fuel is counted, and what lies in them goes out. */
 export function bays(s) {
-  racks(s)
   const tenders = s.ships.filter((p) => CARDS[p.card].mends), tended = (p) => tenders.some((t) => t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)
   for (const p of s.ships.slice()) {
     const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
