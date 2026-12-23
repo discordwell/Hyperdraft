@@ -118,6 +118,8 @@ export const KING = {
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
+/** His one move of two unlike hits: the first of them reaches past her walls. */
+export const GREAT_BLOW = "The Great Blow";
 const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
@@ -204,7 +206,7 @@ const FOES = {
     opener: [move(CALL_THE_ROWS, null), STANDS_IN_THE_DARK],
     moves: [
       move("Blow", "fist", batter([13, 19], 2)),
-      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
+      move(GREAT_BLOW, "reach", reach([19, 20]), hit([19, 28])),
       move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise(KING.rises)),
     ],
     // In his order until 2026-12-22: a fight saved then may be on it.

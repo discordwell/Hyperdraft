@@ -9,7 +9,7 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -189,14 +189,26 @@ describe("The King's fight", () => {
       dark.push(page.stage.boss.dims(page.now()));
       expect(page.stage.shaken().size, "every block lies where it lay").toBe(0);
     }
-    expect(own(page.seen)).toEqual([KING_CALLS, KING_DARKENS, KING_STRIKES, KING_CRASHES, KING_CALLS]);
+    // From his second turn each of them starts with his blow up through the block his staff has cracked, and each ends as it cracks the next (2026-12-23).
+    expect(own(page.seen)).toEqual([KING_CALLS, KING_SETS, ...[KING_DARKENS, KING_STRIKES, KING_CRASHES, KING_CALLS].flatMap((move) => [KING_HEAVES, move, KING_SETS])]);
     expect(dark).toEqual([0, 3, 0, 0, 0]);
     expect(least, "the Great Blow goes under blocks of the course").toBeLessThan(5);
   });
 
   // A save opened in the middle of the fight has not seen the turn before, which tells the page his move by name.
   it.each([["Call the Rows", KING_CALLS], ["Stand in the Dark", KING_DARKENS], ["The Great Blow", KING_CRASHES]])("knows %s in the first turn after a save is opened", (move, is) => {
-    expect(own(played(lay(foeFight([{ key: "hallminer" }, { key: "stowe", move }], [], { lit: true, len: 5 })), () => {}).seen)).toEqual([is]);
+    expect(own(played(lay(foeFight([{ key: "hallminer" }, { key: "stowe", move }], [], { lit: true, len: 5 })), () => {}).seen)).toEqual([is, KING_SETS]);
+  });
+
+  // 2026-12-23, as asked: "seen on the stage a turn before it lands."
+  it.each([["at her where nothing stands", [], KING_HEAVES], ["under a wall that holds it", [null, { stands: { kind: "wall", health: 60 } }], KING_HELD]] as const)("brings his blow up through the block, %s, and strikes for the rest of his move after it", (_, row, is) => {
+    const f = foeFight([{ key: "stowe", move: "Blow" }], row, { hard: true, lit: true, len: 5, before: (_es, c) => void (Object.values(c.foes!)[0]!.at = 1) }), high: number[] = [];
+    const { seen } = played(lay(f), (stage) => void high.push(stage.shaken().get(1)?.up ?? 0));
+    expect(own(seen).slice(0, 2)).toEqual([is, KING_STRIKES]);
+    const beats = seen.flatMap((c) => c.beats), strikes = beats.flatMap((b) => (b.beat === "attack" && b.who === foeFigure(f.foes[0]!) ? [b.hits] : []));
+    expect([strikes, beats.filter((b) => b.beat === "hit" && b.who === HERO).length]).toEqual([[1], is === KING_HEAVES ? 2 : 1]);
+    expect(Math.max(...high), "the block is thrown up").toBeGreaterThan(0);
+    expect(high.at(-1)).toBe(0);
   });
 
   it.each([["desk", 1728, 934], ["phone", 750, 340]] as const)("keeps his marks on the stage however much he has called up, on a %s", (form, w, h) => {

@@ -1312,7 +1312,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cards.map(({ laid: x, handled }) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
-      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} slides={isPhone(l) && l.phone.scrolls} />
+      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} would={held !== null && turn?.holders.includes(held) === true} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is

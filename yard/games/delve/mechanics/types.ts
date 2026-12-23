@@ -619,6 +619,8 @@ export type CourseState = {
   onto?: number;
   /** The walls the foe's hit under way does not meet, by their uids: he has dug under one, or it bites past those behind it (course/foes/household.ts, hound.ts, 2026-12-22). Absent: it meets them all. */
   unmet?: readonly number[];
+  /** The foe's hit under way comes at her through the ground: neither a wall nor her Guard meets it (course/foes `strikeUp`, 2026-12-23). */
+  below?: true;
   /**
    * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
    * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's
@@ -652,6 +654,10 @@ export type FoeSign = {
     | "past"
     /** A Hall Miner steps onto a block of hers as The King comes past a notch, and nothing there does anything until he is felled. */
     | "steps"
+    /** The first hit of The King's move comes up through the block his staff is set on, at her (`n`: what it takes); or something of hers there holds it off her (`n`: what it would have taken). */
+    | "heaves" | "holds"
+    /** He sets his staff on a block, for his next move. */
+    | "sets"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
     | "drops" | "runs" | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
@@ -660,7 +666,7 @@ export type FoeSign = {
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
-  /** The card of hers that brought it about (`steps`). */
+  /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
 };
 

@@ -93,6 +93,11 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       // It is out of the block once it has struck. Under a wall it is behind it, so the wall's health is read over it.
       case "household":
         return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: typeof f.mines === "number" ? "behind" : "front", from: "face", x: .4, y: .2 }];
+      // The slab his staff has cracked, until his blow is up through it; then the one he cracks for the next, as his staff comes down.
+      case "stowe": {
+        const sets = signs.findLast((s) => s.foe === f.uid && s.kind === "sets")?.on, block = sets !== undefined && "block" in sets ? sets.block : done(f.uid, "heaves") || done(f.uid, "holds") ? undefined : at;
+        return has(block) ? [{ key: `${key}-${block}`, thing: "slab", block, layer: "front", from: "face", x: .5, y: .1, opens: true }] : [];
+      }
       default:
         return [];
     }
@@ -147,8 +152,11 @@ const HEAVES_CSS = [0, 1].map((k) => `@keyframes delve-heaves-${k}{30%{transform
 /** A wall as the `n`th stone of the turn leaves it for a foe, toward the foes and back. */
 const heaves = (n: number): CSSProperties => ({ animation: `delve-heaves-${n % 2} calc(var(--t-fast) * 2) ease-out` });
 
+/** How a crack opens. The King's opens as her turn starts, when nothing else on the course moves. */
+const OPENS_CSS = "@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}";
+
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
 // Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
@@ -242,6 +250,7 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
   const c = props.l.course;
   return (
     <>
+      {props.layer === "front" && props.course.foes.some((f) => f.ask === "stowe") && <style>{OPENS_CSS}</style>}
       {props.layer === "behind" && props.course.foes.map((f) => {
           const at = shieldAt(f, props.signs), stopped = props.signs.filter((s) => s.foe === f.uid && s.kind === "stops").length;
           return at === null ? null : <Shield key={`shield-${f.uid}-${stopped}`} {...at} stopped={stopped} l={props.l} />;
@@ -254,7 +263,7 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
           const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
           const foot = t.foot !== undefined ? t.foot * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
           const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
-          return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: "calc(var(--t-slow) * 2)" } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
+          return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: `calc(var(--t-slow) * ${t.thing === "slab" ? 1.4 : 2})` } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
         })}
     </>
   );

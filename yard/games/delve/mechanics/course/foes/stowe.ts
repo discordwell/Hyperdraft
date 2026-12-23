@@ -5,17 +5,22 @@
 //
 // At each notch of his health bar a Hall Miner steps in front of him at once, in her Work too (as asked, 2026-12-22):
 // of 95 decks that beat him 58 lost no health to him, as nothing came between their second hit and their tenth.
+//
+// Each turn he sets his staff on the block that slides into the place of the one he took, and the first hit of his next
+// move comes up through it, past walls and Guard, unless something of hers stands there (2026-12-23, as asked: "something
+// he DOES each turn that a strong deck has to answer, seen on the stage a turn before it lands"): of 107 decks that met him
+// 42 lost nothing, as their Guard met his every blow.
 
 import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { actionId, addBlock, addEnemy, arrivalOrigin } from "../../../../../packages/core/src/index.ts";
-import { KING, act3FoeId } from "../../../content/act3/foes.ts";
+import { GREAT_BLOW, KING, act3FoeId } from "../../../content/act3/foes.ts";
 import { KIT } from "../../../content/kit.ts";
 import { onCourse } from "../ops/counts.ts";
 import { harmOf } from "../tally.ts";
 import { placeOf } from "./arrive.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { armsEmpty, giveBack, heldSaid, takeCard } from "./holds.ts";
-import { stepsTo } from "./steps.ts";
+import { clearOf, stepsTo, trodden } from "./steps.ts";
 
 const MINER = act3FoeId("hallminer");
 
@@ -97,14 +102,36 @@ function passOn(x: FoeCtx): void {
   Object.assign(me, { holds: [], n: 0 });
 }
 
+/**
+ * The first hit of his move comes up through the block his staff is set on. A wall there takes it, any other standing
+ * thing is thrown down, and with nothing there it takes her health; a man of his own there is in its way. It comes before
+ * he takes anything: what stood there as her Work ended is what answers it.
+ */
+function heaves(x: FoeCtx): void {
+  const { c, me: { at } } = x, amount = x.first(), n = amount === null ? 0 : x.lands(amount);
+  if (at === undefined || amount === null || n <= 0 || trodden(c, at)) return;
+  const there = c.built.find((b) => !b.flat && onCourse(b) && b.at <= at && at < b.at + b.width);
+  if (there === undefined) {
+    x.sign("heaves", { block: at }, n);
+    x.strikeUp(amount);
+    return;
+  }
+  x.sign("holds", { block: at }, n, there.uid);
+  if (there.health > 0 && x.data(there.card).wall !== undefined) x.strikeWall(there.uid, amount);
+  else x.throwDown(there.uid);
+}
+
 /** What each of his moves mends, said once for all of them: his page has it above his turns (wiki/king.ts). */
 export const MENDS_SAID = `At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
 
 export const stowe: Foe = {
-  says: () => "Each turn he takes the card that hurt most, and its block. At each notch of his health a Hall Miner steps onto your course.",
+  says: () => "Each turn he takes the card that hurt most, and its block. His staff cracks the block that takes its place. His next blow comes up there, past Guard, unless something stands on it. At each notch of his health a Hall Miner steps onto your course.",
   more: [
     "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The course closes up over the block, so the face moves. You still draw as many cards as before.",
-    "He holds them until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
+    "His staff cracks the block that slides into the gap. So where you lay your best card is where the crack is. If he takes nothing it stays where it is, the first time on the last block.",
+    "On his next turn the first hit of his move comes up through the crack, before he takes anything. Your walls and your Guard do not meet it. A wall on that block takes the whole hit, even if it falls. Anything else that stands there is thrown down to the discard pile. With nothing there it takes your health.",
+    "Only what still stands when he strikes holds it: a card that was laid and fired is gone by then, so is a wall his men have broken, and a thing lying flat holds nothing. If his move has no hit nothing comes up, nor while one of his men stands on that block. The first crack is there as your second turn starts, and from then on you see his move in the dark too.",
+    "He holds what he took until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
     `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to fire. Nothing there fires or digs until he is felled. Three notches in one Work take three blocks. So what must land goes first.`,
@@ -113,7 +140,15 @@ export const stowe: Foe = {
     MENDS_SAID,
     `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
-  has: (me, thing) => heldSaid(me, thing, "holds"),
+  has: (me, thing) => [heldSaid(me, thing, "holds"), me.at === undefined ? null : `His staff has cracked block ${me.at + 1}.`].filter((s) => s !== null).join(" ") || null,
+  readies: ({ me, c }) => {
+    if (me.at !== undefined) me.at = Math.min(me.at, c.len - 1);
+  },
+  // As asked on 2026-12-23: "A loss she did not see coming is the one thing this must never be." In the dark no foe's hit is in
+  // what Work says she will lose; his is from the first crack on, as what a foe does on the course shows there (light.hall).
+  seen: (me) => me.at !== undefined,
+  // The first hit is on her block, and the number over his head is what comes over the course.
+  blow: (x, as) => (x.me.at === undefined || (x.move === GREAT_BLOW && !as.flags.includes("reach")) ? null : { amount: as.amount, times: as.times - 1 }),
   enters: (x) => void (x.me.own = { past: 0 }),
   landed: (x, hit) => stepsIn(x, hit.card),
   sees: (x) => stepsIn(x),
@@ -127,12 +162,26 @@ export const stowe: Foe = {
     const most = took as Target | undefined;
     x.me.own = own;
     passOn(x);
+    heaves(x);
+    if (x.es.enc.outcome !== null) return;
     const target = most ?? lastStanding(x);
-    if (target !== null) Object.assign(x.me, takeCard(x, target.card, target.at));
+    if (target === null) return;
+    Object.assign(x.me, takeCard(x, target.card, target.at));
+    x.me.own = { ...x.me.own, gap: target.at };
   },
   after: (x) => {
     // What the Cracks took, and what he has mended.
     stepsIn(x);
     if (!x.es.run.flags.includes(KIT.song) && !rank(x).some((e) => armsEmpty(x.c.foes?.[e.uid]))) call(x);
+    // Until here his staff stood where his move came from (`blow`).
+    const { gap, ...own } = x.me.own ?? {};
+    x.me.own = own;
+    x.me.at = clearOf(x.c, Math.min((gap as number | undefined) ?? x.me.at ?? Infinity, x.c.len - 1));
+    x.sign("sets", { block: x.me.at });
+  },
+  works: (x, thing) => {
+    const { me: { at }, c } = x, amount = x.first();
+    if (at === undefined || amount === null || trodden(c, at) || at < thing.at || at >= thing.at + thing.width) return Infinity;
+    return thing.health > x.lands(amount) && x.data(thing.card).wall !== undefined ? Infinity : 1;
   },
 };

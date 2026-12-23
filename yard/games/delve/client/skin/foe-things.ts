@@ -44,6 +44,16 @@ const MODELS = {
     b(I.stone, 13,0,-3, 5,3,4, "rock", -1);
     b(I.granite, -1,19,-2, 4,3,3, "rock", 1);
   },
+  /** The slab The King's staff has cracked, with the light of what will come up through it: it shows round a card laid over it. */
+  slab: m => {
+    const b = m.add.bind(m), split = [[-2,0,5,5],[-6,4,6,5],[-2,8,6,5],[1,12,6,5],[-3,16,6,5],[-11,7,6,3],[-16,9,6,3],[6,14,6,3],[11,16,7,3],[4,3,6,3],[9,1,6,3]] as const;
+    for (const [x, y, w, h] of split) b(I.coal, x-1,y-1,0, w+2,h+2,1);
+    for (const [x, y, w, h] of split) b(I.amber, x,y,-1, w,h,1, "steel");
+    for (const [x, y, w, h] of split) if (h > 3) b(I.flame, x+1,y+1,-2, w-3,h-1,1, "steel");
+    b(I.granite, -12,0,-4, 7,3,4, "rock", 1);
+    b(I.granite, 11,5,-4, 6,3,4, "rock", 2);
+    b(I.stone, -1,21,-3, 5,3,3, "rock", 1);
+  },
   /** The Crawler, its feet on the edge of what lies on its block. */
   crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),
   /** A Hall Miner on her course, with his pick, as he stands on the stage. */

@@ -380,6 +380,16 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ uid: 8, ask: "hallminer" }, { done, fist })).toBeNull();
   });
 
+  // 2026-12-23, as asked: "the slab cracks and glows through her whole next Work, seen from the first moment she can lay a card".
+  it("has the slab The King's staff has cracked on its block through her whole Work, until his blow is up through it and he cracks the next", () => {
+    const king = (kind: FoeSign["kind"], at: number): FoeSign => ({ foe: 9, kind, on: { block: at }, n: 19 });
+    const c = course([{ uid: 9, ask: "stowe", at: 1 }]), slabs = (covered: ReadonlySet<number>, ...done: readonly FoeSign[]) => thingsOn(c, covered, done).filter((t) => t.thing === "slab").map((t) => t.block);
+    for (const covered of [none, new Set([1])]) expect([slabs(covered), slabs(covered, king("heaves", 1)), slabs(covered, king("holds", 1)), slabs(covered, king("heaves", 1), king("sets", 3)), slabs(covered, king("sets", 1))]).toEqual([[1], [], [], [3], [1]]);
+    expect(thingsOn(course([{ uid: 9, ask: "stowe" }]), none, [])).toEqual([]);
+    const o = engine.observe({ inner: foeFight([{ key: "stowe", move: "Blow" }], ["pick"], { hard: true, lit: true, len: 5, before: (_es, cs) => void (Object.values(cs.foes!)[0]!.at = 1) }).s, row: [] });
+    expect(thingsOn(o.turn!.course, none, []).map((t) => [t.thing, t.block])).toEqual([["slab", 1]]);
+  });
+
   it("ends the coil a card can reach where the next one starts", () => {
     expect([180, 151, 150, 31, 30, 1].map((hp) => coilEnd(hp, 30))).toEqual([150, 150, 120, 30, 0, 0]);
   });

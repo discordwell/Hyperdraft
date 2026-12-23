@@ -2,7 +2,7 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { ActionId, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
+import type { ActionId, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -144,11 +144,12 @@ function orderOf(es: EncSim, e: EnemyState): string {
 /** Whether a foe's move shows in the dark: what it does to Wren's own things is never hidden (rule light.hall). */
 export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
   const e = enemyByUid(es, uid as EnemyUid);
-  const foe = foeOf(c.foes?.[uid]);
-  if (e === null || foe === undefined || e.intent === null) return false;
+  const me = c.foes?.[uid], foe = foeOf(me);
+  if (e === null || me === undefined || foe === undefined || e.intent === null) return false;
   const { opener, then } = patternOf(es, e);
   const order = [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))];
-  return foe.seen === true || !order.includes(e.intent.action) || foe.seen?.includes(actionDef(patternOf(es, e), e.intent.action).name) === true;
+  if (foe.seen === true || !order.includes(e.intent.action)) return true;
+  return typeof foe.seen === "function" ? foe.seen(me) : foe.seen?.includes(actionDef(patternOf(es, e), e.intent.action).name) === true;
 }
 
 /** Says what a foe does to something of Wren's: the one event of every sign. */
@@ -179,17 +180,18 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
   const e = enemyByUid(es, foe as EnemyUid) ?? was;
   const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
   const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, was === null ? e.statuses : null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
-  /** The attacks of the move it shows, before its statuses. */
+  /** The attacks of the move it shows, before its statuses; what a piece of the kit takes out of it is out. */
   const blows = (): { readonly amount: number; readonly times: number }[] => {
     if (e === null || e.intent === null) return [];
     const { effect } = actionDef(patternOf(es, e), e.intent.action, es.run.difficulty);
-    return effect.flatMap((op) => {
+    const made = (ops: Effect): Effect => ops.flatMap((op) => (op.op === "if" && op.cond.cond === "flag" ? made(es.run.flags.includes(op.cond.flag) === op.cond.set ? op.then : op.else) : [op]));
+    return made(effect).flatMap((op) => {
       if (op.op !== "attack") return [];
       const now = attackNow(es, op, by);
       return [{ amount: evalAmount(es, now.amount, by), times: evalAmount(es, now.times, by) }];
     });
   };
-  const sign: FoeCtx["sign"] = (kind, on, n) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }) });
+  const sign: FoeCtx["sign"] = (kind, on, n, by) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }), ...(by === undefined ? {} : { by }) });
   return {
     es,
     c,
@@ -210,9 +212,16 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
       delete c.unmet;
     },
-    strikeWall: (uid) => {
+    strikeUp: (amount) => {
+      if (amount <= 0 || enemyByUid(es, foe as EnemyUid) === null) return;
+      c.below = true;
+      dealHit(es, by.source, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true);
+      delete c.below;
+    },
+    first: () => blows()[0]?.amount ?? null,
+    strikeWall: (uid, amount) => {
       const stands = () => c.built.find((b) => b.uid === uid && !b.flat && b.health > 0);
-      for (const b of blows())
+      for (const b of amount === undefined ? blows() : [{ amount, times: 1 }])
         for (let i = 0; i < b.times; i++) {
           const w = stands();
           if (w === undefined || enemyByUid(es, foe as EnemyUid) === null) return;
