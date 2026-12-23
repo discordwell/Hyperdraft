@@ -212,6 +212,7 @@ describe("a line that goes on for ever", () => {
   it.each([
     ["quick_feet", "ollie_180+", "ollie_180+", "darkslide+"], ["quick_feet", "where_am_i", "japan+", "japan+"], ["push+", "where_am_i+", "where_am_i+"], ["duck+", "duck+"],
     ["mixtape", "mixtape"], ["drop_in", "drop_in+"], ["not_a_scratch", "not_a_scratch+"], ["relic twin_tail", "double_take+", "double_take+", "darkslide+"], ["relic twin_tail", "fingerflip", "fingerflip", "ollie_flip+"],
+    ["relic twin_tail", "ghost_ride+", "where_am_i+", "scout"], ["relic twin_tail", "fingerflip", "ollie_flip+", "stomp+"], ["relic twin_tail", "triple_flip", "double_take+", "double_take+"],
   ])("adds nothing more in the end: %s %s %s %s", (...deck) => {
     expect(new LoopFinder(pack).endless(deck.filter((k) => k !== undefined))).toBeNull();
   });
