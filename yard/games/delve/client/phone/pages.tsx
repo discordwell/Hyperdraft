@@ -12,6 +12,8 @@ import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
 import { EAVES } from "../skin/bunkhouse.ts";
+import { ROWS } from "../skin/digs.ts";
+import { CRUSHER, HONESTY, type CartAt } from "../skin/stall.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
@@ -197,6 +199,8 @@ const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: BAR_H + GAP, 
 /** The map's stops on a phone: a finger's size at least, the desk's 60 at most; a stop's own marks under it. */
 export const MAP_STOP = { least: TAP, most: 56 } as const;
 export const UNDER_H = 16;
+/** How much wider the boss's column is than another's, in columns. */
+export const HALL_MORE = 0.6;
 
 /**
  * The act's map drawn across (the shell's RunMap draws it up or down: ask the shell for "across", or the game draws its
@@ -204,23 +208,21 @@ export const UNDER_H = 16;
  * Seven rows of 44 px stops do not stand down a phone's 230 px map, but stand across its 470 to 760.
  */
 export function phoneMapGeometry(rows: number, widest: number, box: Rect): { readonly stop: number; readonly under: boolean; at(row: number, i: number, n: number): { readonly x: number; readonly y: number } } {
-  const cw = box.w / Math.max(1, rows);
+  // The boss's column is the wider one, for his hall.
+  const cw = box.w / (Math.max(1, rows) + HALL_MORE), mid = (row: number): number => (row + 0.5 + (row === rows - 1 ? HALL_MORE / 2 : 0)) * cw;
   const ch = box.h / Math.max(1, widest);
   // A map too short for a stop and its marks under it (a phone's Chrome, 300 tall) drops the marks: a harder stop wears
   // its mark on its corner and says what it pays in its words, a tap away.
   const under = ch >= MAP_STOP.least + UNDER_H + 4;
   const stop = Math.max(MAP_STOP.least, Math.min(MAP_STOP.most, cw * 0.6, under ? ch - UNDER_H - 4 : ch - 2));
   const lift = under ? UNDER_H / 2 : 0;
-  return { stop, under, at: (row, i, n) => ({ x: box.x + (row + 0.5) * cw, y: box.y + ((i + 0.5) * box.h) / Math.max(1, n) - lift }) };
+  return { stop, under, at: (row, i, n) => ({ x: box.x + mid(row), y: box.y + ((i + 0.5) * box.h) / Math.max(1, n) - lift }) };
 }
-
-/** The map's key under it: the kinds in one line where the map is wide enough for six, else two. */
-export const keyH = (w: number): number => (w >= 540 ? lineH(12) + 12 : 2 * lineH(12) + 14);
 
 /** The run page's needs: the forge's tiles, the leftover actions, and the map's rows and widest row. */
 export type RunNeeds = { readonly tiles: number; readonly leftover: number; readonly rows: number; readonly widest: number };
 
-/** The run page: the place's name, the act's map across under it, its key, the forge in the column. */
+/** The run page: the place's name, the act's map across under it, the forge in the column. */
 export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly map: Rect; readonly stop: number; readonly under: boolean; readonly at: (row: number, i: number, n: number) => { readonly x: number; readonly y: number }; readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
@@ -228,11 +230,9 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
   const c = content(size, true);
   // The place's name on its slab with its dark's line, a tap's height: its words (what the digging is for) are a tap away (rule 1).
   const head: Rect = { x: c.x, y: c.y, w: Math.min(430, c.w), h: TAP };
-  const kh = keyH(c.w);
-  const map: Rect = { x: c.x, y: head.y + head.h + 4, w: c.w, h: c.y + c.h - kh - 4 - (head.y + head.h + 4) };
-  const key: Rect = { x: c.x, y: map.y + map.h + 4, w: c.w, h: kh };
+  const map: Rect = { x: c.x, y: head.y + head.h + 4, w: c.w, h: c.y + c.h - (head.y + head.h + 4) };
   const g = phoneMapGeometry(need.rows, need.widest, map);
-  const parts: Part[] = [...forge.parts, ...ways.parts, part("place", "explain", head, { px: 16 }), part("map", "area", map), part("key", "words", key, { px: 12 })];
+  const parts: Part[] = [...forge.parts, ...ways.parts, part("place", "explain", head, { px: 16 }), part("map", "area", map)];
   for (let r = 0; r < need.rows; r++) {
     const n = r === 0 || r === need.rows - 1 ? 1 : need.widest;
     for (let i = 0; i < n; i++) {
@@ -568,24 +568,24 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
 
 // ---- the trader -----------------------------------------------------------------------------------------------------
 
-/** The room over the trader's wares: her line and her own shelf's caption at 12 px. */
+/** The room over the trader's wares: why nothing trades, and the caption of the two for gold, at 12 px. */
 export const WARE_CAP = lineH(12) + 2;
 /** A ware's price under it: the gold glyph and the number at 16 px (views.tsx `WarePrice`) and the gap over them. */
 export const WARE_PRICE = 26;
-/** The gap between the trader's groups of wares (her first shelf, her own, her keepsakes) along her shelf. */
+/** The gap between the trader's groups of wares (those traded for, the two for gold, the keepsakes) along the shelf. */
 export const WARE_GROUP_GAP = 18;
-/** A keepsake she sells is a fifth wider than a card: its picture, its name and its words at 12 px stand in it at rest. */
+/** A keepsake for sale is a fifth wider than a card: its picture, its name and its words at 12 px stand in it at rest. */
 export const KEEPSAKE_WIDER = 1.2;
 /** A keepsake's picture in its ware on a phone. */
 export const KEEPSAKE_PIC = 40;
 
-/** What the trader's page holds on a phone: her wares by group, the cards of Wren's pack, her line, and the ways on. */
+/** What the trader's page holds on a phone: the wares by group, the cards of Wren's pack, why nothing trades, and the ways on. */
 export type TraderNeeds = {
   readonly first: number;
   readonly own: number;
   readonly keepsakes: number;
   readonly pack: number;
-  /** Tansy's line (stall.tsx `traderLine`), or "" for none. */
+  /** Why nothing trades for the card just tried (stall.tsx `lineOf`), or "" for none. */
   readonly line: string;
   readonly leftover: number;
 };
@@ -594,20 +594,20 @@ export type TraderNeeds = {
 export const PACK_TAB_H = TAP;
 export const PACK_TAB_GAP = 4;
 /**
- * The ware at the room's edge is cut through, so her shelf says it goes on (2026-12-22: 720 wide showed three whole cards
+ * The ware at the room's edge is cut through, so the shelf says it goes on (2026-12-22: 720 wide showed three whole cards
  * and no fourth): at least `shown` of it in sight, and at least `hidden` of it not, or it reads as whole.
  */
 export const SHELF_CUT = { shown: 22, hidden: 12 } as const;
-/** How wide the take-out tile is on a phone. */
-export const TAKE_OUT_W = 72;
+/** How wide the crusher is on a phone. */
+export const TAKE_OUT_W = 90;
 
-/** One of her wares on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
+/** A ware on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
 export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r: Rect; readonly price: Rect };
 
 type ShelfRow = { readonly w: number; readonly laid: readonly { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[]; readonly caption: { readonly x: number; readonly w: number } | null; readonly span: number };
 const keepsakeW = (w: number): number => Math.round(w * KEEPSAKE_WIDER);
 
-/** Her wares in one row from 0, each card `w` wide, `gap` between two of a group. */
+/** The wares in one row from 0, each card `w` wide, `gap` between two of a group. */
 function shelfRow(need: TraderNeeds, w: number, gap: number): ShelfRow {
   const laid: { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[] = [];
   let x = 0;
@@ -632,7 +632,7 @@ const saysItGoesOn = (row: ShelfRow, room: number): boolean => {
   return cut === undefined || (room - cut.x >= SHELF_CUT.shown && cut.x + cut.w - room >= SHELF_CUT.hidden);
 };
 
-/** Her row for a room this wide: the widest cards, `most` at most, that leave a ware cut at its edge; where no width does, their gaps wider. */
+/** The row for a room this wide: the widest cards, `most` at most, that leave a ware cut at its edge; where no width does, their gaps wider. */
 function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
   for (let gap = GAP; gap <= 4 * GAP; gap++)
     for (let w = most; w >= READ_FACE_LEAST; w--) {
@@ -643,15 +643,15 @@ function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
 }
 
 /**
- * The trader on a phone: her shelf across the room, one row, the cards she trades under her line, her own two under
- * their caption and her keepsakes, each with its price under it (ADDENDUM-12; LN538, LN541). In the column Wren's pack, a
- * tab a card, scrolling up and down, where a finger drags a card across onto one of hers (2026-12-22), and Leave under it.
- * The take-out tile stands at the far left, always in sight: under the pack a finger's way to it was the pack's scroll.
+ * The trader on a phone: the cart's shelf across the room, one row, the cards that are traded for, the two for gold under
+ * their caption and the keepsakes, each with its price on the shelf's board (ADDENDUM-12; LN538, LN541). In the column
+ * Wren's pack, a tab a card, scrolling up and down, where a finger drags a card across onto a ware (2026-12-22), and Leave
+ * under it. The crusher stands at the far left, always in sight: under the pack a finger's way to it was the pack's scroll.
  * Cards stand at the read face (12 px rules); a keepsake a fifth wider, its words in it. A shelf
- * wider than the room scrolls across (`shelfScrolls`), what she trades first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
+ * wider than the room scrolls across (`shelfScrolls`), what is traded for first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
  * only those the room shows unscrolled.
  */
-export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; readonly packScrolls: boolean } {
+export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; readonly packScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
   const parts: Part[] = [...ways.parts];
@@ -666,11 +666,18 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const face = { w, h: Math.round(w * 1.4) };
   const keepsake = { w: keepsakeW(w), h: face.h };
   const band = WARE_CAP + face.h + WARE_PRICE;
-  const top = Math.round(c.y + Math.max(0, (c.h - band) / 2));
+  const cell = (size.h - BAR_H) / ROWS;
+  // The wares stand no lower than leaves the honesty box its whole height under their shelf, its coin in it.
+  const box = Math.ceil((HONESTY.h + 1) * cell);
+  const top = Math.round(Math.max(c.y, Math.min(c.y + (c.h - band) / 2, size.h - box - band)));
   const shelfScrolls = span > c.w + 0.5;
   const x0 = shelfScrolls ? c.x : Math.round(c.x + (c.w - span) / 2);
   const wares: WareAt[] = laid.map((l) => ({ group: l.group, r: { x: x0 + l.x, y: top + WARE_CAP, w: l.w, h: face.h }, price: { x: x0 + l.x, y: top + WARE_CAP + face.h, w: l.w, h: WARE_PRICE } }));
-  parts.push(part("take out", "control", { x: all.x, y: top + WARE_CAP, w: TAKE_OUT_W, h: face.h }, { px: 12 }), part("shop", "area", c));
+  const tall = Math.round((TAKE_OUT_W * CRUSHER.h) / CRUSHER.w);
+  // The crusher stands a little behind the cart, its price on its slab.
+  const board = top + WARE_CAP + face.h;
+  const ground = Math.min(size.h - FOOT - 12, board + WARE_PRICE + 22);
+  parts.push(part("take out", "control", { x: all.x, y: ground - tall, w: TAKE_OUT_W, h: tall }, { px: 16 }), part("shop", "area", c));
   const shown = (r: Rect) => r.x + r.w <= c.x + c.w + 0.5;
   const count = { first: 0, own: 0, keepsake: 0 };
   for (const ware of wares) {
@@ -681,9 +688,11 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   }
   const cap = caption === null ? null : { x: x0 + caption.x, y: top, w: caption.w, h: WARE_CAP };
   if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
-  // Her line stands over what she trades, as her own shelf's caption does over it.
+  // Why nothing trades stands over what is traded for, as the caption of the two for gold does over them.
   if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
-  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit };
+  const up = (y: number): number => Math.round((size.h - y) / cell);
+  const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(BAR_H + 3), hem: up(top + WARE_CAP - 2), ground: 2 };
+  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit, cart };
 }
 
 /**

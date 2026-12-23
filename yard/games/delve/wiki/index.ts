@@ -110,13 +110,11 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `enemy/${id}`])),
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, PLATE[placeOf(game, c.id, c.act)]])),
   "person/delve_tinker": "event/tinker",
-  "person/delve_trader": "bust/trader",
 };
 
 /** The people a run meets, each with what the game says of them. 2026-12-23: a stop is a place, so only the tinker, who walks the road. */
 const PEOPLE: NonNullable<PackWikiData["people"]> = [
   { id: "delve_tinker", name: "The tinker", also: [], line: "He walks the road with a pack of odd things. He sells one, swaps one for a card of yours, or plays you at cups for one." },
-  { id: "delve_trader", name: "Tansy", also: [], line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
 ];
 
 /**
@@ -198,7 +196,7 @@ function foeParts(enemyId: string): OwnPart[] {
   return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }]), ...roomsOf(id)];
 }
 
-/** What one of the Trader's own cards costs, by its rarity: a card's price and her markup on it. */
+/** What a card only a stall sells costs, by its rarity: a card's price and the stall's markup on it. */
 const ownPrice = (rarity: "uncommon" | "rare"): number => {
   const p = ECO.fence.secondShelf?.price;
   return ECO.cardPrice[rarity] + Math.floor((ECO.cardPrice[rarity] * (p !== undefined && "markup" in p ? p.markup : 0)) / 10000);
@@ -300,16 +298,16 @@ function runParts(): OwnPart[] {
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
         `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
-        `A card offered by a reward or an event, or sold by the Trader, comes ${acts.map(tierSaid).join("; ")}.`,
+        `A card offered by a reward or an event, or sold at a stall, comes ${acts.map(tierSaid).join("; ")}.`,
         `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
       ],
     },
     {
-      title: "The Trader",
+      title: "The Stall",
       lines: [
-        `The Trader has ${said(fence.cards)} cards a fight could give, and a card of yours pays for one of the same rarity. A starting card pays for a common, with ${fence.trade?.starter ?? 0} gold. What you get is as well made as the card you give.`,
-        `For gold she sells ${said(fence.secondShelf?.cards ?? 0)} cards of her own that no fight offers, and ${said(fence.relics)} keepsakes. An uncommon card of her own costs ${ownPrice("uncommon")} gold and a rare ${ownPrice("rare")}. A common keepsake costs ${ECO.relicPrice.common}, an uncommon ${ECO.relicPrice.uncommon} and a rare ${ECO.relicPrice.rare}.`,
-        `She takes a card out of your deck for ${ECO.removal.base} gold, and ${ECO.removal.step} more for each card she has taken before.`,
+        `A stall has ${said(fence.cards)} cards a fight could give, and a card of yours pays for one of the same rarity. A starting card pays for a common, with ${fence.trade?.starter ?? 0} gold. What you get is as well made as the card you give.`,
+        `For gold it sells ${said(fence.secondShelf?.cards ?? 0)} cards that no fight offers, and ${said(fence.relics)} keepsakes. An uncommon one of those cards costs ${ownPrice("uncommon")} gold and a rare ${ownPrice("rare")}. A common keepsake costs ${ECO.relicPrice.common}, an uncommon ${ECO.relicPrice.uncommon} and a rare ${ECO.relicPrice.rare}.`,
+        `Its stone crusher takes a card out of your deck for ${ECO.removal.base} gold, once a visit, and ${ECO.removal.step} more for each card a crusher has taken before.`,
       ],
     },
     ...acts.map((act) => ({ title: `Events in Act ${act}`, act, lines: eventLines(act) })).filter((p) => p.lines.length > 0),
@@ -336,7 +334,7 @@ export const wikiData: PackWikiData = {
       "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much, and a hit it gives no number on Hard is the same there. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
       `After a fight you heal up to ${FIGHT_HEALS}, and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
-      "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who trades cards with you and sells keepsakes for gold. Keepsakes are this game's relics.",
+      "Each act is a map of stops: Fights, Hard fights, Events, Rests, and Stalls, where a card pays for a card and gold for keepsakes. Keepsakes are this game's relics.",
       // looker-first-timer F10: the statuses the first rewards name.
       "Cards put statuses on foes: Cracks, Undermined and Blinded. Each one's page says what it does.",
     ],
