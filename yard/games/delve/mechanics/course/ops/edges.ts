@@ -204,7 +204,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("edgesUp", n, { card: x.s.uid, block: x.b });
       });
     },
-    words: (op, s) => `after a Work with ${op.at === "next" ? "an edge next to it" : "a later edge"}, your edges fire ${tiersWord(s.n(op.n))} higher all fight`,
+    words: (op, s) => `after a Work with ${op.at === "next" ? "an edge next to it" : "a later edge"}, edges gain ${tiersWord(s.n(op.n))} all fight`,
     // Its tiers on the edges a later Work lays anywhere, while a block is free to its right for the edge that earns them.
     worth: (op, _n, thing, r) => (reachedAtLeaf(op.at, thing, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],
