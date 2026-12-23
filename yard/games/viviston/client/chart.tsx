@@ -18,7 +18,7 @@ import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { Bare, Joint } from "./joint.tsx";
+import { Bare, Node } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -27,7 +27,7 @@ import type { People } from "./peoples.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
-import { GROUND, HAND, SPINE_CSS } from "./spine.ts";
+import { HAND, SPINE_CSS } from "./spine.ts";
 import { paintBehind } from "./spine-ground.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
@@ -84,8 +84,6 @@ function Ground({ box, act, seed, place }: { readonly box: DesignBox; readonly a
   useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset) }); }, [key]);
   return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, under().sheet);
 }
-/** Her for the trial, cut from a picture; null, and the game's own is there. */
-const CUT = painted(`trial/her-${GROUND}`);
 /** The two ends of a way as one name. */
 const pair = (a: string, b: string): string => (a < b ? `${a} ${b}` : `${b} ${a}`);
 const pairs = (way: readonly string[]): string[] => way.slice(1).map((b, i) => pair(way[i] as string, b));
@@ -124,7 +122,7 @@ function holdOf(obs: Observation): People | null {
   return more.length > 0 ? null : one;
 }
 /** The mark of a kind of stop on its round badge, `size` across. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are. */
-const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Joint kind={kind} size={size} whose={whose ?? undefined} />;
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Node kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;
@@ -190,8 +188,7 @@ export function ChartPage(props: Props) {
     return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, drawn };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  const w = l.phone ? 98 : 196;
-  const her = useRef<HTMLImageElement>(null);
+  const w = l.phone ? 86 : 172;
   // Under a stop where ships stand, their pictures hang: she covers those as little as the stops.
   const taken = [...spots.values(), ...stops.filter((s) => s.foes.length > 0 && !s.been).map((s) => ({ x: spot(s.id).x, y: spot(s.id).y + (l.phone ? 24 : 46) }))];
   const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? 18 : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
@@ -217,7 +214,6 @@ export function ChartPage(props: Props) {
       const ease = (from: At, by: number): At => ({ x: on.x + (from.x - on.x) * by, y: on.y + (from.y - on.y) * by });
       const p = t < 0.2 ? ease(out, (1 - t / 0.2) ** 2) : t > 0.8 ? ease(home, ((t - 0.8) / 0.2) ** 2) : on;
       standAt(box, { ...p, w });
-      if (her.current !== null) Object.assign(her.current.style, { left: `${p.x}px`, top: `${p.y}px` });
       if (t < 1) frame = requestAnimationFrame(go);
     };
     frame = requestAnimationFrame(go);
@@ -297,7 +293,6 @@ export function ChartPage(props: Props) {
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{SPINE_CSS}</style>
-      {CUT !== null && <style>{"#hf-under > .hf-her { visibility: hidden !important; }"}</style>}
       <Ground box={box} act={obs.act} seed={seed} place={place} />
       <div className="pl" style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
@@ -322,7 +317,6 @@ export function ChartPage(props: Props) {
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
-        {CUT !== null && <img ref={her} className="pl-her" src={CUT} alt="" style={{ left: here.x, top: here.y, width: w }} />}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />

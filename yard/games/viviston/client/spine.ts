@@ -1,4 +1,4 @@
-// The chart in the hand of the open spine, on a trial: bone-white, or nearly black. One switch, and both are whole.
+// The chart as vessels, on a trial: bone-white, or nearly black. One switch, and both are whole.
 
 import { CHART_CSS } from "./chart-css.ts";
 
@@ -31,7 +31,7 @@ const pale: Hand = {
   ring: ["#cdb0b2", "#8b8194", "#dbbfbb", "#7c6d85", "#cbb0b4"], moons: [["#fbeee0", "#e2cdbe", "#b69c98"], ["#c79aa8", "#a16f84", "#6e4b62"], ["#c9c3cc", "#9c97a8", "#6a667b"], ["#f2ddcf", "#d5b4ad", "#a58088"]],
   mist: [0, 0.42, 0.4], line: "#4a3950",
   css: `
-.pl, .pl-told { --ink: #2b1626; --faded: #6d5463; --chalk: #fdf3e7; --cream: #f6e6d6; --wine: #8c2433; --cost: #a72a22; --does: #3c5270; --melk: #cf6a24; --bitaxi: #3f9a6c; --court: #b3912f; --edge: #6d5064; --under: #dcbfb4; --bone: #ecd8c5; --boneLight: #fff6ea; --boneShade: #c3a59a; --disc: #fbf0e3; --discEdge: #a48b95; --red: #a92f33; --redShade: #7d1f2b; --slate: #525f7d; --slateShade: #38415a; --jointEdge: #5d4354; }
+.pl, .pl-told { --ink: #2b1626; --faded: #6d5463; --chalk: #fdf3e7; --cream: #f6e6d6; --wine: #8c2433; --cost: #a72a22; --does: #3c5270; --melk: #cf6a24; --bitaxi: #3f9a6c; --court: #b3912f; --edge: #6d5064; --under: #dcbfb4; --bone: #ecd8c5; --disc: #fbf0e3; --rim: #84557c; --red: #a92f33; --redShade: #7d1f2b; --slate: #525f7d; --slateShade: #38415a; }
 .v-case { stroke: var(--space); }
 [data-flow="been"] .v-body { fill: #973a42; stroke: #5d1d2a; } [data-flow="been"] .v-shade { fill: #742834; } [data-flow="been"] .v-light { stroke: #c26a68; }
 [data-flow="next"] .v-body { fill: #e8705a; stroke: #a53d3a; } [data-flow="next"] .v-shade { fill: #c9503f; } [data-flow="next"] .v-light { stroke: #ffc9b3; }
@@ -48,7 +48,7 @@ const dark: Hand = {
   ring: ["#9b6275", "#5d3a55", "#b3788a", "#4d3049", "#83506a"], moons: [["#fbe7d6", "#ddbfae", "#8f6d70"], ["#cf8391", "#ab5569", "#6b3149"], ["#b9abbd", "#8d7f98", "#55495f"], ["#eec9b8", "#cb978e", "#7e5160"]],
   mist: [0, 0.5, 0.45], line: "#120710",
   css: `
-.pl, .pl-told { --ink: #f7e8d8; --faded: #c3a5ab; --chalk: #3a2233; --cream: #2c1827; --wine: #f3a493; --cost: #ff8f79; --does: #a9c3e2; --melk: #ee8437; --bitaxi: #58bd8b; --court: #dcb94e; --edge: #b98f94; --under: #0c040b; --bone: #e3c9b6; --boneLight: #fff1e2; --boneShade: #a4827f; --disc: #2c1827; --discEdge: #8d6a72; --red: #f08a76; --redShade: #c25a52; --slate: #dfd3dd; --slateShade: #a497ad; --jointEdge: #120710; }
+.pl, .pl-told { --ink: #f7e8d8; --faded: #c3a5ab; --chalk: #3a2233; --cream: #2c1827; --wine: #f3a493; --cost: #ff8f79; --does: #a9c3e2; --melk: #ee8437; --bitaxi: #58bd8b; --court: #dcb94e; --edge: #b98f94; --under: #0c040b; --bone: #e3c9b6; --disc: #2c1827; --rim: #e3c9b6; --red: #f08a76; --redShade: #c25a52; --slate: #dfd3dd; --slateShade: #a497ad; }
 .v-case { stroke: var(--space); }
 [data-flow="been"] .v-body { fill: #c04a40; stroke: #6a1f28; } [data-flow="been"] .v-shade { fill: #8c2f34; } [data-flow="been"] .v-light { stroke: #f0927f; }
 [data-flow="next"] .v-body { fill: #e6b3a6; stroke: #8b5760; } [data-flow="next"] .v-shade { fill: #b98084; } [data-flow="next"] .v-light { stroke: #fff0e2; }
@@ -61,10 +61,9 @@ const dark: Hand = {
 };
 export const HAND: Hand = { pale, dark }[GROUND];
 
-/** Cards, lines and joints: flat planes with a sure edge, whatever the ground. */
+/** Cards and lines: flat planes with a sure edge, whatever the ground. */
 export const SPINE_CSS = `${CHART_CSS}${HAND.css}
 .hf[data-page="chart"] .hf-undo.hf-undo { text-shadow: none; }
-.pl-her { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .pl-ways .v-case { fill: none; stroke-linecap: round; } .pl-ways .v-body { stroke-width: 1; stroke-linejoin: round; } .pl-ways .v-light { fill: none; stroke-linecap: round; } .pl-ways .v-twig { stroke-width: 1; stroke-linecap: round; } .pl-ways [data-flow="later"] .v-body { stroke-width: 1.8; }
 .pl-ways [data-flow="been"] .v-body, .pl-ways [data-flow="next"] .v-body, .pl-ways [data-flow="lit"] .v-body, .pl-ways [data-flow="later"] .v-body { stroke-width: 1.2; }
 .pl-ways[data-pointed="true"] g { opacity: .34; } .pl-ways[data-pointed="true"] g:is([data-flow="lit"], [data-flow="later"]) { opacity: 1; }

@@ -1,7 +1,6 @@
-// The signs of the stops in the hand of the open spine: flat planes with sure edges, on a joint like those of her truss, a
-// boss of bone with a flat disc in it.
+// The stops as plain round nodes on the vessels, and their signs on them: flat planes with sure edges.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { StopKind } from "../rules/types.ts";
 
 const [A, B] = ["var(--sign)", "var(--signShade)"];
@@ -19,20 +18,17 @@ const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
 };
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 
-/** A stop's joint, `size` across. `whose`: a ring in the colour of a people. */
-export function Joint({ kind, size, whose }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined }) {
+/** A stop, `size` across. `whose`: its rim has the colour of a people. */
+export function Node({ kind, size, whose }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined }) {
   const fought = FOUGHT.has(kind);
   return (
-    <svg className="pl-sign" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" data-whose={whose} style={{ "--sign": fought ? "var(--red)" : "var(--slate)", "--signShade": fought ? "var(--redShade)" : "var(--slateShade)" } as React.CSSProperties}>
-      <Boss />
-      <circle cx={32} cy={32} r={whose === undefined ? 25.4 : 24} fill="var(--disc)" stroke={whose === undefined ? "var(--discEdge)" : `var(--${whose})`} strokeWidth={whose === undefined ? 1.2 : 4.4} />
-      <g transform="translate(15.2 15.2) scale(.7)">{SIGNS[kind]}</g>
+    <svg className="pl-sign" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ "--sign": fought ? "var(--red)" : "var(--slate)", "--signShade": fought ? "var(--redShade)" : "var(--slateShade)" } as CSSProperties}>
+      <circle cx={32} cy={32} r={whose === undefined ? 30 : 28.6} fill="var(--disc)" stroke={whose === undefined ? "var(--rim)" : `var(--${whose})`} strokeWidth={whose === undefined ? 2.4 : 5.4} />
+      <g transform="translate(14 14) scale(.75)">{SIGNS[kind]}</g>
     </svg>
   );
 }
-/** The boss of bone itself: three values and an edge. */
-const Boss = () => <><circle cx={32} cy={32} r={30.6} fill="var(--boneShade)" stroke="var(--jointEdge)" strokeWidth={1.6} /><path d="M32 1.8A30.2 30.2 0 0 0 9 51.6A30.2 30.2 0 0 0 55 12.4A30 30 0 0 0 32 1.8Z" fill="var(--bone)" /><path d="M7 45A28.4 28.4 0 0 1 44 6.2" fill="none" stroke="var(--boneLight)" strokeWidth={2.2} /></>;
-/** Where she has been: a joint with nothing on its disc; where she lies, a red one. */
+/** Where she has been: a node with nothing on it; where she lies, a red one. */
 export const Bare = ({ size, here }: { readonly size: number; readonly here: boolean }) => (
-  <svg className="pl-joint" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><Boss /><circle cx={32} cy={32} r={19} fill={here ? "var(--red)" : "var(--disc)"} stroke="var(--discEdge)" strokeWidth={3} /></svg>
+  <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><circle cx={32} cy={32} r={27} fill={here ? "var(--red)" : "var(--disc)"} stroke={here ? "var(--disc)" : "var(--rim)"} strokeWidth={here ? 9 : 7} /></svg>
 );
