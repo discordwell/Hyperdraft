@@ -38,7 +38,7 @@ import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
-import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
+import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
@@ -585,6 +585,17 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
   if (!arrived) return null;
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
   return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+}
+
+/**
+ * The hole behind Wren (2026-12-23, as asked: "pointing at it says in one line what will come, when and how much"), at the
+ * left of the stage from a fight's first turn, up to where she stands. On a phone it is tapped, over her column's own words.
+ */
+function HoleTip(props: { readonly stage: Rect; readonly hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }; readonly says: string }) {
+  const { stage, hero, says } = props, hole = holeAt(stage, { x: hero.feet.x - stage.x, y: hero.feet.y - stage.y, height: hero.height });
+  const x = stage.x + Math.max(0, hole.x), y = stage.y + hole.y, w = figureBox(hero, figureAspect("hero")).x - x, h = Math.min(hole.h, stage.h - hole.y);
+  const tip = useTip({ title: "The hole behind you", line: says }, { focusable: false });
+  return <span {...tip} data-hole="" role="img" aria-label={`The hole behind you. ${says}`} style={{ ...at({ x, y, w, h }), zIndex: 1 }} />;
 }
 
 /**
@@ -1378,6 +1389,7 @@ export function Fight(props: Props) {
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
+      {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} clear style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
