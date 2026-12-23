@@ -103,14 +103,15 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
 
 /** Where a sign stands: its corner and its size. */
 export type Plate = Spot & { readonly w: number; readonly h: number };
-/** What a ship forbids or does without a number, on a sign beside it: where it lies on nothing of `read`, and on none of the other `ships`, whose it would seem; or `had`, where it stood. Where that is. */
-export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye, read: readonly Mark[], page: { readonly top: number; readonly right: number }, had: Plate | null, color: string = C.lamp, ships: readonly Mark[] = []): Plate {
+/** What a ship forbids or does without a number, on a sign beside it: where it lies on nothing of `read`, and on none of the other `ships`, whose it would seem; or `had`, where it stood. Where that is. `hulls`: the numbers of the other ships, which a tall one never covers. */
+export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye, read: readonly Mark[], page: { readonly top: number; readonly right: number }, had: Plate | null, color: string = C.lamp, ships: readonly Mark[] = [], hulls: readonly Mark[] = []): Plate {
   const { z } = e, p = e.p(f.id), r = e.r(f.id), px = phone ? 12 : 18 * z, lines = fold(t, text, (phone ? 120 : 176 * z), px, "serif", 700), h = (lines.length * 1.18 + 0.8) * px;
   t.font = font(px);
   const w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px, right = p.x + r + 26 * z, left = p.x - r - 26 * z - w, mid = p.x - w / 2, y = p.y - r * 0.3 - h / 2;
   // The long ship has its windows beside it: its sign hangs over its bow.
   const free = f.kind === "everythingInItsPlace" ? [{ x: p.x - 60 * z, y: p.y - 82 * z - h }] : [...(color === C.lamp ? [] : [{ x: mid, y: p.y - r - 29 * z - h }]), { x: right, y }, { x: right, y: y + r }, { x: left, y }, { x: left, y: y + r }, { x: mid, y: p.y + r + 46 * z }, { x: mid, y: p.y - r - 24 * z - h }, { x: right, y: y + 2 * r }, { x: left, y: y + 2 * r }, { x: mid, y: p.y + r + 100 * z }];
-  const bad = (q: Spot, i: number): number => i + 1000 * (Math.max(0, 8 - q.x) + Math.max(0, q.x + w - page.right + 8) + Math.max(0, page.top + 4 - q.y)) + read.reduce((n, m) => { const into = m.r + 3 * z - Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)); return n + (into > 0 ? 100 + into * into : 0); }, 0) + 90 * ships.filter((m) => Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)) < 0.8 * m.r).length;
+  const on = (q: Spot, m: Mark): boolean => Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)) < m.r;
+  const bad = (q: Spot, i: number): number => i + (lines.length > 3 && hulls.some((m) => on(q, m)) ? 5000 : 0) + 1000 * (Math.max(0, 8 - q.x) + Math.max(0, q.x + w - page.right + 8) + Math.max(0, page.top + 4 - q.y)) + read.reduce((n, m) => { const into = m.r + 3 * z - Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)); return n + (into > 0 ? 100 + into * into : 0); }, 0) + 90 * ships.filter((m) => Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)) < 0.8 * m.r).length;
   const at = had ?? free.map((q, i) => ({ q, n: bad(q, i) })).reduce((a, b) => (b.n < a.n ? b : a)).q;
   // Between two ships a line says whose it is.
   const to = { x: Math.max(at.x, Math.min(at.x + w, p.x)), y: Math.max(at.y, Math.min(at.y + h, p.y)) }, far = Math.hypot(to.x - p.x, to.y - p.y) || 1, ring = r + 15 * z;

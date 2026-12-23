@@ -92,12 +92,3 @@ export function plate(g: CanvasRenderingContext2D, r: number): void {
   g.strokeStyle = "rgba(67,20,43,.6)"; g.lineWidth = r * 0.05;
   for (let i = 1; i < 4; i++) { g.beginPath(); g.ellipse(0, r * 0.05, r * i * 0.24, r * i * 0.17, 0, 0.3, 5.2); g.stroke(); }
 }
-
-/** A shell in the air or in a hand: a hard black egg with a light in it. */
-export function shell(g: CanvasRenderingContext2D, r: number, now: number): void {
-  const glow = g.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2); glow.addColorStop(0, "rgba(255,91,69,.42)"); glow.addColorStop(1, "rgba(255,91,69,0)");
-  g.fillStyle = glow; g.beginPath(); g.arc(0, 0, r * 2, 0, 7); g.fill();
-  const c = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r); c.addColorStop(0, "#7d8d9e"); c.addColorStop(0.35, "#20262e"); c.addColorStop(1, "#07090c");
-  g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, r * 0.82, r, 0, 0, 7); g.fill();
-  g.strokeStyle = C.hurt; g.globalAlpha *= 0.6 + 0.4 * Math.sin(now * 7); g.lineWidth = r * 0.12; g.beginPath(); g.ellipse(0, r * 0.1, r * 0.8, r * 0.2, 0, 0.2, 2.94); g.stroke();
-}
