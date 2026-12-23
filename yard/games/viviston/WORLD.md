@@ -10,8 +10,11 @@ sense in a kitchen, an office or a harbour, it does not belong.
 
 1. **Every ship has a shield, and so has she** (asked for so, 2026-12-22). A shield stops whatever comes fast and lets through whatever
    comes slowly. Nobody has won anything with a fast gun for centuries. In the game the word is **shield** and nothing more.
-   - So a warship has to come alongside and push its weapon through at walking pace: a lance, a ram, a hook, a cutter, a slug that crawls the last metres.
-   - So a shot can be **caught**. And so a container thrown back at walking pace goes through a hull.
+   - So there are **no guns, no beams, no bolts**. The owner, 2026-12-23; it stays as it is: "because they're holtzmann shields enemy ships should be using melee attacks,
+     slow missiles; like more sawblades and hammers. our theme is hands we don't need *them* to have hands." A warship comes alongside and does it by hand's length: saw, hammer, ram,
+     press, guillotine, weight, lance, drill, shears; or it lets a **missile** go, heavy and slow, that creeps the last metres.
+   - **No enemy has hands**, or arms, claws, talons, or anything that grabs like one. What takes from us does it with a hook on a chain, a magnet, a scoop, a net, a loop of cable. Hands are ours.
+   - The words: a ship **strikes**, what it does is a **blow**, and what creeps is a **missile**, which a hand can catch. A container thrown back at walking pace goes through a hull.
    - So a ship alongside **burns** us, caught or not: two shields rubbing burn, and ours has skin behind it. Broken, it stops.
    - Light goes through a shield, or everybody would be blind. That is why the mirrors of Viviston are weapons, and why the siege takes them first.
    - It shows. Something fast hits a shield, flashes and stops dead. A hand laid on it slowly: the shield dints round the fingers, holds, and lets it in.
@@ -44,7 +47,9 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 - Somebody you would know again, first: a head, a face, a bearing, and **one change, made beautifully**, that one looks at twice and half wants. A real person with an age, a trade and a way of standing, who had the body changed as one learns a trade
   or has a suit made, long ago, and wears it with complete ease. In clothes of their time, which are cut for the body they have.
 - **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
-- **Terratos**, a few: a human head and torso, very large, and four great tentacles, at home in weightlessness and nowhere else, a hide that stands vacuum; dockers, movers, anchors. Proud of it, and gentle, because they have to be.
+- **Terratos**, a few. The owner, 2026-12-23: "Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they
+  weren't having a good time." A living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, a human face deep in the
+  coils. At home in weightlessness and nowhere else; dockers, riggers, movers. Visibly having the time of their life, and the best company aboard.
 - **Fashion:** a lot of it. Plumage, fur, skin that moves its own patterns, feet as clever as hands. Groomed, and in good taste or gloriously not.
 - Living and grown, never bolted on: no metal, no cables, nothing that glows for show. Not a costume, not an animal, not a monster, no joke.
 
@@ -66,31 +71,30 @@ You know the people by the outline, by the light in the dark, and by the name: *
 the Court by words of law.**
 
 **The Melk** hold the Approach, and ride with whoever pays. They live in the gaps between larger powers and fight because they like it; the war
-over Viviston is the best they have had in a generation. All of a ship is forward: rams, jaws, grapnels, engines far too large for the hull. Plate off
+over Viviston is the best they have had in a generation. All of a ship is forward: ram, saw, hammer, press, hook, and engines far too large for the hull. ("melk are good", the owner, 2026-12-23: their shapes stand.) Plate off
 the ships they have broken, of any make and colour, is bolted over the last scar, thickest where they were last hit, so no ship of theirs is even.
 Kills are cut into the metal, a notch each. Dark iron, burnt edges, dirty orange fire. They come straight in, in gangs, and board. Because they
 strip everybody, a piece of anybody's ship may turn up in a wreck of theirs. Their largest has a bow made of the bows of forty others.
-What rams, grabs and takes from us is theirs.
+What rams, saws, crushes and takes from us is theirs.
 
 **The Bitaxi** hold the Cordon. They have no world: what they have, they carry. They build as light as bird's bone: long thin hollow spars of pale
 ivory-coloured metal, dark blue-green skin stretched between them, radiator blades set along the spars one over the other like flight feathers, dull red at the
-edge. The small ones are birds of prey in the moment of the stoop: a long needle of a bow, talons thrown forward, one small clean blue-white flame.
+edge. The small ones are birds of prey in the moment of the stoop: a long lance of a bow and one small clean blue-white flame.
 They strike in turns and are gone. The large ones are long keels with galleries of glass, wet and green and lit inside, and the corvettes perch
 along them. **A garden needs light, and out here there is little.** The Court has promised them the mirrors of Viviston, and has already let them have some:
 the light in their gardens is the city's. It is the only warm thing among the enemy, and what they are defending. Breaking the glass is never
-nothing. (No feathers stuck on, no face on a bow.)
+nothing. (No feathers stuck on, no face on a bow, no talons.) Their look waits for the style.
 
 **The Lishanist Court** holds the Shadow, and commands the siege. It is older than our writing, has not changed since, and will not. It is a state in
-which everybody is something, and it decided on Viviston: people who can be anything are the end of it. It is not angry. It builds
-**one single form in every size: a stave**, very long, very slender, sharp at both ends, pale platinum without a seam or a scratch. A ship is a number of staves
-standing exactly parallel round an empty middle, held by nothing. **The number is its rank**: one, two, three, four, eight. Its weapons are straight black lances
-that hang free in exact ranks, and shutters along the staves that open all at once to exactly the same angle, cold gold behind them. No engine, no flame.
-Still a warship, and the calmest one you have ever seen. What forbids, judges, counts and measures is theirs. Some of the hard fights in every act are its officers:
+which everybody is something, and it decided on Viviston: people who can be anything are the end of it. It is not angry. **Massive, stable, authoritarian:** a ministry, a dam, a
+fortress, that has come to where you live. Heavy, square, windowless, much too large, nothing on it that is there to please, cold gold light where it opens. Everything it does it does once,
+exactly, straight down, and then the same again. **Rank is number**: one blade, two, three, four, eight. ("lishanist court no", the owner, 2026-12-23, of the slender staves that stood here
+first: no needles, no chrome, no elegance. Its form waits for the one he picks.) What forbids, judges, counts and measures is theirs. Some of the hard fights in every act are its officers:
 the one who rides with the Melk, the one who counts the Bitaxi. The last ship is theirs.
 
-**The last word of it: Absolute.** Eight staves over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks beside it. Ninety shutters for ninety lances, built for nine hundred. All but one of them have
-gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
-where he is, one opens and a lance comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
+**The last word of it: Absolute.** A wall over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks before it. Ninety shutters, a square ram behind each, built for nine hundred.
+All but one of them have gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
+where he is, one opens and the ram comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
 He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
 and why the light goes past the one we hold: he goes round our hand.)
 
@@ -98,50 +102,50 @@ and why the light goes past the one we hold: he goes round our hand.)
 
 Each keeps the question it asks, and its form shows it. Names and peoples stand.
 
-| id | Name | People | The form, and how it shows the question |
-|---|---|---|---|
-| picket | Raider | Melk | The plain corvette: a split iron ram, two grapnels, four engines. The ram opens the turn before it strikes |
-| greaser | Slick | Melk | Low, flat, polished all over by its own shield, which runs round it like oil. Nothing on it to hold |
-| bailiff | Snatcher | Melk | A small hull behind one grapnel arm three times its length. It takes and turns away |
-| tagalong | Lurker | Melk | A small hull under one siege gun, always in the lee of the largest ship there |
-| bumboat | Catcher | Melk | No weapon: two wide iron jaws and a net between them, turned to whatever flies |
-| wrecker | Scavenger | Melk | Half finished and growing: cutters, cranes, and more of other people's plate on it every turn |
-| limpet | Boarder | Melk | A blunt boarding ring full of hooks, with engines behind it. It lands on a hand and locks |
-| fireship | Fuse | Melk | A stripped hull packed with fuel, nobody aboard, the seams going from red to white |
-| seenAndNotHeard | Ambush | Melk | Every plate shut, engines cold, notches filled in with soot. Only a hand on it feels it get ready |
-| handsToYourself | Flayer | Melk | A hull set all round with long hooked blades; there is no place on it that does not cut |
-| usualChannels | The Harrow | Melk | Two kilometres, a bow of forty broken bows. Its shield is as thick as tar: what goes in arrives a turn later |
-| clerk | Runner | Melk | A dart with one engine |
-| ram | Maul | Melk | Nothing but a ram, seen from the front, getting larger |
-| lighter | Looter | Melk | A long open hold between two jaws, our containers in it |
-| boom | Albatross | Bitaxi | Two that fly as a pair for life, a feeding line between them. What one loses the other gives |
-| cutter | Shrike | Bitaxi | Two long crossed blades under the bow. It goes for hands |
-| kettle | Peregrine | Bitaxi | It climbs, and every turn it is not held down it climbs further and comes down twice as hard |
-| loft | Rookery | Bitaxi | A long keel with rows of perches, a corvette on each |
-| pigeon | Rook | Bitaxi | The smallest of them |
-| bouncer | Lyrebird | Bitaxi | One great dished fan of radiator blades in front. What flies into it is flung back |
-| tick | Oxpecker | Bitaxi | A hollow lance and a row of glass bladders behind it, filling with us |
-| pressBoat | Magpie | Bitaxi | Long folding talons round an empty place the size of a hand |
-| leastSaid | Eider | Bitaxi | Layer on layer of thin loose blades. A great blow is lost in them, small ones go in |
-| hospital | Halcyon | Bitaxi | A small keel, all glass, unarmed, long feeding lines out to the others. We would rather not |
-| porter | Lapwing | Bitaxi | It spreads itself in front of the glass and has nothing behind it |
-| properDistance | The Winter Garden | Bitaxi | Three keels, forests behind glass, a hedge of lances. It keeps its distance because nobody comes near the glass |
-| cable | Tether | Bitaxi | The long line to it, spliced length by length |
-| bosun | Adjutant | Court | One stave, no lance. When its shutters open, everybody else there strikes twice |
-| ifEveryoneDidThat | Precedent | Court | Two staves and a ring of thin lances that turns until it points the way we did |
-| turretA to turretD | First, Second, Third, Fourth | Court | One stave, two, three, four |
-| knowYourStation | Rank | Court | The eight they all answer to |
-| thankYouForWaiting | Auditor | Court | One long row of shutters. Everything we do opens one. When all are open it answers |
-| monitor | Eclipse | Court | It is not looking at us: its lances point the other way, at a mirror |
-| oyster | Conclave | Court | Four staves closed to one seamless spindle. To strike it has to open |
-| relief | Successor | Court | Two staves, no lance, no mark, waiting for a place to fall free |
-| blockship | Barrier | Court | A wall of staves, edge to edge. Nobody on it |
-| duellist | Champion | Court | One stave, one lance, upright. It receives one at a time |
-| lightsOutAtNine | Curfew | Court | Its shutters close one after another, and whatever has held longest goes to sleep |
-| wipeYourFeet | Clearance | Court | A single rank of lances a kilometre wide that passes over everything once and leaves it bare |
-| weDontDoThatHere | Edict | Court | Three staves, one of them shut black. Which one is shut is what may not be done |
-| everythingInItsPlace | Absolute | Court | See above |
-| station | Shutter | Court | Dark when he is not there; open, gold behind it and a lance coming out, when he is |
+| id | Name | People | Weapon | What one sees it do | Its form |
+|---|---|---|---|---|---|
+| picket | Raider | Melk | ram | draws back a whole turn, the split ram opening, then comes in with everything | the plain corvette: one blunt split iron ram and four engines too large for it |
+| greaser | Slick | Melk | saw | slides along her side with a spinning edge and is past before a hand has closed | low, flat and round as a disc, its whole rim one polished circular saw, the shield running round it like oil |
+| bailiff | Snatcher | Melk | weight, hook | throws a hook on a chain, hauls in what it has caught and turns away; with nothing to take it swings the same iron hook at a rib | a small hull round one great winch drum, a chain and an iron hook as large as itself |
+| tagalong | Lurker | Melk | missile | lets one slow missile go out of the lee of the larger ship; it creeps in all turn | a small hull under one missile longer than itself |
+| bumboat | Catcher | Melk | none, net | spreads a net of cable in the way of whatever we throw | two outriggers and a net of steel cable between them, bulging |
+| wrecker | Scavenger | Melk | weight, magnet | pulls a loose wreck in with a magnet; it is on the chain from then on, and the weight it swings gets larger with each | a crane hull with a round magnet, and on a chain a ball of crushed wrecks, larger every turn |
+| limpet | Boarder | Melk | drill, noose | comes down on the wrist of our strongest hand, a ring of cutters bites in and it stays | a short blunt cylinder, its open end a ring of drilling cutters, engines behind |
+| fireship | Fuse | Melk | missile | it is itself the missile: it creeps nearer every turn, its seams from red to white, and goes off | a stripped hull packed with fuel, blunt, ribbed, glowing at the seams, nobody aboard |
+| seenAndNotHeard | Ambush | Melk | guillotine | every plate shut and dark; one plate slides and a blade drops, and only a hand on it feels which | a closed dark casket of armour, edges of heavy blades just showing in slots all round it |
+| handsToYourself | Flayer | Melk | saw | all round it saws are running; whoever holds it as the turn ends is cut, and each time they stand out further | a hull set all round with circular saws of different sizes, no place on it that does not cut |
+| usualChannels | The Harrow | Melk | ram | two kilometres of iron lean on us; its shield is as thick as tar, and what goes in arrives a turn later | The Harrow: a bow of forty broken bows, forged into one ram |
+| clerk | Runner | Melk | drill | runs straight at whatever touched The Harrow, and into it | a dart that is one drill, with one engine |
+| ram | Maul | Melk | hammer | comes from far away, larger every turn, and falls with its whole mass; the turn it arrives one can catch it | Maul: a ship that is one hammer head, seen from the front, a face of scarred iron as large as a square |
+| lighter | Looter | Melk | press, scoop | lifts a container off her back with a scoop and drops it into its hold; the bow is a press that closes on a rib from two sides | two blunt jaws of a press with the thrust of the ship behind them, an open hold with our containers in it, a long scoop on a rail |
+| boom | Albatross | Bitaxi | saw | the two draw the line between them tight, and it runs: they come along her side left and right of a rib and saw with it | two alike, always as a pair, one long toothed line running between them |
+| cutter | Shrike | Bitaxi | shears | opens two long blades round the wrist of the strongest hand that holds, and closes them | a ship that is one pair of long shears, open |
+| kettle | Peregrine | Bitaxi | lance | climbs, higher with every turn it is not held, and comes down point first | one long lance with swept spars behind it, in the moment of the stoop |
+| loft | Rookery | Bitaxi | missile | lets a Rook go every turn, and sometimes one slow missile between them | a long keel, rows of docks, a small ship in each |
+| pigeon | Rook | Bitaxi | lance | one quick prick of a small lance | the smallest: a lance with one flame |
+| bouncer | Lyrebird | Bitaxi | hammer | beats once with its whole broad fan, flat on; with the same beat it sends back what we throw | one great dished fan of plates in front, everything else behind it |
+| tick | Oxpecker | Bitaxi | drill | leans in with a hollow drill, stays there, and one sees the glass behind it fill with us | a hollow drill and a row of glass tanks behind it, filling red |
+| pressBoat | Magpie | Bitaxi | hammer, noose | draws a loop of cable tight round the wrist of our strongest hand, and beats us with our own fist | a long boom with a winch and one open loop of cable, the size of a wrist |
+| leastSaid | Eider | Bitaxi | blade | rubs along her side with a thousand thin loose edges, softly | layer on layer of thin loose blades, no hull to be seen |
+| hospital | Halcyon | Bitaxi | none | does nothing to us; long hoses go out to the others and they mend | a small slender ship, all glass and green, unarmed |
+| porter | Lapwing | Bitaxi | blade | comes across our way broadside and cuts with the edge of its spread plates | two great spars spread wide as a shield, a cutting edge along both, nothing behind |
+| properDistance | The Winter Garden | Bitaxi | lance | out of a hedge of lances one is lowered and comes the whole long way in; the great one draws back first | The Winter Garden: forests behind glass, a hedge of long lances before it |
+| cable | Tether | Bitaxi | none | the line out to it | a hawser, spliced length by length |
+| bosun | Adjutant | Court | hammer | lets one square hammer fall on nothing, once, and at that sound everybody else strikes twice | a heavy square block with one great hammer in a frame on its front |
+| ifEveryoneDidThat | Precedent | Court | press, scoop | does back what we did: thrown at, it lets a missile go; squeezed, it presses; robbed, it scoops a container | a block with three doors side by side, a missile, a press, a scoop, one of them open |
+| turretA to turretD | First, Second, Third, Fourth | Court | guillotine | one, two, three, four blades, each rank falling as one | narrow towers, one blade, two, three, four side by side |
+| knowYourStation | Rank | Court | guillotine | eight blades fall as one, harder each time one below it is gone | Rank: eight blades side by side, the highest of them |
+| thankYouForWaiting | Auditor | Court | hammer | a long row of pile hammers; with each act of ours one more is raised, and at the end of the turn all that are raised fall, one after the other, evenly | a long wall with a row of square pile hammers in their guides |
+| monitor | Eclipse | Court | guillotine | slides one slab after the other between the city and its light; its edge is what it strikes us with, in passing | one enormous square slab on rails, moved in front of a far bright mirror |
+| oyster | Conclave | Court | press | a shut block; it opens like a vault, closes on the rib, and is shut again unless a hand is in the door | a windowless cube with one hair line, which is where the two halves part |
+| relief | Successor | Court | none | does nothing; when another breaks it takes over that one's weapon and work | a smooth block with one empty frame where a weapon would be |
+| blockship | Barrier | Court | none | stands there | a wall, a dam, nobody on it |
+| duellist | Champion | Court | lance | one lance, level; receives one hand a turn, waits, and thrusts | a narrow keep with one long level lance |
+| lightsOutAtNine | Curfew | Court | weight | a pendulum of a weight swings, slowly, very evenly; the hands that have held on longest fall asleep, and at the end of its swing it strikes | a tall frame like a clock case, a great square weight on a long rod in it |
+| wipeYourFeet | Clearance | Court | blade | one straight blade a kilometre wide passes over everything, once, and every hand has let go | a plough: one straight upright blade, wider than the picture, a block behind it |
+| weDontDoThatHere | Edict | Court | press | one square stamp comes down flat on what is forbidden, stays a moment, and lifts | a gate house with one enormous square seal hanging in it |
+| everythingInItsPlace | Absolute | Court | ram | ninety gates along forty kilometres of wall; two open, cold light behind them, and a square ram comes out of each, slowly, and goes back | Absolute: a fortress, a dam, forty kilometres long, ninety gates in one row, its warships specks before it |
+| station | Shutter | Court | ram | a gate opens and a square ram comes out as far as the rib; a hand on a shut one holds it shut | one gate in a wall, open with a square ram in it, and shut |
 
 ## Words
 
@@ -153,7 +157,8 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | a graveyard | a wreck field |
 | a lifeboat | an escape pod |
 | scrapes us | burns us (the shields rub) |
-| a shell | a slug |
+| a shell, a slug | a missile, slow and heavy |
+| shoots, fires, a shot | strikes, a blow |
 | a window, lit | a shutter, open |
 | overboard | cut loose |
 | cast off, sail | undock, go |
@@ -164,8 +169,8 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
 
 - A **ship** has the name our crews gave it: one word, short, sober, sayable. A Melk ship is called by what it does (Raider, Flayer), a Bitaxi ship is
   a bird (Shrike, Peregrine), a ship of the Court is a word of law or office (Edict, Auditor). The largest of the Melk and the Bitaxi have "The".
-- A **part from a wreck** is a piece of that ship, still working, and she has grown round it. Its name lets one hear whose it was: iron, hooks
-  and rams from the Melk; spars, talons, perches, glass and sap from the Bitaxi; orders, ranks, shutters and lances from the Court.
+- A **part from a wreck** is a piece of that ship, still working, and she has grown round it. Its name lets one hear whose it was: iron, hooks,
+  saws and rams from the Melk; spars, lances, winches, glass and sap from the Bitaxi; orders, ranks, shutters and blades from the Court.
 - A **part she grows** is anatomy that somebody designed. No pun, no proverb, no baby talk. Her hands stay hands.
 - A **way** a part can grow is one or two words that say what becomes different.
 - The **people** keep their names and their dry voices. The ships are never funny.
