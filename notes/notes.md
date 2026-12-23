@@ -354,3 +354,5 @@
 21:59 trunk merged into the lane: 5e930d2e22 (399 commits, no conflicts, 78 projects typecheck clean), built on 5332.
 22:14 addendum 219: the trunk with yardkit's line over the open water is in ours, a4daa7874c. Suite of link 57, first half: 294 green, the one known red (sparks, a test's script, mended in 5a460fc9c4).
 22:15 the fresh player (first real run): twice misled by an explanation: Through (sum not said, nor whether this strike has it) and a stung follower's box (five sentences out of order). Given to offer: two sentences at most, in the order things happen, with this strike's own numbers. Lesson passed 5.117: win, lose, strike, guard, food, mana, ink said back right before the first fight.
+22:43 link 58 named: eed6725896. Hunters' rules as signs, the card in her arm and the held card small, Dazzle's two halves; the trunk of tonight is in it. Rules as in link 57. Its suite runs beside it.
+23:02 wiki's first landing 6420f4e2cb seen on the build: four drawers of pictures in RULES. Card pages still old; sent on. Suite of eed6725896 half 0: 336 green, 2 red (two signs not in the typeface, one mark's test), both given to signs.

@@ -36,3 +36,12 @@ Lists: PRACTISE shows figures with names, no words (M7 fails); pair on top (M8 h
 - The box measured while the raised card still grows (frames late, load 17) lies 1 to 17 px off. On a page in time it does not happen (box.ts). Shell need.
 - Sockets over her cup: pool.tsx `Socket`, `laysLine`; told.ts carries `lays`; mana.ts `laysNow`, `laysEach`. Test in fight.test.tsx "the empty places over her cup".
 - Checks: raised.browser (0 faults at 5, 8, 10, 12, both sizes), explains.browser --n 5, 8, 10, --phone.
+
+## 22:36, landing eed6725896
+- Message D done: `heldOver` (hand.tsx) small over DROP.stage where `hasPlaces`; test in aim.test "is held as small between them as over one". Phone's small card 64x84.
+- Numbers past 18 cards: over the name (68 px) or at the foot (20 px, no name).
+- raised.test called `answering` with the old `{y, by}`; it is `{line, by}` since the trunk of 22:00. Mended.
+- Lab: ~/play/hands/held.ts, finger.ts, quick.ts (cookies-a.json).
+- Hand sizes with three cards a turn: Act 1 mean 4.5, most 7; Act 2 mean 4.5, most 10; Act 3 mean 6.6, nine or more in 14% of turns, one deck 19 to 25.
+- A run saved in the shop and reopened by CONTINUE: both purchases can still be put back.
+- Left: faces.browser (1 to 12, 16, 18, 25) and explains.browser --phone --n 8 run last, see the end of this file.
