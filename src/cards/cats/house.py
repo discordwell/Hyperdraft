@@ -11,6 +11,12 @@ from dataclasses import dataclass
 from src.engine.cat_house import (BOWL, COUCH, FLUFFY, FULL_SUN, PASS, SCRAPPY, SLEEK, SLEEK_LEADS, SNEAKY, SUN_POINTS,
                                   SUNBEAM, BOWL_HOLDS, Adds, Cat, Head, Power, cats_at, score)
 
+BREED_SHORT = {  # the same in a few words, beside the patch each cat wears
+    SLEEK: f"Leads: {SLEEK_LEADS} better",
+    FLUFFY: "Loses: goes home",
+    SCRAPPY: "Leads: smaller wins",
+    SNEAKY: "Leads unseen",
+}
 BREED_TEXT = {
     SLEEK: f"Leads {SLEEK_LEADS} better.",
     FLUFFY: "Too heavy to take: stays with its owner when it loses.",
@@ -27,7 +33,7 @@ class SleepsForAll(Power):
     short = "Wins: brings a friend"
 
     def brings(self, h, t, side):
-        h.visit(side, t.place)
+        return h.visit(side, t.place)
 
 
 class Unimpressed(Power):
@@ -221,7 +227,7 @@ class Loud(Power):
 class EatsNextDoor(Power):
     text = "When he wins, you may send both cats to eat at their bowl."
     short = "Wins: send both to their bowl"
-    offers = ("Send them to their bowl", "Take them home")
+    offers = ("Send {both} to their bowl", "Take them home")
 
     def asks(self, h, t):
         home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off

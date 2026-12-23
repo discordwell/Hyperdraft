@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { SignOf, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
+import { Moon, SignOf, drawn, has, meaning, signsOf, withSigns, type Card, type MagicBoard } from '../../magic';
 import { useBaked, type Job } from './cloth/bake';
 import { INK, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
@@ -124,6 +124,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
   const was = left(card), next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : was;
   if (fall && !fall.dies && will.t !== undefined) will.t -= fall.hurt;
+  const warped = (ghost ? then?.cards[id] : card)?.warped;
   const changes = !ghost && !fall?.dies && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
   const shown = changes ? will : was, [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, old: number | undefined, printed: number | undefined) => (changes && v !== old ? (v! > old! ? 'up' : 'down') : v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
@@ -141,6 +142,11 @@ export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
           {!!more && <em className="ty-more" title={`${more} +1/+1 counters`}>+{more}</em>}
         </span>
         {all.length > half && <span className="ty-signs">{all.slice(half).map(sign)}</span>}
+        {warped && !fall?.dies && (
+          <span className="ty-leaves" title={`Cast for its warp cost: it leaves at end of turn, and ${mine ? 'you' : 'they'} may cast it again on a later turn.`}>
+            {ghost && <span>{withSigns(`Warp ${warped}`)}</span>}<span><Moon />Leaves at end of turn</span>{ghost && <span>Cast it again later</span>}
+          </span>
+        )}
         {count > 1 && <span className="ty-count">×{count}</span>}
       </span>
       {children}

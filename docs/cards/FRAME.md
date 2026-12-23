@@ -26,7 +26,8 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
   reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
   turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
-  endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
+  endMove, endWord, pickWord, stopWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out, and for doing without the target a card may have; what a mode is called; what counts as dead
+  ends: (steps) => 1300,                      // how long the last blow is seen before the last page comes, in ms
 });
 ```
 
@@ -51,6 +52,17 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
 
+## What moves by itself
+
+Every `Thing`, and every card of a `<Hand>`, has this without asking; a game that draws its own hand has it too, as soon as its cards are `Thing`s.
+
+- **A card in the hand** rises under the pointer and its neighbours make room. Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
+- **Let go**: over its place it goes down there; not played it goes home, refused it shakes its head first. The thing itself has `data-carried` as long as it is with the pointer.
+- **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
+- **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
+- **What dies** lies there for a moment (`data-gone` on the thing itself, which the frame lays to rest), and then the gap closes.
+- **A thing you bring in yourself** has `data-own-way`: the frame leaves its way to you. **A board that draws its blows itself** has `data-own-blow` on its root: the frame sends nobody at anybody.
+
 ## Moves become touch by their fields
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
@@ -59,13 +71,13 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - **A `placement` no `Place` or `Row` stands for is a choice in words**: "Summon" or "Set face-down", which colour a land gives. So leave such a place out, or draw it as a `Place` and it is dragged to.
 - A target that stands nowhere on the board (a card of a used pile) is asked for in a Choice of those cards' faces, after the answers before it; what they all come to alike is previewed before that.
 - A move with no source and a place or target lights that place or thing directly.
-- A disabled move's `why_not` is what the person reads when they touch the thing.
-- **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for (`kind: 'pick'`, no source) is pointed out by the first click and given by a second or by the big button; only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
+- A disabled move's `why_not` is what the person reads when they touch the thing, or let its card go over the target or `Place` it names.
+- **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for is pointed out by the first click and given by a second (never two quick ones) or by the big button: a move with no source, or one of kind `pick`, `choose`, `open`, `promote` or `drop` whose `source` is the card that answers ("Which of them do you burn?"). That card's `placement` lights up too, and a drag or a click there gives it as well; one that could go to several places is taken up instead. Name a question's moves so, and nothing else. Only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
 - **One move at a time.** `table.act` answers when the server has: a move the line loses is sent again until then, and nothing else is made meanwhile. A thing clicked in that time, or the end button, has its turn afterwards; a card dragged and let go says that the last move is not over yet. While a move is on its way `table.moves` is empty.
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
 - **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
-- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.
+- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it. Where a move takes one card of several (an opening hand swapped card by card), `gathers: { kind, word }` lets a click mark the cards, and the button then makes all of those moves and its own.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 
 ## Beats: what happens inside one move
@@ -103,6 +115,8 @@ Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'sourc
 The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): the first time for as long as those words take to read (up to two and a half seconds), and just long enough to be known again after that, in later matches too: the browser remembers which cards it has shown (`memory.ts`, by name and text, so a card whose words change is new again). The same where `reads(step)` says no: it only burns, or pays for something.
 
 **How long each thing takes** is worked out in `pace.ts` from what it is to the person, and a game sets nothing for it. What falls on them (a blow, a thing of theirs that dies, a line that points at them) has the most time; what happens to the other side's own things less; a count that changes (a card drawn, mana) a moment; a step that changes nothing anybody can see none. The third of a kind in a row is quicker than the first, and a turn that goes on for long speeds up. What their last deed took from the person is seen before “Your turn”. So send small things as they happen, each a beat of its own, and use `lasts` only where your drawing needs it. `pace.test.ts` works out whole turns of recorded matches.
+
+The card held up moves off whatever it is aimed at (`kit/clear.ts`), from where your CSS puts it. On a phone the strip has two lines for a step's words, or three small ones: about 100 letters.
 
 A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
 

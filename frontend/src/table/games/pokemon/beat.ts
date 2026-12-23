@@ -18,5 +18,5 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard): Beat {
   }
   // Cards the other side lays open are gone once the next thing begins (`Fx.tsx`): time to know them by.
   const open = b.seat === 'foe' && !!b.arts?.length && /^(find|recover|discard)$/.test(b.kind);
-  return { ...raw, kind: b.kind, set, ...(open && { lasts: 1.5 }), ...(b.kind === 'strike' && { lasts: still() ? 0.2 : strikeOf(b.name, b.type).lasts, acts: true, down: true }) };
+  return { ...raw, kind: b.kind, set, ...(open && { lasts: 1.5 }), ...(b.kind === 'counters' && b.by && { lasts: 0.4 }), ...(b.kind === 'strike' && { lasts: still() ? 0.2 : strikeOf(b.name, b.type).lasts, acts: true, down: true }) };
 }

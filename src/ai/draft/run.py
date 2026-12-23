@@ -69,6 +69,8 @@ class Drafting:
         if any(name not in COLOURS for pile in run.pools or run.packs for name in pile):
             raise Refused("Some of these cards are not in the packs any more.")
         self.run, self.eye = run, EYES[run.level]        # how the three others look at a card
+        self.guest: Any = None      # the AI that sits in the person's place, as the server knows it
+        self.asked = 0.0            # when somebody last asked for it, by the server's clock
         self.packs: list[list[str]] = []        # what lay in front of the person at each pick so far
         self.pod: Optional[R.Pod] = None if run.pools else R.Pod(
             run.packs, [Drafter(f"{run.seed} {name}", eye=self.eye) for name in NAMES])

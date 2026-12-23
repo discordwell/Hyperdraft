@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { CountDef, EncSim, Game, GameState, Json, Mechanic } from "@yard/core";
 import { caseId } from "@yard/core";
 import { encounterState, healthyAt, makeBot, playFightLog, stallWhy } from "../src/index.ts";
-import { stokers, watchCount, withWatch } from "../../../harness/plants/content/counts-base.ts";
+import { stokers, watchCount, withWatch } from "./plants/counts-base.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 /** The heap: stokers raise it, and the module empties it at every turn's end. */

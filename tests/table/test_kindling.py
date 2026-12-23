@@ -7,8 +7,9 @@ import random
 import pytest
 
 from src.ai.kindling.bot import HARD, REGULAR, Bot
-from src.ai.kindling.port import PORT, THINKING, KindlingGame, new_game
+from src.ai.kindling.port import PORT, THINKING, KindlingGame, move_id, new_game
 from src.ai.kindling.quick import pick
+from src.ai.kindling.win import winning
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
 from src.table.game import table_game
@@ -189,3 +190,80 @@ def test_the_opponent_does_not_change_its_front_and_change_it_back():
     back = next(m for m in C.moves(after) if m.kind == "step")
     attack = next(m for m in C.moves(st) if m.kind == "attack")
     assert Bot("p1", HARD, random.Random(1)).tidied(st, (there, back, attack)) == (attack,)
+
+
+#: A match of 22 December up to Hard's third turn. It holds two Firecrackers, and Jack of Knives is a feeding and a growing away.
+MISSED = """open:a32 open:b4 lay:a8 play:a34:a32:webmother feed:a27:a32 play:a15:a8 play:a21:a8 play:a4:a32 feed:a28:a32 end feed:b22:b4 lay:b34
+lay:b39 lay:b38 play:b24:b34 feed:b15:b4 grow:b4:jack lay:b18 play:b29:a32 attack:b4:0 promote:a8 promote:b39 play:a24:a32 lay:a9 step:a8:a32
+feed:a14:a32 play:a11:b38 attack:a32:0 promote:b18 feed:b30:b18 grow:b18:jack lay:b9 lay:b33 attack:b18:0 promote:b39 feed:b38:a32
+grow:a32:carrion lay:a3 play:a33:b39:chainhound attack:a32:0 promote:b9""".split()
+
+
+def turn_of(bot: Bot, st: C.State) -> C.State:
+    """The rest of its turn, as it plays it. Whatever it asks of the other side is answered by the first that comes."""
+    after, me = st.copy(), C.to_move(st)[0]
+    while after.winner is None and after.turn == st.turn:
+        C.do(after, bot.move(after) if C.to_move(after)[0] == me else C.moves(after)[0])
+    return after
+
+
+#: The two lists as they were on that day: the deal hangs on them.
+MISSED_LISTS = ("""mossling:4 eightlet:3 munch:3 alleyreaper:2 greenwolf:2 callback:2 wake:3 bargain:2 spring:2 secondhelping:3 harvest:2
+snuff:1 lullaby:1 homesick:1 lure:2 rotstone:4 tangle:3""",
+                """rattle:4 cackle:4 sip:4 alleyreaper:2 firecracker:3 temper:3 pack:3 bargain:2 lure:2 snuff:1 homesick:1 wake:2 callback:3
+showstone:4 redtent:2""")
+
+
+def test_hard_plays_the_win_it_holds():
+    lists = [[card for x in said.split() for card in [x.split(":")[0]] * int(x.split(":")[1])] for said in MISSED_LISTS]
+    st = C.new_state(BOOK, (lists[0], lists[1]), 248889810)
+    for id in MISSED:
+        C.do(st, next(m for m in C.moves(st) if move_id(m) == id))
+    assert all(turn_of(Bot("p2", HARD, random.Random(seed)), st).winner == 1 for seed in range(60))
+
+
+def test_regular_never_misses_a_win_of_a_single_move():
+    st = scene("skyfork", "gryphon", hand=["temper", "sizzle", "deepbreath", "stormglass", "pack"], bench=["bookdrop", "sizzle"],
+               foe_bench=["quillkit", "furnace"], lights=["ember", "ember"])
+    st.sides[1].bench[0].hurt, st.sides[1].candles = 3, 2  # the attack fells the one in front, and its bolt one of the bench
+    assert all(turn_of(Bot("p1", REGULAR, random.Random(seed)), st).winner == 0 for seed in range(40))
+
+
+def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_answer():
+    st = scene("sizzle", "acornguard", hand=["deepbreath"])
+    st.sides[1].candles, st.sides[1].front.hurt = 1, 2
+    st.sides[0].deck = [(f"d{n}", BOOK.cards["firecracker"]) for n in range(6)]
+    assert winning(st, 2000) is None, "the cards that would do it lie in the deck"
+    st.sides[0].hand.append(("h1", BOOK.cards["firecracker"]))
+    assert winning(st, 2000)[-1].kind == "attack"
+
+    st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["bookdrop", "acornguard"])
+    st.sides[0].front.rage, st.sides[1].candles = 1, 2  # the attack takes 3
+    st.sides[1].front.hurt, st.sides[1].bench[0].hurt = 2, 1
+    assert winning(st, 2000) is None, "they send the healthy one"
+    st.sides[1].bench[1].hurt = 3
+    assert winning(st, 2000) == (C.Move("play", "h0", ("x1",)),), "whoever they send falls to the attack"
+
+
+def test_both_fronts_fall_in_their_turn_and_the_search_for_a_win_ends_there():
+    # Hard stopped here (2026-12-23): it looked for its own win in what was their move, seven times in 4800 matches.
+    st = scene("furnace", "sizzle", bench=["sizzle"], foe_bench=["furnace"])  # theirs has an attack more than ours
+    st.sides[1].bench[0].lights = ("ember",) * 4
+    st.active, st.phase = 1, "promote"
+    st.sides[0].front = st.sides[1].front = None
+    assert C.to_move(st) == (0, "promote")
+    assert winning(st, 2000) is None
+    assert Bot("p0", HARD, random.Random(1)).move(st) in C.moves(st)
+
+
+def test_who_is_asked_in_the_middle_of_their_turn_is_told_that_the_attack_is_still_to_come():
+    st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["windup"])
+    st.sides[1].front.hurt = 2
+    rules, told = table_game("kindling"), []
+    for move in (C.Move("play", "h0", ("x1",)), C.Move("attack", "x0")):  # each fells the one in front
+        after = st.copy()
+        C.do(after, move)
+        board = rules.board(KindlingGame(after), "p2")
+        assert (board["whose"], board["deciding"], board["turn_of"]) == ("you", "promote", "foe")
+        told.append((board["attack_may_come"], rules.tell(board)))
+    assert [may for may, _ in told] == [True, False] and told[0][1].splitlines()[1] != told[1][1].splitlines()[1]

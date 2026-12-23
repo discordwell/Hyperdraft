@@ -6,16 +6,20 @@
 import { describe, expect, it } from "vitest";
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
+import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { renderPatch } from "../../../../packages/client/tools/audio/render-sfx.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, busOf } from "../../audio/cues.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { audioOf, bedsOf, eventSound } from "../audio.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 const table = client.audio as GameAudio<Shape>;
 
@@ -102,5 +106,65 @@ describe("block world's credits", () => {
       expect(line, b.id).toBeDefined();
       expect(line!.page, b.id).toBe(b.evidence);
     }
+  });
+});
+
+// ADDENDUM-15 item 2 (2026-12-20): the Mac's browser check of the hosted b5251c643 found the title fetching all six
+// beds (about 8.6 MB) on its first press, and dropping most once a run started; the build before fetched the one that
+// played. The shell made every file bed's element on the press that unlocks sound (1cea6218f, for iOS), and a browser
+// fetches a bed's file as its element is made (`new Audio(url)`, preload "auto"). Each bed's file is asked for here as
+// the shell's recording world makes its element.
+describe("the beds block world asks the browser for", () => {
+  const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.id}.webm`, `../audio/built/${b.id}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
+  const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
+
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+
+  function title() {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: heard, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    const world = new RecordingWorld();
+    let press: (() => void) | null = null;
+    installAudio(store, world, (fn) => ((press = fn), () => undefined));
+    const asked = () => world.elements.map((e) => e.src.slice(e.src.lastIndexOf("/") + 1, e.src.lastIndexOf(".")));
+    return { store, world, press: () => press!(), asked };
+  }
+
+  it("asks for no bed before the first press, the title's alone on it, and the run's when a run starts", async () => {
+    const p = title();
+    expect(p.store.getSnapshot().shell.screen).toBe("title");
+    expect(p.asked()).toEqual([]);
+    p.press();
+    await flush();
+    expect(p.asked()).toEqual(["home"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/home.webm"]);
+    // The run starts: its first page plays its act's bed, which is asked for then, and no other.
+    p.store.newRun("regular", { seed: 1 });
+    p.store.settleNow();
+    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
+      p.store.send({ kind: "continue" });
+      p.store.settleNow();
+    }
+    await flush();
+    expect(p.asked()).toEqual(["home", "meadow"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/meadow.webm"]);
+  });
+
+  it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
+    const p = title();
+    p.press();
+    p.store.newRun("regular", { seed: 1 });
+    p.store.settleNow();
+    for (let i = 0; i < 6 && !p.asked().includes("meadow"); i++) {
+      p.store.send({ kind: "continue" });
+      p.store.settleNow();
+    }
+    p.store.toTitle();
+    p.store.settleNow();
+    await flush();
+    expect(p.asked()).toEqual(["home", "meadow"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/home.webm"]);
   });
 });

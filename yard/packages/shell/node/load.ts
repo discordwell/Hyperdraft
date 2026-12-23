@@ -4,6 +4,7 @@
 // Its views are never drawn here; only `engine` is read.
 
 import { join } from "node:path";
+import type { Plugin } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
@@ -22,16 +23,41 @@ export function shellGameIds(): string[] {
 
 /** The game's client module (its default export), loaded through vite as the build would; throws for a game the shell does not draw. */
 export async function loadShellClient(m: Manifest): Promise<ShellClient> {
+  return (await importShellClient(m)).client;
+}
+
+/**
+ * As `loadShellClient`, with the part the client makes its drawings with already here (game.ts `ArtTable.part`): vite's
+ * runner imports nothing more once it has given its module, so a part fetched later never comes and every drawing is empty.
+ */
+export async function loadDrawingClient(m: Manifest): Promise<ShellClient> {
+  return (await importShellClient(m, true)).client;
+}
+
+/** The id a client is loaded under with its drawings' part (`loadDrawingClient`). */
+const DRAWS = "virtual:yard-client-draws";
+
+/**
+ * The game's client module as `loadShellClient` loads it, and the files it was loaded from: the module itself and every
+ * module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them).
+ */
+async function importShellClient(m: Manifest, draws = false): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
   const module = join(m.root, c.module);
-  const r = await runnerImport<{ readonly default: ShellClient }>(module, {
+  const entry = {
+    name: "yard-client-draws",
+    enforce: "pre" as const,
+    resolveId: (id: string) => (id === DRAWS ? `\0${DRAWS}` : null),
+    load: (id: string) => (id === `\0${DRAWS}` ? `import client from ${JSON.stringify(module)};\nawait client.art.part?.want();\nexport default client;\n` : null),
+  };
+  const r = await runnerImport<{ readonly default: ShellClient }>(draws ? DRAWS : module, {
     root: SHELL,
     configFile: false,
     logLevel: "error",
     // As the build (vite.config.ts): the client plays the pack its manifest names.
-    plugins: [yardPack(module, m)],
+    plugins: [...(draws ? [entry] : []), yardPack(module, m)],
     // As the build (vite.config.ts): one copy of React whoever imports it, and the manifest's words.
     resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {
@@ -43,9 +69,27 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
   });
   const client = r.module.default;
   if (client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${client.id}`);
-  return client;
+  return { client, files: [module, ...r.dependencies.filter((f): f is string => typeof f === "string" && f !== "")] };
 }
 
+/**
+ * The forms a shell game's client is drawn in, by name as it lists them (game.ts `GameClient.forms`, the desk alone
+ * when it names none): what decides whether the graphics loop and the integration play it on a phone too
+ * (loops/client.ts `phoneRun`) and the smallest window the site's shelf says it fits (harness/cmd/shelf-build.ts).
+ * Names, not the shell's `Form`: the layout module reads the DOM's types, and a game's node-only tests load this file.
+ */
+export async function formsOf(m: Manifest): Promise<readonly string[]> {
+  return (await formsRead(m)).forms;
+}
+
+/**
+ * The forms as `formsOf` reads them, and the files the client was loaded from (`importShellClient`): what a reader
+ * keeping the forms between runs holds them to (loops/client.ts `phoneOf`), since loading the client costs seconds.
+ */
+export async function formsRead(m: Manifest): Promise<{ readonly forms: readonly string[]; readonly files: readonly string[] }> {
+  const { client, files } = await importShellClient(m);
+  return { forms: (client as ShellClient & { readonly forms?: readonly string[] }).forms ?? ["desk"], files };
+}
 
 /** The id a client and a module of the caller's are loaded under together (`loadClientWith`). */
 const WITH = "virtual:yard-client-with";
@@ -55,9 +99,10 @@ const WITH = "virtual:yard-client-with";
  * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
  * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
  * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
- * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not).
+ * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not). `plugins`: vite's, for a
+ * reader that marks the modules as they load.
  */
-export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
+export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = []): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
@@ -73,7 +118,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     root: SHELL,
     configFile: false,
     logLevel: "error",
-    plugins: [entry, yardPack(module, m)],
+    plugins: [entry, yardPack(module, m), ...plugins],
     resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {
       "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),

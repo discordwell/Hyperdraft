@@ -4,7 +4,7 @@ Magic, one game, 20 life, decks of forty cards drafted out of one cube: every ca
 
 Creatures decide it. Most turns ask three things: who can attack without being missed at home, what is worth holding mana for, and what to give for the card they just played.
 
-Lands are tapped for you. You are asked for an answer when something of theirs is on its way, when they attack, after blocks and at the end of their turn, and only if you hold something for that moment. "Hold" makes the table ask at the next chance.
+Lands are tapped for you. You are asked for an answer when they attack, at the end of their turn, once they have blocked your attack or not, and where an answer would do less once the thing has happened: it can be countered, it is aimed at something of yours, a creature is about to outgrow your burn, the blows are about to fall. Only if you hold something for that moment. Everything else happens at once. "Hold" makes the table ask every time you could answer.
 
 You go through a turn as: first main phase, attack, second main phase. Cast after the attack whatever does not change the attack, so that they block without knowing it.
 

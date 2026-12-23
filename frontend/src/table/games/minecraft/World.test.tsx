@@ -1,11 +1,12 @@
 /** The world's board in the page, on the day a match is opened in the person's own turn. */
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
-import type { Move, Page } from '../../types';
+import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
 
@@ -39,12 +40,41 @@ const page: Page = {
   ],
 };
 
-it('everything that can be touched is there when a match opens in your own turn: no list of moves lies over the world', async () => {
+async function open(page: Page) {
   vi.mocked(loadGame).mockResolvedValue(minecraft as never);
   markIntro('minecraft');
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(page)));
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
   await screen.findByLabelText('Craft: Torch');
   await waitFor(() => expect(document.querySelector('[data-thing="torch"]')?.getAttribute('data-can')).toBe('use'));
+}
+
+it('everything that can be touched is there when a match opens in your own turn: no list of moves lies over the world', async () => {
+  await open(page);
   expect(screen.queryByText('Choose one')).toBeNull();
+});
+
+it('a monster that a torch keeps out lights that torch, and no other', async () => {
+  const zombie = { name: 'Zombie', kind: 'monster' as const, cost: { wood: 1 }, attack: 2, health: 3, comes: 'dark' as const, keywords: [], says: '', text: '' };
+  const board: McBoard = { ...world, lanes: world.lanes.map((l) => ({ ...l, torch: l.name !== 'hills', lit: true })), you: { ...world.you, hand: ['z'], hand_size: 1 }, cards: { ...world.cards, z: zombie } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }], moves: [...page.moves, move('no:z', { kind: 'play', source: 'z', targets: ['torch2'], why_not: 'Too bright' })] });
+  const lit = () => [...document.querySelectorAll<HTMLElement>('[data-refuses]')].map((e) => e.dataset.place);
+  expect(lit()).toEqual([]);
+  const card = document.querySelector('[data-thing="z"]')!;
+  document.elementFromPoint = () => card;
+  for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
+  await screen.findByText('Too bright');
+  expect(lit()).toEqual(['torch2']);
+});
+
+it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
+  const after = (more: Partial<McBoard>): McBoard => ({ ...world, ...more });
+  const said = (board: McBoard, ...beats: Record<string, unknown>[]) => insideOf({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board, beats } as unknown as Step, before, minecraft as never, page).map((l) => l.says).join('\n');
+  const hand = after({ you: { ...world.you, hand: ['g'], hand_size: 1 }, cards: { ...world.cards, g: golem } });
+  expect(said(hand, { is: 'hurt', id: 'g', n: 2, left: 5 }, { is: 'home', id: 'g', side: 'you' })).not.toMatch(/gone/i);
+  const { t1: _, ...rest } = before.cards;
+  const bedless = after({ lanes: before.lanes, you: { ...world.you, bed: null, base: world.you.base.map((q) => ({ ...q, piece: null })) }, cards: rest });
+  expect(said(bedless, { is: 'die', id: 't1', name: 'Bed', side: 'you' })).toMatch(/gone: Bed/);
 });

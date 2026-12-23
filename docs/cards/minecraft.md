@@ -44,7 +44,7 @@ Where do I go: for what I lack, for what they are about to do, or where it is sa
 
 ## The five decks
 
-- **Builder**: a village. Workers, walls and buildings that pay every morning; then golems and a Beacon that make every villager a soldier.
+- **Builder**: a village. Workers, walls and buildings that pay every turn; then golems and a Beacon that make every villager a soldier.
 - **Miner**: you do the fighting. Dig deep and fast, come up with a diamond sword and armor, and let the Warden or the Ender Dragon clear the way.
 - **Raider**: monsters for every purpose: creepers through walls, spiders over them, phantoms past the guards, and anything at all into a base left dark.
 - **Compleated Dominion**: hard, cheap bodies, some with oil, that force bad trades until a praetor arrives. Eight oil ends it with the Bed still standing.

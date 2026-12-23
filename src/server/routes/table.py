@@ -135,13 +135,18 @@ async def _open(match_id: str) -> Optional[Seated]:
     if kept is None:
         return None
     match, guest = kept
-    seated = Seated(match, Guest.of(guest) if guest else None)
+    seated = Seated(match, Guest.of(guest, played=_guest_played(match)) if guest else None)
     await seated.save()  # as today's rules have it, before anybody is told
     _seated[match_id] = seated
     seated.drive()
     _forget_idle()
     store.sweep_now_and_then()
     return seated
+
+
+def _guest_played(match: Match) -> bool:
+    """A draft's match is dealt when its guest asks for it."""
+    return bool(match.setup.options.get("run")) or any(s.by == match.side(match.guest) for s in match.now.seen[match.you])
 
 
 def _forget_idle() -> None:

@@ -9,7 +9,8 @@ const SIGNS = {
   alarm: <><path d="M5.5 17V11.5A6.5 6.5 0 0 1 18.5 11.5V17M3 17H21V21H3Z" /><path d="M12 5V2.2M4.6 7.2L2.8 5.6M19.4 7.2L21.2 5.6" /></>,
   heat: <path d="M12.2 2C13.4 7.6 19 10 19 15.6A7 6.6 0 0 1 5 15.6C5 11.8 7.6 10.4 8.4 6.8 10.4 8.2 11.4 9.8 11.5 11.7 13 9.6 13.2 5.6 12.2 2Z" />,
   card: <path d="M6 3H18V21H6Z" />,
-  burn: <path d="M6 9V21H18V13M6 9C8 9 7.6 5.4 9.6 2.6 10 5.6 13 5.2 12.6 8.8 14 8.4 14.2 7 14.2 5.8 17 8 18 10.4 18 13" />,
+  // a card half burnt away: solid and ragged, so that nobody takes it for the open flame of heat, however small
+  burn: <><path fill="currentColor" d="M5 22V13L8 9.6 10.4 13 13.2 8 15.8 11.6 19 9V22Z" /><path d="M8.4 4.6V4.7M13.6 2.4V2.5M17.6 5V5.1" /></>,
   lock: <path d="M4.5 11H19.5V21.5H4.5ZM7.6 11V7.4A4.4 4.4 0 0 1 16.4 7.4V11M12 14.5V18" />,
   open: <path d="M4.5 11H19.5V21.5H4.5ZM7.6 11V6.4A4.4 4.4 0 0 1 16 4.6M12 14.5V18" />,
   back: <path d="M10 4L3.5 10.5 10 17M3.5 10.5H15A5.2 5.2 0 0 1 15 21H10" />,
@@ -40,12 +41,12 @@ export function Coin({ children, className = '' }: { children?: ReactNode; class
   return <span className={`scp-coin ${className}`}><Sign is="coin" />{children}</span>;
 }
 
-/** Small cards side by side, some of them burning: what a lie would leave of a hand. */
-export function Life({ cards, burning, className = '' }: { cards: number; burning: number; className?: string }) {
+/** Small cards side by side, some of them burning, and some that only the worst lie would burn: what a lie would leave of a hand. */
+export function Life({ cards, burning, might = burning, className = '' }: { cards: number; burning: number; might?: number; className?: string }) {
   const shown = Math.max(cards, 1);
   return (
     <span className={`scp-life ${className}`} aria-hidden>
-      {Array.from({ length: shown }, (_, i) => <i key={i} data-gone={cards === 0 ? '' : undefined} data-burns={i >= cards - burning && cards > 0 ? '' : undefined} />)}
+      {Array.from({ length: shown }, (_, i) => <i key={i} data-gone={cards === 0 ? '' : undefined} data-burns={i >= cards - burning && cards > 0 ? '' : undefined} data-might={i >= cards - might && i < cards - burning ? '' : undefined} />)}
     </span>
   );
 }

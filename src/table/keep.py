@@ -125,6 +125,7 @@ class _Writer:
         self.codes: dict[int, int] = {}
         self.seen: dict[int, int] = {}
         self.alive: list[Any] = []
+        self.named: set[str] = set()
 
     def number(self, thing: Any) -> None:
         self.seen[id(thing)] = len(self.seen)
@@ -133,6 +134,8 @@ class _Writer:
     def write(self, v: Any) -> Any:
         kind = type(v)
         if kind in PLAIN:
+            if kind is str and v in self.printed.cards:
+                self.named.add(v)
             return v
         if kind is tuple:
             return ["t", *map(self.write, v)]
@@ -272,13 +275,14 @@ def _inside(code: types.CodeType, name: str) -> Iterator[types.CodeType]:
                 yield from _inside(const, name)
 
 
-def write(game: Any, printed: Printed, leave: Mapping[str, Any] = types.MappingProxyType({})) -> str:
-    """``game`` as text. ``leave`` names fields (``Mon.memo``) that hold what is worked out from the rest or over already, and
-    what is written there instead. Two equal positions give the same text. Raises ``Unkept``."""
+def write(game: Any, printed: Printed, leave: Mapping[str, Any] = types.MappingProxyType({})) -> tuple[str, list[str]]:
+    """``game`` as text, and the cards it holds by a plain word instead of their definition: nothing in the text says that they
+    are cards. ``leave`` names fields (``Mon.memo``) that hold what is worked out from the rest or over already, and what is
+    written there instead. Two equal positions give the same text. Raises ``Unkept``."""
     writer = _Writer(printed, leave)
     try:
         with uncollected():
-            return json.dumps([writer.kinds, writer.write(game)], separators=(",", ":"))
+            return json.dumps([writer.kinds, writer.write(game)], separators=(",", ":")), sorted(writer.named)
     except RecursionError:
         raise Unkept("too deep") from None
 

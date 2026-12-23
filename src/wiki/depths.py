@@ -91,6 +91,8 @@ MANUAL = (
         ("What if the distance takes all of its power?", "Then it cannot fire at that boat."),
         ("Does damage go away?", "Only when a card repairs it."),
         ("Can it fire in the turn it is launched?", "Only with Quick."),
+        ("Which of my boats can fire now?", "Those with a gold edge round their red number. One under a sandglass was launched this turn, and waits. A hollow one "
+         "has fired."),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
         "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "
@@ -104,6 +106,8 @@ MANUAL = (
         ("Can a dark boat guard?", "Yes, and it is seen then."),
         ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
         ("Can anybody guard against the shot of a guard?", "No."),
+        ("Does a guard do what its card does “when you fire it”?", "No. It fires back, and that is all."),
+        ("Why was I not asked about a shot?", "No boat of yours could have changed what came of it."),
     ), "test_guarding_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",

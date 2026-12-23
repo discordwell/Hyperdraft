@@ -12,6 +12,10 @@
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
 .dp-depth[data-can] { pointer-events: auto; }
 .dp .dp-depth::after { display: none; }
+/* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
+   what lies in the other half is fired at, or says why it cannot be. */
+.dp-open { position: absolute; inset: 0 auto 0 0; }
+.dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
 .t-play[data-holding] .dp-depth[data-can] .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }
@@ -29,7 +33,10 @@
 .dp-plate b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--s) * .74)/1 var(--dp-face); }
 .dp-plate[data-is=power] b { color: #f6ead2; padding-right: .24em; }
 .dp-plate[data-is=power][data-foe] b { padding: 0 0 0 .24em; }
-.dp-plate[data-is=power][data-spent] b { color: #cbb3a2; opacity: .75; }
+.dp-plate[data-tube=spent] b { color: #cbb3a2; opacity: .75; }
+.dp-plate[data-tube=fires] { filter: drop-shadow(0 0 3px #ffe7a6) drop-shadow(0 0 7px rgb(255 214 120 / .9)); }
+.dp-sand { position: absolute; right: -10%; top: -34%; height: 72%; width: auto; }
+.dp-plate[data-foe] .dp-sand { right: auto; left: -10%; }
 .dp-plate[data-is=hull] b { color: var(--dp-ink); padding-bottom: .12em; }
 .dp-plate[data-is=torpedo] b { color: #1d1507; font-size: calc(var(--s) * .72); padding-left: .1em; }
 .dp-plate[data-is=torpedo] { height: calc(var(--s) * .87); }
@@ -134,6 +141,9 @@
 
 .dp-face { --s: calc(100cqw * .235); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 10px 22px rgb(1 5 9 / .7); background: #0f2a35; color: var(--dp-salt); }
 .dp-face .t-painting { position: absolute; inset: 0; border-radius: 1px; filter: brightness(1.55) contrast(.94); }
+.dp-face-behind { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 1px; background: linear-gradient(#2d7a80, #0c2f40); }
+.dp-face-behind img { width: 88%; }
+.dp-face-behind svg { height: 46%; }
 .dp-face-price, .dp-face-worth, .dp-face .dp-reach { --s: 23.5cqw; position: absolute; }
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
 .dp-face-worth { right: -5cqw; top: 22cqw; display: flex; flex-direction: column; align-items: flex-end; gap: 1.5cqw; }
@@ -158,6 +168,9 @@
 .dp-controls .t-undo small { display: none; }
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
+/* Over Undo, where neither the hand nor the hint lies; while a move is shown, the hand lies lower. */
+.t-play[data-watching] .dp-controls .t-reminder { display: none; }
+.dp-controls .t-reminder { right: calc(100% + 4px); bottom: 88px; max-width: 126px; padding: 0; background: none; font: 400 20px/1.05 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; }
 
 .dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
 
@@ -246,6 +259,7 @@
   .dp-controls .t-end { width: 78px; height: 78px; }
   .dp-controls .t-undo { width: 50px; height: 50px; font-size: 13px; }
   .dp-controls .t-undo span { font-size: 16px; }
+  .dp-controls .t-reminder { right: calc(100% - 2px); bottom: 56px; max-width: 86px; font-size: 14px; }
   .t-table[data-game=depths] .t-choice { bottom: 200px; }
   .t-table[data-game=depths] .t-choice-one { width: 92px; height: 92px; }
   .dp-way { --s: 30px; gap: 6px; font-size: 16.5px; }

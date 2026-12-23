@@ -6,7 +6,8 @@ roll) ends a line there: nobody plans with a card they have not drawn. ``carried
 player on both sides for a few turns and asks the judge who stands better: far less left to luck than the end of a whole
 match, and quicker. ``Bot`` spreads its tries over the plans, most on those that are close.
 
-Hard tries its plans out; Regular looks at few and takes the one that looks best as the turn ends.
+Hard looks for a sure win first (``win``), leaves out the plans after which the other side has one in sight, and tries the
+rest out; Regular looks at few and takes the one that looks best as the turn ends.
 """
 from __future__ import annotations
 
@@ -15,12 +16,17 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.hearthstone.judge import Judge, judge
+from src.ai.hearthstone.win import Eyes, Search, Sight
 from src.engine.hearthstone_core import CARDS, STEALTH, Game, Illegal, Minion, Move
 
 END = Move("end")
 OPEN = 0.12  # what mana still unspent after a surprise is worth, each, up to three
 ENOUGH = 0.01  # a move has to better the position by this much
 ALIKE = 2  # of the lines tried out, how many may use the same cards
+MORE = 3  # so many times the plans tried out are looked through for those that do not lose at once
+FEW = 3  # with fewer plans than this that do not lose at once, more are looked for
+FAR = 10  # a win is not looked for where ``Search.far`` leaves the hero more life than this
+A_TRY = 75  # so many positions looked at for a win take as long as playing one world on
 
 
 def _twin(m: Minion) -> tuple:
@@ -199,12 +205,13 @@ def _apart(found: list[_Line], most: int) -> list[_Line]:
 
 
 def _free_blows(g: Game, me: int) -> tuple[tuple[Move, ...], bool]:
-    """The minions that could still hit the enemy hero and lose nothing by it do so: two lines that differ only in that
-    look alike to the tries, and nobody forgives a bot that forgets. And whether that turned something up or won."""
+    """The minions, and the weapon, that could still hit the enemy hero do so: two lines that differ only in that look
+    alike to the tries, and nobody forgives a bot that forgets. A weapon saved for a later minion won no more matches
+    than one that always strikes (341, Warrior and Rogue). And whether that turned something up or won."""
     foe, out = g.sides[1 - me], []
     if any(s.down for s in foe.hearth):
         return (), False
-    for id in [m.id for m in g.sides[me].board if not m.kw & STEALTH]:
+    for id in [m.id for m in g.sides[me].board if not m.kw & STEALTH] + [g.sides[me].hero_id]:
         blow = Move("attack", id, foe.hero_id)
         if blow in g.legal():
             g = g.clone()
@@ -232,6 +239,19 @@ def turns(world: Game, me: int, weigh: Judge, most: int, width: int, nodes: int,
     return out
 
 
+def standing(eyes: Eyes, lines: list[tuple[Move, ...]], most: int, nodes: int) -> list[tuple[Move, ...]]:
+    """The first ``most`` of the ``lines`` after which the other side has no win in sight, and others like that where they are few."""
+    held, until = [], eyes.looked + 2 * nodes
+    for line in lines:
+        if eyes.holds(line, nodes // 4):
+            held.append(line)
+        if len(held) == most or eyes.looked > until:
+            break
+    if len(held) < min(FEW, len(lines)):
+        held += [line for line in eyes.ways_out(eyes.world, nodes, FEW) if line not in held]
+    return held
+
+
 def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
     """Ways to answer the mulligan: the usual one, that with one card more or less put back, and the whole hand kept."""
     usual = frozenset(toss(game, me))
@@ -240,9 +260,8 @@ def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
     return [tuple(Move("toss", id) for id in sorted(back ^ now)) + (Move("done"),) for back in dict.fromkeys(wanted)]
 
 
-def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
-    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
-    no such move, the quick player goes on from there."""
+def reached(game: Game, me: int, line: tuple[Move, ...], seed: int) -> Game:
+    """Where ``line`` leads in the deal ``seed`` makes of what is hidden, up to where the deal has no such move."""
     from src.ai.hearthstone.port import redeal
     g = game.clone()
     redeal(g, me, random.Random(seed))
@@ -253,9 +272,33 @@ def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int,
             g.do(mv)
         except Illegal:
             break
-        if mv.kind == "end":
-            ahead -= 1
+    return g
+
+
+def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
+    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
+    no such move, the quick player goes on from there."""
+    g = reached(game, me, line, seed)
+    if g.turn != game.turn:
+        ahead -= 1
     return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead)
+
+
+def slain(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, nodes: int, seed: int) -> Optional[bool]:
+    """Whether the other side has a win right after ``line`` in the deal ``seed`` makes of what is hidden. None: it wins
+    without looking for it, so ``tried`` has counted that deal as lost."""
+    g = reached(game, me, line, seed)
+    if not g.over and g.active == me:
+        g = quick_turn(g, weigh)
+        if not g.over:
+            g.end_turn()
+    if g.over or g.active == me:
+        return None
+    quick = quick_turn(g.clone(), weigh)
+    if quick.over and quick.winner != me:
+        return None
+    search = Search(g.active, ((), ()), nodes)
+    return search.far(g) <= FAR and search.line(Sight(g, ((),))) is not None
 
 
 def quick_turn(g: Game, weigh: Judge) -> Game:
@@ -305,10 +348,11 @@ class Level:
     tries: int = 0  # worlds played on, over all plans; 0: the plan that looks best is taken
     ahead: int = 4  # turns of either side each of them is played on
     seconds: float = 2.0  # when a person waits
+    sure: int = 0  # positions looked at for a win this turn, and as many again for a way not to lose in the next; 0: it looks for neither
 
 
 LEVELS = {
-    "hard": Level(width=14, nodes=1000, lines=8, tries=90),
+    "hard": Level(width=14, nodes=1000, lines=8, tries=90, sure=6000),
     "regular": Level(width=2, nodes=300, seconds=1.0),
 }
 
@@ -324,6 +368,8 @@ class Bot:
         self.clock: Optional[Callable[[], float]] = None
         self.queue: list[Move] = []
         self.turn = -1
+        self.sound = False  # whether the queue wins, or leaves the other side no win in sight
+        self.news = False  # whether the last move turned something up
 
     def pick(self, game: Game) -> tuple[Move, ...]:
         """How to play on from here, up to the first thing that is turned up."""
@@ -332,15 +378,25 @@ class Bot:
         if self.clock is not None:
             clock, until = self.clock, self.clock() + e.seconds
             late = lambda: clock() >= until
+        eyes = Eyes(game, late) if e.sure and game.phase == "main" else None
+        self.sound = True
+        if eyes is not None and (won := eyes.winning(e.sure)) is not None:
+            return won
         world = game.clone()
         redeal(world, me, self.rng)
-        lines = keeps(game, me) if game.phase == "mulligan" else turns(world, me, self.weigh, e.lines, e.width, e.nodes, late)
-        if len(lines) < 2 or not e.tries:
+        most = e.lines if eyes is None else MORE * e.lines
+        lines = keeps(game, me) if game.phase == "mulligan" else turns(world, me, self.weigh, most, e.width, e.nodes, late)
+        tries = e.tries
+        if eyes is not None:
+            held = standing(eyes, lines, e.lines, e.sure)
+            self.sound, lines = bool(held), held or lines[:e.lines]
+            tries = max(tries // 3, tries - eyes.looked // A_TRY)
+        if len(lines) < 2 or not tries:
             return lines[0] if lines else ()
         total, count, alive = [0.0] * len(lines), [0] * len(lines), list(range(len(lines)))
         rounds = (len(lines) - 1).bit_length()
         for r in range(rounds):
-            for _ in range(max(1, e.tries // rounds // len(alive))):
+            for _ in range(max(1, tries // rounds // len(alive))):
                 if late():
                     break
                 deal = self.rng.getrandbits(40)
@@ -356,13 +412,25 @@ class Bot:
         """The next move, for the core."""
         legal = game.legal()
         if len(legal) == 1:
+            if self.queue and self.queue[0] == legal[0]:
+                self.queue.pop(0)
             return legal[0]
         if self.turn != game.turn:
-            self.queue, self.turn = [], game.turn
+            self.queue, self.turn, self.news = [], game.turn, False
+        if self.news and self.queue:
+            rest, sound = self.queue, self.sound
+            self.queue = list(self.pick(game))
+            if sound and not self.sound:
+                self.queue = rest
         if not self.queue or self.queue[0] not in legal:
             self.queue = list(self.pick(game))
         move = self.queue.pop(0) if self.queue else END if game.ask is None else legal[0]
-        return move if move in legal else END if END in legal else legal[0]
+        move = move if move in legal else END if END in legal else legal[0]
+        if self.level.sure and self.queue:
+            after = game.clone()
+            after.do(move)
+            self.news = after.blind
+        return move
 
     def decide(self, game: Any, decision: Any, port: Any) -> Any:
         return port.action(game, self.move(game.core))

@@ -56,6 +56,17 @@ export function forget(id: string): void {
   write(LEFT, Object.fromEntries(Object.entries(leftMatches()).filter(([, m]) => m.id !== id)));
 }
 
+/** What opens the seat of the person's own AI, kept in the browser that opened the match or the draft: the server tells it
+ * to nobody once the AI sits there, and the message with it may be lost. */
+const CODES = 'hyperdraft:table:codes';
+const CODES_MOST = 40;
+export const codeOf = (id: string): string | undefined => read<[string, string][]>(CODES, []).find(([of]) => of === id)?.[1];
+export function keepCode<T extends { id: string; guest: { code: string | null } | null }>(opened: T): T {
+  const code = opened.guest?.code;
+  if (code) write(CODES, [[opened.id, code], ...read<[string, string][]>(CODES, []).filter(([of]) => of !== opened.id)].slice(0, CODES_MOST));
+  return opened;
+}
+
 export interface Picked {
   you: string;
   foe: string;

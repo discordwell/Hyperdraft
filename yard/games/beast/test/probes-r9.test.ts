@@ -85,9 +85,9 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(after.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     expect(read(after.state, pack).enc.piles.hand.length).toBe(1);
     expect(screen(after.state)).toContain("  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.");
-    // Its better face is big: Ruth's page makes it the Volume's.
+    // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
-    expect(words("hello", 1)).toBe("Frighten every loose thing 2. Loud 4.");
+    expect(words("hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing. Loud 2.");
   });
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
@@ -138,10 +138,11 @@ describe("T5 r9: the defects this round's lookers found", () => {
   });
 
   // Looker-rules 7 (LN253, LN141): a quiet Block card costs only its place; in the bare starter Take Cover at 9 led Jump
-  // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each reads level.
+  // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each read level. The
+  // cards round (2026-12-22) gave both a job of their own: Block that stays, and a count of the turn's cards.
   it("R7: Take Cover and Lean on It are priced at what a plain scare's place buys", () => {
-    expect(words("take_cover")).toBe("Gain 8 Block. Quiet.");
-    expect(words("lean_on_it")).toBe("Gain 4 Block. Put up 4 bars. Quiet.");
+    expect(words("take_cover")).toBe("Gain 7 Block, and Block you have left stays for your next turn. Quiet.");
+    expect(words("lean_on_it")).toBe("Gain 1 Block and put up 1 bar for each card played this turn, this one too. Quiet.");
   });
 
   // Looker-screen S1: with a hold and a burst on the control, Incoming read the burst ("15, 10 after Block") and did not
@@ -170,9 +171,8 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // Starstruck ended with no attack: it lasts the thing's next turn, whatever it does then.
   // A3 r1 (B6): it lasts until the thing is caged.
   it("S4: Starstruck says how long it lasts, never its next attack", () => {
-    expect(words("selfie")).toContain("its hits are a quarter softer until it is caged");
     expect(words("selfie")).not.toContain("attack");
-    expect(pack.statuses!.find((d) => d.id === STARSTRUCK)!.note).not.toContain("attack");
+    expect(pack.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/its hits are a quarter softer until it is caged(?!.*attack)/);
   });
 
   // Looker-screen S5: four effects changed a number and did not name themselves (round 7's S3 class).

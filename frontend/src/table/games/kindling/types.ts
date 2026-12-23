@@ -89,6 +89,10 @@ export interface KinBoard extends Board {
   whose: Who | 'over';
   deciding: 'open' | 'promote' | 'take' | 'main' | null;
   no_attack_yet: boolean;
+  /** Whose turn it is. Who decides now is `whose`, and that may be the other side. */
+  turn_of?: Who;
+  /** Whether the side whose turn it is may still attack in it. */
+  attack_may_come?: boolean;
   you: Side;
   foe: Side;
   place?: string;

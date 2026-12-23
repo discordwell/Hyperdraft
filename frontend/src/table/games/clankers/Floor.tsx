@@ -25,7 +25,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
   if (!robot) return null;
   const { s, phone } = hall, { w, h } = sizeOf(robot, spot), way = who === 'you' ? -1 : 1;
   const hangs = robot.built_this_turn && !robot.ready && !robot.may_attack && !robot.sent;
-  const tired = !robot.ready && !hangs && !robot.sent;
+  const tired = (!robot.ready || !!robot.held_by) && !hangs && !robot.sent;
   const lift = hangs ? h * 0.1 : 0;
   const parts = partsOf(board.cards[id] ? board : (play.preview!.board as Clankers), robot);
   const body = aboutTo(seen.body, id), power = aboutTo(seen.power, id), gone = body === 0;
@@ -61,7 +61,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={hangs || tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
           <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={(acts || struckNow) && !still() ? HITS * 1000 : 0} />
-          {robot.stays_exhausted_next_turn && <Lock />}
+          {(robot.stays_exhausted_next_turn || robot.held_by) && <Lock why={robot.held_by ? `held by ${robot.held_by}` : 'stays exhausted next turn'} />}
           {dear && <Sign kind="dial" n={price} className="clk-dear" />}
         </span>
       </span>
@@ -69,9 +69,9 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
   );
 }
 
-/** It stays exhausted next turn too. */
-const Lock = () => (
-  <svg className="clk-lock" viewBox="-10 -14 20 24" aria-label="stays exhausted next turn">
+/** It stays exhausted next turn too, or a part of theirs holds it. */
+const Lock = ({ why }: { why: string }) => (
+  <svg className="clk-lock" viewBox="-10 -14 20 24" aria-label={why}>
     <path d="M-5-3V-7A5 5 0 0 1 5-7V-3" fill="none" stroke="#1c1a22" strokeWidth="5" /><path d="M-5-3V-7A5 5 0 0 1 5-7V-3" fill="none" stroke="#fffaf0" strokeWidth="2.4" />
     <rect x="-8" y="-4" width="16" height="13" rx="2" fill="#fffaf0" stroke="#1c1a22" strokeWidth="1.6" /><path d="M0 0V5" stroke="#1c1a22" strokeWidth="2.6" />
   </svg>

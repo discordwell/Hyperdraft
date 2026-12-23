@@ -575,6 +575,7 @@ def test_x_is_listed_for_every_cast_whose_cost_holds_x():
     yard = [a for a in legal if a.source == in_yard.id]
     assert hand_x[0] == 0 and hand_x == list(range(hand_x[-1] + 1)) and hand_x[-1] > 4
     assert all("harmonize" in a.id for a in yard)
+    yard = [a for a in yard if "tapping" not in a.id]  # with a creature tapped it is another way to cast it
     assert sorted(a.x for a in yard) == list(range(len(yard))) and len(yard) > 4
     three = next(a for a in yard if a.x == 3)
     assert PORT.apply(game, three).ok

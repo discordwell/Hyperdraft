@@ -1,0 +1,62 @@
+{
+  "mid-1": [
+    { "cards": "goatfish rockfish+ rockfish rockfish wreckfish wreckfish nip nip silt coelacanth coelacanth", "keepsakes": "glass_bottle loose_spine sea_glass" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip silt coelacanth humboldt-squid", "keepsakes": "rib_cage" },
+    { "cards": "grouper goatfish rockfish+ rockfish rockfish wreckfish wreckfish nip nip silt", "keepsakes": "twin_pearl brass_pulley" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip scraps silt coelacanth sea-cucumber herring-ball coelacanth", "keepsakes": "" },
+    { "cards": "grouper goatfish rockfish+ rockfish rockfish wreckfish wreckfish nip nip silt sea-cucumber sea-cucumber snipe-eel snipe-eel", "keepsakes": "picked_bones", "kit": "kit-sparks" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip silt sea-cucumber ventworm humboldt-squid+", "keepsakes": "inkwell cracked_stone" }
+  ],
+  "end-1": [
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish nip nip silt coelacanth coelacanth snipe-eel+ squat-lobster", "keepsakes": "bright_pebble tide_table" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip silt coelacanth humboldt-squid+ coelacanth handsaw-fish coelacanth", "keepsakes": "rib_cage message_in_a_bottle sailors_ledger", "kit": "kit-sparks" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish nip nip silt coelacanth coelacanth coelacanth", "keepsakes": "glass_bottle ambergris squirt" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip silt krill ventworm+ feather-star immortal-jelly", "keepsakes": "manganese_heart driftwood divers_weight" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip silt snipe-eel+ krill+ sea-cucumber", "keepsakes": "rib_cage" },
+    { "cards": "grouper goatfish rockfish+ rockfish rockfish wreckfish wreckfish nip nip silt sea-cucumber immortal-jelly coelacanth", "keepsakes": "lantern_shard sunken_log" }
+  ],
+  "mid-2": [
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish nip silt coelacanth coelacanth snipe-eel+ squat-lobster sea-pigs sea-spider", "keepsakes": "bright_pebble tide_table bill_chip iron_filings" },
+    { "cards": "goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish silt coelacanth coelacanth coelacanth snipe-eel+ coelacanth krill coelacanth", "keepsakes": "glass_bottle loose_spine sea_glass jawbone bill_chip cracked_stone driftwood" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish nip silt snipe-eel+ ventworm+ eelpout immortal-jelly", "keepsakes": "barnacles kettle hollow_stone bill_chip cracked_jar lantern_shard", "kit": "kit-sparks" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish nip silt sea-cucumber sea-cucumber snipe-eel+ snipe-eel+ coelacanth herring-ball+ coelacanth kitefin-shark", "keepsakes": "picked_bones iron_filings bill_chip fishing_float", "kit": "kit-sparks" },
+    { "cards": "grouper goatfish rockfish+ rockfish rockfish wreckfish wreckfish nip nip scraps silt argonaut sea-cucumber coelacanth coelacanth herring-ball+", "keepsakes": "gizzard_stone bill_chip" },
+    { "cards": "goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip silt sea-cucumber herring-ball immortal-jelly bone-worm coelacanth immortal-jelly immortal-jelly", "keepsakes": "glass_bottle grave_goods bill_chip sunken_log" }
+  ],
+  "end-2": [
+    { "cards": "goatfish rockfish rockfish rockfish wreckfish wreckfish nip nip silt sea-cucumber herring-ball+ immortal-jelly bone-worm coelacanth immortal-jelly immortal-jelly herring-ball+ feather-star", "keepsakes": "glass_bottle grave_goods bill_chip sunken_log lantern_shard" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish+ wreckfish wreckfish nip nip scraps silt sea-cucumber bone-worm glass-shrimp+", "keepsakes": "sea_glass squid_pen bill_chip lantern_shard blot hollow_stone" },
+    { "cards": "goatfish rockfish+ rockfish rockfish wreckfish wreckfish silt herring-ball+ eelpout herring-ball+ handsaw-fish moray bone-worm grenadier coelacanth immortal-jelly", "keepsakes": "twin_pearl brass_pulley glass_bottle bill_chip full_net cork" },
+    { "cards": "grouper+ goatfish rockfish+ rockfish+ rockfish+ wreckfish wreckfish nip silt coelacanth coelacanth coelacanth sea-lily+", "keepsakes": "glass_bottle ambergris squirt bill_chip tide_table ash_tray" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish+ wreckfish wreckfish nip nip silt coelacanth coelacanth snipe-eel+ snipe-eel glass-shrimp bomber-worm", "keepsakes": "pumice message_in_a_bottle bill_chip grave_goods cairn" },
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish silt coelacanth snipe-eel+ herring-ball bone-worm herring-ball coelacanth lantern-shark+ krill+ immortal-jelly immortal-jelly", "keepsakes": "grave_goods music_box bill_chip moon_snail_collar spiny_shell ambergris" }
+  ],
+  "mid-3": [
+    { "cards": "goatfish+ rockfish+ rockfish+ wreckfish wreckfish silt coelacanth coelacanth coelacanth snipe-eel+ coelacanth krill+ coelacanth coelacanth bone-worm octopus-garden coelacanth", "keepsakes": "glass_bottle loose_spine sea_glass jawbone bill_chip cracked_stone driftwood leather_trunk scrap_of_glims_light ships_bell spiny_shell", "kit": "kit-first kit-deserter-late kit-unfed" },
+    { "cards": "grouper goatfish rockfish rockfish wreckfish wreckfish silt snipe-eel+ ventworm+ eelpout immortal-jelly eelpout snipe-eel+ coelacanth", "keepsakes": "barnacles kettle hollow_stone bill_chip cracked_jar lantern_shard divers_weight message_in_a_bottle scrap_of_glims_light fishing_float", "kit": "kit-sparks kit-first kit-deserter-late kit-unfed" },
+    { "cards": "grouper goatfish rockfish rockfish wreckfish wreckfish silt immortal-jelly bone-worm eelpout snipe-eel+ king-crab eelpout coelacanth splitting-star+ herring-ball+", "keepsakes": "brass_pulley crab_claw bill_chip hollow_stone scrap_of_glims_light rib_cage fishing_float", "kit": "kit-first kit-deserter-late" },
+    { "cards": "grouper+ goatfish rockfish+ rockfish+ rockfish+ wreckfish wreckfish silt coelacanth coelacanth coelacanth sea-lily+ immortal-jelly", "keepsakes": "glass_bottle ambergris squirt bill_chip tide_table ash_tray scrap_of_glims_light fishing_float", "kit": "kit-first kit-deserter-late" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish nip silt argonaut sea-cucumber coelacanth coelacanth herring-ball+ squat-lobster coelacanth", "keepsakes": "gizzard_stone bill_chip driftwood sailors_ledger bright_pebble pumice scrap_of_glims_light cork grave_goods mussel_shell lunch_tin", "kit": "kit-first kit-deserter-late" },
+    { "cards": "grouper goatfish rockfish rockfish wreckfish wreckfish silt coelacanth snipe-eel+ herring-ball bone-worm herring-ball coelacanth lantern-shark+ krill+ immortal-jelly immortal-jelly herring-ball", "keepsakes": "grave_goods music_box bill_chip moon_snail_collar spiny_shell ambergris scrap_of_glims_light picked_bones iron_filings", "kit": "kit-first kit-deserter-late kit-pigs kit-unfed" }
+  ],
+  "end-3": [
+    { "cards": "grouper goatfish rockfish rockfish rockfish wreckfish wreckfish silt krill+ herring-ball+ jet-away+ snipe-eel+ immortal-jelly splitting-star+ herring-ball", "keepsakes": "cracked_jar spiny_shell rusty_bell bill_chip full_net barnacles fishing_float scrap_of_glims_light hollow_stone sunken_log blot glass_bottle divers_weight", "kit": "kit-first kit-deserter-late kit-pigs kit-unfed" },
+    { "cards": "grouper goatfish rockfish+ rockfish wreckfish wreckfish silt immortal-jelly bone-worm eelpout snipe-eel+ king-crab eelpout coelacanth splitting-star+ herring-ball+", "keepsakes": "brass_pulley crab_claw bill_chip hollow_stone scrap_of_glims_light rib_cage fishing_float grave_goods", "kit": "kit-first kit-deserter-late" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish nip silt coelacanth coelacanth snipe-eel+ squat-lobster sea-pigs sea-spider+ coelacanth octopus-garden herring-ball+", "keepsakes": "bright_pebble tide_table bill_chip iron_filings picked_bones cuttlebone divers_weight scrap_of_glims_light hollow_stone lunch_tin music_box", "kit": "kit-first kit-deserter-late" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish+ wreckfish wreckfish silt coelacanth humboldt-squid+ coelacanth handsaw-fish coelacanth humboldt-squid+ feather-star bloody-belly", "keepsakes": "rib_cage message_in_a_bottle sailors_ledger bill_chip kettle cairn pumice scrap_of_glims_light squirt cracked_jar", "kit": "kit-sparks kit-first kit-pigs" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish wreckfish wreckfish silt coelacanth sea-cucumber herring-ball+ coelacanth immortal-jelly snipe-eel+ herring-ball immortal-jelly eelpout bone-worm", "keepsakes": "twin_pearl cairn bill_chip driftwood ash_tray bit_of_amber pumice lunch_tin scrap_of_glims_light leather_trunk", "kit": "kit-first kit-deserter-late kit-unfed" },
+    { "cards": "grouper goatfish rockfish+ rockfish+ rockfish+ wreckfish wreckfish nip silt argonaut sea-cucumber coelacanth coelacanth herring-ball+ squat-lobster coelacanth immortal-jelly", "keepsakes": "gizzard_stone bill_chip driftwood sailors_ledger bright_pebble pumice scrap_of_glims_light cork grave_goods mussel_shell lunch_tin ash_tray", "kit": "kit-first kit-deserter-late kit-unfed" }
+  ],
+  "hand-2": [
+    { "cards": "goatfish silt vampire-squid+ vampire-squid+ flashlight-fish lantern-shark lantern-shark anglers-mate+ light-up+ the-shoal-turns shape-in-the-ink+ cleaner-shrimp hatchetfish", "keepsakes": "cairn bill_chip crab_claw inkwell" },
+    { "cards": "goatfish wreckfish wreckfish scraps silt ventworm salp trailing-threads+ trailing-threads what-falls frilled-shark boxer-crab boxer-crab", "keepsakes": "blot cuttlebone tide_table bill_chip bit_of_amber squirt ambergris pearl_shell" },
+    { "cards": "goatfish wreckfish silt nautilus+ sixgill-shark+ greenland-shark beaked-whale+ sea-lily ventworm ocean-sunfish alarm-jelly+ alarm-jelly vampire-squid", "keepsakes": "pearl_shell tide_table torn_sail cracked_jar manganese_heart" },
+    { "cards": "goatfish wreckfish silt krill krill vampire-squid+ orange-roughy+ orange-roughy herring-ball the-bloom+ comb-jelly flapjack-octopus argonaut", "keepsakes": "ambergris pearl_shell lunch_tin inkwell cuttlebone bill_chip sea_glass twin_pearl cairn" }
+  ],
+  "hand-3": [
+    { "cards": "goatfish silt vampire-squid+ flashlight-fish lantern-shark anglers-mate+ feel-around light-up+ the-shoal-turns+ shape-in-the-ink+ vampire-squid+ lantern-shark lantern-shark black-water ocean-sunfish", "keepsakes": "cairn bill_chip crab_claw inkwell scrap_of_glims_light lantern_shard jar_of_stings rusty_bell loose_spine hollow_stone", "kit": "kit-first" },
+    { "cards": "goatfish wreckfish scraps silt ventworm salp trailing-threads+ trailing-threads what-falls+ frilled-shark+ whale-ribs stir-the-silt+ ocean-sunfish one-body sperm-whale spout", "keepsakes": "blot cuttlebone tide_table bill_chip bit_of_amber squirt ambergris pearl_shell glims_rod kettle cracked_jar cork", "kit": "kit-first kit-deserter-late kit-unfed" },
+    { "cards": "goatfish silt nautilus+ sixgill-shark+ greenland-shark beaked-whale+ sea-lily ventworm ocean-sunfish alarm-jelly+ feather-star+ ocean-sunfish moray+ feather-star alarm-jelly+", "keepsakes": "pearl_shell tide_table torn_sail cracked_jar manganese_heart sunken_log glims_rod crossed_spines", "kit": "kit-deserter kit-first kit-pigs kit-unfed" },
+    { "cards": "goatfish+ wreckfish silt krill vampire-squid+ orange-roughy+ herring-ball+ the-bloom+ orange-roughy+ comb-jelly+ krill flapjack-octopus giant-squid comb-jelly+ ocean-sunfish", "keepsakes": "ambergris pearl_shell lunch_tin inkwell cuttlebone bill_chip sea_glass twin_pearl cairn scrap_of_glims_light warm_stone", "kit": "kit-first kit-unfed kit-deserter-late" }
+  ]
+}

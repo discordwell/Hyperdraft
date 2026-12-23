@@ -24,6 +24,8 @@ export interface Card {
   printed_health?: number;
   keywords?: string[];
   can_attack?: boolean;
+  /** What a card that counts something of the whole match has counted by now. */
+  count?: number;
   frozen?: boolean;
   hurt?: boolean;
   art: string;
@@ -39,6 +41,11 @@ export interface Side {
   armor: number;
   /** The most that what stands on the other side can deal to this hero in that side's turn, now or next. */
   threat: number;
+  /** Yours only: how much more they can deal in that turn with one card that lies face up in their hearth, and which. */
+  threat_from_their_hearth?: number;
+  threat_from_their_hearth_by?: string | null;
+  /** What blows have dealt to the hero in this turn, also what was more than he had left. */
+  damage_this_turn?: number;
   mana: number;
   mana_next_turn: number;
   stones: number;
@@ -91,3 +98,11 @@ export interface Hearthstone extends Board {
 
 /** Whether this card can be known: a preview that turns something up may only say that it is there. */
 export const known = (card: Card | undefined): card is Card => typeof card?.name === 'string';
+
+/** What a side's hero loses in blows between two boards, also what is more than he has left. In a preview any number may be open. */
+export function dealt(was: Hearthstone, now: Hearthstone, who: 'you' | 'foe'): number {
+  const sum = (n: unknown) => (typeof n === 'number' ? n : 0), a = was[who], b = now[who];
+  if (typeof b.life !== 'number' || typeof b.armor !== 'number') return 0;
+  const before = was.turn === now.turn && was.active === now.active ? sum(a.damage_this_turn) : 0; // it counts anew each turn
+  return Math.max(a.life + a.armor - b.life - b.armor, sum(b.damage_this_turn) - before, 0);
+}

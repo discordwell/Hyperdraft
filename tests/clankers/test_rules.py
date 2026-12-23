@@ -90,7 +90,7 @@ def test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once(s):
 
 
 def test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop(s):
-    big = stand(s, 0, "Carbon-Steel Drudge", "Forge-Cannon", "Bunker Cradle")
+    big = stand(s, 0, "Carbon-Steel Drudge", "Riot Mortar", "Riot Mortar", "Bunker Cradle")
     wall = stand(s, 1, "Bastion Frame", "Vault Bracer", "Buzzsaw Arm")
     hit, had = C.power(s, 0, big), C.body(wall)
     wall_body, bracer, saw = wall.body, wall.parts[0].body, wall.parts[1].body
@@ -146,6 +146,36 @@ def test_a_lattice_is_welded_on_their_robot_and_holds_it_until_it_is_covered_or_
     s.seats[1].compute = 10
     C.do(s, ("weld", give(s, 1, "Buzzsaw Arm"), theirs.id))
     assert ("send", theirs.id) in C.moves(s)
+
+
+def test_a_robot_that_may_not_block_says_why(s):
+    held, tired, armed = stand(s, 1, "Smelter Frame", "Containment Lattice"), stand(s, 1, "Smelter Frame"), stand(s, 1, "Smelter Frame", "Riot Baton")
+    tired.ready = False
+    stand(s, 1, "Smelter Frame")
+    buzzer = stand(s, 0, "Magenta Buzzer")
+    C.do(s, ("send", buzzer.id))
+    C.do(s, ("fight",))
+    why = dict(C.refused(s))
+    assert why[("block", held.id)] == "Containment Lattice is on it"
+    assert why[("block", tired.id)] == "Exhausted"
+    assert why[("block", armed.id, buzzer.id)] == "Only a robot with no parts can block it"
+    assert not set(why) & set(C.moves(s))
+    assert all(C.label(s, m) for m in why)
+
+
+def test_the_blow_that_brought_the_loser_down_has_the_credit(s):
+    s.seats[1].life = 1
+    stand(s, 1, "Containment Sergeant")
+    wall, frame = stand(s, 1, "Embankment"), stand(s, 0, "Smelter Frame")
+    armed = stand(s, 0, "Smelter Frame", "Scout Drone")
+    wall.plus = 5
+    for r in (armed, frame):
+        C.do(s, ("send", r.id))
+    C.do(s, ("fight",))
+    C.do(s, ("block", wall.id, armed.id))
+    C.do(s, ("hold",))
+    assert s.seats[0].life < C.WORKSHOP
+    assert (s.winner, s.cause) == (0, "Smelter Frame")
 
 
 def test_a_drone_is_built_alone_climbs_on_and_is_a_part_again_when_it_breaks(s):
@@ -254,7 +284,7 @@ def test_each_program_makes_the_next_one_cheaper_for_ethos_and_a_loop_engine_run
     s = begun(2, "ethos", "forge")
     s.seats[0].hand.clear()
     s.seats[0].compute = 9
-    engine, target = stand(s, 0, "Loop Engine"), stand(s, 1, "Heavy Assembly", "Tungsten Carapace")
+    engine, target = stand(s, 0, "Loop Engine"), stand(s, 1, "Heavy Assembly", "Bunker Cradle")
     first, second = give(s, 0, "Scrap Salvo"), give(s, 0, "Scrap Salvo")
     C.do(s, ("run", first, target.id))
     assert C.price(s, 0, C.card("Scrap Salvo")) == C.card("Scrap Salvo").cost - 1
@@ -367,3 +397,105 @@ def test_what_can_be_let_go_on_the_floor_asks_nothing_more():
                 assert all(a.placement for a in loose), [a.label for a in loose]
                 assert len({a.placement for a in loose}) == len(loose), [a.label for a in loose]
             assert HAND.apply(game, rng.choice(can)).ok
+
+
+def test_a_sparkbot_makes_another_robot_ready_again(s):
+    """What it readies is the player's choice when more than one robot is exhausted."""
+    host, other = stand(s, 0, "Tinkerling", "Riot Baton"), stand(s, 0, "Tinkerling")
+    attack(s, host)
+    C.do(s, ("build", give(s, 0, "Sparkbot")))
+    assert host.ready and not s.asks
+    host.ready = other.ready = False
+    C.do(s, ("build", give(s, 0, "Sparkbot")))
+    C.do(s, ("pick", other.id))
+    assert other.ready and not host.ready
+
+
+def test_a_vault_bracer_fits_on_a_robot_that_is_full(s):
+    full = stand(s, 0, "Sparkbot", "Riot Baton")
+    other, bracer = give(s, 0, "Riot Baton"), give(s, 0, "Vault Bracer")
+    assert ("weld", other, full.id) not in C.moves(s)
+    C.do(s, ("weld", bracer, full.id))
+    assert names(full.parts) == ["Riot Baton", "Vault Bracer"]
+
+
+def test_a_forge_cannon_shakes_the_outermost_other_part_off_with_each_attack(s):
+    gun = stand(s, 0, "Smelter Frame", "Riot Mortar", "Sacrificial Plating", "Forge-Cannon")
+    hit = C.power(s, 0, gun)
+    attack(s, gun)
+    assert names(gun.parts) == ["Riot Mortar", "Forge-Cannon"] and "Sacrificial Plating" in names(s.yard)
+    assert s.seats[1].life == C.WORKSHOP - hit and s.seats[0].bonus > 0
+
+
+def test_a_foundryman_melts_what_comes_off_in_their_turn_and_not_in_yours(s):
+    stand(s, 0, "Foundryman")
+    first, second = (stand(s, 0, "Smelter Frame", "Buzzsaw Arm") for _ in range(2))
+    attack(s, first, stand(s, 1, "Counterweight Walker"))
+    assert names(s.yard) == ["Buzzsaw Arm"] and not s.seats[0].bonus
+    C.do(s, ("end",))
+    s.seats[1].hand.clear()
+    C.do(s, ("run", give(s, 1, "Scrap Salvo"), second.id))
+    assert names(s.yard) == ["Buzzsaw Arm"] and not second.parts and s.seats[0].bonus == 1
+
+
+def test_a_heavy_assembly_attacks_at_once_with_the_parts_it_took_over(s):
+    old = stand(s, 0, "Carbon-Steel Drudge", "Riot Mortar")
+    new = give(s, 0, "Heavy Assembly")
+    C.do(s, ("build", new))
+    assert ("send", new) not in C.moves(s)
+    C.do(s, ("pick", old.id))
+    attack(s, C.find(s, new)[1])
+    assert s.seats[1].life == C.WORKSHOP - C.card("Heavy Assembly").power - C.card("Riot Mortar").power
+
+
+@pytest.mark.parametrize("how", ["Garbage Collector", "Cipher Rotor"])
+def test_what_comes_off_a_drudge_goes_home_whoever_took_it_off(s, how):
+    drudge = stand(s, 1, "Carbon-Steel Drudge", "Riot Baton")
+    part = drudge.parts[0].id
+    if how == "Garbage Collector":
+        C.do(s, ("run", give(s, 0, how), drudge.id))
+    else:
+        attack(s, stand(s, 0, "Tinkerling", how), drudge)
+    assert part in s.seats[1].hand and part not in s.seats[0].hand
+
+
+def test_the_yard_is_free_for_whoever_has_a_salvager(s):
+    s.yard.append(C.Piece(C.new_id(s), C.card("Riot Mortar")))
+    host, had = stand(s, 0, "Smelter Frame"), s.seats[0].compute
+    stand(s, 0, "Salvager-7")
+    C.do(s, ("yard", s.yard[0].id, host.id))
+    assert names(host.parts) == ["Riot Mortar"] and s.seats[0].compute == had
+
+
+def test_a_program_does_nothing_to_a_robot_of_theirs_behind_a_carapace(s):
+    behind, bare = stand(s, 1, "Smelter Frame", "Riot Mortar", "Tungsten Carapace"), stand(s, 1, "Smelter Frame", "Riot Mortar")
+    for name in ("Scrap Salvo", "Garbage Collector", "Diagnostic Sweep", "Containment Recall"):
+        card = give(s, 0, name)
+        assert {m[2] for m in C.moves(s) if m[:2] == ("run", card)} == {bare.id}, name
+    for name in ("Subroutine Cascade", "Burnout Protocol"):
+        C.do(s, ("run", give(s, 0, name)))
+    assert len(behind.parts) == 2 and not behind.parts[1].dmg and not behind.dmg and not bare.parts
+
+
+def test_what_comes_onto_an_affection_bot_cheers_the_others_on(s):
+    bot, other = stand(s, 0, "Affection-Bot"), stand(s, 0, "Tinkerling")
+    drone, had = stand(s, 0, "Joybuzzer"), C.power(s, 0, other)
+    C.do(s, ("climb", drone.id, bot.id))
+    assert C.power(s, 0, other) == had + 1 and C.power(s, 0, bot) == bot.card.power + C.card("Joybuzzer").power
+
+
+@pytest.mark.parametrize("riding", [True, False])
+def test_a_scout_brings_compute_next_turn_when_the_robot_it_rides_on_gets_through(s, riding):
+    attack(s, stand(s, 0, "Tinkerling", "Scout Drone") if riding else stand(s, 0, "Scout Drone"))
+    C.do(s, ("end",))
+    C.do(s, ("end",))
+    assert s.seats[0].compute == C.compute_on(s.turn) + riding
+
+
+def test_programs_cost_one_more_across_from_a_vault_chassis_that_is_ready(s):
+    salvo, gun = C.card("Scrap Salvo"), C.card("Riot Mortar")
+    host = stand(s, 0, "Smelter Frame")
+    one, other = stand(s, 1, "Vault Chassis"), stand(s, 1, "Vault Chassis")
+    assert C.price(s, 0, salvo) == salvo.cost + 1 and C.price(s, 0, gun, host) == gun.cost and C.price(s, 1, salvo) == salvo.cost
+    one.ready = other.ready = False
+    assert C.price(s, 0, salvo) == salvo.cost

@@ -125,10 +125,24 @@ def test_damage_counters_of_one_attack_are_told_as_one_step():
     assert told
     for board, step in told:
         many, each = step.label.removeprefix("Puts ").split(" damage counters: ")
-        assert int(many) == 6 == sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        laid = sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        assert int(many) == laid and (laid == 6 or match.ended or any(b["kind"] == "ko" for b in step.beats))
         fell = [b for b in step.beats if b["kind"] == "counters"]
-        assert sum(b["n"] for b in fell) == 60
+        assert sum(b["n"] for b in fell) == 10 * laid
         assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
+
+
+def test_the_counter_that_ends_the_question_early_is_told_like_the_last_of_six():
+    """Else a bot that wins with its second counter has put nobody knows what where."""
+    g = position([("Dragapult ex", "RP")], ["Iron Hands ex", ("Pidgey", "", 40), "Ralts"], prizes=(1, 6))
+    attack(g, "Phantom Dive")
+    pidgey, ralts = [m.id for m in g.seats[1].bench]
+    kinds = lambda: {a.id: a.kind for a in PORT.legal(g, PORT.decision(g))}
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 6, "each": 10, "put": {}}
+    assert set(kinds().values()) == {"part"}
+    C.make(g, ("pick", pidgey))
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 5, "each": 10, "put": {pidgey: 1}}
+    assert kinds() == {f"pick|{pidgey}": "pick", f"pick|{ralts}": "part"}
 
 
 def plate(g: C.Game, seat: int, name: str) -> dict:
@@ -183,6 +197,22 @@ def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
     assert plate(g, 0, "Photon Blaster")["cannot"] == "Miraidon ex can't attack this turn"
 
 
+def test_an_attack_that_does_nothing_says_why():
+    """Safeguard only took the number away, and the board told the player to attack into it (2026-12-22)."""
+    a = plate(position([("Miraidon ex", "LLL")], ["Mimikyu"]), 0, "Photon Blaster")
+    assert a["now"] == 0 and a["nothing"].startswith("Safeguard")
+    assert "nothing" not in plate(position([("Raikou", "LLL")], ["Mimikyu"]), 0, "Electro Fall")
+    assert "nothing" not in plate(position([("Miraidon ex", "LLL")], ["Munkidori"]), 0, "Photon Blaster")
+
+
+def test_who_is_sent_in_goes_to_the_active_spot():
+    g = position(["Dreepy", "Ralts", "Pidgey"], ["Raikou"])
+    g.leave(0, g.seats[0].active)
+    C._promote(g, 0)
+    asked = PORT.legal(g, PORT.decision(g))
+    assert [(a.source, a.targets, a.placement) for a in asked] == [(m.id, (), "active") for m in g.seats[0].bench]
+
+
 def test_harm_is_seen_to_come_from_the_attack_that_does_it():
     def told(g: C.Game, move_id: str) -> dict:
         before, action = g.copied(), PORT.named(g, move_id)
@@ -201,3 +231,14 @@ def test_harm_is_seen_to_come_from_the_attack_that_does_it():
     by = g.seats[0].active.id
     attack(g, "Genome Hacking")
     assert told(g, "pick|1")["name"] == "Phantom Dive"
+
+
+def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatch):
+    """It had a tuple, which the compiled core refuses: with such a card in hand a move was taken back."""
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+
+    def broken(g, me, m=None):
+        raise RuntimeError
+
+    card = C.Card(id="x", name="X", kind=C.ITEM, aims=broken, ability=C.Ability("Y", aims=broken))
+    assert card.aims(None, 0) == [] and card.ability.aims(None, 0) == []

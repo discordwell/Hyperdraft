@@ -12,7 +12,7 @@ Putrefy for the thing that would beat you: a Golem, a Dragon, a Beacon. Glisteni
 
 ## Lines
 
-Phyrexian Arena gives one of every material you have none of, each morning, for 2 health. So spend down to nothing before the morning: the turn that leaves you with an empty purse is paid back in five kinds. Build it early or not at all, and Atraxa after it.
+Phyrexian Arena gives one of every material you have none of when your turn begins, for 2 health. So spend down to nothing before you end your turn: the turn that leaves you with an empty purse is paid back in five kinds. Build it early or not at all, and Atraxa after it.
 
 Hurt it first, then Glistening Oil: Disfigure or a strike brings a big mob to 2, one wood and one redstone make it yours.
 
@@ -29,11 +29,11 @@ Vorinclex doubles all your mining: play him before you mine that turn.
 - **Builder**: Crusader is oil every turn. Fear Village Reinforcements and the golem.
 - **Miner**: win before the diamonds: what Diamond Armor stops leaves no oil. Keep Putrefy for the Dragon.
 - **Raider**: Steve wins it, Glistening Oil on what they leave wounded, Putrefy for the Blaze. Their first night is the danger: light the squares beside your Bed.
-- **Horrors**: Sleep-Stealer inside your base makes your Bed worthless: she dies first. Your mobs live in the dark, and there Drag to the Dark can take any of them: a torch in the lane once they stand there protects them.
+- **Horrors**: Sleep-Stealer inside your base makes your Bed worthless: she dies first. Your mobs live in the dark, and there Drag to the Dark can take any of them: a torch in the lane once they stand there protects them. Their Creeper Ambush comes onto a lit square too.
 
 ## Traps
 
-Carnophage takes 1 health a morning and an Arena 2. Both in a long match are most of a life.
+Carnophage takes 1 health a turn and an Arena 2. Both in a long match are most of a life.
 
 A torch you put in the cave shuts out your own monsters by day as well.
 

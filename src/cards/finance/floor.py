@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.engine.finance_core import (
-    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
+    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, LEAVE, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
     ready_again,
 )
 
@@ -90,11 +90,19 @@ _trader("Night Owl", 3, 2, 3, 2, "When it comes, draw a card.", play=_draws())
 
 
 def _groundhog(f, me, aims):
-    f.tape[f.day + 1] = f.tape[f.day]
-    f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+    if aims != LEAVE:
+        f.tape[f.day + 1] = f.tape[f.day]
+        f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
 
 
-_trader("Groundhog", 2, 2, 2, 1, "When it comes, tomorrow's Rate becomes the same as today's.", play=_groundhog)
+def _tomorrow(f, seat):
+    held = f.copy()
+    held.tape[f.day + 1] = f.tape[f.day]
+    return f"Rate {held.rate(seat, f.day + 1)} tomorrow", f"leave the Rate at {f.rate(seat, f.day + 1)}"
+
+
+_trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,
+        aim=lambda f, seat: [(), LEAVE] if f.tape[f.day + 1] != f.tape[f.day] else _nobody, ways=_tomorrow)
 
 _order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy, aim=_aim("any", lambda f, p: p.debt >= 3))
 
@@ -195,7 +203,8 @@ _order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, se
 
 
 TOO_BIG = 8
-_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0.", BULL,
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL, single=True,
+         bails=lambda f, me, debt: debt >= TOO_BIG,
          rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
 
@@ -289,12 +298,12 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 
 def _compound(f, me):
-    for p in f.seats[_foe(me)].floor:
-        if not p.debt:
-            f.indebt(p, 1)
+    clean = [p for p in f.seats[_foe(me)].floor if not p.debt]
+    if clean:
+        f.indebt(max(clean, key=f.attack), 2)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their Traders without Debt gets 1, and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, their strongest Trader without Debt gets 2 Debt and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
          aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
@@ -641,7 +650,7 @@ def _pool(f, me, seat, card):
         f.draw(seat)
 
 
-_hidden("Piranhas", 2, "When they attack: 5 damage to their strongest attacker.", "attack",
+_hidden("Piranhas", 2, "When they play a Trader: 5 damage to it.", "comes",
         lambda f, me, what: f.hurt(what, 5))
 _hidden("Riptide", 2, "When they attack: their strongest attacker goes back to their hand.", "attack",
         lambda f, me, what: f.leave(what, "hand"))
@@ -664,23 +673,23 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no C
 
 DECKS: dict[str, dict[str, int]] = {
     "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
-                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
+                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 1},
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
-                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
+                  "Margin Call": 2, "Downgrade": 1, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 2, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 2, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Night Owl": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
+                  "Elephant": 2, "Piggy Bank": 1, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
-    "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
-                     "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
+    "Vulture Fund": {"Cockroach": 2, "Hedgehog": 1, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
+                     "Phoenix": 1, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
                      "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
     "Quick Money": {"Hare": 2, "Grasshopper": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 2, "Overdraft": 2,
                     "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
                     "Umbrella": 2},
     "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
                      "Dark Pool": 2, "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2,
-                     "Foreclose": 2, "Audit": 1, "Short Sale": 1},
+                     "Foreclose": 1, "Forced Sale": 1, "Audit": 1, "Short Sale": 1},
 }
 
 

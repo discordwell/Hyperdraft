@@ -28,10 +28,11 @@ from typing import Any, Iterable, Iterator, Optional
 
 from src.engine.mana import ManaCost
 from src.engine.queries import get_power, has_ability, is_creature
+from src.engine.rooms import doors, open_doors
 from src.engine.steady import steady
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType
-from src.engine.warp import is_warp_pending
+from src.engine.warp import is_warp_pending, warp_exile_cast_allowed
 
 WIN = 1000.0
 UNSEEN = 2.4
@@ -197,10 +198,11 @@ def _wakes(text: str) -> Optional[tuple]:
     return mana_value(cost), int(power), int(toughness), frozenset(k for k in KEYWORDS if k in how)
 
 
-def asleep(state: Any, seat: str) -> list[tuple[str, tuple]]:
-    """The lands ``seat`` can wake on its next turn with all its lands untapped, the strongest first."""
+def asleep(state: Any, seat: str, now: bool = False) -> list[tuple[str, tuple]]:
+    """The lands ``seat`` can wake on its next turn with all its lands untapped, or ``now`` with those that are, the
+    strongest first."""
     lands = [o for o in map(state.objects.get, state.zones["battlefield"].objects)
-             if o.controller == seat and CardType.LAND in o.characteristics.types]
+             if o.controller == seat and CardType.LAND in o.characteristics.types and not (now and o.state.tapped)]
     mana, woken = len(lands), []
     for oid, how in sorted(((o.id, how) for o in lands if o.card_def is not None and not is_creature(o, state)
                             and (how := _wakes(o.card_def.text or "")) is not None), key=lambda w: (-w[1][1], w[0])):
@@ -212,6 +214,26 @@ def asleep(state: Any, seat: str) -> list[tuple[str, tuple]]:
 
 ATTACKS_FOR = {"Restless Anchorage": 0.8, "Restless Cottage": 0.8, "Sentinel of the Nameless City": 0.8}   # a token
 LOOT = 0.8
+
+
+_PUMPS = re.compile(r"\{(\d)\}: This creature gets \+(\d)/\+0 until end of turn")
+
+
+def _strikes(state: Any, seat: str) -> tuple[list[str], dict[str, int]]:
+    """What the lands of ``seat`` add to its attack next turn out of what lies open: (the creatures with haste that wait
+    in exile, warped, for their cost; the power each creature can be pumped by with the rest, the first of them alone)."""
+    mana = sum(o.controller == seat and CardType.LAND in o.characteristics.types
+               for o in map(state.objects.get, state.zones["battlefield"].objects))
+    back, pumps = [], {}
+    for obj in map(state.objects.get, state.zones["exile"].objects):
+        cost = mana_value(obj.characteristics.mana_cost)
+        if obj.owner == seat and cost <= mana and "haste" in (obj.card_def and obj.card_def.text or "") and warp_exile_cast_allowed(obj, state, seat):
+            back, mana = [*back, obj.id], mana - cost
+    for obj in map(state.objects.get, state.zones["battlefield"].objects):
+        pump = _PUMPS.search(obj.card_def.text or "") if obj.controller == seat and obj.card_def is not None else None
+        if pump is not None and mana >= int(pump[1]):
+            pumps[obj.id], mana = mana // int(pump[1]) * int(pump[2]), mana % int(pump[1])
+    return back, pumps
 
 
 def gift(obj: Any, state: Any) -> float:
@@ -228,6 +250,7 @@ def gift(obj: Any, state: Any) -> float:
 
 
 DRAWS_EACH_TURN = {"Doomsday Excruciator", "Unholy Annex"}
+SHUT = 1.0              # a door of a room still to be opened
 
 
 def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str, float]:
@@ -241,7 +264,7 @@ def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str
     rate, power = dict.fromkeys(left, 1), dict.fromkeys(left, 1)
     for oid in state.zones["battlefield"].objects:
         obj = state.objects[oid]
-        if obj.name in DRAWS_EACH_TURN:
+        if obj.name in DRAWS_EACH_TURN and (not doors(obj) or any(d.name in DRAWS_EACH_TURN for d in open_doors(obj))):
             rate[obj.controller] += 1
         if is_creature(obj, state):
             power[obj.controller] += max(0, get_power(obj, state))
@@ -254,10 +277,13 @@ def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str
     return {p: few[p] + 14.0 * 0.85 ** out[p] * (late if p == first else 0.25) for p in left}
 
 
-def printed_body(obj: Any) -> float:
-    ch = obj.characteristics
+def _printed_keywords(obj: Any) -> frozenset:
     text = (obj.card_def.text or "").lower() if obj.card_def else ""
-    keywords = frozenset(k for k in KEYWORD_VALUE if k.replace("_", " ") in text.split("//")[0].split("\n")[0])
+    return frozenset(k for k in KEYWORD_VALUE if k.replace("_", " ") in text.split("//")[0].split("\n")[0])
+
+
+def printed_body(obj: Any) -> float:
+    ch, keywords = obj.characteristics, _printed_keywords(obj)
     return unit_value(ch.power or 0, ch.toughness or 0, keywords, mana_value(ch.mana_cost)) + (note(obj.name).stays or 0.0)
 
 
@@ -274,6 +300,9 @@ def in_hand(obj: Any) -> float:
 def in_play(obj: Any) -> float:
     """A permanent that is neither land, creature nor planeswalker."""
     told = note(obj.name).stays
+    if (both := doors(obj)):    # what each open door goes on doing; one that is shut can still be opened
+        worth = sum((told or 0.0) if d == both[0] else 0.0 for d in open_doors(obj)) + SHUT * (2 - len(open_doors(obj)))
+        return worth
     worth = told if told is not None else 0.6 + 0.8 * mana_value(obj.characteristics.mana_cost)
     worth += {1: 0.0, 2: 1.8, 3: 4.0}.get(getattr(obj.state, "class_level", 1), 0.0)
     return worth + sum(each * min(4, obj.state.counters.get(kind, 0)) for kind, each in COUNTERS_STAY.items())
@@ -283,13 +312,13 @@ def in_play(obj: Any) -> float:
 # Lands and colours
 # ---------------------------------------------------------------------------
 
-_BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
+BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 _FETCHES = frozenset({"Fabled Passage", "Escape Tunnel", "Promising Vein", "Multiversal Passage"})
 
 
 def colours_of(land: Any, in_play: bool = False) -> frozenset[str]:
     """The colours a land makes: its basic land types, the ``{X}`` it adds, any for a land that becomes or fetches one."""
-    colours = {_BASIC[t] for t in land.characteristics.subtypes if t in _BASIC}
+    colours = {BASIC[t] for t in land.characteristics.subtypes if t in BASIC}
     if colours:
         return frozenset(colours)
     if land.name in _FETCHES:
@@ -445,14 +474,15 @@ def open_mana(game: Any, eye: Eye) -> float:
     state, seat = game.state, eye.seat
     foe = next(p for p in state.players if p != seat)
     armed = bool(state.zones[f"hand_{foe}"].objects)
-    worth = {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
+    near = getattr(_sight, "near", False)       # it answers a spell, and otherwise spends its cards in its own turn
+    worth = {"answer": 1.7 if armed else 0.0} if near else {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
     ready = []
     for oid in state.zones[f"hand_{seat}"].objects:
         obj = state.objects[oid]
         if oid not in eye.known:
             continue
         flash = CardType.INSTANT in obj.characteristics.types or has_ability(obj, "flash", state)
-        each = worth.get(note(obj.name).when, 0.6) if flash else 0.0
+        each = worth.get(note(obj.name).when, 0.0 if near else 0.6) if flash else 0.0
         if each:
             cost = ManaCost.parse(obj.characteristics.mana_cost or "")
             extra = 2 if obj.name == "Three Steps Ahead" else 0
@@ -477,9 +507,13 @@ def open_mana(game: Any, eye: Eye) -> float:
 class Score:
     """A combat's ``Outcome`` in this file's currency: zero-sum and monotone, as the solvers' pruning needs.
     ``strikes_back``: whether it looks on to what the other side's next attack does to whoever attacks now;
-    ``thin``: what each blocker costs that it cannot do without in that attack."""
+    ``thin``: what each blocker costs that it cannot do without in that attack; ``sorts``: of more creatures than that, which some
+    blocker can stop, the next attack is tried with all, with all but one and with none, not in every way; ``lost``: only a
+    lost match scores less."""
     strikes_back: bool = True
     thin: float = 2.0
+    sorts: int = 8
+    lost: float = -WIN / 2
 
     def __call__(self, outcome: Any, seat: str) -> float:
         snapshot = outcome.snapshot
@@ -500,19 +534,27 @@ class Score:
 
 
 SCORE = Score()
-NEAR = Score(strikes_back=False, thin=0.0)
+NEAR = Score(thin=0.0)
+QUICK = Score(thin=0.0, sorts=2)
+BLIND = Score(strikes_back=False, thin=0.0)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
 
 
 def grown(snapshot: Any, state: Any, now: bool) -> Any:
-    """The snapshot with what the next turn brings: the lands the defender can wake for its own attack, and Ouroboroids'
-    next trigger: the attacker's when it is still to come this turn (``now``), the defender's in what its creatures are then."""
+    """The snapshot with what the next turn brings: what the defender's lands give its own attack (those it can wake, what
+    comes back out of exile, a pump), and Ouroboroids' next trigger: the attacker's when it is still to come this turn
+    (``now``), the defender's in what its creatures are then."""
     from src.ai.mtg.combat import Unit
 
     lands = [Unit(oid, snapshot.defender, power, toughness, 0, keywords, False, False, ASLEEP)
              for oid, (_, power, toughness, keywords) in asleep(state, snapshot.defender)]
-    if lands:
-        snapshot = replace(snapshot, units=(*snapshot.units, *lands))
+    back, pumps = _strikes(state, snapshot.defender)
+    lands += [Unit(o.id, snapshot.defender, o.characteristics.power, o.characteristics.toughness, 0,
+                   _printed_keywords(o), False, False, 0.0) for o in map(state.objects.get, back)]
+    if lands or pumps:
+        units = [replace(u, later=((u.later or (u.power, 0))[0] + pumps[u.id], (u.later or (0, u.toughness))[1])) if u.id in pumps else u
+                 for u in snapshot.units]
+        snapshot = replace(snapshot, units=(*units, *lands))
     sizes: dict[str, list] = {}
     for u in snapshot.units:
         if state.objects[u.id].name == GROWS and (now or u.seat == snapshot.defender) and not u.leaves:
@@ -594,7 +636,7 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, score: Score) -> float:
     value = score(outcome, snapshot.attacker)
     if outcome.lost:
         return value
-    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value, None)
+    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value)
     return back[0] if back is not None else value
 
 

@@ -15,7 +15,7 @@ const LANDS = 130;
 export function Shards() {
   const own = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const over = document.querySelector('.t-moving'), sheet = own.current;
+    const over = document.querySelector<HTMLElement>('.t-moving'), sheet = own.current;
     if (!over || !sheet || still() || typeof MutationObserver === 'undefined') return;
     const falling = new Set<{ bits: Bit[]; from: HTMLCanvasElement; box: DOMRect; t0: number }>();
     let frame = 0;
@@ -50,6 +50,7 @@ export function Shards() {
     const watch = new MutationObserver((list) => {
       for (const { addedNodes } of list) {
         for (const node of addedNodes) {
+          if (node instanceof HTMLElement && node.classList.contains('hs-stone') && over.dataset.throws !== undefined) node.remove(); // `Blows` has it in the air
           if (!(node instanceof HTMLElement) || node.dataset.gone !== 'dies' || !node.classList.contains('hs-minion')) continue;
           const from = node.querySelector<HTMLCanvasElement>('.hs-on'), box = node.getBoundingClientRect();
           if (!from?.width || !box.width) continue;

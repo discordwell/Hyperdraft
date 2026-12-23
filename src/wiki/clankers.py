@@ -50,7 +50,7 @@ MANUAL = (
         ("Is damage mended by itself?", "No. Only cards mend."),
         ("Do both hit at once?", "Yes. A robot that breaks has still hit back with all its power."),
         ("What happens to the parts of a robot that breaks from inside?", "They fall into the yard too."),
-        ("What goes on when a card, not an attack, hits a robot?", "Nothing. Only what is left of an attack does."),
+        ("What goes on when a card, not an attack, hits a robot?", "Nothing, unless the card says so. Big Swing does."),
     ), "test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop"),
     ("yard", "The yard", (
         "What comes off a robot falls into the yard between the two workshops, as good as new.",

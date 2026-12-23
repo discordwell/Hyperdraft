@@ -81,12 +81,14 @@ export interface GemProps {
   printed?: number;
   /** What it would be, where the board after the move does not say it: a minion that falls is a card with its printed numbers again. */
   falls?: boolean;
+  /** What a blow takes, where that is more than there is left. */
+  by?: number;
 }
 
-export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls }: GemProps) {
+export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls, by }: GemProps) {
   const play = useMaybePlay(); // none in a picture outside a match, where nothing is `of` a board
   const now = of ? play && valueAt(play.board, of) : n, will = (of && play?.preview?.change(of)) || null;
-  const change = !falls ? will : kind === 'health' ? { to: 0, by: -Number(now) } : null;
+  const change = !falls ? will && (by !== undefined && will.by ? { ...will, by } : will) : kind === 'health' ? { to: 0, by: -Number(now) } : null;
   if ((now ?? null) === null && !change) return null;
   if (quiet && !now && !change) return null;
   const shown = change ? change.to : now, size = Number(shown);

@@ -22,7 +22,7 @@ export interface DepthsBeat extends Beat {
 
 /** What each card that does damage without a torpedo looks like. */
 const BLOWS: Record<string, How> = {
-  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', 'Ditching Run': 'dive', 'Black Sea Doctrine': 'volley',
+  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', Hammerhead: 'heavy', 'Ditching Run': 'dive', 'Black Sea Doctrine': 'volley',
 };
 
 const QUIET = new Set(['enter', 'moves']);

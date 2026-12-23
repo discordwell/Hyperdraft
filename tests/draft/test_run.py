@@ -1,6 +1,7 @@
 """A whole draft over HTTP: packs, deck, three matches, the record, with a restart of the server at every stage."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -171,7 +172,6 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
         said = call("play", code=code, moves=[n.upper() for n in page["pack"][:page["take"]]])
         if page["picks"]["made"] % 8 == 3:
             restart()
-            draft._guests.clear()
             assert "Pack " in call("look", code=code)
     assert "nothing I know" in call("play", code=code, moves=["lands:W" + "9" * 5000])
     out, kept = page["deck"]["spells"][0], page["deck"]["spells"]
@@ -190,7 +190,6 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
         assert match.board()["you"]["hand_size"] == 7 + (page["prize"] is not None)
         if n == 1:
             restart()
-            draft._guests.clear()
             assert "Turn 1" in call("look", code=code)      # the same code, in the match
             match = table._seated[page["matches"][-1]["match"]].match
         seated = c.portal.call(table._at, page["matches"][-1]["match"])
@@ -204,6 +203,81 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
             call("play", code=code, moves=[page["spoils"]["cards"][0]])
             assert c.get(run).json()["prize"] == page["spoils"]["cards"][0]
     assert page["phase"] == "over" and page["record"] == [2, 1] and "The draft is over" in call("look", code=code)
+
+
+def test_the_code_is_told_no_more_once_the_ai_plays_though_it_never_sat(visit):
+    """The pages went on telling the code of a seat whose AI played without `sit`, and waited for it to sit down."""
+    call, c = visit
+    page = c.post("/api/draft", json={"seed": 5, "guest": True}).json()
+    run, code = f"/api/draft/{page['id']}", page["guest"]["code"]
+    call("play", code=code, moves=page["pack"][:page["take"]])
+    assert (now := c.get(run).json()["guest"])["code"] is None and now["name"] == "An AI"
+    while (page := c.get(run).json())["phase"] == "pick":
+        call("play", code=code, moves=page["pack"][:page["take"]])
+    call("play", code=code, moves=["begin"])
+    match = f"/api/table/{c.get(run).json()['matches'][-1]['match']}"
+    call("sit", code=code, name="Claude")       # at the match, and then its draft knows it too
+    call("look", code=code)
+    restart()
+    assert [c.get(at).json()["guest"]["name"] for at in (match, run)] == ["Claude", "Claude"]
+    assert code not in c.get(match).text + c.get(run).text
+    page = c.post("/api/table", json={"game": "hearthstone", "guest": "foe", "seed": 4}).json()
+    call("look", code=page["guest"]["code"])
+    assert page["guest"]["code"] not in c.get(f"/api/table/{page['id']}").text
+
+
+def test_a_record_of_an_older_build_tells_no_code_of_an_ai_that_has_played(visit, tmp_path):
+    """It kept no name for an AI that never said one; a finished match of a draft then told the code the draft goes on with."""
+    call, c = visit
+    page = c.post("/api/draft", json={"seed": 5, "guest": True}).json()
+    run, code = f"/api/draft/{page['id']}", page["guest"]["code"]
+    while (page := c.get(run).json())["phase"] == "pick":
+        call("play", code=code, moves=page["pack"][:page["take"]])
+    call("play", code=code, moves=["begin"])
+    drafted = f"/api/table/{c.get(run).json()['matches'][-1]['match']}"
+    codes, pages = [code], [run, drafted]
+    for plays in (True, False):
+        page = c.post("/api/table", json={"game": "hearthstone", "guest": "you", "seed": 4}).json()
+        codes.append(page["guest"]["code"])
+        pages.append(f"/api/table/{page['id']}")
+        if plays:
+            seat = c.portal.call(table._at, page["id"])
+            while not seat.guest.mine:
+                call("wait", code=codes[-1])
+            call("play", code=codes[-1], moves=[next(m.id for m in seat.match.legal() if not m.disabled_reason)])
+    for kept in [p for p in tmp_path.rglob("*.json") if '"guest"' in p.read_text()]:
+        record = json.loads(kept.read_text())
+        if isinstance(record.get("guest"), dict):
+            record["guest"]["name"] = None
+            kept.write_text(json.dumps(record))
+    restart()
+    assert [c.get(at).json()["guest"]["code"] for at in pages] == [None, None, None, codes[-1]]
+
+
+def test_the_page_hears_the_name_an_ai_sits_down_with(visit, monkeypatch):
+    """It was told "An AI" a moment before, and a page whose own move it is asks only until the seat has a name."""
+    call, c = visit
+    page = c.post("/api/table", json={"game": "hearthstone", "guest": "foe", "seed": 4}).json()
+    seated = c.portal.call(table._at, page["id"])
+    told, tell = [], seated.tell
+    monkeypatch.setattr(seated, "tell", lambda: (told.append(seated.guest.guest.name), tell()))
+    call("sit", code=page["guest"]["code"], name="Claude")
+    assert told and set(told) == {"Claude"}
+
+
+def test_what_an_ai_noted_in_a_match_that_broke_off_is_kept(visit):
+    call, c = visit
+    page = c.post("/api/draft", json={"seed": 5, "guest": True}).json()
+    run, code = f"/api/draft/{page['id']}", page["guest"]["code"]
+    while (page := c.get(run).json())["phase"] == "pick":
+        call("play", code=code, moves=page["pack"][:page["take"]])
+    call("play", code=code, moves=["begin"])
+    call("note", code=code, text="They hold a sweeper")
+    seated = c.portal.call(table._at, c.get(run).json()["matches"][-1]["match"])
+    seated.match.break_off()
+    c.portal.call(seated.save)
+    restart()
+    assert "They hold a sweeper" in call("look", code=code) and c.get(run).json()["phase"] == "build"
 
 
 def client_refused(c, run, what, body) -> bool:
@@ -259,3 +333,45 @@ def test_a_draft_match_that_broke_is_not_a_loss(client):
     page = client.get(run).json()
     assert page["phase"] == "build" and page["record"] == [0, 0]
     assert client.post(f"{run}/play").json()["match"] != match
+
+
+def test_drafts_nobody_goes_on_with_leave_memory(client, monkeypatch):
+    """Six thousand drafts opened and never looked at again held 294 MB (2026-12-22)."""
+    monkeypatch.setattr(draft, "_open", type(draft._open)())
+    monkeypatch.setattr(draft, "OPEN_MOST", 3)
+    first = client.post("/api/draft", json={"seed": 1}).json()
+    draft._open[first["id"]].asked -= table.QUIET_S + 1
+    for seed in range(2, 7):
+        client.post("/api/draft", json={"seed": seed})
+    assert first["id"] not in draft._open and len(draft._open) == 5
+    for drafting in draft._open.values():
+        drafting.asked -= table.QUIET_S + 1
+    assert client.get(f"/api/draft/{first['id']}").json() == first and len(draft._open) == 3
+
+
+def test_a_draft_somebody_is_at_stays_in_memory(client, monkeypatch):
+    """Put away between a guest's call and its pick, it came back as a second copy, and that one wrote over the pick."""
+    monkeypatch.setattr(draft, "_open", type(draft._open)())
+    monkeypatch.setattr(draft, "OPEN_MOST", 3)
+    page = client.post("/api/draft", json={"seed": 1, "guest": True}).json()
+    here = client.portal.call(draft.seated, page["id"])
+    for seed in range(2, 9):
+        client.post("/api/draft", json={"seed": seed})
+    there = client.portal.call(draft.seated, page["id"])
+    assert here.drafting is there.drafting
+    here.guest.make(page["pack"][:page["take"]])
+    client.portal.call(here.save)
+    client.portal.call(there.save)
+    restart()
+    assert client.get(f"/api/draft/{page['id']}").json()["picks"]["made"] == 1
+
+
+def test_a_line_of_names_without_end_is_cut(visit, monkeypatch):
+    from src.table import drafting
+    call, c = visit
+    code = c.post("/api/draft", json={"seed": 5, "guest": True}).json()["guest"]["code"]
+    call("sit", code=code, name="Claude")
+    looked, found = [], drafting.found
+    monkeypatch.setattr(drafting, "found", lambda word, names: looked.append(word) or found(word, names))
+    call("try_moves", code=code, moves=["Black Lotus"] * 300)
+    assert 0 < len(looked) <= 60

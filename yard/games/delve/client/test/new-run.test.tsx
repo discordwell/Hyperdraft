@@ -1,0 +1,86 @@
+// ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the mine entrance's voxel scene
+// (skin/theatre.tsx `Descent`) and its palette, and still holds LN9: no warm or near-black lead in the scene it paints,
+// and none of its own fills over the scene orange or near-black.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import client from "../index.tsx";
+import { INK } from "../skin.tsx";
+import { mineStyle } from "../skin/theatre.tsx";
+import { entrance } from "../skin/world.ts";
+import type { Shape } from "../shape.tsx";
+import { nearBlack, redOrOrange, shares } from "./palette.ts";
+
+const SIZES = [[1440, 900], [1024, 768], [844, 480]] as const;
+
+function page(screen: "title" | "newRun", w: number, h: number): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.toTitle();
+  if (screen === "newRun") store.openNewRun();
+  store.settleNow();
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
+  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
+  it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
+    const heal = game.content.economy.healAfterCase;
+    const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
+    expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
+    expect(said).toContain("Rubble");
+    // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
+    expect(said).toContain("Foes hit harder from Act two on.");
+  });
+
+  // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
+  it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
+    for (const [w, h] of SIZES) {
+      const m = page("newRun", w, h);
+      expect(m).toContain("Win on Hard and your next run can take a wager.");
+      expect(m).not.toContain("data-deal-mark");
+    }
+  });
+
+  it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {
+    for (const [w, h] of SIZES) {
+      const newRun = page("newRun", w, h);
+      expect(newRun).toContain('data-region="new-run"');
+      expect(newRun).toContain('class="mine-title"');
+      expect(newRun).toContain('data-cinema="title"');
+      expect(newRun).toContain('data-setting="difficulty-regular"');
+      expect(newRun).toContain('data-setting="difficulty-hard"');
+      expect(newRun).toContain(".mine-title h2{");
+      // The same scene and the same style as the title.
+      const title = page("title", w, h);
+      expect(title).toContain('data-cinema="title"');
+      expect(title).toContain(".mine-title h2{");
+    }
+  });
+
+  it("keeps LN9 in the scene it paints at every page size, and in its own fills", () => {
+    for (const [w, h] of SIZES) {
+      // As skin/theatre.tsx `Scenery` paints it: 168 rows tall, as wide as the page's shape.
+      const r = entrance(Math.round((168 * w) / h), 168);
+      const counts = new Map<string, number>();
+      for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0) + 1);
+      const { failed, report } = shares(counts);
+      expect(failed, `${w}x${h} ${report}`).toBe(false);
+    }
+    // The ground under the canvas is coal, which the scene covers. Every fill, text ink and shadow the style lays over
+    // the scene is neither orange nor near-black; the buttons' 2px brass keyline is the title's accent, as LN9 lets one be.
+    const fills = [...mineStyle.matchAll(/(?<![-\w])(?:background|color|text-shadow):[^;{}]*?(#[0-9A-Fa-f]{6})\b/g)].map((m) => m[1]!.toUpperCase());
+    const over = [...new Set(fills)].filter((ink) => ink !== INK.coal.toUpperCase());
+    expect(over.length).toBeGreaterThan(3);
+    for (const ink of over) expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
+  });
+});

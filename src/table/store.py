@@ -6,8 +6,8 @@ one before. Taken up again, a match is played from its moves; when that does not
 written, the rules have changed, and it goes on from the position instead.
 
 The setup and the moves stay for good, and by them a match opens under the rules it was played by. Its position and its
-steps go a day after it is over, or when it was left alone for a week. While the disk is short of room none are written,
-and those go first that nobody has moved in for the longest.
+steps go a day after it is over, or when it was left alone for a week. While there is no room for them, only a match that
+has them on the disk has them written anew, and those nobody has moved in for the longest make room (``sweep``).
 
 A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
 a guest who drafts says which draft, for all its matches. Only the server writes these files, and a name from outside
@@ -33,12 +33,14 @@ from src.table.match import PASSING, Match, Stale, Standing, Step, mark
 log = logging.getLogger(__name__)
 
 FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
-OVER_S = 24 * 3600  # so long the position of a match stays that is over,
-ALONE_S = 7 * 24 * 3600  # and so long that of one nobody has moved in
+DAY_S = 24 * 3600
+OVER_S = DAY_S  # so long the position of a match stays that is over,
+ALONE_S = 7 * DAY_S  # and so long that of one nobody has moved in
 SWEEP_S = 3600
 SHORT_S = 60  # while the disk is short of room
 FREE_LEAST = 2 << 30  # bytes the disk keeps free of positions: what else is on it matters more
-HELD_MOST = 3 << 30  # bytes the positions and the drafts may take; no draft ever goes
+HELD_MOST = 3 << 30  # bytes the positions may take
+DRAFTS_MANY = 1 << 30  # bytes of drafts the log is told of: none of them ever goes
 SLACK = 1.25  # when positions have to go, so much more room is made than is needed
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
@@ -48,7 +50,7 @@ _told: "weakref.WeakKeyDictionary[Match, tuple[Path, dict[str, int]]]" = weakref
 _writing: "weakref.WeakKeyDictionary[Match, threading.Lock]" = weakref.WeakKeyDictionary()
 #: Held where files take the place of others, so that ``sweep`` never puts an older match over a newer one.
 _files = threading.Lock()
-_held = 0  # bytes of positions, steps and drafts in the folder: counted by ``sweep``, and by every save of a match since
+_held = 0  # bytes of positions and steps in the folder: counted by ``sweep``, and by every save since
 _swept = -SWEEP_S
 
 
@@ -83,10 +85,15 @@ def _write(match: Match, path: Path, now: Standing, record: dict[str, Any]) -> N
     global _held
     steps = path.with_suffix(".steps")
     had = _size(path, steps)
-    if room(path.parent):
-        _save_steps(match, steps, now)  # first, so that every step the match counts is there
-        _replace(path, _text(record))
-    else:
+    try:
+        whole = had > 0 or room(path.parent)  # what it has already makes way for the new
+        if whole:
+            _save_steps(match, steps, now)  # first, so that every step the match counts is there
+            _replace(path, _text(record))
+    except OSError as why:  # there is no room at all
+        log.warning("match %s is written without its position: %r", match.id, why)
+        whole = False
+    if not whole:
         _told.pop(match, None)
         _let_go(path, record)
     _held += _size(path, steps) - had
@@ -107,10 +114,13 @@ def _size(path: Path, steps: Path) -> int:
     return path.stat().st_size + steps.stat().st_size if steps.is_file() and path.is_file() else 0
 
 
-def room(folder: Path, held: Optional[int] = None, slack: float = 1.0) -> bool:
-    """Whether positions may be written: the setups and the moves always are."""
-    return (_held if held is None else held) * slack <= HELD_MOST and (
-        not folder.is_dir() or shutil.disk_usage(folder).free >= FREE_LEAST * slack)
+def room(folder: Path) -> bool:
+    """Whether a match may have its position written that has none on the disk: the setups and the moves always are."""
+    return _held <= HELD_MOST and _free(folder) >= FREE_LEAST
+
+
+def _free(folder: Path) -> int:
+    return shutil.disk_usage(folder).free if folder.is_dir() else FREE_LEAST
 
 
 def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
@@ -256,11 +266,10 @@ def _changed(was: Any, changes: Any) -> Any:
 
 # ── what goes ────────────────────────────────────────────────────────────────
 def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
-    """Drop the position and the steps of matches that are over or left alone, and of more while the disk is short of room.
+    """Drop the position and the steps of matches that are over or left alone, and of more where there is no room for them.
     The setup and the moves of every match stay for good, and so does every draft."""
     global _held
-    now, folder, dropped = now or time.time(), folder or FOLDER, 0
-    held = sum(_looked_at(path, _bytes) or 0 for path in folder.glob("runs/*.json"))
+    now, folder, dropped, held = now or time.time(), folder or FOLDER, 0, 0
     kept: list[tuple[int, int, Path]] = []  # when it was saved, what it takes, its steps
     for steps in folder.glob("*.steps"):
         if _looked_at(steps, _outlived, now):
@@ -268,15 +277,31 @@ def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
         elif (saved := _looked_at(steps, _saved)) is not None:
             kept.append((saved, _size(steps.with_suffix(".json"), steps), steps))
             held += kept[-1][1]
-    if not room(folder, held):
-        log.warning("the disk is short of room: positions and drafts take %d MB", held >> 20)
-        for saved, size, steps in sorted(kept):  # the longest alone first
-            if room(folder, held, SLACK):
-                break
-            if _looked_at(steps, _drop, saved):
-                held, dropped = held - size, dropped + 1
+    for saved, size, steps in _making_room(sorted(kept), held, _free(folder), now):
+        if _looked_at(steps, _drop, saved):
+            held, dropped = held - size, dropped + 1
     _held = held
+    if (drafts := sum(_looked_at(path, _bytes) or 0 for path in folder.glob("runs/*.json"))) > DRAFTS_MANY:
+        log.warning("the drafts take %d MB", drafts >> 20)
     return dropped
+
+
+def _making_room(kept: list[tuple[int, int, Path]], held: int, free: int, now: float) -> list[tuple[int, int, Path]]:
+    """Which of these have to go, the longest alone first. Where the positions are too many, as many as that takes. Where the
+    disk is short of room, by whatever else, only what nobody has moved in for a day, and nothing where that is not enough:
+    a deploy fills the disk for a while, and just then the matches in play need their positions."""
+    if held <= HELD_MOST and free >= FREE_LEAST:
+        return []
+    log.warning("no room for positions: they take %d MB, and %d MB are free", held >> 20, free >> 20)
+    old = [one for one in kept if now - one[0] / 1e9 > DAY_S]
+    too_many = held - HELD_MOST / SLACK if held > HELD_MOST else 0
+    wanting = FREE_LEAST * SLACK - free if 0 < FREE_LEAST - free <= sum(size for _, size, _ in old) else 0
+    go = 0
+    for n, (_, size, _) in enumerate(kept):
+        if go >= max(too_many, wanting if n < len(old) else 0):
+            return kept[:n]
+        go += size
+    return kept
 
 
 def _looked_at(path: Path, look: Callable, *more: Any) -> Any:

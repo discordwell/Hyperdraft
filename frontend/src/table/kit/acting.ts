@@ -31,6 +31,16 @@ export function takenUp(moves: readonly Move[], source: string): Hold {
 
 export const can = (m: Move): boolean => m.why_not === null;
 
+/** A question a card answers by going somewhere itself: "Which of them do you burn?", "Who comes to the front?" */
+const ANSWERS = /^(pick|choose|open|promote|drop)$/;
+/** The cards that answer what is asked, each with its move. They are pointed out like a target, or dragged to where they go.
+ * One that can answer in several ways is taken up, for its place is asked next; so is every card that is played. */
+function answering(moves: readonly Move[]): Map<string, Move> {
+  const own = new Map<string, Move[]>();
+  for (const m of moves) if (m.source !== null && can(m)) own.set(m.source, [...(own.get(m.source) ?? []), m]);
+  return new Map([...own].flatMap(([id, [m, ...more]]): [string, Move][] => (ANSWERS.test(m.kind) && !more.length && !m.targets.length ? [[id, m]] : [])));
+}
+
 /** Placements that stand nowhere on the board ("face down", a colour of mana): no spot, but one of the ways to choose from. */
 export type Nowhere = ReadonlySet<string>;
 export const NONE: Nowhere = new Set();
@@ -69,12 +79,28 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
     else if (hold.source !== null && next === thing(hold.source) && !more.length) itself.push(m);
     else add(next, m);
   }
+  if (hold.source === null && !hold.picked.length) for (const [id, m] of answering(moves)) add(thing(id), m);
   // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
   const things = hasThings({ spots });
   if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
   else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
   return { spots, whole, itself };
 }
+
+/** Decisions that a move of the other side waits for. */
+const WAITS = /^(respond|block)$/;
+/** Whether what is taken up now answers a move of theirs that waits, and could be let be. */
+export const replying = (ask: string | null, theirs: boolean, pass: Move | undefined): boolean => theirs && ask !== null && WAITS.test(ask) && pass !== undefined;
+
+/** The only thing that what is held can do, where it is not to be aimed: a trap that asks for no target. */
+export function loneOf(moves: readonly Move[], hold: Hold, nowhere = NONE): Move | null {
+  const own = openTo(moves, hold, nowhere);
+  return own.length === 1 && !own[0].targets.length ? own[0] : null;
+}
+
+/** The move that is made by stopping at the targets chosen so far, where the card would take one more. */
+export const stopOf = (hold: Hold | null, asked: Question): Move | null =>
+  hold?.picked.length && asked.whole.length === 1 && !asked.spots.has(TABLE) ? asked.whole[0] : null;
 
 /** Whether the next answer is a thing on the board, not a place for it. */
 export const hasThings = (q: Pick<Question, 'spots'>): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
@@ -148,9 +174,9 @@ export function refusalOf(moves: readonly Move[], id: string): string | null {
   return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
 }
 
-/** Why what is held cannot be aimed at this thing, where the game says so: "A Taunt stands in the way". */
-export function refusedAt(moves: readonly Move[], hold: Hold, id: string): string | null {
-  const at = [...hold.picked, thing(id)];
+/** Why what is held cannot go to this thing or place, where the game says so: "A Taunt stands in the way". */
+export function refusedAt(moves: readonly Move[], hold: Hold, spot: Spot): string | null {
+  const at = [...hold.picked, spot];
   return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 

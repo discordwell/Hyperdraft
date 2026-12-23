@@ -1,5 +1,6 @@
 /** A draft as the server tells it (`src/server/routes/draft.py`): one page, whatever was asked. */
 import { TableError } from '../../../api';
+import { keepCode } from '../../../memory';
 import { countRun } from '../../../record';
 import type { Level, Visitor } from '../../../types';
 import type { Card, Colour } from '../../../magic';
@@ -87,7 +88,7 @@ async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
 }
 
 export const draft = {
-  begin: (level: Level, guest = false) => ask('', { level, guest }),
+  begin: (level: Level, guest = false) => ask('', { level, guest }).then(keepCode),
   look: (id: string) => ask(`/${id}`),
   pick: (id: string, cards: string[], made: number) => ask(`/${id}/pick`, { cards, made }),
   build: (id: string, deck: Lists) => ask(`/${id}/deck`, deck),
