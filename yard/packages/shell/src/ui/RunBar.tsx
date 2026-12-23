@@ -104,6 +104,8 @@ export function RulesControl(props: { readonly stop?: boolean }) {
   return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
 }
 
+const STORY_TIP = { title: "The story", line: "Shows how it begins." } as const;
+
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
  * shell's; the introduction with no pictures): the shell stands one at its top right, labelled as the title page's.
@@ -112,16 +114,23 @@ export function RulesControl(props: { readonly stop?: boolean }) {
  * Regression (2026-12-22; the owner reads a game's wiki before he plays it): a title page a game draws itself had no way
  * to its wiki, which opened from the new-run page on.
  * `plan`: beside it the way to the page a run is planned from (wiki/store.ts `PLAN_PAGE`), for a build that has one.
+ * On the new-run page, the introduction too, for somebody whose next run does not open with it (Store.story).
  */
 export function PageRules(props: { readonly stop?: boolean; readonly plan?: boolean }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const plan = props.plan === true && store.planned;
   const rules = store.game.words.terms !== undefined;
-  if (!rules && !plan) return null;
+  const story = useSnap().shell.screen === "newRun" && store.story;
+  if (!rules && !plan && !story) return null;
   const m = phone ? PHONE.edge : 12;
   return (
     <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
+      {story && (
+        <TipButton words={STORY_TIP} data-control="story" onClick={() => store.openIntro()}>
+          THE STORY
+        </TipButton>
+      )}
       {plan && (
         <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>
           PLAN A RUN

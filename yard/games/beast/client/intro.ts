@@ -14,5 +14,4 @@ import { game } from "../content/index.ts";
 const PACK = game.content.intro;
 if (PACK === undefined) throw new Error("client/intro.ts: the pack states no intro (content/intro.ts)");
 
-// Story pictures come at the first run, later only when somebody asks for them (as asked, 2026-12-23).
-export const INTRO: Intro = { ...PACK, once: true };
+export const INTRO: Intro = PACK;
