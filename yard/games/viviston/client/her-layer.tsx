@@ -212,7 +212,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   return null;
 }
 
-/** What is pointed at on her own body. The page's own things come first: she is only touched where nothing covers her. `pieces`: in a fight, where her hands and containers have a say of their own, only what her parts left on her strip, and only where no hand can take anything (asked for so, 2026-12-23). */
+/** What is pointed at on her own body. The page's own things come first: she is only touched where nothing covers her. `pieces`: in a fight, where her hands and containers have a say of their own, only what her parts left on her strip and what of her is not open yet, and only where no hand can take anything (asked for so, 2026-12-23). */
 export function useTouch(on: boolean | "pieces"): void {
   useEffect(() => {
     if (!on) return;
@@ -223,7 +223,7 @@ export function useTouch(on: boolean | "pieces"): void {
         const target = e.target instanceof Element ? e.target : null;
         // Looked at close she reaches far behind the page, where nobody sees her.
         const board = on === "pieces" && target instanceof HTMLElement ? target.dataset["hand"] : undefined, free = target !== null && e.clientY >= shown[0] && e.clientY <= shown[1] && (/* the board of a fight lies over all of her, and says whether a hand can take what is there */ board !== undefined || target.closest("button, [data-solid], [role=dialog], .hf-bar") === null);
-        const any = free && !board ? (ship?.pick(e.clientX, e.clientY) ?? null) : null, part = on === "pieces" && any?.startsWith("card:") !== true ? null : any;
+        const any = free && !board ? (ship?.pick(e.clientX, e.clientY) ?? null) : null, part = on === "pieces" && !/^(card|shut):/.test(any ?? "") ? null : any;
         if (part !== null) point.at({ lit: part, on: { part, x: e.clientX, y: e.clientY } });
         else if (point.get().on !== null) point.leave();
       });
