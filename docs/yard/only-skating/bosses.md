@@ -130,6 +130,8 @@ old one ended 46 of 220. It is the shortest of the bosses, and three turns is wh
 
 Where the page led away from the plan: what a man will do is on him as a sign (a crowbar and the 40), and Ride On says how many
 plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
+Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
+When the plates are what brings it down, both say **Down it goes**.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He cooks behind four pots. Land on one for its heat to tip it.**
@@ -195,6 +197,8 @@ Only one newcomer in the kept runs came as far as him, so nothing is known of ho
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
   with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+  A mark is the two thick tracks of her wheels, each trick's its own, up the far wall or over the flat; the first dozen lie
+  where nobody stands (`client/skin/spots/pool.ts` `STROKES`), so they can be counted by eye.
 - **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
   still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
 - **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
