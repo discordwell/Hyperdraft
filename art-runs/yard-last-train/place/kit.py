@@ -285,7 +285,9 @@ grown_jobs, grown.jobs, grown.HERE = grown.jobs, jobs, HERE
 
 def said_now(j):
     """A picture's order as it would be written today, had only what the game is been told otherwise since."""
-    return {**j, "prompt": j["prompt"].replace(WAS, SET)}
+    for was, now in ((WAS, SET), ("down the road to Cow Hell", "down the long road to the pens")):
+        j = {**j, "prompt": j["prompt"].replace(was, now)}
+    return j
 
 
 def second_take(j, row):
