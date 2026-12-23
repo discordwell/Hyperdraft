@@ -43,7 +43,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
-import { MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
+import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { faceAcross } from "../skin/pictures.ts";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
@@ -68,7 +68,7 @@ import { rodsOf, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, 
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
 import { atTheDoor, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, footOf, withHarder } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { BAND_RULES_PX, BAND_TITLE_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, bandHolds, captionHolds, cornerOf, heldFace, phoneFallenSpot, phoneHandSlots, pickedFace, phoneReadBand, tabName } from "./fight.tsx";
+import { BAND_RULES_PX, BAND_TITLE_PX, END_ROW, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, bandHolds, captionHolds, cornerOf, endRow, heldFace, phoneFallenSpot, phoneHandSlots, pickedFace, phoneReadBand, tabName } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
 import { TabMarks, chipRows, lineChips } from "./marks.tsx";
 import type { Listed } from "./parts.tsx";
@@ -1270,7 +1270,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
   // disc the price ran out of the button (2026-12-22).
   const under = !tall && face.glyph === null && props.atDoor !== true;
   const disc = Math.min(tall && props.room === undefined ? 44 : 32, props.r.h - (under ? 20 : 12));
-  const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} />;
+  const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} narrow={!tall} />;
   const named = (
     <>
@@ -1295,17 +1295,22 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
 }
 
 /**
- * What an end costs, as marks on its control: the bars that break and the health lost, one number (cage.tsx `CostUnder`),
+ * What an end costs, as marks on its control: the bars that break, where they fit (`endRow`), and the health lost, one number (cage.tsx `CostUnder`),
  * then the rare ones: the Doorman's own door, the key he comes back by, the run's end. What the door does is on the page
  * already (the cage's bars over their push, in yellow where they are short) and in the control's own words. Regression (a
  * first fight by finger, 2026-12-23): a phone's END TURN had a door with a 1, bars with a 6 and a price in one row, or a
  * shield alone, and none of it was read at once.
  * Regression (2026-12-22): a phone's END TURN said "10" where five of it broke bars and 5 reached him.
  */
-function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
+function EndMarks(props: { readonly o: CageTurn["ends"][number]; /** The width its row has. */ readonly w: number }) {
   const o = props.o;
+  const row = endRow(props.w, {
+    broken: o.clears ? 0 : o.hits.bars,
+    price: pricedEnd(o) ? "− HEALTH".length + (o.costs > 0 ? String(o.costs).length : 0) + (mayBeMore(o) ? (o.costs > 0 ? 2 : 1) : 0) : 0,
+    rare: (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0),
+  });
   const parts: ReactNode[] = [];
-  if (!o.clears && o.hits.bars > 0)
+  if (row.bars)
     parts.push(
       <span key="breaks" data-door-breaks={String(o.hits.bars)} style={{ display: "inline-flex", alignItems: "center" }}>
         <Glyph name="bars" size={12} />−<span data-value-of={VALUE.breaks(o.payload)}>{o.hits.bars}</span>
@@ -1328,7 +1333,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
     );
   if (parts.length === 0) return null;
   return (
-    <span data-end-under={o.payload} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, lineHeight: 1 }}>
+    <span data-end-under={o.payload} className="display" style={{ display: "inline-flex", alignItems: "center", gap: END_ROW.gap, fontSize: row.px, lineHeight: 1, whiteSpace: "nowrap" }}>
       {parts}
     </span>
   );

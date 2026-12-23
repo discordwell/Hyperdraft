@@ -25,7 +25,7 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, TAB_GAP, TAB_LINE, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
+import { CAPTION_PX, ENDS_W, END_ROW, LINE, MARK_W, READ_FACE_MOST, TAB_IN, bandHolds, captionHolds, endRow, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, TAB_GAP, TAB_LINE, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
 import { capsW } from "../names.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
@@ -321,6 +321,18 @@ describe("the fight on a phone", () => {
       }
     // The front gate's ten crowd every phone; the Act 1 pack's three never do.
     expect(fightAt(PHONE_WIDE, MOST_THINGS, PATTERNS[0]!).phone.crowded).toBe(true);
+  });
+
+  // Regression (a fight by finger, 2026-12-23): with three in a short cage END TURN's row ran past both its edges.
+  it("keeps the row of what an end costs inside its button: the health whole, the bars that break where both fit", () => {
+    const least = ENDS_W.narrow - 12, most = ENDS_W.wide - 12;
+    expect(endRow(most, { broken: 4, price: 9, rare: 0 })).toEqual({ px: 12, bars: true });
+    for (const w of [least, most]) for (const broken of [0, 6, 14, 120]) for (const [price, rare] of [[0, 0], [0, 1], [9, 0], [9, 1], [10, 0], [10, 1], [12, 0]] as const) {
+      const { px, bars } = endRow(w, { broken, price, rare });
+      const parts = [...(bars ? [END_ROW.glyph + textW(1 + String(broken).length, px, "display")] : []), ...(rare > 0 ? [END_ROW.glyph + textW(1, px, "display")] : []), ...(price > 0 ? [textW(price, px, "display")] : [])];
+      expect(bars && broken === 0).toBe(false);
+      expect(parts.reduce((a, x) => a + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1), `${w}: ${broken} bars, ${price} letters, ${rare} rare`).toBeLessThanOrEqual(w);
+    }
   });
 
   it("holds every fight's line in the caption band, at 11 px at the least", () => {
