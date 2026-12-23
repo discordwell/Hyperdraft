@@ -254,12 +254,18 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
   return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
 }
 
+/** What of a trick says that it is done, or done once more. */
+type Did = Pick<SpotTrickView, "state" | "on" | "things">;
 /**
- * How the chalk stands on the page: while what she did is still being shown, a line that would have done the trick keeps it
- * awake (`was`, from the click) until the trick is struck, though the page's own line is spent already.
+ * How the chalk stands on the page: a line that would have done the trick (`was`, as she clicked) keeps it awake until the
+ * trick is struck, though that line is spent already. `next`: the trick as it is once all of this has been shown, null
+ * where the fight is over by then.
  */
-export const stands = (at: { readonly state: SpotTrickView["state"]; readonly lit: boolean; readonly was: boolean; readonly replay: "own" | "other" | null; readonly paid: boolean }): Chalk =>
-  at.was && !at.paid && (at.replay === "own" || (at.replay === "other" && at.state === "done")) ? "lit" : at.state !== "open" ? at.state : at.lit ? "lit" : "plain";
+export function stands(at: { readonly trick: Did; readonly next: Did | null; readonly lit: boolean; readonly was: boolean; readonly struck: boolean }): Chalk {
+  const { trick, next } = at;
+  const comes = next === null || (next.state !== "gone" && (next.state !== trick.state || next.on.length > trick.on.length || Object.entries(next.things).some(([k, far]) => far > (trick.things[k] ?? 0))));
+  return at.was && comes && !at.struck ? "lit" : trick.state !== "open" ? trick.state : at.lit ? "lit" : "plain";
+}
 
 /**
  * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
@@ -267,8 +273,8 @@ export const stands = (at: { readonly state: SpotTrickView["state"]; readonly li
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly replay: "own" | "other" | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
-  const { turn, paid, guard, replay } = props;
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+  const { turn, paid, guard, next } = props;
   const now = props.trick.things;
   const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
   const { stage, foes } = props.l;
@@ -289,8 +295,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     // The record is new with every step: its things are set when one of them is elsewhere, or a turn begins.
   }, [things, turn, him?.x, him?.y]);
   const was = useRef(false);
-  if (replay === null) was.current = props.lit && trick.state === "open";
-  const mark = stands({ state: trick.state, lit: props.lit, was: was.current, replay, paid: paid !== null });
+  if (next === props.trick) was.current = props.lit;
+  const mark = stands({ trick: props.trick, next, lit: props.lit, was: was.current, struck: paid !== null && paid.to === null });
   useEffect(() => {
     chalk(mark);
     return () => chalk("off");
