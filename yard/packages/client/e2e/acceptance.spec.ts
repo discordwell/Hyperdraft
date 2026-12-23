@@ -301,7 +301,7 @@ test("S3 encounter-aim", async ({ page }) =>
     const id = "S3 1440";
     const controls = await page.locator("[data-card-controls]").allInnerTexts();
     // A selected card's controls stand on the card, on the half the press did not land on (a README departure).
-    check(id, "PLAY ON RAGPICKER and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ON RAGPICKER") && controls.join(" ").includes("SPEND"), controls.join(" | "));
+    check(id, "PLAY and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
     const cut = await page.locator("[data-hp-cut]").first().getAttribute("data-hp-cut");
     check(id, "The Ragpicker's HP bar shows a cut of 6, from 14 to 8", cut === "8", `cut to ${cut}`);
     // Mock a1 (screen look 1, defect 6): the aim as a ring at the target's feet and a line from the card to its chest.
