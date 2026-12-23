@@ -21,7 +21,7 @@ import { readAct, readPlay } from "./say.ts";
 import { fallScales } from "./scales.ts";
 import { initFall } from "./state.ts";
 import { FALL_TUNING, fallTuning } from "./tuning.ts";
-import { fallAfterDraw, fallTurnStart } from "./turn.ts";
+import { fallAfterDraw, fallFoesDone, fallTurnStart } from "./turn.ts";
 import { fallCardWorth, fallProgress, fallRelicWorth, fallValue, fallWonValue } from "./value.ts";
 import { fallAmountNow, fallCardHead, fallCardText, fallRelicText, fallRules, fallTierWord, packRules } from "./words.ts";
 
@@ -42,7 +42,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   hub: fallHub,
   settings: fallSettings,
   offerWeight: leanWeight,
-  hooks: { turnStart: fallTurnStart, afterDraw: fallAfterDraw, turnEnd: fallTurnEnd },
+  hooks: { turnStart: fallTurnStart, afterDraw: fallAfterDraw, turnEnd: fallTurnEnd, foesDone: fallFoesDone },
   canPlay: fallCanPlay,
   plays: { ...fallPlays, read: readPlay },
   acts: { ...fallActs, read: readAct },

@@ -197,6 +197,20 @@ describe("the effects layer", () => {
     expect(new Set(light.tops).size, "the number pops at light").toBeGreaterThan(1);
   });
 
+  it("stamps a status where a figure's numbers are born, and on its plate where that is off the page or not said", () => {
+    const stamped = (at?: Rect) => {
+      const { fx, play, page } = make();
+      if (at !== undefined) page.set('[data-numbers-of="e1"]', at);
+      play([{ e: "mark", who: "e1", glyph: "mark", n: 2 }]);
+      const stamp = fx.active().find((it) => it.kind === "stamp");
+      return stamp?.kind === "stamp" ? stamp.at : null;
+    };
+    const chest = { x: 700, y: 400, w: 200, h: 1 };
+    expect(stamped()).toEqual(PAGE['[data-plate-of="e1"]']);
+    expect(stamped(chest)).toEqual(chest);
+    expect(stamped({ ...chest, x: -4000 })).toEqual(PAGE['[data-plate-of="e1"]']);
+  });
+
   it("pops a blow's number from its victim's plate as it lands, and a status's stamp on the plate", () => {
     const { clock, fx, play } = make();
     play([...act("e1", "hero", { amount: 6 }), { e: "mark", who: "e1", glyph: "mark", n: 2 }, { e: "brace", who: "hero", n: 5 }]);

@@ -5,7 +5,7 @@
 // overtakes their replay.
 
 import { describe, expect, it } from "vitest";
-import type { AudioSound, Beat, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
+import type { AudioSound, Beat, BedHand, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { foldTail } from "../src/audio/player.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
@@ -39,12 +39,12 @@ function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues
   const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed });
   let press: (() => void) | null = null;
   const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
-  const play = async (key: string, skips = 0) => {
+  const play = async (key: string, skips = 0, ms = 50) => {
     expect(store.press(key)).toBeNull();
     for (let i = 0; i < skips; i++) store.skip();
-    for (let i = 0; i < 60 && store.getSnapshot().shell.busy; i++) {
-      clock.advance(50);
-      world.now += 0.05;
+    for (let i = 0; i < 3000 / ms && store.getSnapshot().shell.busy; i++) {
+      world.now += ms / 1000;
+      clock.advance(ms);
       await flush();
     }
   };
@@ -54,6 +54,87 @@ function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues
 
 const takes = (world: RecordingWorld, sound: AudioSound) => world.started.filter((s) => s.drawn !== null && "sound" in s.drawn && s.drawn.sound === sound);
 const beds = (world: RecordingWorld, bed: DrawnBed) => world.started.filter((s) => s.drawn !== null && "bed" in s.drawn && s.drawn.bed === bed);
+
+describe("the page's beds in the game's own hand", () => {
+  /** On the title the sea, on every page of a run the music, and after it the calm. */
+  const held = async (more: Partial<GameAudio<TinyShape>> = {}, drawn?: Promise<void>) => {
+    let hand: BedHand | null = null;
+    const world = new RecordingWorld(), loop = world.loop.bind(world);
+    if (drawn !== undefined) world.loop = (bed, rate) => (bed === BEDS.music ? drawn.then(() => loop(bed, rate)) : loop(bed, rate));
+    const p = page(table({ bed: (kind) => (kind === "title" ? "sea" : "music"), at: () => ({ act: 1, boss: false }), bedHand: (h) => void (hand = h), ...more }), tiny.cues, world);
+    return { ...p, hand: hand! as BedHand };
+  };
+
+  it("give way under a sound of its own, by what it says, and come back; before the first press nothing happens", async () => {
+    const p = await held();
+    p.hand.sink(6);
+    p.press();
+    await flush();
+    const whole = p.world.bedLevel(BEDS.sea);
+    expect(p.world.bedSank(BEDS.sea)).toBe(1);
+    p.hand.sink(6);
+    expect(p.world.bedSank(BEDS.sea)).toBeCloseTo(0.5, 2);
+    expect(p.world.bedLevel(BEDS.sea)).toBe(whole);
+  });
+
+  it("are gone within the time it says, and stay so while the page asks for the same; the next one begins as ever", async () => {
+    const p = await held({ soon: () => ["calm"] });
+    p.press();
+    await flush();
+    p.world.now = 3;
+    p.hand.end(500);
+    expect(beds(p.world, BEDS.sea).map((s) => s.cut!.at)).toEqual([expect.closeTo(3.55, 2)]);
+    p.store.setSettings({ music: 0.5 });
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.music]);
+    // It is over on this page too; back on the title its own begins again.
+    p.hand.end(500);
+    expect(p.world.bedsHeard()).toEqual([]);
+    p.store.toTitle();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+  });
+
+  it("are over also where the page's own is still being drawn", async () => {
+    let done = (): void => undefined;
+    const p = await held({}, new Promise((ok) => (done = ok)));
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+    p.hand.end(500);
+    done();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+  });
+
+  it("go on where what ended them is taken back", async () => {
+    const p = await held();
+    p.press();
+    await flush();
+    p.hand.again();
+    expect(beds(p.world, BEDS.sea)).toHaveLength(1);
+    p.hand.end(500);
+    p.hand.again();
+    expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+  });
+
+  it("have the next one drawn meanwhile", async () => {
+    const p = await held({ soon: () => ["calm"] });
+    const loop = p.world.loop.bind(p.world), drawn: unknown[] = [];
+    p.world.loop = (bed, rate) => (drawn.push(bed), loop(bed, rate));
+    p.store.newRun("regular");
+    p.hand.end(500);
+    p.press();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+    expect(drawn).toEqual([BEDS.calm]);
+  });
+});
 
 describe("a sound a cue table asks for", () => {
   it("plays at its own pitch and moment, beside the event's own", async () => {
@@ -99,6 +180,28 @@ describe("a sound a cue table asks for", () => {
     await p.play(p.hit(), skips);
     const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
     expect(1000 * (blow!.at - own!.at)).toBeCloseTo(40, 5);
+  });
+
+  // Ask of Only Skating's lead (2026-12-23): a swing is loudest as it lands, and only the stage knows how long he is on his way.
+  it.each([
+    ["at Normal", "normal", 60, 1, false],
+    ["at another pitch", "normal", 90, 1.5, false],
+    ["at Fast", "fast", 60, 1, false],
+    ["at Fast, begun part way where its cue is too short for it", "fast", 115, 1, true],
+  ] as const)("lands with the blow: %s", async (_how, speed, lands, rate, partWay) => {
+    const swung: CueTable<TinyShape> = {
+      ...tiny.cues,
+      beats: (cue, at) => (cue.t === "event" && cue.event.e === "played" ? [{ beat: "attack", who: "hero", at: ["foe"], hits: 1, swing: "blow", weight: "medium" }, { beat: "sound", sound: "blow", lands, rate }] : tiny.cues.beats(cue, at)),
+    };
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), swung, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), 0, 2);
+    const [[swing], [blow]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (swing!.at + (lands / 1000 - swing!.from) / rate)).toBeCloseTo(1000 * blow!.at, 5);
+    expect(swing!.from > 0).toBe(partWay);
+    expect(swing!.at).toBeLessThan(blow!.at);
   });
 
   it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
