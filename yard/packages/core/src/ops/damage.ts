@@ -164,5 +164,5 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
   const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
-  return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit) : hit;
+  return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit, ctx.source) : hit;
 }

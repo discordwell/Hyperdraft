@@ -9,7 +9,7 @@
 // - What the game keeps to itself is kept here: no answer names a foe she has yet to meet, says who lives in the
 //   undercity, or hints at the golden hand or the last ending.
 
-import { goldRange } from "../../../packages/core/src/index.ts";
+import { dealsOf, goldRange } from "../../../packages/core/src/index.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
@@ -65,6 +65,17 @@ export const PAGES: readonly OwnPage[] = [
       "Win the hard fight at the end for a board part you can get nowhere else.",
     ].join("\n"),
     asks: ["undercity", "underground", "sewer", "sewers", "under the street", "side road"],
+  },
+  // The boards (deals/), each by its own sentence.
+  {
+    id: "deals",
+    title: "Boards",
+    text: [
+      "Win a run on Hard, and Wheels has three boards for the next one. Take one, or ride your own.",
+      "A board changes one rule for the whole run, and a win on it counts like any other.",
+      ...dealsOf(game).map((b) => `${b.name}: ${b.face}`),
+    ].join("\n"),
+    asks: ["boards", "a board", "Wheels's boards", "after I win on Hard", "won on Hard", "take a board", "own board", ...dealsOf(game).map((b) => b.name)],
   },
 ];
 
@@ -633,7 +644,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-bailiffs",
       q: "Do all my Bailiffs come at once?",
-      a: "No. One stands there as the fight starts, and one more walks in each turn, the oldest debt first. A quick fight meets few of them.",
+      a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} at the Last Park, the oldest debts first. One more walks in each turn.`,
       also: ["Do the Bailiffs all come at once?", "Do all the Bailiffs come at once?", "How many Bailiffs come?", "How many Bailiffs come to a fight?", "Which Bailiff comes first?", "What happens if I owe two debts?", "What happens if I have two debts?", "Why did another Bailiff walk in?"],
     },
   ],

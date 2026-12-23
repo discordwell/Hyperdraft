@@ -24,7 +24,7 @@ export const rewriteStep: OpModule<"rewriteStep"> = {
 };
 
 /** What the new step asks: in a fight what it asks at this run's setting, outside one both numbers (SymbolsGoal `hardCount`). */
-const stepAsked = (tc: TextCtx, to: StepDef): string => describeStep(tc.game, tc.combat === null ? to : asked(to, tc.combat.es.run.difficulty));
+const stepAsked = (tc: TextCtx, to: StepDef): string => describeStep(tc.game, tc.combat === null ? to : asked(tc.game, to, tc.combat.es.run.difficulty));
 
 /**
  * A Rewrite as a person says it (Words.rewriteBy "name"; Her Mark 4d, item 3): the step by its own name, quoted as its

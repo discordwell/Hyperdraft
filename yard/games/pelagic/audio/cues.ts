@@ -239,6 +239,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   favor: "silent",
   answered: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
 };
 

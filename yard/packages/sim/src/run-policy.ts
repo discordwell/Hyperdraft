@@ -218,6 +218,11 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
         const x = on === undefined ? null : workFeatures(game, obs, a.t === "removeCard" ? "remove" : "copy", on, rates, shares);
         return { legal, score: x === null ? -1 : dot(w, x) };
       }
+      // A full kit leaves the piece whose symbol the deck shows least.
+      if (a.t === "leavePiece") {
+        const symbol = obs.screen.view === "study" ? obs.screen.pieces?.find((q) => q.kind === a.kind)?.symbol : undefined;
+        return { legal, score: -obs.run.deck.filter((c) => c.symbols.some((s) => s === symbol)).length };
+      }
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };

@@ -36,6 +36,8 @@ export type ShopRead = {
   readonly fixed: readonly ShelfCard[];
   readonly only: readonly ShelfCard[];
   readonly parts: readonly ShelfPartFor[];
+  /** Whether this run's shops take a card out at all (deals/the-same-ten.ts takes none). */
+  readonly takesOut: boolean;
   /** The card taken out: its price, and each card of the deck with the key that takes it; null once one is gone. */
   readonly takeOut: { readonly price: number; readonly keys: readonly ActionKey[]; readonly deck: readonly { readonly face: CardView; readonly key: ActionKey | null }[] } | null;
 };
@@ -60,6 +62,7 @@ export function shopOf(m: Model): ShopRead | null {
     fixed: cards.filter((_, i) => part(i) === "fixed"),
     only: cards.filter((_, i) => part(i) === "shopOnly"),
     parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic) })),
+    takesOut: f.noRemoval !== true,
     takeOut: f.removalUsed ? null : { price: f.removalPrice, keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
   };
 }
