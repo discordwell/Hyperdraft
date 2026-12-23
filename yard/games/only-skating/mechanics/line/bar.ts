@@ -86,10 +86,16 @@ export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
     s.bar[k] += add[k];
     if (add[k] > 0) s.printed[k] += 1;
   }
+  countFlips(s, add);
   s.tricksThisTurn += 1;
   s.grip += add.hands;
   addBlock(es, PLAYER, block);
   symbolParts(es, add);
+}
+
+/** The flips of this turn, whatever puts them on the bar (`flipsThisTurn`). */
+export function countFlips(s: LineState, add: BarRead): void {
+  if (add.flip > 0) s.flipsThisTurn = (s.flipsThisTurn ?? 0) + add.flip;
 }
 
 /** Her parts that gave Block for symbols put on the bar (`symbolBlock`) are seen to. */
