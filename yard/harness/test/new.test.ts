@@ -11,11 +11,15 @@ import { checkFrames } from "../../packages/shell/gfx/frames.ts";
 import { typeErrors } from "../../packages/shell/node/type-errors.ts";
 import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
 import type { Intent } from "../../packages/shell/src/game.ts";
+import type { RunState } from "../../packages/run/src/index.ts";
+import { packOf, pilotsOf } from "../../packages/run/src/index.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
 import { worldOf } from "../run/own.ts";
 import { emptyYard } from "./empty-yard.ts";
 
 const LAMPS = { id: "relit-lamps", title: "The Lamps", sentence: `a keeper sails out to relight the "last" lamps` };
+
+const GROUND = { ...LAMPS, ground: true };
 
 describe("yard new", () => {
   it("writes a game under its own name, with the sentence as its hook and its first words", async () => {
@@ -88,5 +92,48 @@ describe("yard new", () => {
 
   it("takes a title from the id", () => {
     expect(titleOf("night-ferry")).toBe("Night Ferry");
+  });
+});
+
+describe("yard new --ground", () => {
+  it("writes a game on packages/run under its own name, whose runs end and whose END TURN says the health the turn leaves", async () => {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    const dir = join(yard, "games/relit-lamps");
+    const said = `A keeper sails out to relight the "last" lamps.`;
+    expect(JSON.parse(readFileSync(join(dir, "game.json"), "utf8"))).toMatchObject({ id: "relit-lamps", title: "The Lamps", hook: said, rules: "own" });
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
+    expect(files.filter((f) => /second-door|Low Cellar/.test(readFileSync(f, "utf8")))).toEqual([]);
+    expect(worldOf(readFileSync(join(dir, "own.md"), "utf8"))).toBe(LAMPS.sentence);
+    const from = async (file: string): Promise<unknown> => import(pathToFileURL(join(dir, file)).href);
+    const pack = (await from("content/index.ts")) as { readonly OPENING: readonly string[]; readonly game: unknown; readonly ask: { readonly game: string; readonly title: string } };
+    expect(pack.OPENING[0]).toBe(said);
+    expect(pack.ask).toMatchObject({ game: "relit-lamps", title: "The Lamps" });
+
+    const { content: book, rules: run } = packOf(pack.game)!;
+    const forecast = (s: RunState): number | null => (s.place.at === "fight" && s.asks.length === 0 ? book.door.health(book.door.forecast(s.place.fight)).you : null);
+    for (const seed of [1, 2, 3]) {
+      let s = run.newRun({ seed, difficulty: "regular" });
+      const player = pilotsOf(book, run).knows(seed);
+      for (let n = 0; run.ended(s) === null; n++) {
+        expect(n, `seed ${seed} goes on for ever`).toBeLessThan(2000);
+        const key = player(s);
+        const will = forecast(s);
+        const r = run.step(s, key);
+        if (!r.ok) throw new Error(r.why);
+        s = r.state;
+        const now = forecast(s) === null ? null : book.door.health((s.place as { readonly fight: unknown }).fight).you;
+        if (key === "f:end" && now !== null) expect(now).toBe(will);
+      }
+    }
+  });
+
+  it("is clean for the compiler, its page and its fight with it", async () => {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    expect(await typeErrors(yard, GROUND.id)).toBe("");
+    const file = join(yard, "games/relit-lamps/fight/board.tsx");
+    writeFileSync(file, readFileSync(file, "utf8").replace("struck.has(s)", "struck.hass(s)"));
+    expect(await typeErrors(yard, GROUND.id)).toMatch(/games\/relit-lamps\/fight\/board\.tsx\(\d+,\d+\): error TS\d+: .*'hass'/);
   });
 });

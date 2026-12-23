@@ -22,7 +22,7 @@ import { faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
-const id = env["VITE_YARD_GAME"] ?? "second-door";
+const id = env["VITE_YARD_GAME"] ?? "ground";
 
 function route({ obs, view }: Model): Route {
   const page = obs?.page;
@@ -44,7 +44,7 @@ export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
   words: {
-    title: env["VITE_YARD_TITLE"] ?? "Low Cellar",
+    title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
     intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }] },
     drawers: { deck: "Deck", map: "The way down", draw: "Draw pile", gone: "Discard pile" },

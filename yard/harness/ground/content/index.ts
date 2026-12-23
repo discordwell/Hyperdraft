@@ -1,4 +1,4 @@
-// The Low Cellar: an innkeeper goes down with a broom. The run is a Book for packages/run: what stands in it the game has,
+// An innkeeper goes down to her cellar with a broom. The run is a Book for packages/run: what stands in it the game has,
 // and what does not it has not (packages/run/README.md lists the parts). The fight stands behind `door` (../fight).
 
 import type { Book } from "../../../packages/run/src/index.ts";
