@@ -163,7 +163,7 @@ export const beasts3: EnemyDef[] = [
 
   // ---- Perkin Loy: the King's shell, whatever she broke before, her own, and the man (mechanics/beasts/loy.ts) ----
   beast("loy_king", "Loy in the King's shell", {
-    acts, hp: 300, role: "boss",
+    acts, hp: 250, role: "boss",
     moves: [move("ropes", "Takes up the ropes", "club", does("ropes"), aside(9)), move("drags", "Drags a leg", "club", strikes(10, 4)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(22, 2))],
     order: { opener: ["ropes"], cycle: ["drags", "lifts", "arm"] },
     lunge: move("lunge", "Swings a leg", "club", strikes(10, 5)),
@@ -208,10 +208,10 @@ export const beasts3: EnemyDef[] = [
     rules: [{ is: "wears" }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_her", "Loy in your old shell", {
-    acts, hp: 180, role: "boss",
+    acts, hp: 370, role: "boss",
     moves: [
-      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(18, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(18), plates(36)),
-      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(35)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(32), strikes(18), plates(18)),
+      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(23, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(23), plates(36)),
+      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(46)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(42), strikes(23), plates(18)),
     ],
     put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }],
