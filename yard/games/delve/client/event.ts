@@ -4,12 +4,13 @@
 
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Find, Hears } from "../content/digs.ts";
-import type { Amount, EventHost } from "../content/events.ts";
-import { betOf, walksOn } from "../content/events.ts";
+import type { Amount, EventChoice, EventHost } from "../content/events.ts";
+import { betOf, givesOf, walksOn } from "../content/events.ts";
 import { actMetal, getWord } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import { choicePayload, digOf, eventHere, getsWords, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
@@ -17,6 +18,9 @@ import { waitsView } from "../mechanics/noise/index.ts";
 import type { Drew } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { firstBlock, standsAt } from "./digwalk.ts";
+
+/** What a press would do to the deck: the cards it puts in, by their ids, and those it takes out, by their uids (found.tsx `changes`). */
+export type Change = { readonly adds?: readonly string[]; readonly drops?: readonly number[] };
 
 /** One choice of an event as its page draws it: its words, what it costs and gives, why it cannot be taken now. */
 export type EventChoiceView = {
@@ -31,6 +35,8 @@ export type EventChoiceView = {
   readonly walk: boolean;
   /** A gamble: `gives` names its every way. */
   readonly bet: boolean;
+  /** The cards it puts in the deck and takes out of it, where it deals in cards (found.tsx). */
+  readonly deck?: Change;
 };
 
 /** A block of an event that is dug, as its page draws it. */
@@ -164,6 +170,16 @@ function shortOf(run: RunState, short: ReturnType<typeof shortfall>): string | n
   }
 }
 
+/** The cards a choice of an event makes, and those of the deck it takes (`Change` card, lose). */
+function deckOf(run: RunState, c: EventChoice): { readonly deck?: Change } {
+  const adds = givesOf(c).flatMap((x) => (x.k === "card" ? [kindId(x.kind) as string] : []));
+  const drops = c.pays.flatMap((x) => {
+    const mine = x.k === "lose" ? Object.values(run.deck).find((d) => d.card === kindId(x.kind)) : undefined;
+    return mine === undefined ? [] : [mine.uid as unknown as number];
+  });
+  return adds.length + drops.length === 0 ? {} : { deck: { adds, drops } };
+}
+
 /** The event the run stands at on the board, as its page reads it; null on any other screen, or where none stands. */
 export function eventPage(game: Game, inner: GameState): EventPage | null {
   if (inner.screen.screen !== "board") return null;
@@ -180,7 +196,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     opening: { by: d.opening.by, text: d.opening.text },
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null };
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),

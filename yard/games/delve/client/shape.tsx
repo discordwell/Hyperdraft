@@ -507,6 +507,10 @@ export type Local = {
    * `TAKE_OUT.open`), shut by Back, Escape, a press outside or any step. Absent: shut.
    */
   readonly removing?: boolean;
+  /** How many cards the last fight opened with (found.tsx; 2026-12-23). Absent or null: no fight yet. */
+  readonly hand?: number | null;
+  /** The cards by which the fight just opened deals more than the last one did, by uid, until its first act: they are seen to come in. */
+  readonly more?: readonly number[];
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
   readonly picked?: TradePick | null;
   /** The card of the pack that just went back from a drop nothing there takes (`n` counts them), and why where her line would not say it of a card picked. */
@@ -618,6 +622,7 @@ export type Model = {
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
   readonly removing?: boolean;
+  readonly more?: readonly number[];
   readonly picked?: TradePick | null;
   readonly refused?: Refused | null;
   readonly shell: ShellState;
@@ -747,7 +752,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and piles
-  "health", "gold", "ore", "deck", "draw", "discard", "exhausted",
+  "health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
   "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;

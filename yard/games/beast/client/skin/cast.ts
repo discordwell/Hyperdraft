@@ -285,39 +285,37 @@ export function makeCast(key: string, close = false): Figure {
     });
   } else if (kind === 'rat_swarm') {
     turn = .22;
-    for (let index = 0; index < 6; index++) {
-      const row = index < 3 ? 0 : index < 5 ? 1 : 2;
-      const left = [ -38, 0, 38, -19, 20, 1 ][index]!;
-      const up = row * 24 - 24;
-      const rat = joint(body, left, up, -row * 4 + index % 2 * 10);
-      const fur = index % 2 ? 0x758aa7 : slate;
-      rat.ball(fur, 3, 0, 0, 20, 14, 12, .13);
-      rat.ball(steel, -3, -4, 5, 14, 9, 8);
-      rat.tuft(fur, -12, 0, 8, 12, 30, 1.8);
-      rat.ball(ink, -29, -4, 10, 3.5);
-      rat.ball(lilac, -30, -3, 12, 1.6);
-      rat.ball(fur, -8, 11, 12, 7, 8, 4);
-      rat.ball(lilac, -8, 11, 15, 5, 6, 2);
-      const eye = joint(rat, -16, 3, 16), shut = joint(rat, -16, 3, 16);
-      eye.ball(ink, 0, 0, 0, 3.8);
-      eye.ball(white, -1, 1, 3, 1.5);
-      line(shut, ink, [0, 0, 2.6], 9);
+    // A heap with no order to it, big and small, over and under one another, every nose to him (2026-12-22).
+    const small = coat(0x0c1119, 0, 0), dun = 0x4a5468, pale = 0x8b93a4;
+    const lie = [[-40, -28, 14, 1, .05], [-6, -30, 20, .86, -.12], [31, -29, 13, 1.04, .1], [-21, -9, 3, 1.08, .3], [13, -11, 8, .8, -.24], [38, -8, -4, .92, .2], [-2, 9, -6, 1.02, .12], [22, 13, -13, .74, -.34], [-33, 6, -12, .7, .42]] as const;
+    lie.forEach(([left, up, deep, size, lean], index) => {
+      const rat = joint(body, left, up, deep);
+      rat.scale.setScalar(size);
+      const fur = [slate, dun, 0x758aa7][index % 3]!;
+      rat.ball(fur, 3, 0, 0, 20, 13, 12, .13);
+      rat.ball(pale, -3, -4, 5, 14, 9, 8);
+      rat.tuft(fur, -12, 0, 8, 11, 34, 1.75);
+      rat.ball(ink, -31, -4, 10, 2.4);
+      rat.ball(fur, -6, 10, 12, 5, 6, 2.6);
+      const eye = joint(rat, -17, 2, 15.6), shut = joint(rat, -17, 2, 15.6);
+      eye.ball(small, 0, 0, 0, 2.5);
+      line(shut, ink, [0, 0, 1.6], 6);
       lids(eye, shut);
-      rat.box(cream, -24, -8, 11, 4, 5, 3, -.18);
       for (const side of sides) {
-        rat.ball(lilac, side * 10, -12, 7, 5, 2.8, 4);
-        rat.cord(white, .38, [-23, -3, 15], [-32, -3 + side * 4, 18]);
+        rat.ball(lilac, side * 10, -12, 7, 5, 2.4, 3.4);
+        rat.cord(pale, .38, [-23, -3, 15], [-32, -3 + side * 4, 18]);
       }
-      rat.cord(0xae8bb5, 1.7, [17, 0, -1], [30, 2, -2], [37, 17, -3], [47, 13, -3], [44, 9, -3]);
+      rat.cord(0x8d7492, 1.7, [17, 0, -1], [30, 2, -2], [37, 13 - index * 3, -3], [47, 9 - index * 2, -3], [52, 4, -3]);
       motions.push((time, attack, hit) => {
-        const jump = Math.max(0, sin(time * 6 + index * 3.7));
+        // Not one of them moves, and then they all do at once, a finger's breadth, and are still again.
+        const stir = Math.max(0, sin(time * .95)) ** 10 * sin(time * 31 + index * 2.1);
         // Before a bite they are up on one another in a heap.
         const heap = stands('heaps', time);
-        rat.position.y = up + jump * 4 * (1 - .7 * heap) + attack * (index % 3) * 5 + row * 5 * heap;
-        rat.position.x = left * (1 - .5 * heap) - attack * (index % 2 ? 16 : 6) + cos(time * 5 + index) * 2 * (1 - .7 * heap);
-        rat.rotation.z = jump * .11 - hit * .36 + attack * .2 - .42 * heap;
+        rat.position.y = up + stir * (1 - heap) + attack * (index % 3) * 5 + (up + 30) * .28 * heap;
+        rat.position.x = left * (1 - .5 * heap) - attack * (index % 2 ? 16 : 6) + 1.4 * stir;
+        rat.rotation.z = lean + .05 * stir - hit * .36 + attack * .2 - .42 * heap;
       });
-    }
+    });
   } else if (kind === 'drain_hands') {
     turn = .19;
     body.ball(ink, 0, -37, 0, 31, 6, 29);
