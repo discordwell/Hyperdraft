@@ -38,7 +38,7 @@ export function useHouseAhead() {
   useEffect(() => {
     const timer = setTimeout(() => {
       const phone = window.innerWidth < 700;
-      for (const { lamps, colour, shape } of [bakedHouse(phone), bakedHall(phone)]) [...lamps, colour, shape].forEach(fetchAhead);
+      for (const { lamps, colour, shape } of [bakedHouse(phone), bakedHall(phone)]) [...lamps, colour, ...(shape ? [shape] : [])].forEach(fetchAhead);
       PEOPLE_FILES.forEach(fetchAhead);
       for (const [art, width] of FIRST) paintingAhead(art, width);
     }, 350); // after what this page needs itself

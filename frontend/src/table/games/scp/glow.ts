@@ -11,7 +11,8 @@ export type Colour = [number, number, number];
 export interface Baked {
   lamps: string[];
   colour: string;
-  shape: string;
+  /** Which way every spot faces and how deep it lies, for a flame and for water. A corridor has neither. */
+  shape?: string;
   max: number[];
   depth: number;
   tall: number[];
@@ -74,9 +75,9 @@ void main(){
  vec2 B=PW-P0-SIZE,lo=max(-p,0.),hi=max(p-SIZE,0.),e0=.6/SIZE*PW;  // past the plan its border goes on, to and fro
  vec2 m=clamp(clamp(p,vec2(0),SIZE)-(P0-abs(mod(lo,2.*P0)-P0))+(B-abs(mod(hi,2.*B)-B))+P0,e0,PW-e0);
  vec2 b=vec2(m.x/PW.x,m.y/(PW.y*TT));
- vec3 ge=texture(G,b).rgb,al=paint(b),s;
+ vec3 al=paint(b),s;
  ${f ? `
- float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
+ vec3 ge=texture(G,b).rgb;float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
  float wn=smoothstep(WY-7.,WY-1.,W.y)*smoothstep(4.,12.,d),wet=step(.02,wn);
  vec2 w=b+wet*(SIZE.x<900.?.3:1.)*vec2((sin(W.y*.9-d*.21+t*1.7)+.7*sin(d*.11+t*1.1+p.x*.015))*2.2/PW.x*.8,sin(d*.13+p.x*.03+t*1.4)*.8/(PW.y*TT));w=clamp(w,vec2(.001),vec2(.999,.999/TT));
  s=lit(w);
@@ -193,7 +194,7 @@ export class Glow {
 
   async load(): Promise<void> {
     const { lamps, colour, shape } = this.baked;
-    const pictures = await Promise.all([...lamps, colour, shape].map(picture));
+    const pictures = await Promise.all([...lamps, colour, ...(shape ? [shape] : [])].map(picture));
     if (this.gone) return;
     if (!this.gl) return this.plain(pictures[lamps.length]);
     this.build(pictures);
