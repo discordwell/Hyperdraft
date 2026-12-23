@@ -28,7 +28,7 @@ import type { ContextType, CSSProperties, FocusEvent, MouseEvent, PointerEvent, 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
-import { isGuarded, swallowReleaseClick } from "./click.ts";
+import { isGuarded, pressAtLift, swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
 import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
@@ -59,6 +59,9 @@ import { METRICS, PHONE } from "../theme/css.ts";
  * now, so nothing on it could be weighed.)
  */
 export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
+
+/** Whether an explanation is a name and nothing more. */
+const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.held === undefined;
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
@@ -219,6 +222,8 @@ export class Tips {
   private inWaiting: number | null = null;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
   private wikiOpener: WikiOpener | null = null;
+  /** Whether UNDO could take an action back, by its key (`setTakesBack`). */
+  private takesBack: (key: string) => boolean = () => false;
   /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
   private fingerDown: number | null = null;
   private heldPress: number | null = null;
@@ -247,6 +252,10 @@ export class Tips {
   /** The way an explanation goes to the wiki (app/App.tsx sets it to the wiki's own open, wiki/store.ts). */
   setWiki(open: WikiOpener): void {
     this.wikiOpener = open;
+  }
+  /** How a slow press learns whether the action under it can be taken back (`TipLayer` hands in the store's own answer). */
+  setTakesBack(f: (key: string) => boolean): void {
+    this.takesBack = f;
   }
   /**
    * Opens the wiki at `page`, where the build holds it (wiki/pages.ts); the chain closes as the panel opens. False, and
@@ -485,6 +494,18 @@ export class Tips {
     if (!mouse && again && open !== null && anchor.hasAttribute("data-term") && anchor.parentElement?.closest(PRESSED_BY) == null) this.wiki(pageOfOpen(open));
   }
   /**
+   * Whether a hold on `p` opens nothing and its lift is the control's press: the control takes an action UNDO can take back,
+   * and its words are its name alone, which says no more than the control itself. Any other keeps its hold: one that settles
+   * something (the end of a turn, a price, a reward passed by), and one with something to read (a card, a foe).
+   *
+   * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
+   * slow press was not put down. The place's name opened instead, and the next tap only closed that.
+   */
+  private slowPress(p: Press): boolean {
+    const key = p.acts ? (p.from.getAttribute?.("data-action-key") ?? null) : null;
+    return key !== null && isNameOnly(p.words()) && this.takesBack(key);
+  }
+  /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the
    * first anchor to claim it is the innermost, and every later claim of the same press is refused. Regression (DESIGN
    * 1.1 rule 2; Tip.tsx before the YARD kit): each anchor on the press's path started its own 400 ms timer, and the
@@ -500,6 +521,8 @@ export class Tips {
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
     const at = e.timeStamp ?? eventNow();
     const off = whenHeld(at, TIP_PRESS_MS, () => {
+      // Nothing opens: the press goes on, and its lift presses the control (`touchUp`).
+      if (this.slowPress(p)) return;
       this.pressing = null;
       // The page took the anchor away while the finger held it: it opens none.
       if (!p.from.isConnected) return;
@@ -541,6 +564,10 @@ export class Tips {
     const held = (e.timeStamp ?? eventNow()) - p.at >= TIP_PRESS_MS;
     if ((p.press.acts || !this.tapsOpen || isGuarded(p)) && !held) return;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
+    if (this.slowPress(p.press)) {
+      if (this.on.win !== null) pressAtLift(p.press.from, e, this.on.win);
+      return;
+    }
     this.take(p.press, e.pointerId);
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);
   }
@@ -1759,6 +1786,7 @@ export function TipLayer() {
     return store === null ? undefined : followActs(store);
   }, [store]);
   useEffect(() => (store === null ? undefined : rememberHeld(store)), [store]);
+  useEffect(() => tips.setTakesBack((key) => store?.takesBack(key) ?? false), [store]);
   const terms = useTerms();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);

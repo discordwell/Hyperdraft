@@ -240,6 +240,55 @@ describe("the bar's buttons with an explanation open", () => {
   });
 });
 
+// Regression (a run played by finger, 2026-12-23): a card put down on a place with a slow press was not put down: the
+// place's name opened instead, and the next tap only closed that.
+describe("a hold on a control whose words are its name alone", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("MouseEvent", class extends Event {});
+  });
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
+
+  /** A page where `line` stands under the name of the control that takes `key`, held by a finger and let go; `sends`: the browser's own click after it, at once or late. */
+  const held = (key: string, line = "", sends: "none" | "now" | "late" = "none") => {
+    const { win, tips } = page();
+    tips.setTakesBack((k) => k.startsWith("play:"));
+    let clicks = 0;
+    // A click on the control goes by the window first, as every one does.
+    const click = (e = new Event("click", { cancelable: true })) => (win.dispatchEvent(e), !e.defaultPrevented && clicks++, true);
+    const el = { isConnected: true, getAttribute: (n: string) => (n === "data-action-key" ? key : null), dispatchEvent: (e: Event) => click(new Event(e.type, { cancelable: true })) } as unknown as HTMLElement;
+    const took = { n: 0 };
+    tips.touchDown({ id: tips.id(), el, from: el, words: () => ({ title: "Block 2", line }), acts: true, took: () => void took.n++ }, at());
+    vi.advanceTimersByTime(TIP_PRESS_MS + 200);
+    const read = open(tips);
+    tips.touchUp(at());
+    if (sends === "now") click();
+    vi.advanceTimersByTime(1);
+    if (sends === "late") click();
+    return { read, clicks, took: took.n, after: open(tips) };
+  };
+
+  it("opens nothing, and its lift presses the control once, whether or not the browser sends a click of its own", () => {
+    for (const sends of ["none", "now", "late"] as const) expect(held("play:1", "", sends), sends).toEqual({ read: null, clicks: 1, took: 0, after: null });
+  });
+
+  it("still reads what has something to say, and never presses what cannot be taken back", () => {
+    expect(held("play:1", "Holds one card.")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
+    expect(held("end")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
+  });
+
+  it("knows what can be taken back from the game's own undo, and takes nothing as it asks", () => {
+    const { store } = testStore();
+    expect(store.takesBack("end")).toBe(false);
+    store.newRun("regular");
+    const keys = store.getSnapshot().legal.map((l) => l.key), before = store.obs();
+    expect(keys.filter((k) => store.takesBack(k)).sort()).toEqual(keys.filter((k) => k.startsWith("play:")).sort());
+    expect(keys).toContain("end");
+    expect(store.takesBack("no such action")).toBe(false);
+    expect(store.obs()).toBe(before);
+  });
+});
+
 describe("a finger during a replay, and a peek", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
