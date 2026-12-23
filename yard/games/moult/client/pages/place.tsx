@@ -108,7 +108,7 @@ ${A} > .m-slip { left: 0; top: 0; width: 100%; height: 100%; opacity: 1; } ${A} 
 /* As it is and as it would be are as high as one another. */
 .m-pair { display: grid; grid-auto-rows: 1fr; row-gap: ${k(10)}; } .m-was, .m-is { position: relative; display: block; } ${A} .m-entry { height: 100% !important; }
 ${A} .m-entry { column-gap: calc(.5 * var(--e)); min-height: calc(${INITIAL + 1.1} * var(--e)); box-sizing: border-box; }
-:is(${A}, .m-anew) .m-entry-mini { display: none; }
+:is(${A}, .m-anew, .m-struck) .m-entry-mini { display: none; }
 :is(${A}, .m-lifted) .m-entry-name { height: auto; min-height: calc(var(--name) * var(--e)); } ${A} .m-entry-name { justify-content: space-between; column-gap: .5em; text-wrap: balance; } ${A} .m-entry-name > i { font-style: normal; font-weight: 600; } ${A} .m-entry-name s { text-decoration: none; }
 /* What is new on it is green; what her relics have changed is red; and what goes has the scribe's dots under it. */
 :is(${A}, .m-lifted) .card-new { background: none; box-shadow: none; color: ${INK.hornDark}; font-weight: 700; } :is(.m-is, .m-anew) .card-new { color: ${INK.verdigris}; }

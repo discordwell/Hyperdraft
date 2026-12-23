@@ -54,7 +54,7 @@ export function layTakes(box: Props["box"], n: number, longest: Longest, lines: 
   const u = unitOf(box), top = (FRIEZE + 24) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
   // One column for as long as it can be read, and only a longer list takes a second.
   const least = Math.max(23.5 * u, 20.5), one = lines <= Math.floor(h / least), pitch = Math.max(least, Math.min((one ? 48 : 30) * u, h / Math.ceil(one ? lines : lines / 2))), rows = Math.floor(h / pitch + 0.01);
-  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.66 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
+  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.67 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
   const each = Math.min(230 * u, (h - head - foot - n * apart) / n), wide = room.w - 2 * side - MARGIN * u - hers.cols * hers.colW - (hers.cols - 1) * hers.gap - between;
   return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 28 * u, [Math.min(250 * u, (each - 10 * u) * 1.5), 130 * u]) };
 }
