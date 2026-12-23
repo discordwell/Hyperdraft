@@ -52,6 +52,7 @@ import { SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage, stopOf } from "./stop.tsx";
+import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
 import { useGoings, useOpens } from "./going.ts";
 import { useKeysGoOn } from "./keys.ts";
@@ -287,6 +288,18 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   };
 }
 
+/** What stands one stop on from here, on each way there is, the upper first: its sign's kind and foes, and its name as the chart says it. */
+export function oneOn(o: Observation): readonly { readonly id: string; readonly kind: string; readonly foes: Trouble | null; readonly name: string }[] {
+  const map: MapFacts | null = mapOf(o);
+  if (map === null || map.at === null) return [];
+  const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
+  const to = new Set(map.paths.filter(([a, b]) => a === map.at && !shut.has(`${a}>${b}`)).map(([, b]) => b));
+  return map.stops
+    .filter((s) => to.has(s.id) && s.been === undefined && s.lifted === undefined)
+    .sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
+    .map((s) => ({ id: s.id, kind: s.kind, foes: foesOf(s), name: s.kind === LAST_STOP ? waitingAt(o.run.act).name : KNOWN(s) ? s.name! : (map.kinds[s.kind] ?? s.kind) }));
+}
+
 /** Whether a stop is one of the road's that says its own name: an Unknown the run knows. */
 const KNOWN = (s: MapFacts["stops"][number]): boolean => s.kind === UNKNOWN_STOP && s.been === undefined && s.name !== undefined;
 
@@ -345,7 +358,7 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   const shows = useGoings(props.model, box, bar, barNumbers(props.model, props.o), props.up ?? 0);
   return (
     <div ref={bar} style={{ display: "contents" }}>
-      <BarItems {...props} shows={shows} />
+      <BarItems {...props} shows={shows} under={giftOver(props.model) !== null} />
     </div>
   );
 }
@@ -361,8 +374,8 @@ export function BarOver(props: { readonly model: Model; readonly send: Send<Shap
   return o === undefined ? null : <BarItems {...props} o={o} shows={barNumbers(props.model, o)} over />;
 }
 
-/** `over`: it stands over the page's own, which is the one read for what it shows. */
-function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true }) {
+/** `over`: it stands over the page's own, which is the one read for what it shows. `under`: the page's own while that one stands, no higher than its page: a page has no layer of its own, so its bar covered the live one. */
+function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
   const { hp, deck } = barNumbers(props.model, o);
@@ -376,7 +389,7 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
   return (
     <RunBar
       {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, ...(props.under === true ? {} : { zIndex: BAR_LAYER }) }}
       left={
         <>
           <BarItem glyph="gold" n={shows.gold} valueOf={of(VALUE.gold)} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "Spent at the shop." }} />

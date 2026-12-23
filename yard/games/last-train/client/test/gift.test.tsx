@@ -8,12 +8,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { story } from "../../bible/story.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
+import { BAR_LAYER } from "../chart.tsx";
 import { HOW_W, giftLay, giftOf } from "../gift.tsx";
 import { client } from "../index.tsx";
 import { PHONE_GRID, TAP, inside, least, meets } from "../phone/rect.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Shape } from "../shape.tsx";
-import { boxAt, esc, redrawOver, tagsWith } from "./page-at.tsx";
+import { attr, boxAt, esc, redrawOver, tagsWith } from "./page-at.tsx";
 
 /** What Buck says in his scene, and what Clinker does before him. */
 const SAID = (["ox", "stoker"] as const).map((by) => story.scenes.find((s) => s.key === "a1-switch")!.lines!.flatMap((l) => (l.by === by ? [l.text] : []))) as [string[], string[]];
@@ -76,6 +77,9 @@ describe("Buck's cards", () => {
       const cab = markup.slice(markup.indexOf('data-region="scene-over"'));
       for (const control of ["deck", "rules", "settings"]) expect(tagsWith(cab, { "data-control": control }), control).toHaveLength(1);
       expect(tagsWith(markup, { "data-value-of": "deck" })).toHaveLength(1);
+      // The page's own bar, dead under him, lies under the live one: only that one is on the bars' layer.
+      const bars = tagsWith(markup, { "data-region": "run-bar" });
+      expect(bars.map((b) => (attr(b, "style") ?? "").includes(`z-index:${BAR_LAYER}`))).toEqual([false, true]);
     }
   });
 

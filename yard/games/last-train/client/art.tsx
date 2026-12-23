@@ -54,6 +54,9 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
  */
 const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
 
+/** The running gear's own sheet, its parts cut out by rail/gear-cuts.ts: what a page shows of a wheel or a lantern alone. Null in a build without it. */
+export const GEAR_SHEET: string | null = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/running.webp", { eager: true, query: "?url", import: "default" }))[0] ?? null;
+
 /** What pages paint of the night themselves, beside the finals: the car the menu is lettered on and the moon (night.tsx), and the strips of the land lying still (there, and on a lost run's ticket). */
 const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({

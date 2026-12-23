@@ -10,12 +10,16 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { KEYS_AT, meantBefore } from "../keys.ts";
-import { middleIn } from "../near.ts";
+import { linesIn, middleIn, overCards, PLATE, shopLay } from "../near.ts";
+import { WHY_AT } from "../../../../packages/shell/src/ui/refused.ts";
+import { ATTR } from "../../../../packages/shell/src/page.ts";
+import { TAP_WHOLE } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { wordSizes } from "../ticket.tsx";
 import { sellsOf } from "../outs.tsx";
 import { SELL_OPEN } from "../shop.tsx";
 import type { Shape } from "../shape.tsx";
 import { nightLine } from "../skin.tsx";
-import { attr, drawnAt, redraw, tagsWith } from "./page-at.tsx";
+import { FITTINGS, attr, boxAt, drawnAt, frameOf, redraw, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -90,5 +94,79 @@ describe("the button under a card picked", () => {
     const things = givenLaid(model.obs!, sellsOf(model));
     expect(things.length).toBeGreaterThan(0);
     for (const t of things) expect(t.take!.word).toBe("Sell it");
+  });
+});
+
+describe("a fitting's plate in the shop", () => {
+  // Regression (the look at the stops, 2026-12-23): every plate ended over LEAVE, so the longest had its words at 12.6 px of the
+  // 16 a desk's page has, and half of most plates was empty.
+  it("has its words as large as the page's, whatever the fitting, is as tall as they need, and leaves LEAVE alone", () => {
+    let small = 0;
+    let all = 0;
+    for (const size of [{ w: 1728, h: 934 }, { w: 1920, h: 1080 }]) {
+      const box = boxAt(size, "desk");
+      for (let i = 0; i < FITTINGS.length; i++) {
+        const three = [0, 7, 19].map((n) => FITTINGS[(i + n) % FITTINGS.length]!);
+        const l = shopLay(box, 5, three);
+        l.fittings.forEach((f, n) => {
+          all++;
+          if (f.px.words * box.scale < 15.9) small++;
+          const inner = f.r.w - 24 * l.s;
+          expect(f.plate.h, `${three[n]!.name} at ${size.w}`).toBeGreaterThanOrEqual(linesIn(three[n]!.text, f.px.words, inner) * f.px.words * PLATE.line * 0.9);
+          const foot = f.r.y + f.plate.y + f.plate.h;
+          expect(foot).toBeLessThanOrEqual(box.size.h);
+          if (f.r.x + f.r.w > l.leave.x) expect(foot, `${three[n]!.name} over LEAVE`).toBeLessThanOrEqual(l.leave.y);
+        });
+      }
+    }
+    expect(small / all).toBeLessThan(0.01);
+  });
+});
+
+describe("a finger", () => {
+  // Regression (the look at the stops, 2026-12-23): a tap on what costs too much opened a page of words over three cards, and LEAVE then took two taps.
+  it("is told what she lacks at the price of what it taps, and by no page of words", () => {
+    const { markup } = drawnAt("shop", { w: 844, h: 390 }, "phone", "touch", (store) => {
+      const poor = structuredClone(frameOf("shop").save!) as { inner: { run: { gold: number } } };
+      poor.inner.run.gold = 7;
+      store.loadFixture(poor as never);
+      store.settleNow();
+    });
+    const dear = tagsWith(markup, { [ATTR.whyNot]: null });
+    expect(dear.length).toBeGreaterThanOrEqual(8);
+    for (const t of dear) expect(attr(t, TAP_WHOLE), t).toBe("");
+    // Every price is where the words stand.
+    expect(tagsWith(markup, { [WHY_AT]: "" }).length).toBeGreaterThanOrEqual(8);
+  });
+
+  // Regression (the look at the stops, 2026-12-23): a window 667 wide draws the page smaller, and 11 px and 44 px with it.
+  it("has words of 11 px and presses of 44 on the smallest phone too, as the window draws them", () => {
+    const box = boxAt({ w: 667, h: 375 });
+    expect(box.scale).toBeLessThan(1);
+    const l = shopLay(box, 5, []);
+    for (const r of [l.remove, l.sell, l.leave]) expect(r.h * box.scale).toBeGreaterThanOrEqual(43.9);
+    for (const [w, h] of [[118, 190], [140, 218], [160, 200]] as const) for (const px of wordSizes(w, h, true, box.scale).read) expect(px * box.scale).toBeGreaterThanOrEqual(10.95);
+  });
+});
+
+describe("her engine behind her deck laid out", () => {
+  // Regression (the look at the stops, 2026-12-23): its funnel and roof alone stood on the cards, and on a phone the title lay across it and Daisy.
+  it("is seen whole over the cards and past their title, or stands where it did", () => {
+    const LONG = 1164 / 415;
+    for (const [form, size] of [...BOXES, ["phone", { w: 667, h: 375 }], ["phone", { w: 932, h: 430 }], ["desk", { w: 1920, h: 1080 }]] as const) {
+      const box = boxAt(size, form);
+      for (const what of ["shop", "shed"] as const)
+        for (const n of [3, 8, 12, 25]) {
+          const at = overCards(box, n, what, { title: "REMOVE A CARD", price: what === "shop" }, LONG);
+          if (at === null) continue;
+          const where = `${what} ${n} at ${size.w}`;
+          expect(at.w, where).toBeGreaterThan(40);
+          expect(at.x, where).toBeGreaterThan(form === "phone" ? 150 : 300);
+          expect(at.x + at.w, where).toBeLessThan(box.size.w);
+          // Its top is on the page.
+          expect(at.rail - at.w / LONG, where).toBeGreaterThanOrEqual(0);
+        }
+    }
+    expect(overCards(boxAt({ w: 1728, h: 934 }, "desk"), 5, "shop", { title: "REMOVE A CARD", price: true }, LONG)).toBeNull();
   });
 });

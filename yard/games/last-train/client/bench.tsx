@@ -172,9 +172,9 @@ export function Bench(props: {
         <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
-          {L.phone && said !== undefined && <Under px={12.5}>{said}</Under>}
+          {L.title.beside && said !== undefined && <Under px={L.phone ? 12.5 : Math.round(18 * L.s)}>{said}</Under>}
         </span>
-        {!L.phone && said !== undefined && <Under px={Math.round(18 * L.s)}>{said}</Under>}
+        {!L.title.beside && said !== undefined && <Under px={Math.round(18 * L.s)}>{said}</Under>}
       </div>
       {rows}
       {L.rolls !== null && (
@@ -208,7 +208,7 @@ function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: 
   );
 }
 
-/** A line under a page's title, or beside it on a phone. */
+/** A line under a page's title, or beside it where the cards stand close under that: on a phone, and in one row on the shop's car (a card picked covered its end, 2026-12-23). */
 const Under = (props: { readonly px: number; readonly children: ReactNode }) => (
   <span data-under="" style={{ fontSize: props.px, lineHeight: 1.25, padding: ".2em .6em .28em", borderRadius: 5, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", maxWidth: "38em" }}>{props.children}</span>
 );

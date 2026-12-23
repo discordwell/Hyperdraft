@@ -191,7 +191,7 @@ export type BenchLay = Near & {
   readonly cards: readonly Rect[];
   /** The room they roll in, and which way; null: every one of them stands on the page. */
   readonly rolls: { readonly r: Rect; readonly along: boolean; readonly length: number } | null;
-  readonly title: { readonly x: number; readonly y: number; readonly px: number };
+  readonly title: { readonly x: number; readonly y: number; readonly px: number; readonly beside: boolean };
   readonly back: Rect;
   /** Where a way on stands, for a page that has one beside or in place of BACK. */
   readonly on: Rect;
@@ -230,7 +230,7 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, feet = false
       rows: 1,
       cards: Array.from({ length: n }, (_, i): Rect => ({ x: from + i * (cw + gap), y: stand ? top : 24, ...face })),
       rolls: stand ? null : { r: { x: 0, y: top - 24, w, h: deck - top + 24 + 34 }, along: true, length: 2 * x0 + n * cw + (n - 1) * gap },
-      title: { x: 12, y: near.top + lerp(4, 10, f), px: Math.round(lerp(22, 30, f)) },
+      title: { x: 12, y: near.top + lerp(4, 10, f), px: Math.round(lerp(22, 30, f)), beside: true },
       back: { x: 14, y, w: 84, h: tap },
       on: { x: w - 98, y, w: 84, h: tap },
     };
@@ -270,7 +270,7 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, feet = false
     cards,
     // It ends over the row BACK stands in, the heads of the third row in sight; under the last row there is room for the button that takes a card.
     rolls: roll ? { r: { x: 0, y: top - head, w, h: h - 82 * s - top + head }, along: false, length: head + rows * (ch + apart) + 40 * s } : null,
-    title: rows === 1 && what === "shop" ? { x: 40 * u, y: 348 * s, px: Math.round(68 * s) } : { x: 30 * u, y: 58 * s, px: Math.round(62 * s) },
+    title: rows === 1 && what === "shop" ? { x: 40 * u, y: 348 * s, px: Math.round(68 * s), beside: true } : { x: 30 * u, y: 58 * s, px: Math.round(62 * s), beside: false },
     back: { x: 44 * u, y: h - 70 * s, w: 132 * s, h: 52 * s },
     on: { x: w - 36 * u - 140 * s, y: h - 70 * s, w: 140 * s, h: 54 * s },
   };
