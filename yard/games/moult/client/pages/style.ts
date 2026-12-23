@@ -273,13 +273,14 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 [data-as="rows"] .m-tile > :first-child { grid-row: 1 / 3; width: calc(166 * var(--u)) !important; height: calc(166 * var(--u)) !important; }
 [data-as="rows"] .m-tile b { align-self: end; margin-top: calc(14 * var(--u)); }
 
-.m-price { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(32 * var(--u))); line-height: 1; color: ${INK.iron}; }
+.m-price { display: inline-flex; align-items: center; gap: max(5px, calc(10 * var(--u))); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(32 * var(--u))); line-height: 1; color: ${INK.iron}; }
 .m-price s { font-size: .72em; color: ${INK.umber}; }
 .m-price b[data-half] { color: ${INK.verdigris}; font-size: inherit !important; }
 .m-price b { font-size: inherit !important; }
 .m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
 .m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
-.m-price[data-short] > svg:not(.m-under) { opacity: .4; }
+/* What she cannot pay is not painted: the sign of it in ink alone. */
+.m-price[data-short] > svg:not(.m-under) path[stroke="none"] { fill: ${INK.vellum}; } .m-price[data-short] > svg:not(.m-under) path[stroke^="#"] { fill: ${INK.umber}; stroke: ${INK.umber}; }
 .m-price { position: relative; }
 /* Too dear: a line of red under the price, and what is missing beside it. Neither moves anything. */
 .m-price > .m-under { position: absolute; left: -4%; top: 100%; width: 108%; height: auto; overflow: visible; fill: ${INK.hornDark}; stroke: ${INK.hornDark}; stroke-width: 1.6; animation: m-under 160ms linear both; }

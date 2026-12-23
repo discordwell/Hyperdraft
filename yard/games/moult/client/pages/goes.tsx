@@ -10,6 +10,7 @@ import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Model } from "../engine.tsx";
+import { SIGNS } from "../signs/signs.ts";
 import { COUNTS, JAR, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
 
 /** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
@@ -144,7 +145,9 @@ export function usePearls(page: RefObject<HTMLElement | null>, pearls: number): 
     const on = page.current, purse = on?.querySelector(BAR.purse), pearl = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), fell = on?.querySelector("[data-fell]");
     if (on == null || purse == null || pearl == null || pearls <= 0 || pace === 0) return;
     const flights = Array.from({ length: pearlsSeen(pearls) }, (_, i) => {
-      const { copy, by: [x, y] } = lift(on, pearl, purse), a = pearl.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+      const { copy, by: [x, y] } = lift(on, pearl, purse), flying = copy.querySelector("[data-sign=\"paint\"]"), a = pearl.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+      // The pearl alone: its oyster stays where the number is.
+      if (flying !== null) flying.innerHTML = SIGNS["pearl"]!;
       // Out of what lies there, a little apart from one another.
       const [fx, fy] = f === undefined ? [0, 0] : [(f.left + f.width * (0.42 + 0.04 * ((i * 7) % 5)) - a.left - a.width / 2) / k, (f.top + f.height * (0.72 - 0.06 * (i % 3)) - a.top - a.height / 2) / k];
       const flight = copy.animate(
