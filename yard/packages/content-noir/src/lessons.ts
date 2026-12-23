@@ -146,8 +146,8 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   },
   {
     // the Hunch
-    asks: "You're one {book} short. Spend four different symbols and you get a Hunch, which counts as any symbol.",
-    answer: "The Hunch was your second {book}.",
+    asks: "You're one {book} short. Spend four different symbols and you get a wild, which counts as any symbol.",
+    answer: "The wild was your second {book}.",
     wrong: "You need four different symbols. Count them along the bottom of the cards.",
     start: () => spot(game, { steps: inOrder(calmHer, theBottle(2)), filled: 1, foes: [goon], hand: [SNOOP, STARE_DOWN, JAB, CASE_FILE] }),
     wants: { closed: "steps" },

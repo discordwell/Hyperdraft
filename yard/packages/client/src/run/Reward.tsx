@@ -153,16 +153,14 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       )}
       {r.grudges !== undefined && (
         <div className="receipt-find-row">
-          <Fact sym="fist" tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }}>
-            <span className="receipt-exhibit-name">Closed with your fists: {r.grudges}</span>
-          </Fact>
+          <Fact sym="fist" n={r.grudges} tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }} />
         </div>
       )}
       {(exhibits.length > 0 || r.favors !== undefined) && (
         <div className="receipt-exhibits">
           {(r.favors ?? []).map((f) => (
             <Fact key={f} sym="owed" tip={{ page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
-              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"} owes you one</span>
+              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"}</span>
             </Fact>
           ))}
           {exhibits.map((f) => (
@@ -480,7 +478,7 @@ export function Reward(props: { readonly frame: Frame }) {
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
-          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
+          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? [...choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).

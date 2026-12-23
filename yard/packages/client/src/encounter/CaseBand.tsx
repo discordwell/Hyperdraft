@@ -35,7 +35,7 @@ import { CAST } from "../assets/cast.ts";
 import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
 import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
-import { fxOf } from "./fx/fx.ts";
+import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
@@ -153,7 +153,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -276,7 +276,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               onInspect();
             },
           })}
-      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 1 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
+      style={{ ...(props.takes ? { scale: String(STANDS), zIndex: 2 } : {}), ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 2 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
@@ -389,7 +389,11 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
           ))}
         </span>
       )}
-      {first && <span className="enc-optional-first display" aria-hidden="true">FIRST</span>}
+      {first && (
+        <span className="enc-optional-first" aria-hidden="true">
+          <Sym name="first" size={18 * u} />
+        </span>
+      )}
       {pad.node}
     </div>
   );
@@ -417,7 +421,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
         <span className="enc-syms">
           {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
-          <span className="display">{w.mark}</span>
+          <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span>
         </span>
         {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
       </span>

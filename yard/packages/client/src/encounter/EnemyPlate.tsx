@@ -13,7 +13,7 @@
 // lantern, the Mack's razor) shows that portrait, so the picture says what the
 // name means and no line has to.
 
-import type { EnemyUid, IfClearedView, Statuses } from "@yard/core";
+import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -28,11 +28,12 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
 import { aimChip, clearedFlags, swapChip } from "./chips.ts";
-import { Sym } from "../shared/ui/Sym.tsx";
+import { Drawing, Sym, TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
+import { whoComes } from "./WayChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
@@ -68,7 +69,7 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   // At the bar's end, beside the plate; against the screen's right edge it hangs before the plate instead.
   const right = props.plate.x + props.plate.w + 6 * u + w <= m.layout.backdrop.w - 8;
   return (
-    <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
+    <span data-clear-tag={props.then.then} data-door-brings={props.then.comes.length === 0 ? undefined : whoComes(props.then.comes)} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
       <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
       {/* act1-tuned: the blow passes the case and sets a flag (IfClearedView.text); the clue beside it, the chip's tooltip says it. */}
       {clearedFlags(props.then).length > 0 && (
@@ -107,7 +108,7 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
-      <Along uids={pv.enemies.map((e) => e.uid)} reduced={props.reduced} />
+      <Along uids={pv.enemies.map((e) => e.uid)} lying={props.m.lying.map((d) => d.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
         <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
@@ -130,7 +131,7 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
   const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
-  const turns = props.swap === null ? d.up - m.pv.turn : 1;
+  const turns = props.swap === null ? (who?.up ?? d.up) - m.pv.turn : 1;
   const hp = props.swap ?? who?.hp;
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
   const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });
@@ -140,8 +141,9 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
       {!(m.layout.phone === true && props.swap !== null) && <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
         {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
       </span>}
-      <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
-        {when}
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 * u, padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: Math.max(12, 20 * u), whiteSpace: "nowrap" }}>
+        <Drawing svg={TRAIT_GLYPH["gets_up"]!} size={Math.max(14, 20 * u)} name="gets_up" />
+        {turns}
       </span>
       {props.swap !== null && <IntentChip chip={swapChip(props.swap)} u={u * 0.82} act={m.act} reduced={props.reduced} />}
     </div>
@@ -166,7 +168,11 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const focus = aim !== undefined && props.aim.focus === uid;
   const cut = props.cut.get(uid);
   const off = props.off.has(uid);
-  const after = off ? ", flees after this card" : cut === undefined ? "" : `, ${cut} after this card`;
+  // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
+  const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
+  const ends = kept && !off && cut === undefined ? props.plan?.plan.foes[uid as EnemyUid]?.hp : undefined;
+  const to = cut ?? (ends !== undefined && ends < e.hp ? ends : undefined);
+  const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
   const name = m.enemyName(uid);
   const cast = known?.cast ?? null;
@@ -226,14 +232,14 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         )}
         {!tight && badges}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
-          {(off || cut !== undefined) && (
-            <span data-preview="true" data-hp-cut={off ? "flees" : cut} style={{ outline: "none", fontSize: 16 * u }}>
+          {(off || to !== undefined) && (
+            <span data-preview="true" data-hp-cut={off ? "flees" : to} style={{ outline: "none", fontSize: 16 * u }}>
               {" "}
-              → {off ? "flees" : cut}
+              → {off ? <Sym name="flee" size={18 * u} /> : to}
             </span>
           )}
         </HpNumbers>}
-        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (cut ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
+        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
       {(phone && (label !== null || tight)) || swap !== null ? (

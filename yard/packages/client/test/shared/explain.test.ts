@@ -1,6 +1,6 @@
 // The explanations' grammar in this client (shared/ui/Tip.tsx `Tips`; the kit's GRAMMAR.md): a right click holds one and
 // it stays as the pointer moves; words inside open their own beside it, one sibling at a time and never past three; a
-// click inside opens the wiki; a press outside closes the whole chain and presses nothing, and Escape does; a word on a
+// click inside opens the wiki; a press outside closes the whole chain and presses nothing (off an office paper it goes on), and Escape does; a word on a
 // card leaves the right click and the hold to the card; and where each explanation stands.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,8 @@ import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/e
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
 import { TIP_HAND_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
-import { TipLayer, placeBeside, placeByRow, placeTip } from "../../src/shared/ui/TipLayer.tsx";
+import type { Row } from "../../src/shared/ui/TipLayer.tsx";
+import { TipLayer, placeBeside, placeByRow, placeInRoom, placeTip } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
@@ -159,6 +160,21 @@ describe("a held explanation", () => {
     expect(tips.chain()).toHaveLength(0);
   });
 
+  // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
+  it("closes a paper of the office on a press outside, which goes on to what it lands on; on the paper itself it only closes", () => {
+    for (const by of ["mouse", "touch"]) {
+      const { tips, doc } = page();
+      const lies = el({ "data-tip": "Ida's paper" });
+      const paper: Held = { id: tips.id(), words: { title: "Ida's paper", line: "", through: true }, el: lies, from: lies };
+      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
+      expect(press(doc, () => null, by).defaultPrevented, by).toBe(false);
+      expect(tips.chain()).toHaveLength(0);
+      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
+      expect(press(doc, (sel) => (sel === "[data-tip]" ? lies : null), by).defaultPrevented, by).toBe(true);
+      expect(tips.chain()).toHaveLength(0);
+    }
+  });
+
   it("closes on Escape, which goes no further", () => {
     const { tips, win } = page();
     tips.hold(held(tips, "Big Sal"), "keys");
@@ -268,12 +284,22 @@ describe("where an explanation stands", () => {
     const wide = { w: 1440, h: 900 };
     const cards = (n: number, step: number) => Array.from({ length: n }, (_, i) => ({ x: 400 + i * step, y: 680, w: 150, h: 212 }));
     const sized = (w: number) => ({ w: Math.min(w, 280), h: 180 });
-    const row = { cards: cards(4, 168), from: 160, to: 1400 };
-    const at = (i: number, r = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
+    const row = { cards: cards(4, 168), from: 160, to: 1400, foes: [] };
+    const at = (i: number, r: Row = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
     expect(at(0).x + 224).toBe(392);
     expect(at(3)).toEqual({ x: 1062, y: 680 });
-    const full = { cards: cards(8, 110), from: 160, to: 1400 };
+    const full = { cards: cards(8, 110), from: 160, to: 1400, foes: [] };
     expect(at(2, full).y).toBe(640 - 8 - 180);
+    // And clear of whom the card is played at: before the first of them.
+    const faced = { ...full, foes: [{ x: 1200, y: 100, w: 120, h: 400 }, { x: 900, y: 200, w: 120, h: 420 }] };
+    expect(at(2, faced)).toEqual(at(2, full));
+    expect(at(7, faced)).toEqual({ x: 900 - 8 - 280, y: 640 - 8 - 180 });
+  });
+
+  it("stands a list card's word in the large card's place beside the list, under that card or over it", () => {
+    const beside = { x: 700, y: 60, w: 300, h: 540 };
+    expect(placeInRoom(beside, { x: 720, y: 150, w: 260, h: 340 }, { w: 280, h: 90 }, room)).toEqual({ x: 710, y: 498 });
+    expect(placeInRoom(beside, { x: 720, y: 220, w: 260, h: 340 }, { w: 280, h: 90 }, room)).toEqual({ x: 710, y: 122 });
   });
 
   it("opened from a word, covers neither the word nor the one before it", () => {

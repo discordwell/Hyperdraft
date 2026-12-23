@@ -76,12 +76,22 @@ function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, pres
   return { intent: plannedIntent(plan, actor), next: actor.next ?? null, statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
 }
 
+/**
+ * A move with what stops it this turn: what he takes now, though your pitch makes another move of his. Regression (played,
+ * 2026-12-23): with the Other Mr. Sloane's signature filled, the tab at the drawer asked for a key and he took a book.
+ */
+function takenNow(move: IntentView, stop: IntentView["stop"]): IntentView {
+  const { stop: _, ...rest } = move;
+  return stop === undefined ? rest : { ...rest, stop };
+}
+
 /** What everybody in the room will do: as this turn ends, or (`later`) in the turn after, where he shows that already; nothing while intents are hidden. `held`: whoever a card in the air would stop. */
 export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>, held: number | null = null): ComingMove[] =>
   m.enc.intentsHidden ? [] : m.enc.enemies.flatMap((e): ComingMove[] => {
     const r = rowIntent(m, e.uid, plan, presented);
     const by = m.enemyName(e.uid);
-    return [...(r.intent === null || (e.uid === held && !r.justIn) ? [] : [{ intent: r.intent, by, later: r.justIn }]), ...(r.next === null ? [] : [{ intent: r.next, by, later: true }])];
+    const now = r.intent === null || r.justIn ? r.intent : takenNow(r.intent, e.intent?.stop);
+    return [...(now === null || (e.uid === held && !r.justIn) ? [] : [{ intent: now, by, later: r.justIn }]), ...(r.next === null ? [] : [{ intent: r.next, by, later: true }])];
   }).concat((m.enc.scene.tell?.arrivals ?? []).flatMap((a) => (a.first === undefined ? [] : [{ intent: a.first, by: a.name, later: true }])));
 
 /** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */

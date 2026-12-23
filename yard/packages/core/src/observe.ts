@@ -28,7 +28,7 @@ import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encount
 import { paysGold, priceOf } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
-import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
+import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown, upOf } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
@@ -417,6 +417,8 @@ export type StageView = {
 export type IfClearedView = {
   readonly then: "next" | "again" | "passed" | "cracked";
   readonly comes: readonly ArrivalView[];
+  /** The wave they are, and the way it comes in by (null: the right edge), as its tell has them; absent for anyone else who comes. */
+  readonly wave?: { readonly i: number; readonly from: Mark | null };
   /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
@@ -1308,8 +1310,9 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     else comes[at] = arrivalOf(game, e.def, comes[at]!.count + 1);
   }
   if (comes.length === 0) return null;
-  const again = events.some((e) => e.e === "waveIn" && e.why === "again");
-  return { then: again ? "again" : "next", comes, text: `${comeInText(comes)}${again ? " again" : ""}` };
+  const waves = events.flatMap((e) => (e.e === "waveIn" ? [e] : []));
+  const again = waves.some((e) => e.why === "again");
+  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: `${comeInText(comes)}${again ? " again" : ""}` };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1325,7 +1328,8 @@ function cagedView(es: EncSim): CagedView[] {
 /** Those lying beaten who will get up (engine/down.ts), in the order of the row. */
 function downView(es: EncSim): DownView[] {
   return lying(es)
-    .map(({ enemy: e, up }) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
+    .map((d) => [d.enemy, upOf(es, d)] as const)
+    .map(([e, up]) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
     .sort((a, b) => a.uid - b.uid);
 }
 
@@ -1333,8 +1337,9 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const until = everybodyRises(es) ? "" : progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  const { after } = getsUpOf(es, e.enemy)!;
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${until}` }];
+  const { after, soonWithout } = getsUpOf(es, e.enemy)!;
+  const early = soonWithout === undefined || es.run.difficulty !== "hard" ? "" : ` With no ${enemyDef(es.game.content, soonWithout).name} left, it's the next turn.`;
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${early}${until}` }];
 }
 
 /**

@@ -86,8 +86,8 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
     ["Make the Connection", "common", 1, "skill", ["lips"], "Draw 1 card, plus 1 for each filled step.", "Draw 1 card, plus 1 for each filled step. If 2 or more steps are filled, get a Hunch."],
     [
       "Lateral Thinking", "uncommon", 1, "skill", ["book", "wild"],
-      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy.",
-      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy and your spend limit is 1 higher this turn.",
+      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy. Once a turn.",
+      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy and your spend limit is 1 higher this turn. Once a turn.",
     ],
     ["Process of Elimination", "uncommon", 1, "skill", ["lens", "book"], "Exhaust up to 2 cards from your hand. Draw 2 cards.", "Exhaust up to 2 cards from your hand. Draw 1 card for each card Exhausted this case."],
     [

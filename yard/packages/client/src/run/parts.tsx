@@ -51,18 +51,41 @@ export function Fact(props: {
   );
 }
 
-/** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. */
-export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
+/** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. `line`: when it is his, where that is not as the case closes. */
+export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
   const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
   if (max === 0) return null;
-  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: props.line ?? "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
-/** The kind of lead, stamped on its picture, in its words' own ink. */
-export function JobStamp(props: { readonly job: JobView }) {
+/** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
+const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
+  [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
+  [/max health/, "heart", (t) => `+${/\d+/.exec(t)![0]}`],
+  [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
+  [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
+  [/favor|owes? you/, "owed"],
+  [/\bcards?\b/, "gift", (t) => /^\d+/.exec(t)?.[0] ?? ""],
+];
+
+export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+
+/** One of those things as its picture; whatever has none of its own is a thing you keep. */
+export function Given(props: { readonly said: string; readonly size: number }) {
+  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
+  const count = n?.(props.said) ?? "";
+  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ ...(sym === "heart" ? { page: "t:hp" as const } : {}), title: sentence(props.said), line: "Yours as the case closes." }} />;
+}
+
+/** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
+export function JobStamp(props: { readonly job: JobView; readonly tips?: boolean }) {
+  const tip = useTip({ page: null, title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
+  const pad = useTapPad(true);
+  const says = props.tips === true && props.job.says !== "";
   return (
-    <span className="job-stamp" data-job={props.job.id}>
+    <span {...(says ? tip : {})} className="job-stamp" data-job={props.job.id}>
       {props.job.name}
+      {says && pad.node}
     </span>
   );
 }
@@ -228,23 +251,3 @@ export const FACE_RAMP_TO = 1280;
 /** The card reward's offers, and Study's cards: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
 export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;
-/** The smallest a face of the deck's grid is drawn to keep every card in sight; past it the grid scrolls. */
-export const STUDY_LEAST = 1;
-/** `.study-grid`'s gap and padding, and what a tile adds to its face (style.ts). */
-const STUDY_GRID = { gap: 14, pad: 16, tile: 12 } as const;
-
-/**
- * The largest scale, from `most` down to `least`, at which `n` faces stand in a grid `room` big with none out of sight. A
- * list that scrolled hid the card a player meant under the fold (the lead, 2026-12-22: "all the cards stand on the page
- * without scrolling up to about 24 at 1728 by 934").
- */
-export function fitFaces(n: number, room: { readonly w: number; readonly h: number }, most: number, least: number): number {
-  const { gap, pad, tile } = STUDY_GRID;
-  const { w, h } = skin.card.wide;
-  for (let k = most; k > least; k -= 0.01) {
-    const columns = Math.max(1, Math.floor((room.w - 2 * pad + gap) / (w * k + tile + gap)));
-    const rows = Math.ceil(n / columns);
-    if (rows * (h * k + tile) + (rows - 1) * gap + 2 * pad <= room.h) return Math.round(k * 100) / 100;
-  }
-  return least;
-}

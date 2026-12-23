@@ -90,8 +90,8 @@ export type EncounterCounts = {
 
 /** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */
 export const OWED = { row: 32, gap: 4, w: 172, head: 22 } as const;
-/** The IN PLAY rail: its heading's height with the gap under it, and a card's. */
-export const RAIL = { head: 22, row: 32 } as const;
+/** The IN PLAY rail: a card's height with the gap under it. */
+export const RAIL = { row: 32 } as const;
 /** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
 const CLEAR_OF_HANDS = 32;
 
@@ -172,6 +172,8 @@ export type EncounterLayout = {
   readonly handCards: readonly Rect[];
   /** How high a card under the pointer stands: under his health, whether it stood up before or lay low. */
   readonly raisedTop: number;
+  /** And how wide it is there. */
+  readonly raisedW: number;
   readonly card: { readonly w: number; readonly h: number };
   readonly clip: Rect;
   readonly clipSlots: readonly Rect[];
@@ -485,8 +487,6 @@ export const STANDS = { low: 24, high: 42 } as const;
 export const KEPT = { side: 46, gap: 7, small: 30 } as const;
 /** How wide the row of `n` things is. */
 export const keptRow = (n: number, u: number): number => n * ((n > 6 ? KEPT.small : KEPT.side) * u + KEPT.gap);
-/** The narrowest a hand's card is drawn: every one of the pool's texts fits a card this wide, whole, at its least size. */
-export const HAND_CARD_LEAST = 92;
 /**
  * An enemy's plate is at most this wide at u = 1 (ui-v2's mocks: 176), and Augie's this wide, standing this share of
  * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
@@ -508,19 +508,34 @@ const GAP = 4;
 /** The spend clip's inner margin. */
 const CLIP_PAD = 14;
 
+/** How much larger than itself a card stands up in the hand. */
+export const RAISED_K = 1.18;
+/** And at most this many places wide in a full hand, so the place a pointer makes for is still under the card it sees there. */
+const RAISED_PLACES = 2;
+
+/** How a hand of `n` lies in its row: each card's width, from one card's left edge to the next one's, where the first begins, and how wide the card that stands up is. */
+export type HandRow = { readonly x: number; readonly w: number; readonly step: number; readonly raised: number };
+
 /**
- * The hand's cards, side by side from the row's left end (pushed off the block of cards), none covering another: at a card's width while they fit, else as
- * wide as lays them all in the row, at the same height, so a card's words take its picture's room (Card.tsx) and every
- * one of them reads. Regression (the owner's screen, 1728 by 934): from six cards on each lay over the one before, and
- * of a hand of eight one card's words could be read. Only a window too small for its hand at `HAND_CARD_LEAST` (eight
- * cards at 1024 wide) still lays one over another.
+ * The row keeps room for the card that stands up, so that its neighbours move aside for it and none is covered: every
+ * card a card's width while that fits, else as wide as lays them all beside it, one as wide as the other. Asked for by
+ * the owner of every game, 2026-12-23: a raised card whole, larger and over nobody's cost or name.
  */
+export function handRow(row: { readonly x: number; readonly w: number }, card: { readonly w: number }, n: number): HandRow {
+  const most = RAISED_K * card.w;
+  const spare = row.w - n * card.w - (n - 1) * HAND_GAP;
+  if (n <= 1 || spare >= most - card.w) return { x: row.x + Math.min(spare, most - card.w) / 2, w: card.w, step: card.w + HAND_GAP, raised: most };
+  const room = row.w - (n - 1) * HAND_GAP_FULL;
+  const beside = (room - most) / (n - 1);
+  const w = Math.min(card.w, most <= RAISED_PLACES * beside ? beside : room / (n - 1 + RAISED_PLACES));
+  const raised = Math.min(most, RAISED_PLACES * w);
+  return { x: row.x + (raised - w) / 2, w, step: w + HAND_GAP_FULL, raised };
+}
+
+/** The hand's cards where they lie, from the row's left end (pushed off the block of cards). */
 export function handCardRects(row: { readonly x: number; readonly w: number }, y: number, card: { readonly w: number; readonly h: number }, n: number): Rect[] {
-  if (n === 0) return [];
-  const whole = n * card.w + (n - 1) * HAND_GAP <= row.w;
-  const w = whole ? card.w : Math.max(Math.min(HAND_CARD_LEAST, card.w), Math.min(card.w, (row.w - (n - 1) * HAND_GAP_FULL) / n));
-  const step = n === 1 ? 0 : Math.min(w + HAND_GAP, (row.w - w) / (n - 1));
-  return Array.from({ length: n }, (_, i) => rect(row.x + i * step, y, w, card.h));
+  const { x, w, step } = handRow(row, card, n);
+  return Array.from({ length: n }, (_, i) => rect(x + i * step, y, w, card.h));
 }
 
 /**
@@ -690,19 +705,19 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
   const over = spot.y - augieH - 8 - railTop;
-  const before = overHim && over < RAIL.head + RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
+  const before = overHim && over < RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
-  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.head + RAIL.row) : playerPlate.y - 8 - y0);
+  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
   // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);
   const inHisPlace = ip.x + ow - 12 * u > augieBack && ahead.to - ahead.from >= ow + CLEAR_OF_HANDS * u;
   const owedFoot = playerPlate.y - 8;
   // A judge's six in a low window are each a little lower, so the rail over them keeps a row.
-  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.head - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
+  const owedRow = Math.min(OWED.row * u, (owedFoot - rail.y - RAIL.row - 8 - OWED.head - Math.max(0, owed - 1) * OWED.gap) / Math.max(1, owed));
   const favors = favorRects(inHisPlace ? ahead.from + CLEAR_OF_HANDS * u : ip.x, owedFoot, ow, owedRow, owed, 1);
   const favorsHead = headOver(favors);
-  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.head + RAIL.row, favorsHead.y - 8 - rail.y) };
+  const inPlay = favorsHead === null || !lieOver(rail, favorsHead) ? rail : { ...rail, h: Math.max(RAIL.row, favorsHead.y - 8 - rail.y) };
 
   // Past 1440 what lies left and right of the hand is larger with the page, and the hand has the rest.
   const ends = Math.min(WIDER_ENDS, W_ / Math.min(W_, W.runBar.w));
@@ -757,6 +772,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     hand,
     handCards,
     raisedTop: cardY - 6,
+    raisedW: handRow(hand, card, c.hand).raised,
     card,
     clip,
     clipSlots,
