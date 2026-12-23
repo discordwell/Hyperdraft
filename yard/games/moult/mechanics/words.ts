@@ -9,15 +9,19 @@
 //   #1.0     the first thing inside the second (a condition, a line, a repeat); #1!0 the first of its other branch
 //   #t0.0    the first thing its first trigger does
 //   {a|b}    b in the hand once she has Might (nothing, where b is not there), since the number then has it in it; else a
+//
+// A number in the hand is what she deals with the card now: her Might, her relics, Numb, all that is on her side. Whoever
+// stands there, and however many, the card reads the same; what a foe does to it is said over that foe while the card is
+// held (the rule of 2026-12-23: with a Corpse-carrier about, every attack read "Deal 0 damage").
 
 import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, defOf, evalAmount, evalCount, hitFactors, hitOn, legalActions, mechHitBonus, observe, partsInHand, statusTableOf, statusesOf, step, touchable } from "../../../packages/core/src/index.ts";
+import { computeHit, defOf, evalAmount, evalCount, hitFactors, legalActions, mechHitBonus, observe, partsNow, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
-import { asPaid, nextAttack, shellPrice, worse } from "./moult.ts";
+import { asPaid, nextAttack, shellPrice } from "./moult.ts";
 
 /** The fight as a place's words begin, and what is played there. */
-type Now = { readonly es: EncSim; readonly ctx: EffectCtx; /** What came before in the card waits for its foe to be chosen. */ readonly unknown: boolean };
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx };
 
 const PLACE = /([#=%*])(t?)(\d+(?:[.!]\d+)*)|%([a-z]\w*)/gi;
 
@@ -30,11 +34,9 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
   // What it would say one better is a page's words.
   const fight = now?.fight != null && now.inHand !== null && now.fight.run.deck[now.inHand]?.tier === tier ? asPaid(now.fight, now.inHand) : null;
-  const parts = fight === null ? null : partsInHand(fight, now!.inHand!);
-  const at = (k: number): Now | null => {
-    const c = parts === null || face.effect.length === 0 ? null : parts(Math.min(k, face.effect.length - 1)).combat;
-    return c == null ? null : { es: c.es, ctx: c.ctx, unknown: c.countsUnknown === true };
-  };
+  const parts = fight === null || face.effect.length === 0 ? null : partsNow(fight, now!.inHand!);
+  const ctx: EffectCtx | null = parts === null ? null : { source: { src: "card", card: now!.inHand!, attack: card.type === "attack" }, target: null, subject: null, paired: false };
+  const at = (k: number): Now | null => (parts === null ? null : { es: parts(Math.min(k, face.effect.length - 1)), ctx: ctx! });
   const said = data.says[side].replace(/\{([^|}]*)(?:\|([^}]*))?\}/g, (_all, page: string, hand: string | undefined) => (fight === null || fight.enc.player.statuses.grit === 0 ? page : (hand ?? "")));
   const words = said.replace(PLACE, (_all, how: string | undefined, of: string, path: string, count: string | undefined) => {
     if (count !== undefined) {
@@ -79,55 +81,39 @@ const amountOf = (op: Op): Amount => (op.op === "damage" || op.op === "block" ? 
 /** Her Might counts more than once in it: the number on the card is all of it. */
 const byMight = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && a.of.of === ("might" satisfies CountOf);
 
+/** Counts on the foe the card goes to: none is chosen while it is in the hand, so there they are said as the rule alone. */
+const AIMED: ReadonlySet<string> = new Set(["aimCracked", "aimCracks", "aimEights", "metNow", "metEver"] satisfies CountOf[]);
+const aimed = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && AIMED.has(a.of.of);
+
 function fill(how: "#" | "=" | "%" | "*", op: Op, now: Now | null): string {
-  if (now?.unknown === true && (how === "*" || how === "%")) return "";
   if (how === "*") {
-    const n = now === null || op.op !== "damage" ? null : same(op, now, (foe) => evalAmount(now.es, op.times, { ...now.ctx, target: foe }));
-    return n === null ? "" : ` (${n} ${n === 1 ? "hit" : "hits"})`;
+    if (now === null || op.op !== "damage" || aimed(op.times)) return "";
+    const n = evalAmount(now.es, op.times, now.ctx);
+    return ` (${n} ${n === 1 ? "hit" : "hits"})`;
   }
   const a = amountOf(op);
   const base = typeof a === "number" ? a : a.base;
   if (now === null) return how === "%" ? "" : String(base);
-  const plain = land(op, now, () => base)!;
+  const plain = land(op, now, base);
   if (how === "=") return String(plain);
-  const scaled = (foe: EffectCtx["target"]): number => evalAmount(now.es, a, { ...now.ctx, target: foe });
-  const all = land(op, now, scaled);
-  if (how === "#") return String(all ?? plain);
-  // It comes to another number on each foe: every number there is.
-  if (all === null && op.op === "damage") return ` (${[...new Set(foesOf(now).map((foe) => hits(now, scaled(foe), foe)))].join(" or ")})`;
-  return all === null || (typeof a !== "number" && base > 0 && all === plain && !byMight(a)) ? "" : ` (${all})`;
+  const all = land(op, now, evalAmount(now.es, a, now.ctx));
+  if (how === "#") return String(all);
+  return aimed(a) || (typeof a !== "number" && base > 0 && all === plain && !byMight(a)) ? "" : ` (${all})`;
 }
 
-const foesOf = (now: Now): EnemyUid[] => touchable(now.es).map((e) => e.uid);
-
-/** What is said of every foe the thing may go to, where it is the same for all of them. */
-function same(op: Op, now: Now, of: (foe: EffectCtx["target"]) => number): number | null {
-  const aimed = now.ctx.target !== null && op.op === "damage" && op.target.sel === "chosen";
-  const all = new Set((aimed ? [now.ctx.target] : foesOf(now)).map(of));
-  return all.size === 1 ? [...all][0]! : all.size === 0 ? of(null) : null;
-}
-
-/** `n` of it as it lands now: a blow with her Might and the marks on both; Shell as far as there is room for it. */
-function land(op: Op, now: Now, n: (foe: EffectCtx["target"]) => number): number | null {
+/** `n` of it as it leaves her: a blow with her Might and what her relics add; Shell as far as there is room for it. */
+function land(op: Op, now: Now, n: number): number {
   const ev = op.op === "mech" ? op.ev : null;
-  if (op.op === "damage" || ev === "pierce" || ev === "pierceAll" || ev === "topple") {
-    const amount = (foe: EffectCtx["target"]): number => (ev === "topple" ? n(foe) * count(now, "casts") : n(foe));
-    // A foe with marks of its own takes another number than the rest: the card says what it does to one with none.
-    return same(op, now, (foe) => hits(now, amount(foe), foe)) ?? same(op, now, (foe) => hits(now, amount(foe), null));
-  }
+  if (op.op === "damage" || ev === "pierce" || ev === "pierceAll") return hits(now, n);
+  if (ev === "topple") return hits(now, n * count(now, "casts"));
   if (ev === "wear" || ev === "wearKeep") return Math.min(count(now, "cast"), count(now, "room"));
-  const all = same(op, now, n);
-  return all === null || op.op !== "block" ? all : Math.min(all, count(now, "room"));
+  return op.op === "block" ? Math.min(n, count(now, "room")) : n;
 }
 const count = (now: Now, of: CountOf): number => evalCount(now.es, { count: "mech", id: MOULT, of }, now.ctx);
 
-function hits(now: Now, n: number, foe: EffectCtx["target"]): number {
-  const { es, ctx } = now;
-  const on = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
-  const more = foe === null ? 0 : mechHitBonus(es, foe, ctx.source);
-  const hit = computeHit(n + more, es.enc.player.statuses, on, ctx.source.src === "card" && ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return foe === null ? hit : worse(es, foe, hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit));
-}
+/** No foe of any fight: asked about it, the rules answer with her side alone. */
+const NOBODY = -1 as EnemyUid;
+const hits = ({ es, ctx }: Now, n: number): number => computeHit(n + mechHitBonus(es, NOBODY, ctx.source), es.enc.player.statuses, {}, ctx.source.src === "card" && ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
 
 /** A line of the Next turn list: when it comes, and what it does. */
 export function lineWords(es: EncSim, line: DelayedEffect): string {

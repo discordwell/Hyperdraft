@@ -674,7 +674,7 @@ export function asPaid(es: EncSim, card: CardUid): EncSim {
   return now;
 }
 /** A hit on a foe whose cracks do not mend: a quarter bigger again for each past the first. */
-export function worse(es: EncSim, foe: EnemyUid, hit: number): number {
+function worse(es: EncSim, foe: EnemyUid, hit: number): number {
   const cracks = enemyByUid(es, foe)?.statuses.exposed ?? 0;
   return holdsRule(es, "worse") && cracks > 1 ? Math.floor((hit * (3 + cracks)) / 4) : hit;
 }
