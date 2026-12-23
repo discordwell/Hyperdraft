@@ -94,7 +94,9 @@ export type ThingDoes =
   /** The foe loses all its Shell. */
   | "bare"
   /** The health the first hit to hurt her took, kept to be healed (Moss Bandage). Her first moult of a fight grows n limbs more (Withy Splint). */
-  | "dress" | "splint";
+  | "dress" | "splint"
+  /** The next n hits on her miss, until the foes' turn is over (Oiled Silk). */
+  | "duck";
 
 /** Nothing hits her until her next turn; the health the first hit to hurt her took. */
 export type ThingCount = "shut" | "wound";
@@ -111,6 +113,8 @@ type Kept = {
   rasp: number; last: CardUid | null;
   /** Nothing hits her until her next turn (the Hinge); a jar was looked for as the fight ended. */
   shut: boolean; looked: boolean;
+  /** The last turn the Hinge held: it does not hold the one after. Of the hits that will miss her (`slip`), how many are gone as the foes' turn ends. */
+  held: number; brief: number;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Blister Powder). */
@@ -214,6 +218,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     const takes = def.type !== "junk" && (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].limb === true;
     return limbs(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
   }
+  /** The next n hits miss her, those a foe still throws at her in this turn: a miss that kept let nothing land on her in 90 turns (the Dowager, 2026-12-23). */
+  const duck = (_es: EncSim, s: Fought, n: number): void => { s.slip += n; s.things.brief += n; };
+  /** The misses she had for this turn only are gone. */
+  const upright = (s: Fought): void => { s.slip -= s.things.brief; s.things.brief = 0; };
   /** The hits that the peg still turns into a limb. */
   const pegged = (es: EncSim, s: Fought): number => (s.things.pegged ? 0 : sum(es, "peg"));
   /** Two Collars: a foe that stands alone, for the first time, is Cracked. */
@@ -279,6 +287,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     dress: (_es, s, n) => void (s.things.wound ||= n),
     splint: (_es, s, n) => void (s.moults === 1 && (s.grown += n)),
+    duck,
     blister(es, s, n, ctx) {
       const more = es.enc.player.statuses.grit * (n - 1);
       if (more <= 0) return;
@@ -383,7 +392,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, held: -1, brief: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
       s.slip += sum(es, "lure");
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "trap") + sum(es, "jaws"));
       s.grown += sum(es, "bud");
@@ -531,14 +540,25 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     beforeBlock(es, s, hit) {
       if (hit.attack && of(s).things.shut) return { pass: 0, block: true, amount: 0 };
-      const at = of(s), pegs = pegged(es, at);
+      const at = of(s), pegs = pegged(es, at), { slip } = at;
       at.better += pegs;
       const had = at.better;
       const answer = inner.beforeBlock!(es, s, hit);
+      // Those that would be gone soonest go first.
+      if (at.slip < slip) at.things.brief = Math.max(0, at.things.brief - (slip - at.slip));
       if (at.better < had) at.things.pegged = true;
       else at.better -= pegs;
       trapped(es, at);
       return answer;
+    },
+    foes: {
+      ...inner.foes,
+      acted(es, s, foe) {
+        inner.foes?.acted?.(es, s, foe);
+        const { phase, enemies } = es.enc;
+        // The last of them that has a move has made it.
+        if (phase === "enemy" && !enemies.slice(enemies.findIndex((e) => e.uid === foe) + 1).some((e) => !e.justIn && e.intent !== null && !e.intent.hesitate)) upright(of(s));
+      },
     },
     cleared: {
       most: 1,
@@ -560,6 +580,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       turnStart(es, s) {
         const at = of(s);
         at.things.shut = false;
+        // Where the last of the foes made no move, nothing ended their turn before this.
+        upright(at);
         hooks.turnStart?.(es, s);
         if (es.enc.turn > 1 && at.lost > 0) does(es, at, "regrow", sum(es, "moss"));
         trapped(es, at);
@@ -584,7 +606,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       blockComing(es, s, n) {
         if (abed(es, s as unknown as Json)) return 0;
         if (n <= 0 || !has(es, "grease")) return hooks.blockComing!(es, s, n);
-        of(s).slip += 1;
+        duck(es, of(s), 1);
         return 0;
       },
       cardDone(es, s, card, target) {
@@ -595,7 +617,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       turnEnd(es, s, end) {
         const at = of(s);
-        if (has(es, "hinge") && es.enc.turnState.played === 0) at.things.shut = true;
+        if (has(es, "hinge") && es.enc.turnState.played === 0 && at.things.held !== es.enc.turn - 1) {
+          at.things.shut = true;
+          at.things.held = es.enc.turn;
+        }
         hooks.turnEnd?.(es, s, end);
         changeStacks(es, PLAYER, "grit", -at.things.lent);
         at.things.lent = 0;
@@ -608,7 +633,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const might = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 ? trophyMight(es) : 0);
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might }, shut: at.things.shut } as unknown as Json;
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might }, unhittable: at.things.shut, rests: has(es, "hinge") && at.things.held === es.enc.turn - 1, brief: at.things.brief } as unknown as Json;
     },
   };
 }
@@ -631,12 +656,15 @@ const NONE: Readonly<Record<"rasp" | "bed" | "moulted", ReadonlySet<string>>> = 
 /** What a card says of Shell where the Axle Grease makes a miss of it: one miss for each time it gives any, however much. */
 const GREASY: readonly (readonly [RegExp, string])[] = [
   [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)| Lose \d+ as your next turn starts\./g, ""],
-  [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "the next hit on you misses if you keep a card"],
+  [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "the next hit on you this turn misses if you keep a card"],
   [/: \d+ more Shell for each, and/g, ": the hit after it misses too, and"],
   [/: \d+ more Shell and a new card for each, and/g, ": the hit after it misses too, you draw a card for each, and"],
-  [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "The next hit on you misses"],
-  [/(?:you )?gain (?:that much|\d+) Shell/g, "the next hit on you misses"],
-  [/(?<=the next hit on you misses\.) Might (?:adds to it|counts twice)\./gi, ""],
+  [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "The next hit on you this turn misses"],
+  [/(?:you )?gain (?:that much|\d+) Shell/g, "the next hit on you this turn misses"],
+  [/(?<=the next hit on you this turn misses\.) Might (?:adds to it|counts twice)\./gi, ""],
+  [/(?<=this turn misses), twice if you are Soft/g, ", and the one after it if you are Soft"],
+  [/(?<=this turn misses),? now and at the start of your next two turns/g, ", and one on each of your next two turns"],
+  [/(?<=this turn misses) straight after/g, ""],
 ];
 /** The same with the Wallfish Rasp, where a card played gives none. */
 const RASPED: typeof GREASY = [

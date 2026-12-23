@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cardId, legalActions, modulesOf, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import { cardId, createLog, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { promised } from "../mechanics/things.ts";
@@ -133,4 +133,30 @@ it("the view says that a blow is halved while she is Soft, and no longer once sh
   const halved = (state: GameState): boolean => viewOf(observe(game, state).screen as never)!.halved;
   expect(halved(bare)).toBe(true);
   expect(halved(press(bare, (k) => k.startsWith("play:")))).toBe(false);
+});
+
+// With any of these three on her the Dowager struck for up to 396 and hit nothing for as many as 90 turns: a miss kept
+// over a foe's quiet turn, and the Hinge held in every turn without a card (whole runs, 2026-12-23).
+describe("the Dowager lands a hit within 20 turns on her who", () => {
+  /** What she does each turn: the cards she plays of six she always holds, and whether it is a turn for the Hinge. */
+  const WAYS: Readonly<Record<string, { readonly hand: string; readonly play: number }>> = { silk: { hand: "cut", play: 1 }, grease: { hand: "plate", play: 1 }, hinge: { hand: "cut", play: 0 } };
+  for (const [relic, { hand, play }] of Object.entries(WAYS)) {
+    it(`has ${game.content.relics[relicId(relic)]!.name}`, () => {
+      let state = newRun(game, { seed: seed(3), difficulty: "hard", relics: [relic], deck: Array.from({ length: 12 }, () => ({ card: hand, upgraded: false })) } as never);
+      state.run.act = 3;
+      startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_dowager" as never, soured: false, street: null });
+      let hits = 0;
+      for (let turn = 0; turn < 20 && hits === 0; turn++) {
+        if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+        // She wears nothing: what stops a blow is the relic.
+        state.screen.enc.player.block = 0;
+        for (let k = 0; k < play; k++) state = press(state, (key) => key.startsWith("play:"));
+        for (const e of state.screen.screen === "encounter" ? state.screen.enc.enemies : []) e.hp = 300;
+        const { hp } = state.run;
+        state = press(state, (key) => key.startsWith("endTurn"));
+        if (state.run.hp < hp || state.screen.screen !== "encounter") hits += 1;
+      }
+      expect(hits).toBe(1);
+    });
+  }
 });

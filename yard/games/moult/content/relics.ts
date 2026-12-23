@@ -67,7 +67,8 @@ export const relics: readonly RelicDef[] = [
 
   // ---- rare ------------------------------------------------------------------------------------------------------------
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "fare"] }),
-  relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the next hit on you misses.", [on("dusk", [when(isSoft, does("slip", 1))], atLeast(left, 1))]),
+  // The words of Silk, Grease and Hinge are the lead's (2026-12-23).
+  relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn, for every 6 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 6)])], { emptiedBy: ["grease", "lodger"] }),
   relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it. You cannot attack past it this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
@@ -80,13 +81,13 @@ export const relics: readonly RelicDef[] = [
   relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. You draw 1 card fewer each turn.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)], { ways: ["quick", "butter"] }),
   relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you three relics.", [thing("contract", 2), thing("creel")]),
   relic("bed", "Camp Bed", "boss", "A moult gives three times the Might. You gain no Shell for the rest of that turn.", [rule("rate", 3), thing("bed")], { emptiedBy: ["grease"], ways: ["long"] }),
-  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
+  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
   relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
   relic("lodger", "Lodger", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your cast. Then half the cast is gone.", [on("dusk", [thingDoes("lodger")])], { emptiedBy: ["grease", "kettle"], ways: ["suits"] }),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], { boss: "a1_stag" }),
   relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. A card you play gives you no Shell.", [thing("rasp", 2)], { boss: "a1_wallfish" }),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight a limb short.", [more(1), thing("jaws", 1)], { boss: "a1_hornet" }),
-  relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn.", [thing("hinge")], { boss: "a2_nine" }),
+  relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn. Never two turns running.", [thing("hinge")], { boss: "a2_nine" }),
   relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no gold.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),
   relic("fare", "Bill of Fare", "boss", "Your cards cost nothing. Each is gone for the fight once played.", [], { boss: "a2_victualler" }),
 ];
