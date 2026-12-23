@@ -38,13 +38,16 @@ const DOWN = 0.35;
 /** After your own move. */
 const TURNS = 0.15;
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
-const KNOWN = 0.44;
+const KNOWN = 0.3;
+/** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
+const TURNED = 0.44;
 const GLANCE = 0.25;
 /** What is used is seen to do it by itself. */
 const ACTS = 0.1;
 
-/** To read a card nobody has shown you before: a moment to see what it is, and then its words. */
-export const reading = (words: number): number => Math.min(1.9, 0.55 + 0.11 * words);
+/** To read a card nobody has shown you before: a moment to see what it is, and then its words; for a second and a half at the common
+ * pace at the most. Who wants longer lays the pointer on it (`Announce`), and what it does is seen in any case. */
+export const reading = (words: number): number => Math.min(1.15, 0.5 + 0.1 * words);
 
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
@@ -208,7 +211,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const at = inside.map(({ beat }) => named(beat));
   const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies));
   const beats = inside.map(({ beat }, i) => {
-    if (turned[i]) return Math.max(upTo(turned[i]!), KNOWN * (beat.lasts ?? 0)); // known or not, it is first to be turned up
+    if (turned[i]) return Math.max(upTo(turned[i]!), TURNED * (beat.lasts ?? 0)); // known or not, it is first to be turned up
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
     const f = on[i] === Aside && beat.lasts !== undefined && beat.lasts > 1 ? OnThem : on[i];
     // The blow is on its way: what comes of it has the time.

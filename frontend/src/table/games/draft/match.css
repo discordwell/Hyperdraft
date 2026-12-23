@@ -100,7 +100,7 @@
 .mx-horizon > :nth-child(2) { --at: 1; } .mx-horizon > :nth-child(3) { --at: 2; } .mx-horizon > :nth-child(4) { --at: 3; } .mx-horizon > :nth-child(5) { --at: 4; } .mx-horizon > :nth-child(6) { --at: 5; } .mx-horizon > :nth-child(n+7) { --at: 6; }
 [data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die, [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
 /* What they play is held up over the cloth, clear of both lives. */
-@media (min-width: 700px) { .t-table[data-game=draft] .t-announce-card { left: 11vw; top: 50%; translate: 0 -50%; } }
+@media (min-width: 700px) { .t-table[data-game=draft] .t-announce-card { left: 12.5vw; top: calc(var(--t-strip) + 10px); } }
 @keyframes dr-tips { 30% { transform: translateY(-20px) rotate(-24deg); } 62% { transform: translateY(5px) rotate(64deg); } 80% { transform: translateY(0) rotate(52deg); } 100% { transform: translateY(3px) rotate(58deg); } }
 [data-dress=car][data-lost] .dr-lamp .on, [data-dress=car][data-lost] .dr-lamp::before { opacity: 0; transition-delay: .5s; }
 @media (prefers-reduced-motion: reduce) { [data-dress=car][data-lost] .dr-die { animation: none !important; } }
