@@ -4,7 +4,8 @@
  * In a fight the attackers come to the middle and blockers stand before them, each pair tied together, and every one that
  * will fall, what gets through and both lives after it are shown before anybody agrees to it.
  */
-import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Move, Who } from '../types';
 import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, usePlay } from '../kit';
@@ -14,7 +15,7 @@ import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks } from './ranks';
 import { Signs } from './signs';
-import { athome, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type MagicBoard, type Lane, type Side } from './shape';
+import { athome, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
@@ -191,13 +192,33 @@ function couldOf(fight: Combat | null, attacker: string | null, blocker: string)
 
 // ------------------------------------------------------------------------------------------------ what waits to happen
 
-/** The spells and abilities on their way, the next one first, with a line to what each is aimed at. */
+/** A line from what waits to happen to each thing it is aimed at. It counts from the corner of the window, so it lies on the
+ * frame: a box of the board that is moved or filtered (the stack; all of the board while one looks back) would put it elsewhere. */
+export function Aims({ of }: { of: Item }) {
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  const own = useCallback((el: HTMLElement | null) => el && setFrame(el.closest<HTMLElement>('.t-table')), []);
+  return (
+    <span ref={own} hidden>
+      {frame && createPortal(of.targets.filter((t) => t !== of.id).map((t) => <Arrow key={`${of.id}${t}`} from={of.id} to={t} good={of.by === 'you'} />), frame)}
+    </span>
+  );
+}
+
+/** The spells and abilities on their way, the next one first, with a line to what that is aimed at. They stand at the right,
+ * or at the left where they would lie on it. */
 function Stack() {
-  const { board, card } = usePlay<MagicBoard>();
+  const { board, card, el } = usePlay<MagicBoard>();
+  const box = useRef<HTMLDivElement>(null);
   const top = board.stack[0];
+  useLayoutEffect(() => {
+    const own = box.current;
+    if (!own) return;
+    const wide = own.offsetWidth + 16, ends = top.targets.flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
+    own.toggleAttribute('data-left', ends.some((r) => r.right > window.innerWidth - wide) && !ends.some((r) => r.left < wide));
+  });
   if (!top) return null;
   return (
-    <div className="mx-stack" style={{ '--n': board.stack.length } as CSSProperties}>
+    <div ref={box} className="mx-stack" style={{ '--n': board.stack.length } as CSSProperties}>
       {[...board.stack].reverse().map((it, i, all) => (
         <Thing key={it.id} id={it.id} className="mx-item" data-by={it.by} data-next={i === all.length - 1 ? '' : undefined} label={it.name}>
           {it.kind === 'spell' ? <Face id={it.id} card={it.card ? card(it.card) : undefined} size="hand" />
@@ -206,7 +227,7 @@ function Stack() {
             </span>}
         </Thing>
       ))}
-      {top.targets.map((t) => <Arrow key={`${top.id}${t}`} from={top.id} to={t} good={top.by === 'you'} />)}
+      <Aims of={top} />
     </div>
   );
 }
