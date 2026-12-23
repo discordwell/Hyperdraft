@@ -156,7 +156,7 @@ export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | nul
 }
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. A step taken back does not take back what she has said once in the run. */
-export const cancel = (l: Local, from: Local = l): Local | null => (l.aim === null && from.toldAgain === l.toldAgain ? null : { ...l, aim: null, toldAgain: from.toldAgain ?? false });
+export const cancel = (l: Local, from: Local = l): Local | null => (l.aim === null && from.toldAgain === l.toldAgain ? null : { ...l, aim: null, ...(from.toldAgain === true ? { toldAgain: true } : {}) });
 
 /**
  * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), the way
