@@ -7,7 +7,7 @@ import { atLeast, card, cracked, does, draw, each, hit, just, lasts, might, next
 const roomy = { needs: (up: number) => (up ? null : { is: atLeast(own("room"), 1), why: "Your shell is full." }) };
 
 export const shellCards: CardDef[] = [
-  card("plate", "Plate", "starter", 1, (up) => (up ? [each(scale(own("soft"), 1), shell(6))] : [shell(6)]), ["Gain #0 Shell.", "Gain #0.0 Shell, twice if you are Soft."]),
+  card("plate", "Plate", "starter", 1, (up) => (up ? [each(scale(own("soft"), 1), shell(7))] : [shell(7)]), ["Gain #0 Shell.", "Gain #0.0 Shell, twice if you are Soft."]),
   card("brace", "Brace", "common", 2, (up) => [shell(just(own("coming"), up ? 2 : 1))], ["Gain Shell equal to the damage coming at you%0.", "Gain Shell equal to twice the damage coming at you%0."], some(own("coming"), "Nothing is about to hit you.")),
   card("cover", "Cover Up", "common", 1, (up) => [shell(scale(own("might"), 4, up ? 2 : 1))], ["Gain #0 Shell.{ Might adds to it.}", "Gain #0 Shell.{ Might counts twice.}"]),
   card("elbow", "Take It on the Elbow", "common", 1, (up) => [shell(7), does(up ? "elbowEach" : "elbow", 2)], ["Gain #0 Shell. A foe whose hit does not get through this turn is Cracked #1.", "Gain #0 Shell. A foe whose hit does not get through this turn is Cracked #1 for each such hit."]),

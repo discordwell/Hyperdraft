@@ -24,7 +24,7 @@ export const beasts1: EnemyDef[] = [
     moves: [move("stab", "Stab", "knife", strikes(9)), move("sticks", "Sticks on a body", null, does("body", 1))],
     order: { cycle: ["stab", "stab", "sticks"] },
     lunge: move("lunge", "Runs in", "knife", strikes(11)),
-    rules: [{ is: "bodies", n: 4 }],
+    rules: [{ is: "bodies", n: 3 }],
   }),
   beast("bombardier", "Bombardier", {
     hp: 46,
@@ -125,7 +125,7 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"),
   fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"),
   fight(1, "a1_keds", "Flies on a Man", "normal", "ked", "ked", "ked", "squire@watches"),
-  fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter@squeaks", "trapjaw@stings"),
+  fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"),
   fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"),
   fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"),
   fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"),

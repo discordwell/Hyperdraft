@@ -12,7 +12,7 @@ import { MOULT } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 
 /** What a shell holds, what she walks in wearing, the Shell that makes 1 Might, how much more a shell holds after a moult, what a moult costs. */
-export const TUNING = { holds: 30, wears: 12, per: 5, grows: 5, cost: 1, limbs: 4 };
+export const TUNING = { holds: 30, wears: 15, per: 5, grows: 5, cost: 1, limbs: 4 };
 
 /** The id of the move a foe makes when it smells her. Every foe with a quiet move has one, and no order names it. */
 export const LUNGE = "lunge" as ActionId;

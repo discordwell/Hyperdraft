@@ -240,7 +240,6 @@ export const WOOD_DEEDS = {
   spent: { says: () => "does nothing more this turn" },
   body: {
     says: (n) => (n === 1 ? "one more hit does nothing to it" : `${n} more hits do nothing to it`),
-    now: (a, n) => (a.s.beasts.fell > 0 ? 2 : n),
     does(a, now) { a.mine.n += now; say(a, "body", now, null); },
   },
   buries: { says: (n) => (n <= 1 ? "the grubs come up after this" : "the grubs come up next turn"), now: (a) => 2 - a.mine.n },

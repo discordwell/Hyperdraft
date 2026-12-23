@@ -45,7 +45,7 @@ export const relics: readonly RelicDef[] = [
   relic("blanket", "Drover's Blanket", "uncommon", "A hit that misses you lands on the foe that threw it.", [on("missed", [strike(came)])]),
   relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft.", [thing("shoehorn")]),
   relic("apron", "Butcher's Apron", "uncommon", "Health a hit takes from you counts as Shell shed in your next moult.", [on("hurt", [thingDoes("apron", came)]), on("moulted", [thingDoes("apronPays")])]),
-  relic("cover", "Oilcloth Cover", "uncommon", "Shell you had left after a fight is on you in the next one, on top of the 12 you always walk in with.", [thing("cover")]),
+  relic("cover", "Oilcloth Cover", "uncommon", "Shell you had left after a fight is on you in the next one, on top of the 15 you always walk in with.", [thing("cover")]),
   relic("sinkers", "Lead Sinkers", "uncommon", "While you wear 12 Shell or more, your hits deal 4 more damage.", [thing("sinkers", 4)]),
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })]),
   relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])]),
