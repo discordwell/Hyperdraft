@@ -101,7 +101,7 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
 /** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes. */
-const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16 } as const;
+const DESK = { from: 0.405, wide: 690, beside: 556, text: 20, line: 24, foot: 118, chips: 90, edge: 16 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;

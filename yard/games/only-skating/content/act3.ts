@@ -65,10 +65,10 @@ export const FOES3: readonly Foe[] = [
     cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(9), onLine("frame")])],
   },
   // sim `oathless`: the offer (Sign Here into her hand), the great swing of 18, the backswing of 14; every hit 3 more for
-  // each debt she owes. He had 110 health there and has 80 here, where four come one behind the other. What asks something
+  // each debt she owes. He had 110 health there and has 60 here, where four come one behind the other. What asks something
   // of a turn here is the hand he stands before (line/spots-hard.ts), so he has no trick of his own beside it.
   {
-    key: "oathless", name: "Oathless Knight", hp: 80, data: { party: "turncoats" },
+    key: "oathless", name: "Oathless Knight", hp: 60, data: { party: "turncoats" },
     traits: [{ id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." }],
     cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
@@ -175,7 +175,7 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
   // Four knights, one behind the other: a cleared room brings the next. Each has his sword half round as he steps in, so
   // somebody hits her at the end of every turn but the last.
-  "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 4) })),
+  "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 3) })),
   // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
 };
