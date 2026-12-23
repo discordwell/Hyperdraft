@@ -1,7 +1,7 @@
 // What shall we grow, or take of what somebody gives: the hands themselves come up out of her back side by side, still small, each with what it is and faintly how large it becomes. One of them
 // is pulled out, and lies down along her back; or the empty one is pressed back in, and it is none of them (asked for so, 2026-12-23). What can be had is the old page's (`client/pages.tsx`).
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CardOffer } from '../rules/types.ts';
 import { Does, Grip } from '../client/card.tsx';
 import type { PartFace } from '../client/face.ts';
@@ -15,7 +15,6 @@ import { joins } from '../client/pages.tsx';
 import type { Will } from '../client/point.ts';
 import { PARTS, WHY } from '../client/words.ts';
 import { pictureOf } from './station.tsx';
-import { url } from './art.ts';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import { EMPTY } from './holds.ts';
@@ -24,7 +23,7 @@ import type { Pulled } from './pull.ts';
 import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
-import { full } from './drift.tsx';
+import { Dust, full } from './drift.tsx';
 import { standsOf } from './stand.ts';
 
 /** How large a hand is before it is pulled out, and then; the empty one; and how far that goes back in behind her, in its own heights. */
@@ -39,7 +38,7 @@ export function GrowPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'parts' ? (obs.page as AskOf<'parts'>) : null;
   const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), at0 = row[0]!, fits = SMALLER.find((s) => cards.every((c) => lettersIn(faceOf(c), at0.all.w - 6, tipOf(at0, handOf(c), GROWS[phone ? 'phone' : 'desk'][1] * s) - (at0.all.y - at0.all.h / 2), ...LETTERS[phone ? 'phone' : 'desk'], true, 1.4) > 0)) ?? 0.6, [small, large] = GROWS[phone ? 'phone' : 'desk'].map((s) => s * fits) as [number, number];
   const will: Will = page === null ? {} : joins(page.take.overboard), rises = (large - small) * (row[0]?.thing.h ?? 0) * 1.36 * box.scale;
-  const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, way: () => ({ x: 0, y: -rises }), tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: IN * at0.thing.h * 0.6 * box.scale }), tells: {} } };
+  const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, skin: true, way: () => ({ x: 0, y: -rises }), tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: IN * at0.thing.h * 0.6 * box.scale }), tells: {} } };
   const pulled = usePull(props, root, all, { takes: (id) => (id === 'none' ? 320 : LIES) }), { held, near, far } = pulled, taken = held?.is === 'done' && held.id !== 'none' ? held.id : null, lies = useLater(taken !== null, OUT);
   if (page === null || obs === null) return null;
   const back = stand.y - 0.026 * stand.w;
@@ -52,7 +51,7 @@ export function GrowPage(props: Props) {
   const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? NONE : large) - 4;
   return (
     <Page {...props} at="parts" bare stand={stand} rest={box.size.h * 0.42} without="touch">
-      <Far on={page.from === 'grow'} />
+      <Dust obs={obs} />
       <h1 className="lk-unseen">{PARTS[page.from]}</h1>
       <Hands things={hands} arms={n} box={box} root={root} near={near} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
@@ -92,11 +91,6 @@ export function useLater(on: boolean, ms: number): boolean {
   const [is, set] = useState(false);
   useEffect(() => { if (!on) { set(false); return; } const t = setTimeout(() => set(true), ms); return () => clearTimeout(t); }, [on, ms]);
   return on && is;
-}
-/** The dust and the moon of the drift, far behind her: what grows there grows in the drift. */
-export function Far({ on }: { readonly on: boolean }) {
-  useLayoutEffect(() => { if (!on) return; const im = Object.assign(new Image(), { className: 'lk-cloud', src: url('drift'), draggable: false }); under().hold.prepend(im); return () => im.remove(); }, [on]);
-  return null;
 }
 /** All that is pressed and pulled for one hand: from its words down to her back. */
 export function Over({ id, at: { all }, down, open, is, grips, children }: { readonly id: string; readonly at: InRow; readonly over: number; readonly down: number; readonly open: boolean; readonly is: string | null; readonly grips: (e: React.PointerEvent<HTMLElement>) => void; readonly children: ReactNode }) {

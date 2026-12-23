@@ -8,12 +8,13 @@ import { calm } from '../client/her-layer.tsx';
 import type { Props } from '../client/parts.tsx';
 import type { Pointing } from '../client/point.ts';
 import { point, usePoint } from '../client/point.ts';
+import { sound } from '../client/sound/mouth.ts';
 import { clamp } from './art.ts';
 
 /** `far`: how far it is on its way, 0 to 1. `by`: while it is pulled, how far the pointer has gone with it on the screen. */
 export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done'; readonly by?: Spot };
 /** One that can be pulled: how far and which way on the screen until it is what it becomes, and what is told of it while it is pulled. */
-export type Pulled = { readonly open: boolean; /** Nothing is paid by it and it can be taken back: one click does it. */ readonly free?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
+export type Pulled = { readonly open: boolean; /** Nothing is paid by it and it can be taken back: one click does it. */ readonly free?: boolean; /** She becomes more by it: her skin is heard to give. */ readonly skin?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
 
 /** From where on a pull is meant; how far a press lifts it; and how long, in ms, it takes from there until it is done, and it stays as it became if the page does. */
 const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700;
@@ -28,17 +29,18 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
   useEffect(() => () => later.current.forEach(clearTimeout), []);
   useEffect(() => {
     if (held?.is !== 'lifted') return;
-    const back = (e: PointerEvent): void => { if (e.target instanceof Element && e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] === held.id) return; hold(null); point.leave(); };
+    const back = (e: PointerEvent): void => { if (e.target instanceof Element && e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] === held.id) return; gives(held.id, null); sound.skin(); hold(null); point.leave(); };
     addEventListener('pointerdown', back, true); return () => removeEventListener('pointerdown', back, true);
   }, [held]);
+  const gives = (id: string, far: number | null): void => { if (all[id]?.skin === true) sound.pulls('skin', far); }, taken = (): void => sound.arm({ gain: -11 });
   const does = (id: string): void => {
     const key = its(id)?.querySelector<HTMLElement>('[data-action-key]')?.dataset['actionKey']; if (key === undefined) return;
-    done?.(id); hold({ id, far: 1, is: 'done' });
+    gives(id, 1); gives(id, null); done?.(id); hold({ id, far: 1, is: 'done' });
     const ms = calm() ? 0 : takes(id), goes = (): void => { if (sent) return; sent = true; removeEventListener('pointerdown', goes, true); removeEventListener('keydown', goes, true); clearTimeout(t); point.leave(); send({ kind: 'act', key: key as ActionKey }); }; let sent = false;
     const t = setTimeout(goes, ms); addEventListener('pointerdown', goes, true); addEventListener('keydown', goes, true);
     later.current.push(t, setTimeout(() => hold((was) => (was?.is === 'done' ? null : was)), calm() ? 0 : ms + STAYS));
   };
-  const lifts = (id: string): void => { if (held?.is === 'done') return; if (all[id]?.free === true || (held?.is === 'lifted' && held.id === id)) return does(id); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
+  const lifts = (id: string): void => { if (held?.is === 'done') return; if (all[id]?.free === true || (held?.is === 'lifted' && held.id === id)) return does(id); taken(); gives(id, LIFTS); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
   return {
     held, near, far,
     /** For the element of one: it is pulled from there. Where one hand can go two ways it is the one it is pulled to. */
@@ -47,17 +49,17 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
       const el = e.currentTarget, finger = e.pointerId, from = { x: e.clientX, y: e.clientY }; let up = false, share = 0, id = ways[0].id;
       const move = (m: PointerEvent): void => {
         const by = { x: m.clientX - from.x, y: m.clientY - from.y }; if (m.pointerId !== finger || (!up && Math.hypot(by.x, by.y) < 9)) return;
-        if (!up) { up = true; el.setPointerCapture(finger); }
+        if (!up) { up = true; taken(); el.setPointerCapture(finger); }
         const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } share = clamp(share);
         // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
         if (was !== id || point.get().el === null) tells(id);
-        hold({ id, far: Math.round(share * 60) / 60, is: 'pulled', by });
+        gives(id, share); hold({ id, far: Math.round(share * 60) / 60, is: 'pulled', by });
       };
       const end = (m: PointerEvent): void => {
         if (m.pointerId !== finger) return; for (const [name, f] of ENDS) removeEventListener(name, f); if (!up) return;
         // The press that ends a pull is none of its own.
         addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true));
-        if (m.type === 'pointerup' && share >= MEANT) return does(id); hold(null); point.leave();
+        if (m.type === 'pointerup' && share >= MEANT) return does(id); gives(id, null); sound.skin(); hold(null); point.leave();
       };
       const ENDS = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const; for (const [name, f] of ENDS) addEventListener(name, f);
     },

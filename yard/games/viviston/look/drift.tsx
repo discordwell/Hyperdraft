@@ -11,7 +11,8 @@ import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, daysWill, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
 import { QUIET, WHY, days } from '../client/words.ts';
-import { has, url } from './art.ts';
+import { sound } from '../client/sound/mouth.ts';
+import { url } from './art.ts';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import { EMPTY } from './holds.ts';
@@ -62,7 +63,7 @@ export function DriftPage(props: Props) {
   const will = obs === null || page === null ? {} : daysWill(obs, page.days, page.after), wills: Readonly<Record<Deed, Will>> = { heal: { ...will, ...(page === null ? {} : { blood: page.heal.to }) }, further: will, grow: will };
   /** Down for the one, up for the others, by as much as its fingers rise. */
   const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
-  const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] } }])), { done: () => pays(page === null ? null : { days: page.days, blood: page.heal.n }) });
+  const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
   if (page === null || obs === null) return null;
   const stand = standsOf(box), part = shows(obs);
@@ -76,7 +77,8 @@ export function DriftPage(props: Props) {
   const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.id !== deed }; };
   return (
     <Page {...props} at="quiet" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
-      <Cloud ghost={ghost} />
+      <Dust obs={obs} />
+      <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
       <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)]} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
@@ -85,12 +87,20 @@ export function DriftPage(props: Props) {
     </Page>
   );
 }
-/** Two folds of dust, one far behind her and all of her hands, one before her, over her belly: they go by very slowly, one against the other (asked for so, 2026-12-23). Until they are painted the picture of the stop is there, small. And before her, faintly, the hand as it is to lie on her. */
-function Cloud({ ghost }: { readonly ghost: RefObject<HTMLImageElement | null> }) {
+/** Before her, faintly, the hand as it is to lie on her. */
+function Lies({ ghost }: { readonly ghost: RefObject<HTMLImageElement | null> }) {
+  useLayoutEffect(() => { const lies = Object.assign(new Image(), { className: 'lk-laid', src: url('hand-flat'), draggable: false }); under().front.append(lies); ghost.current = lies; return () => { lies.remove(); ghost.current = null; }; }, [ghost]);
+  return null;
+}
+/** Two folds of dust, one far behind her and all of her hands, one before her, over her belly: they go by very slowly, one against the other. All that is asked in the drift is asked there (asked for so, 2026-12-23). */
+export function Dust({ obs }: { readonly obs: Observation }) {
+  const here = obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === 'quiet';
   useLayoutEffect(() => {
-    const of = (className: string, src: string): HTMLImageElement => Object.assign(new Image(), { className, src: url(src), draggable: false }), [back, front] = has('drift-back') ? [of('lk-dust', 'drift-back'), has('drift-front') ? of('lk-dust', 'drift-front') : null] : [of('lk-cloud', 'drift'), null], lies = of('lk-laid', 'hand-flat');
-    under().hold.prepend(back); if (front !== null) { front.dataset['front'] = ''; under().front.prepend(front); } under().front.append(lies); ghost.current = lies; return () => { for (const x of [back, front, lies]) x?.remove(); ghost.current = null; };
-  }, [ghost]);
+    if (!here) return;
+    // On the next page they are where they were on this one.
+    const of = (name: string): HTMLImageElement => { const im = Object.assign(new Image(), { className: 'lk-dust', src: url(name), draggable: false }); im.style.animationDelay = `${-performance.now()}ms`; return im; }, back = of('drift-back'), front = of('drift-front');
+    front.dataset['front'] = ''; under().hold.prepend(back); under().front.prepend(front); return () => { back.remove(); front.remove(); };
+  }, [here]);
   return null;
 }
 /** These very words (asked for so, 2026-12-23); where no container is left it is a part that goes. */

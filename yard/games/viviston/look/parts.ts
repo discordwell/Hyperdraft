@@ -39,6 +39,7 @@ const PAINTED: Readonly<Record<string, Painted>> = {
   'command': { w: 332, h: 620, wrist: { x: 199, y: 577 }, half: 78, pinch: { x: 151, y: 140 } },
   'override': { w: 331, h: 620, wrist: { x: 203, y: 577 }, half: 77, pinch: { x: 165, y: 171 } },
   'flaying-edge': { w: 360, h: 620, wrist: { x: 157, y: 577 }, half: 71, pinch: { x: 125, y: 143 } },
+  'arm-shared-tendon': { w: 623, h: 620, wrist: { x: 359, y: 590 }, half: 246, pinch: { x: 294, y: 286 } },
   'arm-relay-muscle': { w: 378, h: 620, wrist: { x: 191, y: 577 }, half: 102, pinch: { x: 174, y: 170 } },
   'arm-growth-gland': { w: 331, h: 620, wrist: { x: 183, y: 577 }, half: 81, pinch: { x: 162, y: 147 } },
 };
