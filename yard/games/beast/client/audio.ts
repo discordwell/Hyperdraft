@@ -14,6 +14,7 @@ import type { BeastSound } from "../audio/cues.ts";
 import { closing } from "./script-shots.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
+import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
@@ -54,7 +55,8 @@ export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
 export function bedAt(o: BeastObs): BedAt {
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
   const boss = o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss");
-  return { act: o.run.act, boss };
+  const gate = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate : undefined;
+  return { act: o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : {}) };
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
@@ -77,17 +79,50 @@ function turnSound(from: string, to: string, lost = false): SoundAsk | null {
   return move === null || move === "leaf" ? null : TURN_SOUND[move];
 }
 
+/** The door that wins the fight has shut on what was left of it, in the step that is playing. */
+const lastShut = (m: Model): boolean => {
+  const was = m.won?.shown?.screen;
+  return was?.view === "encounter" && (m.view?.encounter?.caged?.length ?? 0) > (was.caged?.length ?? 0);
+};
+
+/** The bed of SCP-3125's field, under the last fight's while its part stands (2026-12-23). */
+export const FIELD = "field";
+/**
+ * Its low sound, drawn in the page: five notes close together over 110 Hz, so that they beat slowly against each other
+ * and never settle. Each goes a whole number of times into the loop.
+ */
+const FIELD_BED: AudioBed = {
+  seconds: 10,
+  rate: 24_000,
+  draw: (ctx) => {
+    for (const [i, f] of [110, 110.3, 116.5, 164.8, 233.2].entries()) {
+      const [tone, level, slow, deep] = [ctx.createOscillator(), ctx.createGain(), ctx.createOscillator(), ctx.createGain()];
+      tone.type = i < 3 ? "triangle" : "sine";
+      tone.frequency.value = f;
+      level.gain.value = i < 3 ? 0.07 : 0.035;
+      slow.frequency.value = (i + 1) / 10;
+      deep.gain.value = level.gain.value * 0.6;
+      slow.connect(deep).connect(level.gain);
+      tone.connect(level).connect(ctx.destination);
+      tone.start(0);
+      slow.start(0);
+    }
+  },
+};
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
-    beds: beds as Readonly<Record<string, AudioBed>>,
+    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => asked(touchSound(what, on.kind)),
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
-      return beds[id] === undefined ? null : id;
+      const own = beds[id] === undefined ? [] : [id];
+      if (page === "fight" && where.who === FIELD) return [...own, FIELD];
+      return own[0] ?? null;
     },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
@@ -98,8 +133,9 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const page = o?.screen.view === "encounter" ? "fight" : "run";
       return turnSound(from ?? page, to ?? page);
     },
-    // The room is still at the close of the last room's script: the beds are gone, in dB no one hears.
-    hush: (_page, _obs, m) => (m !== null && closing(m) !== null ? 80 : 0),
+    // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
+    // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23).
+    hush: (page, _obs, m) => (m === null ? 0 : closing(m) !== null ? 80 : page === "fight" && lastShut(m) ? 20 : 0),
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;

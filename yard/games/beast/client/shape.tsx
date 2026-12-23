@@ -524,6 +524,8 @@ export const ZONE = {
   box: "box",
   /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
   wall: "wall",
+  /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
+  field: "field",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -549,6 +551,8 @@ export const CONTROL = {
   holdDoor: "hold-door",
   /** A4 r3: at the open door of SCP-3125's room, the end that goes in (LN697). */
   goIn: "go-in",
+  /** That door itself, which goes in too when it is pressed (2026-12-23). */
+  openDoor: "open-door",
   deck: "deck",
   map: "map",
   toTitle: "to-title",
