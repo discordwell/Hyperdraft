@@ -16,7 +16,7 @@
     "test/ship.test.ts",
     "test/drag.test.ts",
     "test/dock.test.ts",
-    "test/bays.test.ts",
+    "test/bays.test.ts", "test/doors.test.ts",
     "test/cargo.test.ts",
     "test/pieces.test.ts",
     "test/gaze.test.ts",
