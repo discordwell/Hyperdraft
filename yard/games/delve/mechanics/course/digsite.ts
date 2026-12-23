@@ -114,7 +114,7 @@ export function holds(game: Game, run: RunState, d: Dig, at: number): Change | n
   }
   if (kind === "arrow") return arrowIs(run, d) === "true" ? d.def.arrow!.gives : null;
   const gives = d.site.finds.get(at)?.gives ?? null;
-  return gives?.k === "keepsake" && keepsakesLeft(game, run).length === 0 ? { k: "gold", n: EMPTY_CHEST } : gives;
+  return gives?.k === "keepsake" && keepsakesLeft(game, run, gives).length === 0 ? { k: "gold", n: EMPTY_CHEST } : gives;
 }
 
 /** What she can tell of a block: all of it once open space touches it, before that how much gold it may hold; of an arrow nothing till she knows who drew it. */

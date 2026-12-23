@@ -879,7 +879,7 @@ describe("a keepsake offered", () => {
           const so =
             v.short === `You have ${gold} gold.` ? c.pays.some((x) => x.k === "gold" && gold < -x.n)
             : /health/.test(v.short) ? costs(parts) && /risk/.test(v.short) === !costs(c.pays)
-            : v.short === "Your deck holds none." ? c.pays.some((x) => x.k === "lose" && !Object.values(inner.run.deck).some((d) => d.card === kindId(x.kind)))
+            : v.short === "Every card you have is one you started with." ? c.pays.some((x) => x.k === "picked") && Object.values(inner.run.deck).every((d) => game.content.cards[d.card]!.rarity === "starter")
             : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
             : false;
           if (!so) wrong.push(at);
