@@ -77,6 +77,8 @@ Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed 
 
 In the new look (`NEW_LOOK` in client/weapons.ts; `?her=old` has none of this) the ships of the first act strike with what one sees on them (`bites.ts`, asked for so, 2026-12-23): the table `SOUNDS` there says which kind has which sound, and a kind that is not in it bites as the Raider does. A sound begins as it touches her, at 0, stays 0.55 s as the blow does, and nothing of the way there is heard. Her hand is bare there: `grip.look`, `squeeze.look` and `letGo.look` are skin and weight, with no struck metal in them. Each look draws its own sounds alone (`REPLACED` in sounds.ts).
 
+The Ambush comes in silence (asked for so, 2026-12-23). The board says `looms` as it sets out, with the milliseconds until it touches her; `sound.thins(ms)` lets the music sink by 9 dB on the way, and nothing of the ship is heard. Its touch, `ambush.look`, is the heaviest blow of the first act, and with it the music comes back; it also does when the turn is over first.
+
 Nothing is shot: eleven weapons, and each is known with the eyes shut (asked for by the lead, 2026-12-23). A blow is three sounds: her shield dints (`dints`), the weapon is in the rib (`strikes.ts`, one drawing for each people that has it, beginning at the moment of the impact), and she answers (`wound`). Held at her shield, it is `stops` and no weapon.
 
 What each of them does in the bone is said where it is drawn. A new one has to be unlike all the others before anybody has listened to it: compare them on `bench.html`.
