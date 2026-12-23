@@ -53,9 +53,9 @@ button[data-selected="true"] { background: var(--game-lobster); color: var(--gam
 /** The whole of it, for a page's own `<style>` or the document's. */
 export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}\n${PAGES_CSS}\n${bookCss(MANNER.book)}\n${SIGN_CSS}`;
 
-/** Puts it in the document once, after the skin's sheet. */
+/** Puts it in the document once, after the skin's sheet. The built page comes with a copy for its title, whose pictures are emptied (packages/shell/node/early.ts): that one is not it, and goes as the script takes the page over. */
 export function installLook(doc: Document | undefined = globalThis.document): void {
-  if (doc === undefined || doc.getElementById("moult-look") !== null) return;
+  if (doc === undefined || doc.querySelector("style#moult-look:not([data-early-sheet])") !== null) return;
   const el = doc.createElement("style");
   el.id = "moult-look";
   el.textContent = LOOK;

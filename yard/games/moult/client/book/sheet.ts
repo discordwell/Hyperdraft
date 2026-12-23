@@ -110,10 +110,6 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 .tip .display[style*="fs-lg"]::before { content: ""; display: inline-block; width: .62em; height: .74em; margin-right: .3em; background: ${url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 13.4 16"><path d="M7 1.2C2.8 1.2 .6 3.4 .6 6.5S2.8 11.8 7 11.8Z" fill="${b.initial.attack}"/><path d="M6.6 1.5H13M7 1.5V15.6M10.6 1.5V15.6" fill="none" stroke="${b.initial.attack}" stroke-width="1.5"/></svg>`)} no-repeat 50% / contain; }
 .keycap { border-radius: 0; background: ${INK.hollow}; color: ${ink}; box-shadow: none; }
 
-/* The head of the leaf. */
-[data-region="run-bar"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; }
-[data-region="run-bar"] button, [data-region="run-bar"] .m-opens { background: none !important; }
-[data-region="run-bar"] button:hover, .m-opens[aria-pressed="true"] { box-shadow: inset 0 -3px 0 ${gold} !important; }
 [data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
 
 /* A page's name begins with a painted letter. */
@@ -145,11 +141,14 @@ ${kinds}
 [data-plate-of] .display { background: none !important; }
 [data-plate-of] .display span { opacity: 1 !important; }
 [data-hp-bar] { border: 1.6px solid ${ink} !important; border-radius: 0 !important; background: ${INK.hollow} !important; }
-[data-hp-bar="hero"] > span:first-child { background: ${b.initial.skill} !important; }
-[data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
+/* Health is green on everybody, and blue is Shell (the lead, 2026-12-23). */
+[data-hp-bar="hero"] { --hp-hero: ${INK.chafer}; }
+[data-hp-bar="hero"] > span:first-child, [data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
 [data-hp-bar="boss"] > span:first-child { background: ${b.initial.junk} !important; }
 [data-hp-soon] { background: repeating-linear-gradient(135deg, ${b.initial.attack} 0 3px, ${INK.hollow} 3px 6px) !important; }
 [data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
+/* As large as on a phone, and so read as soon as the bar over them (a stranger, 2026-12-23). */
+[data-form="desk"] [data-status] > .display { font-size: 21px !important; min-height: 26px !important; border-width: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } [data-form="desk"] [data-status] > .display svg[data-glyph] { width: 26px; height: 26px; }
 
 /* She would not live through it: the label itself is red. */
 [data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }

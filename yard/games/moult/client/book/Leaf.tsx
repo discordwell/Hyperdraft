@@ -26,7 +26,7 @@ export const LEAF = { left: 20, right: 20, top: 2, under: 18, k: 1 } as const;
 /** On a phone the captions, Shell and limbs have a column of the vellum beside it. */
 const LEAF_PHONE = { left: 150, right: 8, top: 0, under: 2, k: 0.42 } as const;
 
-const onLeaf = (w: number) => (w < 1000 ? LEAF_PHONE : LEAF);
+const onLeaf = (w: number) => (w < 900 ? LEAF_PHONE : LEAF);
 /** Where the miniature is painted on the stage `rect`, over figures whose feet are at `feet` in it. */
 export const miniatureOn = (rect: Rect, feet: number): Rect => {
   const on = onLeaf(rect.w);
