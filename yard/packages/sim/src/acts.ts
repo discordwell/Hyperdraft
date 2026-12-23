@@ -171,7 +171,7 @@ export class ActsRecord {
   private after: GameEvent | null = null;
   private late = false;
   private shares: { readonly by: string; readonly of: readonly { readonly card: number; readonly share: number }[] } | null = null;
-  /** What a relic has just said it gives, while nothing else has happened. */
+  /** What a relic has just said it gives, a card being played, while nothing else has happened. */
   private promised: { readonly by: Thing; readonly told: string; left: number } | null = null;
   private readonly lies = new Map<number, string>();
   /** What stands at each place, where a module tells of it by that. */
@@ -378,7 +378,7 @@ export class ActsRecord {
       if (name !== undefined && e.told?.startsWith(name)) this.placed.set(about.block, current);
     }
     const its = this.named(e, state);
-    this.promised = its !== null && its.uid === null && e.told !== undefined ? { by: its, told: e.told, left: e.n } : null;
+    this.promised = where === "play" && its !== null && its.uid === null && e.told !== undefined ? { by: its, told: e.told, left: e.n } : null;
     if (about?.shares !== undefined) this.shares = { by: e.by, of: about.shares };
     else if (its !== null || this.shares?.by !== e.by) this.shares = null;
     if (where === "play") return;
@@ -387,7 +387,7 @@ export class ActsRecord {
     else if (its !== null && (its.uid === null || this.works.has(wordOf(e)))) this.noted = its;
   }
 
-  /** The relic whose word came right before this, if that word spoke of cards or energy: with a card being played, what follows runs under the card's name. */
+  /** The relic whose word came right before this, if that word spoke of a draw or energy: with a card being played, what follows runs under the card's name. */
   private owed(e: GameEvent, what: RegExp): Thing | null {
     const { promised } = this;
     if (promised === null || promised.left <= 0 || !what.test(promised.told)) return null;
@@ -433,7 +433,7 @@ export class ActsRecord {
       this.hand.add(e.card);
       if (row === null) return;
       row[where === "start" ? "fresh" : "back"]++;
-      const by = this.owed(e, /\b(draws?|cards?)\b/i) ?? this.of(e, where, state);
+      const by = this.owed(e, /\bdraws?\b/i) ?? this.of(e, where, state);
       const played = e.from !== "unseen" && e.from !== "window" && e.from !== "revealed" && e.from !== "deck" && e.from !== "taken" && e.from !== "gone";
       // A card nobody else is said to fetch comes back by its own words.
       if (by !== null) this.credit(by, played ? "back" : "cards", 1);
