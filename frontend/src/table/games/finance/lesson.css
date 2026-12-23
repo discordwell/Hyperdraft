@@ -1,0 +1,8 @@
+/* A length of ticker tape, punched along its edges. */
+.t-table[data-game=finance] .t-lesson > p { border-radius: 2px; color: #241a3a; box-shadow: 0 6px 14px rgb(20 14 40 / .45);
+  background: radial-gradient(circle, #1f1b3d 0 1.9px, transparent 2.4px) 0 3px / 13px 7px repeat-x, radial-gradient(circle, #1f1b3d 0 1.9px, transparent 2.4px) 0 calc(100% - 3px) / 13px 7px repeat-x, linear-gradient(#fffaf0, #f2e6cb); }
+@media (min-width: 701px) { .t-table[data-game=finance] .t-lesson > p { padding: 14px 30px 15px; font-size: 21px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=finance] .t-lesson > p { padding: 18px 20px 6px 21px; font-size: 15.5px; line-height: 1.08; background: radial-gradient(circle, #1f1b3d 0 1.9px, transparent 2.4px) 4px 0 / 7px 10px repeat-y, radial-gradient(circle, #1f1b3d 0 1.9px, transparent 2.4px) calc(100% - 4px) 0 / 7px 10px repeat-y, linear-gradient(#fffaf0, #f2e6cb); }
+  .t-table[data-game=finance] .t-lesson-steps { left: 27px; top: 8px; }
+}

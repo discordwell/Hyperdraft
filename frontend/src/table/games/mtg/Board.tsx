@@ -10,7 +10,7 @@ import type { BoardProps } from '../../module';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Uses, drawn, fit, has, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useAir } from '../../magic/clock';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
@@ -388,7 +388,11 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 /** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
  *  fight or a spell they lie where nobody stands (from `free` on). */
 function Ask({ l, aside, free }: { l: Layout; aside: boolean; free: number }) {
-  const { board, table, card } = usePlay<MagicBoard>(), laid = offers(board, table);
+  return useStays(asks(usePlay<MagicBoard>(), l, aside, free));
+}
+
+function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolean, free: number): ReactNode {
+  const laid = offers(board, table);
   if (!laid.length) return <Asked />;
   const at = ({ targets: [id] }: Move) => SIDES.find((who) => board[who].graveyard.includes(id) || board[who].exile.includes(id));
   const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
@@ -443,15 +447,15 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { stands, mode, fight: flown } = useScene(board, { stands: useStands(l, fight, now), fight, mode: now });
   const falls = striking ? new Map((fight?.result?.dies ?? []).filter((id) => struck.some(([, to]) => to === id)).map((id) => [id, { dies: true, hurt: 0 }])) : fallsOf(board, then, shown, game.dies!);
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
-  // What is in your hand is woven before it is played.
-  const inHand = board.you.hand.join();
+  // What is in your hand, and what is a spell until it stands, is woven before it is played.
+  const comes = [...board.you.hand, ...board.stack.map((it) => it.card)].join();
   useEffect(() => {
-    for (const id of board.you.hand) {
+    for (const [id, who] of [...board.you.hand.map((id) => [id, 'you'] as const), ...board.stack.flatMap((it) => (it.kind === 'spell' && it.card ? [[it.card, it.by] as const] : []))]) {
       const card = board.cards[id];
-      if (card && has(card, 'Creature')) for (const job of [figureOf(card, l.phone ? 1.4 : 2), tuftOf(card, dyes.you, l.phone ? 1.4 : 2)]) if (job) void bake(job);
+      if (card && has(card, 'Creature')) for (const job of [figureOf(card, l.phone ? 1.4 : 2), tuftOf(card, dyes[who], l.phone ? 1.4 : 2)]) if (job) void bake(job);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inHand, dyes, l.phone]);
+  }, [comes, dyes, l.phone]);
   const after = (who: Who) => (shown?.result ? shown.result[who] : lifeAt(then, who));
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const { ask } = then?.ask?.kind === 'divide' ? then : board, struckFirst = ask?.kind === 'divide' ? ask.picked : [];
@@ -467,7 +471,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
     <Grain.Provider value={l.phone ? 1.4 : 2}><InAir>
-      <div ref={own} className="ty" data-own-light="" data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
+      <div ref={own} className="ty" data-own-light="" data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} awaited />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
@@ -481,11 +485,12 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {stands.map((s) => (
             <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies || undone.includes(s.who)} worn={worn(s.id)} />
           ))}
+          {/* Whose turn it is not, their half lies in the dark, but not who stands on it. */}
+          <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
           <Backs l={l} />
           {SIDES.map((who) => <Piles key={who} who={who} l={l} />)}
         </div>
         <Ribs />
-        <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
         <i className="ty-sweep" />
         <i className="ty-ache" />
         <div className="ty-plates">

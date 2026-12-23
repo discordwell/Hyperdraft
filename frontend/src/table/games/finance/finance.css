@@ -163,15 +163,15 @@
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 .fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
-.fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
+.fi-air { position: absolute; inset: 0; transition: transform .25s, filter .3s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }
 .fi-trader[data-can=use] .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
 .fi-trader[data-can=spot] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
 .fi-trader[data-aimed] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
 .fi-trader[data-struck] .fi-body { animation: fi-struck .3s; }
-.fi-trader[data-rest] .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.5) brightness(.86); }
-.fi-trader[data-ghost] { opacity: .62; }
+.fi-trader[data-rest]:not([data-fresh]) .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.5) brightness(.86); }
+.fi-trader[data-ghost] { opacity: .45; }
 .fi-rope { position: absolute; left: 50%; top: calc(var(--h) * .8); width: calc(2 * var(--u)); height: var(--rope); background: linear-gradient(#f3e2bd, #d9c08f); transform-origin: 50% 0; transform: rotate(5deg); pointer-events: none; opacity: .85; z-index: 2; }
 .fi-trader[data-who=foe] .fi-rope { transform: rotate(-9deg); opacity: .5; }
 .fi-row { position: absolute; z-index: 14; pointer-events: auto; left: 50%; bottom: 0; display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); transform: translateX(-50%); }
@@ -224,10 +224,22 @@ button.fi-pin { cursor: pointer; }
 .fi-way { --slip: calc(38 * var(--u, 1px)); display: grid; } .t-choice-one:has(.fi-way) { min-width: 0; padding: 6px 9px; }
 .fi .fi-pump::after { border-radius: 16px; inset: -30% -6px -2px; }
 .fi :is(.fi-pump, .fi-cash)[data-can=spot]::after, .fi .fi-kept[data-can=spot]::after { box-shadow: 0 0 0 3px #fff6e2, 0 0 18px #ffe27a; }
-.t-table:has(.fi-trader[data-ghost]) .t-held { opacity: 0; }
+/* What the pointer carries is no sheet of card: its shadow is small and round, far below it. */
+.t-table[data-game=finance] .t-held-card > .t-held-shadow { inset: auto; left: 50%; top: calc(100% + 26 * var(--u)); width: calc(110 * var(--u)); height: calc(26 * var(--u)); margin-left: calc(-55 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, rgb(24 14 58 / .5), rgb(24 14 58 / .25) 55%, transparent); box-shadow: none; transform: none; }
+.t-table[data-game=finance] .fi-trader.t-held-card > .t-held-shadow { display: none; }
+/* Over the street a Trader is carried by its string, as limp as it will come down (`useComing`); its numbers are seen where it will stand. */
+.t-held .fi-waiting :is(.fi-coin, .fi-waiting-name, .fi-row, .fi-string) { transition: opacity .1s; }
+.t-held .fi-waiting-air { transform-origin: 50% 100%; transition: translate .16s cubic-bezier(.3, .1, .3, 1.4), scale .16s cubic-bezier(.3, .1, .3, 1.4); }
+.t-table:has(.fi-trader[data-ghost]) .t-held .fi-waiting[data-kind=trader] :is(.fi-coin, .fi-waiting-name, .fi-row) { opacity: 0; }
+.t-table:has(.fi-trader[data-ghost]) .t-held .fi-waiting[data-kind=trader] > .fi-waiting-air { translate: 0 calc(-34 * var(--u)); scale: var(--limp); }
+.t-table:has(.fi-trader[data-ghost]) .t-held .fi-waiting[data-kind=trader] > .fi-string { bottom: 46%; height: calc(50 * var(--u)); }
+.t-table:has(.fi-trader[data-ghost]) .t-held[data-falls] .fi-waiting[data-kind=trader] > .fi-waiting-air { translate: 0 calc(46 * var(--u)); transition-timing-function: ease-in; }
+.t-table:has(.fi-trader[data-ghost]) .t-held[data-falls] .fi-waiting[data-kind=trader] > .fi-string { opacity: 0; }
+.t-table:has(.fi-trader[data-ghost]) .t-held:has(.fi-waiting:not([data-kind=trader])) .t-held-card { opacity: .4; scale: .8; }
+.t-table:has(.fi-trader[data-ghost]) .t-held:has(.fi-trader) { opacity: 0; }
 .t-table:has(.fi-till [data-aimed]) .t-held-card { opacity: .4; }
 /* A card for the whole street is held where it can be let go: who dies of it must be seen through it. */
-.t-table:has(.fi .t-fate) .t-held[data-aimed] .t-held-card { opacity: .4; scale: .8; }
+.t-table:has(.fi .t-fate) .t-held[data-aimed]:not(:has([data-kind=trader])) .t-held-card { opacity: .4; scale: .8; }
 .fi-till .fi-pile { position: absolute; left: calc(254 * var(--u)); bottom: calc(58 * var(--u)); }
 .fi-till .fi-pile + .fi-pile { bottom: calc(10 * var(--u)); }
 
@@ -277,7 +289,7 @@ button.fi-pin { cursor: pointer; }
 .fi-opening > div { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--u)); padding: 0 12px; }
 .fi-dealt { display: block; }
 .fi-opening[data-dealing] .fi-dealt { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
-.t-table:has(.t-intro) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
+.t-table:has(.t-covered) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
 .fi .fi-first { display: block; width: calc(212 * var(--u)); min-height: 0; padding: 0; background: none; text-align: left; transition: transform .16s, opacity .16s; }
 .fi .fi-swapped { transform: translateY(calc(20 * var(--u))) rotate(-3deg) scale(.94); opacity: .5; }
 .fi[data-phase=deal] .fi-controls { z-index: 41; right: 50%; bottom: calc(60 * var(--u)); width: auto; height: auto; transform: translateX(50%); }
@@ -344,7 +356,8 @@ button.fi-pin { cursor: pointer; }
 /* A card they play is held up on their side, not over your Capital. */
 @media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; } }
 /* On a phone in the empty street between both rows: what it does to a Trader is seen beside it. */
-@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { top: 53%; width: 165px; } }
+@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { top: 53%; width: 165px; } }/* What an order does has been thrown from it at each of them: no line says so again. */
+@media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line { display: none; } }
 
 /* The words are on the card that is held up; pointed at, it shows its picture, and the words stand beside it. */
 .t-table:has(.fi) .t-announce-words, .t-inspect-face .fi-card-text { display: none; }

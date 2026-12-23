@@ -215,7 +215,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       data-aimed={aimed === move ? '' : undefined}
       onPointerEnter={over}
       onPointerMove={over}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)} // not what a finger or a key looks at meanwhile, while the mouse lies here
       onPointerDown={(e) => {
         touched.current = e.pointerType !== 'mouse';
         if (touched.current && !off && !twice) rest(move);
