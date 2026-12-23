@@ -66,6 +66,7 @@ const BACK = 270;
 const LAST_HOLD = 170; // the last blow of all stands longer
 const MEETS = [170, 460] as const; // ms from the start, whatever the beat
 const GIVES = 320; // who is hit gives way and comes back
+const LIFTS = 120; // taken up, until it is at the pointer
 const DROPS = 210; // let go by the pointer, until it stands
 const LANDS = 0.5; // so much of its coming is the fall; the rest is what the ground does to it
 const COMES = 420;
@@ -178,7 +179,7 @@ export class Stage {
   private slow = 0;
   private dpr = 1;
   private pointer: { x: number; y: number } | null = null;
-  private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; at?: P3; size?: number; stays?: boolean } | null = null;
+  private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; since: number; at?: P3; size?: number; stays?: boolean } | null = null;
   private wish = { dx: 0, dy: 0 };
   private whole = false; // the land lies there in its present light
   /** Who stands on the land can be seen; the land itself is the painting of it until `onReady`. */
@@ -317,7 +318,7 @@ export class Stage {
     this.wish = { dx, dy };
     if (id !== this.held?.id) {
       this.letGo();
-      this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0 } : null;
+      this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0, since: now() } : null;
     }
     this.pointer = pointer;
     if (this.held) this.held.stays = false;
@@ -756,9 +757,11 @@ export class Stage {
         const near0 = places.phone ? 0.78 : 0.8;
         const d = Math.hypot(eye[0] - a.at[0], eye[1] - a.at[1], eye[2] - a.at[2]) * near0;
         const len = Math.hypot(...ray);
-        size *= near0 * 1.14;
-        at = [eye[0] + (ray[0] / len) * d, eye[1] + (ray[1] / len) * d - 0.62 * size, eye[2] + (ray[2] / len) * d];
-        up = 0;
+        const lifted = quiet ? 1 : ease(Math.min(1, (t - hand.since) / LIFTS)); // it comes up off the ground, and is not there at once
+        const large = size * near0 * 1.14;
+        size += (large - size) * lifted;
+        at = mix(at, [eye[0] + (ray[0] / len) * d, eye[1] + (ray[1] / len) * d - 0.62 * large, eye[2] + (ray[2] / len) * d], lifted);
+        up *= 1 - lifted;
         hand.at = at;
         hand.size = size;
         how = 'held';
