@@ -331,13 +331,13 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
 }
 
 /** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
-const CHALKED: Readonly<Record<string, readonly Share[]>> = {
+const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
     { x: 0.724, y: 0.21 },
     { x: 0.922, y: 0.21 },
   ],
-  "a2-boss": [{ x: 0.412, y: 0.572 }],
+  "a2-boss": [{ x: 0.412, y: 0.572, near: { x: 0.386, y: 0.56 } }],
   "a2-gap": [
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
@@ -354,7 +354,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
   return (
     <>
       {props.trick.chalked.map((n, i) => {
-        const to = CHALKED[props.trick.key]?.[i];
+        const at = CHALKED[props.trick.key]?.[i], to = props.phone ? (at?.near ?? at) : at;
         return to === undefined || n === null ? null : (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}

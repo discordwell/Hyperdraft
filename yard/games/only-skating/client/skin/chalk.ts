@@ -94,8 +94,8 @@ function lay(all: Solid[], { x, y, size = 1 }: Sign, wide: number) {
   return { hit, at, n, right, up, R };
 }
 
-/** How far off its plane a thing may bend under the ring, of its radius, and how flat to it a face must be, to be the thing it is about. */
-const SAME = .5, FLAT = .3;
+/** How far off its plane a thing may bend under the ring, of its radius, and how flat to it a face must be, to be the thing it is about; and how steeply that may go away from us as a whole. */
+const SAME = .5, FLAT = .3, STEEP = 1.6;
 /** How the ring would lie there: how much of it on the one thing it is about, of 1; behind any of `before` (whoever stands there); over words. */
 export type Laid = { readonly on: number; readonly hid: number; readonly over: number };
 export function laid(root: T.Object3D, at: Sign, wide: number, before: readonly T.Object3D[] = [], N = 24): Laid {
@@ -104,15 +104,23 @@ export function laid(root: T.Object3D, at: Sign, wide: number, before: readonly 
   const reach = (all: Solid[]): Solid[] => all.filter((m) => { if (m.geometry.boundingSphere === null) m.geometry.computeBoundingSphere(); ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld); return new T.Ray(EYE, near.center.clone().sub(EYE).normalize()).distanceToPoint(ball.center) < ball.radius+near.radius; });
   const things = reach(solids(root)), figures = before.flatMap((b) => solids(b)), flat = (p: T.Vector3): T.Vector2 => new T.Vector2((p.x-EYE.x)/(EYE.z-p.z), (p.y-EYE.y)/(EYE.z-p.z));
   const words = writing(root).map((w) => w.map(flat)).map((w) => [Math.min(...w.map((p) => p.x)), Math.max(...w.map((p) => p.x)), Math.min(...w.map((p) => p.y)), Math.max(...w.map((p) => p.y))] as const);
-  const way = new T.Vector3(), point = new T.Vector3(); let on = 0, hid = 0, over = 0, all = 0;
+  const way = new T.Vector3(), point = new T.Vector3(), hits: { at: T.Vector3; square: boolean }[] = []; let hid = 0, over = 0, all = 0;
   // Its line's inner and outer edge.
   for (const r of [.82, 1.06]) for (let i = 0; i < N; i++, all++) {
     const a = 2*Math.PI*(i+.5*Number(r > 1))/N; way.copy(l.at).addScaledVector(l.right, r*l.R*Math.cos(a)).addScaledVector(l.up, r*l.R*Math.sin(a)).sub(EYE).normalize();
-    const h = seen(things, way); if (h?.face && Math.abs(point.copy(h.point).sub(l.at).dot(l.n)) < SAME*l.R && facing(h, way).dot(l.n) > FLAT) on++;
+    const h = seen(things, way); if (h?.face) { point.copy(h.point).sub(l.at).divideScalar(l.R); hits.push({ at: new T.Vector3(point.dot(l.right), point.dot(l.up), point.dot(l.n)), square: facing(h, way).dot(l.n) > FLAT }); }
     if (figures.length > 0 && seen(figures, way) !== undefined) hid++;
     const x = -way.x/way.z, y = -way.y/way.z; if (words.some((w) => x > w[0] && x < w[1] && y > w[2] && y < w[3])) over++;
   }
-  return { on: on/all, hid: hid/all, over: over/all };
+  const [a, b, c] = slope(hits.map((h) => h.at)), on = (a: number, b: number, c: number): number => hits.filter(({ at, square }) => square && Math.abs(at.z-a*at.x-b*at.y-c) < SAME).length/all;
+  return { on: Math.max(on(0, 0, 0), Math.hypot(a, b) < STEEP ? on(a, b, c) : 0), hid: hid/all, over: over/all };
+}
+/** The even slope through some points, as z = ax+by+c: a stair is one thing, whose steps go away from us under the ring. */
+function slope(points: readonly T.Vector3[]): readonly [number, number, number] {
+  const m = new T.Matrix3(), to = new T.Vector3(); let [xx, xy, yy, x, y, n] = [0, 0, 0, 0, 0, 0];
+  for (const p of points) { xx += p.x*p.x; xy += p.x*p.y; yy += p.y*p.y; x += p.x; y += p.y; n++; to.add(new T.Vector3(p.x*p.z, p.y*p.z, p.z)); }
+  m.set(xx, xy, x, xy, yy, y, x, y, n); if (Math.abs(m.determinant()) < 1e-6) return [0, 0, 0];
+  to.applyMatrix3(m.invert()); return [to.x, to.y, to.z];
 }
 
 /** Lays the mark on a spot's set where its line says (`sign`), and keeps it as the page says it stands. */

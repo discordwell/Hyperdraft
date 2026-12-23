@@ -20,7 +20,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { look } from "./art.tsx";
-import { ActPlace, Blessings, DebtCount, placeNow, useBarStands } from "./bar.tsx";
+import { ActPlace, Blessings, DebtCount, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { KERB, KerbSign, KerbStone, Plasters, STENCIL, TAIL, useRadio } from "./kerb.tsx";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
@@ -141,11 +141,16 @@ export function MapSign(props: ViewProps<Shape> & { readonly o: SkateObs; readon
   );
 }
 
+/** From one part of hers to the next, in `wide` px: beside each other, or laid over each other. */
+const partsStep = (n: number, px: number, wide: number): number => (n < 2 ? px + 8 : Math.min(px + 8, (wide - px) / (n - 1)));
+/** Laid closer than this a part cannot be told: their number stands there, their names behind it. */
+const LEAST_STEP = 20;
+
 /** Her parts from the tail inwards, laid over each other where there are more of them than their room holds. */
 export function PartsRow(props: { readonly o: SkateObs; readonly pops: NonNullable<Model["pops"]>; readonly px: number; readonly wide: number }) {
   const parts = props.o.run.relics, n = parts.length;
   if (n === 0) return null;
-  const step = Math.min(props.px + 8, n === 1 ? props.px + 8 : (props.wide - props.px) / (n - 1));
+  const step = partsStep(n, props.px, props.wide);
   return (
     <span data-region="parts" style={{ ...ROW, order: 6 }}>
       {parts.map((p, i) => (
@@ -165,6 +170,9 @@ export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
   if (o === null) return null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", s = sizes(size.w, phone), kerb = KERB[form], tail = TAIL[form];
   const h = kerb.iron + kerb.stone;
+  // A page as narrow as a tablet's leaves the act out, as a phone does (the map says it): its room is the parts'.
+  const narrow = !phone && size.w < 1300, hers = 640 * (s.gap / (14 * LEAST)) + 43 * (blessingsByGod(o.gods).length - 2) + (o.gods.owed.length > 0 ? 45 : 0);
+  const wide = narrow ? Math.max(0, size.w - s.edge - hers - tail.w - tail.edge - 30) : Math.max(90, size.w * 0.5 - tail.w - 190);
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...radio, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
       <KerbStone {...kerb} />
@@ -175,10 +183,10 @@ export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
             <Hers {...props} o={o} s={s} healed={m.rest?.heal} />
             <BehindItem o={o} />
             <MapSign {...props} o={o} s={s} />
-            {!phone && <ActPlace act={o.run.act} place={placeNow(o)} style={{ order: 3, marginLeft: size.w >= 1300 ? 90 : 4 }} />}
+            {!phone && !narrow && <ActPlace act={o.run.act} place={placeNow(o)} style={{ order: 3, marginLeft: 90 }} />}
           </>
         }
-        right={phone ? <span style={{ ...ROW, order: 6 }}><PhoneParts parts={o.run.relics} /></span> : <PartsRow o={o} pops={m.pops ?? []} px={s.part} wide={Math.max(90, size.w * 0.5 - tail.w - 190)} />}
+        right={phone || (narrow && partsStep(o.run.relics.length, s.part, wide) < LEAST_STEP) ? <span style={{ ...ROW, order: 6 }}><PhoneParts parts={o.run.relics} /></span> : <PartsRow o={o} pops={m.pops ?? []} px={s.part} wide={wide} />}
         variant={o.run.tuning?.name ?? null}
       />
     </div>
