@@ -294,7 +294,7 @@ test("a part whose gift is for a hand says first where it goes, and over a ship 
   const over = (card: string, to = "f1"): string => does(board({ hand: [card, "palm"], foes: [{ kind: "picket", pull: 20 }], wounds: { 2: 9 }, on: { a1: "f1" }, turn: 2 }), `grab:a0:${to}`);
   expect(over("goodBoots")).toBe("Holds: 7 of 20. Only its grip counts here. Overdrive is for another hand");
   expect(over("goodBoots", "w2")).toBe("Closes 4 of 9. Only its grip counts here. Overdrive is for another hand");
-  expect(over("goodBoots", "a1")).toBe("Holds this hand");
+  expect(over("goodBoots", "a1")).toBe("Hold this hand");
   // Brought to an empty hand it is told what is missing, and is not sent to a ship; the hands at work light up.
   const s = board({ hand: ["goodBoots", "palm", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2 });
   expect(keys(K, s)).not.toContain("grab:a0:a2");
@@ -401,7 +401,7 @@ test("where a hand can take over what another holds, and take hold of that hand 
 test("what a hand takes hold of is named before it is let go: a hand, a ship, a container", () => {
   const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket" }], crates: 1, turn: 3 }), f = s as unknown as Fight;
   const says = (key: string): string => effect(moveOf(key) as Move, f, rules.tries(f, key), null, rules);
-  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this bay$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
+  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this bay$/], ["a1", /^Hold this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
 });
 
 test("a hand on a ship whose shots grow with every hand says how large it makes them, before it is let go of", () => {
