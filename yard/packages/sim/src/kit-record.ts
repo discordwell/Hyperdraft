@@ -8,11 +8,13 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Obser
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
-export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
+export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "shelf" | "deck" | "home" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Fight = Omit<Mutable<KitFight>, "ends" | "health"> & { ends?: NonNullable<KitFight["ends"]>[number][]; readonly health: Mutable<NonNullable<KitFight["health"]>> };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
+
+type Shelf = { readonly act: number; readonly offered: readonly string[]; readonly could: string[]; readonly took: string[] };
 
 type Owned = GameState["run"]["deck"][keyof GameState["run"]["deck"]];
 
@@ -79,6 +81,9 @@ export class RunRecord {
   private readonly cards: KitRow["cards"][number][] = [];
   /** A visit to the shop that has bought no card yet: what was on sale as it began. */
   private shop: string[] | null = null;
+  /** The relics on the shop's shelf, a visit each, and the visit under way. */
+  private readonly shelf: Shelf[] = [];
+  private visit: Shelf | null = null;
   private readonly rests: { readonly place: string; readonly rest: KitRow["rests"][number] }[] = [];
   private readonly forks: KitRow["forks"][number][] = [];
   private readonly gifts: Gift[] = [];
@@ -132,6 +137,7 @@ export class RunRecord {
       rests: this.rests.map((r) => r.rest),
       forks: this.forks,
       gifts: this.gifts.map(({ act, offered, took, names }) => ({ act, offered, took, names })),
+      ...(this.shelf.length === 0 ? {} : { shelf: this.shelf }),
       deck: owned.filter((c) => !out.has(c.uid)).map(named),
       ...(home.length === 0 ? {} : { home: home.map(named) }),
       relics: [...run.relics],
@@ -183,6 +189,10 @@ export class RunRecord {
     if (screen.view === "board") this.paid = false;
 
     if (screen.view === "fence") {
+      const relics = screen.relics.filter((r) => !r.sold).map((r) => r.relic as string);
+      if (this.visit === null && relics.length > 0) this.shelf.push((this.visit = { act, offered: relics, could: [], took: [] }));
+      for (const { action: a } of obs.legal) if (a.t === "buyRelic" && this.visit?.could.includes(a.relic) === false) this.visit.could.push(a.relic);
+      if (action.t === "buyRelic") this.visit?.took.push(action.relic);
       const onSale = [...screen.cards, ...(screen.secondShelf ?? [])].filter((c) => !c.sold).map((c) => c.card.card as string);
       if (action.t === "buyCard" || action.t === "tradeCard") {
         this.cards.push({ act, from: "shop", offered: onSale, took: action.card });
@@ -192,7 +202,7 @@ export class RunRecord {
         if (this.shop !== null) this.cards.push({ act, from: "shop", offered: this.shop, took: null });
         this.shop = null;
       }
-    } else this.shop = null;
+    } else this.shop = this.visit = null;
 
     const kindOf = (l: LegalAction): string => wayKind(this.game, obs, l);
     if (action.t === "offDuty") this.rest(place, { act, hp, maxHp, open: unique(obs.legal.flatMap((l) => (l.action.t === "offDuty" ? [l.action.what] : []))), chose: action.what });
