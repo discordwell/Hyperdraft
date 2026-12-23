@@ -136,6 +136,8 @@ export type SpotRow = {
   readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
   readonly who?: (at: SpotAt) => number | null;
   readonly worth?: (at: SpotAt) => number;
+  /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
+  readonly brings?: (at: SpotAt) => number;
 };
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
