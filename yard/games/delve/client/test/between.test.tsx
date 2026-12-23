@@ -675,17 +675,17 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   });
 
   // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the count sat on the card's lower corner, over the last number on Brace.
-  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+  it("hangs a listed card's count from its frame, over nothing the card says", () => {
     const store = bunk();
     store.send({ kind: "local", msg: { t: "night", open: "sit" } });
     const counts = tagsWithAttr(pageOf(store), "data-alike");
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
-    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    // At the fire it is how many burn, and hangs over the card's top.
     store.send({ kind: "local", msg: openNight("burn") });
     const burns = tagsWithAttr(pageOf(store), "data-alike");
     expect(burns.length).toBeGreaterThan(0);
-    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:calc\(100% - 1px\)/);
   });
 
   // 2026-12-23, the coordinator: the page is the place itself, "clear with the words covered", and "the roofs whole on the phone".
@@ -1132,18 +1132,23 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she trades or sells, and each card of the pack", () => {
+  it("on the trader: each card she trades or sells, and each kind of card in the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + new Set(o.inner.run.deck.map((c) => `${c.card}:${c.tier}`)).size);
   });
 
-  it("in the deck's drawer: every card of the deck", () => {
+  it("in the deck's drawer: every kind of card in the deck", () => {
     const store = storeOf(frame("run"));
     const deck = viewOf(store, client.views.drawers[DRAWER.deck]!);
-    expect(peeks(deck)).toBe(engine.observe(frame("run")).inner.run.deck.length);
+    const held = engine.observe(frame("run")).inner.run.deck, kinds = new Set(held.map((c) => `${c.card}:${c.tier}`));
+    expect(peeks(deck)).toBe(kinds.size);
+    // Those just alike stand once, with how many there are.
+    const more = [...deck.matchAll(/data-alike="(\d+)"/g)].map((m) => Number(m[1]) - 1);
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.reduce((n, x) => n + x, kinds.size)).toBe(held.length);
   });
 });
 
