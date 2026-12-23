@@ -15,6 +15,8 @@ export const force = (n: number): number => Math.min(1, Math.max(0, n) / 14) ** 
 export type Turn = "first" | "after" | "next";
 /** What it takes to draw back and get there, in ms at Normal. */
 export const windMs = (n: number, nth: Turn): number => ({ first: 440, after: 350, next: 290 })[nth] + 110 * force(n);
+/** The third of a row and those after it come quicker and quicker: how much of that the one after `i` others takes. */
+export const closing = (i: number): number => Math.max(0.7, 1 - 0.1 * Math.max(0, i - 1));
 /** The part of that in which it is on its way. */
 export const GOES = { first: 0.38, next: 0.46 } as const;
 /** What a blow of theirs holds where it lands, and is felt. */
