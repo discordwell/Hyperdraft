@@ -82,7 +82,8 @@ describe("a figure out of a file", () => {
   });
 
   it("ends every fall lying on the floor, whichever of its kind it is", () => {
-    for (const falls of Object.keys(FALLS) as Falls[]) {
+    // `rolls` is for a body of rings on many feet (crawl.ts), which has a stand of its own: the game that has one asks it there.
+    for (const falls of (Object.keys(FALLS) as Falls[]).filter((f) => f !== "rolls")) {
       const kind = figureOf(file(), []);
       for (let n = 0; n < 4; n++) {
         const cast = stand(kind, { height: HEIGHT, ground: GROUND, turn: -33, goes: "runs", falls });

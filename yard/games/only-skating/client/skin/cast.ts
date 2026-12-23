@@ -20,7 +20,7 @@ import { beast, human, bell, skull } from './heads.ts';
 import { board, cart, wheel, glaive, pictureFrame, hammer, crowbar, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
 import { dress } from './costume.ts';
 import { bent, blend, ride, swing, treads, type Move, type Steps } from './poses.ts';
-import { TALL, type Stance } from './tricks.ts';
+import { TALL, TREADS, type Stance } from './tricks.ts';
 
 /**
  * Silhouettes at play size, from the feet up.
@@ -429,7 +429,9 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       const ankle: Pt = deck ? v([end*(dealer ? sit ? 7.8 : 9.2 : 18), 5+(move === 'flip' ? 22+s*3 : 0), dealer ? -s*1.32 : 0]).applyMatrix4(
         move === 'flip' ? new T.Matrix4().makeTranslation(...center) : deck.matrix).toArray() :
         [s*(strideWidth+6*k), heavy ? 6.89 : devil ? 4.57 : 4.12, -s*3];
-      if (trick?.loose) ankle.splice(0,3,...blend(ankle,[center[0]*(1-trick.loose)+s*17,trick.feet+s*3,0],trick.loose));
+      // Off the board one foot is over the other in the air, and both are level on the ground.
+      if (trick?.loose) ankle.splice(0,3,...blend(ankle,[center[0]*(1-trick.loose)+s*17,trick.feet+s*Math.min(3,Math.max(0,trick.feet-TREADS)),0],trick.loose));
+      if (trick?.kicks && s<0) ankle.splice(0,3,...blend(ankle,trick.kicks.on,trick.kicks.w));
       if(sore && s>0){ ankle[0]+=7; ankle[1]+=4.5*(1-Math.min(1,h*7)); }
       if(h && s<0 && !deck) { ankle[0]-=h*(levy?12:6); ankle[1]+=h*(levy?13:3); }
       if (move === 'march') {

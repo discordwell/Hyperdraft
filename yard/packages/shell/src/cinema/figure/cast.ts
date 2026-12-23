@@ -13,7 +13,7 @@ import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
 import type { Behind, Dust } from "./copy.ts";
-import { copyOf } from "./copy.ts";
+import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
 import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
@@ -61,10 +61,12 @@ export type Stands = {
   readonly away?: number | undefined;
   /** What it makes of a move of whoever plays, by its name, where it copies them (copies.ts). Absent: it does not. */
   readonly copies?: ((name: string) => Copy | null) | undefined;
-  /** What it does once in a while as it only stands there (idles.ts). Absent: it breathes. */
+  /** What it does once in a while as it only stands there and is not ready for a blow (idles.ts). Absent: it breathes. */
   readonly idles?: IdlesBy | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
+  /** How far out the rear rings of one on many feet stand, as a share of what its file has (crawl.ts): it has eaten. */
+  readonly swells?: number | undefined;
   /** What hangs on it made larger than its file has it, by its joint's name: a small thing that has to be told from the far side of the stage. */
   readonly grown?: Readonly<Record<string, number>> | undefined;
 };
@@ -79,6 +81,8 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 /** How far those of a kind who stand side by side differ: degrees, a share of the height, radians. */
 const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as const;
 
+/** How much further round than the rest of its kind each on many feet lies, one after another, degrees: they are all of a height, so that is what tells them apart first. */
+const ASIDE = [0, 9, -8, 4, -12, 13] as const;
 /** What the first of a kind finds out for the rest. */
 type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number; readonly among: Among; readonly turns: Turns };
 const KINDS = new WeakMap<Figure, Kind>();
@@ -181,8 +185,6 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 }
 
 const LYING_MS = 1e4;
-/** How much of the light behind him is left on one who lies. */
-const LYING_LIT = 0.1;
 /** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
 /** The stage bends him less by a small blow already (director.ts `bentAt`), so what it says is raised by this power: the smallest blow is still seen on one who stands as still as an Attendant. */
@@ -243,7 +245,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
-  if (figure.crawl !== null) return crawler(figure, as, { own, size, front });
+  if (figure.crawl !== null) return crawler(figure, as, { n, own, size, front: as.turn + ASIDE[n % ASIDE.length]! });
   const behind: Behind = { value: 1 }, model = copyOf(figure, as, behind);
   for (const [joint, by] of Object.entries(as.grown ?? {})) model.getObjectByName(joint)?.scale.multiplyScalar(by);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
@@ -477,7 +479,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, waits.far > 0 ? "strikes" : does) ?? null;
       readies(told?.ready, time, does);
       bones.back();
       jaws?.opens(0);

@@ -44,6 +44,8 @@ export type Standing = {
   /** How far a move of its own has it from its place. */
   readonly stands: readonly [across: number, up: number];
   readonly footing?: Footing | undefined;
+  /** Where its feet are now (scene.tsx `Cast.feet`). */
+  readonly feet?: (() => readonly (readonly [at: number, high: number, wide: number])[]) | undefined;
   /** How far it lies over by a fall of its own, 0 to 1, below 0 to the left. */
   readonly lies: number;
   /** How far off the floor its place is, in the stage's units: a step, a hop. */
@@ -173,7 +175,7 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       group.add(s);
       return s;
     };
-    const { low, feet } = f.footing ?? footingOf(f.root, f.group);
+    const { low, feet: rest } = f.footing ?? footingOf(f.root, f.group), feet = f.feet?.().map(([at, , wide]): Foot => [at - wide / 2, at + wide / 2]) ?? rest;
     const from = feet[0]?.[0] ?? -0.2, to = feet.at(-1)?.[1] ?? 0.2;
     const ground: Ground = {
       group,
@@ -211,6 +213,20 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       g.wide.position.set(across + (g.mid + 0.1) * (1 - over) + side * over * tall * 0.5, -0.004, 0);
       g.wide.scale.set(THREE.MathUtils.lerp(g.across * 1.35 + 0.34, tall * 1.25, over), SHADE.wide.tall, 1);
       g.wide.material.opacity = SHADE.wide.dark * thin;
+      const feet = f.feet?.();
+      if (feet !== undefined) {
+        // One on many feet that run has a shadow under each, the fainter the higher it is, and the wide one under all of them.
+        const xs = feet.map(([x]) => x), from = Math.min(...xs), to = Math.max(...xs), least = Math.min(...feet.map(([, high]) => high));
+        g.wide.position.x = (from + to) / 2 + 0.06;
+        g.wide.scale.x = (to - from) * 1.25 + 0.34;
+        g.wide.material.opacity = (SHADE.wide.dark * thin) / (1 + 2 * Math.max(0, least));
+        g.feet.forEach(({ spot }, i) => {
+          const [x, high] = feet[i]!;
+          spot.position.set(x, 0.002, 0.001);
+          spot.material.opacity = (SHADE.foot.dark * thin) / (1 + 14 * Math.max(0, high));
+        });
+        continue;
+      }
       for (const { spot, at } of g.feet) {
         spot.position.set(at + across, 0.002, 0.001);
         spot.material.opacity = SHADE.foot.dark * thin * (1 - over);
