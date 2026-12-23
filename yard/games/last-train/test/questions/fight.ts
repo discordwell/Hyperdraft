@@ -84,6 +84,10 @@ const FIRST_MODEL = FOES.company_town.data.town!.hp;
 const SHELL = FOES.company_town.data.town!.shell;
 /** How much harder its second model hits than its first. */
 const HARDER = FOES.company_town.data.town!.harder ?? 0;
+/** Three Braces of the hand played, the first `Spare` and the two after it. */
+const guard = (first: number) => [0, 1, 2].map((i) => play(`Spare${first + i}`));
+/** Your health as turn 3 starts in the Town's fight, with no train and three Braces played on each turn before. */
+const BY_TURN_3 = HP - (2 * SHELL - 3 * BRACE) - (2 * SHELL + STAMP - 3 * BRACE);
 
 // ---- the setups and the checks -----------------------------------------------------------------------------------------
 
@@ -859,12 +863,14 @@ export const PROOFS: Proofs = {
       {
         setup: fightOf("a2_town", MODELS, [...spare(10), c("Head", "headbutt"), c("Rear", "brace"), ...spare(8, 11)]),
         script: [
+          ...guard(1),
           end(),
+          ...guard(6),
           end(),
-          now(hp(HP - 4 * SHELL - STAMP)),
+          now(hp(BY_TURN_3)),
           // The back carriage's Block goes to the Town's hit on you, and what the carriage does not soak up of the other is yours.
           end("{Head}@1,{Rear}@2"),
-          now(events(couples("Head", 1), couples("Rear", 2), ...fires("Head", 1, [], BUTT), ...fires("Rear", 2), loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - 4 * SHELL - STAMP - (SHELL - BRACE_CAR) - Math.max(0, SHELL - t.hold) - blow("town_model", 2) - blow("town_model", 1) - HARDER), car(1, "headbutt")),
+          now(events(couples("Head", 1), couples("Rear", 2), ...fires("Head", 1, [], BUTT), ...fires("Rear", 2), loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(BY_TURN_3 - (SHELL - BRACE_CAR) - Math.max(0, SHELL - t.hold) - blow("town_model", 2) - blow("town_model", 1) - HARDER), car(1, "headbutt")),
         ],
       },
     ],
@@ -1173,13 +1179,13 @@ export const PROOFS: Proofs = {
         // With no carriage to hit, both shells land on you.
         setup: fightOf("a2_town", MODELS, spare(20)),
         script: [
+          ...guard(1),
           end(),
-          now(foesAre("Town", "Model1"), foeHp("Town", townAfter(1)), hp(HP - 2 * SHELL)),
+          now(foesAre("Town", "Model1"), foeHp("Town", townAfter(1)), hp(HP - (2 * SHELL - 3 * BRACE))),
+          ...guard(6),
           end(),
-          now(foesAre("Town", "Model1", "Model2"), foeHp("Town", townAfter(2))),
-          play("Spare11"),
-          play("Spare12"),
-          play("Spare13"),
+          now(foesAre("Town", "Model1", "Model2"), foeHp("Town", townAfter(2)), hp(BY_TURN_3)),
+          ...guard(11),
           end(),
           now(foesAre("Town", "Model1", "Model2"), foeHp("Town", townAfter(2))),
         ],

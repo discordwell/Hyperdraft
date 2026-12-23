@@ -25,11 +25,11 @@ const ACT3 = Object.keys(ACT3_FIGHTS) as FightKey[];
 
 describe("Act 3's foes", () => {
   theFoes(ACT3_FOES, {
-    outrider: { at: "alongside", hard: ["98", "hit 6, +2", "car:blue 12, +2"], regular: ["83", "hit 5, +2", "car:blue 10, +2"] },
-    outrider_white: { at: "alongside", hard: ["98", "car:white 12, +2", "hit 6, +2"], regular: ["83", "car:white 10, +2", "hit 5, +2"] },
-    outrider_yellow: { at: "alongside", hard: ["98", "hit 6, +2", "car:yellow 12, +2"], regular: ["83", "hit 5, +2", "car:yellow 10, +2"] },
+    outrider: { at: "alongside", hard: ["94", "hit 6, +2", "car:blue 12, +2"], regular: ["80", "hit 5, +2", "car:blue 10, +2"] },
+    outrider_white: { at: "alongside", hard: ["94", "car:white 12, +2", "hit 6, +2"], regular: ["80", "car:white 10, +2", "hit 5, +2"] },
+    outrider_yellow: { at: "alongside", hard: ["94", "hit 6, +2", "car:yellow 12, +2"], regular: ["80", "hit 5, +2", "car:yellow 10, +2"] },
     tie_burner: { at: "ahead", hard: ["300", "light:front, drag 1, hit 16, +3", "hit 25, +3", "light:front, hit 19, +3"], regular: ["255", "light:front, drag 1, hit 14, +3", "hit 21, +3", "light:front, hit 16, +3"] },
-    coyote: { at: "aboard", hard: ["158", "board:rear, hit 7, +1", "again", "car:mine 11, +2", "board:hardest, hit 11, +2"], regular: ["134", "board:rear, hit 6, +1", "again", "car:mine 9, +2", "board:hardest, hit 9, +2"] },
+    coyote: { at: "aboard", hard: ["150", "board:rear, hit 7, +1", "again", "car:mine 11, +2", "board:hardest, hit 11, +2"], regular: ["128", "board:rear, hit 6, +1", "again", "car:mine 9, +2", "board:hardest, hit 9, +2"] },
     hound: { at: "alongside", hard: ["116", "pack 3, +2", "pack 2", "hit 12, +3"], regular: ["99", "pack 3, +2", "pack 2", "hit 10, +3"] },
     night_rider: { at: "ahead", hard: ["142", "hit 13, +3", "hit 17, +3", "block 8"], regular: ["121", "hit 11, +3", "hit 14, +3", "block 8"] },
     night_herd: { at: "ahead", hard: ["50", "drag 1", "block 6", "block 3"], regular: ["43", "drag 1", "block 6", "block 3"] },
@@ -42,8 +42,8 @@ describe("Act 3's foes", () => {
     sawyer: { at: "ahead", hard: ["102", "cut", "hit 10, +1"], regular: ["87", "cut", "hit 9, +1"] },
     hangmans_widow: { at: "alongside", hard: ["330", "hit 19, +3", "block 12, hit 16, +3", "hit 27, +3"], regular: ["281", "hit 16, +3", "block 12, hit 14, +3", "hit 23, +3"] },
     her_hook: { at: "alongside", hard: ["70", "hook", "hit 8, +1"], regular: ["60", "hook", "hit 7, +1"] },
-    devil: { at: "alongside", hard: ["500", "hit 42, +3", "drag 1", "pull, hit 36, +3", "block 20"], regular: ["425", "hit 36, +3", "drag 1", "pull, hit 31, +3", "block 20"] },
-    devil_aboard: { at: "aboard", hard: ["480", "kick 40, hit 35, +4", "block 20", "kick 40, hit 22x2, +4", "drag 1"], regular: ["408", "kick 34, hit 30, +4", "block 20", "kick 34, hit 19x2, +4", "drag 1"] },
+    devil: { at: "alongside", hard: ["500", "hit 50, +3", "drag 1", "pull, hit 43, +3", "block 20"], regular: ["425", "hit 43, +3", "drag 1", "pull, hit 37, +3", "block 20"] },
+    devil_aboard: { at: "aboard", hard: ["480", "kick 40, hit 42, +4", "block 20", "kick 40, hit 27x2, +4", "drag 1"], regular: ["408", "kick 34, hit 36, +4", "block 20", "kick 34, hit 23x2, +4", "drag 1"] },
   });
 
   it("starts foes of a kind a move apart, but the Coyotes and the Sawyers move together", () => {
@@ -104,8 +104,8 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_mail", 2, 2, { whole: "16 on 3", short: "16 on 2", burning: "16 on 4", none: "16" }],
       ["a3_saws", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_veil", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
-      ["a3_devil", 0, 1, same("42; 1 Drag")],
-      ["a3_devil", 0, 2, { whole: "takes 1, 39", short: "takes 2, 39", burning: "takes 2, 39", none: "39" }],
+      ["a3_devil", 0, 1, same("50; 1 Drag")],
+      ["a3_devil", 0, 2, { whole: "takes 1, 46", short: "takes 2, 46", burning: "takes 2, 46", none: "46" }],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
@@ -115,8 +115,8 @@ describe("what Act 3's foes say, they do", () => {
     // He climbs onto the back one as he comes; he is just in, and moves from the turn after.
     expect([1, 2, 3].map((turn) => does(aboard("hard"), 0, turn))).toEqual([
       same(""),
-      { whole: "climbs onto 5, 41", short: "climbs onto 2, 41", burning: "climbs onto 4, 41", none: "46, 41" },
-      { whole: "climbs onto 4, takes 5, 33, 33; 1 Drag", short: "51, 33, 33; 1 Drag", burning: "climbs onto 3, takes 4, 33, 33; 1 Drag", none: "51, 33, 33; 1 Drag" },
+      { whole: "climbs onto 5, 48", short: "climbs onto 2, 48", burning: "climbs onto 4, 48", none: "46, 48" },
+      { whole: "climbs onto 4, takes 5, 38, 38; 1 Drag", short: "51, 38, 38; 1 Drag", burning: "climbs onto 3, takes 4, 38, 38; 1 Drag", none: "51, 38, 38; 1 Drag" },
     ]);
   });
 

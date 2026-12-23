@@ -101,13 +101,14 @@ export const ACT2_FOES = {
   // hitting. Mended for nothing, a train that can't fell one in a turn got nowhere for ever.
   // A model's health goes by how many were built before it, never by the turn, and so does how hard it hits (`harder`). The
   // Town has no Strength of its own, as its one word says the number it shells for.
-  // At 560, shelling for 10, it cost the trains that reached it 18 health on Hard over 7 turns; at 460, shelling for 15 only
-  // where it built nothing, 14 (players, 46 runs kept as they reached it, 2026-12-23).
+  // At 560, shelling for 13, it cost the trains that reached it 21 health on Hard over 7 turns, and one in eight nothing; at
+  // 460, shelling for 15 only where it built nothing, 14, and one in three nothing (players, 46 runs kept as they reached
+  // it, 2026-12-23).
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 10, harder: 3 }, mends: true },
-    cycle: [move("Production Line", null, [word("town", 10)])],
+    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 13, harder: 3 }, mends: true },
+    cycle: [move("Production Line", null, [word("town", 13)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
   // Town still calls each a model. It is `inWay`: a carriage's single hits land on it before the Town. It grows while it

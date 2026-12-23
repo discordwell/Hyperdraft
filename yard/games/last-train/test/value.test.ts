@@ -270,15 +270,16 @@ describe("the train's value on a fake fight: each part priced by the train's own
 
   // A1 r2 (the gate's soft lock on the Company Town, dev seed 1000171): the runs credited a car's hits on the Town's
   // models, though the Town builds another as they fall, so a Headbutt car read as 2 a run on its way to the Town.
-  it("while the Company Town stands, the runs' hits on its models take nothing, but the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
-    const { hp: first, step } = FOES.company_town.data.town!;
+  it("while the Company Town stands, the runs' hits on its models are the Town's to mend, and the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
+    const { hp: first } = FOES.company_town.data.town!;
     const taken = (models: readonly ReturnType<typeof model>[], cars: readonly CardKey[]): number => playRuns(townTrain(models, { cars, town: 150 }).ctx, leafWith()).dealt;
     // A Brace fells nothing: the Town pays for one more model, two stand, and it pays for none after.
     expect(taken([model(16)], ["brace"])).toBe(first);
-    // A Headbutt's runs fell the model of 16, and the Town pays for the next.
-    expect(taken([model(16)], ["headbutt"])).toBe(first + (first + step));
-    // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model.
-    expect(playRuns(townTrain([model(16)], { town: 60 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(first);
+    // A Headbutt's 2 a run never fell the model of 16, which the Town mends each turn for 2 of its own; and it pays for one more.
+    expect(taken([model(16)], ["headbutt"])).toBe(first + 2 * HORIZON);
+    // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model, till the Town falls.
+    const byHand = playRuns(townTrain([model(16)], { town: 60 }).ctx, leafWith({ hand: STARTER_HAND }));
+    expect(byHand.dealt).toBe(first + 2 * (byHand.runs.length - 1));
     expect(playRuns(townTrain([model(2)]).ctx, leafWith()).felled).toBe(1);
     expect(playRuns(townTrain([]).ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([2, ...Array.from({ length: HORIZON - 1 }, () => 0)]);
   });
@@ -316,10 +317,10 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(p.runs[0]!.dmg).toBe(6);
     // Its next model takes the next run's 8, and the one after stands beside it: no hit reaches it again.
     expect(p.runs.slice(1, 3).map((r) => r.dmg)).toEqual([0, 0]);
-    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 32 of its 61 for the next: seven
-    // hits fell that, and the eighth is the Town's. It pays nothing for a third, and the run after takes the 24 it has left.
+    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 34 of its 61 for the next: seven
+    // hits fell that, and the eighth is the Town's. It pays nothing for a third, and the run after takes the 22 it has left.
     const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1, town: 96 }).ctx, leafWith());
-    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 5, 24]);
+    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 5, 22]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.
@@ -575,7 +576,7 @@ describe("the train's value through the engine, on the probe pack", () => {
   // T5 r2: the leaf charged each of the Company Town's models its health as fight still to fight, so the search spent its
   // attacks on models the Town replaces at once, each bigger, and the measuring player felled the Town in none of 50
   // fights (promises 18 and 20: the models leave with the Town, and the answer to them is an attack played at it).
-  it("while the Company Town stands, a model's health is not the fight's: the leaf reads the same with a model hurt or whole, and more with the Town hurt", () => {
+  it("while the Company Town stands, what a model lacks is the Town's to mend: the leaf reads a model hurt as the Town hurt by as much", () => {
     const built = act(game, fightOf("a2_town", STARTER), "endTurn:");
     const town = (es: EncSim) => es.enc.enemies.find((e) => e.enemy === "company_town")!;
     const model = (es: EncSim) => es.enc.enemies.find((e) => e.enemy === "town_model")!;
@@ -590,7 +591,7 @@ describe("the train's value through the engine, on the probe pack", () => {
           }),
         ),
       );
-    expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16), 6);
+    expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16) + FOE_HP * 12, 6);
     expect(leaf(84, 16)).toBeGreaterThan(leaf(100, 16) + FOE_HP * 12);
   });
 });

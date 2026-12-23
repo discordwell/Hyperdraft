@@ -15,17 +15,17 @@ export const ACT3_FOES = {
   // Each hunts one paint, and the first carriage of it from the front is the one it shoots; where the train has none of it
   // the shot is Daisy's. grown: 64; 9, 11. small: 54; 7, 7
   outrider: {
-    name: "Blue Outrider", role: "regular", hp: 98, data: { at: "alongside" },
+    name: "Blue Outrider", role: "regular", hp: 94, data: { at: "alongside" },
     cycle: [move("Ride Down", "club", [hit(6)], 2), move("Out of the Blue", "club", [onCar(12, "car:blue")], 2)],
   },
   // It shoots first, so on turn 1 one of the three goes for a carriage and two for her. grown: 64; 11, 9
   outrider_white: {
-    name: "White Outrider", role: "regular", hp: 98, data: { at: "alongside" }, drawnAs: "outrider",
+    name: "White Outrider", role: "regular", hp: 94, data: { at: "alongside" }, drawnAs: "outrider",
     cycle: [move("Whitewash", "club", [onCar(12, "car:white")], 2), move("Ride Down", "club", [hit(6)], 2)],
   },
   // grown: 64; 9, 11
   outrider_yellow: {
-    name: "Yellow Outrider", role: "regular", hp: 98, data: { at: "alongside" }, drawnAs: "outrider",
+    name: "Yellow Outrider", role: "regular", hp: 94, data: { at: "alongside" }, drawnAs: "outrider",
     cycle: [move("Ride Down", "club", [hit(6)], 2), move("Yellow Streak", "club", [onCar(12, "car:yellow")], 2)],
   },
   // grown: 235; 13, 24, 16. small: 140; 7, 10
@@ -37,7 +37,7 @@ export const ACT3_FOES = {
   // The two move together, and each hits like a small foe while both stand. `mad` is more than twice what the other hits for,
   // or felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
   coyote: {
-    name: "Coyote", role: "regular", hp: 158, data: { at: "aboard", mad: 26 }, apart: 0,
+    name: "Coyote", role: "regular", hp: 150, data: { at: "aboard", mad: 30 }, apart: 0,
     first: move("Leap Aboard", "bite", [word("board:rear"), hit(7)], 1),
     cycle: [move("Gnaw the Coupling", "bite", [onCar(11, "car:mine")], 2), move("Prime Cut", "bite", [word("board:hardest"), hit(11)], 2)],
   },
@@ -113,9 +113,9 @@ export const ACT3_FOES = {
   devil: {
     name: "The Devil Himself", role: "boss", hp: 500, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 480, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(42)], 3),
+      move("Ride", "reach", [hit(50)], 3),
       move("Hand on the Brake", null, [drag(1)]),
-      move("Reach", "reach", [word("pull"), hit(36)], 3),
+      move("Reach", "reach", [word("pull"), hit(43)], 3),
       move("Tip His Hat", null, [block(20)]),
     ],
   },
@@ -125,9 +125,9 @@ export const ACT3_FOES = {
   devil_aboard: {
     name: "The Devil, Aboard", role: "boss", hp: 480, data: { at: "aboard", twice: true },
     cycle: [
-      move("Mind the Step", "club", [word("kick", 40), hit(35)], 4),
+      move("Mind the Step", "club", [word("kick", 40), hit(42)], 4),
       move("Take a Seat", null, [block(20)]),
-      move("Tickets, Please", "reach", [word("kick", 40), hit(22, 2)], 4),
+      move("Tickets, Please", "reach", [word("kick", 40), hit(27, 2)], 4),
       move("Hand on the Brake", null, [drag(1)]),
     ],
   },
