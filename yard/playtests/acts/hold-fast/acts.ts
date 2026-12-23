@@ -34,11 +34,11 @@ const run = (tool: string, args: readonly string[]): Promise<{ out: string; code
 });
 /** When the step that is played next should be over: the shares so far, and what the proof and the tables took between them. */
 let due = Date.now();
-/** The same tool in as many parts as there are workers, for a share of the time. A run that is under way is played to its end, which takes long on a busy machine: the next step gives that time back. */
+/** The same tool in as many parts as there are workers, for a share of the time. A run that is under way is played to its end, which takes long on a busy machine: the next steps give that time back, each up to half of its own. */
 async function play(tool: string, share: number, ...args: readonly string[]): Promise<void> {
   const from = Date.now();
   due += share * all * 1000;
-  const seconds = Math.max(5, Math.round((due - from) / 1000));
+  const seconds = Math.max(5, Math.round(Math.max((due - from) / 1000, (share * all) / 2)));
   const parts = await Promise.all(Array.from({ length: workers }, (_, i) => run(tool, [...(args[0] === "YARD2" ? [lay(before), ...args.slice(1)] : [yard, ...args]), "--part", `${i}/${workers}`, "--seconds", `${seconds}`])));
   for (const p of parts) if (p.code !== 0) { failed = true; say(`NOT PLAYED: ${tool} ${args.join(" ")}\n${p.out}`); }
   console.error(`${tool} ${args.slice(0, 4).join(" ")}: ${Math.round((Date.now() - from) / 1000)} s`);
@@ -46,7 +46,7 @@ async function play(tool: string, share: number, ...args: readonly string[]): Pr
 const tell = async (title: string, tool: string, ...args: readonly string[]): Promise<void> => {
   const from = Date.now(), { out, code } = await run(tool, args);
   due += Date.now() - from;
-  say(`\n${title}\n${out}`);
+  say(`\n${title}\n${out}${out.includes("\n") ? "" : "\nNothing was finished in the time there was: more --minutes, or a machine with less to do."}`);
   if (code !== 0) failed = true;
 };
 
@@ -70,7 +70,7 @@ await play("quick.ts", 0.08, ...fights, "--from", "QUICK-looks-quick-release", "
 await tell("3. DOES THE STRONGEST PLAYER SEE IT? Quick Release in whole runs that have it", "quick.ts", "--read", at("quick"));
 await tell("The same in positions made by hand", "quick.ts", yard, "--made");
 
-await play("turned.ts", 0.2, "--who", "QUICK", "--arms", "base,home-never,home-palm,aboard-nobody,quiet-further,quiet-grow,quiet-leave,signal-leave,graveyard-none,quick-release", "--seeds", "1001-1400", "--out", at("turned"));
+await play("turned.ts", 0.2, "--who", "QUICK", "--arms", "base,home-never,aboard-nobody,graveyard-none,signal-leave,quiet-leave", "--seeds", "1001-1400", "--out", at("turned"));
 await play("forced.ts", 0.08, ...fights, "--n", "200", "--out", at("forced"));
 await tell("4. WHAT IS ALWAYS DONE, or never", "always.ts", at("runs"), "TWO-looks");
 await tell("The other answer, in whole runs from the same starts", "turned.ts", "--read", at("turned"), "QUICK");
