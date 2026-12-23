@@ -9,6 +9,7 @@ import { picture, url } from './art.ts';
 import { gripIn, gripOf } from './grips.ts';
 import { holds } from './holds.ts';
 import { homeAt } from './home.ts';
+import { theArms, theShips } from './late.ts';
 import { partIn } from './parts.ts';
 import { isPainted, picturesOf } from './ships.ts';
 import { sentFor } from './there.ts';
@@ -20,7 +21,7 @@ export function brings(obs: Observation): Promise<void> {
   if ('at' in page) {
     if (page.at === 'quiet') { const home = homeAt(obs); return home === null ? all([]) : all([sentFor(url(home.file))]); }
     if (page.at !== 'fight') return all([]); const { foes, arms } = page.fight as unknown as Pick<Fight, 'foes' | 'arms'>; /* asked for, and nobody waits for them */ if (typeof document !== 'undefined') void outlines(foes.map((f) => f.kind));
-    return all([import('./high-arms.ts').then((m) => m.brings()), import('./corvettes.ts'), ...new Set(foes.filter((f) => isPainted(f.kind)).flatMap((f) => picturesOf(f.kind)))].map((q) => (typeof q === 'string' ? picture(q) : q)).concat(arms.filter((a) => gripOf(a.card) !== null).map((a) => gripIn(a.card))));
+    return all([theArms().then((m) => m.brings()), theShips(), ...new Set(foes.filter((f) => isPainted(f.kind)).flatMap((f) => picturesOf(f.kind)))].map((q) => (typeof q === 'string' ? picture(q) : q)).concat(arms.filter((a) => gripOf(a.card) !== null).map((a) => gripIn(a.card))));
   }
   return page.ask !== 'wrecks' ? all([]) : all([holds(false), holds(true), ...page.wrecks.flatMap((w) => w.parts.flatMap((c) => partIn(c.id)?.src ?? []))].map((src) => sentFor(src)));
 }
