@@ -78,7 +78,7 @@ export const PARTS = {
   bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
-  magazine: { bays: [0, 3], hits: 2, seeks: 1 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers. seeks: each turns toward the other great ship, once (ships.mjs, heading)
+  magazine: { hits: 2, seeks: 1 }, // hits: on every torpedo of hers. seeks: each turns toward the other great ship, once (ships.mjs, heading)
   bowTugs: { cost: 2 }, // once a fight the wheel answers this turn, for so many orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn

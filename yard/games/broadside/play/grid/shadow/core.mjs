@@ -124,7 +124,6 @@ export function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) {
 export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.push(...s.hand.filter((c) => !c.home).map((c) => c.id)); s.hand = []; draw(s, RULES.hand); still.forEach((c, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id: c.id })) }
 /** What her parts have ready when a fight begins: a torpedo or a gun in a bay, which goes to no pile, for it is no card of the deck, or a ship that is out. */
 export function ready(s) {
-  if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, PARTS[part].bay))
 }
 
