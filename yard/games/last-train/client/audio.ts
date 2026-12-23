@@ -102,6 +102,8 @@ export const audio: GameAudio<Shape> = {
   event: eventSound,
   beat: beatSound,
   touch: hers.touch,
+  // Iron under iron, a blow of the middle size: what a volume let go in the settings is tried by.
+  blow: { sound: "iron.2" satisfies Sound },
   // Her hand hears of every page that turns, for a press answers for one change of it (touch.ts).
   page: (from, to) => [hers.page() ?? [], pageSound(from, to) ?? []].flat(),
   over: hers.over,
