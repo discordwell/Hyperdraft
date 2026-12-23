@@ -24,8 +24,8 @@ type Falls = { readonly box: Box; readonly n: number; readonly size: number; rea
 type Place = {
   /** How wide it is painted, when not 1920. */
   readonly w?: number;
-  /** How soft the edge of what is cut out is, when not 2.4. */
-  readonly soft?: number;
+  /** What is cut out has a hard edge, so many px within its outlines; else a soft one. */
+  readonly within?: number;
   readonly h: number; readonly pieces: readonly Piece[];
   readonly glows?: readonly Glow[]; readonly falls?: readonly Falls[];
   /** Where steam goes up: it begins at the foot of the box and is gone at its top. */
@@ -88,7 +88,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
   "bg/rest": {
     h: 640, sky: [310, 84, 210, 80],
     pieces: [
-      cut("breathes", 2300, 0.8, [680, 455], "546,294 552,264 590,250 632,288 624,316 660,340 690,350 730,334 750,360 772,404 730,420 810,420 806,446 780,458 700,452 620,440 582,420 570,370 576,330"),
+      cut("breathes", 2300, 0.8, [680, 455], "552,292 562,266 590,259 620,284 622,316 660,340 690,350 730,334 750,360 772,404 730,420 810,420 806,446 780,458 700,452 620,440 582,420 570,370 576,330"),
       cut("breathes", 2750, 0.8, [1200, 455], "1236,310 1262,292 1300,298 1308,330 1296,360 1304,400 1296,440 1250,450 1180,444 1130,458 1086,446 1084,426 1130,410 1130,380 1170,356 1200,354 1216,336 1244,330"),
       cut("breathes", 1700, 2, [1590, 346], "1530,322 1550,298 1600,292 1642,310 1642,340 1600,348 1544,347"),
       cut("leaves", 2500, 0.6, [1585, 320], "1502,296 1500,250 1530,236 1560,212 1616,212 1620,250 1666,284 1660,306 1632,312 1600,294 1556,298 1540,316 1510,316"),
@@ -141,9 +141,9 @@ export const PLACES: Readonly<Record<string, Place>> = {
       cut("plays", 370, 1, [900, 480], "900,440 940,400 975,360 1030,322 1080,320 1140,360 1150,388 1120,392 1150,430 1135,446 1105,428 1135,470 1120,484 1080,470 1010,470 950,490"),
     ],
   },
-  // A cut in wood: the dark that is left round each bird is as wide as its way, so it is cut close and with a hard edge.
+  // A cut in wood, all of it hard edges: a bird is cut out a little within its own outline, so that bird only ever goes over bird.
   "stop/echo": {
-    w: 1600, h: 533, soft: 0.6,
+    w: 1600, h: 533, within: 3,
     pieces: [
       cut("flies", 2100, 0.55, [1230, 260], "840,-12 852,2 882,28 922,60 962,90 1002,110 1024,120 1017,104 1032,116 1052,133 1086,147 1112,161 1142,187 1172,205 1200,212 1221,203 1235,179 1243,155 1261,141 1280,138 1297,147 1312,153 1301,161 1295,171 1291,190 1291,211 1320,199 1344,177 1369,141 1389,123 1411,109 1428,86 1431,94 1427,102 1451,87 1479,61 1509,39 1549,9 1570,-12 1612,-12 1612,40 1596,72 1592,92 1562,113 1570,126 1568,134 1550,153 1524,166 1535,172 1531,185 1513,201 1499,209 1497,219 1485,229 1471,233 1471,241 1453,251 1449,255 1425,269 1419,277 1399,287 1387,289 1387,295 1365,305 1351,303 1331,317 1319,317 1305,327 1285,329 1267,328 1254,331 1224,345 1199,355 1191,363 1177,373 1169,405 1163,435 1147,441 1140,438 1128,443 1110,449 1098,446 1080,448 1060,446 1050,436 1035,436 1032,429 1016,421 1010,407 996,399 992,382 998,376 988,364 990,353 1060,337 1116,327 1106,322 1098,316 1072,320 1064,307 1046,306 1034,302 1010,287 1006,277 989,275 984,265 960,255 956,245 928,233 924,216 938,211 906,201 887,182 897,177 870,151 859,138 876,136 850,111 843,92 857,90 837,63 835,44 846,46 837,22"),
       cut("flies", 1300, 0.8, [435, 115], "396,60 412,72 428,84 440,100 452,104 466,96 476,98 470,106 466,122 450,130 436,138 442,148 436,154 424,150 414,142 414,134 432,130 430,124 412,110 400,94 394,76"), cut("flies", 1700, 0.8, [750, 110], "694,32 702,34 716,50 742,68 762,82 770,98 782,100 792,90 802,90 808,92 800,98 798,110 786,124 776,136 764,142 758,166 742,168 724,158 715,144 716,136 744,134 742,124 712,98 700,74 692,46"),
@@ -165,7 +165,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     w: 1600, h: 438,
     glows: [{ at: [803, 118, 340, 230], ink: "#ffb23e", ms: 3100, most: 0.36 }, { at: [905, 286, 120, 76], ink: "#ffcf6a", ms: 1900, most: 0.4 }],
     pieces: [
-      cut("scolds", 610, 0.8, [250, 380], "160,150 195,124 240,128 320,160 332,196 300,210 352,216 352,250 330,290 290,320 262,362 200,350 168,300 164,260 188,216 160,190"),
+      cut("scolds", 610, 0.5, [250, 380], "160,150 195,124 240,128 328,152 340,196 300,210 352,216 352,250 330,290 290,320 262,362 200,350 168,300 164,260 188,216 160,190"),
       cut("breathes", 1500, 0.9, [600, 180], "494,20 520,-12 640,-12 700,20 738,80 730,112 664,158 600,150 570,176 530,176 494,110"),
       cut("beckons", 900, 1.6, [612, 450], "586,330 622,318 650,348 644,384 640,442 590,442 604,390 584,352"),
       cut("scolds", 470, 1.4, [1305, 330], "1196,280 1230,270 1290,290 1300,312 1240,326 1200,316"),
@@ -245,7 +245,7 @@ const STYLE = `
 const BEATS: Partial<Record<How, number>> = { scolds: 9, plays: 7, rings: 5, pecks: 6 };
 const line = (how: How, ms: number): string => ((n) => (n === undefined ? `pid-${how} ${ms}ms ease-in-out infinite alternate` : `pid-${how} ${ms * n}ms linear infinite`))(BEATS[how]);
 /** An outline's inside, soft at its edge, as a mask for its box. */
-const CUT = ([x, y, w, h]: Box, outlines: readonly string[], soft = 2.4): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feGaussianBlur stdDeviation="${soft}"/></filter><g filter="url(#s)">${outlines.map((o) => `<polygon points="${o}"/>`).join("")}</g></svg>`)}") 0 0 / 100% 100% no-repeat`;
+const CUT = ([x, y, w, h]: Box, outlines: readonly string[], within?: number): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${within === undefined ? `<feGaussianBlur stdDeviation="2.4"/>` : `<feMorphology operator="erode" radius="${within}"/><feGaussianBlur stdDeviation="0.5"/>`}</filter><g filter="url(#s)">${outlines.map((o) => `<polygon points="${o}"/>`).join("")}</g></svg>`)}") 0 0 / 100% 100% no-repeat`;
 const CHIPS = ["polygon(0 40%, 45% 0, 100% 30%, 60% 100%)", "polygon(10% 0, 80% 20%, 100% 90%, 30% 70%)", "polygon(0 70%, 30% 10%, 90% 0, 70% 60%, 40% 100%)"] as const;
 /** One wisp of steam: what it goes up along, in a box of 40 by 100. */
 const WISPS = ["M18 100C2 78 34 62 20 40S10 16 22 0", "M22 100C38 80 8 64 22 44S34 18 20 2", "M20 100C10 84 30 70 24 50S4 26 16 6"] as const;
@@ -262,7 +262,7 @@ export const Alive = memo(function Alive(props: { readonly picture: string; read
       <style>{STYLE}</style>
       {place.pieces.map(({ how, box: b, from = [b[0] + b[2] / 2, b[1]], ms, round, by = 1, cut: outlines }, i) => {
         const painted = { background: `url("${url}") ${-b[0] * k}px ${-b[1] * k}px / ${wide * k}px ${place.h * k}px no-repeat`, transformOrigin: `${(from[0] - b[0]) * k}px ${(from[1] - b[1]) * k}px`, animation: line(how, ms), animationDelay: `${-(i * 1370) % 9000}ms`, ["--by" as string]: by };
-        if (outlines !== undefined) return <div key={i} data-moves={how} style={{ ...box(b), ...painted, WebkitMask: CUT(b, outlines, place.soft), mask: CUT(b, outlines, place.soft) }} />;
+        if (outlines !== undefined) return <div key={i} data-moves={how} style={{ ...box(b), ...painted, WebkitMask: CUT(b, outlines, place.within), mask: CUT(b, outlines, place.within) }} />;
         return <div key={i} data-moves={how} style={{ ...box(b), overflow: "hidden", WebkitMask: SOFT(round === true), mask: SOFT(round === true), maskComposite: "intersect" }}><div style={{ position: "absolute", inset: 0, ...painted }} /></div>;
       })}
       {(place.glows ?? []).map(({ at: [x, y, rx, ry], ink, ms, most, wanders }, i) => (

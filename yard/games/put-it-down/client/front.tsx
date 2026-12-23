@@ -85,6 +85,9 @@ export const pictureOf = ({ w, h }: Size, phone: boolean, bar: number, keys?: ke
 export const seenAt = (x: number, of: Size, box: Size): number => ((k) => (box.w - of.w * k) / 2 + x * k)(Math.max(box.w / of.w, box.h / of.h));
 /** How many white keys there are, at the least, on a desk. */
 const KEYS = 13;
+/** The least that is written on keys so narrow. A window as low as a laptop's draws the page a tenth smaller, so 17 is 15 there; where a key has not the room for 17, 15. */
+export const smallOf = (each: number): number => (each < NARROW ? 15 : 17);
+export const NARROW = 76;
 /** How wide a white key is where so many are laid beside each other on a desk. */
 export const eachOf = (w: number, n: number): number => w / Math.max(KEYS, n);
 
@@ -118,7 +121,7 @@ export function Front(props: {
   const each = w / keys;
   const rises = props.keys === "cards" ? Math.round(deep * (phone ? 0.06 : RISES)) : 0;
   const front = Math.round(deep * FRONT) + 6;
-  const type = Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
+  const type = props.keys === "settings" ? smallOf(each) : Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
   let at = Math.floor((keys - wide) / 2);
   const laid = items.map((item, i) => ((from) => ({ item, from, span: spans[i]! }))((at += spans[i]!) - spans[i]!));
   /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */

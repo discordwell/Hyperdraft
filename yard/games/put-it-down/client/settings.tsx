@@ -8,7 +8,7 @@ import { closes } from "../../../packages/shell/src/ui/click.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { Settings, Slider } from "../../../packages/shell/src/ui/Settings.tsx";
 import { type SettingRow, useSettings } from "../../../packages/shell/src/ui/settings.ts";
-import { Front, type Item, cutOf, eachOf, idOf, press } from "./front.tsx";
+import { Front, type Item, NARROW, cutOf, eachOf, idOf, press, smallOf } from "./front.tsx";
 import type { Props } from "./parts.tsx";
 import { INK, MAKER } from "./skin.tsx";
 
@@ -23,9 +23,9 @@ const CSS = `
 .pid-slide:hover::-webkit-slider-thumb { filter: brightness(1.06); }
 .pid-plate { position: absolute; bottom: 0; box-sizing: border-box; padding: 0 2px 13px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; }
 .pid-plate::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 6px; border: 2px solid ${INK.brass}; border-bottom: none; }
-.pid-plate > .display { font-size: 17px; line-height: 1.2; color: ${INK.lamp}; }
-.pid-note { font-size: 15px; line-height: 1.2; color: ${INK.bone}; text-wrap: balance; }
-.pid-many .pid-white { padding: 0 2px !important; letter-spacing: 0.01em; }
+.pid-plate > .display { font-size: 18px; line-height: 1.2; color: ${INK.lamp}; }
+.pid-note { font-size: var(--pid-small); line-height: 1.2; color: ${INK.bone}; text-wrap: balance; }
+.pid-many .pid-white { padding: 0 2px !important; letter-spacing: 0; }
 .pid-many .pid-says { left: 1px; right: 1px; }
 .pid-narrow .pid-white { text-transform: none; letter-spacing: 0; }
 `;
@@ -44,13 +44,15 @@ function Board({ box: { size } }: Props) {
     ...picked.flatMap((row) => row.options.map((o) => press({ control: `${row.id}-${o.v}`, setting: `${row.id}-${o.v}`, tip: { title: `${row.title}: ${o.label.toLowerCase()}`, line: o.line }, says: o.label, go: () => row.pick(o.v), picked: row.value === o.v }))),
     ...ways.map((way) => press({ control: way.id, tip: { title: way.title, line: way.line }, says: way.title, go: way.go })),
   ];
-  const { board } = cutOf(size.h, false, "settings"), each = eachOf(size.w, items.length), high = Math.round(board * PLATES);
+  const { board } = cutOf(size.h, false, "settings"), each = eachOf(size.w, items.length), high = Math.round(board * PLATES), narrow = each < NARROW;
   const first = Math.floor((Math.max(size.w / each, items.length) - items.length) / 2);
   const from = (row: SettingRow): number => first + 1 + picked.slice(0, picked.indexOf(row)).reduce((n, r) => n + r.options.length, 0);
   const plate = (at: number, n: number) => ({ left: at * each + APART, width: n * each - 2 * APART, height: high }) as const;
   const last = ways.find((w) => w.note !== undefined);
+  /** Where keys are narrow, a note longer than its plate is high goes along the whole board, under its name. */
+  const long = (row: SettingRow): boolean => narrow && (row.note?.length ?? 0) > 80;
   return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Settings" data-region="drawer-settings" className={`pid-many${each < 72 ? " pid-narrow" : ""}`} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", overflow: "hidden", background: INK.lacquer, color: INK.ivory, outline: "none" }}>
+    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Settings" data-region="drawer-settings" className={`pid-many${narrow ? " pid-narrow" : ""}`} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", /* Never `hidden`: that can be scrolled, and the focus on a key that lies pressed down did (12-23), so that a dark strip stood under all of them. */ overflow: "clip", background: INK.lacquer, color: INK.ivory, outline: "none", ["--pid-small" as string]: `${smallOf(each)}px` }}>
       <style>{CSS}</style>
       <Front
         size={size} picture="bg/title" title="SETTINGS" keys="settings" items={items}
@@ -58,16 +60,17 @@ function Board({ box: { size } }: Props) {
           <>
             {slid.map((row, i) => (
               <div key={row.id} style={{ position: "absolute", top: 12, [i === 0 ? "left" : "right"]: "4%", width: "25%", ["--at" as string]: `${row.slides!.at * 100}%` }}>
-                <span className="display" aria-hidden="true" style={{ display: "flex", justifyContent: "space-between", fontSize: 17, lineHeight: 1.2, color: INK.lamp }}><span>{row.title}</span><span>{Math.round(row.slides!.at * 100)}</span></span>
+                <span className="display" aria-hidden="true" style={{ display: "flex", justifyContent: "space-between", fontSize: 18, lineHeight: 1.2, color: INK.lamp }}><span>{row.title}</span><span>{Math.round(row.slides!.at * 100)}</span></span>
                 <Slider name={row.id} title={row.title} slides={row.slides!} className="pid-slide" />
               </div>
             ))}
             {picked.map((row) => (
               <div key={row.id} role="radiogroup" aria-label={row.title} aria-owns={row.options.map((o) => idOf(`${row.id}-${o.v}`)).join(" ")} className="pid-plate" style={plate(from(row), row.options.length)}>
                 <span className="display">{row.title}</span>
-                {row.note !== undefined && <span className="pid-note" style={{ fontFamily: MAKER }}>{row.note}</span>}
+                {row.note !== undefined && !long(row) && <span className="pid-note" style={{ fontFamily: MAKER }}>{row.note}</span>}
               </div>
             ))}
+            {picked.filter(long).map((row) => <p key={row.id} className="pid-note" style={{ position: "absolute", top: 88, left: 16, right: 16, margin: 0, fontFamily: MAKER }}>{row.title}: {row.note}</p>)}
             {last !== undefined && <div className="pid-plate" style={plate(first + items.length - ways.length, ways.length)}><span className="pid-note" style={{ fontFamily: MAKER }}>{last.note}</span></div>}
           </>
         }
