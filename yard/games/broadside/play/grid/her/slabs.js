@@ -76,7 +76,7 @@ const gate = (g) => { for (let i = 0; i < 4; i++) hue(g, i % 2 ? O.slab : O.side
 let made = null
 /** what ship.js needs to know of a build: its shapes; how high its deck is, its floor, how far in a bay goes; where what moves stands: a lid from under the deck to over the bay, a gate from below up into the mouth, guns drawn in and run out; its muzzles from the middle of a bay [x, out, up, how big]; its engines [x, y, z, r], and where on its sides it is pushed round [x, y, z] */
 export const slabs = {
-  shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), besides: bake(besides, 5, 0), great: bake(great, 6, 0) }),
+  side, shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), besides: bake(besides, 5, 0), great: bake(great, 6, 0) }),
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -14, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -4, up: DECK - 1.2 }, besides: GUN, great: GREAT,
   muzzles: [...GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 1]), ...GUN.at.map((x) => [x, GUN.in + GUN.out, GUN.y, 0.7])],
   engines: [-27, -9.5, 9.5, 27].map((z) => [-181, -2, z, 7]), jets: [[136, 6, 47], [-168, 6, 53]], lamp: '#dbf2ff', frost: 0.24, burns: ['#9fd0ff', '#f2faff']
