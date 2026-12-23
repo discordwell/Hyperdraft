@@ -35,7 +35,7 @@ it('hears a boat go in, a shape nobody has found, a dive, a rise and the light',
 
 it('leaves every blow to the water, which is heard where it lands', () => {
   for (const [n, step] of steps.entries()) {
-    if (n && step.beats.some((b) => b.kind === 'hurt')) expect(heard(n).filter((voice) => !['draw', 'sinking'].includes(voice)), `step ${n}`).toEqual([]);
+    if (n && step.beats.some((b) => b.kind === 'hurt')) expect(heard(n).filter((voice) => !['draw', 'sinking', 'theirs'].includes(voice)), `step ${n}`).toEqual([]);
   }
 });
 

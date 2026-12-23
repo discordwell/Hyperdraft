@@ -7,7 +7,7 @@
 .yg { position: absolute; inset: 0; background: #dccfb9; } /* seen at an edge for a moment when the court is jolted */
 .yg-court { position: absolute; inset: 0; overflow: clip; isolation: isolate; background: #e2d7c3; font-family: var(--t-font); }
 .yg-floor { position: absolute; z-index: -4; max-width: none; user-select: none; pointer-events: none; }
-.yg-dusk { position: absolute; inset: 0; z-index: -3; background: linear-gradient(#5d4a86, #b06a72); mix-blend-mode: multiply; opacity: 0; transition: opacity .9s; }
+.yg-dusk { position: absolute; inset: 0; z-index: -3; background: linear-gradient(#5d4a86, #b06a72); mix-blend-mode: multiply; opacity: 0; transition: opacity .6s; }
 .yg-court[data-sun=dusk] .yg-dusk { opacity: .62; }
 .yg-defs { position: absolute; width: 0; height: 0; }
 .yg-sign { width: 1em; height: 1em; flex: none; }
@@ -33,7 +33,7 @@
 .yg-body[data-goes] { z-index: 6; transition: transform .3s cubic-bezier(.3, .1, .2, 1.2); }
 .yg-shade, .yg-sides { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .yg-shade { z-index: -1; }
-.yg-shade path { fill: rgb(30 34 78 / .4); transition: opacity .9s; }
+.yg-shade path { fill: rgb(30 34 78 / .4); transition: opacity .6s; }
 .yg-shade path[data-sun=dusk] { fill: rgb(52 24 74 / .44); opacity: 0; }
 .yg-court[data-sun=dusk] .yg-shade path[data-sun=dusk] { opacity: 1; }
 .yg-court[data-sun=dusk] .yg-shade path[data-sun=noon] { opacity: 0; }
@@ -52,10 +52,12 @@
 .yg-block[data-aimed] .yg-top { box-shadow: inset 0 0 0 calc(7 * var(--s)) #ff3434, 0 0 calc(30 * var(--s)) calc(6 * var(--s)) rgb(255 60 50 / .9); }
 .yg-block[data-can=use]:hover .yg-body:not([data-held], [data-goes]) { transform: translateY(calc(-7 * var(--s))); }
 .yg-white { position: absolute; inset: 0; background: #fffdf2; opacity: 0; pointer-events: none; }
+.yg-light { background: radial-gradient(closest-side, #fffef4 45%, #ffe7a0); box-shadow: 0 0 calc(40 * var(--s)) calc(10 * var(--s)) rgb(255 224 130 / .9); }
+.yg-over { position: absolute; inset: 0; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); }
 .yg-block[data-ghost] { opacity: .92; }
 .yg-court[data-lands] .yg-pad[data-aimed] .yg-pad-top > * { opacity: 0; }
 .t-table:has(.yg-court:is([data-lands], [data-carry])) .t-held { display: none; } /* it is seen where it will stand, or goes itself */
-.yg-mon[data-done] .yg-top .yg-paint { filter: brightness(.72) saturate(.7); }
+.yg-mon[data-done]:not([data-fights]) .yg-top .yg-paint { filter: brightness(.72) saturate(.7); }
 .t-table:has(.yg) .t-thud { border-radius: 2px; }
 
 /* ---- numbers on blocks */
@@ -99,7 +101,20 @@
 .yg-grit[data-of=chips] { z-index: 11; }
 .yg-grit i { position: absolute; will-change: transform, opacity; }
 .yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
+.yg-ray { border-radius: 9px; background: linear-gradient(transparent, #fff8d8 30%, #ffd873 80%, transparent); }
 .yg-shard { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
+
+/* ---- a turn begins */
+.yg-court[data-deals] :is(.t-hand-card, .yg-theirs-card) { opacity: 0; }
+.yg-water { position: absolute; left: 0; right: 0; z-index: -4; pointer-events: none; }
+.yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s ease-in-out infinite; }
+.yg-sweep { position: absolute; left: 0; right: 0; top: var(--water); z-index: 5; height: 56%; opacity: 0; will-change: transform, opacity; background: linear-gradient(transparent, rgb(255 226 140 / .3) 34%, rgb(255 240 190 / .42) 56%, rgb(255 253 238 / .9) 64%, transparent 69%); pointer-events: none; }
+.yg-sweep[data-side=foe] { top: auto; bottom: calc(100% - var(--water)); background: linear-gradient(transparent 28%, rgb(44 22 84 / .82) 36%, rgb(74 44 120 / .56) 46%, rgb(74 44 120 / .34) 66%, transparent); }
+.t-table:has(.yg) .t-banner { place-items: start center; padding-top: var(--yg-water); animation: yg-called .95s both; }
+.t-table:has(.yg) .t-banner span {
+  translate: 0 -50%; padding: .32em .8em .22em; border-radius: 0; background: linear-gradient(#fbf6ea, #efe5d2); color: var(--t-accent);
+  font: 400 clamp(38px, calc(76 * var(--s)), 80px)/1 Nib, var(--t-display); text-transform: uppercase; letter-spacing: .03em; box-shadow: 0 .16em 0 #c4b8a2, 0 .4em .6em rgb(20 20 50 / .5);
+}
 
 /* ---- cracks */
 .yg-crack { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
@@ -399,6 +414,8 @@
 .t-table .t-announce-card .t-announce-words { margin-top: 14px; border-radius: 3px; }
 .t-held-card .yg-face { box-shadow: inset 0 0 0 1px var(--edge), 0 8px 0 var(--front); }
 
+@keyframes yg-glints { 0%, 18%, 60%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32% { opacity: .95; transform: scaleX(1); } 46% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
+@keyframes yg-called { 0% { opacity: 0; transform: translateY(calc(34 * var(--s))) scale(.94); } 15% { opacity: 1; transform: translateY(calc(-9 * var(--s))); } 25%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(16 * var(--s))); } }
 @keyframes yg-in { from { opacity: 0; } }
 @keyframes yg-rise { from { opacity: 0; transform: translateY(60px); } }
 @keyframes yg-crack { from { stroke-dashoffset: 260; } }
@@ -410,7 +427,7 @@
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
 @keyframes yg-stamp { from { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }

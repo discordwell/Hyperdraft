@@ -64,16 +64,16 @@ interface Struck { key: string; kind: BlowKind; light: string; x: number; y: num
 /** The blow itself: what is drawn of it, and at the same time what it does to the two that meet and to the court (strike.ts). */
 export function Blow() {
   const court = useCourt(), { board, table, el } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), [now, setNow] = useState<Struck | null>(null);
-  const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number } | null;
+  const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number; last?: boolean } | null;
   const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
   useLayoutEffect(() => {
     const from = fight && blockOf(fight.a);
     if (!key || !fight || !from) return;
     const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', other: Side = side === 'you' ? 'foe' : 'you', to = fight.t ? blockOf(fight.t) : null, card = board.cards[fight.a];
     const middle = (b: typeof from) => flat(court, b, b.h).reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), home = middle(from), way = reach(court, from, to, side);
-    const up = side === 'you' ? -1 : 1, at = [home[0] + way[0], home[1] + way[1]], target = to ? middle(to) : [at[0], at[1] + up * 150 * court.s], u = (from.w * court.s) / 100;
-    const { attacker_falls: a = false, target_falls: t = false } = board.moment?.clash ?? {}, { whole, meets } = clockOf(table.beatMs, beat!.lasts), kind = blowOf(card), light = LIGHT[card?.attribute ?? ''] ?? '#ffd27a';
-    const hard = hardness(Math.max(beat!.to_target ?? 0, beat!.to_attacker ?? 0), beat!.attack ?? 0, a || t), stops = !!to && !t, body = (id: string | null) => (id ? el(`thing:${id}`)?.querySelector<HTMLElement>('.yg-body') ?? null : null);
+    const up = side === 'you' ? -1 : 1, at = [home[0] + way[0], home[1] + way[1]], target = to ? middle(to) : [at[0], at[1] + up * 104 * court.s], u = (from.w * court.s) / 100;
+    const { attacker_falls: a = false, target_falls: t = false } = board.moment?.clash ?? {}, { whole, meets } = clockOf(table.beatMs, beat!), kind = blowOf(card), light = LIGHT[card?.attribute ?? ''] ?? '#ffd27a';
+    const hard = beat!.last ? 1 : hardness(Math.max(beat!.to_target ?? 0, beat!.to_attacker ?? 0), beat!.attack ?? 0, a || t), stops = !!to && !t, body = (id: string | null) => (id ? el(`thing:${id}`)?.querySelector<HTMLElement>('.yg-body') ?? null : null);
     const meet = { x: target[0], y: to ? (target[1] + (stops ? 1 : 0) * (at[1] - target[1]) * 0.42) : target[1] };
     const life = (of: Side, much = 0) => {
       const [x, y] = court.project(court.life[of].x, 0, court.life[of].z);

@@ -7,11 +7,12 @@ import type { BlowKind } from './Blow';
 
 /** Parts of the whole: where it is reared furthest, where it meets, and until when the picture stands. */
 const BACK = 0.26, MEETS = 0.4, HOLDS = 0.53;
-const LONGEST = 620;
+const LONGEST = 620, LAST = 880;
 
-/** How long the whole of a blow is and when in it the two meet, in ms, from the time of its beat; `lasts` is the beat's own. */
-export function clockOf(beatMs: number, lasts = 1): { whole: number; meets: number } {
-  const whole = Math.min(LONGEST, beatMs / lasts);
+/** How long the whole of a blow is and when in it the two meet, in ms, from the time of its beat. The one that ends the
+ *  match (`last`) takes its time. */
+export function clockOf(beatMs: number, { lasts = 1, last }: { lasts?: number; last?: boolean }): { whole: number; meets: number } {
+  const whole = last ? Math.min(LAST, (beatMs / lasts) * 1.6) : Math.min(LONGEST, beatMs / lasts);
   return { whole, meets: whole * MEETS };
 }
 

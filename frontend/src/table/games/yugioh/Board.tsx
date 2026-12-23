@@ -5,6 +5,7 @@ import { Controls, Hand, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
 import { Chain, Question, Tray, useAnswers } from './Asked';
+import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
@@ -15,6 +16,7 @@ import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
 import { MOMENTS, Sign } from './signs';
 import { Place3 } from './Slab';
+import { Turns, Water } from './Turns';
 import noon from './court.webp';
 import low from './court-phone.webp';
 import grain from './stone.webp';
@@ -48,9 +50,11 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
+      <Water />
       <div className="yg-dusk" />
       <svg className="yg-defs" aria-hidden><defs><pattern id="yg-grain" width="180" height="180" patternUnits="userSpaceOnUse"><image href={grain} width="180" height="180" /></pattern></defs></svg>
       <div className="yg-grit" data-of="dust" aria-hidden />
+      <Turns />
       <Ruin />
       <Life side="foe" /><Life side="you" />
       <Theirs />
@@ -73,6 +77,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <div className="yg-grit" data-of="chips" aria-hidden />
       <Shards />
       <Thrown />
+      <Dealt />
     </div>
   );
 }
@@ -135,7 +140,7 @@ export function Table({ board }: BoardProps<DuelBoard>) {
   const { cost } = board.guess;
   useLayoutEffect(() => {
     const table = own.current?.closest<HTMLElement>('.t-table');
-    for (const [name, value] of [['--s', `${court.s}px`], ['--t-card-w', `${court.card[0]}px`], ['--yg-card-h', `${court.card[1]}px`], ['--yg-guess', `"Right: it is destroyed. Wrong: you lose ${cost}."`]]) table?.style.setProperty(name, value);
+    for (const [name, value] of [['--s', `${court.s}px`], ['--t-card-w', `${court.card[0]}px`], ['--yg-card-h', `${court.card[1]}px`], ['--yg-water', `${Math.round((own.current?.getBoundingClientRect().top ?? 0) + court.project(0, 0, 0)[1])}px`], ['--yg-guess', `"Right: it is destroyed. Wrong: you lose ${cost}."`]]) table?.style.setProperty(name, value);
   }, [court, cost]);
   useEffect(() => fetchPaintings(board, court.phone), [board, court.phone]);
   const dull = isDull(table);

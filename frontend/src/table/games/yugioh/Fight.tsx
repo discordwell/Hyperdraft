@@ -24,8 +24,8 @@ export function Fight() {
   // Over the edge of the two that meet, where nothing stands beside them, else on the side of the middle: the numbers never reach your life.
   const [left, right] = fight.t && !court.phone ? beside(board[side === 'you' ? 'foe' : 'you'].monsters, fight.t) : [null, null];
   const x = mid + (left && !right ? 1 : right && !left ? -1 : mid < court.W * 0.45 ? 1 : -1) * (a[1][0] - a[0][0]) * 0.54;
-  const y = side === 'you' ? a[0][1] + dy : a[2][1] + dy;
-  const target = fight.t ? board.cards[fight.t] : undefined, beat = table.beat as { what?: string; lasts?: number } | null, hits = beat?.what === 'clash';
+  const y = side === 'you' ? Math.max(a[0][1] + dy, 74 * court.s) : a[2][1] + dy;
+  const target = fight.t ? board.cards[fight.t] : undefined, beat = table.beat as { what?: string; lasts?: number; last?: boolean } | null, hits = beat?.what === 'clash';
   const own = <span className="yg-big" data-tone="attack" data-who={side} data-ends={!hits ? undefined : clash.attacker_falls ? 'broken' : !fight.t || clash.target_falls ? 'wins' : 'held'} key="a"><Sign name="blade" />{clash.attack}</span>;
   const their = fight.t && (
     <span className="yg-big" data-tone={target?.stands === 'atk' ? 'attack' : 'guard'} data-who={side === 'you' ? 'foe' : 'you'} data-ends={!hits ? undefined : clash.target_falls ? 'broken' : 'wins'} key="t">
@@ -33,7 +33,7 @@ export function Fight() {
     </span>
   );
   return (
-    <div className="yg-fight" key={`${fight.a}${fight.t}`} data-by={side} data-seen={aimed ? '' : undefined} style={{ left: x, top: y, '--meets': `${clockOf(table.beatMs, beat?.lasts).meets}ms` } as CSSProperties}>
+    <div className="yg-fight" key={`${fight.a}${fight.t}`} data-by={side} data-seen={aimed ? '' : undefined} style={{ left: x, top: y, '--meets': `${clockOf(table.beatMs, beat ?? {}).meets}ms` } as CSSProperties}>
       {side === 'you' ? <>{their}{own}</> : <>{own}{their}</>}
     </div>
   );
