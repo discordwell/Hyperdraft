@@ -9,7 +9,6 @@
 .fi-last[data-mood=lost] .fi-last-words b { color: #3f6fe6; }
 .fi-last[data-mood=lost] .fi-last-words img { filter: brightness(.9) saturate(.86); }
 .fi-last[data-mood=none] .fi-last-words img { filter: saturate(.25) brightness(1.1); }
-/* They sway in the same fifths of a second (delays of whole steps): each at moments of its own, the street was drawn anew for every one. */
 /* Each on its string. */
 .fi-last-words i::before { content: ''; position: absolute; left: 50%; top: 90%; width: max(1.5px, 2 * var(--u)); height: calc(.46 * var(--l)); background: linear-gradient(#f3e2bd, rgb(243 226 189 / .75) 50%, transparent); transform-origin: 50% 0; rotate: calc((mod(var(--nth) * 5, 7) - 3) * 2.2deg); }
 .fi-last-rain { position: absolute; inset: 0; overflow: clip; pointer-events: none; opacity: .8; }
