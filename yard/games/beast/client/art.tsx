@@ -672,8 +672,16 @@ function silhouette(key: string): Drawn {
   return (size) => svg(size, d.body, d.box);
 }
 
-/** The stand-in's drawing for a figure key, by its family. */
+const drawings = new Map<string, Drawing>();
+/** The stand-in's drawing for a figure key, drawn once: a page asks how wide a fallen person lies at every place he could lie (2026-12-23). */
 function drawingOf(key: string): Drawing {
+  let d = drawings.get(key);
+  if (d === undefined) drawings.set(key, (d = drawingFor(key)));
+  return d;
+}
+
+/** A figure key's drawing, by its family. */
+function drawingFor(key: string): Drawing {
   const l = lookOf(key);
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
