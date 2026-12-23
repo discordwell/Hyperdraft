@@ -1,14 +1,14 @@
 {
- "commit": "993ab87b786324c9909a23593d6cd89b63699eb4",
+ "commit": "6ee0a5f612e5efdb0b6675e1309a9ad9a95c2cb7",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T17:29:33Z",
+ "moved": "2026-12-23T17:48:27Z",
  "news": {
-  "said": "Every number readable",
-  "at": "2026-12-23T17:29:33Z"
+  "said": "A clicked card follows",
+  "at": "2026-12-23T17:48:27Z"
  }
 }
