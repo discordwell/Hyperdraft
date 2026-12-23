@@ -341,10 +341,11 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       // Into a boss's fight she rolls, and then he takes a step.
       return [{ sound: "board.push" }, ...bossIn(e.case, at)];
     case "encounterEnded":
-      // The cards she may take one of are laid down, and then it is won.
-      return e.result === "victory" ? [...Array.from({ length: offered(at) }, (_, i): Ask => ({ sound: "card.draw", after: 60 + 70 * i, rate: 0.92 + 0.04 * i })), { sound: "fight.won", after: 260 }] : [];
+      // The cards she may take one of are laid down, and then it is won. One that wins the run is heard as the run's.
+      return e.result === "victory" && at.obs?.screen.view !== "over" ? [...Array.from({ length: offered(at) }, (_, i): Ask => ({ sound: "card.draw", after: 60 + 70 * i, rate: 0.92 + 0.04 * i })), { sound: "fight.won", after: 260 }] : [];
     case "runEnded":
-      return [{ sound: e.result === "won" ? "run.won" : "run.lost", dip: 14 }];
+      // The last of them is still falling as the page turns.
+      return [e.result === "won" ? { sound: "run.won", after: 420, dip: 14 } : { sound: "run.lost", dip: 14 }];
     default:
       return [];
   }
