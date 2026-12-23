@@ -24,13 +24,16 @@ const page = (p: Pick<Page, "id" | "kind" | "title" | "shelf" | "under" | "lines
 const orders = (n: number): string => (n === 0 ? "Costs no order." : `Costs ${n} ${n === 1 ? "order" : "orders"}.`);
 const actsOf = (is: (act: number) => boolean): string => { const at = ACTS.flatMap((_, i) => (is(i) ? [i + 1] : [])); return at.length === ACTS.length ? "In every act." : `In act ${at.join(" and ")}.`; };
 
+const ONLY_HIS = "Only captains have it";
+/** Cards a captain plays that no run brings her. */
+const hisOnly = [...new Set(ACTS.flatMap((_, act) => [...run.act(act).captains, ...run.act(act).end]).flatMap((id) => [id, ...(ROAD.again[id] === undefined ? [] : [ROAD.again[id]!])]).flatMap((id) => run.captain(id).deck.map(run.plain)))].filter((id) => ROAD.cards[id] === undefined);
 const cardPage = (id: string): Page => {
   const card = WORDS.cards[id]!;
   const better = run.REFITTED[id];
   const [kind, how] = ROAD.cards[id] ?? [];
   return page({
-    id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind === undefined ? "In your way" : ROAD.trades[kind]!,
-    lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
+    id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind !== undefined ? ROAD.trades[kind]! : id === "jammed" ? "In your way" : ONLY_HIS,
+    lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...(kind !== undefined ? [`${ROAD.trades[kind]!}, ${RARE[how!]}.`] : id === "jammed" ? [] : [`${ONLY_HIS}.`])],
   });
 };
 const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] });
@@ -45,7 +48,7 @@ export const PAGES: readonly Page[] = [
   page({ id: "u:turn", kind: "rule", title: "How a turn goes", shelf: "turn", lines: WORDS.turn }),
   page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", lines: WORDS.match }),
   ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
-  ...[...Object.keys(ROAD.cards), "jammed"].map(cardPage),
+  ...[...Object.keys(ROAD.cards), ...hisOnly, "jammed"].map(cardPage),
   ...Object.entries(run.PARTS).map(partPage),
   ...ACTS.flatMap((_, act) => [...run.act(act).captains, ...run.act(act).end].map((id) => captainPage(id, act))),
   ...Object.entries(FOES).map(foePage),
