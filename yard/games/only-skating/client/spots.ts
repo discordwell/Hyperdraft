@@ -134,9 +134,9 @@ export const SPOTS = {
   // Four shelves up into the dark, tinned men's boots on every one.
   larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.336, y: 0.525 }, near: { x: .336, y: .525, size: .66 }, moves: ["shelves"] },
   // An army's washing-up, stood up as high as a house.
-  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the rim of the sink", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .378, y: .38, size: .88 }, near: { x: .378, y: .38, size: .75 }, moves: ["pots"] },
+  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the rim of the sink", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .378, y: .38, size: .74 }, near: { x: .378, y: .38, size: .5 }, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
-  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: .35, y: .27, size: .6 }, near: { x: .355, y: .374, size: .66 }, moves: ["gap", "lorry"] },
+  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: .395, y: .24, size: .6 }, near: { x: .355, y: .374, size: .66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
   girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: ["eyes"] },
   // A dead tree hung with skateboards, all with teeth marks.

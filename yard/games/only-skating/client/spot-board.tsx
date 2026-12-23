@@ -21,7 +21,7 @@ import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
 import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
-import { Num, WOULD_GO, WOULD_ON_PAPER, wouldCome } from "./num.tsx";
+import { Num, ON_PAPER, WOULD_GO, wayInk, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -101,8 +101,8 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the page's top, and a sentence takes one line of it, two at the most: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes. */
-const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16 } as const;
+/** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes. */
+const DESK = { from: 0.405, wide: 690, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16 } as const;
 /** On a phone it hangs over Scuff, from the page's left up to the foes' part: they have the whole height of the stage. */
 const TOUCH = { from: 8, text: 13, line: 14 } as const;
 /** Under its left end, where a kind has its own pay. */
@@ -114,12 +114,15 @@ const WORDED = 2;
 /**
  * Where the board hangs: over the middle of the stage, in the same place in every fight but those where one of them stands
  * so high that the move over his head would be behind it. There it hangs left of him, no wider than leaves room for what is
- * on it, or right of him where he stands near her (the last boss).
+ * on it, or right of him where he stands near her (the last boss). On a page so narrow that the sentence (`says`) takes a
+ * third line its foot is lower, and so more of them stand too high for it: at The Field Kitchen it lay over what the
+ * Greedygut was about to do.
  */
-export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number } {
+export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [], says = ""): { readonly x: number; readonly w: number } {
   if (phone) return { x: TOUCH.from, w: foesPart(w).from - 2 * TOUCH.from };
   const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) };
-  const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x);
+  const third = Math.max(0, Math.ceil((says.length * DESK.letter) / (at.w - DESK.sides)) - 2);
+  const high = foes.filter((f) => f.intent.y < DESK.foot + third * DESK.line).map((f) => f.intent.x);
   if (high.length === 0) return at;
   const wide = Math.min(at.w, DESK.beside), left = Math.min(...high) - DESK.chips - wide, right = Math.max(...high) + DESK.chips;
   return { x: left >= DESK.edge || right + wide > w - DESK.edge ? Math.max(DESK.edge, Math.min(at.x, left)) : right, w: wide };
@@ -144,7 +147,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
-  const r = boardAt(props.wide, p, props.foes);
+  const r = boardAt(props.wide, p, props.foes, trick.says);
   const then = props.then ?? null;
   const gone = trick.state === "gone";
   const spoilt = !gone && then?.state === "gone";
@@ -254,12 +257,18 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
   return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
 }
 
+/** What of a trick says that it is done, or done once more. */
+type Did = Pick<SpotTrickView, "state" | "on" | "things">;
 /**
- * How the chalk stands on the page: while what she did is still being shown, a line that would have done the trick keeps it
- * awake (`was`, from the click) until the trick is struck, though the page's own line is spent already.
+ * How the chalk stands on the page: a line that would have done the trick (`was`, as she clicked) keeps it awake until the
+ * trick is struck, though that line is spent already. `next`: the trick as it is once all of this has been shown, null
+ * where the fight is over by then.
  */
-export const stands = (at: { readonly state: SpotTrickView["state"]; readonly lit: boolean; readonly was: boolean; readonly replay: "own" | "other" | null; readonly paid: boolean }): Chalk =>
-  at.was && !at.paid && (at.replay === "own" || (at.replay === "other" && at.state === "done")) ? "lit" : at.state !== "open" ? at.state : at.lit ? "lit" : "plain";
+export function stands(at: { readonly trick: Did; readonly next: Did | null; readonly lit: boolean; readonly was: boolean; readonly struck: boolean }): Chalk {
+  const { trick, next } = at;
+  const comes = next === null || (next.state !== "gone" && (next.state !== trick.state || next.on.length > trick.on.length || Object.entries(next.things).some(([k, far]) => far > (trick.things[k] ?? 0))));
+  return at.was && comes && !at.struck ? "lit" : trick.state !== "open" ? trick.state : at.lit ? "lit" : "plain";
+}
 
 /**
  * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
@@ -267,8 +276,8 @@ export const stands = (at: { readonly state: SpotTrickView["state"]; readonly li
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly replay: "own" | "other" | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
-  const { turn, paid, guard, replay } = props;
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+  const { turn, paid, guard, next } = props;
   const now = props.trick.things;
   const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
   const { stage, foes } = props.l;
@@ -289,8 +298,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     // The record is new with every step: its things are set when one of them is elsewhere, or a turn begins.
   }, [things, turn, him?.x, him?.y]);
   const was = useRef(false);
-  if (replay === null) was.current = props.lit && trick.state === "open";
-  const mark = stands({ state: trick.state, lit: props.lit, was: was.current, replay, paid: paid !== null });
+  if (next === props.trick) was.current = props.lit;
+  const mark = stands({ trick: props.trick, next, lit: props.lit, was: was.current, struck: paid !== null && paid.to === null });
   useEffect(() => {
     chalk(mark);
     return () => chalk("off");
@@ -422,14 +431,14 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
       >
         <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
           {LAND}
-          <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={WOULD_ON_PAPER} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
+          <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={wayInk(e.deals ?? 0, props.then?.deals ?? undefined, "less", ON_PAPER)} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
           each
         </span>
         <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
           on {props.name}
         </span>
         <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
-        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
+        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick phone={p} />}
         <BestLine end={e} then={props.then ?? null} over={e.trick === undefined ? 0 : 1} phone={p} />
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />

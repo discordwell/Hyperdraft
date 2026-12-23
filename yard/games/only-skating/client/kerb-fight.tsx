@@ -20,6 +20,8 @@ import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, room, type Sizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL, useRadio } from "./kerb.tsx";
+import { written } from "./line.tsx";
+import { type Aside, type N, Num, wayInk } from "./num.tsx";
 import { KERB, LINE_PRESS } from "./phone/table.ts";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
@@ -69,15 +71,21 @@ function Marks(props: { readonly plate: PlateModel; readonly u: number; readonly
   );
 }
 
-/** Her health on the stone, as her plate on the page: what flies to her finds it here. */
-function HerPlate(props: { readonly plate: PlateModel; readonly name: string; readonly of: Hers; readonly high: number }) {
+/** How her health steps aside, over its place, for what a card would leave her, and the share of its size that is written at. */
+const HP_THEN = { by: { to: "over", size: 0.42 }, size: 0.76 } as const satisfies { readonly by: Aside; readonly size: number };
+
+/** Her health on the stone, as her plate on the page: what flies to her finds it here. `then`: her health with the card she looks at played, where that changes it. */
+function HerPlate(props: { readonly plate: PlateModel; readonly then: N | undefined; readonly name: string; readonly of: Hers; readonly high: number }) {
   const { plate: p, high } = props, { s, form } = props.of;
   const tip = useTip({ title: props.name, line: p.tip ?? "" }, { ...(p.page === undefined ? {} : { page: p.page }) });
   const marks = <Marks plate={p} block={form !== "phone"} u={form === "phone" ? PHONE.u : form === "row" ? 1.1 * (high / STONE) : 0.95} {...(form === "phone" ? { style: { position: "absolute", left: 0, bottom: high + KERB.iron + LINE_PRESS, height: "auto" } } : {})} />;
   const plasters = <Plasters hp={p.hp} max={p.maxHp} wide={s.wide} h={s.plaster} />;
   return (
     <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" data-region="health" role="group" aria-label={`${props.name}, health ${p.hp} of ${p.maxHp}`} style={{ position: "absolute", willChange: "transform", left: s.edge, top: 0, height: high, display: "flex", alignItems: "center", gap: s.gap }}>
-      <span data-value-of={valueField.hp(FIG.hero)} style={{ ...STENCIL, ...room(2), fontSize: s.hp }}>{p.hp}</span>
+      {/* Its paint is a mask, which would cut off what stands over it. */}
+      <span style={{ ...STENCIL, ...room(2), fontSize: s.hp, ...(props.then === undefined || props.then === p.hp ? {} : { maskImage: "none" }) }}>
+        <Num now={String(p.hp)} would={written(props.then)} by={HP_THEN.by} ink={wayInk(p.hp, props.then)} size={HP_THEN.size * s.hp} attrs={{ "data-value-of": valueField.hp(FIG.hero) }} />
+      </span>
       {form === "phone" ? <><span style={{ width: s.wide }}>{plasters}</span><span style={{ width: SHIELD }}><Block plate={p} u={1} /></span>{marks}</> : <span style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start", height: "100%", padding: `${0.09 * high}px 0 ${0.05 * high}px`, boxSizing: "border-box", width: s.wide }}>
         {form === "row" ? <>{plasters}{marks}</> : <span style={{ ...ROW, gap: s.gap }}>{plasters}{marks}</span>}
       </span>}
@@ -86,7 +94,7 @@ function HerPlate(props: { readonly plate: PlateModel; readonly name: string; re
 }
 
 /** The kerb of a fight: what stands on it but the line, what the crowd and her board say, and the foes. */
-export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
+export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
   useBarStands();
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
   const radio = useRadio(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
@@ -115,7 +123,7 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
           right={null}
           variant={o.run.tuning?.name ?? null}
         />
-        <HerPlate plate={plate} name={props.name} of={of} high={stone} />
+        <HerPlate plate={plate} then={props.hpThen} name={props.name} of={of} high={stone} />
       </div>
     </div>
   );

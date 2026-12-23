@@ -1,4 +1,5 @@
-// What she takes goes somewhere. A card flies from where it stood to the deck, a part to its place on the bar, and the
+// What she takes goes somewhere. A card flies from where it stood to its place on her board (her-board.tsx), or to the deck
+// on the bar where the page has none, a part to its place on the bar, and the
 // coin of a won fight into her purse, coin by coin; what she left lying drops off the page. A step that gives her something
 // stands still for just so long (ways.ts), and a press ends it. All of it is read off the page: the thing pressed is copied
 // as it is pressed, and flies over the run bar, which every page of a run has (bar.tsx, phone/bar.tsx).
@@ -95,10 +96,11 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     if (gives === null || thing === null || over === null || pace === 0) return;
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
-    const goal = gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : (bar.querySelector('[data-region="parts"]') ?? bar.querySelector(`[${ATTR.valueOf}="gold"]`));
+    const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
+    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : (bar.querySelector('[data-region="parts"]') ?? bar.querySelector(`[${ATTR.valueOf}="gold"]`)));
     if (goal === null) return;
-    const to = designRect(goal), at = thing.at, small = (gives === "card" ? 24 : 26) / at.w;
-    const end = { x: gives === "card" ? to.x + 14 : to.x + to.w + 16, y: to.y + to.h / 2 };
+    const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : 26) / at.w;
+    const end = { x: sticks !== null ? to.x + to.w / 2 : gives === "card" ? to.x + 14 : to.x + to.w + 16, y: to.y + to.h / 2 };
     const home = designRect(over);
     Object.assign(thing.copy.style, { position: "absolute", margin: "0", left: `${at.x - home.x}px`, top: `${at.y - home.y}px`, width: `${at.w}px`, height: `${at.h}px`, transformOrigin: "50% 50%", visibility: "visible" });
     over.append(thing.copy);

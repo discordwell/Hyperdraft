@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -58,11 +58,15 @@ export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   return g !== null ? [g].filter((uid) => !spotOut(es, s, uid as number)) : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number) && !spotBehind(es, s, e.uid as number)).map((e) => e.uid);
 }
 
-/** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on, unless it is what he holds her over. */
-export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
+/** The thing in the row within her reach, whatever her line comes to, or null: none while a foe has her Grabbed, who is all she can land on, unless it is what he holds her over. */
+export const thingInReach = (es: EncSim, s: LineState): ThingNow | null => {
   const thing = targetNow(es, s);
-  if (thing === null || (thing.held !== true && grabber(es, s) !== null)) return null;
-  return thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
+  return thing === null || (thing.held !== true && grabber(es, s) !== null) ? null : thing;
+};
+/** The thing in the row she may land on now, or null: the one in reach, where her line comes to all it takes. */
+export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
+  const thing = thingInReach(es, s);
+  return thing === null || thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
 };
 
 /**
@@ -312,9 +316,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
   const rose = s.rising === true;
+  const lands = thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing);
   // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
-  const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing));
-  const landing: Landing = thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
+  const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, lands);
+  const landing: Landing = bringingIn(es, s, lands, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe)));
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   // Whoever was landed on owes her nothing more (the Crossed Ledger).
@@ -459,6 +464,8 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (es.enc.outcome === null && holds(es, "cargo_shorts")) partDid(es, "cargo_shorts", es.enc.piles.hand.length);
   s.whistled = false;
   s.roped = false;
+  delete s.ropedOff;
+  delete s.hushed;
   s.heckled = false;
   s.lifted = [];
 }

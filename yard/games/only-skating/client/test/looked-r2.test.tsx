@@ -49,7 +49,7 @@ import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { boardAt, stands } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
-import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
+import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -334,16 +334,20 @@ describe("the replay of their turn", () => {
   // Regression (2026-12-23): the click that lands the line spends it on the page at once, and the chalk went plain for the
   // second between that click and the trick being struck.
   it("keeps the thing's chalk awake from the click until the trick is struck", () => {
-    const ready = { state: "open", lit: true, was: true, replay: null, paid: false } as const;
+    const open = { state: "open", on: [], things: { pots: 0 } } as const, done = { state: "done", on: [], things: { pots: 1 } } as const;
+    const ready = { trick: open, next: open, lit: true, was: true, struck: false } as const;
     expect(stands(ready)).toBe("lit");
-    // Her own landing is being shown, then what they do about it: her line is empty by then.
-    expect(stands({ ...ready, lit: false, replay: "own" })).toBe("lit");
-    expect(stands({ ...ready, state: "done", lit: false, replay: "own" })).toBe("lit");
-    expect(stands({ ...ready, state: "done", lit: false, replay: "own", paid: true })).toBe("done");
-    // A line that never would have done it wakes nothing on its way.
-    expect(stands({ ...ready, lit: false, was: false, replay: "own" })).toBe("plain");
-    // Once it is all shown, it is what the page says it is.
-    expect(stands({ ...ready, lit: false, was: false })).toBe("plain");
+    // Her landing is being shown: her line is empty by then, and the page's trick is still to come.
+    expect(stands({ ...ready, next: done, lit: false })).toBe("lit");
+    expect(stands({ ...ready, next: null, lit: false })).toBe("lit");
+    expect(stands({ ...ready, trick: done, next: done, lit: false, struck: true })).toBe("done");
+    // One that is done again and again is open afterwards too.
+    expect(stands({ ...ready, next: { ...open, on: [2] }, lit: false })).toBe("lit");
+    expect(stands({ ...ready, next: { ...open, on: [2] }, lit: false, struck: true })).toBe("plain");
+    // A line that would not have done it wakes nothing, nor one that was landed where it does not.
+    expect(stands({ ...ready, next: done, lit: false, was: false })).toBe("plain");
+    expect(stands({ ...ready, lit: false })).toBe("plain");
+    expect(stands({ ...ready, next: { ...open, state: "gone" }, lit: false })).toBe("plain");
   });
 
   /** The Receiver just out of Velvet. */
@@ -372,6 +376,34 @@ describe("the replay of their turn", () => {
       for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
       expect(by.x).toBeGreaterThan(0);
       expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
+    }
+  });
+
+  // Regression (2026-12-23, a fresh player on Hard): The Field Kitchen's sentence took a second line, over what the
+  // Greedygut left there alone was about to do.
+  it("hangs a sentence of two lines clear of a move that stands under one line's foot", () => {
+    const s = fightOf(game, fight("a2-pots"), STARTER, { seed: SEED, act: 2 } as never);
+    const alone = edit(game, s, (es) => void es.enc.enemies.splice(0, es.enc.enemies.length - 1));
+    const o = engine.observe(alone);
+    const says = mechOf(o)!.line!.spot.trick!.says;
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const foes = layoutFor(box, encounterOf(o)!).foes;
+      const at = boardAt(box.size.w, false, foes, says);
+      const foot = 46 + 24 * Math.ceil((says.length * 9.7) / (at.w - 34));
+      for (const f of foes.filter((x) => x.intent.y < foot)) expect(at.x + at.w).toBeLessThan(f.intent.x - 60);
+    }
+  });
+
+  // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
+  it("stands who is across a gap apart from the others, with the rope's sign on him", () => {
+    const o = engine.observe(fightOf(game, fight("a2-gap"), STARTER, { seed: SEED, act: 2 } as never));
+    const enc = encounterOf(o)!;
+    const laid = foesLaid(enc);
+    expect(laid.map((f) => f.apart === true)).toEqual([false, false, true]);
+    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "roped"))).toEqual([false, false, true]);
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const [a, b, c] = layoutFor(box, enc).foes.map((f) => f.feet.x);
+      expect(c! - b!).toBeGreaterThan((b! - a!) * 1.2);
     }
   });
 
