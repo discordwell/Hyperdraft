@@ -109,10 +109,24 @@ export const say = {
   again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
   /** What was set to come last turn comes: `hits` blows of it. */
   later: (hits: number) => `later::${hits}`,
+  /** A foe takes a card, and has it from here on. */
+  takes: "takes",
   /** A foe swallows `n` cards. */
   gulp: (n: number) => `gulp:${n}`,
   /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
   kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
   /** A foe goes down with the blow just struck (fell.ts). */
   fells: "fells",
+  /** A blow lands: what goes through, what a shield takes of it, and the share of all the health of whom it strikes that is. */
+  struck: (through: number, held: number, share: number) => `struck:${through}:${held}:${share.toFixed(3)}`,
+  /** Health goes with no blow: Bleeding, or a price. */
+  bleeds: (n: number) => `bleeds:${n}`,
+  /** The sea falls quiet before the blow this move ends in. */
+  hush: "hush",
 } as const;
+
+/** What `say.struck` said; null for another move. */
+export function struckOf(move: string): { readonly through: number; readonly held: number; readonly share: number } | null {
+  const m = /^struck:(\d+):(\d+):([\d.]+)$/.exec(move);
+  return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]) };
+}
