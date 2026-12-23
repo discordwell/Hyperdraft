@@ -38,6 +38,8 @@ export interface Table<B extends Board = Board> {
   beat: Beat | null;
   /** How long `beat` has, in ms, until the next begins: what a board draws of it is over by then, or goes on beside that. */
   beatMs: number;
+  /** How long `coming` is announced, in ms, before the first of its beats or before it happens: what a board does with it until then. */
+  standsMs: number;
   /** What all times are parts of, in ms, as the person has set it. */
   pace: number;
   /** The card held up over the board for `coming`: the one that is played, or the one its last beat turned up. */
@@ -272,7 +274,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const beats = useMemo(() => (coming && told ? told.inside.slice(0, begun).map((b) => b.beat) : []), [coming, told, begun]);
   const shows = coming && told ? told.turned[begun - 1] ?? (beats.some((b) => b.down) ? null : told.own) : null;
   const board = (coming && begun ? told?.inside[begun - 1]?.board : null) ?? step?.board ?? null;
-  const beatMs = pace * (told?.beats[begun - 1] ?? 0);
+  const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
 
   // A card is read once it has been held up for a while, or played by the person: no match holds it up as new again.
   const fresh = shows?.fresh ? shows.id : null;
@@ -293,7 +295,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   }, [current, watch, gameId, game]);
 
   return useMemo<Table<B>>(() => ({
-    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, pace, shows,
+    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, standsMs, pace, shows,
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking: page?.turn === 'foe' && caughtUp,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],

@@ -216,7 +216,7 @@ export class Player {
   }
 
   /** Whether it is heard, now or as one with the one before it. */
-  private start({ voice: name, after = 0, gain: asked = 0, pan = 0 }: Cue, theirs: boolean): boolean {
+  private start({ voice: name, after = 0, gain: asked = 0, pan = 0, pitch = 0 }: Cue, theirs: boolean): boolean {
     if (this.ctx.state !== 'running') return false;
     const { voice, more } = this.voiceOf(name);
     const takes = voice && this.drawn.get(voice)?.filter((take) => take !== null);
@@ -233,6 +233,7 @@ export class Player {
     source.buffer = takes[turn % takes.length]!;
     // From one side the two loudspeakers share what each of them has of a sound in the middle.
     loud.gain.value = gainOf(gain + (pan ? BOTH : 0) + (!theirs ? 0 : voice!.level >= A_BLOW ? THEIR_BLOW : THEIRS));
+    if (pitch) source.playbackRate.value = 2 ** (pitch / 12);
     source.connect(loud);
     if (pan) {
       const side = this.ctx.createStereoPanner();
