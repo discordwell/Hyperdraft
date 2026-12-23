@@ -13,6 +13,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { FIGHTS } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { endTurn } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
@@ -25,7 +26,7 @@ import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../spot-board.tsx";
 import { linesOf, sentenceIn } from "../spot-sign.tsx";
-import { encounterOf, layoutFor } from "../table.tsx";
+import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
 const boxOf = (w: number, h: number) => {
   const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk");
@@ -83,6 +84,22 @@ describe("the numbers a place has written on it", () => {
       }
     }
     expect(looked).toBeGreaterThan(40);
+  });
+});
+
+// Regression (2026-12-23, seen on the page of Three Bailiffs): one who had lost his turn as he came in wore the struck sword twice.
+describe("a man who won't hit her", () => {
+  it("wears one sign that says so", () => {
+    let wears = 0;
+    for (const key of Object.keys(FIGHTS)) {
+      const enc = encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!;
+      for (const e of enc.enemies) {
+        const n = intentOf(e, enc)?.chips.filter((c) => c.glyph === "spares").length ?? 0;
+        expect(n, `${key}: ${e.name}`).toBeLessThanOrEqual(1);
+        wears += n;
+      }
+    }
+    expect(wears).toBeGreaterThan(5);
   });
 });
 

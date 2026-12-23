@@ -1080,7 +1080,8 @@ export class Director {
   private ridden(r: Rig, t: number, o: SampleOpts, depth: number): Sample {
     const c = r.rides === null || depth > 3 ? undefined : this.rigs.get(r.rides);
     const sway = o.reduced || o.idles === false ? null : (this.env.sway?.(r.who) ?? null);
-    const opts: SampleOpts = sway === null || sway.breathes ? o : { ...o, idles: false };
+    const move = this.actAt(r, t), own = move !== null && (this.env.plays?.(r.who, move.name) ?? false) !== false;
+    const opts: SampleOpts = { ...o, own, ...(sway === null || sway.breathes ? {} : { idles: false }) };
     let s: Sample;
     if (c === undefined) s = sample(r, t, opts);
     else {
@@ -2683,8 +2684,9 @@ export class Director {
       if (!stays) r.pose.cut(back, r.rest);
       return;
     }
-    // A small beat of doing it, carrying on slowly while it lasts, so it never stands frozen in the pose.
-    if (this.env.plays?.(who, named) !== "goes") r.lift.to(t, 90, -8 * this.scale(), ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
+    // A small beat of doing it, carrying on slowly while it lasts, so it never stands frozen in the pose. One that does
+    // the move by itself leaves the ground by itself too, or not at all: a foot that pushes stands on it.
+    if ((this.env.plays?.(who, named) ?? false) === false) r.lift.to(t, 90, -8 * this.scale(), ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
     if (!stays) r.pose.cut(back, r.rest, this.blendMs(r, pose, r.rest));
   }
 

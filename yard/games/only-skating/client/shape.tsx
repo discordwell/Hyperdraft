@@ -210,8 +210,8 @@ export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
-/** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
-export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
+/** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; `ms`: how long he takes for it, where he does it on legs of his own; and when, on which replay's clock. */
+export type Fallen = { readonly uid: number; readonly up: number | null; readonly ms?: number; readonly replay: number; readonly at: number };
 
 /**
  * The spot's trick done, or a thing of the place moved, as it happens (slice.tsx `onCue`; spot-board.tsx): what it paid,

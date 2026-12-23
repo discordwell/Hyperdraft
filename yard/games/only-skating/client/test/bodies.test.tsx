@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Bone } from "three";
+import type { Bone, Object3D } from "three";
 import { Quaternion, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -13,6 +13,7 @@ import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../pack
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
+import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
@@ -374,6 +375,35 @@ describe("the bodies out of files", () => {
     goesOn("rises");
     expect(most.rises).toBeLessThan(most.falls);
     expect(Math.min(...lows), "he gets up").toBeGreaterThan(-0.045);
+  });
+
+  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
+  it("keeps every body whole as it falls, lies and gets up again, and does all of it alike wherever on the stage it stands", async () => {
+    for (const id of IDS) {
+      const row: Body = BODIES[id];
+      if (row.posed) continue;
+      const stands = async (at: Vector3) => {
+        const cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: row.falls, goes: row.goes, strikes: { ...STRIKES, ...row.strikes } }), bones: Bone[] = [];
+        cast.root.traverse((o) => { if ((o as Bone).isBone) bones.push(o as Bone); });
+        cast.root.position.copy(at);
+        return { cast, bones, at };
+      };
+      const both = [await stands(new Vector3()), await stands(new Vector3(4, 1.7, -2))], long = both[0]!.cast.rises ?? GETS_UP_MS, steps = 12;
+      const pictures = [undefined, ...Array.from({ length: 15 }, (_, i): Felled => ({ ms: i * 80, left: 1 })), ...Array.from({ length: steps }, (_, i): Felled => ({ ms: 1200 + (long * i) / steps, left: 1 - i / steps, up: i / steps })), undefined];
+      const sizes: number[][] = [];
+      pictures.forEach((felled, n) => {
+        const [here, there] = both.map(({ cast, bones, at }) => {
+          cast.animate(1 + n * 0.08, 0, 0, null, { struck: null, walked: null, ...(felled === undefined ? {} : { felled }) });
+          settle(cast.root);
+          for (const m of meshesOf(cast.root)) for (let o: Object3D | null = m; o !== null; o = o.parent) expect(o.visible, `${id}: ${m.name}, picture ${n}`).toBe(true);
+          sizes.push(bones.map((b) => b.getWorldScale(new Vector3()).x));
+          return bones.map((b) => b.getWorldPosition(new Vector3()).sub(at));
+        }) as [Vector3[], Vector3[]];
+        const off = here.map((p, i) => p.distanceTo(there[i]!)), worst = off.indexOf(Math.max(...off));
+        expect(off[worst], `${id}: ${both[0]!.bones[worst]!.name}, picture ${n}`).toBeLessThan(0.002);
+        sizes.at(-1)!.forEach((size, i) => expect(size, `${id}: ${both[0]!.bones[i]!.name}, picture ${n}`).toBeCloseTo(sizes[0]![i]!, 3));
+      });
+    }
   });
 
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {
