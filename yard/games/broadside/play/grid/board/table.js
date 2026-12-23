@@ -676,9 +676,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('click', (e) => { if (ended && e.detail /* not one of the keyboard */) { ended = false; e.stopPropagation(); e.preventDefault() } }, true)
   /** The first press: from now on she may be heard. */
   const wakes = () => { if (woken) return; woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
-  let began = null; root.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:enabled'); began = b && { b, x: e.clientX, y: e.clientY } }, true)
+  let began = null, rested = null; root.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:enabled'); began = b && { b, x: e.clientX, y: e.clientY }; clearTimeout(rested?.wait); rested = null; const k = e.pointerType === 'touch' && !busy && b?.closest('.tag') && b.dataset.key; if (k) { const r = rested = { wait: setTimeout(() => { r.told = true; focus = k; about() }, 450) } } }, true)
+  for (const how of ['pointerup', 'pointercancel']) root.addEventListener(how, () => clearTimeout(rested?.wait), true)
   root.addEventListener('click', (e) => {
-    wakes()
+    wakes(); if (rested?.told) { rested = null; return } // a finger that rested on a button of the board has read what it does, and gives no order (2026-12-23)
     if (e.target === panel) return does.close() // a press beside a box closes it
     const b = e.target.closest('button, [data-do]') ?? (began && document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button')) /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next; one that began on the board has sent somebody there, and the ×2 that came under it was not meant */ ?? (began && Math.hypot(began.x - e.clientX, began.y - e.clientY) < 12 ? began.b : null) /* and a button that is pressed is a little smaller, so a press at its edge ends beside it */; if (!b) return // his name and his bar open what he has, and are no button
     if (b.dataset.do) does[b.dataset.do]()
@@ -715,7 +716,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return onGlass()
     }
     if (lifted && !busy && e.pointerType !== 'touch') { if (!e.target.closest('.tb-left')) { const t = under(e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); tell(t) } return }
-    if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { if (focus) { focus = null; about() /* the box of whom one pointed at before stood on beside the button of another (act 1 by hand, 2026-12-23) */ } look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
+    if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { if (focus !== k) { focus = k; about() /* the box of whom one pointed at before stood on beside the button of another (act 1 by hand, 2026-12-23) */ } look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
     if (V.ships?.length && !busy && e.pointerType !== 'touch') root.style.cursor = e.target === canvas && sendable(ship(whoAt(e.clientX, e.clientY))) ? 'grab' : ''
     if (V.me.sides && !busy && e.pointerType !== 'touch') { const on = e.target === canvas ? sideAt(e.clientX, e.clientY) : null; if (on) focus = null; warm(on); root.style.cursor = on && legal.some((k) => k.to?.side === on && !k.card) ? 'pointer' : ''; if (on) return }
     if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { const told = e.pointerType !== 'touch' && !busy && !drag && e.target.closest('[data-key="fire"]:disabled') /* ordered: pointed at, it shows what it showed before */; if (told) point('fire'); else if (focus && !busy && e.target !== canvas) point(null); return }
