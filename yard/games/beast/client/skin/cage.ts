@@ -84,7 +84,7 @@ function rods(w: number, h: number, wide: number, thick: number, ends: readonly 
   return out;
 }
 /** A rod that stands and does not count yet (mechanics/cage/foes/old_wing.ts): the air in a rod's place, with no steel in it. */
-const pale = (d: string, width: number): string => `<g data-pale-rod="" fill="none"><path d="${d}" stroke="${PALETTE.paper}" stroke-opacity="0.5" stroke-width="${fine(width)}"/><path d="${d}" stroke="#04101b" stroke-opacity="0.6" stroke-width="${fine(width * 0.5)}"/></g>`;
+const pale = (d: string, width: number): string => `<g data-pale-rod="" fill="none"><path d="${d}" stroke="${PALETTE.paper}" stroke-opacity="0.62" stroke-width="${fine(width)}"/><path d="${d}" stroke="#04101b" stroke-opacity="0.75" stroke-width="${fine(width * 0.52)}"/></g>`;
 /** A rod that is not there yet, in the dashes of all that a held card would do. */
 const dash = (d: string, width: number): string => `<path d="${d}" fill="none" stroke="#04101b" stroke-opacity="0.55" stroke-width="${fine(width * 0.9)}"/><path d="${d}" fill="none" stroke="${PALETTE.pink}" stroke-width="${fine(width * 0.6)}" stroke-dasharray="${fine(width * 1.5)} ${fine(width)}"/>`;
 

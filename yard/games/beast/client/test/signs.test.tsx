@@ -14,7 +14,7 @@ import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { EnemyView, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EnemyView, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
 import { foldEvents, observe, playerEvents, playerView, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { act, cageIn, edit, frighten, putIn, read } from "../../test/helpers/cage-fixture.ts";
@@ -962,10 +962,10 @@ describe("the end of the turn, by Act 1's own rules", () => {
   });
 
   it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("a moth asleep in a room one hand long stays, and a card that sends another in says so over it, on %s", (_, wide, high) => {
-    const s0 = encounterState(pack, { caseId: "beast_feeding", difficulty: "regular", soured: false, deck: ["hello", "duck"].map((k) => ({ card: kindId(k as "hello"), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
+    const s0 = encounterState(pack, { caseId: "beast_feeding" as CaseId, difficulty: "regular", soured: false, deck: ["hello", "duck"].map((k) => ({ card: kindId(k as "hello"), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
     const [bear, moth] = read(s0, pack).enc.enemies;
     const f = asFight(edit(s0, (es) => frighten(es, bear!.uid, bear!.maxHp - 2), pack));
-    const hello = f.hand.findIndex((h) => read(f.s, pack).run.deck[h as unknown as number]?.card === kindId("hello"));
+    const hello = f.hand.findIndex((h) => read(f.s, pack).run.deck[h]?.card === kindId("hello"));
     expect(drawn(page(f, null, wide, high), "data-stays")).toEqual([]);
     const held = page(f, hello, wide, high);
     expect([drawn(held, "data-goes"), drawn(held, "data-stays")]).toEqual([[{ v: "1", then: true }], [{ v: String(moth!.uid), then: true }]]);

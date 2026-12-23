@@ -129,25 +129,29 @@ function tagAt(t: Signed, stage: Rect, u: number): Rect {
 /** What a paper tag over a thing says of when it runs in. */
 const DUE_WORDS = { tomorrow: "NEXT TURN", next: "NEXT CARD" } as const;
 
-/** The way each thing goes that runs in with the card held: his chalk from the thing to the open cage. */
-function Goes(props: { readonly from: readonly Rect[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+/** The way each thing goes that runs in with the card held: his chalk from the top of it to the open cage, over the heads of all that stand between, the further off the higher, so no two cross. */
+function Goes(props: { readonly from: readonly Rect[]; readonly over: readonly Rect[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { cage, stage, u } = props;
-  const to = { x: cage.x + cage.w * 0.8, y: cage.y + cage.h * 0.3 };
+  const from = [...props.from].sort((a, b) => a.x - b.x);
   // Their heads stand under each other at the gate, closer the more there are.
-  const apart = Math.min(26 * u, (cage.h * 0.6) / Math.max(1, props.from.length - 1));
+  const apart = Math.min(26 * u, (cage.h * 0.5) / Math.max(1, from.length - 1));
   return (
-    <svg data-goes={String(props.from.length)} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
-      {props.from.map((b, i) => {
-        const at = { x: b.x + b.w * 0.42, y: b.y + b.h * 0.34 };
-        const end = { x: to.x + i * 10 * u, y: to.y + i * apart };
-        const d = `M${at.x} ${at.y}Q${(at.x + end.x) / 2} ${Math.min(at.y, end.y) - (30 + 14 * i) * u} ${end.x} ${end.y}`;
-        const head = `M${end.x + 20 * u} ${end.y - 15 * u}L${end.x} ${end.y}L${end.x + 22 * u} ${end.y + 9 * u}`;
+    <svg data-goes={String(from.length)} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+      {from.map((b, i) => {
+        const at = { x: b.x + b.w * 0.36, y: b.y + b.h * 0.14 };
+        const end = { x: cage.x + cage.w * 0.82, y: cage.y + cage.h * 0.3 + (from.length - 1 - i) * apart };
+        const top = Math.max(stage.y + 40 * u, Math.min(...props.over.filter((o) => o.x <= b.x).map((o) => o.y)) - 16 * i * u);
+        // Where both the curve's handles lie for its top to be there.
+        const high = (top - 0.125 * (at.y + end.y)) / 0.75, wide = at.x - end.x;
+        const d = `M${at.x} ${at.y}C${at.x - wide * 0.18} ${high} ${end.x + wide * 0.3} ${high} ${end.x} ${end.y}`;
+        const a = Math.atan2(end.y - high, -wide * 0.3);
+        const barb = (t: number): string => `${end.x - 24 * u * Math.cos(a + t)} ${end.y - 24 * u * Math.sin(a + t)}`;
         return (
           <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round">
             {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
               <g key={ink} stroke={ink} strokeWidth={w * u}>
                 <path d={d} strokeDasharray={`${14 * u} ${11 * u}`} />
-                <path d={head} />
+                <path d={`M${barb(0.55)}L${end.x} ${end.y}L${barb(-0.55)}`} />
               </g>
             ))}
           </g>
@@ -170,7 +174,7 @@ export function WhoGoes(props: { readonly things: readonly Signed[]; readonly pr
   if (goes.length === 0) return null;
   return (
     <>
-      <Goes from={goes.map((t) => t.box)} cage={cage} stage={stage} u={u} />
+      <Goes from={goes.map((t) => t.box)} over={loose.map((t) => t.box)} cage={cage} stage={stage} u={u} />
       {loose.filter((t) => t.follows === true && !inside.has(t.x.uid)).map((t) => (
         <Said key={t.x.uid} tip={{ title: "It stays out", line: t.x.plain === true ? `In this room ${t.x.name} follows nobody.` : `Something holds ${t.x.name} back.` }} attrs={{ "data-stays": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>STAYS</Tag>
