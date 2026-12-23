@@ -219,7 +219,7 @@ const inside = press(last.to, "endTurn:enter");
 describe("the Beast goes into SCP-3125's room", () => {
   const uidOf = (def: string) => (inside.events.find((x) => arrives(def)(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
   const part = thingFigure(uidOf("beast_a3_scp_3125"));
-  const hers = inPage(sceneOf("a3-boss").lines![6]!.text);
+  const hers = inPage(sceneOf("a3-boss").lines![5]!.text);
 
   it("goes up to the door and into its light, and the room stands behind it empty till SCP-3125 unfolds there", () => {
     for (const size of SIZES) {
