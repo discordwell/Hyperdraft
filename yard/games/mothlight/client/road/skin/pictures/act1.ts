@@ -4,6 +4,8 @@ import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, curve, f, line, nights } from "./kit.ts";
 import { blob, bollard, pier, reeds, shore } from "./places.ts";
 
+export { fire } from "./fire.ts";
+
 const N = nights[0];
 
 /** A fire in an iron basket on the rocks, and the ribs of the last ship that steered by it. */
@@ -78,29 +80,6 @@ export function gap(): string {
   p.add(`<path d="M446 552H616Q640 680 700 812H380Q430 680 446 552Z" fill="${N.haze}" opacity=".3" filter="${p.soft(10)}"/><path d="${race}" stroke="${N.rim}" stroke-width="7" stroke-opacity=".45" fill="none" stroke-linecap="round" filter="${p.soft(2)}"/><path d="${white}" stroke="#f1fbff" stroke-width="3" stroke-opacity=".75" fill="none" stroke-linecap="round"/>`,
     p.sparks(540, 640, 300, 190, 60, "#dff3f7"), p.rock(330, 846, 210, 80), p.rock(560, 862, 260, 96), p.rock(-30, 850, 400, 170, { hot }));
   p.add(p.pip(192, 696, 140, { stance: "lifts", look: [46, 8] }), p.foam(300, 830, 852, 0.6));
-  return p.svg();
-}
-
-/** Driftwood burning down on an empty beach. */
-export function fire(): string {
-  const p = new Paint(N, 430, 13), hot = { x: 520, y: 600, r: 480 };
-  p.sky({ x: 210, y: 130, r: 42 }, 0.6);
-  const far = shore(p, 1);
-  p.add(far); p.haze(0.45);
-  p.water(far);
-  p.glitter(210, 130, 60, N.moon, 0.6);
-  p.glitter(520, 120, 150, FLAME.glow, 0.5, 470);
-  const sand = `${curve([[-40, 610], [180, 566], [460, 548], [760, 560], [1060, 600], [1400, 640], [W + 40, 660]])}V${H + 10}H-40Z`;
-  let wet = "", grains = "";
-  for (let i = 0; i < 240; i++) { const x = p.between(-20, 1300), y = p.between(600, H); grains += `M${f(x)} ${f(y)}h${f(p.between(4, 26))}`; }
-  for (let i = 0; i < 7; i++) wet += `M${-40 + i * 6} ${606 + i * 5}C200 ${560 + i * 5} 700 ${540 + i * 5} ${W} ${656 + i * 4}`;
-  p.add(p.solid(sand, ["#28334a", N.deep], { cool: [0, 3], coolA: 0.45, hot }), `<path d="${wet}" stroke="${N.rim}" stroke-opacity=".12" stroke-width="2" fill="none"/><path d="${grains}" stroke="${N.deep}" stroke-opacity=".4" stroke-width="2"/>`, p.foam(-20, 1300, 600, 0.35));
-  const log = (x: number, y: number, long: number, turn: number, thick: number) => `<g transform="rotate(${turn} ${x} ${y})">${p.solid(`M${x - long / 2} ${y - thick / 2}Q${x} ${y - thick * 0.7} ${x + long / 2} ${y - thick * 0.36}V${y + thick * 0.4}Q${x} ${y + thick * 0.3} ${x - long / 2} ${y + thick / 2}Z`, ["#5a4540", "#1b1520"], { hot: { x: x + (520 - x) * 0.6, y: y - 40, r: 210 }, edge: [0, 3] })}<ellipse cx="${x - long / 2}" cy="${y}" rx="${thick * 0.24}" ry="${thick / 2}" fill="#80604e"/><ellipse cx="${x - long / 2}" cy="${y}" rx="${thick * 0.12}" ry="${thick / 4}" fill="none" stroke="#3a2a30" stroke-width="2"/></g>`;
-  p.add(p.glow(520, 590, 560, 0.9), `<ellipse cx="520" cy="690" rx="240" ry="34" fill="${FLAME.edge}" opacity=".24" filter="${p.soft(12)}"/>`, log(250, 700, 230, -5, 44), log(800, 716, 270, 7, 40));
-  for (const [x, turn] of [[440, -34], [600, 32], [500, -12], [548, 14]] as const) p.add(log(x, 672, 190, turn, 28));
-  p.add(p.flame(462, 684, 130), p.flame(586, 684, 122), p.flame(520, 688, 218), p.flame(552, 688, 150), p.flame(492, 688, 120), p.sparks(520, 480, 200, 330, 80));
-  p.add(`<g fill="${FLAME.ember}">${Array.from({ length: 24 }, () => `<circle cx="${f(p.between(420, 620))}" cy="${f(p.between(676, 696))}" r="${f(p.between(2, 6))}"/>`).join("")}</g>`);
-  p.add(p.pip(262, 692, 138, { stance: "reaches", look: [58, 2] }), reeds(p, 60, 900, 12, 190), reeds(p, 960, 910, 8, 110));
   return p.svg();
 }
 

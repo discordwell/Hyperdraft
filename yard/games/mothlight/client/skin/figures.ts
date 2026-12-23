@@ -45,7 +45,7 @@ const POSES: Readonly<Record<Stance, Pose>> = {
   turns: { arm: [0.96, 0.42, -0.1], hand: [-0.2, -0.95, 0.2], wings: [1.12, 0.8, 0.1], legs: [[0.12, 0.06], [-0.2, 0.08]], scarf: -0.2 },
   sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, down: { at: [-0.76, 0.37, 0.1], roll: 0 } },
   lands: { arm: [0.72, 0.5, 0.5], hand: [-0.72, 0.5, 0.5], wings: [0.02, 0.02, 0.2], flat: -1.35, legs: [[0.7, 0.24], [0.35, 0.3]], lean: [0.34, 0], nod: -0.5 },
-  warms: { arm: [0.62, -0.1, 0.78], hand: [-0.62, -0.1, 0.78], wings: [0.42, 0.42, 0.1], legs: [[0, 0.1], [0, 0.1]], down: { at: [0.62, 0.262, -0.1], roll: 0 }, open: "both", aloft: true },
+  warms: { arm: [0.5, 0.1, 0.86], hand: [-0.5, 0.1, 0.86], wings: [0.42, 0.42, 0.1], legs: [[0, 0.1], [0, 0.1]], down: { at: [0.45, 0.37, -0.2], roll: 0 }, open: "both", aloft: true },
   leans: { arm: [0.3, -0.95, 0.3], hand: [-0.7, -0.5, 0.5], wings: [0.5, 0.4, 0.3], legs: [[0, 0.1], [0, 0.1]], lean: [0.5, 0], behind: -0.2, aloft: true },
   gropes: { arm: [0.96, 0.1, 0.1], hand: [-0.1, -0.05, 0.99], wings: [0.5, 0.4, 0.1], legs: [[0, 0.1], [0, 0.1]], lean: [0.1, 0], open: "free", aloft: true },
   fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.6], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0.085, 0.16], roll: -1.36 } },
@@ -112,8 +112,8 @@ function strike(j: Joints, pose: Pose, [turn, look]: readonly [number, number]) 
 }
 
 /** An open mitten at the end of an arm that was built along `way`: its palm where the arm points, four fingers and a thumb spread. `side`: which way its thumb goes. */
-function openHand(at: THREE.Object3D, end: V3, way: V3, side: 1 | -1) {
-  const hand = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: "#6e3040", roughness: 0.7 }), cuff = new THREE.MeshStandardMaterial({ color: "#ffa122", roughness: 0.7 });
+function openHand(at: THREE.Object3D, end: V3, way: V3, side: 1 | -1, lifted: boolean) {
+  const hand = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: lifted ? "#b0554a" : "#6e3040", roughness: 0.7 }), cuff = new THREE.MeshStandardMaterial({ color: "#ffa122", roughness: 0.7 });
   const add = (m: THREE.Material, shape: THREE.BufferGeometry) => { hand.add(new THREE.Mesh(shape, m)); };
   // Built with its fingers up and its palm toward us.
   add(leather, new THREE.SphereGeometry(1, 24, 16).scale(0.05, 0.052, 0.026).translate(0, 0.03, 0));
@@ -123,7 +123,11 @@ function openHand(at: THREE.Object3D, end: V3, way: V3, side: 1 | -1) {
   hand.position.set(...end);
   hand.quaternion.setFromUnitVectors(up, v(way).normalize());
   at.add(hand);
-  return hand;
+  if (!lifted) return;
+  // Held up to a fire, its palm down to it: pale, where the glove is worn.
+  at.updateWorldMatrix(true, false);
+  hand.quaternion.copy(turnOf(at).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.4, 0, side * 0.16))));
+  add(new THREE.MeshStandardMaterial({ color: "#ffc48e", roughness: 0.8 }), new THREE.SphereGeometry(1, 24, 16).scale(0.036, 0.036, 0.012).translate(0, 0.03, 0.019));
 }
 
 /** What light falls on a figure from the painting, each as where it comes from and how strong it is there. */
@@ -160,8 +164,8 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     strike(pip.joints, pose, f.look);
     // Shut, they are a thin line that gives no light.
     if (pose.eyes === 0) for (const lid of pip.joints.eyes.children) ((lid as THREE.Mesh).material = ((lid as THREE.Mesh).material as THREE.MeshBasicMaterial).clone()).color.setScalar(0.3);
-    if (pose.open !== undefined) openHand(pip.joints.hand, [-0.112, -0.142, 0.078], [-0.107, -0.135, 0.074], -1);
-    if (pose.open === "both") openHand(pip.joints.arm, [0.235, 0, 0.097], [0.227, 0, 0.094], 1);
+    if (pose.open !== undefined) openHand(pip.joints.hand, [-0.112, -0.142, 0.078], [-0.107, -0.135, 0.074], -1, pose.open === "both");
+    if (pose.open === "both") openHand(pip.joints.arm, [0.235, 0, 0.097], [0.227, 0, 0.094], 1, true);
   } else foe!.animate(2.2, 0, 0, null, {});
   scene.updateMatrixWorld(true);
 
@@ -233,7 +237,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     camera.projectionMatrix.makePerspective((feet.x + l * unit) * k, (feet.x + r * unit) * k, (feet.y + t * unit) * k, (feet.y + b * unit) * k, close, far + 20 * unit);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  const fine = fineOf(f.h), w = Math.round((r - l) * f.h * fine), h = Math.round((t - b) * f.h * fine), SS = 3;
+  const fine = near === undefined ? fineOf(f.h) : 0.78, w = Math.round((r - l) * f.h * fine), h = Math.round((t - b) * f.h * fine), SS = 3;
   renderer.setSize(w * SS, h * SS, false);
   const share = (p: THREE.Vector3): readonly [number, number] => { const [x, y] = seen(p); return [+((x - l) / (r - l)).toFixed(3), +((t - y) / (t - b)).toFixed(3)]; };
 
@@ -382,5 +386,5 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     flame: j === undefined ? still : share(pip!.lamp.getWorldPosition(new THREE.Vector3())), lit: lit ? 1 : 0,
   };
   scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-  return { url: sheet.toDataURL("image/webp", isPip ? 0.8 : 0.8), sprite };
+  return { url: sheet.toDataURL("image/webp", near === undefined ? 0.8 : 0.7), sprite };
 }
