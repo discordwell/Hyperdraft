@@ -68,7 +68,11 @@ export interface Side {
   acted: boolean;
   /** A lane's name, or "home". */
   stands: string;
+  /** Out in a lane where they can be struck, past every wall: nobody guards them there. */
+  open?: boolean;
   bed: string | null;
+  /** The monster in their base that keeps the Bed from waking them. */
+  kept_awake_by?: string | null;
   base: { piece: string | null; lit: boolean }[];
   crafts?: Record<string, Mats>;
   [key: string]: unknown;
@@ -84,6 +88,8 @@ export interface McBoard extends Board {
   cards: Record<string, McCard>;
 }
 
+/** At 0 they wake in a Bed: one stands, and nothing there keeps them awake. */
+export const wakes = (side: Side): boolean => side.bed !== null && typeof side.kept_awake_by !== 'string';
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const MOBS = new Set<Kind>(['folk', 'monster']);
 
