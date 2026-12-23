@@ -46,11 +46,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Mines hang on chains, and tear loose to strike', at: '2026-12-23T19:33:56Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Your own card burns into the cell it heats', at: '2026-12-23T20:16:00Z' } },
+    news: { said: 'Tapping your money no longer draws a card', at: '2026-12-23T20:54:01Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Your first parts land one by one', at: '2026-12-23T19:29:57Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'A Crash goes off like a string of firecrackers', at: '2026-12-23T19:56:46Z' } },
+    news: { said: 'Each pull on the pump is one Debt', at: '2026-12-23T20:53:39Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
