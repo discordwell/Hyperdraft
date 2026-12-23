@@ -49,7 +49,7 @@ export const beasts1: EnemyDef[] = [
     hp: 20,
     moves: [move("bite", "Bite", "bite", strikes(4))],
     put: [move("drinks", "Drinks", "bite", past(4))],
-    rules: [{ is: "stays", n: 5 }],
+    rules: [{ is: "stays", n: 4 }],
   }),
   beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 3 }] }),
   beast("snail_hunter", "Snail-hunter", {

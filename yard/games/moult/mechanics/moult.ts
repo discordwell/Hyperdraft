@@ -985,12 +985,14 @@ const mechanic: Mechanic<Fight & Json> = {
   // Where no foe will do, every one is let through, so that `canPlay` can say why in the game's words and not the engine's.
   aimable: (es, s, foe, card) => foes(es).includes(foe) && (willDo(es, s, card, foe) || !foes(es).some((f) => willDo(es, s, card, f))) && (takesIt(es, s, card, foe) || !foes(es).some((f) => takesIt(es, s, card, f))),
   canPlay: (es, s, card) => {
-    const { needs, limb, moults, holds, atBlow, waits } = sideOf(es, card);
+    const { needs, limb, moults, holds, atBlow } = sideOf(es, card);
     if (holds !== undefined && s.holding.includes(es.run.deck[card]!.card)) return holds;
     if (s.tight > 0 && es.run.hp <= s.tight && defOf(es.game, es.run, card).type === "attack") return `An attack costs you ${s.tight} health.`;
     if (limb === true && limbsOf(s) <= 1) return "You have no limb to spare.";
-    if (!foes(es).some((foe) => takesIt(es, s, card, foe))) return foes(es).every((foe) => sated(s, foe)) ? (foes(es).length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
-    if ((atBlow === true || waits === true) && !foes(es).some((foe) => willDo(es, s, card, foe))) return atBlow === true ? "Nothing is about to hit you." : "First it must strike.";
+    // With nobody she can touch, none of them is asked: a card that needs one has the engine's word for it, and every other can be played.
+    const all = foes(es), nobody = (will: typeof takesIt): boolean => all.length > 0 && !all.some((foe) => will(es, s, card, foe));
+    if (nobody(takesIt)) return all.every((foe) => sated(s, foe)) ? (all.length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
+    if (nobody(willDo)) return atBlow === true ? "Nothing is about to hit you." : "First it must strike.";
     if (onlyShell(faceOf(es.game, es.run, card)!.effect) && !answered(es, "over") && !answered(es, "skill")) {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";
