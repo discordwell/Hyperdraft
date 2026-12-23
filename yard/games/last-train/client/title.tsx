@@ -38,9 +38,10 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { story } from "../bible/story.ts";
 import { LOGO } from "./art.tsx";
+import { useEscape } from "./back.ts";
 import type { MarkAt } from "./front.ts";
 import { newRunLayout, titleLayout } from "./front.ts";
-import { lettered } from "./kit.tsx";
+import { OVER, lettered } from "./kit.tsx";
 import { Painted, PaintedPlace } from "./night.tsx";
 import type { Shape } from "./shape.tsx";
 import { StartLink } from "./start.tsx";
@@ -70,9 +71,6 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
     </span>
   );
 }
-
-/** A title's words over the land: the paper's ink, with the night's round it. */
-const OVER: CSSProperties = { color: "var(--paper)", textShadow: "0 1px 0 var(--game-ink-plum-deep), 0 0 4px var(--game-ink-plum-deep), 0 0 10px var(--game-ink-plum-deep)" };
 
 export function Title(props: Props) {
   const { size } = props.box;
@@ -188,8 +186,9 @@ export function NewRunPage(props: Props) {
   useEffect(() => send({ kind: "local", msg: { t: "asks", how: difficulty } }), [send, difficulty]);
   useEffect(() => () => send({ kind: "local", msg: { t: "asks", how: null } }), [send]);
   const place = (r: Rect, px: number): CSSProperties => ({ ...at(r), fontSize: px, minWidth: 0, minHeight: 0, pointerEvents: "auto" });
+  const page = useEscape(() => send({ kind: "title" }));
   return (
-    <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <div ref={page} data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <h1 className="sr-only">{store.game.words.title}</h1>
       <PaintedPlace>
         <Painted W={size.w} H={size.h} l={l} />
