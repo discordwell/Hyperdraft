@@ -26,7 +26,7 @@ import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
-import { ART, FIG } from "../shape.tsx";
+import { ART, FIG, MORE, firstSign } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -40,7 +40,7 @@ export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 /** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths. */
-export const PLATE_ROW = 27;
+export const PLATE_ROW = 26;
 export const PLATE_H = PLATE_ROW + 2 + 21;
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
@@ -651,10 +651,10 @@ export function nameNeed(name: string, { px, lines, over }: TabWriting): number 
   return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
 }
 
-/** The signs of `row` that stand whole in `room`: all, else the first and that there is more, else the first alone. */
+/** The signs of `row` that stand whole in `room`: all, else its first with the dots where words are left out, else the dots. */
 export function signsIn(row: readonly CardMark[], room: number): readonly CardMark[] {
   const wide = (r: readonly CardMark[]): number => r.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_SIGN.px * 0.92) + textW(m.text?.length ?? 0, TAB_SIGN.px, "digits"), (r.length - 1) * TAB_SIGN.px * 0.36);
-  return [row, [...row.slice(0, 1), { text: "…" }], row.slice(0, 1)].find((r) => wide(r) <= room) ?? [];
+  return [row, firstSign(row), [MORE]].find((r) => wide(r) <= room) ?? [];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */

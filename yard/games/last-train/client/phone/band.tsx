@@ -23,7 +23,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { ComesRow } from "../ahead.tsx";
 import { ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
-import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
+import { CONTROL, MORE, VALUE, ZONE, faceOf, firstSign } from "../shape.tsx";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../stop.tsx";
 import { cardSides } from "../sides.ts";
@@ -39,6 +39,8 @@ import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 /** The ghost a slid tab carries: a small card standing over the finger, so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 128 } as const;
+/** Held over a foe or a carriage it closes to this, clear over the finger: the numbers of what it is over stand under it, in sight. */
+export const TAB_OVER = { w: 105, h: 80, above: 30 } as const;
 
 /** The tabs' places as the hand's row takes them. */
 export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
@@ -77,9 +79,8 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
       </svg>
       <span style={{ position: "absolute", inset: 0, display: "flex", clipPath: `path(evenodd, "${out}${holes}")` }}>
         <span style={{ flex: "1 1 0", minWidth: 0, boxSizing: "border-box", display: "grid", gridTemplate: over ? `"cost gives" ${TAB_COST}px "name name" auto / ${TAB_COST}px 1fr` : `"cost name" auto "cost gives" ${gives.length === 0 ? 0 : TAB_SIGN.h}px / ${TAB_COST}px 1fr`, columnGap: TAB_GAP, alignContent: "center", alignItems: "center", padding: `0 ${TAB_PAD}px 0 ${TAB_BORDER + TAB_PAD}px`, background: ground, color: ink }}>
-          <span className="display" data-tab-cost="" aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)" }}>
+          <span className="display" data-tab-cost="" data-price={no ? "no" : "can"} aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, ...(face.cost === null ? { visibility: "hidden" } : {}) }}>
             {face.cost ?? ""}
-            {no && card.answer === undefined && face.cost !== null && <span data-cant-play="" />}
           </span>
           <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}</span>
           <span className="display" aria-hidden="true" data-tab-gives="" style={{ gridArea: "gives", minWidth: 0, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
@@ -99,9 +100,12 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
         </span>
         {tear !== null && (
           <span aria-hidden="true" data-tab-stub="" className="display" style={{ flex: "none", width: TAB_STUB, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, paddingRight: 1, fontSize: TAB_SIGN.px, lineHeight: 1, background: "var(--stub)", color: "var(--game-ink-plum-deep)" }}>
-            {couples[0]!.glyph !== undefined && <Glyph name={couples[0]!.glyph} size={12} />}
-            {couples[0]!.text}
-            {couples.length > 1 && <span style={{ lineHeight: 0.4 }}>…</span>}
+            {firstSign(couples).map((m, i) => (
+              <span key={i} style={{ display: "contents" }}>
+                {m.glyph !== undefined && <Glyph name={m.glyph} size={12} />}
+                <span {...(m === MORE ? { style: { lineHeight: 0.4 } } : {})}>{m.text}</span>
+              </span>
+            ))}
           </span>
         )}
         <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>

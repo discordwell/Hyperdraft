@@ -8,7 +8,7 @@
 // one size wherever they fit (`wordSizes`); the painting takes the room they leave.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { CardDrawn, CardMark } from "../../../packages/shell/src/game.ts";
@@ -18,9 +18,13 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { CardAlso, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { Count } from "./kit.tsx";
+import { MORE } from "./shape.tsx";
 import { cardSides } from "./sides.ts";
 import { paintOf } from "./table.tsx";
 
+/** Under this height a phone's narrow ticket writes its name beside its cost, in px. */
+const LOW = 100;
 /** How a ticket is cut, by its width: its corners' and notches' halves, the disc its cost stands in, the room at its words' sides, its name's largest size. */
 type Cut = { readonly corner: number; readonly notch: number; readonly disc: number; readonly side: number; readonly name: number };
 const CUTS: readonly (Cut & { readonly from: number })[] = [
@@ -99,6 +103,18 @@ export function Bolt(props: { readonly x: number; readonly y: number; readonly r
   );
 }
 
+/** The edge of the next ticket of a stack, behind the one drawn: a little up, and a little to the right. */
+export function Behind(props: { readonly w: number; readonly h: number; readonly by: { readonly x: number; readonly y: number }; readonly phone: boolean }) {
+  const { w, h, phone } = props;
+  const out = ticketPath(w, h, cutOf(w, phone).corner, 0, null);
+  return (
+    <svg data-behind="" width={w} height={h} aria-hidden="true" style={{ position: "absolute", left: props.by.x, top: -props.by.y, overflow: "visible" }}>
+      <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: phone ? 4.4 : 6.4, strokeLinejoin: "round" }} />
+      <path d={out} style={{ fill: "var(--game-ink-plum)", stroke: "var(--card-frame)", strokeWidth: phone ? 1.6 : 2.6 }} />
+    </svg>
+  );
+}
+
 export const RIM: Readonly<Record<string, string>> = { uncommon: "var(--game-rarity-uncommon)", rare: "var(--game-rarity-rare)" };
 
 /** Signs for the sentences, in a hand too full for them: what a part gives, a sign and its number each. */
@@ -117,12 +133,13 @@ export function Signs(props: { readonly row: readonly CardMark[]; readonly px: n
 
 /** What a card gives played, and coupled: the shell's rows, the second begun by the sign of coupling (shape.tsx `marksIn`), which the stub says itself. */
 export function signRows(marks: readonly (readonly CardMark[])[]): readonly [readonly CardMark[], readonly CardMark[]] {
-  const couples = (r: readonly CardMark[]): boolean => r[0]?.glyph === "couple" && r.length > 1;
-  const more: readonly CardMark[] = [{ text: "…" }];
-  return [marks.find((r) => !couples(r)) ?? more, marks.find(couples)?.slice(1) ?? more];
+  const more: readonly CardMark[] = [MORE];
+  const alone = marks.length === 1 && marks[0]![0]?.glyph === "couple" && marks[0]!.length > 1;
+  const [play, couple] = alone ? [undefined, marks[0]] : marks;
+  return [play ?? more, couple?.slice(1) ?? more];
 }
 
-type Fit = { readonly words: number; readonly name: number; readonly lines: number; readonly tear: number | null };
+type Fit = { readonly words: number; readonly name: number; readonly lines: number; readonly tear: number | null; /** How far down the painting goes. */ readonly foot: number };
 /** What a face was fitted to once, by all that decides it: a hand laid again, or a deck opened, measures nothing twice. */
 const FITTED = new Map<string, Fit>();
 
@@ -140,6 +157,9 @@ export function nameAt(holds: (px: number, lines: 1 | 2) => boolean, most: numbe
 export const nameMost = (cut: Cut, h: number, phone: boolean): number => cut.name + (h >= 290 && !phone ? 3 : 0);
 export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut.side - cut.disc - 6 - (RIM[rarity] === undefined ? cut.side : 16);
 
+/** How many of the card stand under the one drawn, where a page has them in stacks (the deck). */
+export const HowMany = createContext(1);
+
 export function TicketFace(props: CardDrawn): ReactNode {
   const { face, w, h, narrow } = props;
   const slots = useStore().skin.card;
@@ -152,11 +172,13 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
   const sizes = wordSizes(h, phone);
+  // Held over a foe on a phone it is as low as it can be: its cost beside its name, as on a whole one.
+  const column = narrow && !(phone && h < LOW);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, h, phone);
-  const room = narrow ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity);
+  const room = column ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity);
   const key = [face.title, face.text, face.was?.text ?? "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
-  const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null });
+  const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2 });
   const name = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -171,7 +193,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
     const title = name.current;
     const holds = (px: number, lines: 1 | 2): boolean => {
       title!.style.fontSize = `${px}px`;
-      title!.style.whiteSpace = lines === 2 ? "normal" : "nowrap";
+      title!.style.setProperty("text-wrap", lines === 2 ? "balance" : "nowrap");
       return title!.scrollWidth <= room + 0.5 && (lines === 1 || title!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
     };
     const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, face.title.includes(" "));
@@ -184,7 +206,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       el.style.fontSize = `${words}px`;
     }
     const stub = el.querySelector<HTMLElement>('[data-side="1"]');
-    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop) };
+    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight };
     if (fonts && el.offsetHeight > 0) FITTED.set(key, got);
     if (fit === null || fit.key !== key || JSON.stringify(fit.fit) !== JSON.stringify(got)) setFit({ key, fit: got });
   });
@@ -196,16 +218,18 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const line = phone ? 1.6 : 2.6;
   const paint = burnt ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   const no = !props.playable;
+  // Only in the hand is anything paid: a price anywhere else only says what the card will cost.
+  const price = props.zone !== "hand" && props.zone !== "peek" ? undefined : no ? "no" : "can";
   const rows = narrow ? signRows(face.marks ?? []) : null;
   const signs = phone ? 15 : 25;
   const title = `${face.title}${face.upgraded ? "+" : ""}`;
   const cost = face.cost !== null && (
-    <span className="card-cost display" {...(props.says === null ? {} : saysAttrs(props.says))} data-playable={no ? "false" : "true"} data-new={face.was !== undefined && face.was.cost !== face.cost ? "" : undefined} aria-label={`costs ${face.cost}${no ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: disc * 0.62 }}>
+    <span className="card-cost display" {...(props.says === null ? {} : saysAttrs(props.says))} data-playable={no ? "false" : "true"} data-price={price} data-new={face.was !== undefined && face.was.cost !== face.cost ? "" : undefined} aria-label={`costs ${face.cost}${no ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: disc * 0.62 }}>
       {face.cost}
-      {no && <span data-cant-play="" aria-hidden="true" />}
     </span>
   );
   const bolt = phone ? 5 : Math.max(5.5, corner * 0.88);
+  const many = useContext(HowMany);
   const rarity = slots?.rarity === undefined ? <RarityCorner rarity={face.rarity} w={w} radius={0} words={!phone && !narrow} /> : slots.rarity(face);
   return (
     <span data-ticket={one ? "one" : "two"} data-no={no ? "" : undefined} data-lit={props.selected ? "" : undefined} data-narrow={narrow ? "" : undefined} data-burnt={burnt ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", "--stock": `var(--game-stock-${paint})`, "--side": `${side}px` } as CSSProperties}>
@@ -218,10 +242,10 @@ export function TicketFace(props: CardDrawn): ReactNode {
           {face.art !== null ? <Art artKey={face.art} w={Math.round(Math.max(w, h * 0.8))} h={Math.round(Math.max(w, h * 0.8) / 2)} fit="cover" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : face.glyph !== null && <Glyph name={face.glyph} size={Math.min(w * 0.4, 64)} />}
           <span data-shade="" aria-hidden="true" />
           {rarity}
-          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(narrow ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
-            <span style={{ flex: "none", display: "inline-flex", ...(narrow ? { paddingLeft: 2 } : {}) }}>{cost}</span>
+          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
+            <span style={{ flex: "none", display: "inline-flex", ...(column ? { paddingLeft: 2 } : {}) }}>{cost}</span>
             {(!narrow || props.inSight >= 56) && (
-              <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, whiteSpace: now.lines > 1 ? "normal" : "nowrap", ...(narrow ? { alignSelf: "center", textAlign: "center", textWrap: "balance" } : {}) }}>
+              <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, textWrap: now.lines > 1 ? "balance" : "nowrap", ...(column ? { alignSelf: "center", textAlign: "center" } : {}) }}>
                 {face.title}
                 {face.upgraded && <span data-plus="true" style={{ fontSize: 0 }}>+</span>}
               </span>
@@ -247,6 +271,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
         {tear !== null && <path data-tear={tear} d={holes} style={{ fill: "none", stroke: "none" }} />}
         {face.upgraded && [[0, 0, 45], [w, 0, -45], [w, h, 45], [0, h, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x! === 0 ? 1.5 : w - 1.5} y={y! === 0 ? 1.5 : h - 1.5} r={bolt} turn={turn!} />)}
       </svg>
+      {many > 1 && <Count n={many} data-many="" style={{ position: "absolute", right: phone ? -4 : -6, top: now.foot - (phone ? 20 : 33) }} />}
       {face.also !== undefined && <CardAlso mark={face.also} left={phone ? 5 : 7} top={disc + (phone ? 6 : 10)} />}
       {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.min(w, props.inSight), pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
       <span className="sr-only">{narrow ? title : ""}</span>

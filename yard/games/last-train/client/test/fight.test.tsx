@@ -839,7 +839,7 @@ describe("the piles' names with Names on", () => {
 // T7 r2 looker-screen 5: at 0 energy every hand card kept its frame, picture and words at full strength; only the cost
 // disc's ring turned dashed and the tooltip said it could not be played.
 describe("a hand card that can be neither played nor laid", () => {
-  it("wears a slash over its cost, and a card that can be played wears none", () => {
+  it("wears its cost as a dim ring, and a card that can be played as a lemon disc", () => {
     const broke = structuredClone(first);
     if (broke.screen.screen !== "encounter") throw new Error("no fight");
     broke.screen.enc.player.energy = 0;
@@ -847,9 +847,10 @@ describe("a hand card that can be neither played nor laid", () => {
     const none = drawn(storeOf({ inner: broke, seam: [] }), box);
     const cant = (none.match(/data-cant="true"/g) ?? []).length;
     expect(cant).toBeGreaterThan(0);
-    expect((none.match(/data-cant-play=""/g) ?? []).length).toBe(cant);
+    expect((none.match(/data-price="no"/g) ?? []).length).toBe(cant);
     const some = drawn(storeOf(firstTurn), box);
-    expect(some).not.toContain("data-cant-play");
+    expect(some).not.toContain('data-price="no"');
+    expect(some).toContain('data-price="can"');
   });
 });
 

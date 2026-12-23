@@ -147,18 +147,18 @@ describe("the marks on a card too narrow for its words", () => {
   // were marked as one, and the burn a card gives its own driver as a hit it deals.
   it("say what its words give, played and coupled", () => {
     expect(marks("buckshot")).toBe("hit 2×5 / couple, hit 1×3");
-    expect(marks("clinkers_rake")).toBe("hit 9, draw 1, … / couple, hit 7, draw 1, …");
-    expect(marks("runaway_boiler")).toBe("heat ×2, …");
-    expect(marks("cow_tipping")).toBe("hit =, guard, … / couple, hit =, guard ½, …");
+    expect(marks("clinkers_rake")).toBe("…, hit 9 / couple, …, hit 7");
+    expect(marks("runaway_boiler")).toBe("…, heat ×2");
+    expect(marks("cow_tipping")).toBe("hit =, guard / couple, hit =, guard ½");
     expect(marks("semaphore")).toBe("exposed 2 / couple, exposed 1");
-    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, cows 1, …");
+    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, …");
     expect(marks("open_her_up")).toBe("highball / couple, fire, …");
     expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
-    expect(marks("condenser", 1)).toBe("heat ×2, … / couple, …");
-    expect(marks("beef_up")).toBe("guard +1, … / couple, guard +2, …");
-    expect(marks("dine_and_dash")).toBe("energy 2, draw 1, … / couple, …");
-    expect(marks("calving_season", 1)).toBe("cows ×3, … / couple, …");
-    expect(marks("cow_pie")).toBe("hit 3, shaken 1 / couple, …");
+    expect(marks("condenser", 1)).toBe("heat ×2, … / couple, heat, …");
+    expect(marks("beef_up")).toBe("…, guard +1 / couple, …, guard +2");
+    expect(marks("dine_and_dash")).toBe("energy 2, draw 1, … / couple, draw, …");
+    expect(marks("calving_season", 1)).toBe("…, cows ×3 / couple, flatcar, …");
+    expect(marks("cow_pie")).toBe("hit 3, shaken 1 / couple, guard, …");
   });
 
   // Regression (a player's run, 2026-12-23): in a hand of ten Emergency Brake was "14 Block" and no more: no pass next turn,
@@ -168,6 +168,13 @@ describe("the marks on a card too narrow for its words", () => {
     expect(marks("crankshaft")).toBe("hit 4, … / couple, hit 2, …");
     expect(marks("headbutt")).toBe("hit 6 / couple, hit 2");
     expect(marks("cinder")).toBe("");
+  });
+
+  // Regression (a stranger's look at a hand of ten, 2026-12-23): Graze said "10 Block" for what comes with every third card.
+  it("put the dots where the words were left out: before what waits for something, after what goes on", () => {
+    expect(marks("graze")).toBe("guard 7, … / couple, …, guard 10");
+    expect(marks("rivet_gun")).toBe("hit 5, … / couple, hit 3, …");
+    expect(marks("powder_car")).toBe("hit 6, … / couple, …, hit 18");
   });
 
   it("are on every card that can be played", () => {

@@ -7,6 +7,9 @@ const DEEP = "var(--game-ink-plum-deep)";
 /** How far a ticket she can't pay for sinks in the hand's rack, in px (the others stand up over its edge: layout.tsx `RACK`). */
 export const SINKS = 15;
 
+/** Bone gone dim on the plum, `share` of it left. */
+const dim = (share: number): string => `color-mix(in srgb, var(--game-ink-bone) ${share}%, var(--game-ink-slate))`;
+
 export const CARD_CSS = `
 .card:has(> [data-ticket]) { outline: none; }
 [data-ticket] { --ground: var(--game-ink-plum); --stub: var(--stock); --ink: ${DEEP}; text-align: left; font-weight: ${WORDS_HEAVY.plain}; }
@@ -16,7 +19,11 @@ export const CARD_CSS = `
 /* The name lies on the painting in the game's cut letters, plum round and under them. */
 [data-ticket] [data-card-name] { -webkit-text-stroke: .27em ${DEEP}; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 .1em 0 ${DEEP}); letter-spacing: .01em; text-transform: uppercase; }
 [data-ticket] .card-cost { position: relative; background: ${DEEP}; color: var(--on-card); border: none; box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .22em var(--on-card); }
-[data-ticket] [data-cant-play] { position: absolute; left: -7%; right: -7%; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--on-card); box-shadow: 0 0 0 1.5px ${DEEP}; rotate: -45deg; }
+/* In the hand a price tells what can be done: a lemon disc where it can be paid now, a dim ring where it can't. At rest, before the turn is hers, each is a ring of dim bone. */
+[data-ticket] [data-price], [data-drag-ghost] .card-cost { background: var(--disc); color: var(--figure); box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .21em var(--ring); transition: background-color 180ms ease-out, color 180ms ease-out; }
+[data-price="can"], [data-drag-ghost] .card-cost { --disc: var(--game-ink-lemon); --ring: var(--game-ink-lemon); --figure: var(--game-ink-plum); }
+[data-price="no"] { --disc: ${DEEP}; --ring: ${dim(38)}; --figure: ${dim(76)}; }
+[data-rest] [data-price] { --disc: ${DEEP}; --ring: var(--game-ink-bone-dim); --figure: var(--game-ink-bone); }
 [data-ticket] .card-text { line-height: 1.17; font-stretch: ${WORDS_WIDE.ticket}; }
 [data-ticket] [data-side] { box-sizing: border-box; padding: .42em var(--side) .48em; text-wrap: pretty; background: var(--ground); color: var(--on-card); }
 [data-ticket] [data-side="0"] { border-top: 2.5px solid ${DEEP}; }
@@ -29,13 +36,20 @@ export const CARD_CSS = `
 [data-ticket] [data-glow] { opacity: 0; }
 [data-ticket][data-lit] [data-glow] { opacity: 1; }
 @media (hover: hover) { [data-form="desk"] [data-hand-card]:not([data-cant]):hover [data-ticket] [data-glow] { opacity: 1; } }
-/* What she can't pay for: the paper goes into the shade, its letters keep their light, for she plans with them. */
-[data-ticket][data-no] { --ground: color-mix(in srgb, var(--game-ink-plum) 62%, var(--game-ink-plum-deep)); --stub: color-mix(in srgb, var(--stock) 60%, var(--game-ink-slate-deep)); }
-[data-ticket][data-no] [data-shade] { position: absolute; inset: 0; background: var(--game-ink-slate-deep); opacity: .6; }
-[data-ticket][data-no] [data-rim] { opacity: .7; }
+/* What she can't pay for, and the whole hand before the turn is hers: the paper goes into the shade, its letters keep their light, for she plans with them. */
+[data-ticket][data-no], [data-rest] [data-hand-card] [data-ticket] { --ground: color-mix(in srgb, var(--game-ink-plum) 62%, var(--game-ink-plum-deep)); --stub: color-mix(in srgb, var(--stock) 60%, var(--game-ink-slate-deep)); }
+:is([data-ticket][data-no], [data-rest] [data-ticket]) [data-shade] { position: absolute; inset: 0; background: var(--game-ink-slate-deep); opacity: .6; }
+:is([data-ticket][data-no], [data-rest] [data-ticket]) [data-rim] { opacity: .7; }
 /* The hand is a rack: the tickets she can pay for stand up in it, the others sink. */
-[data-form="desk"] [data-hand-card] { transition: translate 160ms ease-out; }
-[data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > [data-cant] { translate: 0 ${SINKS}px; }
+[data-form="desk"] [data-hand-card] { transition: translate 180ms ease-out; }
+[data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > :is([data-cant], [data-rest] [data-hand-card]) { translate: 0 ${SINKS}px; }
+/* How many of it a stack holds: bone, over the foot of its painting, where it hides no word. */
+[data-ticket] [data-many] { height: 32px; padding: 0 11px 0 9px; font-size: 28px; color: var(--game-ink-plum); }
+[data-ticket] [data-many]::before { background: var(--game-ink-bone); border: 3px solid ${DEEP}; }
+[data-form="phone"] [data-ticket] [data-many] { height: 20px; padding: 0 7px 0 6px; font-size: 17px; }
+[data-form="phone"] [data-ticket] [data-many]::before { border-width: 2px; border-radius: 3px; }
+/* What the card held over a foe leaves it. */
+[data-aimed] [data-after-of] { color: var(--game-ink-lemon); }
 /* A card's words outside a ticket (a phone's sheet): one part under the other. */
 [data-side="0"] + [data-side="1"] { margin-top: .3em; padding-top: .3em; }
 [data-ticket] [data-tab-name] { font-stretch: ${CUT_WIDE.least}; text-transform: uppercase; }

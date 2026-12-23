@@ -25,6 +25,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
+import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -51,7 +52,7 @@ import { rulesAt } from "../mechanics/train/rulebook.ts";
 import type { Act } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, meantAt, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, meantAt, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -65,7 +66,7 @@ import type { NotchFace } from "./lever.tsx";
 import { BILL } from "./road.tsx";
 import { BILL_IS_ON, BILL_WORDS } from "./stop.tsx";
 import { Lever } from "./lever.tsx";
-import { GroundCount, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, Tab, tabSpots } from "./phone/band.tsx";
+import { GroundCount, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, TAB_OVER, Tab, tabSpots } from "./phone/band.tsx";
 import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, phoneHandTabs } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
@@ -633,6 +634,16 @@ export function onNewestTurn(m: Pick<Props["model"], "obs" | "view">): boolean {
   return newest !== null && shown !== null && newest.turn === shown.turn;
 }
 
+/** The frame round the one place a card is held over; round the open ground, as large as the scene, a line of it is enough. */
+const framed = (wide: number, line: number, borderRadius: number): CSSProperties => ({ border: `${wide}px solid var(--game-ring)`, borderRadius, background: "transparent", ...(line === 0 ? {} : { boxShadow: `0 0 0 ${line}px var(--game-ink-plum-deep), inset 0 0 0 ${line}px var(--game-ink-plum-deep)` }) });
+const FRAME = { desk: { place: framed(5, 2.5, 9), ground: framed(3, 0, 6) }, phone: { place: framed(3, 1.5, 5), ground: framed(2, 0, 4) } } as const;
+
+/** Whether nothing is asked of the player now: a fight opening, a turn she has ended, the foes' answer. A card that wins the fight leaves its hand as it was. */
+export function atRest(m: Pick<Props["model"], "obs" | "view" | "ending">): boolean {
+  const newest = encounterOf(m.obs);
+  return m.ending !== undefined || (m.view?.inner.encounter ?? null) === null || (newest !== null && !onNewestTurn(m));
+}
+
 /** DONE, in the lever's place while the engine lets the player stop a choice. */
 function Done(props: { readonly actionKey: ActionKey }) {
   const tip = useTip({ title: "Done", line: "Stop choosing and go on." });
@@ -725,6 +736,12 @@ export function Fight(props: Props) {
   /** What the card held does at once, where it is held over a foe or the ground. */
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
   const notches = notchesOf(fight, ends, onNewestTurn(m));
+  const waiting = atRest(m);
+  const asks = heldKey === null ? null : (held.hand.find((h) => h.uid === heldUid)?.cost ?? null);
+  /** The foe a card is held over. */
+  const over = heldUid === null || heldPlay === null ? null : (playsOf(m.legal, heldUid).find((x) => x.key === heldPlay)?.target ?? null);
+  /** The energy the card held would leave, over a place that takes it. */
+  const left = energy === null || asks === null || asks === 0 ? null : energy - asks;
   const foeNames = placedNames(foes, l);
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
   const resting = (r: Rest) => (on: boolean) => setRest((was) => (on ? r : was !== null && JSON.stringify(was) === JSON.stringify(r) ? null : was));
@@ -905,7 +922,7 @@ export function Fight(props: Props) {
         const hooked = fight === null || holdsFor(String(e.enemy)) === null ? [] : hookedBy(fight.train, f.uid, String(e.enemy));
         const plateAt = rowOf(f.plate);
         return (
-          <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
+          <div key={f.uid} data-aimed={over === f.uid ? "" : undefined} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
@@ -962,6 +979,7 @@ export function Fight(props: Props) {
           held={held}
           energy={energy}
           full={enc.energyPerTurn}
+          left={left}
           cinders={fight !== null && fight.ash !== null && fight.ash.cinders > 0 ? fight.ash.cinders : null}
           choice={choice}
           done={done}
@@ -977,7 +995,7 @@ export function Fight(props: Props) {
         <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
             <Gauge n={energy} full={enc.energyPerTurn} />
-            {turn !== null && <NextTurn of="energy" n={turn.next.energy} />}
+            {left !== null ? <EnergyLeft n={left} /> : turn !== null && <NextTurn of="energy" n={turn.next.energy} />}
           </span>
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
             <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
@@ -1013,6 +1031,7 @@ export function Fight(props: Props) {
           onRead={setReads}
           hurry={hurry}
           over={heldUid !== null}
+          rest={waiting}
         />
       )}
       {phone !== null && reads !== null && <PhoneNotch face={notches[reads]} />}
@@ -1044,23 +1063,27 @@ export function Fight(props: Props) {
           <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px" }}>{IDLE_LINE}</span>
         </div>
       )}
-      <Hand
-        cards={cards}
-        up={aim}
-        onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
-        row={row}
-        table={{ rect: stageDrop(l), says: "the open ground" }}
-        places={places}
-        ring={{ borderColor: "var(--game-ring)", borderRadius: 6 }}
-        {...(tabs === null
-          ? { spots, cantInk: "var(--game-devil)" }
-          : {
-              spots,
-              ghost: TAB_GHOST,
-              draw: (c, s, on) => <Tab card={c} spot={s} written={tabs} {...on} />,
-              look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
-            })}
-      />
+      <div data-rest={waiting ? "" : undefined} style={{ display: "contents" }}>
+        <Hand
+          cards={cards}
+          up={aim}
+          onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
+          row={row}
+          table={{ rect: stageDrop(l), says: "the open ground" }}
+          places={places}
+          // Held over one place, only that one is framed: the others wait until it is off it.
+          ring={(place, lit) => (lit ? FRAME[phone === null ? "desk" : "phone"][place === TABLE ? "ground" : "place"] : { borderColor: "var(--game-ring)", borderRadius: 6, ...(heldKey === null ? {} : { opacity: 0 }) })}
+          {...(tabs === null
+            ? { spots, cantInk: "var(--game-devil)" }
+            : {
+                spots,
+                ghost: TAB_GHOST,
+                heldOver: () => TAB_OVER,
+                draw: (c, s, on) => <Tab card={c} spot={s} written={tabs} {...on} />,
+                look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
+              })}
+        />
+      </div>
       {phone === null && <RackLip left={-(props.box.bleed?.left ?? 0)} right={-(props.box.bleed?.right ?? 0)} />}
     </div>
   );
@@ -1255,6 +1278,8 @@ function PhoneParts(props: {
   readonly held: { readonly draw: number | null; readonly discard: number | null };
   readonly energy: number | null;
   readonly full: number;
+  /** What a card held over a place would leave of it. */
+  readonly left: number | null;
   readonly cinders: number | null;
   readonly choice: { readonly choice: string; readonly remaining: number } | null;
   readonly done: ActionKey | null;
@@ -1271,7 +1296,7 @@ function PhoneParts(props: {
       <PhoneBandGround l={l} />
       <GroundCount r={p.gauge}>
         <Gauge n={props.energy} full={props.full} />
-        {props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
+        {props.left !== null ? <EnergyLeft n={props.left} corner /> : props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
       </GroundCount>
       <GroundCount r={p.piles[0]}>
         <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />

@@ -38,6 +38,7 @@ import { BERTH } from "../content/keys.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import { ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
+import { Behind, HowMany } from "./ticket.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import type { OfferLay } from "./land.tsx";
 import { OFFER_FACE, landLay, lostDim, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
@@ -1130,19 +1131,24 @@ export function Ending(props: Props) {
 
 /** Every card of the deck, two a row, each large enough to keep its picture beside its words (faces.ts). */
 export function DeckDrawer(props: Props) {
-  const o = props.model.obs?.inner;
+  const o = pageObs(props.model);
   const phone = props.box.form === "phone" ? phoneDrawerFace(props.box.size) : null;
   const face = phone ?? drawerFace(props.box);
+  const by = phone === null ? { x: 5, y: 8 } : { x: 3, y: 5 };
+  const billed = (uid: number): boolean => o?.billed?.includes(uid) === true;
+  const stacks = pilesOf(keptDeck(o?.inner.run.deck ?? []), (c) => `${copyOf(c, berthOfCard(o, c.uid as unknown as number))}${billed(c.uid as unknown as number) ? " billed" : ""}`);
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
-      {keptDeck(o?.run.deck ?? []).map((c) => {
-        const berth = berthOfCard(pageObs(props.model), c.uid as unknown as number);
-        const billed = pageObs(props.model)?.billed?.includes(c.uid as unknown as number) === true;
-        const card = <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />;
-        return berth === undefined && !billed ? card : (
-          <span key={c.uid} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
-            {card}
-            {billed && <BillOn h={face.h} />}
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, columnGap: phone === null ? DRAWER_GAP : 6, rowGap: (phone === null ? DRAWER_GAP : 6) + by.y, marginTop: 8 + by.y }}>
+      {stacks.map(({ copies }) => {
+        const c = copies[0]!;
+        const berth = berthOfCard(o, c.uid as unknown as number);
+        return (
+          <span key={c.uid} data-stack={copies.length} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
+            {copies.length > 1 && <Behind w={face.w} h={face.h} by={by} phone={phone !== null} />}
+            <HowMany.Provider value={copies.length}>
+              <Card face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
+            </HowMany.Provider>
+            {billed(c.uid as unknown as number) && <BillOn h={face.h} />}
             {berth !== undefined && <BerthMark flatcar={berth} name={c.name} />}
           </span>
         );
