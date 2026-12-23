@@ -68,7 +68,7 @@ function promise5(game: Game, dealt: (es: EncSim, s: LineState, foe: number) => 
 
   const round = lineOf(FX.carry, { trickPoints: 50 }, {}, game);
   enemyByUid(round.es, guard as EnemyUid)!.block = 8;
-  expect(carryOrder(round.es, guard as EnemyUid)).toEqual([guard, plain]);
+  expect(carryOrder(round.es, round.s, guard as EnemyUid)).toEqual([guard, plain]);
   dealt(round.es, round.s, guard);
   expect([hp(round.es, plain), hp(round.es, guard)], "38 fells the shield through its Block; 12 goes round to the trooper").toEqual([40 - 12, 0]);
 }
@@ -108,7 +108,7 @@ function promise30(game: Game, dealt: (es: EncSim, s: LineState, foe: number) =>
 /** A landing that carries on as a plain line would, with no floor for Velvet: the break promise 30 catches. */
 function naiveDeal(es: EncSim, s: LineState, foe: number): void {
   let left = landingOf(es, s, foe).deals;
-  for (const uid of carryOrder(es, foe as EnemyUid)) {
+  for (const uid of carryOrder(es, s, foe as EnemyUid)) {
     const e = enemyByUid(es, uid);
     if (e === null || left <= 0) continue;
     const need = e.hp + e.block;
@@ -198,7 +198,7 @@ describe("the landing", () => {
     expect(blood.es.run.hp).toBe(before - 1);
     expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two held: a fifth as much again").toBe(36);
     expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"] })).deals, "none held, none").toBe(30);
-    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 40, rounded once").toBe(52);
+    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5, 10 and 40, rounded once").toBe(62);
   });
 
   it("the cards behind a landing, by share: each its points, and spin's part to the spin tricks by their spins", () => {

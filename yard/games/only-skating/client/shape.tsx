@@ -128,7 +128,8 @@ export type End = {
   readonly took: readonly Took[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), the
-   * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. Null when an
+   * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. `bail`: it
+   * would be all her health, and Bail Money pays; the health she stands up at. Null when an
    * intent their turn holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
    */
   readonly after: {
@@ -137,6 +138,7 @@ export type End = {
     readonly grip: number;
     readonly wipeOut: boolean;
     readonly held: number;
+    readonly bail?: number;
   } | null;
 };
 
@@ -185,8 +187,8 @@ export type Landed = { readonly foe: number | null; readonly replay: number; rea
 /** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
 export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
 
-/** The spot's trick done, as it happens (slice.tsx `onCue`; spot-board.tsx): what it paid, and when, on which replay's clock. */
-export type Paid = { readonly pays: readonly SpotPay[]; readonly replay: number; readonly at: number };
+/** The spot's trick done, as it happens (slice.tsx `onCue`; spot-board.tsx): what it paid, the foe it was done to or who went by it, and when, on which replay's clock. `to`: its thing has only moved, so far along, and nothing is paid yet. */
+export type Paid = { readonly pays: readonly SpotPay[]; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
 
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
@@ -522,6 +524,8 @@ export const GLYPHS = [
   "seen", "fat", "gets_up", "long",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
+  // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
+  "wet", "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
   // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell

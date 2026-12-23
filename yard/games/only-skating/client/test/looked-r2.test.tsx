@@ -33,8 +33,9 @@ import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
+import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { lay as layIn } from "./pack.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
@@ -45,6 +46,7 @@ import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
+import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
@@ -194,6 +196,22 @@ describe("the words of the line and the turn", () => {
     expect(afterLine(end, 8)).toContain("you go down");
     expect(afterLine(end, 9)).not.toContain("you go down");
     expect(afterLine(end, 9)).toContain("wipe out");
+  });
+
+  // 2026-12-23, a fresh player on Hard: with Bail Money the sticker said "−0" of a ride whose hover said "you take 209".
+  it("say a ride that takes all her health and her coin, where Bail Money stands her up", () => {
+    const s = edit(game, fightOf(game, fight("a1-example"), ["ollie", "ollie", "ollie", "ollie", "ollie"], { parts: ["bail_money"], gold: 60, hp: 1 }), (es) => {
+      es.enc.player.block = 0;
+      (es.enc.mech![LINE] as unknown as LineState).closing = 40;
+    });
+    const turn = turnOf(s)!;
+    const ride = turn.ends.find((e) => e.kind === "ride")!;
+    const after = endTurn(game, s, "ride").state;
+    expect(after.run.gold).toBe(0);
+    expect(ride.after).toMatchObject({ coin: 60, bail: after.run.hp });
+    expect(afterLine(ride, 1)).toContain(`stand up at ${after.run.hp}`);
+    const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 1 })));
+    expect(m).toContain(`0 → ${after.run.hp}`);
   });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.

@@ -15,8 +15,8 @@ import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
-import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
-import { barLanded, blessingSize } from "./bar.ts";
+import { FIRSTS, KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { barLanded, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { spotLands, spotNow, spotTurnEnds, targetNow } from "./spots.ts";
+import { spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
 import type { SpotRow } from "./spot-verbs.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -52,10 +52,10 @@ const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as En
 const holdsCard = (s: LineState): boolean => s.cards.length > 0;
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The foes she may land on now: every one standing, or only the grabber while grabbed. */
+/** The foes she may land on now: every one standing in reach, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
-  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid);
+  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number)).map((e) => e.uid);
 }
 
 /** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on. */
@@ -130,6 +130,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
       if (mustRide(es, s)) return RIDE_FIRST;
+      if (spotOut(es, s, p.foe)) return `${foeLabel(es, p.foe)} is roped off this turn.`;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
     }
@@ -236,7 +237,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const least = [...open].sort((a, b) => hp(a) - hp(b))[0]!;
   const foe = aim !== null && aim !== "all" && open.includes(aim) ? aim : least;
   const all = aim === "all";
-  const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
+  const reached = all ? open.length : 1;
   landOn(es, s, foe, { all });
   if (es.enc.outcome === null) weigh(es, s);
   else if (es.enc.outcome === "victory") takesLeft(es, s);
@@ -307,6 +308,11 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
       s.paid -= thrown;
       partDid(es, "hat_on_the_ground", thrown);
     }
+    if (holds(es, "strongbox")) {
+      gainGold(es, t.parts.strongboxPays);
+      s.paid -= t.parts.strongboxPays;
+      partDid(es, "strongbox", t.parts.strongboxPays);
+    }
   }
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
@@ -329,6 +335,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   }
   if (es.enc.outcome === "victory") s.wonWith = { ...lies };
   const landed = s.cards;
+  s.firsts = [...(s.firsts ?? []), ...landed.flatMap((c) => (c.kept === true || barSize(c.put) === 0 ? [] : [mostOn(c.put)]))].slice(0, FIRSTS);
   // Bolts: the trick that stays is worth more each time.
   const bolted = holds(es, "bolts") ? lastTrick(s) : null;
   if (bolted !== null) {
@@ -342,6 +349,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const { mult, trickPoints } = s;
   freshLine(es, s);
   if (es.enc.outcome === null) wormsStart(es, s);
+  if (es.enc.outcome === null && barSize(lies) > 0 && holds(es, "folded_deck")) {
+    s.bar[mostOn(lies)] += t.parts.foldStays;
+    partDid(es, "folded_deck", t.parts.foldStays);
+  }
   // What stays keeps its points, and its symbols that were still on the bar.
   landed.forEach((c, i) => {
     if (!stays.cards.has(c)) return;
@@ -390,7 +401,7 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 /**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
- * Patchwork Deck's Block, then empties the line. Before either, Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
+ * Patchwork Deck's Block, then empties the line. Before either, Foresight gives its Block for the Grip she has, then Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
  * and `rode` (ride.ts `rideOn`). `skate` wins the fight with the secret ending (promise 32). Whistled and Roped were put
  * on her in their turn for this one, and end with it.
  */
@@ -400,6 +411,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.scratched = false;
   const p = payloadOf(end);
   if (crowdAsks(es, s)) crowdPicks(es, s);
+  if (blessingWorks(es, "foresight")) addBlock(es, { unit: "player" }, s.grip * blessingSize(es, "foresight", "block", 0));
   if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
   if (p !== null && ((p.t === "land" && holdsCard(s) && standing(es, p.foe)) || (p.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null))) {
     if (p.t === "land") landOn(es, s, p.foe as EnemyUid);
