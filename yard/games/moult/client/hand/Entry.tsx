@@ -18,8 +18,8 @@ import { INK } from "../inks.ts";
 import { Penwork, Slip, nameOf } from "../pages/entry.tsx";
 import { INTO_HAND } from "../pages/times.ts";
 import { saysMore } from "./figures.ts";
-import type { Measure, SlipLaid, Written } from "./lay.ts";
-import { HEAD, LINE, NAME_PX, NAME_X, SHORT_X, WORDS_X, footPx, linesOf, longName, nameAt, nameNeeds, shortName, slipPad, wordsIn } from "./lay.ts";
+import type { Form, Measure, SlipLaid } from "./lay.ts";
+import { BESIDE_X, CLOSE_INITIAL, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, WORDS_X, closeName, footPx, linesOf, longName, nameAt, nameNeeds, slipPad, wordsFrom, wordsIn } from "./lay.ts";
 import { forget, measure } from "./measure.ts";
 
 const { initial, fillet } = MANNER.book;
@@ -81,8 +81,7 @@ function Bar(props: { readonly face: CardFace; readonly top: number; readonly h:
 
 type EntryProps = {
   readonly face: CardFace; readonly w: number; readonly h: number;
-  readonly written: Written | { readonly form: "phone" };
-  /** The lines the names of a short hand stand on (`namesOn`). */ readonly names?: number;
+  readonly written: Form;
   /** She can play it now. */
   readonly paint: boolean;
   readonly says?: Says | null | undefined;
@@ -105,7 +104,7 @@ export function useCard(face: CardFace) {
 /** A card in its place in the row. */
 export function Entry(props: EntryProps): ReactNode {
   const { face, w, h, written, measure: m } = props, { flying, ...card } = useCard(face), name = nameOf(face);
-  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "short" ? shortIn(name, w, h, props.names ?? 2, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
+  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "close" ? closeIn(name, face, w, h, written, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
   return (
     <span {...card} className="h-entry" data-card-zone="hand" data-form={written.form} data-paint={props.paint ? "on" : "off"} data-cut={props.cut === true ? "" : undefined} style={{ width: w, height: h, ...(flying ? { visibility: "hidden" } : {}) }}>
       <span className="h-cut" style={{ height: px(inside.foot + 8) }}><Slip /></span>
@@ -126,7 +125,7 @@ type Inside = {
   /** Where it ends. */ readonly foot: number;
 };
 
-function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Written, { form: "long" }>, m: Measure): Inside {
+function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Form, { form: "long" }>, m: Measure): Inside {
   const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m) * LINE;
   return {
     initial: HEAD * LINE - 2, figure: null, foot,
@@ -137,17 +136,16 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
   };
 }
 
-/** How many lines the names of a short hand stand on: all of them as many as the longest needs, so that every sum stands on one line. */
-export const namesOn = (faces: readonly CardFace[], w: number, m: Measure): number => Math.max(2, ...faces.map((f) => shortName(nameOf(f), w, m).lines));
-
-function shortIn(name: string, w: number, h: number, lines: number, m: Measure): Inside {
-  const initial = 2 * LINE - 4, wide = w - SHORT_X, sum = (2 + lines) * LINE, from = sum + LINE + 6;
+function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
+  const initial = head.beside ? CLOSE_INITIAL : 2 * LINE - 4, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14;
+  const under = from + (whole ? linesOf(face.text, size, wide, "book", m) : 1) * LINE + (whole ? 9 : 6), drawn = foot - under >= (whole ? 2 : 1) * LINE, end = drawn ? foot : under - 6;
   return {
-    initial, foot: h - 8, words: null,
-    name: { left: SHORT_X, width: wide, top: 2 * LINE + 1, fontSize: px(shortName(name, w, m).px), lineHeight: px(LINE), alignItems: "flex-start" },
-    figure: { at: { left: SHORT_X, top: sum + 2, height: LINE, display: "flex", alignItems: "center" }, wide, size: 20 },
-    mini: h - 14 - from < LINE ? null : { left: SHORT_X, width: wide, top: from, height: h - 14 - from },
-    bar: { left: -7, top: initial, h: h - 8 - initial, k: 0.46 },
+    initial, foot: end + 6,
+    name: { left, width: w - left, fontSize: px(closeName(name, w, head, m).px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
+    words: whole ? { left: CLOSE_X, width: wide, top: from + 3, fontSize: px(size), lineHeight: px(LINE) } : null,
+    figure: whole ? null : { at: { left: CLOSE_X, top: from + 2, height: LINE, display: "flex", alignItems: "center" }, wide, size: 20 },
+    mini: drawn ? { left: CLOSE_X, width: wide, top: under, height: foot - under } : null,
+    bar: { left: -7, top: initial, h: end + 6 - initial, k: 0.46 },
   };
 }
 
