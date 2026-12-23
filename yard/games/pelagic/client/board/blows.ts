@@ -74,6 +74,11 @@ function bodyAt(a: Actor, at: Pt, p: Pt, rot: number): Stand {
   const [x, y] = [at.x * a.h * (a.side === "hers" ? -1 : 1), at.y * a.h];
   return { x: p.x - (x * Math.cos(rot) - y * Math.sin(rot)), y: p.y - (x * Math.sin(rot) + y * Math.cos(rot)), rot };
 }
+/** Where the foremost of a body is. */
+export function frontOf(s: Scene, a: Actor): Pt {
+  const p = bodyAt(a, s.fore(a.art).at, { x: 0, y: 0 }, a.rot);
+  return { x: a.x - p.x, y: a.y - p.y };
+}
 const between = (p: Stand, q: Stand, t: number): Stand => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), rot: lerp(p.rot, q.rot, t) });
 
 /** Where on its way a strike meets `a`: at its front, or for Maren at the end of it. */

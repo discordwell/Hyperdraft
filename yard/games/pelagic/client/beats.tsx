@@ -54,7 +54,9 @@ const MS = {
   room: { on: 170, off: 0 },
   stir: { on: 70, off: 0 },
   swell: { on: 130, off: 120 },
+  // What one throws at a foe, and where its life falls after it: that it lands (`bolted`).
   bolt: { on: 210, off: 200 },
+  bolted: { on: 130, off: 200 },
   hurt: { on: 170, off: 160 },
   drop: { on: 90, off: 0 },
   sting: { on: 200, off: 120 },
@@ -73,7 +75,9 @@ const MS = {
   struck: { on: 260, off: 280 },
   // It goes on past whoever it has struck, to the next on its way.
   on: { on: 1, off: 0 },
-  back: { on: 130, off: 160 },
+  // A guard turns on whoever it met, and gets its own bite in.
+  turns: { on: 130, off: 0 },
+  back: { on: 200, off: 160 },
   miss: { on: 260, off: 160 },
   home: { on: 160, off: 0 },
   over: { on: 40, off: 0 },
@@ -394,6 +398,29 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return id === undefined ? null : { who: id === null ? FIG.hero : FIG.follower(id as number), n: next.n };
   };
 
+  /** Whether the hit at `i` is a guard's own, back at the one whose strike it met. */
+  const bitesBack = (i: number): boolean => {
+    const x = kids[i];
+    return act && x !== undefined && !isBlock(x) && isFoeHit(x) && kids.slice(i + 1, i + 3).some((y) => isEv(y, FALL_EV.blow));
+  };
+
+  /** Whether the hit at `i` is thrown at a foe whose life falls with the event after it: it is on its way first, then it lands. One that is only counted is told at once. */
+  const thrown = (i: number): boolean => {
+    const [x, y] = [kids[i], kids[i + 1]];
+    if (x === undefined || y === undefined || isBlock(x) || isBlock(y) || !isFoeHit(x) || y.e !== "hp" || y.unit.unit !== "enemy" || x.target.unit !== "enemy" || y.unit.uid !== x.target.uid) return false;
+    return chain[i]!.link <= FULL_LINKS && !hers(i) && !inked(i) && !bitesBack(i) && !kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.stung) || isEv(z, FALL_EV.blood));
+  };
+
+  /** A card's own blows, those that land together as one: each foe once, with nothing else told between two but what they take. */
+  const volleys: number[][] = [];
+  kids.forEach((x, i) => {
+    if (isBlock(x) || !isFoeHit(x) || told.has(i) || !hers(i)) return;
+    const last = volleys.at(-1);
+    const met = last?.some((j) => whoOf((kids[j] as Hit).target) === whoOf(x.target)) ?? true;
+    if (last === undefined || met || kids.slice(last.at(-1)! + 1, i).some((y) => isBlock(y) || (y.e !== "hp" && !isEv(y, FALL_EV.hit)))) volleys.push([i]);
+    else last.push(i);
+  });
+
   const beatsAt = (i: number): readonly Beat[] => {
     const e = kids[i] as GameEvent;
     const { cause } = chain[i]!;
@@ -404,10 +431,14 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // One of his own pack bites the hunter: that says it, with whose teeth they are.
         if (act && e.target.unit === "enemy" && (e.target.uid as number) === hunterOf(at) && kids.slice(i + 1).some((x) => isEv(x, FALL_EV.blood))) return [];
         if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? struck(lv, FIG.hero, actor, n, null) : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
-        // A guard's own blow, back at the kin it stands against.
-        if (act && kids.slice(i + 1, i + 3).some((x) => isEv(x, FALL_EV.blow))) return [own(lv, "back", by, { to: whoOf(e.target), n }, (e.target.uid as number) === hunterOf(at) ? 3.6 : 1)];
-        if (hers(i)) return [{ beat: "hit", who: whoOf(e.target), amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
+        // A guard's own blow, back at whoever it stands against: it gets there first, and what it takes falls with the next event.
+        if (bitesBack(i)) return [own(lv, "turns", by, { to: whoOf(e.target) })];
+        if (hers(i)) return (volleys.find((q) => q[0] === i) ?? []).map((j) => {
+          const x = kids[j] as Hit;
+          return { beat: "hit", who: whoOf(x.target), amount: through(x) > 0 ? through(x) : x.amount, blocked: through(x) <= 0 && x.amount > 0, by: null };
+        });
         if (kids.slice(i + 1, i + 4).some((x) => isEv(x, FALL_EV.stung))) return [own(lv, "stung", whoOf(e.target), { n })];
+        if (thrown(i)) return lv === "off" ? [] : [own(lv, "bolt", by, { to: whoOf(e.target) }, 0.62)];
         if (!inked(i)) return [own(lv, "bolt", by, { to: whoOf(e.target), n })];
         const all = alike(i, isFoeHit);
         return all[0] !== i ? [] : all.map((j) => own(lv, "scald", whoOf((kids[j] as Hit).target), { n: through(kids[j] as Hit) }));
@@ -415,6 +446,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case "hp":
         // She falls: her going holds the page till she is down (stage.tsx `setGoing`).
         if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") return [{ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }];
+        if (thrown(i - 1)) return [own(lv, "bolted", by, { to: whoOf(e.unit), n: through(kids[i - 1] as Hit) })];
+        if (bitesBack(i - 1)) return [own(lv, "back", by, { to: whoOf(e.unit), n: through(kids[i - 1] as Hit) })];
         // What it eats does it good as it goes down, and its health rises then.
         if (e.unit.unit === "enemy" && isEv(kids[i + 1], FALL_EV.feeds)) return [own(lv, "feeds", whoOf(e.unit), { n: e.delta })];
         return e.cause === "heal" && e.delta > 0 && e.unit.unit === "player" ? [{ beat: "heal", who: FIG.hero, amount: e.delta }] : [];

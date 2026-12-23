@@ -13,7 +13,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
-import { dashes, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
+import { dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
@@ -157,7 +157,7 @@ export type Pearl = Moving & { x: number; y: number; r: number; readonly i: numb
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** Maren's own arm, thrown across the water at something and drawn back. */
-export type Whip = { readonly to: FigureId; readonly at: number; readonly out: number; readonly hold: number };
+export type Whip = { readonly to: FigureId; readonly at: number; readonly out: number; hold: number };
 /** A mote of what happens; an `ember` goes where it is sent. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend" | "ember"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string; readonly to?: Pt };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
@@ -698,7 +698,7 @@ export class Scene {
         if (a === undefined) return;
         a.play = { coil: 1 };
         const out = Math.min(0.2, secs * 0.45);
-        for (const at of b.at) if (a.id === FIG.hero) this.whip(at, secs - out, out, 0.05 + 0.12 * Math.max(0, b.hits - 1));
+        for (const at of b.at) if (a.id === FIG.hero) this.whip(at, secs - out, out, b.hits > 1 ? 0.7 : 0.1);
         this.after(Math.max(0.05, secs - out), () => (a.play = { strike: 1 }));
         this.after(secs + 0.24, () => (a.play = null));
         return;
@@ -706,9 +706,9 @@ export class Scene {
       case "hit": {
         const a = this.actor(b.who);
         if (a === undefined) return;
-        this.thrown(a, a.side === "hers" ? -1 : 1);
-        this.burst(a.x + a.f * a.w * 0.2, a.y, WATER.flash, 10 + 2 * Math.min(10, b.amount), 300);
-        this.mood.quake = Math.max(this.mood.quake, 0.25 + Math.min(0.6, b.amount * 0.06));
+        // Her arm is on it, and is drawn back once it has been felt; an arm still out for another waits there for its own.
+        for (const w of this.whips) if (w.to === a.id) w.hold = Math.max(0.05, this.clock - w.at - w.out + 0.08);
+        this.hit(a, b.blocked ? 0 : b.amount, a.id === FIG.hero ? undefined : this.actor(FIG.hero), secs);
         return;
       }
       case "defeat":
@@ -915,14 +915,19 @@ export class Scene {
         return;
       case "bolt": {
         if (at === undefined) return;
-        const go = this.calm ? 0 : Math.min(0.16, secs * 0.7);
-        this.shoot(a, at, go, 12 + n * 2.4);
-        this.after(go, () => this.hit(at, n));
+        // It swells, and throws what it has; told by itself, that is there within the same beat.
+        const go = this.calm ? 0 : secs * (n > 0 ? 0.5 : 0.7);
+        if (!this.calm) a.swell = 0.2;
+        this.after(this.calm ? 0 : (n > 0 ? secs * 0.7 : secs) - go, () => this.shoot(a, at, go, 14 + n * 2.4));
+        if (n > 0) this.after(this.calm ? 0 : secs * 0.7, () => this.hit(at, n, a, secs * 0.3));
         return;
       }
+      case "bolted":
+        if (at !== undefined) this.hit(at, n, a, secs);
+        return;
       case "scald":
         this.glows.push({ who: a.id, kind: "scald", at: this.clock });
-        this.after(this.calm ? 0 : secs * 0.3, () => this.hit(a, n));
+        this.hit(a, n, undefined, secs);
         return;
       case "hurt": {
         const fish = ofFish(b.who);
@@ -1056,19 +1061,12 @@ export class Scene {
         }
         return;
       }
+      case "turns":
+        if (at !== undefined && !this.calm) dashes(this, a, straight(this.nose(a), frontOf(this, at)), secs);
+        return;
       case "back": {
         if (at === undefined) return;
-        a.play = { strike: 1 };
-        // One that has come out of the mud is held there by the teeth for a moment, and seen.
-        const bitten = at.id === this.board.hunter?.fig && !this.calm;
-        if (bitten) this.glide(a, { x: at.x - at.w * 0.3, y: at.y + at.h * 0.16, rot: -0.2 }, Math.min(0.12, secs * 0.3), quick);
-        this.after(bitten ? secs * 0.8 : 0.14, () => (a.play = a.gone ? a.play : null));
-        this.burst((a.x + at.x) / 2, (a.y + at.y) / 2, WATER.flash, 8, 260);
-        if (bitten) {
-          at.play = { hit: 0.8, strike: 0.4, x: at.x, y: at.y };
-          at.shake = 0.8;
-        } else this.thrown(at, 1);
-        if (n > 0) this.drop(at.x + 26, at.y - at.h * 0.5 - 16, n, true);
+        lands(this, at, a, { ...frontOf(this, at), dx: 1, dy: 0 }, n, secs);
         return;
       }
       case "miss": {
@@ -1898,12 +1896,12 @@ export class Scene {
   }
 
   /** A blow of a card's, a creature's or the ink's on a foe or on one of hers. */
-  private hit(a: Actor, n: number): void {
+  private hit(a: Actor, n: number, by: Actor | undefined, secs: number): void {
     if (n > 0) this.bleeds(a);
-    this.burst(a.x + a.f * a.w * 0.2, a.y, a.side === "hers" ? WATER.hers : WATER.theirs, 10 + 2 * Math.min(10, n), 300);
-    this.mood.quake = Math.max(this.mood.quake, 0.2 + Math.min(0.6, n * 0.06));
-    this.thrown(a, a.side === "hers" ? -0.5 : 0.6);
-    if (n > 0) this.tally(a.id, { x: a.x + a.f * a.w * 0.24, y: a.y - Math.min(60, a.h * 0.4) }, a.side === "hers" ? "hurt" : "hit", n, "flies");
+    const from = by ?? { x: a.x - a.f * 100, y: a.y - 40 };
+    const d = Math.hypot(a.x - from.x, a.y - from.y) || 1;
+    const [dx, dy] = [(a.x - from.x) / d, (a.y - from.y) / d];
+    lands(this, a, undefined, { x: a.x - dx * a.w * 0.24, y: a.y - dy * Math.min(a.h, a.w) * 0.24, dx, dy }, n, secs);
   }
 
   /** Something thrown across the water: a short current, as a strike is a long one. */

@@ -335,7 +335,8 @@ function whips(g: G, s: Scene): void {
     const t = s.clock - q.at;
     if (a === undefined || t < 0) continue;
     const back = clamp((t - q.out - q.hold) / 0.2);
-    const u = t < q.out ? late(t / q.out) : 1 - back ** 2;
+    // Faster and faster, so that it is at its fastest as it lands.
+    const u = t < q.out ? (t / q.out) ** 1.8 : 1 - back ** 2;
     const A = { x: M.x + M.w * 0.34, y: M.y - M.h * 0.06 };
     const tip = { x: lerp(A.x, a.x - a.w * 0.34, u), y: lerp(A.y, a.y, u) - 70 * Math.sin(Math.PI * u) };
     tentacle(g, strand(A, tip, { sag: -26 * u, wave: 16 * (1 - u) + 5, phase: s.clock * 16, loops: 1.2 }), 30, 9, "hers", smooth(0, 0.12, u));
