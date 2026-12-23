@@ -31,7 +31,7 @@ import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx"
 import { Card } from "../pictured.tsx";
 import { gloss, readsAt } from "../skin.tsx";
 import { LIST } from "../list.tsx";
-import { faceInSight } from "../strip.tsx";
+import { faceInSight } from "../skin/pictures.ts";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import { SLOT, framedOf, layoutFrom, readAgainst, slotOf, upIn } from "../table.tsx";
