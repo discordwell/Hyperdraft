@@ -30,7 +30,7 @@ import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { RUN } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
 import type { Hill } from "../skin/hillmap.ts";
-import { hillMap } from "../skin/hillmap.ts";
+import { hillMap, roomSeat, wayInto, wrenIn } from "../skin/hillmap.ts";
 import type { Raster } from "../skin/voxels.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -359,6 +359,29 @@ describe("the run page: the act's map", () => {
     expect(hill.at).toBe(map!.stops.findIndex((x) => x.id === map!.at));
     expect(hill.rooms[hill.at!]!.state).toBe("dug");
     expect(page).not.toContain(`>${hero}</span>`);
+  });
+
+  // The rooms' own boxes are in cells from the picture's foot, so a room's floor is its box's lower edge.
+  it("walks her from where she stands to the edge of the room chosen, over no other room", () => {
+    for (const s of [board, ...boards, harderBehind]) {
+      const hill = pictured(s), seats = hill.rooms.map(roomSeat), next = hill.rooms.flatMap((r, i) => (r.state === "next" ? [i] : []));
+      expect(next.length).toBeGreaterThan(0);
+      for (const to of next) {
+        const way = wayInto(hill, to), end = way.at(-1)!, room = seats[to]!;
+        if (hill.at !== null) {
+          const she = wrenIn(hill.rooms[hill.at]!);
+          expect(way[0]).toEqual({ x: she.x + she.pic.w / 2, y: she.y });
+        }
+        expect(Math.max(room.x - end.x, end.x - room.x - room.w, room.y - 6 - end.y, end.y - room.y - room.h)).toBeLessThanOrEqual(1);
+        way.slice(1).forEach((p, i) => {
+          for (let t = 0; t <= 1; t += 0.05) {
+            const x = way[i]!.x + (p.x - way[i]!.x) * t, y = way[i]!.y + (p.y - way[i]!.y) * t;
+            const over = seats.findIndex((r, k) => k !== to && k !== hill.at && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
+            expect(over).toBe(-1);
+          }
+        });
+      }
+    }
   });
 
   it("names no place or foe of the old story", () => {

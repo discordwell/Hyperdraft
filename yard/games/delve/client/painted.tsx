@@ -2,7 +2,8 @@
 // drawn in the browser's idle moments, a part at a time, over a bare ground of its own colours, so that the page's words
 // and buttons are there before it.
 
-import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { surface } from "./skin/paint.ts";
 import type { Raster } from "./skin/voxels.ts";
 
@@ -42,9 +43,9 @@ export const cellOf = (h: number, px: number, rows: number): number => Math.max(
 /**
  * The picture `parts` draw, `w` by `h` cells of `cell` design px, over the whole of what holds it, its foot on that one's
  * foot. `of`: what it is a picture of; it is drawn again as that changes. `bare`: the ground until it is there. It comes
- * in from its top down, or at once.
+ * in from its top down, or at once, and what stands on it with it.
  */
-export function Painted(props: { readonly region: string; readonly w: number; readonly h: number; readonly cell: number; readonly of: string; readonly parts: () => Generator<void, Raster>; readonly bare: string; readonly comes: "down" | "at once" }) {
+export function Painted(props: { readonly region: string; readonly w: number; readonly h: number; readonly cell: number; readonly of: string; readonly parts: () => Generator<void, Raster>; readonly bare: string; readonly comes: "down" | "at once"; readonly children?: ReactNode }) {
   const { region, w, h, cell, of } = props, canvas = useRef<HTMLCanvasElement>(null);
   const [shown, show] = useState("");
   useEffect(() => {
@@ -65,6 +66,16 @@ export function Painted(props: { readonly region: string; readonly w: number; re
   return (
     <div aria-hidden="true" data-region={region} data-drawn={there ? "" : undefined} style={{ position: "absolute", inset: 0, overflow: "hidden", background: props.bare }}>
       <canvas ref={canvas} style={{ position: "absolute", left: 0, bottom: 0, width: w * cell, height: h * cell, imageRendering: "pixelated", ...comes }} />
+      {there && props.children}
     </div>
   );
+}
+
+/** A small picture already drawn, each cell of it `cell` design px. */
+export function Cells(props: { readonly of: Raster; readonly cell: number; readonly flip?: boolean }) {
+  const { of, cell } = props, canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    canvas.current?.getContext("2d")?.drawImage(surface(of), 0, 0);
+  }, [of]);
+  return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated", transform: props.flip ? "scaleX(-1)" : undefined }} />;
 }

@@ -3,6 +3,7 @@
 // and the picture under the page's signs.
 
 import type { CSSProperties } from "react";
+import { useMemo } from "react";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -13,12 +14,12 @@ import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
 import type { MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
-import { Painted, cellOf } from "./painted.tsx";
+import { Cells, Painted, cellOf } from "./painted.tsx";
 import { HALL_MORE } from "./phone/pages.tsx";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
-import { hillMap } from "./skin/hillmap.ts";
+import { hillMap, wayInto, wrenIn } from "./skin/hillmap.ts";
 
 type Point = { readonly x: number; readonly y: number };
 type Open = Readonly<Record<string, ActionKey>>;
@@ -147,14 +148,40 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
 /** The picture's rows of cells, about. */
 const CELLS = { desk: 440, phone: 320 } as const;
 
-/** The act's rock over `room`, the whole of the page under its bar. */
-export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form }) {
-  const { room, places, act } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
+/** Wren on her way to a stop: how long it takes her, in ms, and in how many steps. */
+export type Walk = { readonly to: string; readonly ms: number; readonly steps: number };
+
+/** Wren and her lamp in the room she stands in, or on her way down her tunnel to where it breaks into the one she goes to. */
+function Wren(props: { readonly hill: Hill; readonly cell: number; readonly walk: (Omit<Walk, "to"> & { readonly to: number }) | null }) {
+  const { hill, cell, walk } = props, room = hill.rooms[hill.at ?? walk?.to ?? -1];
+  const she = useMemo(() => (room === undefined ? null : wrenIn(room)), [room?.x, room?.y, room?.w, room?.h]);
+  if (she === null) return null;
+  const at = (p: Point): CSSProperties => ({ position: "absolute", left: p.x * cell, bottom: p.y * cell });
+  if (walk === null) return <span data-wren="" style={at(she)}><Cells of={she.pic} cell={cell} /></span>;
+  // She goes at one pace round every corner of the way.
+  const way = wayInto(hill, walk.to), [start, end] = [way[0]!, way.at(-1)!], gone = [0];
+  way.slice(1).forEach((p, i) => gone.push(gone[i]! + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y)));
+  const frames = way.map((p, i) => `${((100 * gone[i]!) / gone.at(-1)!).toFixed(1)}% { transform: translate(${((p.x - start.x) * cell).toFixed(1)}px, ${((start.y - p.y) * cell).toFixed(1)}px); }`);
+  return (
+    <span data-wren="walks" style={{ ...at({ x: start.x - she.pic.w / 2, y: start.y }), animation: `delve-hill-way ${walk.ms}ms linear both` }}>
+      <style>{`@keyframes delve-hill-way { ${frames.join(" ")} } @keyframes delve-hill-step { 0%, 100% { transform: none; } 45% { transform: translateY(${-2 * cell}px); } }`}</style>
+      <span style={{ display: "block", animation: `delve-hill-step ${walk.ms / walk.steps}ms ease-in-out ${walk.steps}` }}>
+        <Cells of={she.pic} cell={cell} flip={end.x < start.x} />
+      </span>
+    </span>
+  );
+}
+
+/** The act's rock over `room`, the whole of the page under its bar, and Wren on it; `walk` where she goes to a stop now. */
+export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form; readonly walk?: Walk | null }) {
+  const { room, places, act, walk = null } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
   const hill = hillOf(props.map, props.open, act, props.dug, props.heads ?? {}, places, room, cell);
   const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? RUN.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
-      <Painted region="section" w={hill.w} h={hill.h} cell={cell} of={JSON.stringify(hill)} parts={() => hillMap(hill)} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="at once" />
+      <Painted region="section" w={hill.w} h={hill.h} cell={cell} of={JSON.stringify(hill)} parts={() => hillMap(hill)} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="at once">
+        <Wren hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
+      </Painted>
     </div>
   );
 }
