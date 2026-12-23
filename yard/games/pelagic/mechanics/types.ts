@@ -364,9 +364,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number }
   | { readonly word: "clasp"; readonly at: number; readonly holds: string }
+  | { readonly word: "throat"; readonly from: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest", "clasp"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest", "clasp", "throat"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -482,6 +483,7 @@ export const FALL_EV = {
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
   mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own
   clasp: "clasp", // a strike of hers that reached Maren is an arm round her: about.foe; n: how many hold her now
+  chokes: "chokes", // what it sank is too big for its throat; n: what that hurts it
   letsGo: "lets-go", // she lets go of the one she had, to hold Maren with all her arms (its `join` follows): about.foe; n: how many hold her
   lightOut: "light-out", // her light goes out, and all in her mouth swim out (a `join` each follows); n: how many
   meal: "meal", // he eats a creature, hers or his own: about.foe; n: the power it gives each strike of his this turn; `was` in own. The `sink` follows

@@ -12,7 +12,7 @@ import { FALL_EV } from "../types.ts";
 import { foeOf } from "./data.ts";
 import { struck } from "./block.ts";
 import { foeMark, foeRead, lastOf, leftOf, theHunter } from "./floor.ts";
-import { HUNTS, TURNED, foeGrows, huntLeaves, joinsHunt, onHealth, ruleCause, showMarks, shownAction, turnsHunt } from "./foes.ts";
+import { FALL_SOURCE, foeTakes, HUNTS, TURNED, foeGrows, huntLeaves, joinsHunt, onHealth, ruleCause, showMarks, shownAction, turnsHunt } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, swimOut } from "./verbs/join.ts";
@@ -260,6 +260,16 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
       turnsHunt(es, s);
       swimOut(es, s, { e: e.uid });
+    },
+  },
+  throat: {
+    now: ({ own }) => `A mouthful of ${own.from} power or more hurts it by its whole body; a smaller one makes each strike 1 stronger.`,
+    sank: ({ es, s, e, own }, f) => {
+      const was = lastOf(es, s, f);
+      if (was.power >= own.from) {
+        tell(es, s, FALL_EV.chokes, was.power + was.toughness, { who: { e: e.uid }, cause: ruleCause("own") });
+        foeTakes(es, s, e.uid, was.power + was.toughness, FALL_SOURCE, { stopped: false });
+      } else foeGrows(es, s, e.uid, 1);
     },
   },
   clasp: {
