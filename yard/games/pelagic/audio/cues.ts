@@ -209,7 +209,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
 // ---- between two hunts ---------------------------------------------------------------------------------------------------
 
 /** What is heard as a thing is seen to get where it goes (client/homing.tsx), and by no event. */
-export const HOMES = ["card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake"] as const satisfies readonly One[];
+export const HOMES = ["card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake"] as const satisfies readonly One[];
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------
 
