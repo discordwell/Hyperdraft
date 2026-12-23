@@ -651,8 +651,8 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly roo
 function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly offer: TakeOutState; readonly gold: number; readonly open: () => void }) {
   const tip = useTip(takeOutOfferTip(props.offer, props.n, props.gold));
   return (
-    <span data-no-sale="" {...whyNot(props.offer === "short" ? shortOf(props.n, props.gold) : null)} {...(props.offer === "open" ? {} : { ...tip, "data-not-now": "" })} style={box(props.r)}>
-      <UiButton control={TAKE_OUT.open} label={`Take a card out, for ${props.n}`} tip={tip} disabled={props.offer !== "open"} onClick={props.open} style={{ width: props.r.w, height: props.r.h, boxSizing: "border-box", display: "grid", placeItems: "center", padding: "0 4px", border: "none", background: "transparent", color: PALETTE.paper, minHeight: TAP, textTransform: "none", ...(props.offer === "open" ? {} : { opacity: 0.6 }) }}>
+    <span data-no-sale="" {...(props.offer === "open" ? {} : { ...tip, "data-not-now": "" })} style={box(props.r)}>
+      <UiButton control={TAKE_OUT.open} label={`Take a card out, for ${props.n}`} tip={tip} disabled={props.offer !== "open"} attrs={whyNot(props.offer === "short" ? shortOf(props.n, props.gold) : null)} onClick={props.open} style={{ width: props.r.w, height: props.r.h, boxSizing: "border-box", display: "grid", placeItems: "center", padding: "0 4px", border: "none", background: "transparent", color: PALETTE.paper, minHeight: TAP, textTransform: "none", ...(props.offer === "open" ? {} : { opacity: 0.6 }) }}>
         <span className="display" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 6px", fontSize: 13 }}>
           Take a card out
           <Price n={props.n} />

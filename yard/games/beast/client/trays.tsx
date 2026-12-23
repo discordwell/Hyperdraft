@@ -122,7 +122,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   );
   return (
     <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
-      {off ? <NotNow title={trayName(t)} why={short} short={shortOf(t.price, props.o.run.gold)}>{button}</NotNow> : button}
+      {off ? <NotNow title={trayName(t)} why={short}>{button}</NotNow> : button}
     </span>
   );
 }
