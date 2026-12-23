@@ -50,6 +50,7 @@ import { HAND, SPINE_CSS } from "./spine.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
+import { goes, went } from "./went.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
@@ -183,6 +184,7 @@ export function ChartPage(props: Props) {
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
+    goes();
     const legs = sails.way.slice(1).flatMap((to, i) => {
       const from = sails.way[i] ?? "";
       const x = ways.find((q) => (q.a === from && q.b === to) || (q.a === to && q.b === from));
@@ -373,7 +375,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   if (stop === null) {
     if (phone) return null;
     // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
-    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && CHART.point}</p>;
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && !went() && CHART.point}</p>;
   }
   const { pays } = stop;
   const last = stop.kind === "boss" && obs.act === obs.acts;
