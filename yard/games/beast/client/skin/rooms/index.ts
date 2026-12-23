@@ -3,6 +3,7 @@ import type { RoomName } from "../brush.ts";
 import type { Room } from "../room.ts";
 import { bench } from "./bench.ts";
 import { boiler_room } from "./boiler.ts";
+import { brass_lift } from "./brass_lift.ts";
 import { burned } from "./burned.ts";
 import { canteen } from "./canteen.ts";
 import { chamber } from "./chamber.ts";
@@ -13,6 +14,7 @@ import { corner } from "./corner.ts";
 import { crates } from "./crates.ts";
 import { cube } from "./cube.ts";
 import { cupboard } from "./cupboard.ts";
+import { curtain } from "./curtain.ts";
 import { dock } from "./dock.ts";
 import { drains } from "./drains.ts";
 import { filing } from "./filing.ts";
@@ -47,8 +49,10 @@ import { post_room } from "./post_room.ts";
 import { quiet } from "./quiet.ts";
 import { radio_room } from "./radio.ts";
 import { ramp } from "./ramp.ts";
+import { rat_hole } from "./rat_hole.ts";
 import { rot } from "./rot.ts";
 import { service_lift } from "./service_lift.ts";
+import { shadow_board } from "./shadow_board.ts";
 import { showers } from "./showers.ts";
 import { stair } from "./stair.ts";
 import { storm_drains } from "./storm_drains.ts";
@@ -68,6 +72,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   filing, canteen, goods_lift, post_room, clockworks, rot,
   kitchen, service_lift, paper_cell, gold_cell, mirror,
   lamp_post, long_legs, last_van, flagpole, watchtower, gatehouse,
+  brass_lift, curtain, shadow_board, rat_hole,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
