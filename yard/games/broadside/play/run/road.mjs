@@ -318,16 +318,16 @@ export function road(toy) {
 export function fresh(was, is) {
   const bare = (w) => w.replace(/[.,:;]+$/, ''), a = was.split(' ').map((w) => ({ w, is: bare(w) })), b = is.split(' ').map((w) => ({ w, is: bare(w) })), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0))
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i].is === b[j].is ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
-  const out = []; for (let i = 0, j = 0; i < a.length || j < b.length;) { if (i < a.length && j < b.length && a[i].is === b[j].is) { out.push([b[j++].w, 0]); i++ } else if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) out.push([a[i++].w, -1]); else out.push([b[j++].w, 1]) }
+  const out = []; for (let i = 0, j = 0; i < a.length || j < b.length;) { if (i < a.length && j < b.length && a[i].is === b[j].is) out.push([b[j++].w, 0, a[i++].w]); else if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) out.push([a[i++].w, -1]); else out.push([b[j++].w, 1]) }
   return out
 }
-/** The same in pieces to be read: [as it was] where nothing has changed, [old, new] where something has. What lies no more than two words apart is one change. */
-export function pairs(was, is) {
-  const out = []; let same = []
-  for (const [w, how] of fresh(was, is)) {
-    if (!how) { same.push(w); continue }
-    if (out.at(-1)?.length === 2 && same.length <= 2) for (const q of out.at(-1)) q.push(...same); else { if (same.length) out.push([same]); out.push([[], []]) }
+/** The same in pieces to be read: [as it was] where nothing has changed, [old, new] where something has. What lies no more than two words apart is one change. both: the old ones are read as well, so what stays before them has its stop from them. */
+export function pairs(was, is, both = false) {
+  const out = []; let same = []; const stays = (old) => same.map(([now, before], i) => (old && i === same.length - 1 ? before : now))
+  for (const [w, how, before] of fresh(was, is)) {
+    if (!how) { same.push([w, before]); continue }
+    if (out.at(-1)?.length === 2 && same.length <= 2) for (const [i, q] of out.at(-1).entries()) q.push(...same.map((v) => v[1 - i])); else { if (same.length) out.push([stays(both && how < 0)]); out.push([[], []]) }
     same = []; out.at(-1)[how > 0 ? 1 : 0].push(w)
   }
-  if (same.length) out.push([same]); return out.map((q) => q.map((ws) => ws.join(' ')))
+  if (same.length) out.push([stays()]); return out.map((q) => q.map((ws) => ws.join(' ')))
 }

@@ -24,5 +24,5 @@ function runs(cls, at, takes, sparks) {
 export function changes(was, w, now = false) {
   const cut = now ? runs('torch', WELD.cut, 0.24, 9) : '', arc = now ? runs('arc', WELD.arc, 0.17, 7) : ''
   const old = (t) => `<s><b>${esc(t)}</b>${cut}</s>`, plate = (t) => set(String(t), arc)
-  return { line: pairs(says(was), says(w)).map(([a, b]) => (b === undefined ? esc(a) : b ? `<span class="turns">${a ? old(a) : ''}${plate(b)}</span>` : old(a))).join(' '), cost: was.cost === w.cost ? w.cost : `<s>${was.cost}</s><u>\u2192</u>${plate(w.cost)}` }
+  return { line: pairs(says(was), says(w), true).map(([a, b]) => (b === undefined ? esc(a) : b ? `<span class="turns">${a ? old(a) : ''}${plate(b)}</span>` : old(a))).join(' '), cost: was.cost === w.cost ? w.cost : `<s>${was.cost}</s><u>\u2192</u>${plate(w.cost)}` }
 }
