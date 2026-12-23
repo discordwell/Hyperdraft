@@ -253,7 +253,7 @@ describe("tell", () => {
     expect(named.lines).toEqual(["You said his name, and he came to the fire. Nobody'd said it since August."]);
     expect(down.lines).toEqual(["You never said his name, Sloane."]);
     const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THE_LAST_RALLY, way: "cracked" }, [], flags, 2, DAY).scene!);
-    expect(hall([])).toMatch(/^We're going down to sit in Number Nine/);
+    expect(hall([])).toMatch(/^Nobody pays, then/);
     expect(hall([LAPEL_LAMP])).toBe(hall([]));
     const nine = (flags: FlagId[]) => tell(story, { kind: "case", case: DOWN_NUMBER_NINE, way: "cracked" }, [], flags, 2, DAY).scene!;
     expect([nine([]), nine([WALT_HOME])].map((p) => [p.lines, p.picture])).toEqual([
@@ -532,7 +532,7 @@ describe("the speakers", () => {
     expect(spine.flatMap((c) => [c.opening, ...c.beats.flatMap((b) => [b.line, ...b.steps.map((st) => st.line)])].flatMap((l) => (l === null || l === undefined ? [] : [`${c.id}: ${who(l)}: ${l.says}`])))).toEqual([
       "section_four: person shift_boss: That's five of them tapping. There's only four men down there.",
       "union_hall_the_last_rally: person dunne: That's a company man, boys. Throw him out.",
-      "union_hall_the_last_rally: person dunne: Sit down in Number Nine, then. Gate Nine's mine to open.",
+      "union_hall_the_last_rally: person dunne: Sit down in Number Nine, then. I'll let the lake in.",
       "sluice_gate_nine: enemy mayor_hale: Mr. Ashworth has been very generous to this city.",
     ]);
   });

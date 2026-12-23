@@ -160,10 +160,10 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.rally": {
     opening: { by: "dunne", text: "That's a company man, boys. Throw him out." },
     lines: [
-      { by: "dunne", text: "Sit down in Number Nine, then. Gate Nine's mine to open." },
-      { by: "dunne", text: "Sit down in Number Nine, then. Gate Nine's mine to open." },
+      { by: "dunne", text: "Sit down in Number Nine, then. I'll let the lake in." },
+      { by: "dunne", text: "Sit down in Number Nine, then. I'll let the lake in." },
     ],
-    close: { by: "gorski", text: "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then." },
+    close: { by: "gorski", text: "Nobody pays, then, and nobody digs. We sit down in Number Nine until election day." },
   },
   "a2.gate": {
     opening: { by: "narrator", text: "Sluice Gate Nine" },
@@ -176,12 +176,12 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.molly-b": {
     opening: { by: "feld", text: "Those fish crates off the Molly B. clink." },
     lines: [],
-    close: { by: "stevedore", text: "That whisky's going up to the company store at Number Nine. The miners pay double for it." },
+    close: { by: "stevedore", text: "The miners pay double for it." },
   },
   "a2.steward": {
     opening: { by: "nell", text: "My Walt filed four safety reports on Number Nine, and they put him on the deep shift." },
     lines: [],
-    close: { by: "nell", text: "Four reports, and every one is stamped. So they read them." },
+    close: { by: "nell", text: "" },
   },
   "a2.plates": {
     opening: { by: "narrator", text: "Glass Plates" },
@@ -193,7 +193,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.rosa": {
     opening: { by: "rosa", text: "I've got a bookkeeper in my back room who talks after his fourth drink." },
     lines: [],
-    close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get." },
+    close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police." },
   },
   "a2.hill-account": {
     opening: { by: "dot", text: "Every Friday the company banks its silver for somebody up on Crown Hill. I want to know who." },
