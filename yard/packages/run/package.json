@@ -2,5 +2,5 @@
   "name": "@yard/run",
   "private": true,
   "type": "module",
-  "exports": { "./*": "./*" }
+  "exports": { ".": "./src/index.ts", "./*": "./*" }
 }

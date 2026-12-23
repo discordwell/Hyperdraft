@@ -22,7 +22,7 @@ const DECKS: readonly (readonly string[])[] = [
 const begin = (group: string, seed: number): Fight => {
   const g = book.groups[group]!;
   const deck = DECKS[g.act - 1]!.map((id, i) => ({ uid: `c${i}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 }));
-  return fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck, artifacts: [], hull: 70, hullMax: 70, rules: { ...book.numbers.rules } });
+  return fight.start({ seed, act: g.act, rank: g.rank, group, foes: g.foes, deck, artifacts: [], health: 70, healthMax: 70, rules: { ...book.numbers.rules } });
 };
 const lost = (s: Fight): number => s.hp - fight.forecast(s).health;
 

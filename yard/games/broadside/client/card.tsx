@@ -156,7 +156,7 @@ const number = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) 
 /** A souvenir: an enamel charm with what it does on it, six-sided when it waits for a moment, in a colour of its own. */
 export function Badge(props: { readonly id: string; readonly size: number; readonly count?: number | undefined }) {
   const a = (ARTIFACTS as Readonly<Record<string, Artifact>>)[props.id];
-  const uses = [...(a?.always ?? []), ...(a?.when ?? []).flatMap((h) => h.does), ...(a?.dock ?? []).flatMap((b) => b.does)];
+  const uses = [...(a?.always ?? []), ...(a?.when ?? []).flatMap((h) => h.does), ...(a?.rest ?? []).flatMap((b) => b.does)];
   const [first = "find", second] = picturesOf(uses);
   const waits = a?.when !== undefined;
   const enamel = `var(--game-enamel-${number(props.id) % ENAMELS})`;

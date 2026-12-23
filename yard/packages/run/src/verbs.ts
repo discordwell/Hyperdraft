@@ -1,17 +1,22 @@
 // The registry of verbs. A verb is one entry: what it does, how it is said, what it is worth, what it makes and what
-// it reads. Cards, artifacts, foes, docks and events are lists of verbs in use; their text and their worth come from
+// it reads. Cards, artifacts, foes, rests and events are lists of verbs in use; their text and their worth come from
 // here and are written nowhere else. The run brings its verbs (run-verbs.ts) and the fight brings its own.
 
-import type { Artifact, Berth, Card, CardInDeck, Face, Hook, Rarity, Rules, Use } from "./types.ts";
+import type { Artifact, Card, CardInDeck, Face, Hook, Rarity, Rules, Use } from "./types.ts";
 
 /** What a verb may look at when it is weighed, or asked whether it can be done. */
-export type Look = {
+export type Look<Own = unknown> = {
   readonly act: number;
-  readonly hull: number;
-  readonly hullMax: number;
-  readonly gold: number;
+  /** How many acts a run has. */
+  readonly acts: number;
+  readonly health: number;
+  readonly healthMax: number;
+  /** Absent: the game has none. */
+  readonly gold?: number | undefined;
   readonly deck: readonly CardInDeck[];
   readonly artifacts: readonly string[];
+  /** What the game keeps in the state for itself. */
+  readonly own?: Own;
 };
 
 /**
@@ -25,7 +30,7 @@ export type Verb<P, C = never> = {
   can?(at: Look, p: P, t: Tongue<C>): boolean;
   /** Without a full stop: "Gain 15 gold". */
   words(p: P, t: Tongue<C>): string;
-  /** In points of hull: done once, or standing for a whole run. A price is worth less than nothing. */
+  /** In points of health: done once, or standing for a whole run. A price is worth less than nothing. */
   worth(p: P, at: Look, t: Tongue<C>): number;
   /** The things it makes more of, and the things it is better for having: cards that share one belong together. */
   makes?: readonly string[];
@@ -70,26 +75,36 @@ export type CardView = {
 export type Phrases = {
   /** Joins an artifact's moment to what it does then: "After a fight, heal 4". */
   readonly when: Readonly<Record<string, (every: number) => string>>;
-  /** Something an artifact adds to docks. */
-  dock(words: string): string;
+  /** Something an artifact adds to rests. */
+  rest(words: string): string;
   /** A card that cannot be played. */
   readonly unplayable: string;
+};
+
+/** What cards and artifacts are weighed by, in points of health: the test players choose by it, and no rule does. */
+export type Weights = {
+  /** How often each moment comes in a run, to weigh what waits for it. */
+  readonly often: Readonly<Record<string, number>>;
+  /** What an energy is worth: a card pays for its cost. */
+  readonly energy: number;
+  /** What a card that cannot be played costs, by taking a place in the hand. */
+  readonly dead: number;
+  /** What each card that shares a thing with it adds to a card, and how many such partners in a deck still make it better. */
+  readonly fit: number;
+  readonly partners: number;
+  /** What one more thing to choose from at every rest is worth, as a share of doing it there each time. */
+  readonly rest: number;
 };
 
 export type Lexicon = {
   readonly verbs: VerbTable;
   readonly cards: Readonly<Record<string, Card>>;
-  readonly artifacts: Readonly<Record<string, Artifact>>;
-  readonly names: Readonly<Record<string, string>>;
-  readonly phrases: Phrases;
-  /** How often each moment comes in a run, to weigh what waits for it. */
-  readonly often: Readonly<Record<string, number>>;
-  /** What an energy is worth, in points of hull: a card pays for its cost. */
-  readonly energy: number;
-  /** What a card that cannot be played costs, by taking a place in the hand. */
-  readonly dead: number;
-  /** What each card that shares a thing with it adds to a card. */
-  readonly fit: number;
+  readonly artifacts?: Readonly<Record<string, Artifact>>;
+  /** The name of a thing by its id; one without is called by its id. */
+  readonly names?: Readonly<Record<string, string>>;
+  /** For artifacts, and for cards that cannot be played. */
+  readonly phrases?: Phrases;
+  readonly weigh?: Weights;
 };
 
 /** The registry at work, for one game's content. */
@@ -117,10 +132,10 @@ export type Tongue<C> = {
   artifactWorth(id: string, at: Look): number;
 };
 
-/** How many partners in a deck still make a card better. */
-const PARTNERS = 4;
+const NO_WEIGHTS: Weights = { often: {}, energy: 0, dead: 0, fit: 0, partners: 0, rest: 0 };
 
 export function tongue<C>(lex: Lexicon): Tongue<C> {
+  const by = lex.weigh ?? NO_WEIGHTS;
   const verbOf = (u: Use): Verb<Use, C> => {
     const v = lex.verbs[u.v];
     if (!v) throw new Error(`no verb "${u.v}"`);
@@ -132,9 +147,13 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     return c;
   };
   const artifactOf = (id: string): Artifact => {
-    const a = lex.artifacts[id];
+    const a = lex.artifacts?.[id];
     if (!a) throw new Error(`no artifact "${id}"`);
     return a;
+  };
+  const phrases = (): Phrases => {
+    if (!lex.phrases) throw new Error("the lexicon has no phrases");
+    return lex.phrases;
   };
   const kinds = (uses: readonly Use[], of: "makes" | "reads"): string[] => [
     ...new Set(uses.flatMap((u) => [...(verbOf(u)[of] ?? []), ...kinds(verbOf(u).inner?.(u) ?? [], of)])),
@@ -143,7 +162,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
   const aims = (uses: readonly Use[]): "foe" | "place" | null => uses.map((u) => verbOf(u).aims).find((a) => a !== undefined) ?? null;
 
   const t: Tongue<C> = {
-    name: (id) => lex.names[id] ?? id,
+    name: (id) => lex.names?.[id] ?? id,
     run(c, uses) {
       for (const u of uses) {
         const v = verbOf(u);
@@ -177,7 +196,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
       const c = cardOf(id);
       const f = t.face(id, level);
       const before = level > 0 ? t.face(id, level - 1) : f;
-      const say = (x: Face): string => [...(x.cost === null ? [lex.phrases.unplayable] : []), t.words(x.does)].filter(Boolean).join(" ");
+      const say = (x: Face): string => [...(x.cost === null ? [phrases().unplayable] : []), t.words(x.does)].filter(Boolean).join(" ");
       const text = say(f);
       return {
         id, level, text, name: t.name(id), cost: f.cost, costChanged: f.cost !== before.cost, spans: marked(say(before), text),
@@ -188,29 +207,28 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
       const f = t.face(id, level);
       const others = at.deck.filter((c) => c.id !== id).map((c) => t.face(c.id, c.level).does);
       const partners = (mine: readonly string[], theirs: "makes" | "reads"): number =>
-        mine.reduce((sum, k) => sum + Math.min(PARTNERS, others.filter((o) => t[theirs](o).includes(k)).length), 0);
-      return t.worth(f.does, at) - (f.cost === null ? lex.dead : f.cost * lex.energy) + lex.fit * (partners(t.makes(f.does), "reads") + partners(t.reads(f.does), "makes"));
+        mine.reduce((sum, k) => sum + Math.min(by.partners, others.filter((o) => t[theirs](o).includes(k)).length), 0);
+      return t.worth(f.does, at) - (f.cost === null ? by.dead : f.cost * by.energy) + by.fit * (partners(t.makes(f.does), "reads") + partners(t.reads(f.does), "makes"));
     },
     artifactWords(id) {
       const a = artifactOf(id);
       return [
         ...(a.always ? [t.words(a.always)] : []),
         ...(a.when ?? []).map((h) => hookWords(h)),
-        ...(a.dock ?? []).map((b) => lex.phrases.dock(clause(t.words(b.does)))),
+        ...(a.rest ?? []).map((b) => phrases().rest(clause(t.words(b.does)))),
       ].join(" ");
     },
     artifactWorth(id, at) {
       const a = artifactOf(id);
-      const often = (on: string): number => lex.often[on] ?? 1;
+      const often = (on: string): number => by.often[on] ?? 1;
       const run = t.worth(a.always ?? [], at)
         + (a.when ?? []).reduce((sum, h) => sum + (t.worth(h.does, at) * often(h.on)) / (h.every ?? 1), 0)
-        // One more thing to choose from at a dock: worth it about every other time.
-        + (a.dock ?? []).reduce((sum, b: Berth) => sum + (t.worth(b.does, at) * often("dock")) / 4, 0);
-      return (run * (4 - at.act)) / 3;
+        + (a.rest ?? []).reduce((sum, b) => sum + t.worth(b.does, at) * often("rest") * by.rest, 0);
+      return (run * (at.acts + 1 - at.act)) / at.acts;
     },
   };
   function hookWords(h: Hook): string {
-    const when = lex.phrases.when[h.on];
+    const when = phrases().when[h.on];
     if (!when) throw new Error(`no words for the moment "${h.on}"`);
     const says = when(h.every ?? 1);
     // A moment with no words is now, and goes without saying.

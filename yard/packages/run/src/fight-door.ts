@@ -1,10 +1,10 @@
-// The door to the fight: all the run knows of it. Whatever fight stands behind it is given a deck, artifacts, a hull
-// and foes, and gives back the hull, what was earned and what the artifacts count. The run never looks inside its state.
+// The door to the fight: all the run knows of it. Whatever fight stands behind it is given a deck, artifacts, health and
+// foes, and gives back the health, what was earned and what the artifacts count. The run never looks inside its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { Begin, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
+import type { CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
 
-export type FightSetup = {
+export type FightSetup<B extends string = string> = {
   readonly seed: number;
   readonly act: number;
   readonly rank: Rank;
@@ -13,12 +13,14 @@ export type FightSetup = {
   readonly foes: readonly string[];
   readonly deck: readonly CardInDeck[];
   readonly artifacts: readonly Held[];
-  readonly hull: number;
-  readonly hullMax: number;
+  readonly health: number;
+  readonly healthMax: number;
   /** The numbers as the artifacts and the difficulty bend them: energy, cards a turn, how hard foes hit. */
   readonly rules: Rules;
   /** What was done at the last stops changes how it begins. */
-  readonly begins?: readonly Begin[];
+  readonly begins?: readonly B[];
+  /** What the game keeps in the run's state for itself. */
+  readonly own?: unknown;
 };
 
 /** Something the player may do. `moves`: it changes where something of theirs will be, or points. */
@@ -32,12 +34,14 @@ export type FightStepped<F> = {
 };
 
 export type FightResult = {
-  readonly hull: number;
+  readonly health: number;
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
   readonly earned: readonly Use[];
   /** What each artifact counts now, by its id. */
   readonly counts: Readonly<Record<string, Record<string, number>>>;
+  /** What else the game's own rules want of it (`Book.won`). */
+  readonly own?: unknown;
 };
 
 /** `F` is the fight's state: plain JSON. Every function is pure. */
@@ -51,9 +55,9 @@ export interface FightDoor<F = unknown> {
   /** The state if the turn ended now. */
   forecast(f: F): F;
   over(f: F): "won" | "lost" | null;
-  /** The hulls on both sides, added up. */
+  /** The health of both sides, each added up. */
   health(f: F): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number };
-  /** How good this is for the player, in points of hull. It must see position. */
+  /** How good this is for the player, in points of health. It must see position. */
   value(f: F): number;
   /** The same state with everything the player cannot see dealt again. */
   guess(f: F, seed: number): F;
@@ -63,11 +67,11 @@ export interface FightDoor<F = unknown> {
 }
 
 /**
- * The hands a run verb gets when a card or an artifact says it in a fight: the hull is the fight's own, and everything
+ * The hands a run verb gets when a card or an artifact says it in a fight: the health is the fight's own, and everything
  * else waits in `earned` until the fight is won.
  */
-export const pocket = (earned: Use[], hull: Pick<Hands, "hull" | "hullMax" | "repair">): Hands => ({
-  ...hull,
+export const pocket = <B extends string = string>(earned: Use[], health: Pick<Hands, "health" | "healthMax" | "mend">): Hands<B> => ({
+  ...health,
   gold: (n) => void earned.push(n < 0 ? { v: "pay", n: -n } : { v: "gold", n }),
   card: (id, level) => void earned.push({ v: "card", id, ...(level > 0 ? { up: level } : {}) }),
   lose: (id) => void earned.push({ v: "lose", id }),
