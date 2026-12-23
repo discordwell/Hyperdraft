@@ -386,6 +386,12 @@ export const PLATE_LAYER = { willChange: "opacity" } as const;
  */
 export const HELD_AT = "data-held-at";
 export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key]), [${HELD_AT}] .plate [data-tip]:not([data-action-key]) * { pointer-events: none; }`;
+/**
+ * A number of a blow is read over white fur as over the night: a hard edge of plum round it, as thick as the number is
+ * large. (The shell's own edge for a blow with force is its `--ink`, which is a light one here: a 6 on a dog's belly was
+ * not to be seen. Films, 2026-12-23.)
+ */
+const POP_RULE = `[data-fx="pop"] > span { -webkit-text-stroke: 0.22em var(--game-ink-plum); paint-order: stroke fill; text-shadow: none !important; }`;
 /** The control in it is a finger's size by itself: with the plate's own padding round it the plate grew over the hand. */
 const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, padding: 0 };
 
@@ -991,6 +997,7 @@ export function Fight(props: Props) {
         );
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}
+      <style>{POP_RULE}</style>
       {phone !== null && aim !== null && aimPlays.some((x) => x.target !== null) && <style>{HELD_AT_RULE}</style>}
       {fight !== null && v !== null && (fight.train.drag > 0 || (turn !== null && turn.drag > 0)) && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} style={trainIn} after={turn === null ? null : countAfter(fight.train.drag, { n: turn.drag, sure: !turn.daisy.unseen })} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (

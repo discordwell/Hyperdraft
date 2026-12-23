@@ -165,11 +165,17 @@ function paceBeat(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
 }
 
 /**
- * How long a carriage that hits nobody takes: its Block's or its Heat's number comes 200 in and stands 180 (stage/timing.ts
- * `guard`), and the next goes as that ends. (Its pose ran on to 500: of a turn's six to ten seconds with a long train, a
- * tenth showed nothing new. Played, 2026-12-22.)
+ * How long one that strikes nothing is held on before its Block's or its Heat's number comes. A heavy blow stops the train
+ * a little longer than a light one, and this is short enough that a long train's turn ends as soon all the same.
  */
-const NOD_MS = 380;
+const QUIET_MS = 180;
+
+/**
+ * How long a carriage that hits nobody takes: its number comes at `QUIET_MS` and stands 180 (stage/timing.ts `guard`), and
+ * the next goes as that ends. (Its pose ran on to 500: of a turn's six to ten seconds with a long train, a tenth showed
+ * nothing new. Played, 2026-12-22.)
+ */
+const NOD_MS = QUIET_MS + 180;
 
 /** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
 function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
@@ -181,7 +187,7 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const cars = carsBeside(b, within);
   // One with nothing to do nods and is passed over.
   const idle = b.children.length <= 1;
-  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : shot.length === 0 ? { ...pose, ms: NOD_MS } : pose, ...(shot.length === 0 ? [{ beat: "hold", ms: idle ? 140 : 200 } as Beat] : shot)];
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : shot.length === 0 ? { ...pose, ms: NOD_MS } : pose, ...(shot.length === 0 ? [{ beat: "hold", ms: idle ? 140 : QUIET_MS } as Beat] : shot)];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
