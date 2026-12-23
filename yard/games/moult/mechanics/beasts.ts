@@ -257,9 +257,16 @@ function drawn(es: EncSim, s: S, card: CardUid): void {
     delete s.beasts.gluesNext;
     s.beasts.glued.push(card);
   }
-  if (!isFavor(es.run, card) && (defOf(es.game, es.run, card).id as string) === GRUB) dealHit(es, { src: "card", card, attack: false }, null, PLAYER, GRUB_BITES, false, [PAST]);
+  if (!isFavor(es.run, card) && (defOf(es.game, es.run, card).id as string) === GRUB) bite(es, card);
 }
 export const GRUB_BITES = 5;
+const bite = (es: EncSim, card: CardUid): void => void dealHit(es, { src: "card", card, attack: false }, null, PLAYER, GRUB_BITES, false, [PAST]);
+/** What a grub's bite would take off her, had she the health for it; what is left of her fight is not to be used after it. */
+export function biteOf(spent: EncSim, grub: CardUid): number {
+  const hp = (spent.run.hp += GRUB_BITES);
+  bite(spent, grub);
+  return hp - spent.run.hp;
+}
 
 // ---- what stands on it now ------------------------------------------------------------------------------------------
 

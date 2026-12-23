@@ -4,12 +4,13 @@
 // table, so a plate always stands under its figure.
 
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardLabel, coming } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
+import type { EndCost } from "../mechanics/ends.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
@@ -92,10 +93,6 @@ const HERO_TALL = 0.455;
  * lie on the vellum beside the hand.
  */
 const UNDER = { ground: 98, plate: 45, top: 80, intent: 74 };
-/** One that shows two blows is so much lower, for a second row of signs over its head (overhead.ts). */
-const TWO_ROWS = 28;
-const strikesTwo = (foe: string): boolean => (game.content.enemies as Readonly<Record<string, { readonly traits?: readonly { readonly id: string }[] } | undefined>>)[foe]?.traits?.some((t) => t.id === "waits" || t.id === "either") === true;
-
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
@@ -145,7 +142,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Every second one stands a step back, and so a little higher on the page.
   const deep = (i: number): number => (row.length > 1 && i % 2 === 1 ? 14 : 0);
   const sized = row.map((e, i) => {
-    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : Math.min(ground - win.y - 8, loomsBy(e.enemy) * Math.min((top - deep(i) - (row.length > 1 && strikesTwo(e.enemy) ? TWO_ROWS : 0)) / risesOf(e.enemy), she * tallOf(e.enemy))), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : Math.min(ground - win.y - 8, loomsBy(e.enemy) * Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy))), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
@@ -395,11 +392,11 @@ export const casts = (enc: EncounterView): boolean => (viewOf(enc)?.stand ?? nul
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him (`dear`: that what he is about to do costs him with it), and pointing at it says the number. */
-export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false, dear?: number): PlateModel {
-  const loses = Math.min(hp, dear ?? coming(enc.incoming).afterBlock);
-  const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
+/** The hero's plate. On his turn its bar is striped over the health that ending the turn would cost him, now or after what he is about to do (`cost`), and pointing at it says the number. */
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, cost: EndCost | null = null): PlateModel {
+  const least = Math.max(0, cost?.least ?? 0), loses = cost?.dies === "yes" ? hp : Math.max(0, Math.min(hp, cost?.most ?? 0));
+  const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? `If you end the turn now you ${cost?.dies === "yes" ? "" : "may "}die.` : `If you end the turn now you have ${hp - loses}${least === loses ? "" : ` to ${hp - least}`}.`;
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**

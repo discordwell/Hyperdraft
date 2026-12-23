@@ -61,7 +61,7 @@ function lastKicks(a: At): void {
 function found(a: At): void {
   const { es, s, mine } = a, first = s.beasts.sham;
   mine.done = true;
-  mine.in = first === null ? pick(es, "sham", [true, false]) : !first;
+  mine.in = first === null ? (s.beasts.guess ?? pick(es, "sham", [true, false])) : !first;
   s.beasts.sham ??= mine.in;
   say(a, mine.in ? "sham" : "real", 1, mine.in ? "The claw is empty." : "The claw is real.");
 }
@@ -163,8 +163,8 @@ export const HASP: Table<HaspRule> = {
     // There is no scaring anybody with an empty claw she has seen into.
     put: (a, r, picked) => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null),
     size: (a, r, move, n) => (move === r.on && a.mine.done && a.mine.in ? r.n : n),
-    // The forecast is told no more than she is: it reads the whole blow.
-    acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && a.es.run.ahead !== true && found(a)),
+    // The forecast is told no more than she is: it reads the whole blow, where it is not asked for one truth or the other.
+    acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && (a.es.run.ahead !== true || a.s.beasts.guess !== undefined) && found(a)),
     hurt: (a, r, hit) => void (hit !== null && hit.amount >= r.tells && !a.mine.done && found(a)),
     marks: ({ mine }) => (mine.done ? [mine.in ? { id: "shamClaw", name: "A sham", says: "There is nothing in it, so it kicks." } : { id: "realClaw", name: "Real", says: "There is something in it." }] : []),
     worth: (a) => (a.mine.done ? (a.mine.in ? -5 : 2) : 0),

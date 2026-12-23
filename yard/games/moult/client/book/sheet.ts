@@ -100,6 +100,7 @@ button[data-control="moult"] { text-transform: none; }
 /* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
 button[data-control="moult"]:not(:disabled) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
 button[data-control="moult"]:focus-visible { outline-offset: -6px; }
+button[data-control="end-turn"][data-dies]:not(.m-corner) { background: ${b.initial.attack}; }
 button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${frame([[ink, 1.8], [lit, 5], [ink, 1.4]])}; }
 
 .tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
@@ -150,18 +151,19 @@ ${kinds}
 /* A second row of them stands close under the first, and the hand under it (plates.ts). */
 [data-form="desk"] [data-sign-rows]:not([data-sign-rows="1"]) [data-status-row] { margin-top: -4px; }
 
-/* She would not live through it: the label itself is red. */
-[data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }
-[data-deadly] [data-intent-of] [data-chip-glyph="hit"] .display > :first-child { background: ${INK.flake}; }
+/* She would not live through it: the sign itself is red. */
+[data-deadly] [data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) > .display { background: ${b.initial.attack} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; } [data-deadly] [data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) [data-chip-glyph] { color: ${INK.flake} !important; }
+[data-deadly] [data-intent-joined] [data-chip-glyph="hit"] > span > :first-child { background: ${INK.flake}; }
 /* Energy and the two piles, in one row under her Shell. */
 [data-region="band"] > .col.plate { flex-direction: row; align-items: center; padding: 0 !important; }
 /* What a foe means to do: a small painted panel over its head. A blow is red. */
-[data-intent-of] [data-chip-glyph] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
-[data-intent-of] [data-chip-glyph="hit"] > .display { color: ${b.initial.attack} !important; font-weight: 700 !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
+[data-intent-of] [data-chip-glyph] > .display, [data-intent-joined] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
+[data-intent-joined] > .display { gap: 9px !important; } [data-intent-joined] [data-chip-glyph="hit"] { color: ${b.initial.attack}; font-weight: 700; }
+[data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) > .display { border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
 [data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
 [data-region="answers"] > b { color: ${b.initial.attack}; font-weight: 700; }
-/* A foe with two blows: which way she ends the turn, and the other blow, small. */
-[data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
+/* The other blow of a foe that stands there alone, small. */
+[data-region="other-blow"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
 [data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
 
 `;

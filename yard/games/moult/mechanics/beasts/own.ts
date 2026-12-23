@@ -37,6 +37,8 @@ export type Beasts = {
   gluesNext?: true;
   /** The last card she played this turn; the first of a pair of claws to be known, a sham or not. */
   last: CardUid | null; sham: boolean | null;
+  /** In what is played ahead for one of the two truths she cannot tell apart (ends.ts): so the first of them is found. */
+  guess?: boolean;
   /** The card a foe has just had in her stead: it goes to the discard pile, whatever it is. */
   eaten: CardUid | null;
   /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `falls`: the shell that has still to come down on her. */
