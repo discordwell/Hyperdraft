@@ -165,7 +165,7 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
 };
 
 describe("act two's words", () => {
-  /** What a piece's way in says: its case's opening, or the row's scene that says it. */
+  /** A piece's way in as the bible keeps it. */
   const said = (p: Piece): string => sceneOf(p.scene).opening?.text ?? "";
 
   // Regression (A4 r1): Her Desk, No Such Department and Every Warning dealt things their ways in never named, and the
@@ -195,10 +195,6 @@ describe("act two's words", () => {
     const signOff = ACT_TWO.scenes.find((r) => r.id === "a2-sign-off")!;
     expect(signOff.row).toBe(1);
     expect(signOff.panels.flat().flatMap((x) => saysOf(x.says).map((l) => l.says))).toEqual(["If you liked that, please shut the door behind you."]);
-  });
-
-  it("give every way out that is not his own line a scene of its own, so no room's close goes unsaid", () => {
-    expect(ACT_TWO_PIECES.map((p) => sceneOf(p.scene)).filter((s) => s.close !== undefined && s.close.by !== "player").map((s) => s.key)).toEqual([]);
   });
 });
 
@@ -236,7 +232,7 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
       ...lines,
       ...story.cast.map((c) => c.name),
       ...Object.values(joined.content.enemies).map((e) => e.name),
-      ...Object.values(joined.content.cases).flatMap((c) => [c.name, c.opening?.says ?? "", c.told ?? "", ...(c.marks ?? [])]),
+      ...Object.values(joined.content.cases).flatMap((c) => [c.name, c.opening?.says ?? "", ...(c.marks ?? [])]),
       ...Object.values(joined.content.people).map((p) => p.name),
       ...Object.values(joined.content.flags).flatMap((f) => [f.name ?? "", f.meaning ?? ""]),
       ...(joined.content.map?.scenes ?? []).flatMap((r) => r.panels.flat().flatMap((x) => saysOf(x.says).map((l) => l.says))),

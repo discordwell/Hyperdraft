@@ -89,15 +89,10 @@ describe("act one's words", () => {
     const middle = Math.max(...ACT_ONE.scenes.filter((s) => s.id === "a1-mid").map((s) => s.row));
     expect(met!.row).toBeGreaterThan(middle);
     const early = [
-      ...ACT_ONE.cases.flatMap((c) => [c.opening?.says ?? "", c.told ?? ""]),
+      ...ACT_ONE.cases.map((c) => c.opening?.says ?? ""),
       ...ACT_ONE.scenes.filter((s) => s.row < met!.row).flatMap((s) => s.panels.flat().flatMap((p) => saysOf(p.says).map((l) => l.says))),
     ].filter((t) => new RegExp(`\\b${gus}\\b`).test(t));
     expect(early).toEqual([]);
-  });
-
-  it("give every way out that is not his own line a scene of its own, so no room's close goes unsaid", () => {
-    const unsaid = ACT_ONE_PIECES.map((p) => sceneOf(p.scene)).filter((s) => s.close !== undefined && s.close.by !== "player");
-    expect(unsaid.map((s) => s.key)).toEqual([]);
   });
 });
 

@@ -16,7 +16,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { stepOf } from "../../mechanics/cage/steps.ts";
 import { trophyId } from "../../content/keys.ts";
 import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
-import { FIGHT_CLOSES, FIGHT_LINES } from "../dress.tsx";
+import { FIGHT_LINES } from "../dress.tsx";
 import { fallenPlaces } from "../fallen.tsx";
 import type { ThingStand } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
@@ -69,8 +69,6 @@ const TROPHY_CHARS = TROPHIES[0]!.length;
 const NANS = NAN_TEN.map((k) => played.content.relics[trophyId(k)]!)
   .map((r) => `${r.name} — ${relicText({ game: played, combat: null }, r)}`)
   .sort((a, b) => b.length - a.length);
-/** The longest way out of a fight said over its reward, with its speaker. */
-const CLOSE = [...FIGHT_CLOSES.values()].map((n) => `${n[0]?.by ?? ""}: ${n.map((x) => x.text).join(" ")}`).reduce((a, b) => (b.length > a.length ? b : a), "");
 
 it("reads the pool's longest words (the measures the phone is held to)", () => {
   // A card's words run to a hundred and forty-five letters (Mosh Pit made better; a hundred and seventy-six until the
@@ -285,18 +283,17 @@ describe("the fight on a phone", () => {
     expect(fightAt(PHONE_WIDE, MOST_THINGS, PATTERNS[0]!).phone.crowded).toBe(true);
   });
 
-  it("holds every beat of every fight's lines in the caption band, at 11 px at the least", () => {
+  it("holds every fight's line in the caption band, at 11 px at the least", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
-      for (const [room, beats] of FIGHT_LINES)
-        for (const beat of beats) {
-          const said = beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" ");
-          expect(captionHolds(l.phone.caption, said), `${at(s)}: ${room}: "${said}"`).not.toBeNull();
-        }
+      for (const [room, beat] of FIGHT_LINES) {
+        const said = beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" ");
+        expect(captionHolds(l.phone.caption, said), `${at(s)}: ${room}: "${said}"`).not.toBeNull();
+      }
     }
     // At the widest, every beat at the band's own 13 px.
     const wide = fightAt(PHONE_WIDE, 3, PATTERNS[0]!);
-    for (const beats of FIGHT_LINES.values()) for (const beat of beats) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
+    for (const beat of FIGHT_LINES.values()) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
   });
 
   it("holds every card's whole words, made better or not, in the read band and the sheet, at 12 px at the least", () => {
@@ -376,15 +373,14 @@ describe("the pages between fights on a phone", () => {
     for (const s of SIZES) {
       // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
       for (const cards of [1, 2, 3, 4, 5]) {
-        const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, opening: false, ways: 1 });
         // The Doorman's sentence on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
-        for (const bag of [`The Doorman, your last fight: ${bagTrait(25).says} 10 → 11 of 25 free`, "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
+        for (const bag of [`The Doorman, your last fight: ${bagTrait(25).says} 10 → 11 of 25 free`, "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, opening: false, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
-        expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
         expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);
         // A room's bonus (A4) a finger's row of its own above the way out.
-        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
+        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, opening: false, ways: 1, bonus: 1 });
         keep(bonus, `the reward, ${cards} cards and a bonus`);
         expect(bonus.parts.find((x) => x.name === "bonus 1")?.r.h, `${at(s)}: the bonus`).toBe(TAP);
         // Regression (seen on a phone, 2026-12-23): its name and its price stood side by side, and the price took all the
@@ -399,7 +395,7 @@ describe("the pages between fights on a phone", () => {
       // A Hard room's choice of two (economy `eliteRelicOffer`) of the pool's longest; the opening's three of Nan's ten.
       for (const trophies of [1, 2, NAN_DRAWS]) {
         const opening = trophies === NAN_DRAWS;
-        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards: 0, trophies: (opening ? NANS : TROPHIES).slice(0, trophies), paid: false, story: null, opening, ways: 2 });
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards: 0, trophies: (opening ? NANS : TROPHIES).slice(0, trophies), paid: false, opening, ways: 2 });
         keep(page, `the reward, ${trophies} trophies`);
         expect(page.trophiesScroll, `${at(s)}: ${trophies} trophies in sight`).toBe(false);
       }
@@ -410,7 +406,7 @@ describe("the pages between fights on a phone", () => {
   // twenty-two cards lost their last line, Empty the Warehouse and Double Dare+ among them. At 168 every card's words stand whole.
   it("gives a card offered in width what its words lose in height", () => {
     for (const cards of [1, 2, 3]) {
-      const { face } = phoneRewardLayout({ w: 712, h: 300 }, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+      const { face } = phoneRewardLayout({ w: 712, h: 300 }, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, opening: false, ways: 1 });
       expect(face.h, `${cards} cards`).toBeLessThan(face.w * 1.4 - 1);
       expect(face.w, `${cards} cards`).toBe(168);
     }
